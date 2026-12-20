@@ -78,11 +78,16 @@
   ],
   "wild": {
     "refillTurns": 40,
-    "bandOdds": 500,
-    "bandsPerPlayer": 2,
+    "bandOdds": 2000,
+    "bandsPerStart": 2,
     "turnsPerTier": 5,
     "turnsPerLevel": 10,
-    "highestLevel": 5,
+    "levels": [
+      { "distance": 0, "lowest": 1, "highest": 1 },
+      { "distance": 800, "lowest": 1, "highest": 2 },
+      { "distance": 1500, "lowest": 2, "highest": 3 },
+      { "distance": 2200, "lowest": 2, "highest": 4 }
+    ],
     "fightOdds": 11000,
     "range": 1500,
     "roam": 5,

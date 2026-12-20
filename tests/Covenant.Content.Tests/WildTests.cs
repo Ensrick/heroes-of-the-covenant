@@ -1,6 +1,7 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
@@ -12,22 +13,27 @@ public class WildTests
     private static readonly WildRules Rules = Content.Rules.Wild;
     private static readonly PlaceDef Den = Content.Places["base:wolf-den"];
 
+    /// <summary>One visit on the right day is enough to keep them away, and owning the lair is not.</summary>
     [Fact]
-    public void A_cleared_lair_fills_again_once_nobody_stands_there()
+    public void Creatures_move_in_unless_an_army_is_there_on_that_day()
     {
         (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
-        campaign.State.Turn = lair.EmptyUntil!.Value;
+        int day = lair.EmptyUntil!.Value;
+        campaign.State.Turn = day;
         CampaignTests.PlayRound(campaign);
         Assert.Empty(lair.Guards);
+        Assert.InRange(lair.EmptyUntil!.Value, day + 1, day + Rules.RefillTurns);
 
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
+        campaign.State.Turn = lair.EmptyUntil!.Value;
+        Assert.Equal(0, lair.Owner);
         Assert.Contains(new LairFilled(lair.Id, 0), CampaignTests.PlayRound(campaign));
         Assert.Equal((Player.Nobody, null), (lair.Owner, lair.EmptyUntil));
         Assert.Equal(Den.Guards.Select(squad => squad.Unit), lair.Guards.Select(squad => squad.Unit));
-        Assert.InRange(lair.Loot, Den.LootMinimum, Den.LootMaximum);
+        Assert.True(lair.Loot >= Den.LootMinimum);
     }
 
-    /// <summary>One to forty turns, most often about twenty.</summary>
+    /// <summary>One to forty turns, most often about twenty. This one was empty from the beginning.</summary>
     [Fact]
     public void How_long_a_lair_stays_empty_follows_a_bell_curve()
     {
@@ -37,31 +43,89 @@ public class WildTests
         Assert.InRange(turns.Count(wait => wait > Rules.RefillTurns / 3 && wait <= Rules.RefillTurns * 2 / 3), turns.Length / 2, turns.Length * 4 / 5);
     }
 
+    /// <summary>They guard more gold then, too.</summary>
     [Fact]
-    public void New_creatures_are_stronger_the_later_they_come()
+    public void New_creatures_are_stronger_the_later_they_come_and_the_farther_out()
     {
-        (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
-        campaign.State.Turn = 2 * Rules.TurnsPerLevel;
-        lair.EmptyUntil = campaign.State.Turn;
-        CampaignTests.PlayRound(campaign);
-        Assert.Equal(Den.Guards.Select(squad => squad.Level + 2), lair.Guards.Select(squad => squad.Level));
+        double before = 0;
+        foreach (int later in (int[])[0, 1, 7])
+        {
+            foreach (LevelRange range in Rules.Levels)
+            {
+                Inhabitants[] drawn = [.. Enumerable.Range(0, 200).Select(seed => Inhabitants.Draw(Content, Den, range.Distance, later * Rules.TurnsPerLevel, new Rng((ulong)seed)))];
+                int[] levels = [.. drawn.SelectMany(creatures => creatures.Squads).Select(squad => squad.Level)];
+                Assert.Equal((range.Lowest + later, range.Highest + later), (levels.Min(), levels.Max()));
+            }
+
+            double loot = Enumerable.Range(0, 200).Average(seed => Inhabitants.Draw(Content, Den, distance: 0, later * Rules.TurnsPerLevel, new Rng((ulong)seed)).Loot);
+            Assert.True(loot > before * 1.05);
+            before = loot;
+        }
     }
 
     [Fact]
-    public void Bands_set_out_from_guarded_lairs_but_not_at_once_and_never_too_many()
+    public void Creatures_know_how_far_out_their_lair_is()
+    {
+        (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
+        (campaign.State.Turn, lair.EmptyUntil) = (1, 1);
+        campaign.State.Starts.ForEach(start => Assert.True(campaign.Map.Grid.Distance(start, lair.Position) is 200 or > 1000));
+        CampaignTests.PlayRound(campaign);
+        Assert.All(lair.Guards, squad => Assert.Equal(Rules.Levels[0].Highest, squad.Level));
+    }
+
+    [Fact]
+    public void Bands_set_out_but_not_at_once_and_never_too_many()
     {
         MapFile map = MapGenerator.Generate(Content, new MapSettings(48, Content.ReadyMadeFactions()), seed: 1);
         Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
+        bool wereThereAny = false;
         while (campaign.State.Turn <= 60)
         {
             int turn = campaign.State.Turn;
             List<CampaignEvent> events = CampaignTests.PlayRound(campaign);
             Assert.True(turn >= Rules.TurnsPerTier || !events.OfType<BandSetOut>().Any());
-            Assert.InRange(Bands(campaign).Count(), 0, Rules.BandsPerPlayer * campaign.State.Players.Count);
+            Assert.InRange(Bands(campaign).Count(), 0, Rules.BandsPerStart * campaign.State.Starts.Count);
+            foreach (BandSetOut band in events.OfType<BandSetOut>())
+            {
+                wereThereAny = true;
+                Assert.InRange(Bands(campaign).Count(other => StartAround(campaign, other.Position) == StartAround(campaign, band.Position)), 1, Rules.BandsPerStart);
+            }
         }
 
-        Assert.Equal(Rules.BandsPerPlayer * campaign.State.Players.Count, Bands(campaign).Count());
+        Assert.True(wereThereAny);
+    }
+
+    /// <summary>Around the first start there is one lair, and around the second there are six.</summary>
+    [Fact]
+    public void Nobody_suffers_more_because_there_are_more_lairs_around_them()
+    {
+        MapSite[] dens = [.. new GridPoint[] { new(5, 5), new(11, 11), new(17, 11), new(11, 17), new(17, 17), new(14, 18), new(18, 14) }
+            .Select((point, number) => new MapSite($"den-{number}", Den.Id, "Den", point.X, point.Y, 0, Den.Guards))];
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(dens));
+        int[] bands = new int[campaign.State.Starts.Count];
+        for (int turn = 0; turn < 400; turn++)
+        {
+            foreach (BandSetOut band in CampaignTests.PlayRound(campaign).OfType<BandSetOut>())
+            {
+                bands[StartAround(campaign, band.Position)]++;
+            }
+
+            campaign.State.Armies.RemoveAll(army => army.Owner == Player.Nobody);
+        }
+
+        Assert.All(bands, count => Assert.InRange(count, 60, 100));
+    }
+
+    [Fact]
+    public void A_lair_without_guards_is_empty_at_first_and_holds_no_artifact()
+    {
+        MapSite[] caves = [.. Enumerable.Range(0, 2).Select(number =>
+            new MapSite($"cave-{number}", "base:troll-cave", "Cave", 6 + (4 * number), 2, 0, number == 0 ? [] : [new SquadSpec("base:cave-troll")]))];
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(caves));
+        Assert.InRange(campaign.State.Sites[0].EmptyUntil!.Value, 2, 1 + Rules.RefillTurns);
+        Assert.Null(campaign.State.Sites[1].EmptyUntil);
+        Assert.Equal("cave-1", Assert.Single(campaign.State.Artifacts).Site);
     }
 
     [Fact]
@@ -142,6 +206,10 @@ public class WildTests
     }
 
     private static IEnumerable<Army> Bands(Campaign campaign) => campaign.State.Armies.Where(army => army.Owner == Player.Nobody);
+
+    /// <summary>Number of the closest start.</summary>
+    private static int StartAround(Campaign campaign, GridPoint point) =>
+        campaign.State.Starts.Index().MinBy(start => campaign.Map.Grid.Distance(start.Item, point)).Index;
 
     private static Army AddBand(Campaign campaign, GridPoint position, params string[] units)
     {

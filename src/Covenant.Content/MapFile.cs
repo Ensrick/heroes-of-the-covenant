@@ -152,7 +152,7 @@ public sealed record MapFile(
     public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty = null)
     {
         WorldMap world = BuildWorld(content);
-        CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [], Events = [.. Events] };
+        CampaignState state = new() { Seed = seed, Starts = [.. Starts.Select(start => new GridPoint(start.X, start.Y))], Players = [], Armies = [], Sites = [], Events = [.. Events] };
         for (int owner = 0; owner < Starts.Count; owner++)
         {
             MapStart start = Starts[owner];

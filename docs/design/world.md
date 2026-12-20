@@ -125,20 +125,36 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 **Decided**
 
-- Lairs that were cleared fill again after a random time.
+- Lairs stay for the whole game, and no new ones appear. Some are empty at first, so that there is not too much to fear.
+- Whoever beats the creatures in a lair gets its loot.
+- Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
+  again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
+- Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.
+- Now and then, creatures set out from a lair in a band. Every start has to fear about as many of them, however many
+  lairs there are around it, and a large world does not fill up with them.
 
 **Provisional**
 
-- The time is between 1 and 40 turns and follows a bell curve, so about 20 turns is most common. Nothing moves in while
-  an army stands there. Loot is drawn anew.
-- A guarded lair can send out a band of the creatures that live in it, with a chance of 5% per turn. Lairs of the first
-  tier begin on turn 5, each further tier 5 turns later. There are never more than two bands per player in the world.
+- It takes between 1 and 40 turns until creatures move in, and follows a bell curve, so about 20 turns is most common.
+- Their levels depend on how far it is from their lair to the closest start, as the crow flies. After every 10 turns,
+  newcomers have one level more:
+
+  | Tiles to the closest start | Levels at first |
+  |---|---|
+  | fewer than 8 | 1 |
+  | 8 to 14 | 1 or 2 |
+  | 15 to 21 | 2 or 3 |
+  | 22 and more | 2 to 4 |
+
+- Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
+- Every turn there is a chance of 20% for each start that a band sets out from one of the guarded lairs around it. A
+  lair of the first tier does so from turn 5, and each further tier 5 turns later. Nobody sets out around a start while
+  two bands are there, nor anywhere while there are two for every start.
 - Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
   three days' march, and wander about otherwise.
 - Creatures that take a temple or village stay there as its guards. Its owner has to free it again.
-- New creatures gain a level every 10 turns, up to level 5.
 
-So clearing lairs also keeps your villages safe, for a while.
+So clearing the lairs near your villages keeps them safer, for a while.
 
 ## Artifacts
 
@@ -198,6 +214,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Every player gets one temple, a village of each kind and seven lairs, with the same guards and loot,
   at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
   turn.
+- **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 120 tiles of land.
+  Every second one of these is empty at first.
+- **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.

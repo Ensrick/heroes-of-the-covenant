@@ -12,13 +12,14 @@ public enum PlaceKind
 
 /// <summary>A kind of place on the world map: what it gives to its owner, and who holds it at first.</summary>
 /// <param name="Tier">Danger, from 1 near a start to 4 far away.</param>
-/// <param name="Guards">Who holds it in a random world until a player takes it.</param>
+/// <param name="Guards">Who holds it in a random world until a player takes it. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>.</param>
 /// <param name="Income">Gold for its owner every turn.</param>
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
 /// <param name="Healing">Health that squads of its owner regain here every turn, on top of the usual, in basis points.</param>
 /// <param name="Garrison">Squads that gather here for its owner, one every turn. They cost nothing and never leave.</param>
 /// <param name="Yields">Goods for its owner every turn.</param>
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
+/// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -32,7 +33,8 @@ public sealed record PlaceDef(
     Goods Yields = default,
     int Recruits = 0,
     int Healing = 0,
-    int Sight = 0)
+    int Sight = 0,
+    IReadOnlyList<string>? Terrains = null)
 {
     public const int HighestTier = 4;
 

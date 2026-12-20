@@ -289,6 +289,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("no end", Problem(state => state.Players.ForEach(player => player.IsDefeated = true)), StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
         Assert.Contains("who does not exist", Problem(state => state.Sites[0].Owner = 2), StringComparison.Ordinal);
+        Assert.Contains("started where nobody can be", Problem(state => state.Starts.RemoveAt(0)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = state.Armies[1].Position), StringComparison.Ordinal);
         Assert.Contains("no squads", Problem(state => state.Armies[0].Squads.Clear()), StringComparison.Ordinal);

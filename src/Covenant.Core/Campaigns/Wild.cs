@@ -7,7 +7,7 @@ namespace Covenant.Core.Campaigns;
 /// <summary>The creatures that belong to nobody. They move into empty lairs, set out from them in bands, and roam the world.</summary>
 internal static class Wild
 {
-    /// <summary>Turns until new creatures move into a lair that has just been cleared.</summary>
+    /// <summary>Turns until creatures move into a lair that is empty now.</summary>
     internal static int DrawRefillTurns(Campaign campaign, Site lair)
     {
         // The sum of three dice makes very short and very long times rare.
@@ -16,41 +16,70 @@ internal static class Wild
         return 1 + dice.Next(faces) + dice.Next(faces) + dice.Next(faces);
     }
 
-    /// <summary>What the lairs do once per round: fill again, or send out a band.</summary>
+    /// <summary>What happens at the lairs once per round: creatures move into some of them, and set out from others.</summary>
     internal static void StirLairs(Campaign campaign, List<CampaignEvent> events)
     {
         CampaignState state = campaign.State;
-        WildRules rules = campaign.Content.Rules.Wild;
-        int bands = state.Armies.Count(army => army.Owner == Player.Nobody);
-        foreach (Site lair in state.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Lair))
+        Site[] lairs = [.. state.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Lair)];
+        foreach (Site lair in lairs.Where(lair => lair.EmptyUntil <= state.Turn))
         {
-            PlaceDef place = campaign.PlaceOf(lair);
-            Rng dice = Rng.ForPurpose(state.Seed, $"lair-{lair.Id}", state.Turn);
-            if (lair.EmptyUntil <= state.Turn && campaign.ArmyAt(lair.Position) is null)
+            if (campaign.ArmyAt(lair.Position) is { } army && army.Owner != Player.Nobody)
             {
-                events.Add(new LairFilled(lair.Id, lair.Owner));
-                lair.EmptyUntil = null;
-                lair.Owner = Player.Nobody;
-                lair.Loot = dice.Between(place.LootMinimum, place.LootMaximum);
-                lair.Guards.AddRange(NewCreatures(campaign, place));
-                if (campaign.CanHoldArtifact(lair) && state.Artifacts.Find(artifact => artifact is { Bearer: null, Site: null }) is { } lost)
-                {
-                    lost.Site = lair.Id;
-                }
+                // Whoever wanted to move in has seen them. It does not matter whose lair it is, only who is there.
+                lair.EmptyUntil = state.Turn + DrawRefillTurns(campaign, lair);
+                continue;
             }
-            else if (lair.Guards.Count > 0
-                && place.Tier * rules.TurnsPerTier <= state.Turn
-                && bands < rules.BandsPerPlayer * state.Players.Count
-                && dice.Chance(rules.BandOdds)
-                && campaign.FreeTileBeside(lair.Position, lair.Position) is { } tile)
+
+            events.Add(new LairFilled(lair.Id, lair.Owner));
+            (lair.EmptyUntil, lair.Owner) = (null, Player.Nobody);
+            Inhabitants creatures = Draw(campaign, lair);
+            lair.Loot = creatures.Loot;
+            lair.Guards.AddRange(SquadsOf(campaign, creatures));
+            if (campaign.CanHoldArtifact(lair) && state.Artifacts.Find(artifact => artifact is { Bearer: null, Site: null }) is { } lost)
             {
-                Army band = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = tile, Squads = NewCreatures(campaign, place) };
-                state.Armies.Add(band);
-                bands++;
-                events.Add(new BandSetOut(band.Id, tile, [.. band.Squads.Select(squad => squad.Unit)]));
+                lost.Site = lair.Id;
             }
         }
+
+        for (int start = 0; start < state.Starts.Count; start++)
+        {
+            SendBand(campaign, start, lairs, events);
+        }
     }
+
+    /// <summary>
+    /// Now and then, a band sets out from one of the guarded lairs around a start. Every start has the same chance of it and
+    /// the same limit, so nobody suffers more than others because there are more lairs around them.
+    /// </summary>
+    private static void SendBand(Campaign campaign, int start, Site[] lairs, List<CampaignEvent> events)
+    {
+        CampaignState state = campaign.State;
+        WildRules rules = campaign.Content.Rules.Wild;
+        Rng dice = Rng.ForPurpose(state.Seed, $"band-{start}", state.Turn);
+        Army[] bands = [.. state.Armies.Where(army => army.Owner == Player.Nobody)];
+        if (!dice.Chance(rules.BandOdds) || bands.Length >= rules.BandsPerStart * state.Starts.Count
+            || bands.Count(band => ClosestStart(campaign, band.Position) == start) >= rules.BandsPerStart)
+        {
+            return;
+        }
+
+        (Site Lair, GridPoint? Tile)[] ready = [.. lairs
+            .Where(lair => lair.Guards.Count > 0 && campaign.PlaceOf(lair).Tier * rules.TurnsPerTier <= state.Turn && ClosestStart(campaign, lair.Position) == start)
+            .Select(lair => (lair, campaign.FreeTileBeside(lair.Position, lair.Position))).Where(lair => lair.Item2 is not null)];
+        if (ready.Length == 0)
+        {
+            return;
+        }
+
+        (Site home, GridPoint? tile) = ready[dice.Next(ready.Length)];
+        Army band = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = tile!.Value, Squads = SquadsOf(campaign, Draw(campaign, home)) };
+        state.Armies.Add(band);
+        events.Add(new BandSetOut(band.Id, band.Position, [.. band.Squads.Select(squad => squad.Unit)]));
+    }
+
+    /// <returns>Its number.</returns>
+    private static int ClosestStart(Campaign campaign, GridPoint point) =>
+        campaign.State.Starts.Index().MinBy(start => campaign.Map.Grid.Distance(start.Item, point)).Index;
 
     /// <summary>Where a band would like to go, the best first: to the closest prey that it can beat, or else anywhere nearby.</summary>
     internal static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army band)
@@ -83,12 +112,13 @@ internal static class Wild
             campaign.State.Sites.Where(site => site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind != PlaceKind.Lair && campaign.ArmyAt(site.Position) is null)
                 .Select(site => site.Position));
 
-    /// <summary>The usual creatures of a lair. The later it is, the more experienced they are.</summary>
-    private static List<Squad> NewCreatures(Campaign campaign, PlaceDef lair)
-    {
-        GameRules rules = campaign.Content.Rules;
-        int growth = campaign.State.Turn / rules.Wild.TurnsPerLevel;
-        return [.. lair.Guards.Select(squad =>
-            Squad.Fresh(campaign.Content, campaign.State.TakeId(), squad.Unit, Math.Max(squad.Level, Math.Min(squad.Level + growth, rules.Wild.HighestLevel))))];
-    }
+    private static Inhabitants Draw(Campaign campaign, Site lair) => Inhabitants.Draw(
+        campaign.Content,
+        campaign.PlaceOf(lair),
+        campaign.State.Starts.Min(start => campaign.Map.Grid.Distance(start, lair.Position)),
+        campaign.State.Turn,
+        Rng.ForPurpose(campaign.State.Seed, $"lair-{lair.Id}", campaign.State.Turn));
+
+    private static List<Squad> SquadsOf(Campaign campaign, Inhabitants creatures) =>
+        [.. creatures.Squads.Select(squad => Squad.Fresh(campaign.Content, campaign.State.TakeId(), squad.Unit, squad.Level))];
 }

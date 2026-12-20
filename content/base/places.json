@@ -148,16 +148,15 @@
     "name": "Bandit camp",
     "kind": "lair",
     "tier": 1,
+    "terrains": ["base:forest", "base:grass"],
     "lootMinimum": 100,
     "lootMaximum": 160,
     "guards": [
       {
-        "unit": "base:bandit",
-        "level": 1
+        "unit": "base:bandit"
       },
       {
-        "unit": "base:bandit",
-        "level": 1
+        "unit": "base:bandit"
       }
     ],
     "garrison": []
@@ -167,16 +166,15 @@
     "name": "Wolf den",
     "kind": "lair",
     "tier": 1,
+    "terrains": ["base:forest", "base:hills"],
     "lootMinimum": 80,
     "lootMaximum": 140,
     "guards": [
       {
-        "unit": "base:wolf",
-        "level": 1
+        "unit": "base:wolf"
       },
       {
-        "unit": "base:wolf",
-        "level": 1
+        "unit": "base:wolf"
       }
     ],
     "garrison": []
@@ -186,20 +184,18 @@
     "name": "Outlaw post",
     "kind": "lair",
     "tier": 2,
+    "terrains": ["base:forest", "base:hills"],
     "lootMinimum": 180,
     "lootMaximum": 260,
     "guards": [
       {
-        "unit": "base:bandit",
-        "level": 1
+        "unit": "base:bandit"
       },
       {
-        "unit": "base:outlaw-archer",
-        "level": 1
+        "unit": "base:outlaw-archer"
       },
       {
-        "unit": "base:outlaw-archer",
-        "level": 1
+        "unit": "base:outlaw-archer"
       }
     ],
     "garrison": []
@@ -209,20 +205,18 @@
     "name": "Old barrow",
     "kind": "lair",
     "tier": 2,
+    "terrains": ["base:grass", "base:hills"],
     "lootMinimum": 200,
     "lootMaximum": 280,
     "guards": [
       {
-        "unit": "base:restless-dead",
-        "level": 1
+        "unit": "base:restless-dead"
       },
       {
-        "unit": "base:restless-dead",
-        "level": 1
+        "unit": "base:restless-dead"
       },
       {
-        "unit": "base:restless-dead",
-        "level": 1
+        "unit": "base:restless-dead"
       }
     ],
     "garrison": []
@@ -232,24 +226,21 @@
     "name": "Raider fort",
     "kind": "lair",
     "tier": 3,
+    "terrains": ["base:hills", "base:grass"],
     "lootMinimum": 320,
     "lootMaximum": 440,
     "guards": [
       {
-        "unit": "base:bandit",
-        "level": 2
+        "unit": "base:bandit"
       },
       {
-        "unit": "base:bandit",
-        "level": 2
+        "unit": "base:bandit"
       },
       {
-        "unit": "base:outlaw-archer",
-        "level": 1
+        "unit": "base:outlaw-archer"
       },
       {
-        "unit": "base:outlaw-archer",
-        "level": 1
+        "unit": "base:outlaw-archer"
       }
     ],
     "garrison": []
@@ -259,20 +250,18 @@
     "name": "Troll cave",
     "kind": "lair",
     "tier": 3,
+    "terrains": ["base:hills", "base:mountain"],
     "lootMinimum": 340,
     "lootMaximum": 460,
     "guards": [
       {
-        "unit": "base:cave-troll",
-        "level": 1
+        "unit": "base:cave-troll"
       },
       {
-        "unit": "base:cave-troll",
-        "level": 1
+        "unit": "base:cave-troll"
       },
       {
-        "unit": "base:wolf",
-        "level": 1
+        "unit": "base:wolf"
       }
     ],
     "garrison": []
@@ -282,28 +271,24 @@
     "name": "Sunken crypt",
     "kind": "lair",
     "tier": 4,
+    "terrains": ["base:marsh", "base:shallows"],
     "lootMinimum": 560,
     "lootMaximum": 760,
     "guards": [
       {
-        "unit": "base:restless-dead",
-        "level": 3
+        "unit": "base:restless-dead"
       },
       {
-        "unit": "base:restless-dead",
-        "level": 3
+        "unit": "base:restless-dead"
       },
       {
-        "unit": "base:restless-dead",
-        "level": 2
+        "unit": "base:restless-dead"
       },
       {
-        "unit": "base:cave-troll",
-        "level": 2
+        "unit": "base:cave-troll"
       },
       {
-        "unit": "base:cave-troll",
-        "level": 2
+        "unit": "base:cave-troll"
       }
     ],
     "garrison": []

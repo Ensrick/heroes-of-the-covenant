@@ -16,6 +16,9 @@ public sealed class CampaignState
 
     public required List<Player> Players { get; init; }
 
+    /// <summary>Where the players began, in the same order. The land around them is less dangerous. Nobody knows it of others, so it is empty in their views.</summary>
+    public List<GridPoint> Starts { get; init; } = [];
+
     public required List<Army> Armies { get; init; }
 
     public required List<Site> Sites { get; init; }
@@ -56,6 +59,12 @@ public sealed class CampaignState
         hash.Add(Winner ?? -2);
         hash.Add(Pending?.AttackingArmy ?? -1);
         hash.Add(Pending is { } pending ? (pending.Target.X * 100_000L) + pending.Target.Y : -1);
+        foreach (GridPoint start in Starts)
+        {
+            hash.Add(start.X);
+            hash.Add(start.Y);
+        }
+
         foreach (Player player in Players)
         {
             hash.Add(player.Faction.Faith);
@@ -316,7 +325,7 @@ public sealed class Site
     /// <summary>Squads that its owner has recruited here this turn.</summary>
     public int Recruited { get; set; }
 
-    /// <summary>Turn from which new creatures move into this lair. Null unless it has been cleared.</summary>
+    /// <summary>Turn on which creatures move into this lair, unless an army is here. Null while some live here.</summary>
     public int? EmptyUntil { get; set; }
 
     /// <summary>The highest level that stands here, for every <see cref="BuildingDef"/> that has been begun.</summary>

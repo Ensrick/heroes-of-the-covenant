@@ -1164,7 +1164,7 @@ public partial class Main : Node
                 .Select(building => $"{building.Name} {site.Buildings[building.Id]}")) + ".");
         }
 
-        lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day new creatures move in." : "No guards."
+        lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day creatures move in, unless an army is here." : "No guards."
             : $"Guards: {EffectText.Squads(_session.Content, site.Guards.Select(squad => squad.Unit))}. Strength {campaign.StrengthOf(site.Guards)}.");
         if (campaign.CanHoldArtifact(site))
         {

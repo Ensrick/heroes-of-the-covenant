@@ -180,10 +180,10 @@ internal static class ContentChecks
             : [],
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
-        .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),
+        .. InRange("rules", "wild.bandsPerStart", rules.Wild.BandsPerStart, 0, 20),
         .. InRange("rules", "wild.turnsPerTier", rules.Wild.TurnsPerTier, 0, 1000),
         .. InRange("rules", "wild.turnsPerLevel", rules.Wild.TurnsPerLevel, 1, 1000),
-        .. InRange("rules", "wild.highestLevel", rules.Wild.HighestLevel, 1, Combat.MaximumLevel),
+        .. CheckLevels(rules.Wild.Levels),
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
@@ -280,6 +280,14 @@ internal static class ContentChecks
         }
     }
 
+    private static IEnumerable<string> CheckLevels(IReadOnlyList<LevelRange> ranges) =>
+    [
+        .. ranges is [{ Distance: 0 }, ..] && ranges.Zip(ranges.Skip(1)).All(pair => pair.First.Distance < pair.Second.Distance)
+            ? (string[])[] : ["rules: the distances in wild.levels have to begin with 0 and to grow."],
+        .. ranges.SelectMany(range => InRange("rules", "wild.levels.lowest", range.Lowest, 1, range.Highest)),
+        .. ranges.SelectMany(range => InRange("rules", "wild.levels.highest", range.Highest, range.Lowest, 100)),
+    ];
+
     private static IEnumerable<string> CheckPlace(PlaceDef place, GameContent content) =>
     [
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
@@ -293,6 +301,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "sight", place.Sight, 0, 30 * Torus.StraightStep),
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
+        .. (place.Terrains ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
     ];
 
     private static int LargestGarrison(PlaceDef place, GameContent content) =>

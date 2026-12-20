@@ -40,6 +40,22 @@ public class MapGeneratorTests
         });
     }
 
+    /// <summary>There is something to find everywhere, but not everything is dangerous from the beginning.</summary>
+    [Theory]
+    [InlineData(64, 11)]
+    [InlineData(96, 24)]
+    public void The_whole_land_has_lairs_and_some_are_empty_at_first(int size, int least)
+    {
+        Parallel.For(0, 30, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            MapFile map = MapGenerator.Generate(Content, Settings with { Size = size }, (ulong)seed);
+            MapSite[] lairs = [.. map.Sites.Where(site => Content.Places[site.Place].Kind == PlaceKind.Lair)];
+            Assert.InRange(lairs.Length / map.Starts.Count, least, 4 * least);
+            Assert.InRange(lairs.Count(lair => lair.Guards.Count == 0) * 100 / lairs.Length, 10, 50);
+            Assert.All(lairs, lair => Assert.Equal(lair.Guards.Count > 0, lair.Loot > 0));
+        });
+    }
+
     /// <summary>The editor offers a random world in every size.</summary>
     [Fact]
     public void Every_size_of_a_new_map_can_be_generated()
@@ -80,7 +96,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(3507919833079833307UL, hash.Value);
+        Assert.Equal(733193120570191648UL, hash.Value);
     }
 
     [Fact]
