@@ -1,10 +1,43 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Game;
 
-/// <summary>Says in words what the numbers of spells and artifacts do.</summary>
+/// <summary>Says in words what the numbers of units, spells and artifacts mean.</summary>
 internal static class EffectText
 {
+    /// <summary>What a whole squad of this level can do, a line for every way to fight.</summary>
+    public static string Describe(GameRules rules, UnitDef unit, int level)
+    {
+        (bool IsPresent, string Text)[] lines =
+        [
+            (true, $"{unit.Name}, level {level}"),
+            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} with {AtLevel(unit.Health)} health and {unit.Armour} armour"),
+            (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"),
+            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"),
+            (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),
+            (unit.Braces, "Stop a charge if they stand still"),
+            (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
+            (unit.Mana > 0, "Casts spells"),
+            (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
+            (unit.Stealthy, "Hard to see: an army of nobody else is only found from the next tile"),
+        ];
+        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+
+        int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
+    }
+
+    private static string Name(UnitRole role) => role switch
+    {
+        UnitRole.Infantry => "infantry",
+        UnitRole.Cavalry => "cavalry",
+        UnitRole.Missile => "archers",
+        UnitRole.Creature => "creatures",
+        _ => "champions",
+    };
+
     /// <param name="strengthOf">What becomes of damage and healing at the level of the caster.</param>
     public static string Describe(SpellDef spell, Func<int, int> strengthOf)
     {

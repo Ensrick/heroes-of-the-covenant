@@ -5,13 +5,27 @@ namespace Covenant.Game;
 /// <summary>The building blocks that all parts of the interface share.</summary>
 internal static class Widgets
 {
+    /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
+    public static void MakeExplanationsReadable()
+    {
+        StyleBoxFlat background = Background();
+        background.SetBorderWidthAll(1);
+        background.BorderColor = Colors.DarkGray;
+        ThemeDB.GetDefaultTheme().SetStylebox("panel", "TooltipPanel", background);
+    }
+
     public static PanelContainer Panel()
     {
         PanelContainer panel = new();
-        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f, 0.93f) };
-        background.SetContentMarginAll(10);
-        panel.AddThemeStyleboxOverride("panel", background);
+        panel.AddThemeStyleboxOverride("panel", Background());
         return panel;
+    }
+
+    private static StyleBoxFlat Background()
+    {
+        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f) };
+        background.SetContentMarginAll(10);
+        return background;
     }
 
     public static Button Button(string text, Action pressed)
