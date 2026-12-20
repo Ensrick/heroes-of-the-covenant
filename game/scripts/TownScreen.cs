@@ -159,7 +159,7 @@ public partial class TownScreen : Control
         }
     }
 
-    private Control Lot(Site town, DistrictDef district, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers)
+    private PanelContainer Lot(Site town, DistrictDef district, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers)
     {
         VBoxContainer lot = new() { CustomMinimumSize = new Vector2(LotWidth, 0) };
         Button name = Widgets.Toggle($"{district.Name}\n{buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built", () => Choose(district.Id));
