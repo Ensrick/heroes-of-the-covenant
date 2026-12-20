@@ -17,9 +17,6 @@ public partial class WorldView : Node2D
     private const float FastestZoom = 2.5f;
     private const float ArmyRadius = 18;
 
-    /// <summary>The camera does not follow roaming creatures that are further away from everything the player owns, in tiles.</summary>
-    private const int NoticeDistance = 6;
-
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
@@ -30,9 +27,6 @@ public partial class WorldView : Node2D
     private float _dragged;
     private Army? _selected;
     private TravelPlan? _plan;
-
-    // What the map still shows while the moves of the others are replayed, one after the other.
-    private (List<Army> Armies, List<Site> Sites)? _past;
 
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
@@ -68,86 +62,6 @@ public partial class WorldView : Node2D
         _camera = NearestCentreOf(point);
         QueueRedraw();
     }
-
-    /// <summary>The rules play a whole turn at once. From here on the map shows what has been replayed of it.</summary>
-    public void BeginReplay()
-    {
-        CampaignState state = Session.Campaign.State;
-        _past = (
-            [.. state.Armies.Select(army => new Army { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [.. army.Squads] })],
-            [.. state.Sites.Select(site => new Site
-            {
-                Id = site.Id, Place = site.Place, Name = site.Name, Position = site.Position, Owner = site.Owner, Guards = [.. site.Guards],
-            })]);
-    }
-
-    /// <summary>Brings the map one event further and follows it with the camera.</summary>
-    /// <returns>Whether there was something to see.</returns>
-    public bool Replay(CampaignEvent happened)
-    {
-        (List<Army> armies, List<Site> sites) = _past ?? ([], []);
-        switch (happened)
-        {
-            case ArmyMoved moved:
-                Army? mover = armies.Find(army => army.Id == moved.Army);
-                mover?.Position = moved.To;
-                return (mover?.Owner != Player.Nobody || IsNearHuman(moved.To)) && Follow(moved.To);
-            case BattleResolved battle:
-                return (battle.Attacker != Player.Nobody || battle.Defender == Session.HumanPlayer || IsNearHuman(battle.Target)) && Follow(battle.Target);
-            case SiteTaken taken:
-                sites.RemoveAll(site => site.Id == taken.Site);
-                return false;
-            case LairFilled filled:
-                sites.RemoveAll(site => site.Id == filled.Site);
-                return false;
-            case BandSetOut band:
-                List<Squad> squads = [.. band.Units.Select(unit => Squad.Fresh(Session.Content, id: 0, unit, level: 1))];
-                armies.Add(new Army { Id = band.Army, Owner = Player.Nobody, Position = band.Position, Squads = squads });
-                return false;
-            case ArmyDestroyed destroyed:
-                armies.RemoveAll(army => army.Id == destroyed.Army);
-                return false;
-            case ArmiesMerged merged:
-                if (armies.Find(army => army.Id == merged.Army) is { } joining)
-                {
-                    armies.Remove(joining);
-                    armies.Find(army => army.Id == merged.Into)?.Squads.AddRange(joining.Squads);
-                }
-
-                return false;
-            case SquadRecruited recruited:
-                if (armies.Find(army => army.Id == recruited.Army) is not { } host)
-                {
-                    host = new Army { Id = recruited.Army, Owner = recruited.Player, Position = recruited.Position, Squads = [] };
-                    armies.Add(host);
-                }
-
-                host.Squads.Add(Squad.Fresh(Session.Content, recruited.Squad, recruited.Unit, level: 1));
-                return false;
-            default:
-                return false;
-        }
-    }
-
-    private bool Follow(GridPoint point)
-    {
-        Focus(point);
-        return true;
-    }
-
-    private bool IsNearHuman(GridPoint point) =>
-        Session.HumanArmies.Select(army => army.Position).Concat(Session.HumanPlaces.Select(place => place.Position))
-            .Any(ours => Grid.StepsBetween(ours, point) <= NoticeDistance);
-
-    public void EndReplay()
-    {
-        _past = null;
-        QueueRedraw();
-    }
-
-    /// <summary>The army that the map shows on a tile.</summary>
-    public Army? ArmyOnShow(GridPoint point) =>
-        _past is { } past ? past.Armies.Find(army => army.Position == point) : Session.Campaign.ArmyAt(point);
 
     /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
     public Vector2 ToScreen(GridPoint point, float above = 0) =>
@@ -226,12 +140,12 @@ public partial class WorldView : Node2D
                 DrawStep(cell, point, isThisTurn);
             }
 
-            if ((_past?.Sites.Find(site => site.Position == point) ?? Session.Campaign.SiteAt(point)) is { } site)
+            if (Session.Campaign.SiteAt(point) is { } site)
             {
                 DrawSite(CentreOf(cell), site);
             }
 
-            if (ArmyOnShow(point) is { } army)
+            if (Session.Campaign.ArmyAt(point) is { } army)
             {
                 DrawArmy(CentreOf(cell), army);
             }

@@ -113,14 +113,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.World.ToScreen(inView).DistanceTo(before + new Vector2(40, 20)) < 0.1f, "the map lets go of the mouse even if it never saw the release");
 
         Torus grid = session.Campaign.Map.Grid;
-        int rival = RivalOf(session).Id;
         GridPoint place = RivalOf(session).Position;
         int steps = 0;
         await Press(Key.Enter);
         await WaitUntil(
             () =>
             {
-                GridPoint now = Enumerable.Range(0, grid.Count).Select(grid.PointAt).Single(point => main.World.ArmyOnShow(point)?.Id == rival);
+                GridPoint now = RivalOf(session).Position;
                 Check(grid.StepsBetween(place, now) <= 1, $"the rival does not jump from {place} to {now}");
                 steps += now == place ? 0 : 1;
                 place = now;

@@ -44,7 +44,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
 
     /// <summary>False during the turn of the creatures that roam the world, which comes last in each round.</summary>
-    public bool IsHumanTurn => State.ActivePlayer != Player.Nobody && State.Players[State.ActivePlayer].IsHuman;
+    public bool IsHumanTurn => IsHuman(State.ActivePlayer);
+
+    /// <summary>Whether a human has to defend themselves in the battle that is waiting.</summary>
+    public bool IsHumanAttacked => State.Pending is { } battle && IsHuman(OwnerAt(battle.Target));
 
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
@@ -118,15 +121,16 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     {
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
-        bool endsInBattle = IsHostile(army.Owner, destination);
-        if (Pathfinder.Find(Map, army.Position, destination, point => IsHostile(army.Owner, point)) is not { } path)
+        HashSet<GridPoint> hostile = HostileTo(army.Owner);
+        bool endsInBattle = hostile.Contains(destination);
+        if (Pathfinder.Find(Map, army.Position, destination, hostile.Contains) is not { } path)
         {
             return null;
         }
 
         int steps = StepsThisTurn(squads, path);
         if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
-            && Pathfinder.Find(Map, army.Position, destination, point => ArmyAt(point) is not null || IsHostile(army.Owner, point)) is { } detour
+            && Pathfinder.Find(Map, army.Position, destination, point => hostile.Contains(point) || ArmyAt(point) is not null) is { } detour
             && StepsThisTurn(squads, detour) == detour.Steps.Count)
         {
             return new TravelPlan(detour, detour.Steps.Count, endsInBattle);
@@ -146,6 +150,13 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return last >= 0 && last < path.Steps.Count - 1 && ArmyAt(path.Steps[last].Point) is not null;
         }
     }
+
+    /// <summary>What it costs an army to get to every tile, by tile index. Nobody can pass through others.</summary>
+    public int[] TravelCosts(Army army) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner).Contains);
+
+    /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
+    private HashSet<GridPoint> HostileTo(int owner) =>
+        [.. State.Armies.Select(army => army.Position).Concat(State.Sites.Select(site => site.Position)).Where(point => IsHostile(owner, point))];
 
     private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
     {
@@ -213,6 +224,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     public bool IsHostile(int owner, GridPoint point) =>
         ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
+
+    private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
 
     private string? Move(MoveArmy move)
     {

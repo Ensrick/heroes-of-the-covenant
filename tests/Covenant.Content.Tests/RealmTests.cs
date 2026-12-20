@@ -289,7 +289,7 @@ public class RealmTests
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.Execute(new EndTurn());
-        BattleResolved first = CampaignAi.PlayUntilHumanIsNeeded(campaign).OfType<BattleResolved>().First();
+        BattleResolved first = CampaignTests.PlayOthers(campaign).OfType<BattleResolved>().First();
         Assert.Equal(new GridPoint(12, 2), first.Target);
     }
 
@@ -305,7 +305,7 @@ public class RealmTests
         campaign.State.Players[1].Gold = 0;
         campaign.State.Armies[1].Squads[1].FigureHealth[0] = 1;
         campaign.Execute(new EndTurn());
-        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        CampaignTests.PlayOthers(campaign);
         Assert.Equal(1, campaign.State.Sites[0].Owner);
     }
 
@@ -332,7 +332,7 @@ public class RealmTests
                 Assert.True(campaign.State.Players[1].Gold + (Content.Rules.Opponent.PlannedTurns * perTurn) >= 0);
             }
 
-            CampaignAi.PlayUntilHumanIsNeeded(campaign);
+            CampaignTests.PlayOthers(campaign);
         }
 
         Assert.InRange(recruited, 5, 19);
@@ -350,7 +350,7 @@ public class RealmTests
         for (int turn = 0; turn < 20; turn++)
         {
             campaign.Execute(new EndTurn());
-            CampaignAi.PlayUntilHumanIsNeeded(campaign);
+            CampaignTests.PlayOthers(campaign);
         }
 
         Assert.All(campaign.State.Sites, site => Assert.Equal(1, site.Owner));

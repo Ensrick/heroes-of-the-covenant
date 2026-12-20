@@ -121,7 +121,7 @@ public class WildTests
         File.Delete(file);
 
         CampaignTests.FightWithRetreat(campaign, Battle.Defender);
-        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        CampaignTests.PlayOthers(campaign);
         Assert.True(campaign.State.Pending is not null || campaign.IsHumanTurn);
     }
 

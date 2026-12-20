@@ -53,6 +53,20 @@ public class WorldTests
         return original == shifted;
     }
 
+    /// <summary>The computer compares costs to pick a goal, and then asks for the path to it.</summary>
+    [Property(MaxTest = 60)]
+    public bool The_cost_of_a_tile_is_that_of_the_path_to_it_whoever_stands_in_the_way(ulong seed)
+    {
+        Rng rng = new(seed);
+        TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 => Sea, < 5 => Forest, _ => Grass })];
+        HashSet<GridPoint> held = [.. Enumerable.Range(0, Grid.Count / 5).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
+        WorldMap map = Map(point => tiles[Grid.IndexOf(point)]);
+        GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
+        int[] costs = Pathfinder.CostsFrom(map, from, held.Contains);
+        return Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(from))
+            .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held.Contains)?.TotalCost ?? Pathfinder.Unreachable));
+    }
+
     [Fact]
     public void There_is_no_path_across_open_sea()
     {
