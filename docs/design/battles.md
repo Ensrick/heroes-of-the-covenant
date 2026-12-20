@@ -10,16 +10,12 @@
 - Riders gather momentum, trample through a formation, hurt what they hit, and knock fighters of human size back or
   down. Resistance uses up the momentum, until they fight on from the saddle. Infantry with spears can brace against a
   charge.
-- A shot can miss. How often depends on the shooter.
 
 **Provisional**
 
 - You command whole squads. Each figure moves, fights and dies on its own.
-- Damage = attack x 100 / (100 + armour), times 1.25 against a role the unit is strong against, times a roll between
-  80% and 120%. One hit in twenty is critical and does 175%.
 - Damage beyond a kill carries over to the next figure of the squad.
-- Archers without shots fight hand to hand. A shot that misses does nothing, and the chance is the same at every
-  distance.
+- Archers without shots fight hand to hand.
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
 - A squad told to hold never leaves its place and fights only what is in reach. Only a charge can move it.
 - A move ends when every living figure has reached its place. Then the squad waits.
@@ -27,7 +23,42 @@
 - After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when
   both sides lose their last squad at the same moment.
 - At speeds above 2x, the battle pauses once when the first blow falls.
-- Faiths have no built-in advantage over each other. Their units, spells and resistances make the difference.
+- With weapons, no faith has a built-in advantage over another. Against spells, each of them has its own small
+  [resistances](#resistance).
+
+## Blows and shots
+
+**Decided, not built yet**
+
+- Every attack goes through three steps:
+  1. Accuracy decides if it lands.
+  2. Whoever is attacked can parry or dodge it. That never helps more than 60% of the time.
+  3. Armour takes away a part of the damage that still gets through, but never more than half. It helps nobody to avoid an
+     attack.
+- These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
+  and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
+- Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
+  it.
+- Troops of human size all have the same reach. A longer reach, blows that hit several at once, and the force to throw
+  somebody back belong to single attacks.
+- Ordinary troops only hurt with their weapons. Their faith adds no damage.
+
+**Provisional**, and how it works until then
+
+- Damage = attack x 100 / (100 + armour), times 1.25 against a role the unit is strong against, times a roll between
+  80% and 120%. One hit in twenty is critical and does 175%. So each point of armour makes a figure last 1% longer, and
+  100 points halve the damage.
+- Only shots can miss. How often depends on the shooter, and it is the same at every distance. A shot that misses does
+  nothing.
+- Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
+
+**Open**
+
+- How defence and offence work together, and all their numbers.
+- If armour is still counted in points. Then 100 would be the most that helps. No unit has more than 60, but spells and
+  artifacts could get there.
+- If shots and charges can be dodged too.
+- Small improvements that a single squad buys or finds and keeps are an idea for later.
 
 ## Charges
 
@@ -51,6 +82,10 @@
 
 ## Spells
 
+**Decided, not built yet**
+
+- Every spell belongs to one of the eight [elements](factions.md#faith), whether it hurts or weakens.
+
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
 - Champions cast. They need mana, and the realm needs enough magic for the spell.
@@ -58,8 +93,9 @@
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but
   never the other side.
-- Damage from a spell follows the rules for blows: armour helps against it, and what is beyond a kill carries over to the
-  next figure. It cannot miss. A waiting squad goes for a caster who hurts it.
+- What damage from a spell does beyond a kill carries over to the next figure. A spell cannot miss. A waiting squad goes
+  for a caster who hurts it.
+- Until there is [resistance](#resistance), armour helps against spells too.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
@@ -69,6 +105,34 @@
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.
+
+### Resistance
+
+**Decided, not built yet**
+
+- Everyone has one resistance for each of the eight elements. It is the sum of all that they have:
+
+  | Resistance to | Helps against |
+  |---|---|
+  | magic | all eight |
+  | the elemental forces | Fire, Water, Earth and Air |
+  | the spiritual forces | Life, Death, Order and Chaos |
+  | a single element | only this one |
+
+- With 10% against magic, 15% against the elemental forces and 20% against Fire, somebody has 45% against Fire, 25%
+  against Water, Earth and Air, and 10% against the others.
+- Each element of a faith gives its people 10% against itself and takes 10% away against its opposite. A pure faith has
+  20% against its element and 20% less against the opposite. Opposites in one faith cancel each other out.
+- Whoever ends up below zero is hurt more than others.
+- The sum ends at 80%. Only somebody who is said to be immune, like a creature of fire against Fire, reaches 100%. That
+  holds against everything harmful from this element.
+
+**Open**
+
+- If somebody who resists half of a spell that weakens them has half the time of it, or half the chance to avoid it.
+- Whose elements count for squads from a captured town, for creatures and for mercenaries: their own, or those of the
+  faction that they fight for.
+- Which spells people with two different elements in their faith know.
 
 ## How the computer leads squads
 
