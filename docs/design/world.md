@@ -107,10 +107,10 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 | Building | What every level adds |
 |---|---|
-| Market | 15, 20 and 25 gold per turn |
-| Brewery | 15, 20 and 25 drink per turn |
-| Smithy | 15, 20 and 25 armaments per turn |
-| Crystal mine | 15, 20 and 25 crystal per turn |
+| Market | 10, 15 and 20 gold per turn |
+| Brewery | 10, 15 and 20 drink per turn |
+| Smithy | 10, 15 and 20 armaments per turn |
+| Crystal mine | 10, 15 and 20 crystal per turn |
 | Barracks | one more squad that this temple recruits per turn, and all squads need 15% less |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
