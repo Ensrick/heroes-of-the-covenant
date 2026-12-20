@@ -29,4 +29,13 @@ public static class ContentJson
         AllowTrailingCommas = Options.AllowTrailingCommas,
         CommentHandling = Options.ReadCommentHandling,
     };
+
+    /// <summary>Writes beside the old file and swaps the new one in, so a crash can never leave half a file.</summary>
+    internal static void Write(string file, string json)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+        string draft = file + ".new";
+        File.WriteAllText(draft, json);
+        File.Move(draft, file, overwrite: true);
+    }
 }

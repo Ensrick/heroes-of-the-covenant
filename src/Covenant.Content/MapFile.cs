@@ -23,41 +23,23 @@ public sealed record MapFile(
 {
     public const int CurrentVersion = 3;
 
-    public static MapFile Load(string file, GameContent content)
-    {
-        List<string> problems = [];
-        if (ContentLoader.Read<MapFile>(file, problems, CurrentVersion) is not { } map)
-        {
-            throw new ContentException(problems);
-        }
+    public static MapFile Load(string file, GameContent content) => Load(file, map => map.Check(content));
 
-        problems.AddRange(map.Check(content).Select(problem => $"{Path.GetFileName(file)}: {problem}"));
-        return problems.Count == 0 ? map : throw new ContentException(problems);
-    }
+    /// <summary>Reads a map that may be unfinished, to go on with it. It only has to be made of things that exist.</summary>
+    public static MapFile LoadDraft(string file, GameContent content) => Load(file, map => map.CheckDraft(content));
 
     /// <summary>All maps of a content folder, in the order of their file names.</summary>
     public static IReadOnlyList<MapFile> LoadAll(string contentFolder, GameContent content) =>
         [.. Directory.GetFiles(Path.Combine(contentFolder, "maps"), "*.map.json").Order(StringComparer.Ordinal).Select(file => Load(file, content))];
+
+    public void Write(string file) => ContentJson.Write(file, ToJson());
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
     /// <summary>Everything that would stop a game from starting on this map. Empty when it is fine.</summary>
     public IReadOnlyList<string> Check(GameContent content)
     {
-        List<string> problems = [.. CheckLand(content)];
-        string[] unknown = [.. Starts.SelectMany(start => ContentChecks.CheckFaction(start.Faction, content))];
-        problems.AddRange(unknown);
-        if (unknown.Length == 0)
-        {
-            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
-                .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
-        }
-
-        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
-        problems.AddRange(Sites.Where(site => site.Loot < 0).Select(site => $"site '{site.Id}' has a loot of {site.Loot}."));
-        problems.AddRange(Sites.Where(site => !content.Places.ContainsKey(site.Place)).Select(site => $"site '{site.Id}' is an unknown place, '{site.Place}'."));
-        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
-        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
+        List<string> problems = [.. CheckDraft(content)];
         if (Starts.Count < 2)
         {
             problems.Add("a map needs at least two starts.");
@@ -73,6 +55,26 @@ public sealed record MapFile(
             problems.AddRange(CheckPlaces(content));
         }
 
+        return problems;
+    }
+
+    /// <summary>The part of the check that even an unfinished map has to pass: it is made of things that exist.</summary>
+    private List<string> CheckDraft(GameContent content)
+    {
+        List<string> problems = [.. CheckLand(content)];
+        string[] unknown = [.. Starts.SelectMany(start => ContentChecks.CheckFaction(start.Faction, content))];
+        problems.AddRange(unknown);
+        if (unknown.Length == 0)
+        {
+            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
+                .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
+        }
+
+        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
+        problems.AddRange(Sites.Where(site => site.Loot < 0).Select(site => $"site '{site.Id}' has a loot of {site.Loot}."));
+        problems.AddRange(Sites.Where(site => !content.Places.ContainsKey(site.Place)).Select(site => $"site '{site.Id}' is an unknown place, '{site.Place}'."));
+        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
+        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
         return problems;
     }
 
@@ -160,6 +162,18 @@ public sealed record MapFile(
         campaign.HideArtifacts();
         campaign.Begin();
         return campaign;
+    }
+
+    private static MapFile Load(string file, Func<MapFile, IReadOnlyList<string>> check)
+    {
+        List<string> problems = [];
+        if (ContentLoader.Read<MapFile>(file, problems, CurrentVersion) is not { } map)
+        {
+            throw new ContentException(problems);
+        }
+
+        problems.AddRange(check(map).Select(problem => $"{Path.GetFileName(file)}: {problem}"));
+        return problems.Count == 0 ? map : throw new ContentException(problems);
     }
 
     private static List<Squad> CreateSquads(GameContent content, CampaignState state, IEnumerable<SquadSpec> squads) =>

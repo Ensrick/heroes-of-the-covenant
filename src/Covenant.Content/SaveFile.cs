@@ -14,16 +14,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 {
     public const int CurrentVersion = 11;
 
-    public static void Write(string file, MapFile map, CampaignState state)
-    {
-        string json = JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options);
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
-
-        // Written beside the old save and swapped in, so a crash can never leave half a file.
-        string draft = file + ".new";
-        File.WriteAllText(draft, json);
-        File.Move(draft, file, overwrite: true);
-    }
+    public static void Write(string file, MapFile map, CampaignState state) =>
+        ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
 
     public static (MapFile Map, Campaign Campaign) Load(string file, GameContent content)
     {
