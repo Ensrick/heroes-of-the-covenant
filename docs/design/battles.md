@@ -88,7 +88,7 @@
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
-- Champions cast. They need mana, and the realm needs enough magic for the spell.
+- Champions cast. They need mana, and their realm has to know the spell.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but
@@ -100,8 +100,9 @@
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
 - [Artifacts](world.md#artifacts) can change the same numbers for a whole battle. They add up with spells.
-- Damage, healing and mana grow with the level of the caster like health does. Every level of magic gives all casters of
-  the realm 60 mana on top of the 120 that a champion has, about enough for one more spell.
+- Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
+  libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
+  spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.

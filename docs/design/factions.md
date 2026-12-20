@@ -76,8 +76,7 @@ changes who somebody is, and never takes troops away.
 **Decided**
 
 - There are nine conventional types for every faction. [Guilds](settlements.md#guilds) in its towns unlock them one by
-  one. That is not built yet, so today everyone can recruit all of them from the start. What they cost and need decides
-  between a few strong squads and many cheap ones that cover more ground.
+  one. What they cost and need decides between a few strong squads and many cheap ones that cover more ground.
   - Infantry: fast, cheap light infantry; skirmishers with a few shots; very strong and very expensive heavy infantry.
   - Cavalry: fast light riders, fast mounted archers, and fast heavy shock cavalry. Generally stronger and more
     expensive than infantry.
@@ -86,7 +85,7 @@ changes who somebody is, and never takes troops away.
 - Races improve these nine types. They never lock one.
 - Faith and culture together decide which mythological creatures a faction can recruit. Outsiders such as goblins, orcs
   and centaurs can join too. They use up no race pick and do not slow down learning.
-- The mages' guild unlocks magical creatures. Today a mages' tower does so, level by level.
+- The mages' guild unlocks magical creatures.
 - A captured town still recruits the troops of the faction that it belonged to first. See
   [Captured towns](settlements.md#captured-towns).
 
@@ -94,35 +93,35 @@ changes who somebody is, and never takes troops away.
 
 - Prices come from simulated battles, see [Balance](balance.md).
 - Light infantry carries the spears that stop a charge.
-- A creature can name a faith, a culture or both. It follows every faction that has all that it names. Every place of the
-  realm can recruit it as soon as there is enough magic, and each of the three levels of a mages' tower gives one more.
+- A creature can name a faith, a culture or both. It follows every faction that has all that it names. Each of the three
+  circles of the mages' guild calls one more. Outsiders come with the guild of the troops that they are most like.
 
 **Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
 
-| Magic | Faith of Order | Medieval European culture | Faith of Chaos | Norse culture |
+| Comes with | Faith of Order | Medieval European culture | Faith of Chaos | Norse culture |
 |---|---|---|---|---|
-| none, they are outsiders | | | Goblins, Wolf Riders | |
-| 1 | | Lions | | Wolves |
-| 2 | Marble Guardians | | Ogres | |
-| 3 | | Unicorns | | Cave Trolls |
+| barracks and stables, they are outsiders | | | Goblins, Wolf Riders | |
+| summoning circle | | Lions | | Wolves |
+| larger circle | Marble Guardians | | Ogres | |
+| great circle | | Unicorns | | Cave Trolls |
 
 ## Spells
 
 **Provisional**
 
-- Every faith has spells of its own, as many as the others at each level of magic. Faiths differ in what their spells do.
+- Every faith has spells of its own, as many as the others from each library. Faiths differ in what their spells do.
   How [casters](battles.md#spells) use them is the same for all.
-- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm, and gives them
-  more mana.
+- One spell needs no library at all. Each library of the mages' guild teaches more to every caster of the realm, wherever
+  it stands.
 
 **Open**: the spells of each faith. Until they are decided, these stand in:
 
-| Magic | Order protects and judges | Chaos rages and breaks |
+| Library | Order protects and judges | Chaos rages and breaks |
 |---|---|---|
 | none | Smite: damage | Wild Bolt: damage |
-| 1 | Mend: healing. Shield: more armour | Frenzy: more damage, less armour. Rust: less armour for an enemy |
-| 2 | Bind: an enemy is slow and weak. Rally: damage and speed for everyone nearby | Panic: all enemies nearby are slow and weak. Rush: speed for everyone nearby |
-| 3 | Judgement: damage to all enemies nearby | Ruin: damage to all enemies nearby |
+| library | Mend: healing. Shield: more armour | Frenzy: more damage, less armour. Rust: less armour for an enemy |
+| larger library | Bind: an enemy is slow and weak. Rally: damage and speed for everyone nearby | Panic: all enemies nearby are slow and weak. Rush: speed for everyone nearby |
+| great library | Judgement: damage to all enemies nearby | Ruin: damage to all enemies nearby |
 
 ## In the prototype
 
