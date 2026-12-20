@@ -71,9 +71,16 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns.
 
-Then it plays random worlds in which one of the two never builds one of the buildings. If they win half of the games, it
-does not matter whether you build it. If they hardly ever win, everybody has to. A good building is in between, at about
-40 of 100. CI prints both tables for every pull request. With `campaigns 400` chance matters half as much.
+Then it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever does
+without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them. A
+single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold.
+Most of these games end around turn 20. Buildings pay back over time, so they are worth more in a longer game.
+
+Measured in 400 games: 51 of 100 without any building, 50 without barracks, 48 without markets, 53 without training
+grounds and 56 without walls. The computer rarely attacks a temple, and so it has little use for walls.
+
+CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
+"Simulate" plays more: with 400 it is 2 or 3 of 100.
 
 ## How far levels reach
 
