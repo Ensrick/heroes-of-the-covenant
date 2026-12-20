@@ -86,7 +86,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(4032085489023524488UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(6500290893713809617UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData(false)]

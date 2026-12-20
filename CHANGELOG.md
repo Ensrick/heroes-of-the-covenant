@@ -11,6 +11,9 @@ and maps carry their own format versions.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
   shots.
 - Automatic battles that follow exactly the same rules and give the same experience.
+- Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
+  Spearmen who stand ready stop them at once.
+- Shots that can miss.
 - The choice to lead your own defence when a computer player attacks you.
 - Experience, levels, healing, loot, and saving.
 - A first computer opponent, whose moves the camera follows.

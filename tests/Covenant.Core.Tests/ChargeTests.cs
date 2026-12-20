@@ -15,7 +15,7 @@ public class ChargeTests
     [Fact]
     public void A_straight_run_gives_momentum_and_speed_and_turning_back_takes_them()
     {
-        Battle battle = Start(Riders, Giant, SquadOrder.Hold);
+        Battle battle = Start(Riders with { Figures = 1 }, Giant, SquadOrder.Hold);
         BattleFigure rider = battle.Figures[0];
         Assert.Equal(0, battle.MomentumShare(rider));
         Send(battle, 20 * BattlePoint.Tile, rider.Position.Y);
