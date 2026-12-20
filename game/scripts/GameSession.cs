@@ -1,0 +1,59 @@
+using Covenant.Content;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>The loaded content and the campaign being played. Scenes read it and send commands to it.</summary>
+public sealed class GameSession
+{
+    private GameSession(GameContent content, MapFile map, Campaign campaign)
+    {
+        Content = content;
+        Map = map;
+        Campaign = campaign;
+    }
+
+    public static string ContentFolder { get; } = FindContentFolder();
+
+    public static string QuickSave { get; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
+
+    public GameContent Content { get; }
+
+    public MapFile Map { get; }
+
+    public Campaign Campaign { get; }
+
+    public int HumanPlayer => Campaign.State.Players.FindIndex(player => player.IsHuman);
+
+    public bool IsHumanTurn => Campaign.State.Players[Campaign.State.ActivePlayer].IsHuman;
+
+    public static GameSession StartNew(string mapName, string faith, ulong seed)
+    {
+        GameContent content = ContentLoader.Load(ContentFolder);
+        MapFile map = MapFile.Load(Path.Combine(ContentFolder, "maps", mapName + ".map.json"), content);
+        return new GameSession(content, map, map.StartCampaign(content, seed, faith));
+    }
+
+    public static GameSession Load(string file)
+    {
+        GameContent content = ContentLoader.Load(ContentFolder);
+        (MapFile map, Campaign campaign) = SaveFile.Load(file, content);
+        return new GameSession(content, map, campaign);
+    }
+
+    public void Save(string file) => SaveFile.Write(file, Map, Campaign.State);
+
+    public Color ColorOf(int owner) =>
+        owner < 0 ? Colors.DimGray : new Color(Content.Faiths[Campaign.State.Players[owner].Faith].Color);
+
+    public string NameOf(int owner) => owner < 0 ? "Nobody" : Content.Faiths[Campaign.State.Players[owner].Faith].Name;
+
+    /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
+    private static string FindContentFolder()
+    {
+        string exported = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "content", "base");
+        return Directory.Exists(exported) ? exported : ProjectSettings.GlobalizePath("res://../content/base");
+    }
+}

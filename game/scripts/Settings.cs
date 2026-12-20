@@ -1,0 +1,49 @@
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Player options. Every change is written at once, so there is no way to lose one.</summary>
+public static class Settings
+{
+    public const double SlowestSpeed = 0.5;
+    public const double FastestSpeed = 10.0;
+    public const double SpeedStep = 0.5;
+    private const string FilePath = "user://settings.cfg";
+    private static readonly ConfigFile File = Open();
+
+    /// <summary>Battle speed, where 1.0 is real time.</summary>
+    public static double BattleSpeed
+    {
+        get => Math.Clamp(File.GetValue("game", "battle_speed", 2.0).AsDouble(), SlowestSpeed, FastestSpeed);
+        set => Set("game", "battle_speed", Math.Clamp(Math.Round(value / SpeedStep) * SpeedStep, SlowestSpeed, FastestSpeed));
+    }
+
+    /// <summary>Size of text and buttons, for high-resolution screens.</summary>
+    public static double InterfaceScale
+    {
+        get => Math.Clamp(File.GetValue("video", "interface_scale", 1.0).AsDouble(), 0.75, 2.5);
+        set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
+    }
+
+    private static ConfigFile Open()
+    {
+        ConfigFile file = new();
+        Error error = file.Load(FilePath);
+        if (error is not (Error.Ok or Error.FileNotFound))
+        {
+            GD.PushWarning($"Options could not be read ({error}). Using defaults.");
+        }
+
+        return file;
+    }
+
+    private static void Set(string section, string key, double value)
+    {
+        File.SetValue(section, key, value);
+        Error error = File.Save(FilePath);
+        if (error != Error.Ok)
+        {
+            GD.PushError($"Options could not be saved: {error}");
+        }
+    }
+}

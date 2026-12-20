@@ -1,0 +1,11 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <RootNamespace>Covenant.Game</RootNamespace>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- Stated here because the Godot editor adds its own default when it is missing. -->
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/Covenant.Content/Covenant.Content.csproj" />
+  </ItemGroup>
+</Project>
