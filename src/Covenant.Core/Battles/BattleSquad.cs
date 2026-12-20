@@ -78,6 +78,7 @@ public sealed class BattleSquad
         _lasting = setup.Changes ?? [];
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
         MaximumHealth = AtLevel(Unit.Health);
+        Poise = Combat.Poise(rules, Unit, MaximumHealth);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
         _impact = AtLevel(Unit.Charge?.Impact ?? 0);
@@ -96,6 +97,9 @@ public sealed class BattleSquad
     public int Level { get; }
 
     public int MaximumHealth { get; }
+
+    /// <summary>What keeps each of its figures on its feet. See <see cref="Combat.Poise"/>.</summary>
+    public long Poise { get; }
 
     public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack);
 
@@ -217,8 +221,14 @@ public sealed class BattleFigure
     /// <summary>The straight run that a rider has behind it, up to the run-up of a full charge.</summary>
     public int Momentum { get; internal set; }
 
-    /// <summary>Time until the figure is back on its feet. Until then it neither moves nor fights.</summary>
+    /// <summary>Time until the figure is back on its feet. Until then it neither moves nor gets on with its attack.</summary>
     public int DownMs { get; internal set; }
+
+    /// <summary>Time until it has got over a heavy stagger, a throw or a parry that could be seen. Until then it is as helpless as on the ground.</summary>
+    public int ReelingMs { get; internal set; }
+
+    /// <summary>Whether something has interrupted it, so that it neither moves nor gets on with its attack.</summary>
+    public bool IsInterrupted => DownMs > 0 || ReelingMs > 0;
 
     /// <summary>Whether it stands with its spear ready for a charge.</summary>
     public bool IsBraced { get; internal set; }
@@ -248,6 +258,12 @@ public sealed class BattleFigure
 
     /// <summary>Time until it can be knocked down again.</summary>
     internal int SteadyMs { get; set; }
+
+    /// <summary>Time in which it resists ordinary interruptions, because it was interrupted a moment ago.</summary>
+    internal int ComposedMs { get; set; }
+
+    /// <summary>Ordinary interruptions since its last attack.</summary>
+    internal int Interruptions { get; set; }
 
     /// <summary>How long it has kept its place.</summary>
     internal int StandingMs { get; set; }

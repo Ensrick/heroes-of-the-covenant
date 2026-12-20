@@ -50,6 +50,8 @@ public sealed record GameRules
 
     public required ChargeRules Charge { get; init; }
 
+    public required PoiseRules Poise { get; init; }
+
     public required PricingRules Pricing { get; init; }
 
     public required OpponentRules Opponent { get; init; }
@@ -98,15 +100,38 @@ public sealed record SurchargeRules(int Wary, int Distant)
 /// <param name="Speed">Extra speed at full momentum.</param>
 /// <param name="Least">With less momentum than this a rider stops for a fight.</param>
 /// <param name="Drain">Momentum lost to a victim as tough as the rider. A tougher one takes more.</param>
-/// <param name="Shove">How far a full charge throws a victim as tough as the rider, in milli-tiles.</param>
-/// <param name="Knockdown">Momentum that knocks a victim off its feet.</param>
-/// <param name="KnockdownRadius">Largest body that can be knocked down, in milli-tiles.</param>
-/// <param name="DownMs">Time until the victim is back on its feet.</param>
-/// <param name="SteadyMs">Time after that in which it cannot be knocked down again.</param>
 /// <param name="BraceMs">How long a spearman has to stand still to be ready.</param>
 /// <param name="BraceDamage">Blow of a ready spear against a full charge, compared to a normal one.</param>
-public sealed record ChargeRules(
-    int Speed, int Least, int Drain, int Shove, int Knockdown, int KnockdownRadius, int DownMs, int SteadyMs, int BraceMs, int BraceDamage);
+public sealed record ChargeRules(int Speed, int Least, int Drain, int BraceMs, int BraceDamage);
+
+/// <summary>
+/// What keeps figures on their feet, and what throws them off. Force and poise are both counted in kilograms times basis
+/// points, so a hit that carries the whole mass of an ordinary human has the poise of one. Shares are in basis points.
+/// </summary>
+/// <param name="Mass">Share of poise that comes from mass.</param>
+/// <param name="Health">Share that comes from full health.</param>
+/// <param name="Defence">Share that comes from defence. Nobody has defence yet, so everyone gets it as if they had the usual amount.</param>
+/// <param name="UsualMass">Mass of an ordinary human, in kilograms. Health and defence give their shares of the poise of this mass.</param>
+/// <param name="UsualHealth">Full health that gives exactly its share. Three times as much gives half as much again, and no amount twice as much.</param>
+/// <param name="Blow">Share of the mass of the attacker that a blow carries, unless its unit says otherwise.</param>
+/// <param name="Shot">The same for a shot.</param>
+/// <param name="Charge">The same for a collision at full momentum. Less momentum carries less.</param>
+/// <param name="Roll">How much three dice change the force at most, up or down.</param>
+/// <param name="Limits">Force as a share of poise from which a hit staggers lightly, staggers heavily, throws back, knocks down and flings.</param>
+/// <param name="ReelMs">How long a heavy stagger or a parry that can be seen interrupts a figure.</param>
+/// <param name="ThrowMs">How long being thrown back interrupts it.</param>
+/// <param name="DownMs">How long whoever falls lies on the ground.</param>
+/// <param name="SteadyMs">Time after that in which it cannot fall again.</param>
+/// <param name="Throw">
+/// How far a hit at the limit of a flight throws a figure, in milli-tiles. Less force throws less far, and up to twice the force
+/// twice as far.
+/// </param>
+/// <param name="Narrow">An avoided attack was narrowly avoided when the roll came within this much of failing.</param>
+/// <param name="ComposureMs">After an interruption a figure resists ordinary ones for this long.</param>
+/// <param name="Interruptions">After this many ordinary interruptions its next attack goes through to the end.</param>
+public sealed record PoiseRules(
+    int Mass, int Health, int Defence, int UsualMass, int UsualHealth, int Blow, int Shot, int Charge, int Roll, IReadOnlyList<int> Limits,
+    int ReelMs, int ThrowMs, int DownMs, int SteadyMs, int Throw, int Narrow, int ComposureMs, int Interruptions);
 
 /// <summary>The battle that the price formula has in mind.</summary>
 /// <param name="Squads">Squads on each side.</param>

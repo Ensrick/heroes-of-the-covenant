@@ -13,7 +13,13 @@ public class SpellTests
     private const int Foe = 2;
     private const int OtherFoe = 3;
 
-    private static readonly GameRules Rules = BattleTests.Rules with { RollMinimum = FixedMath.Whole, RollMaximum = FixedMath.Whole, CriticalChance = 0 };
+    private static readonly GameRules Rules = BattleTests.Rules with
+    {
+        RollMinimum = FixedMath.Whole,
+        RollMaximum = FixedMath.Whole,
+        CriticalChance = 0,
+        Poise = BattleTests.Rules.Poise with { Roll = 0 },
+    };
 
     private static readonly UnitDef Priest = BattleTests.Unit("priest", 1, 5000, 0, 100, 1000) with { Role = UnitRole.Champion, Mana = 100 };
     private static readonly UnitDef Crowd = BattleTests.Unit("crowd", 4, 1000, 0, 100, 1000);
@@ -180,7 +186,7 @@ public class SpellTests
         Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Cast(0, 1))));
         Assert.True(battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.AttackSquad(0))));
         bool hasBegun = false;
-        while (!battle.Step().OfType<FigureKnockedDown>().Any())
+        while (!battle.Step().OfType<FigureStaggered>().Any(staggered => staggered.Stagger >= Stagger.KnockedDown))
         {
             hasBegun |= battle.Squads[0].CastingMs > 0;
             Assert.True(battle.Tick < 30 * Battle.TicksPerSecond);

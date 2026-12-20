@@ -31,6 +31,22 @@ public static class Combat
     /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
     public static long EffectiveHealth(int health, int armour) => health * (100L + armour) / 100;
 
+    /// <summary>
+    /// What keeps a figure on its feet, in kilograms times basis points. Most of it comes from mass. Health and defence give
+    /// shares of the poise of an ordinary human, and less the more there is of them, so that no level makes up for a much
+    /// greater mass.
+    /// </summary>
+    /// <param name="health">Full health at the level of the figure. Wounds do not count, so nobody falls from one stagger into the next.</param>
+    public static long Poise(GameRules rules, UnitDef unit, int health)
+    {
+        PoiseRules poise = rules.Poise;
+        int counted = FixedMath.MulDiv(2L * FixedMath.Whole, health, (long)health + poise.UsualHealth);
+
+        // Nobody has defence yet, so everyone counts as if they had the usual amount.
+        int rest = FixedMath.ApplyBasisPoints(poise.Health, counted) + poise.Defence;
+        return Math.Max(1, ((long)unit.Mass * poise.Mass) + ((long)poise.UsualMass * rest));
+    }
+
     /// <summary>Damage after armour, before the random roll. Armour never blocks a hit completely.</summary>
     /// <param name="armour">That of the defender, with all that spells do to it.</param>
     public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender, int armour)
