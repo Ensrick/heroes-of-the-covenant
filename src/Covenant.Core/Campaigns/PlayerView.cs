@@ -31,7 +31,7 @@ public sealed class PlayerView : CampaignView
 
     public override IEnumerable<Army> OutOfSight => _knowledge.Armies.Where(seen => FindArmy(seen.Id) is null);
 
-    /// <summary>Whether the player would see an army here right now, unless it hides.</summary>
+    /// <summary>Whether the player sees the land here right now. A small army could still go unnoticed.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value.Contains(point);
 
     /// <summary>The turn in which a place looked like this.</summary>

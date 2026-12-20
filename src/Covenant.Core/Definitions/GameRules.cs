@@ -126,4 +126,6 @@ public sealed record LevelRange(int Distance, int Lowest, int Highest);
 /// <summary>How far everyone sees on the world map, in movement points over open ground.</summary>
 /// <param name="Army">What an army sees. Places have their own sight.</param>
 /// <param name="Homeland">The land around their start that every player knows when the game begins.</param>
-public sealed record SightRules(int Army, int Homeland);
+/// <param name="PerSquad">How much farther away an army is seen for every squad in it, but never from beyond the sight of whoever looks.</param>
+/// <param name="Smallest">From where an army would be seen that has no squads.</param>
+public sealed record SightRules(int Army, int Homeland, int Smallest, int PerSquad);

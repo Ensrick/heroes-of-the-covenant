@@ -49,7 +49,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null,
 /// <param name="Conventional">Whether every faction can recruit it from the start, in the version of each of its races.</param>
 /// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
 /// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
-/// <param name="Stealthy">Whether an army of nobody else is only seen from the next tile.</param>
+/// <param name="Stealthy">Whether others do not notice the squad in an army. An army of nobody else is only seen from the next tile.</param>
 /// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
 public sealed record UnitDef(
     string Id,

@@ -25,7 +25,8 @@ and maps carry their own format versions.
 - Lairs all over the world, some of them empty at first. Creatures are stronger the farther out they live and the later
   they come, and guard more gold then. Their bands trouble all players alike.
 - Fog: you only see what is close to your armies, villages and temples, and remember the rest as you last saw it. An army
-  stops when it meets something that you did not know of. Rangers hide from everyone who is not right beside them.
+  stops when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to
+  see it, and rangers hide from everyone who is not right beside them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
   and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
   would in its place.

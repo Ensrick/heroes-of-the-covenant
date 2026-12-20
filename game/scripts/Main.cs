@@ -1078,7 +1078,8 @@ public partial class Main : Node
         _movement.Value = movement;
         _details.Text = squads.Count == 0 ? "No army selected."
             : marching.Count == 0 ? "Everyone stays."
-            : $"Movement {movement} of {fullMovement}" + (marching.Count < squads.Count ? $" for {marching.Count} of {squads.Count} squads" : string.Empty);
+            : (marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads: movement" : "Movement")
+                + $" {movement} of {fullMovement}, seen from {EffectText.Away(_session.View.VisibilityOf(marching))}";
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
         _artifacts.Visible = artifacts.Count > 0;
         _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
@@ -1266,7 +1267,13 @@ public partial class Main : Node
         };
         _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
         _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
-        _details = new Label { CustomMinimumSize = new Vector2(330, 0) };
+        _details = new Label
+        {
+            CustomMinimumSize = new Vector2(330, 0),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            TooltipText = "The more squads an army has, the farther away others see it.\nNobody sees it from beyond their own sight.",
+        };
         _squads = new VBoxContainer();
         _squads.AddThemeConstantOverride("separation", 0);
         VBoxContainer sideColumn = new();

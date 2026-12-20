@@ -35,7 +35,7 @@
 
 - Nobody sees what they should not, not even a computer player, however hard it is to beat.
 - Villages give sight.
-- Rangers are hard to see on the world map.
+- Smaller groups are harder to see on the world map, and rangers are, too.
 
 **Provisional**
 
@@ -45,7 +45,11 @@
 - You remember temples, villages and lairs as you last saw them, and the game tells you when that was. Armies are only
   on your map while you see them.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
-- An army of nobody but rangers is only seen from the next tile. Any other squad among them gives them away.
+- The smaller an army, the closer others have to be to see it: three tiles for a single squad, and one more for every
+  further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
+  armies, but villages and temples still notice larger ones from farther away.
+- Rangers do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone, and an army of
+  nobody but rangers is only seen from the next tile.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
 - Nobody can tell from outside how much loot a lair holds, or when it fills again.

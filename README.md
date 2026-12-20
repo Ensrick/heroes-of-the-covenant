@@ -11,7 +11,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 
 | Part | State |
 |---|---|
-| Wrapped world map, path preview, movement, fog, stealthy rangers | Works |
+| Wrapped world map, path preview, movement, fog, small armies that are hard to see | Works |
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
 | Temples, villages, recruiting, buildings | Works |
