@@ -55,6 +55,7 @@ internal static class EffectText
         [
             (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
             (place.Recruits > 0, "Raises new squads"),
+            (place.Ceiling > 0, $"Can be built up, every building to level {place.Ceiling}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
         ];

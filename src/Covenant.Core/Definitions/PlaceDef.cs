@@ -8,11 +8,13 @@ public enum PlaceKind
     Lair,
     Village,
     Temple,
+    Town,
 }
 
 /// <summary>A kind of place on the world map: what it gives to its owner, and who holds it at first.</summary>
-/// <param name="Tier">Danger, from 1 near a start to 4 far away.</param>
+/// <param name="Tier">Danger, from 1 near a start to 4 far away. In random worlds everyone starts in a town of tier 1.</param>
 /// <param name="Guards">Who holds it in a random world until a player takes it. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>.</param>
+/// <param name="Ceiling">Levels that every building can reach here. Nothing can be built where there are none.</param>
 /// <param name="Income">Gold for its owner every turn.</param>
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
 /// <param name="Healing">Health that squads of its owner regain here every turn, on top of the usual, in basis points.</param>
@@ -29,6 +31,7 @@ public sealed record PlaceDef(
     int LootMaximum,
     IReadOnlyList<SquadSpec> Guards,
     IReadOnlyList<SquadSpec> Garrison,
+    int Ceiling = 0,
     int Income = 0,
     Goods Yields = default,
     int Recruits = 0,

@@ -6,7 +6,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>What can be built at a temple, and what it is good for. The numbers here belong to the test.</summary>
+/// <summary>What can be built in a town, and what it is good for. The numbers here belong to the test.</summary>
 public class BuildingTests
 {
     private const string Market = "test:market";
@@ -24,9 +24,9 @@ public class BuildingTests
         new BuildingDef(Tower, "Tower", [new BuildingLevel(100, Magic: 1), new BuildingLevel(200, Magic: 1)]));
 
     [Fact]
-    public void A_temple_builds_one_level_per_turn_and_it_stands_at_once()
+    public void A_town_builds_one_level_per_turn_and_it_stands_at_once()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         (Site site, Player player) = (campaign.State.Sites[0], campaign.State.Players[0]);
         int income = campaign.IncomeOf(site);
         Assert.Equal([new BuildingFinished(0, site.Id, Market, 1)], campaign.Execute(new ConstructBuilding(site.Id, Market)).Events);
@@ -43,9 +43,30 @@ public class BuildingTests
     }
 
     [Fact]
+    public void A_smaller_town_cannot_grow_as_far_as_a_capital()
+    {
+        MapFile map = Map();
+        Campaign campaign = (map with { Sites = [map.Sites[0] with { Place = "base:town" }, .. map.Sites.Skip(1)] }).StartCampaign(Content, seed: 1, humanStart: 0);
+        (Site town, Site capital) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        BuildingDef tall = new("test:tall", "Tall", [.. Enumerable.Repeat(new BuildingLevel(1), 10)]);
+        Assert.True(LevelsOf(town) > 0 && LevelsOf(town) < LevelsOf(capital));
+        Assert.Equal(0, LevelsOf(campaign.State.Sites[2]));
+
+        int LevelsOf(Site site)
+        {
+            while (campaign.NextLevelOf(site, tall) is not null)
+            {
+                site.Buildings[tall.Id] = site.Buildings.GetValueOrDefault(tall.Id) + 1;
+            }
+
+            return site.Buildings.GetValueOrDefault(tall.Id);
+        }
+    }
+
+    [Fact]
     public void Building_is_refused_with_a_reason()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         Refuse(campaign, "refusal.nothing-to-build", "test:nothing");
         Refuse(campaign, "refusal.nothing-to-build", Market, site: "village");
         Refuse(campaign, "refusal.not-your-place", Market, site: "nowhere");
@@ -57,9 +78,9 @@ public class BuildingTests
     }
 
     [Fact]
-    public void Whoever_takes_a_temple_gets_its_buildings()
+    public void Whoever_takes_a_town_gets_its_buildings()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
         campaign.Execute(new ConstructBuilding(site.Id, Market));
         (int ours, int theirs) = (campaign.IncomeOf(0), campaign.IncomeOf(1));
@@ -72,11 +93,11 @@ public class BuildingTests
         Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Market)).IsDone);
     }
 
-    /// <summary>Otherwise whoever has two temples could keep twice the army of the others for nothing.</summary>
+    /// <summary>Otherwise whoever has two towns could keep twice the army of the others for nothing.</summary>
     [Fact]
-    public void The_best_temple_decides_what_the_squads_of_the_whole_realm_need()
+    public void The_best_town_decides_what_the_squads_of_the_whole_realm_need()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 10).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Goods theirs = campaign.NeedsOf(1);
         Goods full = campaign.NeedsOf(0);
@@ -91,9 +112,9 @@ public class BuildingTests
     }
 
     [Fact]
-    public void Each_barracks_raises_more_squads_at_its_own_temple()
+    public void Each_barracks_raises_more_squads_in_its_own_town()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         int recruits = campaign.RecruitsLeftAt(campaign.State.Sites[0]);
         campaign.State.Sites[0].Buildings[Barracks] = 2;
         Assert.Equal(recruits + 2, campaign.RecruitsLeftAt(campaign.State.Sites[0]));
@@ -103,7 +124,7 @@ public class BuildingTests
     [Fact]
     public void Trained_recruits_start_at_a_higher_level_everywhere()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         Assert.Equal(1, LevelOfRecruitAt("village"));
         campaign.State.Sites[0].Buildings[School] = 1;
         Assert.Equal(3, LevelOfRecruitAt("second"));
@@ -120,7 +141,7 @@ public class BuildingTests
     [Fact]
     public void Walls_make_room_for_a_larger_garrison()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
         site.Buildings[Walls] = 2;
         int wanted = campaign.PlaceOf(site).Garrison.Count + 2;
@@ -136,7 +157,7 @@ public class BuildingTests
     [Fact]
     public void Magic_calls_creatures_to_every_place_of_the_realm()
     {
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         for (int level = 0; level < 2; level++)
         {
             campaign.State.Sites[0].Buildings[Tower] = level;
@@ -153,7 +174,7 @@ public class BuildingTests
     public void A_save_keeps_the_buildings()
     {
         MapFile map = Map();
-        Campaign campaign = WithTemples();
+        Campaign campaign = WithTowns();
         campaign.Execute(new ConstructBuilding("first", Market));
         string file = Path.Combine(Path.GetTempPath(), $"covenant-{Guid.NewGuid():N}.json");
         try
@@ -180,8 +201,8 @@ public class BuildingTests
         Assert.Equal(before, campaign.State.Hash());
     }
 
-    /// <summary>The first player has 1000 gold, two temples and a village.</summary>
-    private static Campaign WithTemples()
+    /// <summary>The first player has 1000 gold, two capitals and a village.</summary>
+    private static Campaign WithTowns()
     {
         Campaign campaign = Map().StartCampaign(Content, seed: 1, humanStart: 0);
         campaign.State.Sites.ForEach(site => site.Owner = 0);
@@ -194,8 +215,8 @@ public class BuildingTests
         {
             Sites =
             [
-                new MapSite("first", "base:temple", "First temple", 2, 6, 0, []),
-                new MapSite("second", "base:temple", "Second temple", 8, 6, 0, []),
+                new MapSite("first", "base:capital", "First town", 2, 6, 0, []),
+                new MapSite("second", "base:capital", "Second town", 8, 6, 0, []),
                 new MapSite("village", "base:village", "Village", 12, 6, 0, []),
             ],
         };

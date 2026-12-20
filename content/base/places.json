@@ -1,11 +1,133 @@
 [
   {
+    "id": "base:capital",
+    "name": "Capital",
+    "kind": "town",
+    "tier": 1,
+    "ceiling": 3,
+    "terrains": ["base:grass"],
+    "income": 15,
+    "yields": { "drink": 15, "armaments": 15 },
+    "recruits": 1,
+    "healing": 1500,
+    "sight": 900,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:heavy-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:armoured-archer",
+        "level": 1
+      }
+    ],
+    "garrison": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:town",
+    "name": "Town",
+    "kind": "town",
+    "tier": 2,
+    "ceiling": 2,
+    "terrains": ["base:grass"],
+    "income": 10,
+    "yields": { "drink": 5, "armaments": 5 },
+    "recruits": 1,
+    "healing": 1500,
+    "sight": 800,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      },
+      {
+        "unit": "base:heavy-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:armoured-archer",
+        "level": 1
+      }
+    ],
+    "garrison": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      }
+    ]
+  },
+  {
     "id": "base:temple",
-    "name": "Temple",
+    "name": "Great Temple",
     "kind": "temple",
     "tier": 1,
-    "income": 30,
-    "yields": { "drink": 15, "armaments": 15, "crystal": 5 },
+    "income": 15,
+    "yields": { "crystal": 5 },
     "recruits": 1,
     "healing": 1500,
     "sight": 900,

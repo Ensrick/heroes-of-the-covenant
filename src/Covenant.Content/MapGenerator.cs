@@ -47,13 +47,15 @@ public static class MapGenerator
 
     private const int StartClearing = 2;
 
-    /// <summary>Places that each start receives in any case: what kind, the danger tier, and how far away in movement points.</summary>
+    /// <summary>Places that each start receives in any case: what kind, the danger tier, and how far away in movement points. Everyone starts in the first one.</summary>
     private static readonly (PlaceKind Kind, int Tier, int Nearest, int Farthest)[] SitePlan =
     [
+        (PlaceKind.Town, 1, 0, 0),
         (PlaceKind.Temple, 1, 300, 500),
         (PlaceKind.Village, 1, 400, 800),
         (PlaceKind.Village, 1, 800, 1400),
         (PlaceKind.Village, 1, 1200, 2000),
+        (PlaceKind.Town, 2, 800, 1600),
         (PlaceKind.Lair, 1, 300, 700),
         (PlaceKind.Lair, 1, 400, 900),
         (PlaceKind.Lair, 2, 600, 1200),
@@ -291,7 +293,7 @@ public static class MapGenerator
         int[] owners = FirstToArrive(costs);
         List<MapSite> sites = [];
         HashSet<string> used = [];
-        List<GridPoint> taken = [.. starts];
+        List<GridPoint> taken = [];
         foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
             // The first start draws freely within the band. The others then look for the same distance.

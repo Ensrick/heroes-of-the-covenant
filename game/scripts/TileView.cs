@@ -20,6 +20,8 @@ public abstract partial class TileView : Node2D
     private const float SmallestDrag = 6;
 
     private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
+    private static readonly Vector2[] Towers =
+        [new(-6, 0), new(-6, -16), new(4, -16), new(4, -7), new(11, -7), new(11, -25), new(23, -25), new(23, -7), new(30, -7), new(30, -16), new(40, -16), new(40, 0)];
 
     private Vector2 _camera;
     private float _zoom = 1;
@@ -232,14 +234,17 @@ public abstract partial class TileView : Node2D
 
     private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
 
-    /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is the higher one.</summary>
+    /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is higher than that of a village, and a town has towers.</summary>
     private static Vector2[] Roof(Vector2 tile, PlaceKind kind)
     {
-        Rect2 box = SiteBox(tile);
-        float height = kind == PlaceKind.Temple ? 24 : 12;
-        return kind is PlaceKind.Village or PlaceKind.Temple
-            ? [box.Position + new Vector2(-4, 0), box.Position + new Vector2(box.Size.X / 2, -height), box.Position + new Vector2(box.Size.X + 4, 0)]
-            : [];
+        Vector2[] outline = kind switch
+        {
+            PlaceKind.Village => [new(-4, 0), new(17, -12), new(38, 0)],
+            PlaceKind.Temple => [new(-4, 0), new(17, -24), new(38, 0)],
+            PlaceKind.Town => Towers,
+            _ => [],
+        };
+        return [.. outline.Select(point => SiteBox(tile).Position + point)];
     }
 
     private static Vector2[] Diamond(Vector2 centre, float scale)

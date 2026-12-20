@@ -142,9 +142,93 @@
   ],
   "sites": [
     {
+      "id": "north-capital",
+      "place": "base:capital",
+      "name": "Capital",
+      "x": 10,
+      "y": 12,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:heavy-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:armoured-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-capital",
+      "place": "base:capital",
+      "name": "Capital",
+      "x": 34,
+      "y": 36,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:heavy-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:armoured-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
       "id": "north-temple",
       "place": "base:temple",
-      "name": "Temple",
+      "name": "Great Temple",
       "x": 11,
       "y": 9,
       "loot": 0,
@@ -166,7 +250,7 @@
     {
       "id": "south-temple",
       "place": "base:temple",
-      "name": "Temple",
+      "name": "Great Temple",
       "x": 33,
       "y": 39,
       "loot": 0,
@@ -181,6 +265,74 @@
         },
         {
           "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-town",
+      "place": "base:town",
+      "name": "Town",
+      "x": 27,
+      "y": 12,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:heavy-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:armoured-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-town",
+      "place": "base:town",
+      "name": "Town",
+      "x": 17,
+      "y": 36,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:archer",
+          "level": 1
+        },
+        {
+          "unit": "base:heavy-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:armoured-archer",
           "level": 1
         }
       ]

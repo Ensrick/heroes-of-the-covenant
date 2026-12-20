@@ -13,7 +13,7 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string Introduction = "Click a tile to see the path, again to go. Free your temple first, then recruit there.";
+    private const string Introduction = "Click a tile to see the path, again to go. Build and recruit in your capital, and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
@@ -218,7 +218,7 @@ public partial class Main : Node
     }
 
     /// <summary>The place that the player looks at, as they know it.</summary>
-    private Site? Place => _session.View.State.Sites.Find(site => site.Id == _place);
+    internal Site? Place => _session.View.State.Sites.Find(site => site.Id == _place);
 
     /// <summary>Those of the selected army who follow the next order.</summary>
     private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
@@ -227,7 +227,9 @@ public partial class Main : Node
     {
         _session = session;
         _race = null;
-        _place = null;
+
+        // Everything begins in the capital, so that is what the player sees first.
+        _place = session.HumanPlaces.FirstOrDefault()?.Id;
         _isPaid = true;
         _news.Clear();
         _isWatching = false;
@@ -444,7 +446,7 @@ public partial class Main : Node
         List<Site> places = [.. _session.HumanPlaces];
         if (places.Count == 0)
         {
-            Say("You do not own a temple or village yet.");
+            Say("You do not own any place.");
             return;
         }
 
@@ -522,8 +524,8 @@ public partial class Main : Node
         Choice[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
         _dialog.Ask(
             $"Build: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. A temple can build one thing per turn, and it stands at once. What helps your whole realm follows your best "
-                + "temple. The numbers in brackets say how much more or less gold you will have every turn.",
+            $"You have {EffectText.Gold(gold)} gold. A town can build one thing per turn, and it stands at once. What helps your whole realm follows your best "
+                + "town. The numbers in brackets say how much more or less gold you will have every turn.",
             Nothing,
             [.. Enumerable.Range(0, Columns).Select(column => offers.Where((_, index) => index % Columns == column).ToList())],
             ("Back", Nothing));
@@ -531,7 +533,8 @@ public partial class Main : Node
         Choice Offer(BuildingDef building)
         {
             int level = place.Buildings.GetValueOrDefault(building.Id);
-            return CampaignView.NextLevelOf(place, building) is not { } next ? new Choice($"{building.Name} {level}\ncomplete", null)
+            return campaign.NextLevelOf(place, building) is not { } next
+                ? new Choice($"{building.Name} {level}\n{(level < building.Levels.Count ? "no more room in this town" : "complete")}", null)
                 : new Choice($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(place, next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
                     next.Price > gold ? null : () => Build(place, building));
         }
@@ -547,9 +550,9 @@ public partial class Main : Node
         }
     }
 
-    private string EffectsOf(Site temple, BuildingLevel level)
+    private string EffectsOf(Site town, BuildingLevel level)
     {
-        string change = Change(_session.View.NetIncomeOf(temple, level));
+        string change = Change(_session.View.NetIncomeOf(town, level));
         (bool IsPresent, string Text)[] effects =
         [
             (level.Income > 0, $"+{level.Income} gold per turn"),
@@ -1223,7 +1226,7 @@ public partial class Main : Node
         "refusal.no-magic" => "Your realm needs more magic to call them.",
         "refusal.no-gold" => "You do not have enough gold.",
         "refusal.nothing-to-build" => "This cannot be built here.",
-        "refusal.has-built" => "This temple has already built something this turn.",
+        "refusal.has-built" => "This town has already built something this turn.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };

@@ -234,38 +234,46 @@ internal sealed partial class EditorScreen : Node
     /// <summary>Asks what to do with whatever is on a tile.</summary>
     private void Open(GridPoint tile)
     {
-        if (_editor.SiteAt(tile) is { } site)
-        {
-            LineEdit name = Widgets.TextField(site.Name);
-            SpinBox gold = Widgets.NumberField(site.Loot, 0, 100_000, step: 10);
-            SquadList guards = new(_content, site.Guards);
-            Ask(
-                _content.Places[site.Place].Name,
-                "Whoever beats the guards finds the gold.",
-                Widgets.Form(("Name", name), ("Gold", gold), ("Guards", guards)),
-                () => _editor.Set(site with { Name = NameIn(name, site.Name), Loot = Widgets.NumberIn(gold), Guards = guards.Squads }),
-                tile);
-        }
-        else if (_editor.StartAt(tile) is { } start)
+        if (_editor.StartAt(tile) is { } start)
         {
             LineEdit name = Widgets.TextField(start.Faction.Name);
             SquadList army = new(_content, start.Squads);
             OptionButton kind = Widgets.Choice(["can lead them, or bring their own faction", "can lead them", "cannot lead them"], (int)start.Kind);
+            MapSite? home = _editor.SiteAt(tile);
             Ask(
                 "Start",
-                "The first champion of the army is the lord.",
+                "The first champion of the army is the lord." + (home is null ? string.Empty : $" {home.Name} belongs to them from the beginning, with its whole garrison."),
                 Widgets.Form(("Name", name), ("Army", army), ("Players", kind)),
                 () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }),
-                tile);
+                tile,
+                home is null ? [] : [($"Change {home.Name}", () => Open(home, taken: null))]);
+        }
+        else if (_editor.SiteAt(tile) is { } site)
+        {
+            Open(site, tile);
         }
         else if (_editor.EventAt(tile) is { } planned)
         {
             EventForm form = new(_content, _editor.Map, planned);
             Ask("Event", string.Empty, form, () => _editor.Set(form.Event), tile);
         }
-
-        static string NameIn(LineEdit field, string before) => field.Text.Trim() is { Length: > 0 } name ? name : before;
     }
+
+    /// <param name="taken">Where it can be taken away. Null while somebody starts there.</param>
+    private void Open(MapSite site, GridPoint? taken)
+    {
+        LineEdit name = Widgets.TextField(site.Name);
+        SpinBox gold = Widgets.NumberField(site.Loot, 0, 100_000, step: 10);
+        SquadList guards = new(_content, site.Guards);
+        Ask(
+            _content.Places[site.Place].Name,
+            taken is null ? "These guards and the gold are only there if nobody starts here." : "Whoever beats the guards finds the gold.",
+            Widgets.Form(("Name", name), ("Gold", gold), ("Guards", guards)),
+            () => _editor.Set(site with { Name = NameIn(name, site.Name), Loot = Widgets.NumberIn(gold), Guards = guards.Squads }),
+            taken);
+    }
+
+    private static string NameIn(LineEdit field, string before) => field.Text.Trim() is { Length: > 0 } name ? name : before;
 
     private void Choose(Tool tool)
     {
@@ -322,7 +330,8 @@ internal sealed partial class EditorScreen : Node
         HFlowContainer starts = AddRow(rows, "Starts");
         foreach (FactionDef faction in _content.ReadyMadeFactions())
         {
-            AddTool(starts, faction.Name, "Every faction starts once. Another click moves it.", faction.Color, isBrush: false, tile => _editor.PutStart(tile, faction));
+            AddTool(
+                starts, faction.Name, "Every faction starts once. Another click moves it. If it starts in a town, the town is its own.", faction.Color, isBrush: false, tile => _editor.PutStart(tile, faction));
         }
 
         Tool another = null!;
@@ -347,13 +356,14 @@ internal sealed partial class EditorScreen : Node
     }
 
     /// <param name="taken">Where it stands and can be taken away. Null for something new.</param>
-    private void Ask(string title, string text, Control form, Action change, GridPoint? taken) => _dialog.Ask(
+    private void Ask(string title, string text, Control form, Action change, GridPoint? taken, params (string Text, Action Pressed)[] more) => _dialog.Ask(
         title,
         text,
         Nothing,
         Widgets.Scroll(form),
         [
             ("Done", () => Change(change)),
+            .. more,
             .. taken is { } tile ? [("Take it away", () => Change(() => _editor.Clear(tile)))] : ((string, Action)[])[],
             ("Cancel", Nothing),
         ]);

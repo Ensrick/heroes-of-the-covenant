@@ -51,18 +51,18 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
     /// <param name="recruit">Someone who would come on top.</param>
-    public Goods NeedsOf(int player, UnitDef? recruit = null) => NeedsOf(player, recruit, BestOfTemples(player, level => level.Relief));
+    public Goods NeedsOf(int player, UnitDef? recruit = null) => NeedsOf(player, recruit, BestOfTowns(player, level => level.Relief));
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
     /// <param name="recruit">Someone who would come on top.</param>
     public int NetIncomeOf(int player, UnitDef? recruit = null) =>
         IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, recruit));
 
-    /// <summary>The same for the owner of a temple when it gets one more level of a building.</summary>
-    public int NetIncomeOf(Site temple, BuildingLevel level)
+    /// <summary>The same for the owner of a town when it gets one more level of a building.</summary>
+    public int NetIncomeOf(Site town, BuildingLevel level)
     {
-        int player = temple.Owner;
-        int relief = Math.Max(BestOfTemples(player, other => other.Relief), SumOfLevels(temple, other => other.Relief) + level.Relief);
+        int player = town.Owner;
+        int relief = Math.Max(BestOfTowns(player, other => other.Relief), SumOfLevels(town, other => other.Relief) + level.Relief);
         return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
             + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: null, relief) - level.Needs);
     }
@@ -79,7 +79,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int? MagicFor(int player, UnitDef unit) => unit.MagicFor(State.Players[player].Faction);
 
     /// <summary>Magic that the buildings of a player give.</summary>
-    public int MagicOf(int player) => BestOfTemples(player, level => level.Magic);
+    public int MagicOf(int player) => BestOfTowns(player, level => level.Magic);
 
     /// <summary>All spells of a player's faith. Those that need less magic come first, then the cheaper ones.</summary>
     public IReadOnlyList<SpellDef> SpellsOf(int player) =>
@@ -101,14 +101,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
 
     /// <summary>Level of the squads that a player recruits.</summary>
-    public int LevelOfRecruits(int player) => 1 + BestOfTemples(player, level => level.Training);
+    public int LevelOfRecruits(int player) => 1 + BestOfTowns(player, level => level.Training);
 
-    /// <summary>Everything that can stand at a site, sorted by id. Nothing but temples has buildings.</summary>
+    /// <summary>Everything that can stand at a site, sorted by id. Nothing but towns has buildings.</summary>
     public IReadOnlyList<BuildingDef> BuildingsFor(Site site) =>
-        PlaceOf(site).Kind == PlaceKind.Temple ? [.. Content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)] : [];
+        PlaceOf(site).Ceiling > 0 ? [.. Content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)] : [];
 
-    /// <summary>What can be built next. Null when the building is complete.</summary>
-    public static BuildingLevel? NextLevelOf(Site site, BuildingDef building) => building.Levels.ElementAtOrDefault(site.Buildings.GetValueOrDefault(building.Id));
+    /// <summary>What can be built next. Null when the building is complete, or when the town has no room for more of it.</summary>
+    public BuildingLevel? NextLevelOf(Site site, BuildingDef building) =>
+        building.Levels.Take(PlaceOf(site).Ceiling).ElementAtOrDefault(site.Buildings.GetValueOrDefault(building.Id));
 
     public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
 
@@ -277,8 +278,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     private int SumOfLevels(Site site, Func<BuildingLevel, int> part) => LevelsAt(site).Sum(part);
 
-    /// <summary>What buildings do for a whole realm counts once, so the best temple of the player decides.</summary>
-    private int BestOfTemples(int player, Func<BuildingLevel, int> part) =>
+    /// <summary>What buildings do for a whole realm counts once, so the best town of the player decides.</summary>
+    private int BestOfTowns(int player, Func<BuildingLevel, int> part) =>
         State.Sites.Where(site => site.Owner == player).Select(site => SumOfLevels(site, part)).DefaultIfEmpty().Max();
 
     private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;

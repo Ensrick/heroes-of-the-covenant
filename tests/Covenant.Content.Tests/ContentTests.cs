@@ -224,6 +224,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("unknown terrain ''", Problem(map with { Legend = new Dictionary<string, string> { ["."] = null! } }), StringComparison.Ordinal);
         Assert.Contains("outside the map", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 99 }] }), StringComparison.Ordinal);
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
+        Assert.Contains("'den' shares its tile", Problem(map with { Sites = [new MapSite("den", "base:wolf-den", "Den", 2, 2, 0, [])] }), StringComparison.Ordinal);
         Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
         Assert.Contains("format version 9", Problem(map with { FormatVersion = 9 }), StringComparison.Ordinal);
         Assert.Contains("unknown place, 'mod:ruin'", Problem(map with { Sites = [new MapSite("ruin", "mod:ruin", "Ruin", 4, 2, 0, [])] }), StringComparison.Ordinal);

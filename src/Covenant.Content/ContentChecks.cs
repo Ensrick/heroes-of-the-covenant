@@ -296,6 +296,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "garrison, with all buildings,", LargestGarrison(place, content), 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "ceiling", place.Ceiling, 0, 10),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
         .. CheckGoods(place.Id, "yields", place.Yields),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
@@ -307,7 +308,7 @@ internal static class ContentChecks
     ];
 
     private static int LargestGarrison(PlaceDef place, GameContent content) =>
-        place.Garrison.Count + (place.Kind == PlaceKind.Temple ? content.Buildings.Values.Sum(building => building.Levels.Sum(level => level.Garrison?.Count ?? 0)) : 0);
+        place.Garrison.Count + content.Buildings.Values.Sum(building => building.Levels.Take(place.Ceiling).Sum(level => level.Garrison?.Count ?? 0));
 
     private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
     [

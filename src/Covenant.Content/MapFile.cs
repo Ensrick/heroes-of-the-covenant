@@ -194,14 +194,19 @@ public sealed record MapFile(
 
         foreach (MapSite site in Sites)
         {
+            // Whoever starts in a town owns it from the beginning, with its whole garrison.
+            GridPoint position = new(site.X, site.Y);
+            int owner = state.Starts.Contains(position) ? state.Starts.IndexOf(position) : Player.Nobody;
             state.Sites.Add(new Site
             {
                 Id = site.Id,
                 Place = site.Place,
                 Name = site.Name,
-                Position = new GridPoint(site.X, site.Y),
-                Loot = site.Loot,
-                Guards = CreateSquads(content, state, site.Guards),
+                Position = position,
+                Owner = owner,
+                Loot = owner == Player.Nobody ? site.Loot : 0,
+                Guards = CreateSquads(content, state, owner == Player.Nobody ? site.Guards
+                    : content.Places[site.Place].Garrison.Select(squad => squad with { Unit = content.VersionFor(Starts[owner].Faction, squad.Unit) })),
             });
         }
 
@@ -235,26 +240,28 @@ public sealed record MapFile(
         [.. squads.Select(squad => Squad.Fresh(content, state.TakeId(), squad.Unit, squad.Level))];
 
     /// <summary>
-    /// Every start and site must be on its own dry tile and reachable from the first start. Events can be anywhere, unless an
-    /// army appears there.
+    /// Every start and site must be on its own dry tile and reachable from the first start. Only starts can share theirs with
+    /// a place that is worth owning. Events can be anywhere, unless an army appears there.
     /// </summary>
     private List<string> CheckPlaces(GameContent content)
     {
         List<string> problems = [];
         WorldMap world = BuildWorld(content);
-        List<(string Name, GridPoint Point)> places =
+        GridPoint[] starts = [.. Starts.Select(start => new GridPoint(start.X, start.Y))];
+        GridPoint[] sites = [.. Sites.Select(site => new GridPoint(site.X, site.Y))];
+        List<(string Name, GridPoint Point, bool IsTaken)> places =
         [
-            .. Starts.Select(start => ($"start of '{start.Faction.Name}'", new GridPoint(start.X, start.Y))),
-            .. Sites.Select(site => ($"site '{site.Id}'", new GridPoint(site.X, site.Y))),
+            .. Starts.Select((start, number) => ($"start of '{start.Faction.Name}'", starts[number], starts.Take(number).Contains(starts[number]))),
+            .. Sites.Select((site, number) => ($"site '{site.Id}'", sites[number],
+                sites.Take(number).Contains(sites[number]) || (content.Places[site.Place].Kind == PlaceKind.Lair && starts.Contains(sites[number])))),
         ];
-        HashSet<GridPoint> taken = [];
-        foreach ((string name, GridPoint point) in places)
+        foreach ((string name, GridPoint point, bool isTaken) in places)
         {
             if (world.Grid.Wrap(point) != point)
             {
                 problems.Add($"{name} is outside the map.");
             }
-            else if (!taken.Add(point))
+            else if (isTaken)
             {
                 problems.Add($"{name} shares its tile with something else.");
             }

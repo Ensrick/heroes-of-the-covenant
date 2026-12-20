@@ -97,9 +97,9 @@ public static class CampaignAi
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
         ILookup<bool, Project> projects = places.Where(site => !site.HasBuilt)
-            .SelectMany(site => campaign.BuildingsFor(site), (site, building) => (Temple: site, Building: building, Level: CampaignView.NextLevelOf(site, building)))
+            .SelectMany(site => campaign.BuildingsFor(site), (site, building) => (Town: site, Building: building, Level: campaign.NextLevelOf(site, building)))
             .Where(next => next.Level is not null && builds?.Invoke(next.Building) != false)
-            .Select(next => new Project(next.Temple, next.Building, next.Level!)).ToLookup(project => project.Level.OnlyPays);
+            .Select(next => new Project(next.Town, next.Building, next.Level!)).ToLookup(project => project.Level.OnlyPays);
         if (ChooseInvestment(campaign, player, projects[true]) is { } investment)
         {
             return investment;
@@ -115,8 +115,8 @@ public static class CampaignAi
         {
             Project project = others[dice.Next(others.Length)];
             price = project.Level.Price;
-            perTurn = campaign.NetIncomeOf(project.Temple, project.Level);
-            purchase = new ConstructBuilding(project.Temple.Id, project.Building.Id);
+            perTurn = campaign.NetIncomeOf(project.Town, project.Level);
+            purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
         else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
         {
@@ -145,10 +145,10 @@ public static class CampaignAi
         }
 
         int before = campaign.NetIncomeOf(player);
-        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Temple, offer.Level) - before))
+        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Town, offer.Level) - before))
             .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Level.Price)
             .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Level.Price)
-            .Select(choice => new ConstructBuilding(choice.Offer.Temple.Id, choice.Offer.Building.Id))
+            .Select(choice => new ConstructBuilding(choice.Offer.Town.Id, choice.Offer.Building.Id))
             .FirstOrDefault();
     }
 
@@ -215,7 +215,7 @@ public static class CampaignAi
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.NetIncomeOf(army.Owner);
 
-        // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
+        // Whoever runs out of gold looks for places that pay first. A full army has nothing left to wait for, so it
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
@@ -265,7 +265,7 @@ public static class CampaignAi
     }
 
     /// <param name="Level">The level that comes next.</param>
-    private readonly record struct Project(Site Temple, BuildingDef Building, BuildingLevel Level);
+    private readonly record struct Project(Site Town, BuildingDef Building, BuildingLevel Level);
 
     /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
     /// <param name="Needed">How strong an army should be for it, in basis points of strength.</param>

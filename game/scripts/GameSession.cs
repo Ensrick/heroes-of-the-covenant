@@ -45,7 +45,7 @@ public sealed class GameSession
 
     public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Owner == HumanPlayer);
 
-    /// <summary>Temples and villages of the human. An empty lair is not worth a look.</summary>
+    /// <summary>All places of the human but lairs. An empty one is not worth a look.</summary>
     public IEnumerable<Site> HumanPlaces =>
         View.State.Sites.Where(site => site.Owner == HumanPlayer && View.PlaceOf(site).Kind != PlaceKind.Lair);
 
