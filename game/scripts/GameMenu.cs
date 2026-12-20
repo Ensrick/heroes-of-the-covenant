@@ -52,10 +52,10 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     {
         ChooseLeader(
             map.Name,
-            map.Starts.Select((_, number) => GameSession.OnMap(content, map, number)),
+            map.StartsForPlayers.Select(number => GameSession.OnMap(content, map, number)),
             Again,
             back,
-            map.Starts.All(start => start.IsFixed) ? [] : [("Your own faction", () => BringFaction(content, map, Again))]);
+            map.Starts.Any(start => start.Kind == StartKind.Open) ? [("Your own faction", () => BringFaction(content, map, Again))] : []);
 
         void Again() => ChooseStart(content, map, back);
     }

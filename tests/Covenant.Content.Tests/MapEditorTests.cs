@@ -104,20 +104,20 @@ public sealed class MapEditorTests : IDisposable
         editor.PutStart(camp, Content.Factions["base:order"]);
 
         editor.Set(editor.SiteAt(tile)! with { Name = "Old Mill", Loot = 75, Guards = [new SquadSpec("base:ogre", 2)] });
-        editor.Set(editor.StartAt(camp)! with { Squads = [new SquadSpec("base:captain", 3)], IsFixed = true });
+        editor.Set(editor.StartAt(camp)! with { Squads = [new SquadSpec("base:captain", 3)], Kind = StartKind.Fixed });
         Assert.Equal(["Old Mill", "Village"], editor.Map.Sites.Select(site => site.Name));
         Assert.Equal((75, "base:ogre"), (editor.SiteAt(tile)!.Loot, Assert.Single(editor.SiteAt(tile)!.Guards).Unit));
         Assert.Equal(3, Assert.Single(editor.StartAt(camp)!.Squads).Level);
 
         editor.Undo();
-        Assert.False(editor.StartAt(camp)!.IsFixed);
+        Assert.Equal(StartKind.Open, editor.StartAt(camp)!.Kind);
         editor.Undo();
         Assert.Equal("Village", editor.SiteAt(tile)!.Name);
         Assert.Null(editor.SiteAt(camp));
     }
 
     [Fact]
-    public void Players_can_bring_their_own_people_to_every_start_that_is_not_fixed()
+    public void Players_can_bring_their_own_people_to_every_open_start()
     {
         FactionDef order = Content.Factions["base:order"];
         FactionDef others = order with { Id = "own:faction", Name = "Others", Culture = "base:celtic" };
@@ -125,7 +125,7 @@ public sealed class MapEditorTests : IDisposable
         Assert.Equal([0, 1], map.StartsFor(others));
         Assert.Equal([0], map.StartsFor(order));
 
-        (map with { Starts = [map.Starts[0] with { IsFixed = true }, map.Starts[1]] }).Write(_file);
+        (map with { Starts = [map.Starts[0] with { Kind = StartKind.Fixed }, map.Starts[1]] }).Write(_file);
         MapFile fixedMap = MapFile.Load(_file, Content);
         Assert.Equal([1], fixedMap.StartsFor(others));
         Assert.Empty(fixedMap.StartsFor(order));
@@ -135,6 +135,18 @@ public sealed class MapEditorTests : IDisposable
         Assert.Equal(["Order", "Others"], played.Starts.Select(start => start.Faction.Name));
         Assert.Equal((map.Starts[1].X, map.Starts[1].Y), (played.Starts[1].X, played.Starts[1].Y));
         Assert.Equal(Content.StartingArmyOf(others), played.Starts[1].Squads);
+    }
+
+    [Fact]
+    public void A_map_can_keep_starts_for_the_computer_but_not_all()
+    {
+        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapStart[] starts = [.. map.Starts.Select(start => start with { Kind = StartKind.Computer })];
+        MapFile story = map with { Starts = [map.Starts[0], starts[1]] };
+        Assert.Empty(story.Check(Content));
+        Assert.Equal([0], story.StartsForPlayers);
+        Assert.Equal([0], story.StartsFor(Content.Factions["base:order"]));
+        Assert.Contains("only the computer", Assert.Single((map with { Starts = starts }).Check(Content)), StringComparison.Ordinal);
     }
 
     [Fact]

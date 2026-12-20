@@ -65,6 +65,19 @@ internal static class Widgets
         return (int)field.Value;
     }
 
+    /// <summary>One of several things, in a list that opens.</summary>
+    public static OptionButton Choice(IEnumerable<string> names, int chosen)
+    {
+        OptionButton choice = new() { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FitToLongestItem = false };
+        foreach (string name in names)
+        {
+            choice.AddItem(name);
+        }
+
+        choice.Select(chosen);
+        return choice;
+    }
+
     /// <summary>Names on the left, and on the right what belongs to them.</summary>
     public static GridContainer Form(params (string Name, Control Field)[] rows)
     {

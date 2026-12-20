@@ -244,15 +244,12 @@ internal sealed partial class EditorScreen : Node
         {
             LineEdit name = Widgets.TextField(start.Faction.Name);
             SquadList army = new(_content, start.Squads);
-            CheckBox isFixed = Widgets.CheckBox(_ => { });
-            isFixed.Text = "Only they can start here";
-            isFixed.TooltipText = "Otherwise players can also bring a faction of their own.";
-            isFixed.ButtonPressed = start.IsFixed;
+            OptionButton kind = Widgets.Choice(["can lead them, or bring their own faction", "can lead them", "cannot lead them"], (int)start.Kind);
             Ask(
                 "Start",
                 "The first champion of the army is the lord.",
-                Widgets.Form(("Name", name), ("Army", army), (string.Empty, isFixed)),
-                () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, IsFixed = isFixed.ButtonPressed }));
+                Widgets.Form(("Name", name), ("Army", army), ("Players", kind)),
+                () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }));
         }
 
         void Ask(string title, string text, Control form, Action change) => _dialog.Ask(

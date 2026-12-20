@@ -443,10 +443,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WriteInto(Find<SpinBox>(main.Dialog).First().GetLineEdit(), "250");
         int guards = editor.Map.Sites[^1].Guards.Count;
         await Choose("Add a squad");
-        OptionButton unit = Find<OptionButton>(main.Dialog).Last();
-        int unicorn = Enumerable.Range(0, unit.ItemCount).Single(item => unit.GetItemText(item) == "Unicorn");
-        unit.Select(unicorn);
-        unit.EmitSignal(OptionButton.SignalName.ItemSelected, unicorn);
+        Select(Find<OptionButton>(main.Dialog).Last(), "Unicorn");
         await Photograph("change-place");
         await Choose("Done");
         MapSite mill = editor.Map.Sites[^1];
@@ -454,12 +451,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(mill.Guards.Count == guards + 1 && mill.Guards[^1].Unit == "base:unicorn", "the new guards are there");
 
         await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
+        Select(Find<OptionButton>(main.Dialog).Last(), "can lead them");
         await Photograph("change-start");
-        await Click(Find<CheckBox>(main.Dialog).Single().GetGlobalRect().GetCenter());
         await Choose("Done");
-        Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").IsFixed, "this start belongs to Order alone");
+        Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Fixed, "nobody can take the place of Order");
         await Press(Key.Z, withCtrl: true);
-        Check(!editor.Map.Starts.Single(start => start.Faction.Name == "Order").IsFixed, "that can be undone like everything else");
+        Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Open, "that can be undone like everything else");
     }
 
     private async Task LeadAFactionOfTheirOwn()
@@ -790,6 +787,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
     private static IEnumerable<T> Find<T>(Node within)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
+
+    /// <summary>Takes an entry of a list that opens. The list itself is a window of its own, which does not exist here.</summary>
+    private static void Select(OptionButton list, string entry)
+    {
+        int item = Enumerable.Range(0, list.ItemCount).Single(item => list.GetItemText(item) == entry);
+        list.Select(item);
+        list.EmitSignal(OptionButton.SignalName.ItemSelected, item);
+    }
 
     private async Task WriteInto(LineEdit field, string text)
     {

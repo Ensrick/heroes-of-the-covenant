@@ -43,9 +43,13 @@ public sealed record MapFile(
     /// <summary>The same map under a name that a player gave it.</summary>
     public MapFile WithName(string name) => this with { Id = $"own:{Slug(name)}", Name = name };
 
+    /// <summary>Numbers of the starts that a player can choose.</summary>
+    public IReadOnlyList<int> StartsForPlayers => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
+
     /// <summary>Numbers of the starts that a player could take over with this faction. Nobody meets their own people there.</summary>
     public IReadOnlyList<int> StartsFor(FactionDef faction) =>
-        [.. Enumerable.Range(0, Starts.Count).Where(start => !Starts[start].IsFixed && !Starts.Where((_, other) => other != start).Any(other => other.Faction.IsSamePeopleAs(faction)))];
+        [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind == StartKind.Open
+            && !Starts.Where((_, other) => other != start).Any(other => other.Faction.IsSamePeopleAs(faction)))];
 
     /// <summary>The same map, but with another faction in one of its starts. It brings its own army.</summary>
     public MapFile WithFaction(GameContent content, int start, FactionDef faction) => this with
@@ -62,6 +66,10 @@ public sealed record MapFile(
         if (Starts.Count < 2)
         {
             problems.Add("a map needs at least two starts.");
+        }
+        else if (StartsForPlayers.Count == 0)
+        {
+            problems.Add("only the computer can play here. At least one start has to be for players.");
         }
 
         int most = content.Rules.ArmyMaximumSquads;
@@ -246,13 +254,25 @@ public sealed record MapFile(
 }
 
 /// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
-/// <param name="IsFixed">Whether this start belongs to the story of these people. Otherwise players can bring a faction of their own.</param>
 public sealed record MapStart(
     FactionDef Faction,
     int X,
     int Y,
     IReadOnlyList<SquadSpec> Squads,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsFixed = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] StartKind Kind = StartKind.Open);
+
+/// <summary>Who can lead the people of a start.</summary>
+public enum StartKind
+{
+    /// <summary>Every player, who can also put a faction of their own in its place.</summary>
+    Open,
+
+    /// <summary>Every player, but nobody can take its place, because the map needs these people.</summary>
+    Fixed,
+
+    /// <summary>Only the computer.</summary>
+    Computer,
+}
 
 /// <param name="Place">Id of the <see cref="PlaceDef"/> that says what the site gives to its owner.</param>
 /// <param name="Guards">Who holds it when the game begins.</param>

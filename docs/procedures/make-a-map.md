@@ -26,5 +26,5 @@ Good to know:
   half a turn.
 - `dotnet run --project src/Covenant.Cli -c Release -- campaigns` lets the computer play all maps in
   `content/base/maps` against itself and shows who wins.
-- Players can bring a faction of their own to every start, unless you say that only these people can start there. A map
-  that tells the story of two peoples may want that.
+- Every start is open: players can lead the people there, or bring a faction of their own. A map with a story can keep a
+  start for its own people, or for the computer.

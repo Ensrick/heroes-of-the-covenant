@@ -36,13 +36,7 @@ internal sealed partial class SquadList : VBoxContainer
 
     private void Add(SquadSpec squad)
     {
-        OptionButton unit = new() { FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        foreach (UnitDef other in _units)
-        {
-            unit.AddItem(other.Name);
-        }
-
-        unit.Select(Array.FindIndex(_units, other => other.Id == squad.Unit));
+        OptionButton unit = Widgets.Choice(_units.Select(other => other.Name), Array.FindIndex(_units, other => other.Id == squad.Unit));
         SpinBox level = Widgets.NumberField(squad.Level, 1, Combat.MaximumLevel(_content.Rules, _content.Units[squad.Unit]));
         level.TooltipText = "Level";
         (OptionButton, SpinBox) row = (unit, level);
