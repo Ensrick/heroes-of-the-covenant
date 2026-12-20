@@ -12,7 +12,7 @@ namespace Covenant.Game;
 public partial class Main : Node
 {
     private const string CannotStart = "The game could not start";
-    private const string Introduction = "Click a tile to see the path, click it again to go. Free your temple first: it pays gold, and you can recruit there.";
+    private const string Introduction = "Click a tile to see the path, again to go. Free your temple first, then recruit there.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
@@ -31,6 +31,7 @@ public partial class Main : Node
     private Control _topBar = null!;
     private Label _status = null!;
     private Label _details = null!;
+    private VBoxContainer _squads = null!;
     private Label _message = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
@@ -44,6 +45,9 @@ public partial class Main : Node
     private Button _pause = null!;
     private Label _speed = null!;
     private double _untilNextEvent;
+
+    /// <summary>Squads of the selected army that stay behind when it marches.</summary>
+    private readonly HashSet<int> _staying = [];
 
     // The place that the player looks at, and whether their gold covered the last upkeep.
     private Site? _place;
@@ -141,6 +145,19 @@ public partial class Main : Node
 
     internal bool IsPlayersTurn => _session.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
 
+    private Army? Selected
+    {
+        get => _world.Selected;
+        set
+        {
+            _world.Selected = value;
+            _staying.Clear();
+        }
+    }
+
+    /// <summary>Those of the selected army who follow the next order.</summary>
+    private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
+
     internal void StartSession(GameSession session)
     {
         _session = session;
@@ -188,7 +205,7 @@ public partial class Main : Node
         }
         else if (_session.IsHumanTurn)
         {
-            if (_world.Selected is { } army)
+            if (Selected is { } army)
             {
                 _world.Focus(army.Position);
             }
@@ -221,13 +238,12 @@ public partial class Main : Node
         Campaign campaign = _session.Campaign;
         _place = campaign.SiteAt(tile);
         bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == _world.Selected))
+        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
-            _world.Selected = army;
-            Say(_session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty);
+            Select(army);
         }
-        else if (_world.Selected is { } selected)
+        else if (Selected is { } selected)
         {
             if (isConfirmed)
             {
@@ -235,9 +251,52 @@ public partial class Main : Node
             }
             else
             {
-                _world.Plan = campaign.PlanTravel(selected, tile);
-                Say(DescribePlan(campaign, tile));
+                ShowPath(selected, tile);
             }
+        }
+
+        RefreshStatus();
+    }
+
+    private void Select(Army army)
+    {
+        Selected = army;
+        string[] hints =
+        [
+            army.Squads.Count > 1 ? "Untick squads that should stay behind." : string.Empty,
+            _session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty,
+        ];
+        Say(string.Join(' ', hints).Trim());
+    }
+
+    private void ShowPath(Army army, GridPoint tile)
+    {
+        List<Squad> marching = Marching;
+        _world.Plan = marching.Count > 0 ? _session.Campaign.PlanTravel(army, tile, marching) : null;
+        Say(marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches"));
+    }
+
+    /// <summary>One tick more or less in the list of squads. A path on show may look different for those who are left.</summary>
+    private void Tick(int row, bool isMarching)
+    {
+        if (Selected is not { } army)
+        {
+            return;
+        }
+
+        int squad = army.Squads[row].Id;
+        if (isMarching)
+        {
+            _staying.Remove(squad);
+        }
+        else
+        {
+            _staying.Add(squad);
+        }
+
+        if (_world.Plan is { } plan)
+        {
+            ShowPath(army, plan.Path.Destination);
         }
 
         RefreshStatus();
@@ -252,10 +311,9 @@ public partial class Main : Node
         }
 
         // Without a selected army the search gives -1, so the first one comes next.
-        Army next = armies[(armies.FindIndex(army => army.Id == _world.Selected?.Id) + 1) % armies.Count];
-        _world.Selected = next;
+        Army next = armies[(armies.FindIndex(army => army.Id == Selected?.Id) + 1) % armies.Count];
+        Select(next);
         _world.Focus(next.Position);
-        Say(string.Empty);
         RefreshStatus();
     }
 
@@ -309,7 +367,7 @@ public partial class Main : Node
         CommandResult result = _session.Campaign.Execute(new RecruitSquad(place.Id, unit.Id));
         if (result.IsDone)
         {
-            _world.Selected = _session.Campaign.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
+            Selected = _session.Campaign.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
         }
 
         Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
@@ -318,23 +376,25 @@ public partial class Main : Node
 
     private void SelectLivingArmy()
     {
-        if (_world.Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
+        if (Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
         {
-            _world.Selected = _session.HumanArmies.FirstOrDefault();
+            Selected = _session.HumanArmies.FirstOrDefault();
         }
     }
 
-    private string DescribePlan(Campaign campaign, GridPoint tile)
+    private string DescribePlan(List<Squad> marching, GridPoint tile)
     {
         if (_world.Plan is not { } plan)
         {
-            return "There is no way to get there.";
+            return Text("refusal.no-path");
         }
 
+        Campaign campaign = _session.Campaign;
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
-        return plan.EndsInBattle ? $"{time} {CompareStrength(_world.Selected!.Squads, campaign.DefendersAt(tile))}"
-            : campaign.ArmyAt(tile) is not null ? $"{time} The armies join. Right-click again to go."
-            : time;
+        return plan.EndsInBattle ? $"{time} {CompareStrength(marching, campaign.DefendersAt(tile))}"
+            : campaign.ArmyAt(tile) is not { } host ? time
+            : host.Squads.Count + marching.Count <= _session.Content.Rules.ArmyMaximumSquads ? $"{time} The armies join. Right-click again to go."
+            : Text("refusal.army-full");
     }
 
     private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
@@ -342,7 +402,7 @@ public partial class Main : Node
 
     private void Travel(Army army, GridPoint tile)
     {
-        CommandResult result = _session.Campaign.Execute(new MoveArmy(army.Id, tile));
+        CommandResult result = _session.Campaign.Execute(new MoveArmy(army.Id, tile, [.. Marching.Select(squad => squad.Id)]));
         _world.Plan = null;
         if (!result.IsDone)
         {
@@ -350,16 +410,32 @@ public partial class Main : Node
             return;
         }
 
-        if (result.Events.OfType<ArmiesMerged>().FirstOrDefault() is { } merged)
-        {
-            _world.Selected = _session.Campaign.FindArmy(merged.Into);
-        }
-
+        FollowSelected(result);
         Say(string.Empty);
-        _world.Focus(army.Position);
+        _world.Focus(Selected!.Position);
         if (_session.Campaign.State.Pending is { } battle)
         {
             OfferBattle(battle);
+        }
+    }
+
+    /// <summary>Those who carried out an order stay selected, whichever army they belong to now.</summary>
+    private void FollowSelected(CommandResult result)
+    {
+        int? followed = Selected?.Id;
+        foreach (CampaignEvent happened in result.Events)
+        {
+            followed = happened switch
+            {
+                ArmySplit split when split.Army == followed => split.Part,
+                ArmiesMerged merged when merged.Army == followed => merged.Into,
+                _ => followed,
+            };
+        }
+
+        if (followed is { } id && _session.Campaign.FindArmy(id) is { } army)
+        {
+            Selected = army;
         }
     }
 
@@ -413,6 +489,7 @@ public partial class Main : Node
 
     private void ShowResult(CommandResult result)
     {
+        FollowSelected(result);
         SelectLivingArmy();
         RefreshStatus();
         _world.QueueRedraw();
@@ -637,22 +714,44 @@ public partial class Main : Node
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
-        if (_world.Selected is not { } army)
+        List<Squad> squads = Selected?.Squads ?? [];
+        List<Squad> marching = Marching;
+        int movement = marching.Count > 0 ? Campaign.MovementLeft(marching) : 0;
+        int fullMovement = marching.Count > 0 ? _session.Campaign.FullMovement(marching) : 0;
+        _movement.MaxValue = Math.Max(1, fullMovement);
+        _movement.Value = movement;
+        _details.Text = squads.Count == 0 ? "No army selected."
+            : marching.Count == 0 ? "Everyone stays."
+            : $"Movement {movement} of {fullMovement}" + (marching.Count < squads.Count ? $" for {marching.Count} of {squads.Count} squads" : string.Empty);
+        while (_squads.GetChildCount() < squads.Count)
         {
-            _details.Text = "No army selected.";
-            _movement.Value = 0;
-            return;
+            AddSquadRow();
         }
 
-        _movement.MaxValue = _session.Campaign.FullMovement(army);
-        _movement.Value = army.Movement;
-        _details.Text = $"Movement {army.Movement} of {_session.Campaign.FullMovement(army)}\n" + string.Join('\n', army.Squads.Select(squad =>
+        for (int row = 0; row < _squads.GetChildCount(); row++)
         {
-            UnitDef unit = _session.Content.Units[squad.Unit];
-            int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-            string name = squad.Id == human.Lord ? $"{unit.Name}, your lord" : unit.Name;
-            return $"{name}, level {squad.Level}: {squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health";
-        }));
+            CheckBox box = _squads.GetChild<CheckBox>(row);
+            box.Visible = row < squads.Count;
+            if (box.Visible)
+            {
+                box.Text = Describe(squads[row], isLord: squads[row].Id == human.Lord);
+                box.SetPressedNoSignal(!_staying.Contains(squads[row].Id));
+            }
+        }
+    }
+
+    private string Describe(Squad squad, bool isLord)
+    {
+        UnitDef unit = _session.Content.Units[squad.Unit];
+        int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
+        return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
+            + $"{squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health";
+    }
+
+    private void AddSquadRow()
+    {
+        int row = _squads.GetChildCount();
+        _squads.AddChild(Widgets.CheckBox(isMarching => Tick(row, isMarching)));
     }
 
     private void RefreshPlace()
@@ -695,6 +794,7 @@ public partial class Main : Node
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
         "refusal.army-full" => "There is not enough room for everyone there.",
+        "refusal.nobody-marches" => "Tick the squads that should march.",
         "refusal.not-your-place" => "You can only recruit at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.no-recruits" => "More recruits come next turn.",
@@ -733,19 +833,21 @@ public partial class Main : Node
         _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
         _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
         _details = new Label { CustomMinimumSize = new Vector2(330, 0) };
+        _squads = new VBoxContainer();
+        _squads.AddThemeConstantOverride("separation", 0);
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
-        sideColumn.AddChild(Widgets.Button("End turn (Enter)", EndTurn));
-        HBoxContainer next = new();
+        sideColumn.AddChild(_squads);
+        HBoxContainer buttons = new();
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
-        foreach (Button button in (Button[])[_nextArmy, _nextPlace])
+        foreach (Button button in (Button[])[Widgets.Button("End turn (Enter)", EndTurn), _nextArmy, _nextPlace])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            next.AddChild(button);
+            buttons.AddChild(button);
         }
 
-        sideColumn.AddChild(next);
+        sideColumn.AddChild(buttons);
         sideRow.AddChild(_movement);
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);

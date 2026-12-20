@@ -130,11 +130,12 @@ public class RealmTests
         Campaign campaign = WithTemple("base:captain");
         campaign.State.Players[0].Gold = 10_000;
         Army army = campaign.State.Armies[0];
-        army.Movement = 0;
         while (army.Squads.Count < Content.Rules.ArmyMaximumSquads)
         {
             army.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, level: 1));
         }
+
+        army.Squads.ForEach(squad => squad.Movement = 0);
 
         Army recruits = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.True(campaign.Map.Grid.AreAdjacent(TemplePosition, recruits.Position));

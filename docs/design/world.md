@@ -9,10 +9,13 @@
 
 **Provisional**
 
-- The slowest squad sets the pace of an army. An army has at most 12 squads.
+- An army has at most 12 squads, and the slowest of them sets its pace.
 - Armies join by moving onto each other, if there is room for everyone.
+- Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
+  and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
 - Two armies never stand on one tile, so nobody attacks from where a friend stands. Attackers go around their friends
   if that still works this turn. Otherwise they wait behind them.
+- If squads march off to attack and do not win, the survivors return to those they left.
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.

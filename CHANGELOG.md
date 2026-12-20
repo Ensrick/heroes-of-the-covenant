@@ -26,8 +26,8 @@ and maps carry their own format versions.
 - Recruiting and upkeep. Without enough gold nobody heals.
 - Lords: a player falls with their lord, and nobody follows them any longer. On the winning side, a champion who falls
   survives.
-- Several armies: Tab selects the next one, a right-click on another army joins it. P opens the next temple or village,
-  wherever the armies are.
+- Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind when
+  their army marches. P opens the next temple or village, wherever the armies are.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

@@ -72,12 +72,17 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     public Army? ArmyOfLord(int player) =>
         State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
 
-    /// <summary>The slowest squad sets the pace.</summary>
-    public int FullMovement(Army army) => army.Squads.Min(squad => Content.Units[squad.Unit].March);
+    /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
+    public int FullMovement(IEnumerable<Squad> squads) => squads.Min(squad => Content.Units[squad.Unit].March);
+
+    /// <summary>How far squads can still march together in this turn.</summary>
+    public static int MovementLeft(IEnumerable<Squad> squads) => squads.Min(squad => squad.Movement);
 
     /// <summary>What moving would do, for showing the path before committing to it.</summary>
-    public TravelPlan? PlanTravel(Army army, GridPoint to)
+    /// <param name="squads">Those who march. Null when everyone does.</param>
+    public TravelPlan? PlanTravel(Army army, GridPoint to, IReadOnlyCollection<Squad>? squads = null)
     {
+        squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         bool endsInBattle = IsHostile(army.Owner, destination);
         if (Pathfinder.Find(Map, army.Position, destination, point => IsHostile(army.Owner, point)) is not { } path)
@@ -85,10 +90,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return null;
         }
 
-        int steps = StepsThisTurn(army, path);
+        int steps = StepsThisTurn(squads, path);
         if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
             && Pathfinder.Find(Map, army.Position, destination, point => ArmyAt(point) is not null || IsHostile(army.Owner, point)) is { } detour
-            && StepsThisTurn(army, detour) == detour.Steps.Count)
+            && StepsThisTurn(squads, detour) == detour.Steps.Count)
         {
             return new TravelPlan(detour, detour.Steps.Count, endsInBattle);
         }
@@ -108,10 +113,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         }
     }
 
-    private int StepsThisTurn(Army army, TravelPath path)
+    private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
     {
-        int movement = army.Movement;
-        bool isRested = movement == FullMovement(army);
+        int movement = MovementLeft(squads);
+        bool isRested = squads.All(squad => squad.Movement == Content.Units[squad.Unit].March);
         int steps = 0;
         foreach (PathStep step in path.Steps)
         {
@@ -178,7 +183,13 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.not-your-army";
         }
 
-        if (PlanTravel(army, move.To) is not { } plan)
+        List<Squad> marching = [.. army.Squads.Where(squad => move.Squads?.Contains(squad.Id) ?? true)];
+        if (marching.Count == 0)
+        {
+            return "refusal.nobody-marches";
+        }
+
+        if (PlanTravel(army, move.To, marching) is not { } plan)
         {
             return "refusal.no-path";
         }
@@ -189,14 +200,19 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         }
 
         if (plan.ReachableSteps == plan.Path.Steps.Count && ArmyAt(plan.Path.Destination) is { } host
-            && host.Owner == army.Owner && host.Squads.Count + army.Squads.Count > Content.Rules.ArmyMaximumSquads)
+            && host.Owner == army.Owner && host.Squads.Count + marching.Count > Content.Rules.ArmyMaximumSquads)
         {
             return "refusal.army-full";
         }
 
+        if (marching.Count < army.Squads.Count)
+        {
+            army = Detach(army, marching);
+        }
+
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
-            army.Movement = Math.Max(0, army.Movement - step.Cost);
+            marching.ForEach(squad => squad.Movement = Math.Max(0, squad.Movement - step.Cost));
             if (IsHostile(army.Owner, step.Point))
             {
                 State.Pending = new PendingBattle(army.Id, step.Point);
@@ -220,10 +236,19 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return null;
     }
 
+    /// <returns>The army of those who leave. Until they have taken their first step, it shares the tile with the others.</returns>
+    private Army Detach(Army army, List<Squad> leaving)
+    {
+        Army part = new() { Id = State.TakeId(), Owner = army.Owner, Position = army.Position, Squads = [.. leaving] };
+        army.Squads.RemoveAll(leaving.Contains);
+        State.Armies.Add(part);
+        _events.Add(new ArmySplit(army.Id, part.Id));
+        return part;
+    }
+
     private void Merge(Army army, Army into)
     {
         into.Squads.AddRange(army.Squads);
-        into.Movement = Math.Min(into.Movement, army.Movement);
         State.Armies.Remove(army);
         _events.Add(new ArmiesMerged(army.Id, into.Id));
     }
@@ -280,12 +305,11 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, level: 1);
         if (army?.Position != position)
         {
-            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Movement = unit.March, Squads = [] };
+            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
             State.Armies.Add(army);
         }
 
         army.Squads.Add(squad);
-        army.Movement = Math.Min(army.Movement, FullMovement(army));
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
     }
@@ -330,15 +354,17 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         }
         else
         {
-            attacker.Movement = 0;
+            attacker.Squads.ForEach(squad => squad.Movement = 0);
         }
 
         _events.Add(new BattleResolved(
             attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot));
         RemoveIfEmpty(attacker);
-        if (defendingArmy is not null)
+        RemoveIfEmpty(defendingArmy);
+        if (attacker.Squads.Count > 0 && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)
         {
-            RemoveIfEmpty(defendingArmy);
+            // Those who marched off to attack did not get away from the others, so they are one army again.
+            Merge(attacker, others);
         }
 
         CheckDefeats();
@@ -511,9 +537,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     private void BeginTurn(int active)
     {
-        foreach (Army army in State.Armies.Where(army => army.Owner == active))
+        foreach (Squad squad in State.Armies.Where(army => army.Owner == active).SelectMany(army => army.Squads))
         {
-            army.Movement = FullMovement(army);
+            squad.Movement = Content.Units[squad.Unit].March;
         }
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.

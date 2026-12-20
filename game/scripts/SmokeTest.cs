@@ -57,6 +57,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WatchTheRival();
         await AttackAndWin();
         await RecruitAndJoin();
+        await LeaveTheLordBehind();
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
@@ -209,6 +210,27 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
+    private async Task LeaveTheLordBehind()
+    {
+        GameSession session = main.Session!;
+        Army army = session.HumanArmies.Single();
+        GridPoint home = army.Position;
+        GridPoint next = StepsFrom(session.Campaign, home).First();
+        int squads = army.Squads.Count;
+        int lord = session.Campaign.State.Players[session.HumanPlayer].Lord;
+        await ClickOn(next);
+        await Click(SquadRow(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
+        await Photograph("split");
+        await ClickOn(next);
+        Army marching = main.World.Selected!;
+        Check(army.Position == home && army.Squads.Single().Id == lord, "the squad without a tick stays");
+        Check(marching.Position == next && marching.Squads.Count == squads - 1, "the others march, and stay selected");
+        await ClickOn(home, above: 30, MouseButton.Right);
+        await ClickOn(home, above: 30, MouseButton.Right);
+        Check(session.HumanArmies.Single().Squads.Count == squads && SquadRow(squads - 1).ButtonPressed, "they can come back, and then everyone has a tick");
+        await SaveAndLoad();
+    }
+
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>
     private async Task BeAttackedAndLose()
     {
@@ -301,6 +323,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
         session.Campaign.State.Sites[0].Owner = session.HumanPlayer;
+        List<Squad> squads = session.HumanArmies.Single().Squads;
+        while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
+        {
+            squads.Add(Squad.Fresh(session.Content, session.Campaign.State.TakeId(), squads[^1].Unit, level: 1));
+        }
+
         await Press(Key.P);
         await Photograph("large-place");
         await Choose("Recruit");
@@ -414,6 +442,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private Button ButtonNamed(string text) =>
         main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Single(button => button.Text.Split('\n')[0] == text && button.IsVisibleInTree());
 
+    /// <summary>The box in front of a squad of the selected army.</summary>
+    private CheckBox SquadRow(int row) =>
+        main.FindChildren("*", nameof(CheckBox), recursive: true, owned: false).OfType<CheckBox>().Where(box => box.IsVisibleInTree()).ElementAt(row);
+
     private async Task Choose(string button)
     {
         await NextFrames();
@@ -470,6 +502,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         foreach (Control panel in main.Panels)
         {
             Check(panel.Size.Y > 10 && screen.Encloses(panel.GetGlobalRect()), $"{name}: the panel at {panel.GetGlobalRect()} fits the screen {screen}");
+            Control? covered = main.Panels.FirstOrDefault(other => other != panel && other != main.Dialog.Panel && panel != main.Dialog.Panel && other.GetGlobalRect().Intersects(panel.GetGlobalRect()));
+            Check(covered is null, $"{name}: the panels at {panel.GetGlobalRect()} and {covered?.GetGlobalRect()} do not cover each other");
         }
 
         if (pictures is null)
