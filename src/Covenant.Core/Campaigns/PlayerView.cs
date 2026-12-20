@@ -27,8 +27,7 @@ public sealed class PlayerView : CampaignView
     /// <summary>Number of the player whose view it is.</summary>
     public int Viewer { get; }
 
-    /// <summary>Whether the player knows the land here. It never changes, so seeing it once is enough.</summary>
-    public override bool IsExplored(GridPoint point) => _knowledge.IsExplored(Map.Grid.IndexOf(point));
+    public override int SeenOn(GridPoint point) => _knowledge.SeenOn(Map.Grid.IndexOf(point));
 
     /// <summary>Whether the player would see an army here right now, unless it hides.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value.Contains(point);

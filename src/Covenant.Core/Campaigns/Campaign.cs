@@ -130,7 +130,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         bool isNew = false;
         foreach (GridPoint tile in Map.Grid.TilesWithin(centre, distance))
         {
-            isNew |= State.Players[player].Knowledge.Explore(Map.Grid.IndexOf(tile));
+            isNew |= State.Players[player].Knowledge.See(State.Turn, Map.Grid.IndexOf(tile));
         }
 
         return isNew;

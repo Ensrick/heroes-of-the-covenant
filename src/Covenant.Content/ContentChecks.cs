@@ -100,6 +100,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.patience", rules.Opponent.Patience, 0, 1000),
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),

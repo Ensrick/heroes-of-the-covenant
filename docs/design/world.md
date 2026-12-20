@@ -148,10 +148,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
   closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when it has at least 90%
   of their strength. Closer fights with creatures cost more squads than they bring.
-- While its upkeep is higher than its income, it looks for temples and villages first. A full army looks for its rivals
-  first.
+- When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
+  rivals first, and after turn 10 every army does.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
-- An army that knows of nothing it can take explores the closest unknown land.
+- Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
+  land where nobody has looked for long. So the computer also finds a rival who hides. A lord only goes when none of
+  their own troops is less than two days behind.
 
 ## Random worlds
 

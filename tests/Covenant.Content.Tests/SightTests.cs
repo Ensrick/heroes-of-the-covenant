@@ -198,22 +198,50 @@ public class SightTests
         Assert.Single(Enumerable.Range(0, grid.Count).Select(grid.PointAt).Where(tile => !view.IsExplored(tile)).Select(view.Map.TerrainAt).Distinct());
     }
 
-    [Fact]
-    public void The_computer_explores_when_it_knows_of_nothing_to_take()
+    /// <summary>First nobody has ever seen the land out there. Then the computer knows it all, but the rival came there later.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_computer_looks_for_a_rival_until_it_finds_them(bool hasSeenEverything)
     {
-        Campaign campaign = CampaignTests.Map().StartCampaign(Content, 1, humanStart: null);
-        Torus grid = campaign.Map.Grid;
-        int before = Explored();
-        for (int turn = 0; turn < 5; turn++)
+        Campaign campaign = WithWater(_ => false);
+        byte[] seen = campaign.State.Players[0].Knowledge.Seen;
+        for (int tile = 0; hasSeenEverything && tile < seen.Length; tile += sizeof(ushort))
         {
-            CampaignAi.PlayTurn(campaign);
-            campaign.Execute(new EndTurn());
-            CampaignAi.PlayTurn(campaign);
+            seen[tile] = 1;
         }
 
-        Assert.True(Explored() > before);
+        Assert.Single(campaign.ViewOf(0).State.Armies);
+        while (campaign.State.Pending is null)
+        {
+            Assert.InRange(campaign.State.Turn, 1, 12);
+            campaign.Execute(campaign.State.ActivePlayer == 0 ? CampaignAi.Decide(campaign.ViewOf(0)) : new EndTurn());
+        }
+    }
 
-        int Explored() => Enumerable.Range(0, grid.Count).Count(tile => campaign.ViewOf(0).IsExplored(grid.PointAt(tile)));
+    /// <summary>Whoever only looks at the closest unknown tile, or counts what cannot be seen from there, paces up and down.</summary>
+    [Fact]
+    public void A_scouting_army_never_walks_in_circles_on_the_same_day()
+    {
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
+        campaign.State.Sites.Clear();
+        campaign.State.Armies.RemoveAll(army => army.Owner != 0);
+        Army army = campaign.State.Armies.Single();
+        HashSet<GridPoint> today = [];
+        int known = 0;
+        while (campaign.State.Turn <= 15)
+        {
+            CampaignCommand command = campaign.State.ActivePlayer == 0 ? CampaignAi.Decide(campaign.ViewOf(0)) : new EndTurn();
+            campaign.Execute(command);
+            Assert.True(command is EndTurn || today.Add(army.Position));
+            if (command is EndTurn)
+            {
+                today = [army.Position];
+            }
+        }
+
+        known = Enumerable.Range(0, campaign.Map.Grid.Count).Count(tile => campaign.State.Players[0].Knowledge.IsExplored(tile));
+        Assert.InRange(known, campaign.Map.Grid.Count / 3, campaign.Map.Grid.Count);
     }
 
     /// <summary>The first player faces an army of the second one, this many tiles away.</summary>

@@ -141,8 +141,11 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public bool CanFlee(int side) => State.Pending is { } pending
         && (side == Battle.Attacker || (ArmyAt(pending.Target) is { } army && RefugeOf(army, FindArmy(pending.AttackingArmy)!) is not null));
 
-    /// <summary>Whether the land here is known. The campaign itself has no secrets.</summary>
-    public virtual bool IsExplored(GridPoint point) => true;
+    /// <summary>The turn in which the land here was last seen, or 0 if it never was. The campaign itself has no secrets.</summary>
+    public virtual int SeenOn(GridPoint point) => State.Turn;
+
+    /// <summary>Whether the land here is known. It never changes, so seeing it once is enough.</summary>
+    public bool IsExplored(GridPoint point) => SeenOn(point) > 0;
 
     /// <summary>Whether an army or a place of a player has a tile in sight right now.</summary>
     public bool Sees(int player, GridPoint point) =>

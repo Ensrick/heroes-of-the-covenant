@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -60,7 +61,7 @@ public sealed class CampaignState
             hash.Add(player.Gold);
             hash.Add(player.Lord);
             hash.Add(player.IsDefeated ? 1 : 0);
-            hash.Add(Convert.ToHexString(player.Knowledge.Explored));
+            hash.Add(Convert.ToHexString(player.Knowledge.Seen));
             foreach (SeenSite seen in player.Knowledge.Sites)
             {
                 hash.Add(seen.Turn);
@@ -141,22 +142,25 @@ public sealed class Player
 /// <summary>What a player has learned about the world.</summary>
 public sealed class Knowledge
 {
-    /// <summary>One bit for every tile that the player has seen, by tile index.</summary>
-    public required byte[] Explored { get; init; }
+    /// <summary>The turn in which the player last saw each tile, or 0: two bytes for every tile, by tile index.</summary>
+    public required byte[] Seen { get; init; }
 
     /// <summary>Temples, villages and lairs of others, as the player last saw them.</summary>
     public List<SeenSite> Sites { get; init; } = [];
 
     /// <summary>That of someone who has not seen anything of a world with this many tiles.</summary>
-    public static Knowledge None(int tiles) => new() { Explored = new byte[(tiles + 7) / 8] };
+    public static Knowledge None(int tiles) => new() { Seen = new byte[tiles * sizeof(ushort)] };
 
-    public bool IsExplored(int tile) => (Explored[tile / 8] & (1 << (tile % 8))) != 0;
+    /// <summary>The turn in which the player last saw a tile. 0 if they never did.</summary>
+    public int SeenOn(int tile) => BinaryPrimitives.ReadUInt16LittleEndian(Seen.AsSpan(tile * sizeof(ushort)));
+
+    public bool IsExplored(int tile) => SeenOn(tile) > 0;
 
     /// <returns>Whether the tile is new to the player.</returns>
-    internal bool Explore(int tile)
+    internal bool See(int turn, int tile)
     {
         bool isNew = !IsExplored(tile);
-        Explored[tile / 8] |= (byte)(1 << (tile % 8));
+        BinaryPrimitives.WriteUInt16LittleEndian(Seen.AsSpan(tile * sizeof(ushort)), (ushort)Math.Min(turn, ushort.MaxValue));
         return isNew;
     }
 

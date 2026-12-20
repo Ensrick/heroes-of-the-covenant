@@ -52,7 +52,8 @@
     "siteOdds": 20000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "buildingOdds": 3000
+    "buildingOdds": 3000,
+    "patience": 10
   },
   "wild": {
     "refillTurns": 40,

@@ -158,31 +158,29 @@ public static class CampaignAi
             yield break;
         }
 
-        // Whoever spends more than they earn looks for temples and villages first. A full army has nothing left to wait
-        // for, so it goes for its rivals.
-        bool isShort = perTurn < 0;
-        bool isFull = army.Squads.Count >= rules.ArmyMaximumSquads;
-        Torus grid = campaign.Map.Grid;
+        // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
+        // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
+        // before they look around.
+        bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
+        bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > rules.Opponent.Patience;
         int[] costs = campaign.TravelCosts(army);
-        foreach (GridPoint goal in Targets(campaign, army.Owner)
+        ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner)
             .Where(target => strength >= target.Needed && CostOf(target.Position) < Pathfinder.Unreachable)
-            .Select(target => target.Position)
-            .OrderByDescending(IsFirstChoice).ThenBy(CostOf))
+            .Select(target => target.Position).OrderBy(CostOf).ToLookup(IsFirstChoice);
+        IEnumerable<GridPoint> lookouts = campaign.State.Armies.Exists(IsCatchingUp) ? [] : Scout.Lookouts(campaign, costs);
+        foreach (GridPoint goal in targets[true].Concat(isHunting ? lookouts.Concat(targets[false]) : targets[false].Concat(lookouts)))
         {
             yield return goal;
         }
 
-        // It knows of nothing that it could take, so it looks for something.
-        int unknown = Enumerable.Range(0, grid.Count).Where(tile => !campaign.IsExplored(grid.PointAt(tile))).DefaultIfEmpty(-1).MinBy(tile => tile < 0 ? 0 : costs[tile]);
-        if (unknown >= 0 && costs[unknown] < Pathfinder.Unreachable)
-        {
-            yield return grid.PointAt(unknown);
-        }
+        int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
 
-        int CostOf(GridPoint tile) => costs[grid.IndexOf(tile)];
+        // Those who follow their lord would never reach them if the lord only looked around all the time.
+        bool IsCatchingUp(Army other) => other.Owner == army.Owner && other != army && army == campaign.ArmyOfLord(army.Owner)
+            && other.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
         bool IsFirstChoice(GridPoint tile) =>
-            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Income > 0) || (isFull && campaign.OwnerAt(tile) != Player.Nobody);
+            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Income > 0) || (isHunting && campaign.OwnerAt(tile) != Player.Nobody);
     }
 
     /// <summary>Everything that could be attacked, and the strength an army should have for it, in basis points.</summary>

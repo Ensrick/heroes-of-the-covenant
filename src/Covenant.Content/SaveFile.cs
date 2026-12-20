@@ -99,7 +99,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         // What the players remember is drawn on their maps, so it has to be as sound as the world itself.
         int tiles = campaign.Map.Grid.Count;
         List<Site> remembered = [.. state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)];
-        if (state.Players.Exists(player => player.Knowledge.Explored.Length != Knowledge.None(tiles).Explored.Length
+        if (state.Players.Exists(player => player.Knowledge.Seen.Length != Knowledge.None(tiles).Seen.Length
                 || player.Knowledge.Sites.DistinctBy(seen => seen.Site.Id).Count() < player.Knowledge.Sites.Count)
             || remembered.Exists(seen => !IsOwner(seen.Owner) || !state.Sites.Exists(site => site.Id == seen.Id && site.Position == seen.Position)))
         {
