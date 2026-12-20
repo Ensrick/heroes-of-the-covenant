@@ -159,7 +159,7 @@ public class LordTests
         MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec(Captain, 4), new SquadSpec(Captain, 2)], [new SquadSpec("base:warlord")], distance: 12);
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Players[0].Lord = null;
-        Assert.Equal(new LordPromoted(0, campaign.State.Armies[0].Squads[1].Id), CampaignAi.Step(campaign).First());
+        Assert.Equal(new LordPromoted(0, campaign.State.Armies[0].Squads[1].Id), CampaignAi.Step(campaign)[0]);
     }
 
     /// <summary>Usually it would rather build with that much gold.</summary>
@@ -170,8 +170,8 @@ public class LordTests
         campaign.State.Players[1].Gold = 10_000;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign).First());
-        Assert.IsType<BuildingFinished>(CampaignAi.Step(campaign).First());
+        Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign)[0]);
+        Assert.IsType<BuildingFinished>(CampaignAi.Step(campaign)[0]);
     }
 
     private static Campaign AgainstOgres(params MapSite[] sites) => AgainstOgres(sites, "order");
