@@ -1,0 +1,8 @@
+# Change a unit or its balance
+
+1. Edit the unit in `content/base/units`. Health and attack are per figure at level 1. Speeds and distances are in
+   thousandths of a tile.
+2. Check the files: `dotnet run --project src/Covenant.Cli -c Release -- validate`
+3. Compare the table before and after: `dotnet run --project src/Covenant.Cli -c Release -- balance`
+4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
+5. Say in the pull request what felt wrong and what the table showed.

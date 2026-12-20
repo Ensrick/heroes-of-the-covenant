@@ -1,0 +1,18 @@
+# Vision
+
+**Decided**
+
+- A strategy game about small bands, not massive nations: turn-based on the map, real time with pause in battle.
+- Every hero is bound to a god by a covenant and draws magic from it.
+- Eight faiths in opposed pairs: Life and Death, Order and Chaos, Air and Earth, Fire and Water. More may follow.
+- Worlds wrap around in both directions. They can be random or made by players.
+- Units are data. The goal is 150 or more.
+- Two-dimensional sprites, rendered from models. The style to aim for is painted fantasy art of the 1980s.
+- Sharp at 4K, smooth on modest computers.
+- All names, places and stories are our own.
+
+**Provisional**
+
+- You win by defeating every rival lord. A scenario may name a villain or another goal.
+- A harder computer opponent may get more income, and the game always says so. It never sees what it should not.
+- All unit names in the prototype are working titles.

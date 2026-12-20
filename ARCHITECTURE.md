@@ -1,0 +1,49 @@
+# Architecture
+
+```
+game (Godot) ──> Covenant.Content ──> Covenant.Core
+                 Covenant.Cli ──────> Covenant.Content
+```
+
+Dependencies only point to the right. Core knows nothing about files, engines or clocks.
+
+## Rules that must stay true
+
+1. **Core is deterministic.** Integers only, its own random generator, no clock, no unordered iteration. Tests read the
+   compiled code and fail on any floating-point instruction ([ADR 2](docs/adr/0002-deterministic-integer-simulation.md)).
+2. **State changes only through commands.** `Campaign.Execute` and `Battle.Give` are the only doors, for players and
+   computer opponents alike. They return events, which the interface turns into pictures and sound.
+3. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed
+   changes how often it steps, never how far.
+4. **Only `Torus` knows that the world wraps.** Subtracting two map coordinates anywhere else is a bug.
+5. **Content is data.** No code names a unit, faith or terrain, or assumes how many there are.
+6. **Random and hand-made maps share one format**, and nothing that reads it can tell them apart.
+7. **Saves are snapshots.** They contain the map and the whole state, so later rule changes cannot rewrite the past.
+
+## Where things are
+
+| Folder in `src/Covenant.Core` | Contents |
+|---|---|
+| `Numerics` | Rounding, square root, random generator, state hash |
+| `World` | Wrapped grid, terrain, pathfinding |
+| `Definitions` | Records that content files fill in |
+| `Battles` | Arena, squads, the simulation, the battle AI |
+| `Campaigns` | World state, commands, rules, the world AI |
+| `Balance` | Combat formulas, unit prices, simulated duels |
+
+## How figures find their way
+
+A squad chasing another shares one distance field over the arena, and each figure walks downhill on it. Figures push
+each other gently but never block. So if a route exists, every figure finds it, and nobody waits behind a comrade on a
+bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to keep it so.
+
+## How the world is drawn
+
+The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
+like any other place. The furthest zoom is limited so that no tile can appear twice on screen.
+
+## Known limits
+
+- The world is redrawn tile by tile whenever it changes. That is fine for placeholders, not for final art.
+- Saving during a battle is not possible. A battle that is waiting to be fought is saved.
+- The computer opponent sees the whole map.
