@@ -104,7 +104,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
 
     /// <summary>Level of the squads that a player recruits.</summary>
-    public int LevelOfRecruits(int player) => Math.Min(1 + BestOfTemples(player, level => level.Training), Content.Rules.TroopMaximumLevel);
+    public int LevelOfRecruits(int player) => 1 + BestOfTemples(player, level => level.Training);
 
     /// <summary>Everything that can stand at a site, sorted by id. Nothing but temples has buildings.</summary>
     public IReadOnlyList<BuildingDef> BuildingsFor(Site site) =>

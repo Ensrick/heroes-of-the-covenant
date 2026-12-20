@@ -6,6 +6,9 @@ namespace Covenant.Core.Balance;
 /// <summary>The combat formulas. Battles, prices and tooltips all use these.</summary>
 public static class Combat
 {
+    /// <summary>Nobody gets this far by fighting. It only keeps damaged files from breaking the numbers.</summary>
+    public const int MaximumLevel = 1000;
+
     public static int AtLevel(GameRules rules, UnitDef unit, int value, int level)
     {
         int growth = unit.Role == UnitRole.Champion ? rules.ChampionGrowth : rules.TroopGrowth;
@@ -38,14 +41,17 @@ public static class Combat
         return Math.Max(1, FixedMath.ApplyBasisPoints(expected, roll));
     }
 
-    public static int MaximumLevel(GameRules rules, UnitDef unit) =>
-        unit.Role == UnitRole.Champion ? rules.ChampionMaximumLevel : rules.TroopMaximumLevel;
-
-    public static int LevelFor(GameRules rules, UnitDef unit, int experience)
+    /// <summary>All the experience that a squad needs to get from level 1 to another one.</summary>
+    public static int ExperienceFor(GameRules rules, int level)
     {
-        int maximum = MaximumLevel(rules, unit);
+        int steps = level - 1;
+        return (steps * rules.Levels.First) + (steps * (steps - 1) / 2 * rules.Levels.Step);
+    }
+
+    public static int LevelFor(GameRules rules, int experience)
+    {
         int level = 1;
-        while (level < maximum && level <= rules.LevelThresholds.Count && experience >= rules.LevelThresholds[level - 1])
+        while (level < MaximumLevel && experience >= ExperienceFor(rules, level + 1))
         {
             level++;
         }

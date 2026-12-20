@@ -77,6 +77,26 @@ public static class Appraiser
         return Duels.Play(rules, [.. Enumerable.Repeat(unit, squads)], [.. Enumerable.Repeat(other, others)], battles, seed).Margin;
     }
 
+    /// <summary>How many basic squads at once a single squad of some level is as strong as, in hundredths.</summary>
+    /// <param name="most">More of them than this are never tried.</param>
+    public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed)
+    {
+        UnitDef veteran = Change(unit, value => Combat.AtLevel(rules, unit, value, level));
+        int before = FixedMath.Whole;
+        for (int squads = 1; squads <= most; squads++)
+        {
+            int margin = Duels.Play(rules, [veteran], [.. Enumerable.Repeat(basic, squads)], battles, seed).Margin;
+            if (margin < 0)
+            {
+                return (100 * (squads - 1)) + (100 * before / (before - margin));
+            }
+
+            before = margin;
+        }
+
+        return 100 * most;
+    }
+
     /// <summary>Random squads for an amount of gold. They come as close to it as the prices allow.</summary>
     private static List<UnitDef> Draw(IReadOnlyList<UnitDef> units, int gold, Rng rng)
     {
@@ -97,11 +117,14 @@ public static class Appraiser
         }
     }
 
-    private static UnitDef Better(UnitDef unit) => unit with
+    private static UnitDef Better(UnitDef unit) => Change(unit, value => value * 11 / 10);
+
+    /// <summary>The same unit with other health and other damage.</summary>
+    private static UnitDef Change(UnitDef unit, Func<int, int> change) => unit with
     {
-        Health = unit.Health * 11 / 10,
-        Melee = unit.Melee with { Attack = unit.Melee.Attack * 11 / 10 },
-        Ranged = unit.Ranged is { } ranged ? ranged with { Attack = ranged.Attack * 11 / 10 } : null,
-        Charge = unit.Charge is { } charge ? charge with { Impact = charge.Impact * 11 / 10 } : null,
+        Health = change(unit.Health),
+        Melee = unit.Melee with { Attack = change(unit.Melee.Attack) },
+        Ranged = unit.Ranged is { } ranged ? ranged with { Attack = change(ranged.Attack) } : null,
+        Charge = unit.Charge is { } charge ? charge with { Impact = change(charge.Impact) } : null,
     };
 }
