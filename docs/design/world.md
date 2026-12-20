@@ -185,6 +185,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 ## Random worlds
 
 - **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
+- **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
+  that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets one temple, three villages and seven lairs, with the same guards and loot, at
   travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
   turn.
