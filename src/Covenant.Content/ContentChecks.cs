@@ -162,7 +162,10 @@ internal static class ContentChecks
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
-        .. InRange("rules", "upkeep", rules.Upkeep, 0, FixedMath.Whole),
+        .. InRange("rules", "trade.surplusStep", rules.Trade.SurplusStep, 1, 1000),
+        .. InRange("rules", "trade.discount", rules.Trade.Discount, 0, FixedMath.Whole),
+        .. InRange("rules", "trade.shortageStep", rules.Trade.ShortageStep, 1, 1000),
+        .. InRange("rules", "trade.surcharge", rules.Trade.Surcharge, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "manaPerMagic", rules.ManaPerMagic, 0, 1000),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
@@ -288,6 +291,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "garrison, with all buildings,", LargestGarrison(place, content), 0, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
+        .. CheckGoods(place.Id, "yields", place.Yields),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
         .. InRange(place.Id, "sight", place.Sight, 0, 30 * Torus.StraightStep),
@@ -303,6 +307,8 @@ internal static class ContentChecks
         .. InRange(building.Id, "levels, the number of entries,", building.Levels.Count, 1, 10),
         .. building.Levels.SelectMany(level => InRange(building.Id, "price", level.Price, 1, 100_000)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "income", level.Income, 0, 10_000)),
+        .. building.Levels.SelectMany(level => CheckGoods(building.Id, "yields", level.Yields)),
+        .. building.Levels.SelectMany(level => CheckGoods(building.Id, "needs", level.Needs)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "recruits", level.Recruits, 0, 10)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "relief", level.Relief, 0, FixedMath.Whole)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "training", level.Training, 0, 10)),
@@ -310,10 +316,18 @@ internal static class ContentChecks
         .. building.Levels.SelectMany(level => CheckSquads(building.Id, level.Garrison ?? [], content)),
     ];
 
+    private static IEnumerable<string> CheckGoods(string id, string field, Goods goods) =>
+    [
+        .. InRange(id, $"{field}.drink", goods.Drink, 0, 1000),
+        .. InRange(id, $"{field}.armaments", goods.Armaments, 0, 1000),
+        .. InRange(id, $"{field}.crystal", goods.Crystal, 0, 1000),
+    ];
+
     private static IEnumerable<string> CheckUnit(UnitDef unit, GameContent content) =>
     [
         .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
+        .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, 300),

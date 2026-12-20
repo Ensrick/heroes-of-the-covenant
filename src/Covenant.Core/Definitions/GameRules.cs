@@ -41,8 +41,7 @@ public sealed record GameRules
 
     public required int StartingGold { get; init; }
 
-    /// <summary>Gold that a squad costs every turn, as a share of its price. Champions cost none.</summary>
-    public required int Upkeep { get; init; }
+    public required TradeRules Trade { get; init; }
 
     /// <summary>Mana that every level of magic gives to each caster of a realm, on top of their own.</summary>
     public required int ManaPerMagic { get; init; }
@@ -60,6 +59,13 @@ public sealed record GameRules
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
+
+/// <summary>What goods are worth. The first units trade one for one. Shares are in basis points of a gold piece.</summary>
+/// <param name="SurplusStep">After each of these many units that are left over, the next ones bring less.</param>
+/// <param name="Discount">How much less.</param>
+/// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
+/// <param name="Surcharge">How much more.</param>
+public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge);
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
 /// <param name="Speed">Extra speed at full momentum.</param>

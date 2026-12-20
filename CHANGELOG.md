@@ -29,11 +29,13 @@ and maps carry their own format versions.
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
-- Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them. The
-  garrison fights beside an army that stands there. Every game starts outside an occupied temple.
-- Recruiting and upkeep. Without enough gold nobody heals.
-- Buildings at temples, with three levels each: markets pay gold, barracks raise more squads and lower the upkeep,
-  training grounds teach new squads, walls hold a larger garrison. Whoever takes the temple gets them.
+- Temples and villages that pay gold and goods, recruit troops, heal them faster and gather a garrison for whoever owns
+  them. The garrison fights beside an army that stands there. Every game starts outside an occupied temple.
+- Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
+  over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
+- Buildings at temples, with three levels each: markets, breweries, smithies and crystal mines pay gold and goods,
+  barracks raise more squads who need less, training grounds teach new squads, walls hold a larger garrison. Whoever
+  takes the temple gets them.
 - Creatures to recruit. A mages' tower calls them level by level, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos without one.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six

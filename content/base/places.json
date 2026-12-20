@@ -4,7 +4,8 @@
     "name": "Temple",
     "kind": "temple",
     "tier": 1,
-    "income": 60,
+    "income": 30,
+    "yields": { "drink": 15, "armaments": 15, "crystal": 5 },
     "recruits": 1,
     "healing": 1500,
     "sight": 900,
@@ -45,10 +46,77 @@
   },
   {
     "id": "base:village",
-    "name": "Village",
+    "name": "Brewing village",
     "kind": "village",
     "tier": 1,
-    "income": 20,
+    "income": 5,
+    "yields": { "drink": 15 },
+    "recruits": 1,
+    "healing": 1500,
+    "sight": 700,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ],
+    "garrison": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:smithing-village",
+    "name": "Smithing village",
+    "kind": "village",
+    "tier": 1,
+    "income": 5,
+    "yields": { "armaments": 15 },
+    "recruits": 1,
+    "healing": 1500,
+    "sight": 700,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ],
+    "garrison": [
+      {
+        "unit": "base:light-infantry",
+        "level": 1
+      },
+      {
+        "unit": "base:archer",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:crystal-village",
+    "name": "Crystal village",
+    "kind": "village",
+    "tier": 1,
+    "income": 5,
+    "yields": { "crystal": 15 },
     "recruits": 1,
     "healing": 1500,
     "sight": 700,

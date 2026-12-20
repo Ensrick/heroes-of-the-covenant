@@ -24,7 +24,7 @@ public class BattleTests
         HealingPerTurn = 1500,
         ArmyMaximumSquads = 12,
         StartingGold = 0,
-        Upkeep = 0,
+        Trade = new TradeRules(10, 2000, 5, 4000),
         ManaPerMagic = 0,
         StartingArmy = [],
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),

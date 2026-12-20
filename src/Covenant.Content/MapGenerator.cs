@@ -259,11 +259,20 @@ public static class MapGenerator
     private static List<MapSite>? PlaceSites(GameContent content, Torus grid, List<GridPoint> starts, List<int[]> costs, Rng rng)
     {
         List<MapSite> sites = [];
+        HashSet<string> used = [];
         List<GridPoint> taken = [.. starts];
         foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
             List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
+
+            // Everything has its turn before anything comes twice. So all starts get a village of every kind.
+            if (choices.Exists(place => !used.Contains(place.Id)))
+            {
+                choices.RemoveAll(place => used.Contains(place.Id));
+            }
+
             PlaceDef chosen = choices[rng.Next(choices.Count)];
+            used.Add(chosen.Id);
             int loot = rng.Between(chosen.LootMinimum, chosen.LootMaximum);
 
             // The first start draws freely within the band. The others then look for the same distance.

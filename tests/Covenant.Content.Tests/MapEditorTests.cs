@@ -98,21 +98,22 @@ public sealed class MapEditorTests : IDisposable
     {
         GridPoint tile = new(5, 5);
         GridPoint camp = new(9, 9);
+        PlaceDef village = Content.Places["base:village"];
         MapEditor editor = new(Content, MapEditor.Blank("Camps", 32));
-        editor.PutPlace(tile, Content.Places["base:village"]);
-        editor.PutPlace(new GridPoint(20, 20), Content.Places["base:village"]);
+        editor.PutPlace(tile, village);
+        editor.PutPlace(new GridPoint(20, 20), village);
         editor.PutStart(camp, Content.Factions["base:order"]);
 
         editor.Set(editor.SiteAt(tile)! with { Name = "Old Mill", Loot = 75, Guards = [new SquadSpec("base:ogre", 2)] });
         editor.Set(editor.StartAt(camp)! with { Squads = [new SquadSpec("base:captain", 3)], Kind = StartKind.Fixed });
-        Assert.Equal(["Old Mill", "Village"], editor.Map.Sites.Select(site => site.Name));
+        Assert.Equal(["Old Mill", village.Name], editor.Map.Sites.Select(site => site.Name));
         Assert.Equal((75, "base:ogre"), (editor.SiteAt(tile)!.Loot, Assert.Single(editor.SiteAt(tile)!.Guards).Unit));
         Assert.Equal(3, Assert.Single(editor.StartAt(camp)!.Squads).Level);
 
         editor.Undo();
         Assert.Equal(StartKind.Open, editor.StartAt(camp)!.Kind);
         editor.Undo();
-        Assert.Equal("Village", editor.SiteAt(tile)!.Name);
+        Assert.Equal(village.Name, editor.SiteAt(tile)!.Name);
         Assert.Null(editor.SiteAt(camp));
     }
 

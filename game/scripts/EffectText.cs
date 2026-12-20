@@ -21,6 +21,7 @@ internal static class EffectText
             (unit.Braces, "Stop a charge if they stand still"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
+            (unit.Needs != default, $"Needs {Amounts(0, unit.Needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
             (unit.Stealthy, "Hard to see: an army of nobody else is only found from the next tile"),
         ];
@@ -52,7 +53,7 @@ internal static class EffectText
     {
         (bool IsPresent, string Text)[] lines =
         [
-            (place.Income > 0, $"Pays {place.Income} gold per turn"),
+            (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
             (place.Recruits > 0, "Raises new squads"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
@@ -73,6 +74,16 @@ internal static class EffectText
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
+
+    /// <summary>Gold and goods, like "5 gold, 15 drink".</summary>
+    public static string Amounts(int gold, Goods goods)
+    {
+        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
+        return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
+    }
+
+    /// <summary>All the gold of a player, like "1,250".</summary>
+    public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
 
     /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)

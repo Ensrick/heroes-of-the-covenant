@@ -78,10 +78,8 @@ diagonal step 141.
 
 **Provisional**
 
-- A temple pays 60 gold per turn, a village 20. Everyone starts with 200 gold. Losing the temple hurts, but does not end
-  the game.
-- A squad costs 5% of its price per turn. Champions cost nothing. Levels do not raise the upkeep, so veterans pay off.
-- If the gold does not cover the upkeep, it is spent and nobody heals that turn. Nobody runs away.
+- Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
+  temple hurts, but does not end the game.
 - Each temple and village recruits one squad per turn for its price: one of the nine types, or a creature or outsider
   that follows the faction. The squad joins the army at that place or forms a new one. If the army there is full, it
   forms the new one on the next tile.
@@ -105,17 +103,21 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 - Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
   whoever takes the temple gets its buildings too.
-- There are five buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150.
+- There are eight buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150.
 
 | Building | What every level adds |
 |---|---|
 | Market | 15, 20 and 25 gold per turn |
-| Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
+| Brewery | 15, 20 and 25 drink per turn |
+| Smithy | 15, 20 and 25 armaments per turn |
+| Crystal mine | 15, 20 and 25 crystal per turn |
+| Barracks | one more squad that this temple recruits per turn, and all squads need 15% less |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana. It needs 5 crystal per turn |
 
-- Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
+- What squads save, their training and magic follow the best temple of a player. A second barracks does not save
+  anything again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
   noticing. [Balance](balance.md) says how that is measured.
 
@@ -170,7 +172,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
   both say so.
 - What it buys is drawn by lot, a level of a building as often as a squad, as long as its gold lasts for ten more turns.
-  New squads march to their lord.
+  Markets, breweries, smithies and crystal mines have to pay for themselves by then. New squads march to their lord.
 - An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
   it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
   than they bring.
@@ -187,8 +189,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
-- **Provisional.** Every player gets one temple, three villages and seven lairs, with the same guards and loot, at
-  travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
+- **Provisional.** Every player gets one temple, a village of each kind and seven lairs, with the same guards and loot,
+  at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
   turn.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
