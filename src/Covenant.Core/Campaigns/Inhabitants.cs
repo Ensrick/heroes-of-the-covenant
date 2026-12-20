@@ -1,0 +1,27 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Campaigns;
+
+/// <summary>Who lives in a lair, and the gold that they guard.</summary>
+public sealed record Inhabitants(IReadOnlyList<SquadSpec> Squads, int Loot)
+{
+    /// <summary>
+    /// Draws new ones. The farther away from everyone a lair is, and the later they come, the more experienced they are. They
+    /// guard as much more gold as they are worth more.
+    /// </summary>
+    /// <param name="distance">From the closest start, in movement points over open ground.</param>
+    public static Inhabitants Draw(GameContent content, PlaceDef lair, int distance, int turn, Rng dice)
+    {
+        WildRules rules = content.Rules.Wild;
+        LevelRange levels = rules.Levels.Last(range => range.Distance <= distance);
+        int later = turn / rules.TurnsPerLevel;
+        SquadSpec[] squads = [.. lair.Guards.Select(squad =>
+            squad with { Level = Math.Min(squad.Level - 1 + dice.Between(levels.Lowest, levels.Highest) + later, Combat.MaximumLevel) })];
+        int loot = dice.Between(lair.LootMinimum, lair.LootMaximum);
+        return new Inhabitants(squads, FixedMath.MulDiv(loot, squads.Sum(WorthOf), lair.Guards.Sum(WorthOf)));
+
+        int WorthOf(SquadSpec squad) => Combat.WorthOf(content.Rules, content.Units[squad.Unit], squad.Level);
+    }
+}

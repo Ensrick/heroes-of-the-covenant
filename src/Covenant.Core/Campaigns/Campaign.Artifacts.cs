@@ -11,7 +11,7 @@ public sealed partial class Campaign
     {
         Rng dice = Rng.ForPurpose(State.Seed, "artifacts");
         List<string> artifacts = [.. Content.Artifacts.Keys.Order(StringComparer.Ordinal)];
-        List<Site> lairs = State.Sites.FindAll(CanHoldArtifact);
+        List<Site> lairs = State.Sites.FindAll(site => site.Guards.Count > 0 && CanHoldArtifact(site));
         while (artifacts.Count > 0 && lairs.Count > 0)
         {
             (int artifact, int lair) = (dice.Next(artifacts.Count), dice.Next(lairs.Count));

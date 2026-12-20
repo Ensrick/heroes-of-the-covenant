@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -64,6 +64,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         if (state.Armies.Exists(army => !IsOwner(army.Owner)) || state.Sites.Exists(site => !IsOwner(site.Owner)))
         {
             yield return "something belongs to a player who does not exist.";
+        }
+
+        if (state.Starts.Count != state.Players.Count || !state.Starts.TrueForAll(IsPlace))
+        {
+            yield return "a player has started where nobody can be.";
         }
 
         // Squads that march off to attack stand beside those they leave, until the battle is over.

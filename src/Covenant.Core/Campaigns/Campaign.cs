@@ -11,9 +11,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 {
     private readonly List<CampaignEvent> _events = [];
 
-    /// <summary>Shows every player their homeland. Only a new campaign needs this.</summary>
+    /// <summary>Shows every player their homeland, and lets the creatures know of the lairs that are still empty. Only a new campaign needs this.</summary>
     public void Begin()
     {
+        foreach (Site lair in State.Sites.Where(site => site.Guards.Count == 0 && PlaceOf(site).Kind == PlaceKind.Lair))
+        {
+            lair.EmptyUntil = State.Turn + Wild.DrawRefillTurns(this, lair);
+        }
+
         for (int player = 0; player < State.Players.Count; player++)
         {
             foreach (Army army in State.Armies.Where(army => army.Owner == player))

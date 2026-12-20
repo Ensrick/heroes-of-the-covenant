@@ -1,3 +1,4 @@
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -18,9 +19,16 @@ public static class MapGenerator
     private const int Attempts = 40;
     private const int MaximumUnfairnessPercent = 25;
     private const int SiteSpacing = 3;
+
+    /// <summary>Every start has a lair for this many tiles of land.</summary>
+    private const int LandPerLair = 120;
+
+    /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
+    private const int NearestLair = 500;
+
     private const int StartClearing = 2;
 
-    /// <summary>Places each start receives: what kind, the danger tier, and how far away in movement points.</summary>
+    /// <summary>Places that each start receives in any case: what kind, the danger tier, and how far away in movement points.</summary>
     private static readonly (PlaceKind Kind, int Tier, int Nearest, int Farthest)[] SitePlan =
     [
         (PlaceKind.Temple, 1, 300, 500),
@@ -86,7 +94,7 @@ public static class MapGenerator
 
         WorldMap world = Build(content, grid, tiles);
         List<int[]> costs = [.. starts.Select(start => Pathfinder.CostsFrom(world, start))];
-        List<MapSite>? sites = PlaceSites(content, grid, starts, costs, rng);
+        List<MapSite>? sites = PlaceSites(content, world, starts, costs, rng);
         return sites is null
             ? null
             : new MapFile(
@@ -256,53 +264,78 @@ public static class MapGenerator
         new(grid, [.. tiles.Select(tile => content.Terrains[MapLegend.Default[tile.ToString()]])]);
 
     /// <summary>Gives every start the same kinds of sites at similar travel costs, or null when the land does not allow it.</summary>
-    private static List<MapSite>? PlaceSites(GameContent content, Torus grid, List<GridPoint> starts, List<int[]> costs, Rng rng)
+    private static List<MapSite>? PlaceSites(GameContent content, WorldMap world, List<GridPoint> starts, List<int[]> costs, Rng rng)
     {
         List<MapSite> sites = [];
         HashSet<string> used = [];
         List<GridPoint> taken = [.. starts];
         foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
-            List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
+            // The first start draws freely within the band. The others then look for the same distance.
+            if (!TryPlace(kind, tier, rng.Between(nearest, farthest), isEmpty: false))
+            {
+                return null;
+            }
+        }
 
+        // The rest of the land gets more lairs, the more dangerous the farther out. Where not everybody has room for one, nobody
+        // gets it. Every second one is empty, so that there is not too much to fear at first.
+        int[] ways = [.. costs[0].Where((cost, tile) => cost is >= NearestLair and < Pathfinder.Unreachable && costs.TrueForAll(field => field[tile] >= cost))];
+        int wanted = costs[0].Count(cost => cost < Pathfinder.Unreachable) / starts.Count / LandPerLair;
+        for (int lair = SitePlan.Count(plan => plan.Kind == PlaceKind.Lair); lair < wanted && ways.Length > 0; lair++)
+        {
+            int way = ways[rng.Next(ways.Length)];
+            TryPlace(PlaceKind.Lair, Math.Min(rng.Between(1 + (way / 1500), 1 + (way / 700)), PlaceDef.HighestTier), way, isEmpty: lair % 2 == 1);
+        }
+
+        return sites;
+
+        bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty)
+        {
             // Everything has its turn before anything comes twice. So all starts get a village of every kind.
+            List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
             if (choices.Exists(place => !used.Contains(place.Id)))
             {
                 choices.RemoveAll(place => used.Contains(place.Id));
             }
 
             PlaceDef chosen = choices[rng.Next(choices.Count)];
-            used.Add(chosen.Id);
-            int loot = rng.Between(chosen.LootMinimum, chosen.LootMaximum);
-
-            // The first start draws freely within the band. The others then look for the same distance.
-            int wanted = rng.Between(nearest, farthest);
-            List<int> found = [];
+            List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                GridPoint? place = FindPlace(grid, costs, owner, wanted, taken, rng);
-                if (place is not { } point)
+                if (FindPlace(world, costs, owner, way, [.. taken, .. found], chosen, rng) is not { } point)
                 {
-                    return null;
+                    return false;
                 }
 
-                found.Add(costs[owner][grid.IndexOf(point)]);
-                taken.Add(point);
-                sites.Add(new MapSite($"{chosen.Id.Split(':')[1]}-{sites.Count + 1}", chosen.Id, chosen.Name, point.X, point.Y, loot, chosen.Guards));
+                found.Add(point);
             }
 
-            if ((found.Max() - found.Min()) * 100 > found.Min() * MaximumUnfairnessPercent)
+            int[] real = [.. found.Select((point, owner) => costs[owner][world.Grid.IndexOf(point)])];
+            if ((real.Max() - real.Min()) * 100 > real.Min() * MaximumUnfairnessPercent)
             {
-                return null;
+                return false;
             }
-        }
 
-        return sites;
+            // The same for every start.
+            Inhabitants inside = isEmpty ? new Inhabitants([], 0)
+                : kind == PlaceKind.Lair ? Inhabitants.Draw(content, chosen, found.Select((point, owner) => world.Grid.Distance(starts[owner], point)).Min(), turn: 0, rng)
+                : new Inhabitants(chosen.Guards, rng.Between(chosen.LootMinimum, chosen.LootMaximum));
+            used.Add(chosen.Id);
+            taken.AddRange(found);
+            foreach (GridPoint point in found)
+            {
+                sites.Add(new MapSite($"{chosen.Id.Split(':')[1]}-{sites.Count + 1}", chosen.Id, chosen.Name, point.X, point.Y, inside.Loot, inside.Squads));
+            }
+
+            return true;
+        }
     }
 
-    /// <summary>A free tile close to the wanted cost that this start reaches before any other.</summary>
-    private static GridPoint? FindPlace(Torus grid, List<int[]> costs, int owner, int wanted, List<GridPoint> taken, Rng rng)
+    /// <summary>A free tile close to the wanted cost that this start reaches before any other, on land that the place likes if there is some.</summary>
+    private static GridPoint? FindPlace(WorldMap world, List<int[]> costs, int owner, int wanted, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
+        Torus grid = world.Grid;
         List<GridPoint> candidates = [];
         for (int index = 0; index < grid.Count; index++)
         {
@@ -320,7 +353,9 @@ public static class MapGenerator
             }
         }
 
-        return candidates.Count == 0 ? null : candidates[rng.Next(candidates.Count)];
+        List<GridPoint> liked = candidates.FindAll(point => place.Terrains?.Contains(world.TerrainAt(point).Id) == true);
+        List<GridPoint> choices = liked.Count > 0 ? liked : candidates;
+        return choices.Count == 0 ? null : choices[rng.Next(choices.Count)];
     }
 }
 

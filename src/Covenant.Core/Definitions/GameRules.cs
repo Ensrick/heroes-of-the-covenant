@@ -105,19 +105,23 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
 public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds);
 
-/// <summary>What the creatures of the world do by themselves.</summary>
-/// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>
-/// <param name="BandOdds">Chance per turn that a guarded lair sends out a band, in basis points.</param>
-/// <param name="BandsPerPlayer">No more bands set out while there are this many for every player in the world.</param>
+/// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
+/// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
+/// <param name="BandOdds">Chance per turn that a band sets out from one of the guarded lairs around a start, in basis points.</param>
+/// <param name="BandsPerStart">No more bands set out around a start while there are this many, nor anywhere while there are as many for every start.</param>
 /// <param name="TurnsPerTier">A lair sends out bands only after this many turns for each tier of danger it has.</param>
 /// <param name="TurnsPerLevel">After each of these, new creatures have one more level.</param>
-/// <param name="HighestLevel">They do not get beyond this level by themselves.</param>
+/// <param name="Levels">What levels new creatures have at first, by how far their lair is from the closest start. The closest come first.</param>
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
 public sealed record WildRules(
-    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int HighestLevel, int FightOdds, int Range, int Roam, int ArtifactTier);
+    int RefillTurns, int BandOdds, int BandsPerStart, int TurnsPerTier, int TurnsPerLevel, IReadOnlyList<LevelRange> Levels, int FightOdds, int Range, int Roam,
+    int ArtifactTier);
+
+/// <param name="Distance">Where it begins, in movement points over open ground.</param>
+public sealed record LevelRange(int Distance, int Lowest, int Highest);
 
 /// <summary>How far everyone sees on the world map, in movement points over open ground.</summary>
 /// <param name="Army">What an army sees. Places have their own sight.</param>
