@@ -30,7 +30,8 @@ public class FactionsTests
     {
         IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [], count, seed: 7);
         Assert.Equal(count, factions.Count);
-        Assert.All(factions, faction => Assert.Empty(ContentChecks.CheckFaction(faction, Content)));
+        Assert.All(factions, faction => Assert.Matches("^[0-9a-f]{6}$", faction.Color));
+        Assert.All(factions, faction => Assert.All(faction.Races, race => Assert.Contains(race, Content.Cultures[faction.Culture].Races)));
         Assert.Equal(count, factions.Select(faction => faction.Name).Distinct().Count());
         Assert.Equal(Math.Min(count, Content.Faiths.Count), factions.Select(faction => faction.Faith).Distinct().Count());
         for (int number = 0; number < count; number++)
