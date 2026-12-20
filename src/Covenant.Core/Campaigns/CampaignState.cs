@@ -229,10 +229,10 @@ public sealed class Knowledge
     }
 
     /// <param name="armies">All armies of others that the player sees right now.</param>
-    /// <param name="isInSight">Whether the player sees a tile right now. Whoever was there before is gone.</param>
-    internal void Remember(IReadOnlyCollection<Army> armies, Predicate<GridPoint> isInSight)
+    /// <param name="wouldBeSeen">Whether the player would see an army right now if it were still where it was last. If so, it is gone.</param>
+    internal void Remember(IReadOnlyCollection<Army> armies, Predicate<Army> wouldBeSeen)
     {
-        Armies.RemoveAll(seen => isInSight(seen.Position) || armies.Any(army => army.Id == seen.Id));
+        Armies.RemoveAll(seen => wouldBeSeen(seen) || armies.Any(army => army.Id == seen.Id));
         Armies.AddRange(armies.Select(army => army.AsSeen()));
     }
 }

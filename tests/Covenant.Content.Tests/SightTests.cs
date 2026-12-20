@@ -40,10 +40,29 @@ public class SightTests
     [Fact]
     public void Armies_are_only_seen_from_close_by()
     {
-        (Campaign campaign, Army other) = Facing(Sight, "base:goblin");
+        (Campaign campaign, Army other) = Facing(Sight, Crowd);
         Assert.Contains(other, campaign.ViewOf(0).State.Armies);
-        (campaign, other) = Facing(Sight + 1, "base:goblin");
+        (campaign, other) = Facing(Sight + 1, Crowd);
         Assert.DoesNotContain(other, campaign.ViewOf(0).State.Armies);
+    }
+
+    /// <summary>They are farther away than they can be seen from by a single tile. Then it is the number of squads that counts.</summary>
+    [Theory]
+    [InlineData(1, "base:goblin")]
+    [InlineData(2, "base:goblin", "base:goblin")]
+    [InlineData(3, "base:goblin", "base:goblin", "base:goblin")]
+    [InlineData(1, "base:ranger", "base:goblin", "base:ranger")]
+    public void Small_armies_are_seen_from_less_far_away(int noticed, params string[] units)
+    {
+        int tiles = (Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)) / Torus.StraightStep;
+        Assert.True(tiles < Sight);
+        (Campaign campaign, Army other) = Facing(tiles, units);
+        Assert.Contains(other, campaign.ViewOf(0).State.Armies);
+        (campaign, other) = Facing(tiles + 1, units);
+        Assert.DoesNotContain(other, campaign.ViewOf(0).State.Armies);
+
+        // The land there is in sight all the same.
+        Assert.True(campaign.ViewOf(0).IsInSight(other.Position));
     }
 
     [Fact]
@@ -53,16 +72,14 @@ public class SightTests
         Assert.DoesNotContain(rangers, campaign.ViewOf(0).State.Armies);
         (campaign, rangers) = Facing(1, "base:ranger", "base:ranger");
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
-
-        // A single squad that cannot hide gives them all away.
-        (campaign, rangers) = Facing(2, "base:ranger", "base:goblin");
+        rangers.Position = new GridPoint(3, 3);
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
     }
 
     [Fact]
     public void An_army_stops_when_it_sees_another_one_for_the_first_time()
     {
-        (Campaign campaign, Army other) = Facing(Sight + 4, "base:goblin");
+        (Campaign campaign, Army other) = Facing(Sight + 4, Crowd);
         Army army = campaign.State.Armies[0];
         army.Squads[0].Movement = 10_000;
         GridPoint goal = new(2 + Sight, 2);
@@ -145,7 +162,7 @@ public class SightTests
     [Fact]
     public void Players_remember_where_an_army_went_out_of_sight()
     {
-        (Campaign campaign, Army other) = Facing(Sight, "base:light-cavalry");
+        (Campaign campaign, Army other) = Facing(Sight, Crowd);
         (Army army, GridPoint last) = (campaign.State.Armies[0], other.Position);
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
 
@@ -164,13 +181,25 @@ public class SightTests
     [Fact]
     public void Players_forget_an_army_where_they_see_that_it_is_gone()
     {
-        (Campaign campaign, Army other) = Facing(Sight, "base:light-cavalry");
+        (Campaign campaign, Army other) = Facing(Sight, Crowd);
         Army army = campaign.State.Armies[0];
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
         other.Position = new GridPoint(14, 14);
         Assert.Single(campaign.ViewOf(0).OutOfSight);
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 2)));
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
+    }
+
+    /// <summary>The land where the army stood stays in sight, but from here nobody can tell whether so few are still there.</summary>
+    [Fact]
+    public void Players_do_not_forget_a_small_army_that_they_can_no_longer_make_out()
+    {
+        (Campaign campaign, Army other) = Facing(3, "base:goblin");
+        (Army army, GridPoint last) = (campaign.State.Armies[0], other.Position);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(1, 2)));
+        PlayerView view = campaign.ViewOf(0);
+        Assert.True(view.IsInSight(last));
+        Assert.Equal(last, Assert.Single(view.OutOfSight).Position);
     }
 
     [Fact]
@@ -275,6 +304,9 @@ public class SightTests
         known = Enumerable.Range(0, campaign.Map.Grid.Count).Count(tile => campaign.State.Players[0].Knowledge.IsExplored(tile));
         Assert.InRange(known, campaign.Map.Grid.Count / 3, campaign.Map.Grid.Count);
     }
+
+    /// <summary>So many that everyone sees them who sees the land where they stand.</summary>
+    private static string[] Crowd => [.. Enumerable.Repeat("base:light-cavalry", 8)];
 
     /// <summary>The first player faces an army of the second one, this many tiles away.</summary>
     private static (Campaign Campaign, Army Other) Facing(int distance, params string[] units)

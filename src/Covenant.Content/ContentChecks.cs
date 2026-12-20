@@ -190,6 +190,8 @@ internal static class ContentChecks
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "sight.army", rules.Sight.Army, 2 * Torus.StraightStep, 30 * Torus.StraightStep),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
+        .. InRange("rules", "sight.smallest", rules.Sight.Smallest, Torus.DiagonalStep, 30 * Torus.StraightStep),
+        .. InRange("rules", "sight.perSquad", rules.Sight.PerSquad, 0, 30 * Torus.StraightStep),
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),

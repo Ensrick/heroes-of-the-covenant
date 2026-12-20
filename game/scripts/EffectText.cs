@@ -23,7 +23,7 @@ internal static class EffectText
             (unit.Mana > 0, "Casts spells"),
             (unit.Needs != default, $"Needs {Amounts(0, unit.Needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
-            (unit.Stealthy, "Hard to see: an army of nobody else is only found from the next tile"),
+            (unit.Stealthy, "Hard to see: others do not notice them in an army, and an army of nobody else is only seen from the next tile"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
 
@@ -88,6 +88,9 @@ internal static class EffectText
     /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)
         .Select(group => content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
+
+    /// <summary>Like "4 tiles away".</summary>
+    public static string Away(int distance) => distance <= Torus.DiagonalStep ? "the next tile" : $"{Hundredths(distance)} tiles away";
 
     private static string Name(UnitRole role) => role switch
     {

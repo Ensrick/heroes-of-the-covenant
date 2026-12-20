@@ -95,6 +95,8 @@
   },
   "sight": {
     "army": 600,
-    "homeland": 1000
+    "homeland": 1000,
+    "smallest": 200,
+    "perSquad": 100
   }
 }
