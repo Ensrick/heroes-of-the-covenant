@@ -24,4 +24,4 @@ player that explores are built. Still missing: the computer does not plan the de
 can put together any faction and choose a rival. Blends have no spells, creatures or troops of their own yet, because
 the designer decides about them.
 
-Later: more factions, sieges, diplomacy, final art, sound and music.
+Later: more factions, [local trade](design/economy.md#local-trade), sieges, diplomacy, final art, sound and music.

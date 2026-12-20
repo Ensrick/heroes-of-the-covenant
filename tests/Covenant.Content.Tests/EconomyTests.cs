@@ -61,16 +61,15 @@ public class EconomyTests
     {
         Campaign campaign = WithTemple(Content);
         Site temple = campaign.State.Sites[0];
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         foreach (BuildingDef building in campaign.BuildingsFor(temple))
         {
             int foreseen;
             while (CampaignView.NextLevelOf(temple, building) is { } level)
             {
-                foreseen = campaign.NetIncomeOf(0, level);
+                foreseen = campaign.NetIncomeOf(temple, level);
                 Assert.True(campaign.Execute(new ConstructBuilding(temple.Id, building.Id)).IsDone);
-
-                // What barracks save is not foreseen, so they are only ever better than that.
-                Assert.InRange(campaign.NetIncomeOf(0), foreseen, level.Relief > 0 ? int.MaxValue : foreseen);
+                Assert.Equal(foreseen, campaign.NetIncomeOf(0));
                 CampaignTests.PlayRound(campaign);
             }
 
