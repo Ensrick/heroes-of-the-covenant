@@ -41,6 +41,7 @@ public partial class Main : Node
     private Label _drink = null!;
     private Label _armaments = null!;
     private Label _crystal = null!;
+    private Button _chooseLord = null!;
     private Label _details = null!;
     private Label _artifacts = null!;
     private VBoxContainer _squads = null!;
@@ -456,6 +457,40 @@ public partial class Main : Node
         RefreshStatus();
     }
 
+    private void AskWhoShouldLead()
+    {
+        if (_isWatching)
+        {
+            return;
+        }
+
+        LordRules rules = _session.Content.Rules.Lord;
+        _dialog.Ask(
+            "Choose a lord",
+            $"A lord learns {rules.Experience / 100}% faster than other champions and needs nothing. The other squads in their army need {rules.Relief / 100}% less.",
+            Nothing,
+            [[.. _session.View.ChampionsOf(_session.HumanPlayer).Select(Offer)]],
+            ("Back", Nothing));
+
+        Choice Offer(Squad champion)
+        {
+            UnitDef unit = _session.Content.Units[champion.Unit];
+            int others = _session.HumanArmies.Single(army => army.Squads.Contains(champion)).Squads.Count - 1;
+            return new Choice(
+                $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}",
+                () => Promote(champion),
+                EffectText.Describe(_session.Content.Rules, unit, champion.Level, default));
+        }
+    }
+
+    private void Promote(Squad champion)
+    {
+        CommandResult result = _session.Execute(new PromoteLord(champion.Id));
+        Say(result.IsDone ? $"{_session.Content.Units[champion.Unit].Name} is your lord now." : Text(result.Refusal!));
+        RefreshWorld();
+        SeeWhatHappened();
+    }
+
     private void AskWhomToRecruit()
     {
         if (Place is not { } place || _isWatching)
@@ -493,7 +528,7 @@ public partial class Main : Node
             (int price, Goods needs) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit));
             string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner), needs);
             return magic > campaign.MagicOf(place.Owner) ? new Choice($"{unit.Name}\nneeds magic {magic}", null, hint)
-                : new Choice($"{unit.Name}\n{price} gold, {Change(campaign.NetIncomeOf(place.Owner, needs))} per turn"
+                : new Choice($"{unit.Name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint);
         }
@@ -617,7 +652,7 @@ public partial class Main : Node
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
-        Say(string.Join(' ', [.. DescribeFinds(result), stop]));
+        Say(string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), stop]));
         if (_session.View.State.Pending is { } battle)
         {
             OfferBattle(battle);
@@ -727,30 +762,40 @@ public partial class Main : Node
             .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
         string text = DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)
             + (wasOurAttack && battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
-            + string.Concat(DescribeFinds(result).Select(find => $"\n{find}"))
+            + string.Concat(DescribeFinds(result).Concat(result.Events.Select(Rumour).OfType<string>()).Select(line => $"\n{line}"))
             + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
         _dialog.Ask(title, text, GoOn, ("Continue", GoOn));
     }
 
-    /// <summary>Squads of a faction with several races learn more slowly than its champions.</summary>
+    /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster.</summary>
     private string DescribeExperience(int each)
     {
         int ordinary = FixedMath.ApplyBasisPoints(each, _session.View.ExperienceShareOf(_session.HumanPlayer));
+        int lord = each + FixedMath.ApplyBasisPoints(each, _session.Content.Rules.Lord.Experience);
         return ordinary == each
-            ? $"Each surviving squad gains {each} experience."
-            : $"Each surviving champion gains {each} experience, every other squad {ordinary}.";
+            ? $"Each surviving squad gains {each} experience, a lord {lord}."
+            : $"Each surviving champion gains {each} experience, a lord {lord}, every other squad {ordinary}.";
     }
+
+    /// <summary>What everybody hears of, wherever it happens. Null for all the rest.</summary>
+    private string? Rumour(CampaignEvent happened) => happened switch
+    {
+        LordFell fell when fell.Player == _session.HumanPlayer => "Your lord has fallen.",
+        LordFell fell => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
+        PlayerDefeated beaten => $"{_session.NameOf(beaten.Player)} is out of the game.",
+        _ => null,
+    };
 
     private void ShowEnd()
     {
         CampaignState state = _session.View.State;
         bool isByPlan = state.Events.Exists(happened => happened.Then.Ending != EventEnding.None);
-        string fate = isByPlan ? "You have missed the goal of this map." : "Your lord has fallen.";
+        string fate = isByPlan ? "You have missed the goal of this map." : "You have neither an army nor a town whose people join you.";
         (string title, string text) = state.Winner switch
         {
             null => ("You have lost", $"{fate} Your rivals fight on."),
-            Player.Nobody => ("Nobody has won", "The last lords fell together."),
-            { } winner when winner == _session.HumanPlayer => ("You have won", isByPlan ? "You have reached the goal of this map." : "No rival lord is left standing."),
+            Player.Nobody => ("Nobody has won", "The last armies destroyed each other."),
+            { } winner when winner == _session.HumanPlayer => ("You have won", isByPlan ? "You have reached the goal of this map." : "None of your rivals is left."),
             { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
@@ -878,10 +923,12 @@ public partial class Main : Node
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
                 break;
-            case PlayerDefeated fallen:
-                _news.Add($"{_session.NameOf(fallen.Player)} has lost its lord.");
-                break;
             default:
+                if (Rumour(happened) is { } rumour)
+                {
+                    _news.Add(rumour);
+                }
+
                 break;
         }
 
@@ -1070,6 +1117,7 @@ public partial class Main : Node
         Player human = state.Players[_session.HumanPlayer];
         _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}";
         RefreshGoods(human.Gold);
+        _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
@@ -1081,7 +1129,7 @@ public partial class Main : Node
         int fullMovement = marching.Count > 0 ? Math.Max(movement, _session.View.FullMovement(marching)) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
-        _details.Text = squads.Count == 0 ? "No army selected."
+        _details.Text = squads.Count == 0 ? "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
             : (marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads: movement" : "Movement")
                 + $" {movement} of {fullMovement}, seen from {EffectText.Away(_session.View.VisibilityOf(marching))}";
@@ -1235,6 +1283,8 @@ public partial class Main : Node
         "refusal.no-magic" => "Your realm needs more magic to call them.",
         "refusal.no-gold" => "You do not have enough gold.",
         "refusal.nothing-to-build" => "This cannot be built here.",
+        "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",
+        "refusal.has-lord" => "You have a lord already.",
         "refusal.has-built" => "This town has already built something this turn.",
         "refusal.game-over" => "This game is over.",
         _ => key,
@@ -1261,9 +1311,10 @@ public partial class Main : Node
         };
         _status = new Label();
         (_gold, _drink, _armaments, _crystal) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
-        foreach (Label label in (Label[])[_status, .. Stores, _message])
+        _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
+        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _message])
         {
-            topRow.AddChild(label);
+            topRow.AddChild(control);
         }
 
         _topBar.AddChild(topRow);

@@ -179,13 +179,12 @@ public sealed record MapFile(
                 Position = new GridPoint(start.X, start.Y),
                 Squads = CreateSquads(content, state, start.Squads.Select(squad => squad with { Unit = content.VersionFor(start.Faction, squad.Unit) })),
             };
-            Squad lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
             state.Armies.Add(army);
             state.Players.Add(new Player
             {
                 Faction = start.Faction,
                 IsHuman = owner == humanStart,
-                Lord = lord.Id,
+                Lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion)?.Id,
                 Income = owner == humanStart ? FixedMath.Whole : difficulty?.Income ?? FixedMath.Whole,
                 Gold = content.Rules.StartingGold,
                 Knowledge = Knowledge.None(world.Grid.Count),
@@ -289,7 +288,7 @@ public sealed record MapFile(
     }
 }
 
-/// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
+/// <param name="Squads">The army that the faction starts with. Its first champion is the lord.</param>
 public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads, StartKind Kind = StartKind.Open);
 
 /// <summary>Who can lead the people of a start.</summary>

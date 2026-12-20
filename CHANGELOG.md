@@ -54,8 +54,9 @@ and maps carry their own format versions.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six
   spells. A mages' tower teaches all but the first, and gives more mana.
 - Six artifacts, hidden in the most dangerous lairs. Champions carry them, and take them from champions they beat.
-- Lords: a player falls with their lord, and nobody follows them any longer. A champion who falls survives, unless
-  their side loses the battle.
+- Lords, who learn faster, need nothing and lead squads who need less. When a lord falls, the game goes on and another
+  champion can take their place. A champion who falls survives, unless their side loses the battle.
+- Defeat: you are in the game as long as you have an army, or a town whose people would join you.
 - Armies can flee from a battle, but only once between two turns of their own.
 - Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
   when their army marches. P opens the next place of your own, wherever the armies are.

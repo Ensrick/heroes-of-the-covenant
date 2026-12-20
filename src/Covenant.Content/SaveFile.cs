@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 16;
+    public const int CurrentVersion = 17;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -91,9 +91,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "an army has no squads.";
         }
 
-        if (Enumerable.Range(0, state.Players.Count).Any(index => !state.Players[index].IsDefeated && campaign.ArmyOfLord(index) is null))
+        if (Enumerable.Range(0, state.Players.Count).Any(index => state.Players[index].Lord is not null && campaign.ArmyOfLord(index) is null))
         {
-            yield return "a player has no lord, but is not defeated.";
+            yield return "a lord is in none of their own armies.";
         }
 
         foreach (string problem in ContentChecks.CheckEvents(state.Events, campaign.Content)

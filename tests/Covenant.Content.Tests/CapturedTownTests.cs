@@ -51,7 +51,7 @@ public class CapturedTownTests
         int price = knights.Price + FixedMath.ApplyBasisPoints(knights.Price, surcharge);
         Assert.Equal(price, campaign.PriceAt(town, knights));
 
-        int foreseen = campaign.NetIncomeOf(0, campaign.NeedsAt(town, knights));
+        int foreseen = campaign.NetIncomeOf(town, knights);
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, Knights)).IsDone);
         Assert.Equal((gold - price, foreseen), (player.Gold, campaign.NetIncomeOf(0)));
         Goods more = campaign.NeedsOf(0) - usual - knights.Needs;

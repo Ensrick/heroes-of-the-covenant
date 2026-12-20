@@ -50,20 +50,28 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(LevelsAt(site).Select(level => level.Yields));
 
     /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
-    /// <param name="recruit">What someone needs who would come on top.</param>
-    public Goods NeedsOf(int player, Goods recruit = default) => NeedsOf(player, recruit, BestOfTowns(player, level => level.Relief));
+    public Goods NeedsOf(int player) => NeedsOf(player, BestOfTowns(player, level => level.Relief));
 
-    /// <summary>Goods that a squad needs every turn. Whoever comes from a town of another faith can ask its ruler for more.</summary>
+    /// <summary>
+    /// Goods that a squad needs every turn, before its army and its realm save anything. Whoever comes from a town of
+    /// another faith can ask its ruler for more, and a lord asks for nothing.
+    /// </summary>
     public Goods NeedsOf(int player, Squad squad)
     {
-        Goods needs = Content.Units[squad.Unit].Needs;
+        Goods needs = squad.Id == State.Players[player].Lord ? default : Content.Units[squad.Unit].Needs;
         return squad.Faith is { } faith ? WithSurcharge(needs, Content.AttitudeOf(faith, State.Players[player].Faction.Faith)) : needs;
     }
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
-    /// <param name="recruit">What someone needs who would come on top.</param>
-    public int NetIncomeOf(int player, Goods recruit = default) =>
-        IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, recruit));
+    public int NetIncomeOf(int player) => IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player));
+
+    /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
+    public int NetIncomeOf(Site place, UnitDef recruit)
+    {
+        int player = place.Owner;
+        Goods needs = NeedsOf(player, BestOfTowns(player, level => level.Relief), NeedsAt(place, recruit), HostAt(place));
+        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - needs);
+    }
 
     /// <summary>The same for the owner of a town when it gets one more level of a building.</summary>
     public int NetIncomeOf(Site town, BuildingLevel level)
@@ -71,7 +79,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         int player = town.Owner;
         int relief = Math.Max(BestOfTowns(player, other => other.Relief), SumOfLevels(town, other => other.Relief) + level.Relief);
         return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
-            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: default, relief) - level.Needs);
+            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, relief) - level.Needs);
     }
 
     /// <summary>Whose troops someone recruits at a place. Towns keep their own people, and everywhere else those of the owner come.</summary>
@@ -132,9 +140,23 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Artifacts are only found in dangerous lairs.</summary>
     public bool CanHoldArtifact(Site site) => PlaceOf(site) is { Kind: PlaceKind.Lair } place && place.Tier >= Content.Rules.Wild.ArtifactTier;
 
-    /// <summary>The army that a player's lord leads. Null when the lord has fallen.</summary>
+    /// <summary>The army that a player's lord leads. Null when the player has none.</summary>
     public Army? ArmyOfLord(int player) =>
         State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
+
+    /// <summary>All champions in the armies of a player. Each of them could be the lord.</summary>
+    public IReadOnlyList<Squad> ChampionsOf(int player) =>
+        [.. State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Where(squad => Content.Units[squad.Unit].Role == UnitRole.Champion)];
+
+    /// <summary>
+    /// Whether a player still has an army, or a town whose people would join them. Without any of it they are out of the
+    /// game. It does not matter if they can pay for anyone right now.
+    /// </summary>
+    public bool CanGoOn(int player) => State.Armies.Exists(army => army.Owner == player)
+        || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Town && AttitudeAt(site, player) != Attitude.Hostile);
+
+    /// <summary>The army that new squads of a place join. Null when there is none, or no room in it.</summary>
+    public Army? HostAt(Site site) => ArmyAt(site.Position) is { } army && army.Squads.Count < Content.Rules.ArmyMaximumSquads ? army : null;
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
     public int FullMovement(IReadOnlyCollection<Squad> squads) =>
@@ -220,6 +242,12 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return FixedMath.MulDiv(WorthOf(squad), squad.FigureHealth.Sum(), full);
     });
 
+    /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
+    public int ExperienceShareOf(int owner, Squad squad) =>
+        owner != Player.Nobody && squad.Id == State.Players[owner].Lord ? FixedMath.Whole + Content.Rules.Lord.Experience
+            : Content.Units[squad.Unit].Role == UnitRole.Champion ? FixedMath.Whole
+            : ExperienceShareOf(owner);
+
     /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>
     public int ExperienceShareOf(int owner) =>
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
@@ -278,13 +306,20 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return steps;
     }
 
-    /// <param name="relief">The share that squads do without, in basis points.</param>
-    private Goods NeedsOf(int player, Goods recruit, int relief)
+    /// <param name="relief">The share that all squads do without because of the best town, in basis points.</param>
+    /// <param name="recruit">What someone needs who would come on top.</param>
+    /// <param name="host">The army that they would join, if there is one.</param>
+    private Goods NeedsOf(int player, int relief, Goods recruit = default, Army? host = null)
     {
-        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad))) + recruit;
-        return squads.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, relief))
+        Army? led = ArmyOfLord(player);
+        Goods withLord = Goods.Sum((led?.Squads ?? []).Select(squad => NeedsOf(player, squad)));
+        Goods others = Goods.Sum(State.Armies.Where(army => army.Owner == player && army != led).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad)));
+        (withLord, others) = host is not null && host == led ? (withLord + recruit, others) : (withLord, others + recruit);
+        return Without(Without(withLord, Content.Rules.Lord.Relief) + others, relief)
             + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
     }
+
+    private static Goods Without(Goods goods, int share) => goods.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, share));
 
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
 

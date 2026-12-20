@@ -25,6 +25,9 @@ public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 /// <summary>Pays for the next level of a building in a town of one's own. It stands at once.</summary>
 public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
 
+/// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
+public sealed record PromoteLord(int Squad) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -76,6 +79,12 @@ public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 /// <param name="IsPaid">False when the player's gold did not cover the upkeep, so that nobody healed.</param>
 public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEvent;
 
+/// <summary>A faction has lost its lord. That is not the end of it.</summary>
+public sealed record LordFell(int Player) : CampaignEvent;
+
+public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
+
+/// <summary>A player has neither an army left nor a town whose people would join them.</summary>
 public sealed record PlayerDefeated(int Player) : CampaignEvent;
 
 /// <summary>Something that the maker of the map has planned.</summary>

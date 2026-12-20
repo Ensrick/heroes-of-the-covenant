@@ -64,17 +64,19 @@ public sealed class FactionTests : IDisposable
     public void Squads_of_mixed_factions_learn_more_slowly_but_champions_do_not(string races, int percent)
     {
         MapFile map = CampaignTests.Duel(
-            [new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 3);
+            [new SquadSpec("base:captain"), new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 3);
         map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races(races) } }, map.Starts[1]] };
         foreach (bool isPlayed in (bool[])[false, true])
         {
             Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
+            campaign.State.Players[0].Lord = campaign.State.Armies[0].Squads[1].Id;
             campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
             int each = Finish(campaign, isPlayed).Events.OfType<BattleResolved>().Single().AttackerExperience;
             Assert.True(each > 0);
-            Assert.All(
-                Assert.Single(campaign.State.Armies).Squads,
-                squad => Assert.Equal(Content.Units[squad.Unit].Role == UnitRole.Champion ? each : FixedMath.MulDiv(each, percent, 100), squad.Experience));
+            List<Squad> squads = Assert.Single(campaign.State.Armies).Squads;
+            Assert.Equal(squads[1].Id, campaign.State.Players[0].Lord);
+            Assert.Equal(each, squads[0].Experience);
+            Assert.All(squads.Skip(2), squad => Assert.Equal(FixedMath.MulDiv(each, percent, 100), squad.Experience));
         }
     }
 

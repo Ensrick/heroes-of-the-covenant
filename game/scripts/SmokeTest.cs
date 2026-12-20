@@ -67,6 +67,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await RecruitAndJoin();
         await LeaveTheLordBehind();
         await RuleOtherPeople();
+        await FindANewLord();
         await BeRaided();
         await FindAnArtifact();
         await BeAttackedAndLose();
@@ -265,7 +266,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GridPoint home = army.Position;
         GridPoint next = StepsFrom(session.Truth, home).First();
         int squads = army.Squads.Count;
-        int lord = session.Truth.State.Players[session.HumanPlayer].Lord;
+        int? lord = session.Truth.State.Players[session.HumanPlayer].Lord;
         await ClickOn(next);
         await Click(SquadRow(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
         await Photograph("split");
@@ -317,6 +318,45 @@ internal sealed class SmokeTest(Main main, string? pictures)
         (int gold, int price) = (player.Gold, campaign.PriceAt(wary, dwarves));
         await Choose(dwarves.Name);
         Check(price > dwarves.Price && player.Gold == gold - price, "people of another faith ask for more");
+    }
+
+    /// <summary>The lord falls together with the only army. The game goes on from the capital, until there is somebody else to lead.</summary>
+    private async Task FindANewLord()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        CampaignState state = session.Truth.State;
+        Player player = state.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Army rival = RivalOf(session);
+        Arrange(session, () => army.Position = StepsFrom(session.Truth, capital.Position).First());
+        Meet(session, strong: rival, weak: army);
+        await ClickOn(rival.Position, above: 30);
+        await ClickOn(rival.Position, above: 30);
+        await Choose("Automatic");
+        Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
+        await Photograph("lord-fallen");
+        await Choose("Continue");
+        Check(!ButtonsNamed("Choose a lord").Any(), "nobody is left who could be the new lord");
+        await Photograph("no-army");
+        await SaveAndLoad();
+
+        session = main.Session!;
+        state = session.Truth.State;
+        player = state.Players[session.HumanPlayer];
+        await LookAt(session.HumanPlaces.Single());
+        await Choose("Recruit");
+        await Choose(session.Truth.RecruitableTroops(main.Place!)[0].Name);
+        Squad heir = Squad.Fresh(session.Content, state.TakeId(), "base:captain", level: 3);
+        Arrange(session, () => session.HumanArmies.Single().Squads.Add(heir));
+        await Press(Key.Tab);
+        await Photograph("no-lord");
+        await Choose("Choose a lord");
+        await Photograph("choose-lord");
+        await Choose("Captain, level 3");
+        Check(player.Lord == heir.Id && !ButtonsNamed("Choose a lord").Any(), "a champion can take the place of the fallen lord");
+        await SaveAndLoad();
     }
 
     private async Task BeRaided()
@@ -397,7 +437,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(rival.Position, above: 30);
         Check(main.Dialog.Visible, "two clicks on the top of an army attack it");
         await Choose("Automatic");
-        Check(session.Truth.State.Winner == session.HumanPlayer, "beating the last rival wins the game");
+        Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");
     }
 

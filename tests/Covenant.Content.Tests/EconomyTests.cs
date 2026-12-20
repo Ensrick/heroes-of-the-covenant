@@ -46,7 +46,10 @@ public class EconomyTests
         Campaign campaign = CampaignTests.Start(map with { Sites = [new MapSite("temple", "base:temple", "Temple", 4, 2, 0, []), new MapSite("village", "base:village", "Village", 8, 8, 0, [])] });
         campaign.State.Sites.ForEach(site => site.Owner = 0);
         PlaceDef[] places = [Content.Places["base:temple"], Content.Places["base:village"]];
-        Goods balance = places[0].Yields + places[1].Yields - Content.Units["base:captain"].Needs - Content.Units["base:archer"].Needs - Content.Units["base:heavy-cavalry"].Needs;
+
+        // Their lord needs nothing, and the others in the army do without a share.
+        Goods needs = (Content.Units["base:archer"].Needs + Content.Units["base:heavy-cavalry"].Needs).Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief));
+        Goods balance = places[0].Yields + places[1].Yields - needs;
         int perTurn = places.Sum(place => place.Income) + Trade.GoldFor(Rules, balance);
         for (int turn = 1; turn <= 3; turn++)
         {
@@ -61,7 +64,10 @@ public class EconomyTests
     {
         Campaign campaign = WithCapital(Content);
         Site capital = campaign.State.Sites[0];
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+
+        // The first recruits join their lord, and the others gather beside the town when there is no more room.
+        campaign.State.Armies[0].Position = capital.Position;
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         foreach (BuildingDef building in campaign.BuildingsFor(capital))
         {
             int foreseen;
@@ -74,7 +80,7 @@ public class EconomyTests
             }
 
             UnitDef recruit = campaign.RecruitableTroops(capital)[^1];
-            foreseen = campaign.NetIncomeOf(0, recruit.Needs);
+            foreseen = campaign.NetIncomeOf(capital, recruit);
             Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
             Assert.Equal(foreseen, campaign.NetIncomeOf(0));
         }
