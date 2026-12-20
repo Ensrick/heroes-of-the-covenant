@@ -22,7 +22,6 @@ public readonly record struct BattlePoint(int X, int Y)
 /// <summary>A battlefield. Unlike the world it has edges.</summary>
 public sealed class Arena
 {
-    private static readonly GridPoint[] Directions = [.. Torus.Directions];
     private readonly bool[] _blocked;
 
     public Arena(int width, int height, IEnumerable<GridPoint>? blocked = null)
@@ -81,7 +80,7 @@ public sealed class Arena
             }
 
             GridPoint cell = CellAt(index);
-            foreach (GridPoint direction in Directions)
+            foreach (GridPoint direction in Torus.Directions)
             {
                 if (!CanStep(cell, direction))
                 {
@@ -112,7 +111,7 @@ public sealed class Arena
         }
 
         GridPoint? found = null;
-        foreach (GridPoint direction in Directions)
+        foreach (GridPoint direction in Torus.Directions)
         {
             if (CanStep(from, direction))
             {
