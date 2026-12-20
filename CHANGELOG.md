@@ -5,6 +5,12 @@ and maps carry their own format versions.
 
 ## Unreleased
 
+### Changed
+
+- The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
+  not in this repository. See [what is open and what is not](docs/licensing.md).
+- Builds bring the licences of Godot and .NET.
+
 ### Added
 
 - A world map that wraps around in both directions, with a path preview and a second click to go.
@@ -57,5 +63,7 @@ and maps carry their own format versions.
   the map at once. Every change is saved, and maps are plain files that can be shared.
 - Events on maps: when an army comes close, a turn begins, a place is taken or a lord falls, something happens. It can be
   a message, gold, troops, creatures, new land on the map, or the end of the game. A journal keeps what happened to you.
+- Content packs: the game loads every pack in its folder `content`. A pack adds units, factions, spells, places and maps,
+  or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

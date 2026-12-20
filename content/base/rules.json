@@ -78,7 +78,7 @@
   ],
   "wild": {
     "refillTurns": 40,
-    "bandOdds": 2000,
+    "bandOdds": 1000,
     "bandsPerStart": 2,
     "turnsPerTier": 5,
     "turnsPerLevel": 10,

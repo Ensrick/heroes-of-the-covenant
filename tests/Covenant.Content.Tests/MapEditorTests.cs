@@ -122,7 +122,7 @@ public sealed class MapEditorTests : IDisposable
     {
         FactionDef order = Content.Factions["base:order"];
         FactionDef others = order with { Id = "own:faction", Name = "Others", Culture = "base:celtic" };
-        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
         Assert.Equal([0, 1], map.StartsFor(others));
         Assert.Equal([0], map.StartsFor(order));
 
@@ -186,7 +186,7 @@ public sealed class MapEditorTests : IDisposable
     [Fact]
     public void A_map_can_keep_starts_for_the_computer_but_not_all()
     {
-        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
         MapStart[] starts = [.. map.Starts.Select(start => start with { Kind = StartKind.Computer })];
         MapFile story = map with { Starts = [map.Starts[0], starts[1]] };
         Assert.Empty(story.Check(Content));
@@ -198,7 +198,7 @@ public sealed class MapEditorTests : IDisposable
     [Fact]
     public void A_place_has_no_more_guards_than_an_army()
     {
-        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
         SquadSpec[] guards = [.. Enumerable.Repeat(new SquadSpec("base:goblin"), Content.Rules.ArmyMaximumSquads + 1)];
         MapFile crowded = map with { Sites = [map.Sites[0] with { Guards = guards }, .. map.Sites.Skip(1)] };
         Assert.Contains("squads of guards", Assert.Single(crowded.Check(Content)), StringComparison.Ordinal);

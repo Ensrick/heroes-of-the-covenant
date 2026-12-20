@@ -103,8 +103,9 @@ public class WildTests
         MapSite[] dens = [.. new GridPoint[] { new(5, 5), new(11, 11), new(17, 11), new(11, 17), new(17, 17), new(14, 18), new(18, 14) }
             .Select((point, number) => new MapSite($"den-{number}", Den.Id, "Den", point.X, point.Y, 0, Den.Guards))];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(dens));
+        const int Turns = 600;
         int[] bands = new int[campaign.State.Starts.Count];
-        for (int turn = 0; turn < 400; turn++)
+        for (int turn = 0; turn < Turns; turn++)
         {
             foreach (BandSetOut band in CampaignTests.PlayRound(campaign).OfType<BandSetOut>())
             {
@@ -114,7 +115,8 @@ public class WildTests
             campaign.State.Armies.RemoveAll(army => army.Owner == Player.Nobody);
         }
 
-        Assert.All(bands, count => Assert.InRange(count, 60, 100));
+        int usual = FixedMath.ApplyBasisPoints(Turns, Rules.BandOdds);
+        Assert.All(bands, count => Assert.InRange(count, usual * 6 / 10, usual * 14 / 10));
     }
 
     [Fact]

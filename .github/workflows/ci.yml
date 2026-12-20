@@ -78,6 +78,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+      - name: Open licences only
+        run: |
+          # The text of every licence in use is here, so nothing with reserved rights gets past this.
+          if ls LICENSES | grep -vxE '(CC0-1\.0|CC-BY-4\.0|CC-BY-SA-4\.0|MIT|OFL-1\.1)\.txt'; then
+            echo "::error::This licence is not allowed here. See docs/licensing.md."
+            exit 1
+          fi
 
   export:
     name: Export and start the game
@@ -97,17 +104,11 @@ jobs:
           use-dotnet: true
           include-templates: true
       - name: Export
-        run: |
-          mkdir -p build/windows build/linux build/screenshots
-          dotnet build game/Covenant.Game.csproj
-          godot --headless --path game --import
-          godot --headless --path game --export-release Linux ../build/linux/HeroesOfTheCovenant.x86_64
-          godot --headless --path game --export-release Windows ../build/windows/HeroesOfTheCovenant.exe
-          cp -r content build/linux/
-          cp -r content build/windows/
-          test -s build/windows/HeroesOfTheCovenant.exe
+        shell: pwsh
+        run: ./export.ps1 build
       - name: Start the exported game and take pictures
         run: |
+          mkdir build/screenshots
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           xvfb-run -a -s "-screen 0 1600x900x24" build/linux/HeroesOfTheCovenant.x86_64 \

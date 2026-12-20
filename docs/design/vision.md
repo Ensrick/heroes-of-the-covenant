@@ -10,6 +10,8 @@
 - Two-dimensional sprites, rendered from models. The style to aim for is painted fantasy art of the 1980s.
 - Sharp at 4K, smooth on modest computers.
 - All names, places and stories are our own.
+- The engine is open source. The content of the finished game is not. See
+  [what is open and what is not](../licensing.md).
 
 **Provisional**
 

@@ -25,7 +25,7 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
         static (GameContent Content, IReadOnlyList<MapFile> Maps) Load()
         {
             GameContent content = GameSession.LoadContent();
-            return (content, MapFile.LoadAll(GameSession.ContentFolder, content));
+            return (content, GameSession.LoadMaps(content));
         }
 
         void Ask(GameContent content, IReadOnlyList<MapFile> maps) => dialog.Ask(
@@ -179,7 +179,7 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
             [
                 [.. MapEditor.Sizes.Select(size => new Choice($"Open grass, {size}", () => Begin(() => MapEditor.Blank("New map", size))))],
                 [.. MapEditor.Sizes.Select(size => new Choice($"Random world, {size}", () => Begin(() => RandomWorld(size))))],
-                [.. MapFile.LoadAll(GameSession.ContentFolder, content).Select(map => new Choice($"Copy of {map.Name}", () => Begin(() => map)))],
+                [.. GameSession.LoadMaps(content).Select(map => new Choice($"Copy of {map.Name}", () => Begin(() => map)))],
             ],
             ("Back", back));
 

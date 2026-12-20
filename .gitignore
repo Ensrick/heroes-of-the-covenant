@@ -9,4 +9,8 @@ TestResults/
 game/.godot/
 game/export_presets.local.cfg
 build/
+
+# Only open packs belong here. Official content has a repository of its own (docs/licensing.md).
+/content/*
+!/content/base/
 *.csproj.old

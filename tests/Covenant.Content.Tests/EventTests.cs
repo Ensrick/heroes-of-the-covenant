@@ -249,7 +249,7 @@ public sealed class EventTests : IDisposable
     [Fact]
     public void Computer_players_get_through_a_map_full_of_events()
     {
-        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
         MapFile story = map with
         {
             Events =

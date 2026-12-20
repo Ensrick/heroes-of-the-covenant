@@ -20,6 +20,12 @@ public sealed class ContentException(IReadOnlyList<string> problems)
 /// </summary>
 public static partial class ContentLoader
 {
+    /// <summary>Every pack in a folder, in the order in which they are loaded: the open set first, because the others may build on it, and then by name.</summary>
+    public static IReadOnlyList<string> PacksIn(string folder) => Directory.Exists(folder)
+        ? [.. Directory.GetDirectories(folder).Where(pack => File.Exists(Path.Combine(pack, "pack.json")))
+            .OrderBy(pack => Path.GetFileName(pack) != "base").ThenBy(Path.GetFileName, StringComparer.Ordinal)]
+        : [];
+
     public static GameContent Load(params IReadOnlyList<string> packFolders)
     {
         List<string> problems = [];
