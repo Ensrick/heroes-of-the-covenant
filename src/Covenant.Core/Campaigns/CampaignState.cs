@@ -68,6 +68,7 @@ public sealed class CampaignState
             hash.Add(army.Owner);
             hash.Add(army.Position.X);
             hash.Add(army.Position.Y);
+            hash.Add(army.HasFled ? 1 : 0);
             AddSquads(hash, army.Squads);
         }
 
@@ -160,6 +161,9 @@ public sealed class Army
     public required int Owner { get; init; }
 
     public required GridPoint Position { get; set; }
+
+    /// <summary>Whether it got away from a battle since its last turn.</summary>
+    public bool HasFled { get; set; }
 
     public required List<Squad> Squads { get; init; }
 }

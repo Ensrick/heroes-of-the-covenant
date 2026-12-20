@@ -24,8 +24,9 @@ and maps carry their own format versions.
 - Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them.
   Every game starts outside an occupied temple.
 - Recruiting and upkeep. Without enough gold nobody heals.
-- Lords: a player falls with their lord, and nobody follows them any longer. On the winning side, a champion who falls
-  survives.
+- Lords: a player falls with their lord, and nobody follows them any longer. A champion who falls survives, unless
+  their side loses the battle.
+- Armies can flee from a battle, but only once between two turns of their own.
 - Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
   when their army marches. P opens the next temple or village, wherever the armies are.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.

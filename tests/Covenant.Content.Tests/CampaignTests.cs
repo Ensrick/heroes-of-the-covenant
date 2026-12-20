@@ -177,6 +177,29 @@ public class CampaignTests
         Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2))).Refusal);
     }
 
+    /// <summary>Leaving a battle at once costs nothing, so otherwise a lord could run for ever.</summary>
+    [Fact]
+    public void An_army_gets_away_only_once_between_two_turns_of_its_own()
+    {
+        MapFile map = Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:warlord"), new SquadSpec("base:goblin")], distance: 2);
+        Campaign campaign = Start(map);
+        (Army hunter, Army lord) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Hunt(canFlee: true);
+        Assert.True(lord.HasFled);
+        PlayRound(campaign);
+        Hunt(canFlee: true);
+        Assert.Null(campaign.State.Winner);
+        Hunt(canFlee: false);
+        Assert.Equal(0, campaign.State.Winner);
+
+        void Hunt(bool canFlee)
+        {
+            Assert.True(campaign.Execute(new MoveArmy(hunter.Id, lord.Position)).IsDone);
+            Assert.Equal((true, canFlee), (campaign.CanFlee(Battle.Attacker), campaign.CanFlee(Battle.Defender)));
+            FightWithRetreat(campaign, Battle.Defender);
+        }
+    }
+
     [Fact]
     public void Losing_the_only_army_loses_the_game()
     {

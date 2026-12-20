@@ -13,6 +13,7 @@ public partial class Main : Node
 {
     private const string CannotStart = "The game could not start";
     private const string Introduction = "Click a tile to see the path, again to go. Free your temple first, then recruit there.";
+    private const string NoWayOut = "Your troops cannot get away this time.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
@@ -42,6 +43,7 @@ public partial class Main : Node
     private Button _recruit = null!;
     private Control _battleBar = null!;
     private CheckButton _automatic = null!;
+    private Button _retreat = null!;
     private Button _pause = null!;
     private Label _speed = null!;
     private double _untilNextEvent;
@@ -451,7 +453,8 @@ public partial class Main : Node
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
             (isOurAttack ? CompareStrength(attacker.Squads, defenders) : CompareStrength(defenders, attacker.Squads))
-                + "\nLead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.",
+                + "\nLead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
+                + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
             null,
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(campaign.Execute(new FightAutomatically()))));
@@ -470,6 +473,8 @@ public partial class Main : Node
         _placeBar.Hide();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
+        _retreat.Disabled = !_session.Campaign.CanFlee(side);
+        _retreat.TooltipText = _retreat.Disabled ? NoWayOut : string.Empty;
         RefreshBattleBar();
         Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
     }
@@ -621,7 +626,7 @@ public partial class Main : Node
                 break;
             case BattleResolved resolved when isSeen:
                 _untilNextEvent = BattleReportSeconds;
-                Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
+                Say(Report(resolved));
                 break;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.Campaign.PlaceOf(SiteNamed(taken.Site)).Income > 0:
                 _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
@@ -634,6 +639,18 @@ public partial class Main : Node
         }
 
         Site SiteNamed(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id);
+
+        string Report(BattleResolved battle)
+        {
+            (string attacker, string defender) = (_session.NameOf(battle.Attacker), _session.NameOf(battle.Defender));
+            string place = _session.Campaign.SiteAt(battle.Target) is { } site ? $" at {site.Name}" : string.Empty;
+            return battle.Outcome switch
+            {
+                BattleOutcome.AttackerWins => $"{attacker} beat {defender}{place}.",
+                BattleOutcome.DefenderWins => $"{defender} held out against {attacker}{place}.",
+                _ => $"{attacker} and {defender} fought{place}, but nobody won.",
+            };
+        }
     }
 
     private void Save()
@@ -886,7 +903,8 @@ public partial class Main : Node
         orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
         orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
         orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
-        orders.AddChild(Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat)));
+        _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
+        orders.AddChild(_retreat);
         _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
         _automatic.Toggled += isOn =>
         {
