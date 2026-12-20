@@ -85,7 +85,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         [.. Content.Spells.Values.Where(spell => spell.Faith == State.Players[player].Faction.Faith)
             .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
 
-    public int FullMana(Squad squad) => Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Mana, squad.Level);
+    /// <summary>Mana of a rested squad. Magic gives more to those who have any, whatever their faith.</summary>
+    public int FullMana(int player, Squad squad) =>
+        Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, player == Player.Nobody ? 0 : MagicOf(player));
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
@@ -673,7 +675,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
             army.HasFled = false;
-            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(owner, squad)));
         }
     }
 
