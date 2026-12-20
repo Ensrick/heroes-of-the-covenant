@@ -125,7 +125,8 @@ public sealed class MapEditorTests : IDisposable
         Assert.Equal([0, 1], map.StartsFor(others));
         Assert.Equal([0], map.StartsFor(order));
 
-        MapFile fixedMap = map with { Starts = [map.Starts[0] with { IsFixed = true }, map.Starts[1]] };
+        (map with { Starts = [map.Starts[0] with { IsFixed = true }, map.Starts[1]] }).Write(_file);
+        MapFile fixedMap = MapFile.Load(_file, Content);
         Assert.Equal([1], fixedMap.StartsFor(others));
         Assert.Empty(fixedMap.StartsFor(order));
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -246,7 +247,12 @@ public sealed record MapFile(
 
 /// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
 /// <param name="IsFixed">Whether this start belongs to the story of these people. Otherwise players can bring a faction of their own.</param>
-public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads, bool IsFixed = false);
+public sealed record MapStart(
+    FactionDef Faction,
+    int X,
+    int Y,
+    IReadOnlyList<SquadSpec> Squads,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsFixed = false);
 
 /// <param name="Place">Id of the <see cref="PlaceDef"/> that says what the site gives to its owner.</param>
 /// <param name="Guards">Who holds it when the game begins.</param>
