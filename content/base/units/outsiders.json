@@ -69,7 +69,12 @@
     "strongAgainst": [
       "cavalry"
     ],
-    "glyph": "Go"
+    "glyph": "Go",
+    "follows": [
+      {
+        "faith": "base:chaos"
+      }
+    ]
   },
   {
     "id": "base:wolf-rider",
@@ -95,6 +100,11 @@
     "strongAgainst": [
       "missile"
     ],
-    "glyph": "Wr"
+    "glyph": "Wr",
+    "follows": [
+      {
+        "faith": "base:chaos"
+      }
+    ]
   }
 ]

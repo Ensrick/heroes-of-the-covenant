@@ -32,9 +32,9 @@ public partial class Dialog : Control
     public void Ask(string title, string text, Action? onEscape, params (string Text, Action Pressed)[] choices) =>
         Ask(title, text, onEscape, [], choices);
 
-    /// <param name="table">More choices, laid out in three columns above the others. Null marks one that is not possible now.</param>
+    /// <param name="columns">More choices, side by side above the others. Null marks one that is not possible now.</param>
     public void Ask(
-        string title, string text, Action? onEscape, IEnumerable<(string Text, Action? Pressed)> table, params (string Text, Action Pressed)[] choices)
+        string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<(string Text, Action? Pressed)>> columns, params (string Text, Action Pressed)[] choices)
     {
         foreach (Node child in _content.GetChildren())
         {
@@ -46,13 +46,23 @@ public partial class Dialog : Control
         heading.AddThemeFontSizeOverride("font_size", 26);
         _content.AddChild(heading);
         _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        GridContainer grid = new() { Columns = 3 };
-        foreach ((string choice, Action? pressed) in table)
+        GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
+        for (int row = 0; row < columns.Select(column => column.Count).DefaultIfEmpty().Max(); row++)
         {
-            Button button = Widgets.Button(choice, () => Answer(pressed!));
-            button.Disabled = pressed is null;
-            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            grid.AddChild(button);
+            foreach (IReadOnlyList<(string Text, Action? Pressed)> column in columns)
+            {
+                if (row >= column.Count)
+                {
+                    grid.AddChild(new Control());
+                    continue;
+                }
+
+                (string choice, Action? pressed) = column[row];
+                Button button = Widgets.Button(choice, () => Answer(pressed!));
+                button.Disabled = pressed is null;
+                button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                grid.AddChild(button);
+            }
         }
 
         _content.AddChild(grid);

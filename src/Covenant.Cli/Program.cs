@@ -7,8 +7,9 @@ using Covenant.Core.Definitions;
 
 const string Usage = """
     covenant validate [content folder]           Check every content file and map.
-    covenant balance [content folder]            Print what each unit is worth, and which unit beats which. Fails when a
-                                                 troop type is far from its price, beats all others or none of them.
+    covenant balance [content folder]            Print what each unit is worth, and which unit beats which. Fails when
+                                                 someone who can be recruited is far from their price, or when a
+                                                 conventional troop type beats all others or none of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
@@ -75,14 +76,14 @@ static int Balance(string folder)
     {
         UnitDef unit = units[row];
         Console.WriteLine($"{unit.Id,-26}{PointValue.Of(content.Rules, unit),7}{unit.Price,7}{worth[row],7} |{string.Concat(margins[row].Select(margin => $"{margin,5}"))}");
+        if ((unit.Conventional || unit.Follows is not null) && Math.Abs(worth[row] - unit.Price) * 100 > unit.Price * Tolerance)
+        {
+            problems.Add($"{unit.Id} costs {unit.Price} but is worth {worth[row]}.");
+        }
+
         if (!unit.Conventional)
         {
             continue;
-        }
-
-        if (Math.Abs(worth[row] - unit.Price) * 100 > unit.Price * Tolerance)
-        {
-            problems.Add($"{unit.Id} costs {unit.Price} but is worth {worth[row]}.");
         }
 
         int[] against = [.. margins[row].Where((_, other) => other != row && units[other].Conventional)];

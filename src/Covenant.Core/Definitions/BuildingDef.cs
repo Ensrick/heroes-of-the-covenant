@@ -10,5 +10,6 @@ public sealed record BuildingDef(string Id, string Name, IReadOnlyList<BuildingL
 /// <param name="Relief">Part of the upkeep that all squads of the owner no longer cost, in basis points.</param>
 /// <param name="Training">Levels that all new squads of the owner have more.</param>
 /// <param name="Garrison">Squads that join the garrison of the temple.</param>
+/// <param name="Magic">Magic that the owner commands. See <see cref="AllegianceDef"/>.</param>
 public sealed record BuildingLevel(
-    int Price, int Income = 0, int Recruits = 0, int Relief = 0, int Training = 0, IReadOnlyList<SquadSpec>? Garrison = null);
+    int Price, int Income = 0, int Recruits = 0, int Relief = 0, int Training = 0, IReadOnlyList<SquadSpec>? Garrison = null, int Magic = 0);

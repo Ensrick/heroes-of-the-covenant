@@ -353,19 +353,19 @@ public partial class Main : Node
         Campaign campaign = _session.Campaign;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
 
-        // Three columns: foot, riders and shooters, with the cheapest on top.
-        IEnumerable<UnitDef> troops = campaign.RecruitableTroops()
-            .GroupBy(unit => unit.Role).OrderBy(group => group.Key)
-            .SelectMany(group => group.Select((unit, row) => (Unit: unit, Row: row)))
-            .OrderBy(entry => entry.Row).Select(entry => entry.Unit);
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one.",
             Nothing,
-            troops.Select(unit => (
-                $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn",
-                unit.Price > gold ? null : (Action?)(() => Recruit(place, unit)))),
+            [.. campaign.FollowersOf(place.Owner).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             ("Back", Nothing));
+
+        (string Text, Action? Pressed) Offer(UnitDef unit)
+        {
+            int magic = campaign.MagicFor(place.Owner, unit)!.Value;
+            return magic > campaign.MagicOf(place.Owner) ? ($"{unit.Name}\nneeds magic {magic}", null)
+                : ($"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn", unit.Price > gold ? null : () => Recruit(place, unit));
+        }
     }
 
     private void Recruit(Site place, UnitDef unit)
@@ -382,6 +382,7 @@ public partial class Main : Node
 
     private void AskWhatToBuild()
     {
+        const int Columns = 3;
         if (_place is not { } place || _computerEvents.Count > 0)
         {
             return;
@@ -389,15 +390,20 @@ public partial class Main : Node
 
         Campaign campaign = _session.Campaign;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
+        (string Text, Action? Pressed)[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
         _dialog.Ask(
             $"Build: {place.Name}",
-            $"You have {gold} gold. A temple can build one thing per turn, and it stands at once. The upkeep and the level of new squads follow your best temple.",
+            $"You have {gold} gold. A temple can build one thing per turn, and it stands at once. What helps your whole realm follows your best temple.",
             Nothing,
-            campaign.BuildingsFor(place).Select(building => Campaign.NextLevelOf(place, building) is not { } next
-                ? ($"{building.Name}\ncomplete", null)
-                : ($"{building.Name} {place.Buildings.GetValueOrDefault(building.Id) + 1}\n{next.Price} gold\n{EffectsOf(next)}",
-                    next.Price > gold ? null : (Action?)(() => Build(place, building)))),
+            [.. Enumerable.Range(0, Columns).Select(column => offers.Where((_, index) => index % Columns == column).ToList())],
             ("Back", Nothing));
+
+        (string Text, Action? Pressed) Offer(BuildingDef building)
+        {
+            int level = place.Buildings.GetValueOrDefault(building.Id);
+            return Campaign.NextLevelOf(place, building) is not { } next ? ($"{building.Name} {level}\ncomplete", null)
+                : ($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}", next.Price > gold ? null : () => Build(place, building));
+        }
     }
 
     private static string EffectsOf(BuildingLevel level)
@@ -409,6 +415,7 @@ public partial class Main : Node
             (level.Relief, $"-{level.Relief / 100}% upkeep"),
             (level.Training, $"+{level.Training} level for recruits"),
             (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
+            (level.Magic, $"+{level.Magic} magic"),
         ];
         return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
     }
@@ -885,6 +892,7 @@ public partial class Main : Node
         "refusal.not-your-place" => "You can only do this at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.no-recruits" => "More recruits come next turn.",
+        "refusal.no-magic" => "Your realm needs more magic to call them.",
         "refusal.no-gold" => "You do not have enough gold.",
         "refusal.nothing-to-build" => "This cannot be built here.",
         "refusal.has-built" => "This temple has already built something this turn.",

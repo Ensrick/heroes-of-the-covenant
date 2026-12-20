@@ -55,8 +55,9 @@
   the game.
 - A squad costs 5% of its price per turn. Champions cost nothing. Levels do not raise the upkeep, so veterans pay off.
 - If the gold does not cover the upkeep, it is spent and nobody heals that turn. Nobody runs away.
-- Each temple and village recruits one squad per turn, of any of the nine types, for its price. The squad joins the
-  army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
+- Each temple and village recruits one squad per turn for its price: one of the nine types, or a creature or outsider
+  that follows the faction. The squad joins the army at that place or forms a new one. If the army there is full, it
+  forms the new one on the next tile.
 - Squads heal 30% instead of 15% per turn at a temple or village of their own.
 - A garrison gathers at every temple and village that someone owns, one squad per turn and for free: two squads of light
   infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
@@ -77,7 +78,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 - Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
   whoever takes the temple gets its buildings too.
-- There are four buildings with three levels each, for 100, 200 and 300 gold.
+- There are five buildings with three levels each, for 100, 200 and 300 gold.
 
 | Building | What every level adds |
 |---|---|
@@ -85,8 +86,9 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops) |
 
-- Upkeep and training follow the best temple of a player. A second barracks does not lower the upkeep again.
+- Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
   noticing. [Balance](balance.md) says how that is measured.
 

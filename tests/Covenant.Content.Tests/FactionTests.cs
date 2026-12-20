@@ -66,6 +66,36 @@ public sealed class FactionTests : IDisposable
         }
     }
 
+    /// <summary>The same culture is not enough if the creature also asks for a faith, and races never matter.</summary>
+    [Theory]
+    [InlineData("base:order", "base:celtic", 2)]
+    [InlineData("base:order", "base:norse", 1)]
+    [InlineData("base:chaos", "base:celtic", 3)]
+    [InlineData("base:chaos", "base:norse", null)]
+    public void Faith_and_culture_decide_together_who_follows_a_faction(string faith, string culture, int? magic)
+    {
+        UnitDef creature = Content.Units["base:ogre"] with
+        {
+            Follows = [new AllegianceDef("base:order", "base:norse", 1), new AllegianceDef("base:order", null, 2), new AllegianceDef(null, "base:celtic", 3)],
+        };
+        FactionDef faction = Order with { Faith = faith, Culture = culture };
+        Assert.Equal(magic, creature.MagicFor(faction));
+        Assert.Equal(magic, creature.MagicFor(faction with { Races = Races("dwarf elf elf") }));
+        Assert.Equal(0, Content.Units["base:archer"].MagicFor(faction));
+        Assert.Null((creature with { Follows = null }).MagicFor(faction));
+    }
+
+    [Fact]
+    public void Every_level_of_magic_calls_somebody_for_every_ready_made_faction()
+    {
+        int most = Content.Buildings.Values.Sum(building => building.Levels.Sum(level => level.Magic));
+        Assert.True(most > 0);
+        foreach (FactionDef faction in Content.PlayableFactions())
+        {
+            Assert.Equal(Enumerable.Range(0, most + 1), Content.Units.Values.Select(unit => unit.MagicFor(faction)).OfType<int>().Distinct().Order());
+        }
+    }
+
     [Fact]
     public void Blends_and_mixed_peoples_play_like_everyone_else_and_survive_saving()
     {

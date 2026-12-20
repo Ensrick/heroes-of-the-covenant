@@ -85,7 +85,7 @@ public static class CampaignAi
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
-        IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops();
+        IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
         while (true)

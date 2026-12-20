@@ -24,6 +24,16 @@ public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots,
 /// <param name="Impact">Damage of a collision at full momentum, before armour.</param>
 public sealed record ChargeDef(int RunUp, int Impact);
 
+/// <summary>
+/// Whom a creature or an outsider follows. Faith and culture decide it together: both have to match, and what is left
+/// out does not matter.
+/// </summary>
+/// <param name="Magic">Magic that the realm needs to call it. Without any, it comes by itself.</param>
+public sealed record AllegianceDef(string? Faith = null, string? Culture = null, int Magic = 0)
+{
+    public bool Fits(FactionDef faction) => (Faith ?? faction.Faith) == faction.Faith && (Culture ?? faction.Culture) == faction.Culture;
+}
+
 /// <summary>One kind of unit at level 1. Nothing in the code refers to a particular unit.</summary>
 /// <param name="Price">Gold for a full squad.</param>
 /// <param name="Figures">Squad size at full strength.</param>
@@ -37,6 +47,7 @@ public sealed record ChargeDef(int RunUp, int Impact);
 /// <param name="Charge">Null for everyone who cannot ride others down.</param>
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
 /// <param name="Conventional">Whether every faction can recruit it from the start.</param>
+/// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -54,7 +65,12 @@ public sealed record UnitDef(
     string Glyph,
     ChargeDef? Charge = null,
     bool Braces = false,
-    bool Conventional = false)
+    bool Conventional = false,
+    IReadOnlyList<AllegianceDef>? Follows = null)
 {
     public const int MaximumFigures = 8;
+
+    /// <summary>Magic that a faction needs to recruit this unit. Null if it never can.</summary>
+    public int? MagicFor(FactionDef faction) =>
+        Conventional ? 0 : Follows?.Where(allegiance => allegiance.Fits(faction)).Min(allegiance => (int?)allegiance.Magic);
 }

@@ -66,9 +66,19 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     public int UpkeepOf(int player, UnitDef unit) => unit.Role == UnitRole.Champion ? 0
         : FixedMath.ApplyBasisPoints(unit.Price, FixedMath.ApplyBasisPoints(Content.Rules.Upkeep, FixedMath.Whole - BestOfTemples(player, level => level.Relief)));
 
-    /// <summary>Troops that every faction can recruit, the cheapest first.</summary>
-    public IReadOnlyList<UnitDef> RecruitableTroops() =>
-        [.. Content.Units.Values.Where(unit => unit.Conventional).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    /// <summary>Everyone whom a player can recruit, now or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
+    public IReadOnlyList<UnitDef> FollowersOf(int player) =>
+        [.. Content.Units.Values.Where(unit => MagicFor(player, unit) is not null)
+            .OrderBy(unit => MagicFor(player, unit)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+
+    /// <summary>Everyone whom a player can recruit now, in the same order.</summary>
+    public IReadOnlyList<UnitDef> RecruitableTroops(int player) => [.. FollowersOf(player).Where(unit => MagicFor(player, unit) <= MagicOf(player))];
+
+    /// <summary>Magic that a player needs to recruit a unit. Null if it never follows them.</summary>
+    public int? MagicFor(int player, UnitDef unit) => unit.MagicFor(State.Players[player].Faction);
+
+    /// <summary>Magic that the buildings of a player give.</summary>
+    public int MagicOf(int player) => BestOfTemples(player, level => level.Magic);
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
@@ -332,9 +342,14 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.not-your-place";
         }
 
-        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || !unit.Conventional)
+        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || MagicFor(site.Owner, unit) is not { } magic)
         {
             return "refusal.not-for-hire";
+        }
+
+        if (magic > MagicOf(site.Owner))
+        {
+            return "refusal.no-magic";
         }
 
         if (RecruitsLeftAt(site) == 0)
