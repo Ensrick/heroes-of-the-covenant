@@ -60,7 +60,7 @@ and a house for each building that can stand there: filled once it is built, fra
 
 | District | What stands there | What it is good for |
 |---|---|---|
-| Temple | the temple of the town, shrines, workshops for magic | crystal, and healing armies with it. It is neither the Great Temple nor the mages' guild |
+| Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and consecrating weapons and armour (not built yet, see [Equipment](equipment.md)). It is neither the Great Temple nor the mages' guild |
 | Smithing | smiths who make weapons and armour | armaments |
 | Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
 | Provisions | market, baker, butcher, fishmonger, granary | food |

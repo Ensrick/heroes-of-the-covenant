@@ -14,4 +14,5 @@ else is made for the finished game do not belong here. See [what is open and wha
 - [Starting conditions](starts.md)
 - [Events](events.md)
 - [Battles](battles.md)
+- [Equipment](equipment.md)
 - [Balance](balance.md)

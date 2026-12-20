@@ -8,8 +8,12 @@
 - No unavoidable instant kills.
 - An automatic battle is the same simulation with the computer on both sides, with the same experience.
 - Riders gather momentum, trample through a formation, hurt what they hit, and knock fighters of human size back or
-  down. Resistance uses up the momentum, until they fight on from the saddle. Infantry with spears can brace against a
-  charge.
+  down. Resistance uses up the momentum, until they fight on from the saddle.
+
+**Decided, not built yet**
+
+- Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand.
+- What squads carry decides little of their strength, see [Equipment](equipment.md).
 
 **Provisional**
 
@@ -139,6 +143,9 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - An order to move also rides through enemies on the way.
 - Mounted archers shoot as long as they can. They charge only when they have no shots left.
 
+**Open**: if infantry with spears can brace against a charge. The designer has not decided that, and it works as above
+until they do.
+
 ## Spells
 
 **Decided**
@@ -197,15 +204,15 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Resistance takes its share away from the damage of a spell, and from the time that a spell which weakens lasts. A
   squad with 20% against Order takes 80% of the damage of a spell of Order, and one with -20% takes 120%. Healing and
   what helps the own side are never resisted.
-- Everyone resists what the faction that they fight for resists, whoever they are: also squads from a captured town and
-  creatures that joined. Wild creatures resist nothing.
+- Everyone resists what the faction that they fight for resists, whoever they are: also creatures that joined. Wild
+  creatures resist nothing. For recruits of another people, such as those of a captured town, that is decided: they take
+  the faith of the faction that they serve, see [Equipment](equipment.md).
 - So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
 
 **Open**
 
 - If somebody who resists half of a spell that weakens them has half the time of it, or half the chance to avoid it.
-- Whose elements count for squads from a captured town, for creatures and for mercenaries: their own, or those of the
-  faction that they fight for.
+- Whose elements count for creatures and for mercenaries: their own, or those of the faction that they fight for.
 - Which spells people with two different elements in their faith know.
 
 ## How the computer leads squads
