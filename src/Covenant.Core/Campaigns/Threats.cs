@@ -4,7 +4,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>What the enemies that a player sees could attack before the player's next turn.</summary>
+/// <summary>What the enemies that a player has seen this turn could attack before the next one.</summary>
 internal sealed class Threats
 {
     private readonly CampaignView _campaign;
@@ -14,7 +14,7 @@ internal sealed class Threats
     {
         _campaign = campaign;
         Places = [.. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Kind != PlaceKind.Lair).Select(site => site.Position)];
-        _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player)
+        _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight)
             .Select(army => new Enemy(army.Position, campaign.StrengthOf(army.Squads), campaign.TravelCosts(army, campaign.FullMovement(army.Squads))))];
     }
 

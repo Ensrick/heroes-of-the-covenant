@@ -125,6 +125,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             isNew |= State.Players[player].Knowledge.Remember(State.Turn, site);
         }
 
+        State.Players[player].Knowledge.Remember(State.Armies.FindAll(army => army.Owner != player && Sees(player, army)), tile => Sees(player, tile));
         return isNew;
     }
 
@@ -649,6 +650,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private void BeginTurn(int active)
     {
+        State.Players[active].Knowledge.Armies.Clear();
         Refresh(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.
