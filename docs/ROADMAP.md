@@ -20,8 +20,8 @@ Each step ends with a test that can fail. Open work is tracked in
 | 13. Large worlds | Any number of rivals, any size | A report says how long a turn takes, and how large a save is |
 | 14. Towns | Capitals and smaller towns with a picture in which you build, Great Temples outside of them | Someone who has never played finds every building |
 | 15. Districts and guilds | Districts with five tiers, guilds that unlock troops, captured towns that keep their own people | There is more than one good way to begin |
-| 16. Local economies | Raw goods from the land, settlements with goods and gold of their own, caravans and ships | Losing one caravan does not ruin a region |
-| 17. Followers | Fame, and followers who travel from the villages to the town | Whoever loses the villages falls behind |
+| 16. Followers | Fame, and followers who travel to the towns, work, join armies, guard places and eat. Villages that become towns and cities | Whoever loses the villages falls behind |
+| 17. Local economies | Raw goods from the land, settlements with goods and gold of their own, caravans and ships, cities that draw trade | Losing one caravan does not ruin a region |
 | 18. Plunder | Spoils that armies carry home, buildings and settlements that can be torn down | Neither plundering nor keeping a town is always better |
 | 19. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
 | 20. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
