@@ -80,6 +80,13 @@ public sealed class CampaignState
             hash.Add(site.Loot);
             hash.Add(site.Recruited);
             hash.Add(site.EmptyUntil ?? -1);
+            hash.Add(site.HasBuilt ? 1 : 0);
+            foreach ((string building, int level) in site.Buildings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+            {
+                hash.Add(building);
+                hash.Add(level);
+            }
+
             AddSquads(hash, site.Guards);
         }
 
@@ -189,6 +196,12 @@ public sealed class Site
 
     /// <summary>Turn from which new creatures move into this lair. Null unless it has been cleared.</summary>
     public int? EmptyUntil { get; set; }
+
+    /// <summary>The highest level that stands here, for every <see cref="BuildingDef"/> that has been begun.</summary>
+    public Dictionary<string, int> Buildings { get; init; } = [];
+
+    /// <summary>Whether its owner has built something here this turn.</summary>
+    public bool HasBuilt { get; set; }
 
     public required List<Squad> Guards { get; init; }
 }

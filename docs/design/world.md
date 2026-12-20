@@ -66,6 +66,30 @@
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
 
+## Buildings
+
+**Decided**
+
+- No building is needed for the nine types of troops. They are open to everyone from the start.
+- Garrisons grow with the buildings.
+
+**Provisional**
+
+- Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
+  whoever takes the temple gets its buildings too.
+- There are four buildings with three levels each, for 150, 250 and 350 gold.
+
+| Building | What every level adds |
+|---|---|
+| Market | 15, 20 and 25 gold per turn |
+| Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
+| Training ground | one level for all new squads |
+| Walls | heavy infantry and armoured archers for the garrison, one squad of each |
+
+- Upkeep and training follow the best temple of a player. A second barracks does not lower the upkeep again.
+- The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
+  noticing. [Balance](balance.md) says how that is measured.
+
 ## Lairs and roaming creatures
 
 **Decided**
@@ -90,7 +114,8 @@ So clearing lairs also keeps your villages safe, for a while.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player.
-- It recruits types drawn by lot, as long as its gold lasts for ten more turns. New squads march to their lord.
+- It buys types of troops drawn by lot, and now and then a level of a building, as long as its gold lasts for ten more
+  turns. New squads march to their lord.
 - An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
   closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when it has at least 90%
   of their strength. Closer fights with creatures cost more squads than they bring.
@@ -107,5 +132,4 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.
 
-**Wanted, not built yet** (decided): buildings, garrisons that grow with them, legendary creatures that can join an
-army.
+**Wanted, not built yet** (decided): legendary creatures that can join an army.

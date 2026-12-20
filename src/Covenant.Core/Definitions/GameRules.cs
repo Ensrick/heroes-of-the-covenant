@@ -73,8 +73,9 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 /// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
-/// <param name="PlannedTurns">It recruits a squad only when its gold lasts for this many turns afterwards.</param>
-public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int PlannedTurns);
+/// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
+/// <param name="BuildingOdds">Chance that the next thing it buys is a level of a building instead of a squad, in basis points.</param>
+public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int PlannedTurns, int BuildingOdds);
 
 /// <summary>What the creatures of the world do by themselves.</summary>
 /// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>

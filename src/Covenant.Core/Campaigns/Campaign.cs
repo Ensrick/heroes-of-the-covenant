@@ -28,6 +28,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             {
                 MoveArmy move => Move(move),
                 RecruitSquad order => Recruit(order),
+                ConstructBuilding order => Construct(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -52,22 +53,35 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
 
     /// <summary>Gold that the places of a player pay every turn.</summary>
-    public int IncomeOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Income);
+    public int IncomeOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(IncomeOf);
+
+    /// <summary>Gold that a place pays to its owner every turn.</summary>
+    public int IncomeOf(Site site) => PlaceOf(site).Income + SumOfLevels(site, level => level.Income);
 
     /// <summary>Gold that the squads of a player cost every turn.</summary>
     public int UpkeepOf(int player) =>
-        State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Sum(squad => UpkeepOf(Content.Units[squad.Unit])));
+        State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Sum(squad => UpkeepOf(player, Content.Units[squad.Unit])));
 
     /// <summary>It does not grow with the level, so veterans pay off. Champions serve for nothing.</summary>
-    public int UpkeepOf(UnitDef unit) =>
-        unit.Role == UnitRole.Champion ? 0 : FixedMath.ApplyBasisPoints(unit.Price, Content.Rules.Upkeep);
+    public int UpkeepOf(int player, UnitDef unit) => unit.Role == UnitRole.Champion ? 0
+        : FixedMath.ApplyBasisPoints(unit.Price, FixedMath.ApplyBasisPoints(Content.Rules.Upkeep, FixedMath.Whole - BestOfTemples(player, level => level.Relief)));
 
     /// <summary>Troops that every faction can recruit, the cheapest first.</summary>
     public IReadOnlyList<UnitDef> RecruitableTroops() =>
         [.. Content.Units.Values.Where(unit => unit.Conventional).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
+    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
+
+    /// <summary>Level of the squads that a player recruits.</summary>
+    public int LevelOfRecruits(int player) => Math.Min(1 + BestOfTemples(player, level => level.Training), Content.Rules.TroopMaximumLevel);
+
+    /// <summary>Everything that can stand at a site, sorted by id. Nothing but temples has buildings.</summary>
+    public IReadOnlyList<BuildingDef> BuildingsFor(Site site) =>
+        PlaceOf(site).Kind == PlaceKind.Temple ? [.. Content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)] : [];
+
+    /// <summary>What can be built next. Null when the building is complete.</summary>
+    public static BuildingLevel? NextLevelOf(Site site, BuildingDef building) => building.Levels.ElementAtOrDefault(site.Buildings.GetValueOrDefault(building.Id));
 
     public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
 
@@ -301,7 +315,15 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
         site.Owner = owner;
         site.Recruited = 0;
+        site.HasBuilt = false;
     }
+
+    private int SumOfLevels(Site site, Func<BuildingLevel, int> part) =>
+        site.Buildings.Sum(building => Content.Buildings[building.Key].Levels.Take(building.Value).Sum(part));
+
+    /// <summary>What buildings do for a whole realm counts once, so the best temple of the player decides.</summary>
+    private int BestOfTemples(int player, Func<BuildingLevel, int> part) =>
+        State.Sites.Where(site => site.Owner == player).Select(site => SumOfLevels(site, part)).DefaultIfEmpty().Max();
 
     private string? Recruit(RecruitSquad order)
     {
@@ -336,7 +358,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
         player.Gold -= unit.Price;
         site.Recruited++;
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, level: 1);
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site.Owner));
         if (army?.Position != position)
         {
             army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
@@ -345,6 +367,36 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
         army.Squads.Add(squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
+        return null;
+    }
+
+    private string? Construct(ConstructBuilding order)
+    {
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (BuildingsFor(site).FirstOrDefault(building => building.Id == order.Building) is not { } building || NextLevelOf(site, building) is not { } next)
+        {
+            return "refusal.nothing-to-build";
+        }
+
+        if (site.HasBuilt)
+        {
+            return "refusal.has-built";
+        }
+
+        Player player = State.Players[site.Owner];
+        if (player.Gold < next.Price)
+        {
+            return "refusal.no-gold";
+        }
+
+        player.Gold -= next.Price;
+        site.HasBuilt = true;
+        site.Buildings[building.Id] = site.Buildings.GetValueOrDefault(building.Id) + 1;
+        _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id, site.Buildings[building.Id]));
         return null;
     }
 
@@ -613,6 +665,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
+            site.HasBuilt = false;
             GatherGarrison(site);
         }
 
@@ -637,7 +690,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     private void GatherGarrison(Site site)
     {
         List<Squad> present = [.. site.Guards];
-        foreach (SquadSpec wanted in PlaceOf(site).Garrison)
+        IEnumerable<SquadSpec> behindWalls = site.Buildings.OrderBy(building => building.Key, StringComparer.Ordinal)
+            .SelectMany(building => Content.Buildings[building.Key].Levels.Take(building.Value)).SelectMany(level => level.Garrison ?? []);
+        foreach (SquadSpec wanted in PlaceOf(site).Garrison.Concat(behindWalls))
         {
             if (present.Find(squad => squad.Unit == wanted.Unit) is { } found)
             {

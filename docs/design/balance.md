@@ -69,7 +69,11 @@ dotnet run --project src/Covenant.Cli -c Release -- campaigns
 
 lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns. CI prints this table for every pull request.
+but not in the first turns.
+
+Then it plays random worlds in which one of the two never builds one of the buildings. If they win half of the games, it
+does not matter whether you build it. If they hardly ever win, everybody has to. A good building is in between, at about
+40 of 100. CI prints both tables for every pull request. With `campaigns 400` chance matters half as much.
 
 ## How far levels reach
 
@@ -81,6 +85,7 @@ but not in the first turns. CI prints this table for every pull request.
 
 - Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
   squads. The answer is upkeep: 5% of the price per turn. Nobody has measured yet if that is the right amount.
+- What a building is worth also depends on who builds. The computer draws its buildings by lot and never plans ahead.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.

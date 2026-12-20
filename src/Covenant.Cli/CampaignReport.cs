@@ -6,10 +6,13 @@ using Covenant.Core.Definitions;
 namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
-internal static class CampaignReport
+internal sealed class CampaignReport(string folder, int games)
 {
-    private const int Games = 100;
     private const int LastTurn = 60;
+
+    private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
+
+    private readonly GameContent _content = ContentLoader.Load(folder);
 
     private enum Handicap
     {
@@ -30,24 +33,47 @@ internal static class CampaignReport
     /// <param name="End">The turn on which the game ended, or the last one that was played.</param>
     private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles, int Raids, int Recruits, int End);
 
-    public static void Print(string folder)
+    public void Print()
     {
-        GameContent content = ContentLoader.Load(folder);
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{Games} games on every world, up to turn {LastTurn}. One of the players may have a handicap.");
+        Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap.");
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
         Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
-        foreach (MapFile map in MapFile.LoadAll(folder, content))
+        foreach (MapFile map in MapFile.LoadAll(folder, _content))
         {
-            PrintWorld(content, map.Name, map.Starts, _ => map);
+            PrintWorld(map.Name, map.Starts, _ => map);
         }
 
-        MapSettings settings = new(64, content.PlayableFactions());
-        PrintWorld(content, "Random", MapGenerator.Generate(content, settings, 0).Starts, seed => MapGenerator.Generate(content, settings, seed));
+        MapSettings settings = new(64, _content.PlayableFactions());
+        PrintWorld("Random", MapGenerator.Generate(_content, settings, 0).Starts, seed => MapGenerator.Generate(_content, settings, seed));
+        PrintBuildings(settings);
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    private static void PrintWorld(GameContent content, string name, IReadOnlyList<MapStart> starts, Func<ulong, MapFile> mapOf)
+    private void PrintBuildings(MapSettings settings)
+    {
+        Console.WriteLine($"{games} random worlds for every row, in which one player never builds something. They take turns in that.");
+        Console.WriteLine("If they win about half of the games, it is worth its price, but nobody has to have it.");
+        PrintGames("anything", _ => false);
+        foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            PrintGames(building.Name, other => other != building);
+        }
+
+        void PrintGames(string name, Predicate<BuildingDef> builds)
+        {
+            int[] outcomes = new int[games];
+            Parallel.For(0, games, Threads, game =>
+            {
+                int without = game % settings.Factions.Count;
+                int? winner = Play(MapGenerator.Generate(_content, settings, (ulong)game), (ulong)game, Handicap.None, without, builds).Winner;
+                outcomes[game] = winner is null ? 0 : winner == without ? 1 : -1;
+            });
+            Console.WriteLine($"without {name,-18}{outcomes.Count(outcome => outcome == 1),4} won,{outcomes.Count(outcome => outcome == -1),4} lost,{outcomes.Count(outcome => outcome == 0),4} open");
+        }
+    }
+
+    private void PrintWorld(string name, IReadOnlyList<MapStart> starts, Func<ulong, MapFile> mapOf)
     {
         PrintGames("none", Handicap.None, Player.Nobody);
         for (int player = 0; player < starts.Count; player++)
@@ -58,20 +84,21 @@ internal static class CampaignReport
 
         void PrintGames(string title, Handicap handicap, int player)
         {
-            Result[] results = new Result[Games];
-            Parallel.For(0, Games, new ParallelOptions { MaxDegreeOfParallelism = 4 }, game => results[game] = Play(content, mapOf((ulong)game), (ulong)game, handicap, player));
+            Result[] results = new Result[games];
+            Parallel.For(0, games, Threads, game => results[game] = Play(mapOf((ulong)game), (ulong)game, handicap, player));
             Result[] met = [.. results.Where(result => result.FirstBattle > 0)];
             string winners = string.Join(", ", starts.Select((start, index) => $"{start.Faction.Name} {results.Count(result => result.Winner == index)}"));
             Console.WriteLine(
-                $"{name,-14}{title,-25}{$"{met.Length * 100 / Games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
+                $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
                 + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}");
         }
     }
 
-    private static Result Play(GameContent content, MapFile map, ulong seed, Handicap handicap, int handicapped)
+    /// <param name="builds">What the player with the handicap is willing to build.</param>
+    private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped, Predicate<BuildingDef>? builds = null)
     {
-        Campaign campaign = map.StartCampaign(content, seed, humanStart: null);
+        Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
         CampaignState state = campaign.State;
         Result result = default;
         while (state.Winner is null && state.Turn <= LastTurn)
@@ -91,7 +118,7 @@ internal static class CampaignReport
 
             int turn = state.Turn;
             int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
-            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, state.ActivePlayer == handicapped ? builds : null);
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),
