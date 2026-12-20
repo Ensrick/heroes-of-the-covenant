@@ -54,6 +54,72 @@ internal static class ContentChecks
         }
     }
 
+    /// <summary>Whether the events of a map or save are made of things that exist.</summary>
+    public static IEnumerable<string> CheckEvents(IReadOnlyList<MapEvent> events, GameContent content)
+    {
+        foreach (string twice in events.GroupBy(planned => planned.Id).Where(group => group.Count() > 1).Select(group => group.Key))
+        {
+            yield return $"event id '{twice}' is used twice.";
+        }
+
+        foreach (MapEvent planned in events)
+        {
+            string id = $"event '{planned.Name}'";
+            (EventCause when, EventEffect then) = (planned.When, planned.Then);
+            foreach (string problem in (string[])
+                [
+                    .. InRange(id, "turn", when.Turn, 1, 10_000),
+                    .. InRange(id, "within", when.Within ?? 0, 0, 128),
+                    .. InRange(id, "gold", then.Gold, -100_000, 100_000),
+                    .. InRange(id, "reveals", then.Reveals, 0, 128),
+                    .. InRange(id, "troops", then.Troops?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
+                    .. InRange(id, "creatures", then.Creatures?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
+                    .. CheckSquads(id, [.. then.Troops ?? [], .. then.Creatures ?? []], content),
+                ])
+            {
+                yield return problem;
+            }
+        }
+    }
+
+    /// <summary>Whether the events of a map or save can ever happen. While somebody works on a map, they can speak of things that are gone.</summary>
+    public static IEnumerable<string> CheckCauses(IReadOnlyList<MapEvent> events, int players, IReadOnlyList<string> sites)
+    {
+        foreach (MapEvent planned in events)
+        {
+            EventCause when = planned.When;
+            if (IsGone(when.Player) || IsGone(when.Fallen))
+            {
+                yield return $"event '{planned.Name}' speaks of a faction that is not on the map.";
+            }
+
+            if (when.Holds is { } place && !sites.Contains(place))
+            {
+                yield return $"event '{planned.Name}' waits for a place that is not on the map.";
+            }
+
+            // A chain with more links than there are events goes round in a circle.
+            string? earlier = when.After;
+            for (int link = 0; link < events.Count && earlier is not null; link++)
+            {
+                MapEvent? before = events.FirstOrDefault(other => other.Id == earlier);
+                if (before is null)
+                {
+                    yield return $"event '{planned.Name}' waits for an event that is not on the map.";
+                }
+
+                earlier = before?.When.After;
+            }
+
+            if (earlier is not null)
+            {
+                yield return $"event '{planned.Name}' waits for itself.";
+            }
+        }
+
+        bool IsGone(int? player) => player is { } number && (number < 0 || number >= players);
+    }
+
     /// <summary>Also for the factions in maps and saves, which need not be ready-made ones.</summary>
     public static IEnumerable<string> CheckFaction(FactionDef faction, GameContent content)
     {

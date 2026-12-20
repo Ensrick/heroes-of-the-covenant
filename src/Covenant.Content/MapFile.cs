@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -24,6 +23,9 @@ public sealed record MapFile(
 {
     public const int CurrentVersion = 3;
 
+    /// <summary>What the maker of the map has planned.</summary>
+    public IReadOnlyList<MapEvent> Events { get; init; } = [];
+
     public static MapFile Load(string file, GameContent content) => Load(file, map => map.Check(content));
 
     /// <summary>Reads a map that may be unfinished, to go on with it. It only has to be made of things that exist.</summary>
@@ -44,7 +46,7 @@ public sealed record MapFile(
     public MapFile WithName(string name) => this with { Id = $"own:{Slug(name)}", Name = name };
 
     /// <summary>Numbers of the starts that a player can choose.</summary>
-    public IReadOnlyList<int> StartsForPlayers => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
+    public IReadOnlyList<int> StartsForPlayers() => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
 
     /// <summary>Numbers of the starts that a player could take over with this faction. Nobody meets their own people there.</summary>
     public IReadOnlyList<int> StartsFor(FactionDef faction) =>
@@ -67,7 +69,7 @@ public sealed record MapFile(
         {
             problems.Add("a map needs at least two starts.");
         }
-        else if (StartsForPlayers.Count == 0)
+        else if (StartsForPlayers().Count == 0)
         {
             problems.Add("only the computer can play here. At least one start has to be for players.");
         }
@@ -76,6 +78,7 @@ public sealed record MapFile(
         problems.AddRange(Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > most)
             .Select(start => $"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {most}."));
         problems.AddRange(Sites.Where(site => site.Guards.Count > most).Select(site => $"site '{site.Id}' has {site.Guards.Count} squads of guards, more than {most}."));
+        problems.AddRange(ContentChecks.CheckCauses(Events, Starts.Count, [.. Sites.Select(site => site.Id)]));
 
         if (problems.Count == 0)
         {
@@ -102,6 +105,7 @@ public sealed record MapFile(
         problems.AddRange(Sites.Where(site => !content.Places.ContainsKey(site.Place)).Select(site => $"site '{site.Id}' is an unknown place, '{site.Place}'."));
         problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
         problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
+        problems.AddRange(ContentChecks.CheckEvents(Events, content));
         return problems;
     }
 
@@ -148,7 +152,7 @@ public sealed record MapFile(
     public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty = null)
     {
         WorldMap world = BuildWorld(content);
-        CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [] };
+        CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [], Events = [.. Events] };
         for (int owner = 0; owner < Starts.Count; owner++)
         {
             MapStart start = Starts[owner];
@@ -214,7 +218,10 @@ public sealed record MapFile(
     private static List<Squad> CreateSquads(GameContent content, CampaignState state, IEnumerable<SquadSpec> squads) =>
         [.. squads.Select(squad => Squad.Fresh(content, state.TakeId(), squad.Unit, squad.Level))];
 
-    /// <summary>Every start and site must be on its own dry tile and reachable from the first start.</summary>
+    /// <summary>
+    /// Every start and site must be on its own dry tile and reachable from the first start. Events can be anywhere, unless an
+    /// army appears there.
+    /// </summary>
     private List<string> CheckPlaces(GameContent content)
     {
         List<string> problems = [];
@@ -241,12 +248,16 @@ public sealed record MapFile(
             }
         }
 
+        problems.AddRange(Events.Where(planned => world.Grid.Wrap(planned.Position) != planned.Position).Select(planned => $"event '{planned.Name}' is outside the map."));
+
         // Routes say nothing while a place itself is wrong, least of all the one they start from.
         if (problems.Count == 0)
         {
             HashSet<GridPoint> reachable = world.ReachableFrom(places[0].Point);
             problems.AddRange(places.Where(place => !reachable.Contains(place.Point))
                 .Select(place => $"{place.Name} at {place.Point} cannot be reached from the {places[0].Name}."));
+            problems.AddRange(Events.Where(planned => planned.Then is { Troops.Count: > 0 } or { Creatures.Count: > 0 } && !reachable.Contains(planned.Position))
+                .Select(planned => $"event '{planned.Name}' brings an army to {planned.Position}, where nobody can go."));
         }
 
         return problems;
@@ -254,12 +265,7 @@ public sealed record MapFile(
 }
 
 /// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
-public sealed record MapStart(
-    FactionDef Faction,
-    int X,
-    int Y,
-    IReadOnlyList<SquadSpec> Squads,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] StartKind Kind = StartKind.Open);
+public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads, StartKind Kind = StartKind.Open);
 
 /// <summary>Who can lead the people of a start.</summary>
 public enum StartKind

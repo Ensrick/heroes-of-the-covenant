@@ -78,7 +78,11 @@ public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEven
 
 public sealed record PlayerDefeated(int Player) : CampaignEvent;
 
-/// <param name="Winner">The last player standing, or <see cref="Player.Nobody"/> when the last rivals fell together.</param>
+/// <summary>Something that the maker of the map has planned.</summary>
+/// <param name="Event">Id of the <see cref="Definitions.MapEvent"/>.</param>
+public sealed record EventHappened(int Player, string Event) : CampaignEvent;
+
+/// <param name="Winner">See <see cref="CampaignState.Winner"/>.</param>
 public sealed record CampaignEnded(int Winner) : CampaignEvent;
 
 /// <param name="Refusal">Why nothing happened, as a text key, or null when the command was carried out.</param>
