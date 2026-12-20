@@ -30,16 +30,37 @@ internal sealed class ScaleReport(GameContent content, int turns)
         long before = GC.GetTotalMemory(forceFullCollection: true);
         int size = MapSettings.SizeFor(players);
         Stopwatch watch = Stopwatch.StartNew();
-        MapFile map = MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, [], players, seed)), seed);
+        MapFile map;
+        try
+        {
+            map = MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, [], players, seed)), seed);
+        }
+        catch (InvalidOperationException)
+        {
+            // So many players do not fit into the largest world. The rest of the rows still say how far the game goes.
+            return $"{players,7}{size,7}{"no fair world",16}";
+        }
+
         TimeSpan making = watch.Elapsed;
 
-        Campaign campaign = map.StartCampaign(content, seed, humanStart: null);
+        // A save needs a human player. The computer plays for them too, and fights their battles automatically.
+        Campaign campaign = map.StartCampaign(content, seed, humanStart: 0);
         List<TimeSpan> spent = [];
         watch.Restart();
         while (campaign.State.Winner is null && campaign.State.Turn <= turns)
         {
             TimeSpan start = watch.Elapsed;
-            CampaignAi.PlayTurn(campaign);
+            int player = campaign.State.ActivePlayer;
+            do
+            {
+                if (campaign.IsHumanAttacked)
+                {
+                    campaign.Execute(new FightAutomatically());
+                }
+
+                CampaignAi.PlayTurn(campaign);
+            }
+            while (campaign.State.Winner is null && campaign.State.ActivePlayer == player);
             spent.Add(watch.Elapsed - start);
         }
 
