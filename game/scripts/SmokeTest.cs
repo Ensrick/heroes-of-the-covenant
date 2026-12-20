@@ -210,7 +210,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
         UnitDef cheapest = campaign.RecruitableTroops(temple)[0];
         await LookAt(temple);
-        Check(!ButtonsNamed("Build").Any(), "nothing can be built at a temple");
+        Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("recruit");
@@ -228,15 +228,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
-        await Choose("Build");
-        await Photograph("build");
+        await Choose("Enter town");
+        Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
+        await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
         await RestMouseOn(ButtonNamed("Mages' tower"));
-        await Photograph("district");
+        await Photograph("town-build");
         await Choose("Mages' tower");
         Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower"), "a building is paid for and stands at once");
-        Check(ButtonNamed("Build").Disabled, "a town builds only once per turn");
+        Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
         GridPoint outside = StepsFrom(campaign, army.Position).First();
         await ClickOn(outside);
@@ -312,7 +315,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             state.Sites.Add(wary);
         });
         await LookAt(hostile);
-        Check(!ButtonsNamed("Recruit").Any() && ButtonsNamed("Build").Any(), "nobody joins in a hostile town, but it can be built up");
+        Check(!ButtonsNamed("Recruit").Any() && ButtonsNamed("Enter town").Any(), "nobody joins in a hostile town, but it can be built up");
         await Photograph("hostile-town");
 
         await LookAt(wary);
@@ -792,13 +795,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("large-recruit");
         await Press(Key.Escape);
-        await Choose("Build");
-        await Photograph("large-build");
+        await Choose("Enter town");
         await Choose("Warriors' guild");
-        await Photograph("large-district");
+        await Photograph("large-town");
+        await Press(Key.P);
+        Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
         await Press(Key.Escape);
-        Check(main.Dialog.Visible, "Esc goes back from a district to all of them");
-        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");

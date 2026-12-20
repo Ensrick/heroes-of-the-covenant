@@ -14,7 +14,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Wrapped world map, path preview, movement, fog, small armies that are hard to see | Works |
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
-| Towns, temples, villages, recruiting, districts and guilds | Works. Each town will get a picture in which you build |
+| Towns, temples, villages, recruiting, districts and guilds | Works. A plain town screen stands in for the pictures to come |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works. Fame and followers are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
@@ -43,8 +43,9 @@ Windows builds of each change are attached to the [CI runs](https://github.com/E
 They hold the engine and the open set.
 
 **Controls.** World: click a tile to see the path, click it again to go. Right-drag or arrow keys move the camera, the
-wheel zooms, Enter ends the turn, F5 saves, F9 loads. Battle: click a squad or drag a box to select, right-click to
-move or attack, Space pauses. Esc opens the menu during your turn and in battle, with the size of text and buttons.
+wheel zooms, Tab goes to the next army and P to the next place, Enter ends the turn, F5 saves, F9 loads. Town: P goes to
+the next town, Esc leaves. Battle: click a squad or drag a box to select, right-click to move or attack, Space pauses.
+Esc opens the menu during your turn and in battle, with the size of text and buttons.
 
 ## How it is built
 
