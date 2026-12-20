@@ -14,6 +14,8 @@ changes who somebody is, and never takes troops away.
 - Every pair is allowed, opposites too. Eight elements give 36 faiths: room to grow, not a promise to build them all.
 - Sharing an element gives neither friendship nor troops. Uniting opposites makes nobody neutral or stronger.
 - A faith follows one divine force, and each culture has its own god for that force.
+- Both elements of a faith change how well its people [resist](battles.md#resistance) spells: better against the same
+  element, worse against its opposite.
 
 **Provisional**
 
