@@ -19,13 +19,16 @@ Each step ends with a test that can fail. Open work is tracked in
 | 12. Dangerous land | Lairs everywhere, stronger ones farther out, bands that trouble everyone alike, small groups that are hard to see | No start is attacked much more often than others |
 | 13. Large worlds | Any number of rivals, any size | A report says how long a turn takes, and how large a save is |
 | 14. Towns | Capitals and smaller towns with a picture in which you build, Great Temples outside of them | Someone who has never played finds every building |
-| 15. Followers | Fame, and followers who travel from the villages to the town | Whoever loses the villages falls behind |
-| 16. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
-| 17. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
+| 15. Districts and guilds | Districts with five tiers, guilds that unlock troops, captured towns that keep their own people | There is more than one good way to begin |
+| 16. Local economies | Raw goods from the land, settlements with goods and gold of their own, caravans and ships | Losing one caravan does not ruin a region |
+| 17. Followers | Fame, and followers who travel from the villages to the town | Whoever loses the villages falls behind |
+| 18. Plunder | Spoils that armies carry home, buildings and settlements that can be torn down | Neither plundering nor keeping a town is always better |
+| 19. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
+| 20. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from a building,
 so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
 spells, creatures or troops of their own yet, because the designer decides about them. What is decided about steps 14 to
-16 is told under [Settlements](design/settlements.md).
+19 is told under [Settlements](design/settlements.md) and [Economy](design/economy.md#local-economies).
 
-Later: more factions, [local trade](design/economy.md#local-trade), sieges, diplomacy, final art, sound and music.
+Later: more factions, sieges with walls to fight on, diplomacy, final art, sound and music.

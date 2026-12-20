@@ -54,17 +54,30 @@
 The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 100 of them, and a
 diagonal step 141.
 
-## Lords
+## Victory and defeat
+
+**Decided**
+
+- You are in the game as long as you have an army, or own a town that would give you recruits. You have lost when you
+  have neither.
+- Only [faiths](settlements.md#captured-towns) decide if a town would. One with dearer recruits counts, whether you have
+  the gold for them or not. One that nobody joins does not, even if it pays.
+- Losing your lord is a blow, but not the end. Your armies and places stay yours.
+- You win when nobody else is left. It is not enough to defeat every rival lord.
 
 **Provisional**
 
-- You win by defeating every rival lord. The champion that a faction starts with is its lord.
-- A player falls with their lord: their other armies disband, and their places belong to nobody until someone takes
-  them.
+- The places of a player who has lost keep their guards, but belong to nobody until someone takes them.
+- The champion that a faction starts with is its lord. Nobody takes the place of a lord who falls.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
-- If the last two lords kill each other, nobody wins. The game ends with your own defeat, even if several rivals are
+- Villages and temples do not count as towns, and guards do not count as an army. A town counts even if nothing in it
+  can raise troops yet, because that can still be built.
+- If the last two players go down together, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
+
+**Not built yet.** Today a player still falls with their lord, and every other rule above about losing waits for the
+towns.
 
 ## Heroes
 
@@ -109,8 +122,9 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 **Decided**
 
-- No building is needed for the nine types of troops. They are open to everyone from the start.
 - Garrisons grow with the buildings.
+- What you buy will stand in the [districts](settlements.md#districts) of towns, and [guilds](settlements.md#guilds) will
+  unlock troops. Until that is built, all nine types are open to everyone from the start.
 
 **Provisional**
 
@@ -209,9 +223,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   with creatures cost more squads than they bring.
 - When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
   rivals first, and after turn 25 every army does.
-- No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them since
-  its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already, it
-  withdraws to a temple or village of its own, and without one it goes on.
+- No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
+  since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
+  it withdraws to a temple or village of its own, and without one it goes on.
 - An enemy who could be at one of its temples or villages on the next turn comes first, if it can be beaten.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
