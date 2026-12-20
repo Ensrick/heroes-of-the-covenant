@@ -22,8 +22,7 @@ land around it, and end the game: the player wins at once, or has lost.
 - Troops who join come from the leading race, like those of the first army. They need goods like all others.
 - Creatures belong to nobody. Nobody is told that they have appeared, but an army stops when it sees them.
 - One event can set off another. Nothing happens while a battle waits to be fought.
-- A player who loses by an event loses everything, as if their lord had fallen. If only one rival is left, that rival
-  wins.
+- A player who loses by an event loses all armies and places. If only one rival is left, that rival wins.
 - The journal in the menu keeps what has happened to you.
 
 **Secrets.** Nobody can look up what is planned, not even a computer player. It does not know either that a map has a

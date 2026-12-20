@@ -15,6 +15,7 @@
 
 **Provisional**
 
-- You win by defeating every rival lord. A scenario may name a villain or another goal.
+- You win when no rival is left, see [Victory and defeat](world.md#victory-and-defeat). A scenario may name a villain or
+  another goal.
 - A harder computer opponent may get more income, and the game always says so. It never sees what it should not.
 - All unit names in the prototype are working titles.
