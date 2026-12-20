@@ -64,7 +64,7 @@
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
 - Damage, healing and mana grow with the level of the caster like health does. Every level of magic gives all casters of
-  the realm 40 mana on top of the 110 that a champion has.
+  the realm 40 mana on top of the 120 that a champion has.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.
@@ -76,8 +76,7 @@
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
-- A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, what more
-  damage is worth to a squad that fights, and what more armour is worth to one that others fight against, until the spell
-  ends. It keeps its mana when nothing is worth it.
+- A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what a
+  change adds to the damage that the squad deals at that moment, or spares it. It keeps its mana when nothing is worth it.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.
