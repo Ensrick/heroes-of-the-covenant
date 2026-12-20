@@ -129,8 +129,8 @@ public static class CampaignAi
         CampaignCommand purchase;
         if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops))
         {
-            // New troops can come first. Without that, every project is as likely as any other.
-            Project[] unlocking = [.. projects.Where(BringsTroops)];
+            // Better troops of a branch that it has can come first. Without that, every project is as likely as any other.
+            Project[] unlocking = [.. projects.Where(project => project.Building.After is not null && BringsTroops(project))];
             Project[] drawn = unlocking.Length > 0 && rules.TroopOdds > 0 && dice.Chance(rules.TroopOdds) ? unlocking : projects;
             Project project = drawn[dice.Next(drawn.Length)];
             price = project.Building.Price;
@@ -142,7 +142,13 @@ public static class CampaignAi
         {
             // Wherever it costs the least, and there as close to the leading army as possible.
             IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(place);
-            UnitDef unit = troops[dice.Next(troops.Count)];
+            int gold = state.Players[player].Gold;
+            UnitDef? best = rules.QualityOdds > 0 && dice.Chance(rules.QualityOdds)
+                ? troops.Where(unit => campaign.PriceAt(place, unit) <= gold
+                        && gold - campaign.PriceAt(place, unit) + ((long)campaign.NetIncomeOf(place, unit) * rules.PlannedTurns) >= 0)
+                    .MaxBy(unit => campaign.PriceAt(place, unit))
+                : null;
+            UnitDef unit = best ?? troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOf(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);

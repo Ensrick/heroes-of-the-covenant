@@ -62,7 +62,8 @@
     "buildingOdds": 7000,
     "patience": 25,
     "dangerOdds": 11000,
-    "troopOdds": 0
+    "troopOdds": 0,
+    "qualityOdds": 0
   },
   "difficulties": [
     {
