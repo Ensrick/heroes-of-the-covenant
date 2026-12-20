@@ -40,7 +40,8 @@ jobs:
       - name: Verify
         shell: pwsh
         run: |
-          $env:GODOT = (Get-Command godot).Source
+          # On Windows the action's "godot" has no file extension, so PowerShell cannot run it.
+          if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
           ./verify.ps1
 
   licences:
@@ -99,3 +100,20 @@ jobs:
           path: build/screenshots
           if-no-files-found: error
           retention-days: 14
+
+  windows:
+    name: Start the Windows build
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: heroes-of-the-covenant-windows
+          path: game
+      - name: Play without a window
+        shell: pwsh
+        run: |
+          $output = & ./game/HeroesOfTheCovenant.exe --headless '--' --smoke-test 2>&1 | Out-String
+          Write-Host $output
+          if ($LASTEXITCODE -ne 0) { throw "The Windows build failed with exit code $LASTEXITCODE." }

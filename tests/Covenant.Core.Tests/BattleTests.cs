@@ -60,6 +60,14 @@ public class BattleTests
         Assert.NotEqual(first.Hash(), Fight(Open(), [Goblins, Archers], [Troopers, Ogre], 6).Hash());
     }
 
+    /// <summary>
+    /// CI runs this on Windows and Linux, which proves that both compute the same battle. The number
+    /// changes whenever the battle rules change. Replace it then, after checking that you meant to.
+    /// </summary>
+    [Fact]
+    public void Every_machine_computes_the_same_battle() =>
+        Assert.Equal(5990493940883746298UL, Fight(Ground("posts"), [Goblins, Archers, Ogre], [Troopers, Archers, Ogre], 42).Hash());
+
     [Fact]
     public void Neither_side_has_an_advantage()
     {
