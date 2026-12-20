@@ -39,10 +39,11 @@
 
 **Provisional**
 
-- An army sees six tiles far, a village seven and a temple nine. Lairs of your own have nobody who looks out for you.
+- An army sees six tiles far, a village seven, a smaller town eight, and a capital or a temple nine. Lairs of your own
+  have nobody who looks out for you.
 - Everyone knows the land within ten tiles of where they start, and so their first temple. All other land is unknown
   until you have seen it. From then on it stays on your map.
-- You remember temples, villages and lairs as you last saw them, and the game tells you when that was. Armies are only
+- You remember places as you last saw them, and the game tells you when that was. Armies are only
   on your map while you see them.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
 - The smaller an army, the closer others have to be to see it: three tiles for a single squad, and one more for every
@@ -83,27 +84,28 @@ diagonal step 141.
 - How endurance goes together with the rule that the slowest squad sets the pace.
 - Which skills there are, and how a hero learns them.
 
-## Temples, villages and gold
+## Towns, temples, villages and gold
 
 **Decided**
 
-- Every player starts outside an occupied temple and has to free it.
+- Every player has a capital, where they build. Other towns can be conquered, but do not grow as far. See
+  [Towns](settlements.md#towns).
+- Every player starts close to an occupied temple and has to free it.
 - Villages are worth owning. They give gold, healing, recruits and sight.
-- You can use your own places wherever your armies are. Nobody is locked out of a temple because an army has no
-  movement left.
+- You can use your own places wherever your armies are. Nobody is locked out of one because an army has no movement left.
 - Places that were taken have defenders.
 
 **Provisional**
 
 - Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
-  temple hurts, but does not end the game.
-- Each temple and village recruits one squad per turn for its price: one of the nine types, or a creature or outsider
-  that follows the faction. The squad joins the army at that place or forms a new one. If the army there is full, it
-  forms the new one on the next tile.
-- Squads heal 30% instead of 15% per turn at a temple or village of their own.
-- A garrison gathers at every temple and village that someone owns, one squad per turn and for free: two squads of light
-  infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
-  guards who flee from a battle are gone.
+  capital or the temple hurts, but does not end the game.
+- Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
+  outsider that follows the faction. The squad joins the army at that place or forms a new one. If the army there is
+  full, it forms the new one on the next tile.
+- Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
+- A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry
+  and two of archers in a capital and at a temple, one squad of archers less in a smaller town, and one of each at a
+  village. It comes back after losses. It never leaves, so guards who flee from a battle are gone.
 - An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
@@ -118,9 +120,10 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 **Provisional**
 
-- Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
-  whoever takes the temple gets its buildings too.
-- There are eight buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150.
+- Only towns have buildings. A town builds one level per turn, for gold, and it stands at once. Nothing destroys it:
+  whoever takes the town gets its buildings too.
+- There are eight buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150. A smaller town
+  has no room for the third levels.
 
 | Building | What every level adds |
 |---|---|
@@ -128,13 +131,13 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Brewery | 10, 15 and 20 drink per turn |
 | Smithy | 10, 15 and 20 armaments per turn |
 | Crystal mine | 10, 15 and 20 crystal per turn |
-| Barracks | one more squad that this temple recruits per turn, and all squads need 15% less |
+| Barracks | one more squad that this town recruits per turn, and all squads need 15% less |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
 | Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana. It needs 5 crystal per turn |
 
-- What squads save, their training and magic follow the best temple of a player. A second barracks does not save
-  anything again.
+- What squads save, their training and magic follow the best town of a player. A second barracks does not save anything
+  again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
   noticing. [Balance](balance.md) says how that is measured.
 
@@ -169,7 +172,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
   two bands are there, nor anywhere while there are two for every start.
 - Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
   three days' march, and wander about otherwise.
-- Creatures that take a temple or village stay there as its guards. Its owner has to free it again.
+- Creatures that take any other place stay there as its guards. Its owner has to free it again.
 
 So clearing the lairs near your villages keeps them safer, for a while.
 
@@ -211,12 +214,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
   armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
   with creatures cost more squads than they bring.
-- When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
-  rivals first, and after turn 25 every army does.
-- No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them since
-  its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already, it
-  withdraws to a temple or village of its own, and without one it goes on.
-- An enemy who could be at one of its temples or villages on the next turn comes first, if it can be beaten.
+- When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
+  first, and after turn 25 every army does.
+- No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
+  since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
+  it withdraws to a place of its own, and without one it goes on.
+- An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
 - Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
@@ -235,9 +238,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   by chance: first the ready-made factions, then others, each of another faith.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
-- **Provisional.** Every player gets one temple, a village of each kind and seven lairs, with the same guards and loot,
-  at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
-  turn.
+- **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
+  the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple
+  can be freed on the first turn.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 120 tiles of land.
   Every second one of these is empty at first.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
