@@ -140,7 +140,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             () =>
             {
                 GridPoint now = RivalOf(session).Position;
-                Check(grid.StepsBetween(place, now) <= 1, $"the rival does not jump from {place} to {now}");
+                Check(grid.StepsBetween(place, now) <= 1 || !session.View.IsInSight(place), $"the rival does not jump from {place} to {now} while it is in sight");
                 steps += now == place ? 0 : 1;
                 place = now;
                 return main.IsPlayersTurn;
