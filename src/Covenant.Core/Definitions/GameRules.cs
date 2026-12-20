@@ -99,13 +99,15 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
-/// <param name="BuildingOdds">Chance that the next thing it buys is a level of a building instead of a squad, in basis points.</param>
+/// <param name="Payback">A level of a building that brings nothing but gold comes first when it earns its price within this many turns. Others are never built.</param>
+/// <param name="BuildingOdds">Chance that the next thing it draws is another level of a building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
 /// <param name="Alarm">It goes first for enemies who are this close to one of its places, as a share of what they march in a turn.</param>
 /// <param name="Wariness">For how many turns it fears enemies who are out of sight.</param>
 /// <param name="Pursuit">Whether it looks for rivals where it last saw them.</param>
-public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int BuildingOdds, int Patience, int DangerOdds, int Alarm, int Wariness, int Pursuit);
+public sealed record OpponentRules(
+    int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int Alarm, int Wariness, int Pursuit);
 
 /// <summary>What the creatures of the world do by themselves.</summary>
 /// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>

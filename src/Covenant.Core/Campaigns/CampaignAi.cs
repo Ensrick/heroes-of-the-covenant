@@ -84,27 +84,42 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// The next thing to buy, drawn by lot: a squad, or now and then a level of a building. A draw stays until it has been
-    /// paid, so expensive things get their turn too. Null when what is left of the gold would not last for the planned turns.
+    /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
+    /// then a level of a building. A draw stays until it has been paid, so expensive things get their turn too.
     /// </summary>
+    /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
+        int gold = state.Players[player].Gold;
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
-        (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
-            .Where(building => CampaignView.NextLevelOf(site, building) is { } next && IsWorthIt(next) && builds?.Invoke(building) != false)
-            .Select(building => (site, building)))];
+        List<(Site Temple, BuildingDef Building, BuildingLevel Next)> plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
+            .Where(building => CampaignView.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
+            .Select(building => (site, building, CampaignView.NextLevelOf(site, building)!)))];
+        if (plans.FindAll(plan => plan.Next.OnlyPays && plan.Next.Price <= gold) is { Count: > 0 } offers)
+        {
+            int before = campaign.NetIncomeOf(player);
+            if (offers.Select(offer => (offer.Temple, offer.Building, offer.Next.Price, Gain: (long)campaign.NetIncomeOf(player, offer.Next) - before))
+                .Where(offer => offer.Gain * rules.Payback >= offer.Price)
+                .OrderByDescending(offer => offer.Gain * FixedMath.Whole / offer.Price)
+                .Select(offer => new ConstructBuilding(offer.Temple.Id, offer.Building.Id))
+                .FirstOrDefault() is { } investment)
+            {
+                return investment;
+            }
+        }
+
+        plans.RemoveAll(plan => plan.Next.OnlyPays && (rules.Payback > 0 || !IsWorthIt(plan.Next)));
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
+        if (plans.Count > 0 && dice.Chance(rules.BuildingOdds))
         {
-            (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
-            BuildingLevel next = CampaignView.NextLevelOf(temple, building)!;
+            (Site temple, BuildingDef building, BuildingLevel next) = plans[dice.Next(plans.Count)];
             price = next.Price;
             perTurn = campaign.NetIncomeOf(player, next);
             purchase = new ConstructBuilding(temple.Id, building.Id);
@@ -122,12 +137,11 @@ public static class CampaignAi
             return null;
         }
 
-        int left = state.Players[player].Gold - price;
+        int left = gold - price;
         return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
 
-        // What is good for nothing but gold has to pay back in time. So nobody makes more of what they have enough of.
         bool IsWorthIt(BuildingLevel level) =>
-            !level.OnlyPays || (long)(campaign.NetIncomeOf(player, level) - campaign.NetIncomeOf(player)) * rules.PlannedTurns >= level.Price;
+            (long)(campaign.NetIncomeOf(player, level) - campaign.NetIncomeOf(player)) * rules.PlannedTurns >= level.Price;
     }
 
     private static MoveArmy? ChooseStep(CampaignView campaign, Army army)

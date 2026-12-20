@@ -63,6 +63,7 @@
     "siteOdds": 20000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
+    "payback": 8,
     "buildingOdds": 5000,
     "patience": 25,
     "dangerOdds": 13000,
