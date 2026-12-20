@@ -133,7 +133,12 @@ public class CapturedTownTests
             Starts = [map.Starts[0], map.Starts[1] with { Faction = others }],
             Sites = [new MapSite("town", "base:town", "Town", 14, 8, 0, []), new MapSite("home", "base:town", "Home", 2, 8, 0, [])],
         }).StartCampaign(content ?? Content, seed: 1, humanStart: null);
-        campaign.State.Sites.ForEach(site => (site.Owner, site.Buildings) = (0, [.. site.Buildings, "base:stables", "base:destriers"]));
+        foreach (Site site in campaign.State.Sites)
+        {
+            site.Owner = 0;
+            site.Buildings.AddRange(["base:stables", "base:destriers"]);
+        }
+
         campaign.State.Armies[0].Position = new GridPoint(14, 10);
         campaign.State.Players[0].Gold = 10_000;
         return campaign;
