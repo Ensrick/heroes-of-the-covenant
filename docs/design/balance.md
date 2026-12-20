@@ -131,6 +131,7 @@ The last row shows what luck alone can do:
 | attacks rivals only when it is 20% stronger, not already 10% weaker | 46 | 48 |
 | attacks guards only when it is 2.5 times as strong, not already twice | 39 | 20 |
 | buys one of the other buildings in 3 of 10 cases, not in 7 | 42 | 40 |
+| buys buildings for troops in every branch, not only in one | 24 | 26 |
 | stops wherever it likes, even beside a much stronger enemy | 42 | 51 |
 | nothing | 46 | 53 |
 
