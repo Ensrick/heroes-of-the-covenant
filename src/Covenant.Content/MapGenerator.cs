@@ -332,10 +332,14 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(world, tile => owners[tile] == owner && Math.Abs(costs[owner][tile] - way) <= way / 10, [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(world, IsTheirs, [.. taken, .. found], chosen, rng) is not { } point)
                 {
                     return false;
                 }
+
+                // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
+                bool IsTheirs(int tile) => owners[tile] == owner && Math.Abs(costs[owner][tile] - way) <= way / 10
+                    && (kind != PlaceKind.Town || world.Grid.ClosestTo(world.Grid.PointAt(tile), starts) == owner);
 
                 found.Add(point);
             }

@@ -50,12 +50,19 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(LevelsAt(site).Select(level => level.Yields));
 
     /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
-    /// <param name="recruit">Someone who would come on top.</param>
-    public Goods NeedsOf(int player, UnitDef? recruit = null) => NeedsOf(player, recruit, BestOfTowns(player, level => level.Relief));
+    /// <param name="recruit">What someone needs who would come on top.</param>
+    public Goods NeedsOf(int player, Goods recruit = default) => NeedsOf(player, recruit, BestOfTowns(player, level => level.Relief));
+
+    /// <summary>Goods that a squad needs every turn. Whoever comes from a town of another faith can ask its ruler for more.</summary>
+    public Goods NeedsOf(int player, Squad squad)
+    {
+        Goods needs = Content.Units[squad.Unit].Needs;
+        return squad.Faith is { } faith ? WithSurcharge(needs, Content.AttitudeOf(faith, State.Players[player].Faction.Faith)) : needs;
+    }
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
-    /// <param name="recruit">Someone who would come on top.</param>
-    public int NetIncomeOf(int player, UnitDef? recruit = null) =>
+    /// <param name="recruit">What someone needs who would come on top.</param>
+    public int NetIncomeOf(int player, Goods recruit = default) =>
         IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, recruit));
 
     /// <summary>The same for the owner of a town when it gets one more level of a building.</summary>
@@ -64,19 +71,28 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         int player = town.Owner;
         int relief = Math.Max(BestOfTowns(player, other => other.Relief), SumOfLevels(town, other => other.Relief) + level.Relief);
         return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
-            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: null, relief) - level.Needs);
+            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: default, relief) - level.Needs);
     }
 
-    /// <summary>Everyone whom a player can recruit, now or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
-    public IReadOnlyList<UnitDef> FollowersOf(int player) =>
-        [.. Content.Units.Values.Where(unit => MagicFor(player, unit) is not null)
-            .OrderBy(unit => MagicFor(player, unit)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    /// <summary>Whose troops someone recruits at a place. Towns keep their own people, and everywhere else those of the owner come.</summary>
+    public FactionDef PeopleOf(Site site) => site.People ?? State.Players[site.Owner].Faction;
 
-    /// <summary>Everyone whom a player can recruit now, in the same order.</summary>
-    public IReadOnlyList<UnitDef> RecruitableTroops(int player) => [.. FollowersOf(player).Where(unit => MagicFor(player, unit) <= MagicOf(player))];
+    /// <summary>What the people of a place make of a player as their ruler.</summary>
+    public Attitude AttitudeAt(Site site, int player) =>
+        site.People is { } people ? Content.AttitudeOf(people.Faith, State.Players[player].Faction.Faith) : Attitude.Loyal;
 
-    /// <summary>Magic that a player needs to recruit a unit. Null if it never follows them.</summary>
-    public int? MagicFor(int player, UnitDef unit) => unit.MagicFor(State.Players[player].Faction);
+    /// <summary>Everyone whom the owner of a place can recruit there, now or with more magic. See <see cref="GameContent.FollowersOf"/> for the order.</summary>
+    public IReadOnlyList<UnitDef> FollowersAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.FollowersOf(PeopleOf(site));
+
+    /// <summary>Everyone whom they can recruit there now, in the same order.</summary>
+    public IReadOnlyList<UnitDef> RecruitableTroops(Site site) =>
+        [.. FollowersAt(site).Where(unit => unit.MagicFor(PeopleOf(site)) <= MagicOf(site.Owner))];
+
+    /// <summary>Gold that the owner of a place pays there for a squad.</summary>
+    public int PriceAt(Site site, UnitDef unit) => WithSurcharge(unit.Price, AttitudeAt(site, site.Owner));
+
+    /// <summary>Goods that a squad needs every turn when the owner of a place recruits it there.</summary>
+    public Goods NeedsAt(Site site, UnitDef unit) => WithSurcharge(unit.Needs, AttitudeAt(site, site.Owner));
 
     /// <summary>Magic that the buildings of a player give.</summary>
     public int MagicOf(int player) => BestOfTowns(player, level => level.Magic);
@@ -263,13 +279,16 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     }
 
     /// <param name="relief">The share that squads do without, in basis points.</param>
-    private Goods NeedsOf(int player, UnitDef? recruit, int relief)
+    private Goods NeedsOf(int player, Goods recruit, int relief)
     {
-        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => Content.Units[squad.Unit].Needs))
-            + (recruit?.Needs ?? default);
+        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad))) + recruit;
         return squads.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, relief))
             + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
     }
+
+    private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
+
+    private Goods WithSurcharge(Goods goods, Attitude attitude) => goods.Each(amount => WithSurcharge(amount, attitude));
 
     /// <summary>What the difficulty leaves a player of what their places make.</summary>
     private Goods ShareOf(int player, Goods goods) => goods.Each(amount => FixedMath.ApplyBasisPoints(amount, State.Players[player].Income));

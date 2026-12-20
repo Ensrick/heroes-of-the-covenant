@@ -326,7 +326,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.not-your-place";
         }
 
-        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || MagicFor(site.Owner, unit) is not { } magic)
+        if (AttitudeAt(site, site.Owner) == Attitude.Hostile)
+        {
+            return "refusal.hostile";
+        }
+
+        FactionDef people = PeopleOf(site);
+        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || unit.MagicFor(people) is not { } magic)
         {
             return "refusal.not-for-hire";
         }
@@ -342,7 +348,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         Player player = State.Players[site.Owner];
-        if (player.Gold < unit.Price)
+        int price = PriceAt(site, unit);
+        if (player.Gold < price)
         {
             return "refusal.no-gold";
         }
@@ -355,9 +362,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.army-full";
         }
 
-        player.Gold -= unit.Price;
+        player.Gold -= price;
         site.Recruited++;
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site.Owner));
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site.Owner), people.Faith == player.Faction.Faith ? null : people.Faith);
         if (army?.Position != position)
         {
             army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };

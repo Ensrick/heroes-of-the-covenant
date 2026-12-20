@@ -134,7 +134,7 @@ diagonal step 141.
 - Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
   capital or the temple hurts, but does not end the game.
 - Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
-  outsider that follows the faction. The squad joins the army at that place or forms a new one. If the army there is
+  outsider that follows the faction. [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms a new one. If the army there is
   full, it forms the new one on the next tile.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry

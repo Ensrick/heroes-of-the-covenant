@@ -38,6 +38,8 @@ public sealed record GameRules
 
     public required TradeRules Trade { get; init; }
 
+    public required SurchargeRules Surcharges { get; init; }
+
     /// <summary>Mana that every level of magic gives to each caster of a realm, on top of their own.</summary>
     public required int ManaPerMagic { get; init; }
 
@@ -66,6 +68,19 @@ public sealed record LevelRules(int First, int Step);
 /// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
 /// <param name="Surcharge">How much more.</param>
 public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge);
+
+/// <summary>What recruits of a captured town ask for on top of the usual, at once and every turn, in basis points.</summary>
+public sealed record SurchargeRules(int Wary, int Distant)
+{
+    /// <summary>Null when nobody joins.</summary>
+    public int? For(Attitude attitude) => attitude switch
+    {
+        Attitude.Loyal => 0,
+        Attitude.Wary => Wary,
+        Attitude.Distant => Distant,
+        _ => null,
+    };
+}
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
 /// <param name="Speed">Extra speed at full momentum.</param>

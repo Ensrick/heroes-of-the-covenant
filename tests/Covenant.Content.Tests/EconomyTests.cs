@@ -73,8 +73,8 @@ public class EconomyTests
                 CampaignTests.PlayRound(campaign);
             }
 
-            UnitDef recruit = campaign.RecruitableTroops(0)[^1];
-            foreseen = campaign.NetIncomeOf(0, recruit);
+            UnitDef recruit = campaign.RecruitableTroops(capital)[^1];
+            foreseen = campaign.NetIncomeOf(0, recruit.Needs);
             Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
             Assert.Equal(foreseen, campaign.NetIncomeOf(0));
         }

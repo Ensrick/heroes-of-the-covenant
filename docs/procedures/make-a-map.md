@@ -7,7 +7,8 @@ as a copy of a map of the game. Only its size can never be changed later.
    edge: what leaves the map on one side comes back on the other. Nobody can enter the sea, and mountains are slow. Roads
    are the fastest way.
 2. **Place towns, temples, villages and lairs.** Rest the mouse on a name to see what the place pays and who guards it.
-   Every faction needs a town, because nobody can build anywhere else, and a temple close to its start.
+   Every faction needs a town, because nobody can build anywhere else, and a temple close to its start. The people of
+   a town are those of the closest start, whoever takes it ([why that matters](../design/settlements.md#captured-towns)).
 3. **Place the starts.** A map needs at least two. "Another faction" puts together one of your own. Every faction starts
    once, so another click moves it. Put a start into a town, and the town belongs to that faction from the beginning,
    with its whole garrison. That works with temples and villages too, but not with lairs.

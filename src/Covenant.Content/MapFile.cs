@@ -197,16 +197,18 @@ public sealed record MapFile(
             // Whoever starts in a town owns it from the beginning, with its whole garrison.
             GridPoint position = new(site.X, site.Y);
             int owner = state.Starts.Contains(position) ? state.Starts.IndexOf(position) : Player.Nobody;
+            PlaceDef place = content.Places[site.Place];
             state.Sites.Add(new Site
             {
                 Id = site.Id,
                 Place = site.Place,
                 Name = site.Name,
                 Position = position,
+                People = place.Kind == PlaceKind.Town ? Starts[world.Grid.ClosestTo(position, state.Starts)].Faction : null,
                 Owner = owner,
                 Loot = owner == Player.Nobody ? site.Loot : 0,
                 Guards = CreateSquads(content, state, owner == Player.Nobody ? site.Guards
-                    : content.Places[site.Place].Garrison.Select(squad => squad with { Unit = content.VersionFor(Starts[owner].Faction, squad.Unit) })),
+                    : place.Garrison.Select(squad => squad with { Unit = content.VersionFor(Starts[owner].Faction, squad.Unit) })),
             });
         }
 

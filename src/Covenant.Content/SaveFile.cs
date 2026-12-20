@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 15;
+    public const int CurrentVersion = 16;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -46,7 +46,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsOwner(int index) => index == Player.Nobody || IsPlayer(index);
         bool IsPlace(GridPoint point) => campaign.Map.Grid.Wrap(point) == point && campaign.Map.TerrainAt(point).IsPassable;
 
-        foreach (string problem in state.Players.SelectMany(player => ContentChecks.CheckFaction(player.Faction, campaign.Content)))
+        // Players remember places as they were, but nobody who lives there ever changes.
+        IEnumerable<Site> towns = state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
+        foreach (string problem in state.Players.Select(player => player.Faction).Concat(towns.Select(site => site.People).OfType<FactionDef>())
+            .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content)).Distinct())
         {
             yield return problem;
         }
@@ -139,6 +142,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {
                 yield return $"no loaded pack provides the unit '{squad.Unit}'.";
+            }
+            else if (squad.Faith is { } faith && !campaign.Content.Faiths.ContainsKey(faith))
+            {
+                yield return $"squad {squad.Id} has an unknown faith, '{faith}'.";
             }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {

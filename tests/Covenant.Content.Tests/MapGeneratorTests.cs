@@ -73,6 +73,10 @@ public class MapGeneratorTests
             Assert.All(map.Sites.Chunk(players), sites => Assert.Single(sites.Select(site => (site.Place, site.Loot, site.Guards.Count)).Distinct()));
             AssertEveryoneCanFreeATemple(map);
 
+            // Nobody finds a town of other people where theirs should be.
+            IEnumerable<string> homes = map.StartCampaign(Content, seed: 1, humanStart: null).State.Sites.Select(site => site.People?.Name).OfType<string>();
+            Assert.All(homes.CountBy(name => name), towns => Assert.Equal(2, towns.Value));
+
             Torus grid = new(size, size);
             GridPoint[] starts = [.. map.Starts.Select(start => new GridPoint(start.X, start.Y))];
             Assert.All(starts.Index(), start => Assert.All(starts.Take(start.Index), other => Assert.True(grid.Distance(start.Item, other) > 25 * Torus.StraightStep)));
