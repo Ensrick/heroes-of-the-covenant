@@ -256,7 +256,7 @@ public static class CampaignAi
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return new Target(site.Position, site.Owner, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
+            yield return new Target(site.Position, site.Owner, campaign.StrengthOf(site.Guards) * (long)(site.Owner == Player.Nobody ? rules.SiteOdds : rules.PlaceOdds));
         }
     }
 

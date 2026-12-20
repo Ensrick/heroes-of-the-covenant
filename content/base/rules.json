@@ -67,7 +67,8 @@
     "buildingOdds": 7000,
     "patience": 25,
     "dangerOdds": 11000,
-    "chase": 1
+    "chase": 1,
+    "placeOdds": 20000
   },
   "difficulties": [
     {
