@@ -221,8 +221,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GridPoint from = army.Position;
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
+            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner;
             Occupy(army);
-            CheckDefeats();
+            if (isConquest)
+            {
+                CheckDefeats();
+            }
+
             if (State.Winner is not null || FindArmy(army.Id) is null)
             {
                 // It was the last town of the last rival, or creatures have settled there.
