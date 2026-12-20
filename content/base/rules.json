@@ -62,5 +62,9 @@
     "fightOdds": 11000,
     "range": 1500,
     "roam": 5
+  },
+  "sight": {
+    "army": 600,
+    "homeland": 1000
   }
 }

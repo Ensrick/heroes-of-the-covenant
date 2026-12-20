@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -96,19 +96,30 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a player has no lord, but is not defeated.";
         }
 
-        foreach (Site site in state.Sites.Where(site => !campaign.Content.Places.ContainsKey(site.Place)))
+        // What the players remember is drawn on their maps, so it has to be as sound as the world itself.
+        int tiles = campaign.Map.Grid.Count;
+        List<Site> remembered = [.. state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)];
+        if (state.Players.Exists(player => player.Knowledge.Explored.Length != Knowledge.None(tiles).Explored.Length
+                || player.Knowledge.Sites.DistinctBy(seen => seen.Site.Id).Count() < player.Knowledge.Sites.Count)
+            || remembered.Exists(seen => !IsOwner(seen.Owner) || !state.Sites.Exists(site => site.Id == seen.Id && site.Position == seen.Position)))
         {
-            yield return $"no loaded pack provides the place '{site.Place}'.";
+            yield return "a player remembers something that cannot be.";
         }
 
-        if (state.Sites.Exists(site => site.Buildings.Any(entry =>
+        List<Site> sites = [.. state.Sites, .. remembered];
+        foreach (string place in sites.Select(site => site.Place).Distinct().Where(place => !campaign.Content.Places.ContainsKey(place)))
+        {
+            yield return $"no loaded pack provides the place '{place}'.";
+        }
+
+        if (sites.Exists(site => site.Buildings.Any(entry =>
             !campaign.Content.Buildings.TryGetValue(entry.Key, out BuildingDef? building) || entry.Value < 1 || entry.Value > building.Levels.Count)))
         {
             yield return "a building has a level that no loaded pack provides.";
         }
 
         List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];
-        foreach (Squad squad in squads)
+        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {

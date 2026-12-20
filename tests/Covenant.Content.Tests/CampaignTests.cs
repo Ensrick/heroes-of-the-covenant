@@ -315,7 +315,8 @@ public class CampaignTests
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: null);
             while (campaign.State.Winner is null && campaign.State.Turn < 60)
             {
-                Assert.True(campaign.Execute(CampaignAi.Decide(campaign)).IsDone);
+                int player = campaign.State.ActivePlayer;
+                Assert.True(campaign.Execute(CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player))).IsDone);
                 if (campaign.State.Pending is not null)
                 {
                     continue;

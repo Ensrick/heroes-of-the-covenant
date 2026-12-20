@@ -46,6 +46,8 @@ public sealed record GameRules
     public required OpponentRules Opponent { get; init; }
 
     public required WildRules Wild { get; init; }
+
+    public required SightRules Sight { get; init; }
 }
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
@@ -88,3 +90,8 @@ public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int 
 /// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
 public sealed record WildRules(
     int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int FightOdds, int Range, int Roam);
+
+/// <summary>How far everyone sees on the world map, in movement points over open ground.</summary>
+/// <param name="Army">What an army sees. Places have their own sight.</param>
+/// <param name="Homeland">The land around their start that every player knows when the game begins.</param>
+public sealed record SightRules(int Army, int Homeland);

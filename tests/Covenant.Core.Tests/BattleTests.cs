@@ -29,6 +29,7 @@ public class BattleTests
         Pricing = new PricingRules(4, 20, 2000, 2),
         Opponent = new OpponentRules(9500, 13000, 10000, 10, 3000),
         Wild = new WildRules(40, 0, 0, 1, 1, 10000, 0, 1),
+        Sight = new SightRules(600, 1000),
     };
 
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);

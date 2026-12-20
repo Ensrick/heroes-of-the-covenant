@@ -240,6 +240,7 @@
     "march": 750,
     "strongAgainst": [],
     "glyph": "Ra",
-    "conventional": true
+    "conventional": true,
+    "stealthy": true
   }
 ]

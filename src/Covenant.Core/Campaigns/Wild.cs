@@ -49,7 +49,7 @@ internal static class Wild
     }
 
     /// <summary>Where a band would like to go, the best first: to the closest prey that it can beat, or else anywhere nearby.</summary>
-    internal static IEnumerable<GridPoint> GoalsOf(Campaign campaign, Army band)
+    internal static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army band)
     {
         Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
@@ -66,7 +66,7 @@ internal static class Wild
         Rng dice = Rng.ForPurpose(campaign.State.Seed, $"roam-{band.Id}", campaign.State.Turn);
         GridPoint way = new(dice.Between(-rules.Roam, rules.Roam), dice.Between(-rules.Roam, rules.Roam));
         GridPoint anywhere = grid.Offset(band.Position, way);
-        if (campaign.FullMovement(band.Squads) - Campaign.MovementLeft(band.Squads) < grid.Distance(default, way)
+        if (campaign.FullMovement(band.Squads) - CampaignView.MovementLeft(band.Squads) < grid.Distance(default, way)
             && campaign.ArmyAt(anywhere) is null && campaign.SiteAt(anywhere) is null)
         {
             yield return anywhere;
@@ -74,7 +74,7 @@ internal static class Wild
     }
 
     /// <summary>The armies and places of all players. An empty lair is nothing to hunt for.</summary>
-    private static IEnumerable<GridPoint> Prey(Campaign campaign) =>
+    private static IEnumerable<GridPoint> Prey(CampaignView campaign) =>
         campaign.State.Armies.Where(army => army.Owner != Player.Nobody).Select(army => army.Position).Concat(
             campaign.State.Sites.Where(site => site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind != PlaceKind.Lair && campaign.ArmyAt(site.Position) is null)
                 .Select(site => site.Position));

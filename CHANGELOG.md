@@ -16,7 +16,10 @@ and maps carry their own format versions.
 - Shots that can miss.
 - The choice to lead your own defence when a computer player attacks you.
 - Experience, levels, loot, saving, and healing for armies and the guards of sites alike.
-- A first computer opponent, whose moves the camera follows. It expands, recruits, and rests when it is worn out.
+- Fog: you only see what is close to your armies, villages and temples, and remember the rest as you last saw it. An army
+  stops when it meets something that you did not know of. Rangers hide from everyone who is not right beside them.
+- A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits, and
+  rests when it is worn out. It knows no more than you would in its place.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and

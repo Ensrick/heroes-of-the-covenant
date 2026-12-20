@@ -116,6 +116,7 @@ public sealed record MapFile(
     /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
     public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart)
     {
+        WorldMap world = BuildWorld(content);
         CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [] };
         for (int owner = 0; owner < Starts.Count; owner++)
         {
@@ -129,7 +130,14 @@ public sealed record MapFile(
             };
             Squad lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
             state.Armies.Add(army);
-            state.Players.Add(new Player { Faction = start.Faction, IsHuman = owner == humanStart, Lord = lord.Id, Gold = content.Rules.StartingGold });
+            state.Players.Add(new Player
+            {
+                Faction = start.Faction,
+                IsHuman = owner == humanStart,
+                Lord = lord.Id,
+                Gold = content.Rules.StartingGold,
+                Knowledge = Knowledge.None(world.Grid.Count),
+            });
         }
 
         foreach (MapSite site in Sites)
@@ -145,7 +153,9 @@ public sealed record MapFile(
             });
         }
 
-        return new Campaign(content, BuildWorld(content), state);
+        Campaign campaign = new(content, world, state);
+        campaign.Begin();
+        return campaign;
     }
 
     private static List<Squad> CreateSquads(GameContent content, CampaignState state, IReadOnlyList<SquadSpec> squads) =>

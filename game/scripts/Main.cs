@@ -22,9 +22,6 @@ public partial class Main : Node
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
 
-    /// <summary>The camera does not follow roaming creatures that are further away from everything the player owns, in tiles.</summary>
-    private const int NoticeDistance = 6;
-
     /// <summary>The interface is made for at least this much room. Larger text never leaves it less.</summary>
     private static readonly Vector2 SmallestLayout = new(800, 450);
 
@@ -66,8 +63,8 @@ public partial class Main : Node
     /// <summary>Squads of the selected army that stay behind when it marches.</summary>
     private readonly HashSet<int> _staying = [];
 
-    // The place that the player looks at, and whether their gold covered the last upkeep.
-    private Site? _place;
+    // Id of the place that the player looks at, and whether their gold covered the last upkeep.
+    private string? _place;
     private bool _isPaid = true;
 
     /// <summary>What the player has to know about the turns of the others.</summary>
@@ -177,7 +174,7 @@ public partial class Main : Node
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
-    internal bool IsPlayersTurn => _session.Campaign.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
+    internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
 
     private Army? Selected
     {
@@ -188,6 +185,9 @@ public partial class Main : Node
             _staying.Clear();
         }
     }
+
+    /// <summary>The place that the player looks at, as they know it.</summary>
+    private Site? Place => _session.View.State.Sites.Find(site => site.Id == _place);
 
     /// <summary>Those of the selected army who follow the next order.</summary>
     private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
@@ -221,8 +221,8 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        CampaignState state = _session.Campaign.State;
-        if (CampaignAi.IsToMove(_session.Campaign))
+        CampaignState state = _session.View.State;
+        if (_session.IsWaiting)
         {
             if (!_isWatching)
             {
@@ -259,7 +259,7 @@ public partial class Main : Node
     /// <summary>Brings the map and everything around it in line with the campaign.</summary>
     private void RefreshWorld()
     {
-        if (Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
+        if (Selected is not { } army || _session.View.FindArmy(army.Id) is null)
         {
             Selected = _session.HumanArmies.FirstOrDefault();
         }
@@ -276,10 +276,9 @@ public partial class Main : Node
             return;
         }
 
-        Campaign campaign = _session.Campaign;
-        _place = campaign.SiteAt(tile);
+        _place = _session.View.SiteAt(tile)?.Id;
         bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
+        if (_session.View.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
             Select(army);
@@ -313,7 +312,7 @@ public partial class Main : Node
     private void ShowPath(Army army, GridPoint tile)
     {
         List<Squad> marching = Marching;
-        _world.Plan = marching.Count > 0 ? _session.Campaign.PlanTravel(army, tile, marching) : null;
+        _world.Plan = marching.Count > 0 ? _session.View.PlanTravel(army, tile, marching) : null;
         Say(marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches"));
     }
 
@@ -373,19 +372,20 @@ public partial class Main : Node
             return;
         }
 
-        _place = places[(places.IndexOf(_place!) + 1) % places.Count];
-        _world.Focus(_place.Position);
+        Site next = places[(places.FindIndex(site => site.Id == _place) + 1) % places.Count];
+        _place = next.Id;
+        _world.Focus(next.Position);
         RefreshStatus();
     }
 
     private void AskWhomToRecruit()
     {
-        if (_place is not { } place || _isWatching)
+        if (Place is not { } place || _isWatching)
         {
             return;
         }
 
-        Campaign campaign = _session.Campaign;
+        PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
 
         _dialog.Ask(
@@ -405,10 +405,10 @@ public partial class Main : Node
 
     private void Recruit(Site place, UnitDef unit)
     {
-        CommandResult result = _session.Campaign.Execute(new RecruitSquad(place.Id, unit.Id));
+        CommandResult result = _session.Execute(new RecruitSquad(place.Id, unit.Id));
         if (result.IsDone)
         {
-            Selected = _session.Campaign.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
+            Selected = _session.View.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
         }
 
         Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
@@ -418,12 +418,12 @@ public partial class Main : Node
     private void AskWhatToBuild()
     {
         const int Columns = 3;
-        if (_place is not { } place || _isWatching)
+        if (Place is not { } place || _isWatching)
         {
             return;
         }
 
-        Campaign campaign = _session.Campaign;
+        PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
         (string Text, Action? Pressed)[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
         _dialog.Ask(
@@ -436,7 +436,7 @@ public partial class Main : Node
         (string Text, Action? Pressed) Offer(BuildingDef building)
         {
             int level = place.Buildings.GetValueOrDefault(building.Id);
-            return Campaign.NextLevelOf(place, building) is not { } next ? ($"{building.Name} {level}\ncomplete", null)
+            return CampaignView.NextLevelOf(place, building) is not { } next ? ($"{building.Name} {level}\ncomplete", null)
                 : ($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
                     next.Price > gold ? null : () => Build(place, building));
         }
@@ -468,7 +468,7 @@ public partial class Main : Node
 
     private void Build(Site place, BuildingDef building)
     {
-        CommandResult result = _session.Campaign.Execute(new ConstructBuilding(place.Id, building.Id));
+        CommandResult result = _session.Execute(new ConstructBuilding(place.Id, building.Id));
         Say(result.IsDone ? $"New at {place.Name}: {building.Name}, level {place.Buildings[building.Id]}." : Text(result.Refusal!));
         RefreshStatus();
     }
@@ -480,20 +480,22 @@ public partial class Main : Node
             return Text("refusal.no-path");
         }
 
-        Campaign campaign = _session.Campaign;
+        PlayerView view = _session.View;
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
-        return plan.EndsInBattle ? $"{time} {CompareStrength(marching, campaign.DefendersAt(tile))}"
-            : campaign.ArmyAt(tile) is not { } host ? time
+        return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
+            : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
+                + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
+            : view.ArmyAt(tile) is not { } host ? time
             : host.Squads.Count + marching.Count <= _session.Content.Rules.ArmyMaximumSquads ? $"{time} The armies join. Right-click again to go."
             : Text("refusal.army-full");
     }
 
     private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
-        $"Your strength {_session.Campaign.StrengthOf(ours)}, theirs {_session.Campaign.StrengthOf(theirs)}.";
+        $"Your strength {_session.View.StrengthOf(ours)}, theirs {_session.View.StrengthOf(theirs)}.";
 
     private void Travel(Army army, GridPoint tile)
     {
-        CommandResult result = _session.Campaign.Execute(new MoveArmy(army.Id, tile, [.. Marching.Select(squad => squad.Id)]));
+        CommandResult result = _session.Execute(new MoveArmy(army.Id, tile, [.. Marching.Select(squad => squad.Id)]));
         _world.Plan = null;
         if (!result.IsDone)
         {
@@ -502,13 +504,21 @@ public partial class Main : Node
         }
 
         FollowSelected(result);
-        Say(string.Empty);
         _world.Focus(Selected!.Position);
-        if (_session.Campaign.State.Pending is { } battle)
+        Say(result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
+            : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
+            : string.Empty);
+        if (_session.View.State.Pending is { } battle)
         {
             OfferBattle(battle);
         }
     }
+
+    /// <summary>Why an army did not go on, although it could.</summary>
+    private string Explain(ArmyHalted halted) =>
+        _session.View.ArmyAt(halted.Sighted) is { } army
+            ? $"Your army has stopped. {_session.NameOf(army.Owner)} in sight, strength {_session.View.StrengthOf(army.Squads)}."
+            : $"Your army has stopped. The guards are stronger than you knew, strength {_session.View.StrengthOf(_session.View.DefendersAt(halted.Sighted))}.";
 
     /// <summary>Those who carried out an order stay selected, whichever army they belong to now.</summary>
     private void FollowSelected(CommandResult result)
@@ -524,7 +534,7 @@ public partial class Main : Node
             };
         }
 
-        if (followed is { } id && _session.Campaign.FindArmy(id) is { } army)
+        if (followed is { } id && _session.View.FindArmy(id) is { } army)
         {
             Selected = army;
         }
@@ -532,7 +542,7 @@ public partial class Main : Node
 
     private void OfferBattle(PendingBattle battle)
     {
-        Campaign campaign = _session.Campaign;
+        PlayerView campaign = _session.View;
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
         List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
@@ -543,13 +553,13 @@ public partial class Main : Node
                 + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
             null,
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
-            ("Automatic", () => ShowResult(campaign.Execute(new FightAutomatically()))));
+            ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
     }
 
     private void BeginBattle(int side, (int Attacker, int Defender) owners)
     {
         _battleView = new BattleView { Session = _session, Owners = owners, FreeArea = AreaBetweenBars };
-        _battleView.Begin(_session.Campaign.CreatePendingBattle(), side);
+        _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
         AddChild(_battleView);
@@ -559,7 +569,7 @@ public partial class Main : Node
         _placeBar.Hide();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
-        _retreat.Disabled = !_session.Campaign.CanFlee(side);
+        _retreat.Disabled = !_session.View.CanFlee(side);
         _retreat.TooltipText = _retreat.Disabled ? NoWayOut : string.Empty;
         RefreshBattleBar();
         Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
@@ -573,7 +583,7 @@ public partial class Main : Node
 
     private void EndBattle()
     {
-        CommandResult result = _session.Campaign.FinishPendingBattle(_battleView!.Battle);
+        CommandResult result = _session.FinishPendingBattle(_battleView!.Battle);
         _battleView.QueueFree();
         _battleView = null;
         ShowWorld();
@@ -607,7 +617,7 @@ public partial class Main : Node
     /// <summary>Squads of a faction with several races learn more slowly than its champions.</summary>
     private string DescribeExperience(int each)
     {
-        int ordinary = FixedMath.ApplyBasisPoints(each, _session.Campaign.ExperienceShareOf(_session.HumanPlayer));
+        int ordinary = FixedMath.ApplyBasisPoints(each, _session.View.ExperienceShareOf(_session.HumanPlayer));
         return ordinary == each
             ? $"Each surviving squad gains {each} experience."
             : $"Each surviving champion gains {each} experience, every other squad {ordinary}.";
@@ -615,7 +625,7 @@ public partial class Main : Node
 
     private void ShowEnd()
     {
-        (string title, string text) = _session.Campaign.State.Winner switch
+        (string title, string text) = _session.View.State.Winner switch
         {
             null => ("You have lost", "Your lord has fallen, while your rivals fight on."),
             Player.Nobody => ("Nobody has won", "The last lords fell together."),
@@ -624,7 +634,7 @@ public partial class Main : Node
         };
         _dialog.Ask(
             title,
-            $"{text} The game ended on turn {_session.Campaign.State.Turn}.",
+            $"{text} The game ended on turn {_session.View.State.Turn}.",
             null,
             ("New game", () => NewGame(GoOn)),
             ("Load (F9)", Load),
@@ -689,7 +699,7 @@ public partial class Main : Node
 
     private void EndTurn()
     {
-        if (!_isWatching && _session.Campaign.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
+        if (!_isWatching && _session.View.IsHumanTurn && _session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
             _news.Clear();
@@ -703,13 +713,13 @@ public partial class Main : Node
         Stopwatch watch = Stopwatch.StartNew();
         while (_untilNextMove <= 0 && watch.ElapsedMilliseconds < MostThinkingMs)
         {
-            if (!CampaignAi.IsToMove(_session.Campaign))
+            if (!_session.IsWaiting)
             {
                 GoOn();
                 return;
             }
 
-            foreach (CampaignEvent happened in CampaignAi.Step(_session.Campaign))
+            foreach (CampaignEvent happened in _session.LetOthersMove())
             {
                 _untilNextMove = Math.Max(_untilNextMove, Show(happened));
             }
@@ -718,7 +728,7 @@ public partial class Main : Node
         RefreshWorld();
     }
 
-    /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
+    /// <summary>The camera follows what the others do, as far as the player can see it.</summary>
     /// <returns>How many seconds it deserves. None if there is nothing to see.</returns>
     private double Show(CampaignEvent happened)
     {
@@ -728,18 +738,21 @@ public partial class Main : Node
                 // The last one that comes in is always that of the player.
                 _isPaid = began.IsPaid;
                 break;
-            case ArmyMoved moved when _session.Campaign.FindArmy(moved.Army) is { } army && (army.Owner != Player.Nobody || IsNearby(moved.To)):
+            case ArmyMoved moved when _session.View.FindArmy(moved.Army) is not null:
                 _world.Focus(moved.To);
                 return ComputerMoveSeconds;
-            case BattleResolved battle when battle.Attacker != Player.Nobody || battle.Defender == _session.HumanPlayer || IsNearby(battle.Target):
+            case BattleResolved battle when battle.Defender == _session.HumanPlayer || _session.View.IsInSight(battle.Target):
                 _world.Focus(battle.Target);
                 Say(Report(battle));
                 return BattleReportSeconds;
-            case SiteTaken taken when taken.From == _session.HumanPlayer && _session.Campaign.PlaceOf(SiteNamed(taken.Site)).Income > 0:
+            case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Income > 0:
                 _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
                 break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
+                break;
+            case PlayerDefeated fallen:
+                _news.Add($"{_session.NameOf(fallen.Player)} has lost its lord.");
                 break;
             default:
                 break;
@@ -747,15 +760,12 @@ public partial class Main : Node
 
         return 0;
 
-        bool IsNearby(GridPoint point) => _session.HumanArmies.Select(army => army.Position).Concat(_session.HumanPlaces.Select(place => place.Position))
-            .Any(ours => _session.Campaign.Map.Grid.StepsBetween(ours, point) <= NoticeDistance);
-
-        Site SiteNamed(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id);
+        Site SiteNamed(string id) => _session.View.State.Sites.Single(site => site.Id == id);
 
         string Report(BattleResolved battle)
         {
             (string attacker, string defender) = (_session.NameOf(battle.Attacker), _session.NameOf(battle.Defender));
-            string place = _session.Campaign.SiteAt(battle.Target) is { } site ? $" at {site.Name}" : string.Empty;
+            string place = _session.View.SiteAt(battle.Target) is { } site ? $" at {site.Name}" : string.Empty;
             return battle.Outcome switch
             {
                 BattleOutcome.AttackerWins => $"{attacker} beat {defender}{place}.",
@@ -899,17 +909,17 @@ public partial class Main : Node
 
     private void RefreshStatus()
     {
-        CampaignState state = _session.Campaign.State;
+        CampaignState state = _session.View.State;
         Player human = state.Players[_session.HumanPlayer];
-        int balance = _session.Campaign.IncomeOf(_session.HumanPlayer) - _session.Campaign.UpkeepOf(_session.HumanPlayer);
+        int balance = _session.View.IncomeOf(_session.HumanPlayer) - _session.View.UpkeepOf(_session.HumanPlayer);
         _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}    Gold {human.Gold} ({balance:+0;-0;+0} per turn)";
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
         List<Squad> squads = Selected?.Squads ?? [];
         List<Squad> marching = Marching;
-        int movement = marching.Count > 0 ? Campaign.MovementLeft(marching) : 0;
-        int fullMovement = marching.Count > 0 ? _session.Campaign.FullMovement(marching) : 0;
+        int movement = marching.Count > 0 ? CampaignView.MovementLeft(marching) : 0;
+        int fullMovement = marching.Count > 0 ? _session.View.FullMovement(marching) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
         _details.Text = squads.Count == 0 ? "No army selected."
@@ -949,13 +959,13 @@ public partial class Main : Node
 
     private void RefreshPlace()
     {
-        _placeBar.Visible = _place is not null && _worldBar.Visible;
-        if (_place is not { } site)
+        _placeBar.Visible = Place is not null && _worldBar.Visible;
+        if (Place is not { } site)
         {
             return;
         }
 
-        Campaign campaign = _session.Campaign;
+        PlayerView campaign = _session.View;
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == _session.HumanPlayer;
         List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
@@ -974,6 +984,11 @@ public partial class Main : Node
             .Select(group => _session.Content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty));
         lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day new creatures move in." : "No guards."
             : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
+        if (!isOurs && !campaign.IsInSight(site.Position))
+        {
+            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
+        }
+
         _recruit.Visible = isOurs && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;

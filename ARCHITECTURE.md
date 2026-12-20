@@ -13,12 +13,14 @@ Dependencies only point to the right. Core knows nothing about files, engines or
    compiled code and fail on any floating-point instruction ([ADR 2](docs/adr/0002-deterministic-integer-simulation.md)).
 2. **State changes only through commands.** `Campaign.Execute` and `Battle.Give` are the only doors, for players and
    computer opponents alike. They return events, which the interface turns into pictures and sound.
-3. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed
+3. **Nobody peeks.** `Campaign.ViewOf` gives a player the campaign as they know it, with everything else left out. The
+   interface shows nothing but this view, and the computer player decides by it.
+4. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed
    changes how often it steps, never how far.
-4. **Only `Torus` knows that the world wraps.** Subtracting two map coordinates anywhere else is a bug.
-5. **Content is data.** No code names a unit, building, element, culture, race or terrain, or assumes how many there are.
-6. **Random and hand-made maps share one format**, and nothing that reads it can tell them apart.
-7. **Saves are snapshots.** They contain the map and the whole state, so later rule changes cannot rewrite the past.
+5. **Only `Torus` knows that the world wraps.** Subtracting two map coordinates anywhere else is a bug.
+6. **Content is data.** No code names a unit, building, element, culture, race or terrain, or assumes how many there are.
+7. **Random and hand-made maps share one format**, and nothing that reads it can tell them apart.
+8. **Saves are snapshots.** They contain the map and the whole state, so later rule changes cannot rewrite the past.
 
 ## Where things are
 
@@ -28,7 +30,7 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 | `World` | Wrapped grid, terrain, pathfinding |
 | `Definitions` | Records that content files fill in |
 | `Battles` | Arena, squads, the simulation, the battle AI |
-| `Campaigns` | World state, commands, rules, the world AI |
+| `Campaigns` | World state, commands, rules, what each player knows, the world AI |
 | `Balance` | Combat formulas, unit prices, simulated duels |
 
 ## How figures find their way
@@ -46,4 +48,3 @@ like any other place. The furthest zoom is limited so that no tile can appear tw
 
 - The world is redrawn tile by tile whenever it changes. That is fine for placeholders, not for final art.
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.
-- The computer opponent sees the whole map.

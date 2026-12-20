@@ -6,16 +6,33 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>Applies the rules of the world map to a <see cref="CampaignState"/>.</summary>
-public sealed class Campaign(GameContent content, WorldMap map, CampaignState state)
+/// <summary>The campaign itself. It carries out commands by the rules of the world map.</summary>
+public sealed class Campaign(GameContent content, WorldMap map, CampaignState state) : CampaignView(content, map, state)
 {
     private readonly List<CampaignEvent> _events = [];
 
-    public GameContent Content { get; } = content;
+    /// <summary>Shows every player their homeland. Only a new campaign needs this.</summary>
+    public void Begin()
+    {
+        for (int player = 0; player < State.Players.Count; player++)
+        {
+            foreach (Army army in State.Armies.Where(army => army.Owner == player))
+            {
+                Explore(player, army.Position, Content.Rules.Sight.Homeland);
+            }
 
-    public WorldMap Map { get; } = map;
+            Knowledge knowledge = State.Players[player].Knowledge;
+            foreach (Site site in State.Sites.Where(site => knowledge.IsExplored(Map.Grid.IndexOf(site.Position))))
+            {
+                knowledge.Remember(State.Turn, site);
+            }
+        }
 
-    public CampaignState State { get; } = state;
+        LookAround();
+    }
+
+    /// <summary>The campaign as a player knows it right now. Ask again after every command.</summary>
+    public PlayerView ViewOf(int player) => new(this, player);
 
     public CommandResult Execute(CampaignCommand command)
     {
@@ -34,148 +51,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
             },
         };
+        if (refusal is null)
+        {
+            LookAround();
+        }
+
         return new CommandResult(refusal, [.. _events]);
-    }
-
-    public Army? FindArmy(int id) => State.Armies.Find(army => army.Id == id);
-
-    public Army? ArmyAt(GridPoint point) => State.Armies.Find(army => army.Position == point);
-
-    public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
-
-    /// <summary>False during the turn of the creatures that roam the world, which comes last in each round.</summary>
-    public bool IsHumanTurn => IsHuman(State.ActivePlayer);
-
-    /// <summary>Whether a human has to defend themselves in the battle that is waiting.</summary>
-    public bool IsHumanAttacked => State.Pending is { } battle && IsHuman(OwnerAt(battle.Target));
-
-    /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
-    public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
-
-    /// <summary>The army on a tile, or else the guards of the site there. Empty when nobody would defend it.</summary>
-    public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
-
-    /// <summary>Gold that the places of a player pay every turn.</summary>
-    public int IncomeOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(IncomeOf);
-
-    /// <summary>Gold that a place pays to its owner every turn.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + SumOfLevels(site, level => level.Income);
-
-    /// <summary>Gold that the squads of a player cost every turn.</summary>
-    public int UpkeepOf(int player) =>
-        State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Sum(squad => UpkeepOf(player, Content.Units[squad.Unit])));
-
-    /// <summary>It does not grow with the level, so veterans pay off. Champions serve for nothing.</summary>
-    public int UpkeepOf(int player, UnitDef unit) => unit.Role == UnitRole.Champion ? 0
-        : FixedMath.ApplyBasisPoints(unit.Price, FixedMath.ApplyBasisPoints(Content.Rules.Upkeep, FixedMath.Whole - BestOfTemples(player, level => level.Relief)));
-
-    /// <summary>Everyone whom a player can recruit, now or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
-    public IReadOnlyList<UnitDef> FollowersOf(int player) =>
-        [.. Content.Units.Values.Where(unit => MagicFor(player, unit) is not null)
-            .OrderBy(unit => MagicFor(player, unit)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
-
-    /// <summary>Everyone whom a player can recruit now, in the same order.</summary>
-    public IReadOnlyList<UnitDef> RecruitableTroops(int player) => [.. FollowersOf(player).Where(unit => MagicFor(player, unit) <= MagicOf(player))];
-
-    /// <summary>Magic that a player needs to recruit a unit. Null if it never follows them.</summary>
-    public int? MagicFor(int player, UnitDef unit) => unit.MagicFor(State.Players[player].Faction);
-
-    /// <summary>Magic that the buildings of a player give.</summary>
-    public int MagicOf(int player) => BestOfTemples(player, level => level.Magic);
-
-    /// <summary>All spells of a player's faith. Those that need less magic come first, then the cheaper ones.</summary>
-    public IReadOnlyList<SpellDef> SpellsOf(int player) =>
-        [.. Content.Spells.Values.Where(spell => spell.Faith == State.Players[player].Faction.Faith)
-            .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
-
-    public int FullMana(Squad squad) => Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Mana, squad.Level);
-
-    /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
-
-    /// <summary>Level of the squads that a player recruits.</summary>
-    public int LevelOfRecruits(int player) => Math.Min(1 + BestOfTemples(player, level => level.Training), Content.Rules.TroopMaximumLevel);
-
-    /// <summary>Everything that can stand at a site, sorted by id. Nothing but temples has buildings.</summary>
-    public IReadOnlyList<BuildingDef> BuildingsFor(Site site) =>
-        PlaceOf(site).Kind == PlaceKind.Temple ? [.. Content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)] : [];
-
-    /// <summary>What can be built next. Null when the building is complete.</summary>
-    public static BuildingLevel? NextLevelOf(Site site, BuildingDef building) => building.Levels.ElementAtOrDefault(site.Buildings.GetValueOrDefault(building.Id));
-
-    public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
-
-    /// <summary>The army that a player's lord leads. Null when the lord has fallen.</summary>
-    public Army? ArmyOfLord(int player) =>
-        State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
-
-    /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
-    public int FullMovement(IEnumerable<Squad> squads) => squads.Min(squad => Content.Units[squad.Unit].March);
-
-    /// <summary>How far squads can still march together in this turn.</summary>
-    public static int MovementLeft(IEnumerable<Squad> squads) => squads.Min(squad => squad.Movement);
-
-    /// <summary>What moving would do, for showing the path before committing to it.</summary>
-    /// <param name="squads">Those who march. Null when everyone does.</param>
-    public TravelPlan? PlanTravel(Army army, GridPoint to, IReadOnlyCollection<Squad>? squads = null)
-    {
-        squads ??= army.Squads;
-        GridPoint destination = Map.Grid.Wrap(to);
-        HashSet<GridPoint> hostile = HostileTo(army.Owner);
-        bool endsInBattle = hostile.Contains(destination);
-        if (Pathfinder.Find(Map, army.Position, destination, hostile.Contains) is not { } path)
-        {
-            return null;
-        }
-
-        int steps = StepsThisTurn(squads, path);
-        if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
-            && Pathfinder.Find(Map, army.Position, destination, point => hostile.Contains(point) || ArmyAt(point) is not null) is { } detour
-            && StepsThisTurn(squads, detour) == detour.Steps.Count)
-        {
-            return new TravelPlan(detour, detour.Steps.Count, endsInBattle);
-        }
-
-        while (steps > 0 && IsTaken(steps))
-        {
-            steps--;
-        }
-
-        return new TravelPlan(path, steps, endsInBattle);
-
-        // Nobody can stop where a friendly army stands, not even to attack the next tile. Only at the end they join it.
-        bool IsTaken(int count)
-        {
-            int last = endsInBattle && count == path.Steps.Count ? count - 2 : count - 1;
-            return last >= 0 && last < path.Steps.Count - 1 && ArmyAt(path.Steps[last].Point) is not null;
-        }
-    }
-
-    /// <summary>What it costs an army to get to every tile, by tile index. Nobody can pass through others.</summary>
-    public int[] TravelCosts(Army army) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner).Contains);
-
-    /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
-    private HashSet<GridPoint> HostileTo(int owner) =>
-        [.. State.Armies.Select(army => army.Position).Concat(State.Sites.Select(site => site.Position)).Where(point => IsHostile(owner, point))];
-
-    private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
-    {
-        int movement = MovementLeft(squads);
-        bool isRested = squads.All(squad => squad.Movement == Content.Units[squad.Unit].March);
-        int steps = 0;
-        foreach (PathStep step in path.Steps)
-        {
-            // A rested army can always take one step, however rough the ground, so it can never be stuck.
-            if (step.Cost > movement && !(steps == 0 && isRested))
-            {
-                break;
-            }
-
-            movement -= step.Cost;
-            steps++;
-        }
-
-        return steps;
     }
 
     /// <summary>Sets up the battle that is waiting. The same campaign always produces the same battlefield and dice.</summary>
@@ -189,10 +70,6 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return new Battle(Content.Rules, arena, Setups(attacker.Squads, attacker.Owner), Setups(defenders, OwnerAt(pending.Target)), dice);
     }
 
-    /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
-    public bool CanFlee(int side) => State.Pending is { } pending
-        && (side == Battle.Attacker || (ArmyAt(pending.Target) is { } army && RefugeOf(army, FindArmy(pending.AttackingArmy)!) is not null));
-
     /// <summary>Writes the result of a finished battle back to the world.</summary>
     public CommandResult FinishPendingBattle(Battle battle)
     {
@@ -203,29 +80,61 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
         _events.Clear();
         Finish(battle, State.Pending);
+        LookAround();
         return new CommandResult(null, [.. _events]);
     }
 
-    /// <summary>Price of a healthy squad of this level.</summary>
-    public int WorthOf(Squad squad) =>
-        Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Price, squad.Level);
-
-    /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
-    public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad =>
+    /// <summary>After everything that happens, all players learn what they can see of it. Word of a loss always reaches the last owner.</summary>
+    private void LookAround()
     {
-        UnitDef unit = Content.Units[squad.Unit];
-        long full = (long)Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-        return FixedMath.MulDiv(WorthOf(squad), squad.FigureHealth.Sum(), full);
-    });
+        foreach (CampaignEvent happened in _events)
+        {
+            (string? lost, int from) = happened switch
+            {
+                SiteTaken taken => (taken.Site, taken.From),
+                LairFilled filled => (filled.Site, filled.From),
+                _ => (null, Player.Nobody),
+            };
+            if (from != Player.Nobody)
+            {
+                State.Players[from].Knowledge.Remember(State.Turn, State.Sites.Single(site => site.Id == lost));
+            }
+        }
 
-    /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>
-    public int ExperienceShareOf(int owner) =>
-        owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
+        for (int player = 0; player < State.Players.Count; player++)
+        {
+            LookAround(player);
+        }
+    }
 
-    public bool IsHostile(int owner, GridPoint point) =>
-        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
+    /// <summary>A player remembers everything that they see right now.</summary>
+    /// <returns>Whether there is something among it that can open a way, or close one.</returns>
+    private bool LookAround(int player)
+    {
+        bool isNew = false;
+        foreach ((GridPoint position, int sight) in Watchers(player))
+        {
+            isNew |= Explore(player, position, sight);
+        }
 
-    private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
+        foreach (Site site in State.Sites.Where(site => site.Owner != player && Sees(player, site.Position)))
+        {
+            isNew |= State.Players[player].Knowledge.Remember(State.Turn, site);
+        }
+
+        return isNew;
+    }
+
+    private bool Explore(int player, GridPoint centre, int distance)
+    {
+        bool isNew = false;
+        foreach (GridPoint tile in Map.Grid.TilesWithin(centre, distance))
+        {
+            isNew |= State.Players[player].Knowledge.Explore(Map.Grid.IndexOf(tile));
+        }
+
+        return isNew;
+    }
 
     private string? Move(MoveArmy move)
     {
@@ -240,7 +149,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.nobody-marches";
         }
 
-        if (PlanTravel(army, move.To, marching) is not { } plan)
+        // The path is the one that the player has seen, even if it leads into the unknown.
+        CampaignView known = KnownTo(army.Owner);
+        if (known.PlanTravel(army, move.To, marching) is not { } plan)
         {
             return "refusal.no-path";
         }
@@ -250,8 +161,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.no-movement";
         }
 
-        if (plan.ReachableSteps == plan.Path.Steps.Count && ArmyAt(plan.Path.Destination) is { } host
-            && host.Owner == army.Owner && host.Squads.Count + marching.Count > Content.Rules.ArmyMaximumSquads)
+        if (!HasRoom(plan, army.Owner, marching.Count))
         {
             return "refusal.army-full";
         }
@@ -261,35 +171,84 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             army = Detach(army, marching);
         }
 
+        while (plan is { ReachableSteps: > 0 } && HasRoom(plan, army.Owner, army.Squads.Count) && March(army, plan, known))
+        {
+            plan = KnownTo(army.Owner).PlanTravel(army, move.To);
+        }
+
+        return null;
+    }
+
+    /// <summary>The creatures that roam the world need no view of their own, because they only notice what is close to them.</summary>
+    private CampaignView KnownTo(int owner) => owner == Player.Nobody ? this : ViewOf(owner);
+
+    /// <summary>Whether all those who march fit into the army that they reach with this plan, if there is one.</summary>
+    private bool HasRoom(TravelPlan plan, int owner, int squads) =>
+        plan.ReachableSteps < plan.Path.Steps.Count || ArmyAt(plan.Path.Destination) is not { } host || host.Owner != owner
+            || host.Squads.Count + squads <= Content.Rules.ArmyMaximumSquads;
+
+    /// <param name="known">What the player knew when they gave the order.</param>
+    /// <returns>Whether the army could go on, but has seen something that can change its way.</returns>
+    private bool March(Army army, TravelPlan plan, CampaignView known)
+    {
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
-            marching.ForEach(squad => squad.Movement = Math.Max(0, squad.Movement - step.Cost));
+            army.Squads.ForEach(squad => squad.Movement = Math.Max(0, squad.Movement - step.Cost));
             if (IsHostile(army.Owner, step.Point))
             {
                 State.Pending = new PendingBattle(army.Id, step.Point);
                 _events.Add(new BattleBegan(army.Id, step.Point));
-                return null;
+                return false;
+            }
+
+            if (step.Point == plan.Path.Destination && ArmyAt(step.Point) is { } friend)
+            {
+                Merge(army, friend);
+                return false;
             }
 
             GridPoint from = army.Position;
-            Army? friend = step.Point == plan.Path.Destination ? ArmyAt(step.Point) : null;
-            if (friend is not null)
-            {
-                Merge(army, friend);
-                return null;
-            }
-
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
             Occupy(army);
             if (FindArmy(army.Id) is null)
             {
                 // Creatures have settled there.
-                return null;
+                return false;
+            }
+
+            // Nobody can stop where a friend stands, but friends have already seen everything that is close to them.
+            if (army.Owner == Player.Nobody || State.Armies.Exists(other => other != army && other.Position == army.Position))
+            {
+                continue;
+            }
+
+            bool isNew = LookAround(army.Owner);
+            if (FindSurprise(army.Owner, plan.Path.Destination, known) is { } surprise)
+            {
+                _events.Add(new ArmyHalted(army.Id, surprise));
+                return false;
+            }
+
+            if (isNew)
+            {
+                return true;
             }
         }
 
-        return null;
+        return false;
+    }
+
+    /// <summary>Where a player sees an army that they did not know of, or their goal if its guards are stronger than they knew.</summary>
+    private GridPoint? FindSurprise(int player, GridPoint goal, CampaignView known)
+    {
+        if (State.Armies.Find(army => army.Owner != player && known.FindArmy(army.Id) is null && Sees(player, army)) is { } stranger)
+        {
+            return stranger.Position;
+        }
+
+        return SiteAt(goal) is { } site && site.Owner != player && Sees(player, goal) && StrengthOf(site.Guards) > StrengthOf(known.SiteAt(goal)?.Guards ?? [])
+            ? goal : null;
     }
 
     /// <returns>The army of those who leave. Until they have taken their first step, it shares the tile with the others.</returns>
@@ -347,13 +306,6 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         site.Recruited = 0;
         site.HasBuilt = false;
     }
-
-    private int SumOfLevels(Site site, Func<BuildingLevel, int> part) =>
-        site.Buildings.Sum(building => Content.Buildings[building.Key].Levels.Take(building.Value).Sum(part));
-
-    /// <summary>What buildings do for a whole realm counts once, so the best temple of the player decides.</summary>
-    private int BestOfTemples(int player, Func<BuildingLevel, int> part) =>
-        State.Sites.Where(site => site.Owner == player).Select(site => SumOfLevels(site, part)).DefaultIfEmpty().Max();
 
     private string? Recruit(RecruitSquad order)
     {
@@ -518,28 +470,6 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         _events.Add(new ArmyMoved(attacker.Id, attacker.Position, target));
         attacker.Position = target;
         return Occupy(attacker);
-    }
-
-    /// <summary>Where a beaten army flees to. Leaving a battle at once costs nothing, so nobody gets away twice between two turns of their own.</summary>
-    private GridPoint? RefugeOf(Army army, Army winner) => army.HasFled ? null : FreeTileBeside(army.Position, winner.Position);
-
-    /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible.</summary>
-    internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
-    {
-        GridPoint? best = null;
-        int bestDistance = 0;
-        foreach (GridPoint direction in Torus.Directions)
-        {
-            GridPoint candidate = Map.Grid.Offset(point, direction);
-            int distance = Map.Grid.Distance(candidate, awayFrom);
-            if (distance > bestDistance && Map.CanStep(point, direction) && ArmyAt(candidate) is null && SiteAt(candidate) is null)
-            {
-                best = candidate;
-                bestDistance = distance;
-            }
-        }
-
-        return best;
     }
 
     private List<SquadSetup> Setups(List<Squad> squads, int owner)

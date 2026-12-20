@@ -1,11 +1,14 @@
 using Covenant.Content;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>The loaded content and the campaign being played. Scenes read it and send commands to it.</summary>
+/// <summary>
+/// The loaded content and the campaign being played. Scenes show what the player knows of it, and send their commands here.
+/// </summary>
 public sealed class GameSession
 {
     private const int RandomMapSize = 64;
@@ -14,7 +17,9 @@ public sealed class GameSession
     {
         Content = content;
         Map = map;
-        Campaign = campaign;
+        Truth = campaign;
+        HumanPlayer = campaign.State.Players.FindIndex(player => player.IsHuman);
+        View = campaign.ViewOf(HumanPlayer);
     }
 
     public static string ContentFolder { get; set; } = FindContentFolder();
@@ -25,18 +30,25 @@ public sealed class GameSession
 
     public MapFile Map { get; }
 
-    public Campaign Campaign { get; }
+    public int HumanPlayer { get; }
 
-    public int HumanPlayer => Campaign.State.Players.FindIndex(player => player.IsHuman);
+    /// <summary>The campaign as the player knows it. Everything on the screen comes from here, so that it never gives away a secret.</summary>
+    public PlayerView View { get; private set; }
 
-    public IEnumerable<Army> HumanArmies => Campaign.State.Armies.Where(army => army.Owner == HumanPlayer);
+    /// <summary>Everything, even what the player cannot know. Only tests may look at it.</summary>
+    internal Campaign Truth { get; }
+
+    public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Owner == HumanPlayer);
 
     /// <summary>Temples and villages of the human. An empty lair is not worth a look.</summary>
     public IEnumerable<Site> HumanPlaces =>
-        Campaign.State.Sites.Where(site => site.Owner == HumanPlayer && Campaign.PlaceOf(site).Kind != PlaceKind.Lair);
+        View.State.Sites.Where(site => site.Owner == HumanPlayer && View.PlaceOf(site).Kind != PlaceKind.Lair);
 
     /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
-    public bool IsOver => Campaign.State.Winner is not null || Campaign.State.Players[HumanPlayer].IsDefeated;
+    public bool IsOver => View.State.Winner is not null || View.State.Players[HumanPlayer].IsDefeated;
+
+    /// <summary>Whether the others have to move before the player can go on.</summary>
+    public bool IsWaiting => CampaignAi.IsToMove(Truth);
 
     /// <summary>Every game that the content offers: each playable faction in a random world, and each start of each map.</summary>
     public static IReadOnlyList<GameOffer> Offers()
@@ -61,13 +73,42 @@ public sealed class GameSession
         return new GameSession(content, map, campaign);
     }
 
-    public void Save(string file) => SaveFile.Write(file, Map, Campaign.State);
+    public void Save(string file) => SaveFile.Write(file, Map, Truth.State);
+
+    public CommandResult Execute(CampaignCommand command)
+    {
+        CommandResult result = Truth.Execute(command);
+        RenewView();
+        return result;
+    }
+
+    /// <summary>Lets the computer carry out one command for whoever is to move.</summary>
+    /// <returns>Everything that happened, even out of the player's sight.</returns>
+    public IReadOnlyList<CampaignEvent> LetOthersMove()
+    {
+        IReadOnlyList<CampaignEvent> events = CampaignAi.Step(Truth);
+        RenewView();
+        return events;
+    }
+
+    /// <summary>The battle that waits for the player.</summary>
+    public Battle CreatePendingBattle() => Truth.CreatePendingBattle();
+
+    public CommandResult FinishPendingBattle(Battle battle)
+    {
+        CommandResult result = Truth.FinishPendingBattle(battle);
+        RenewView();
+        return result;
+    }
+
+    /// <summary>A view stays as it was, so there has to be a new one after every change.</summary>
+    internal void RenewView() => View = Truth.ViewOf(HumanPlayer);
 
     public Color ColorOf(int owner) =>
-        owner < 0 ? Colors.DimGray : new Color(Campaign.State.Players[owner].Faction.Color);
+        owner < 0 ? Colors.DimGray : new Color(View.State.Players[owner].Faction.Color);
 
     /// <summary>Whatever belongs to nobody is led by creatures.</summary>
-    public string NameOf(int owner) => owner < 0 ? "Creatures" : Campaign.State.Players[owner].Faction.Name;
+    public string NameOf(int owner) => owner < 0 ? "Creatures" : View.State.Players[owner].Faction.Name;
 
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()

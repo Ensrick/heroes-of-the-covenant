@@ -237,7 +237,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("no lord", Problem(state => state.Players[0] = Copy(state.Players[0], isHuman: true, state.Players[1].Lord)), StringComparison.Ordinal);
         Assert.Contains(
             "no loaded pack provides the place 'mod:ruin'",
-            Problem(state => state.Sites[0] = new Site { Id = "ruin", Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] }),
+            Problem(state => state.Sites[0] = Ruin(state, "ruin")),
             StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Players.ForEach(player => player.IsDefeated = true)), StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
@@ -252,6 +252,10 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(9, 9))), StringComparison.Ordinal);
         Assert.Contains("$.state.armies[2] must not be null", Problem(state => state.Armies.Add(null!)), StringComparison.Ordinal);
+        Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, "ruin")))), StringComparison.Ordinal);
+        Assert.Contains("no loaded pack provides the place 'mod:ruin'", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, state.Sites[0].Id)))), StringComparison.Ordinal);
+
+        static Site Ruin(CampaignState state, string id) => new() { Id = id, Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] };
 
         string Problem(Action<CampaignState> spoil)
         {
@@ -261,7 +265,7 @@ public sealed class ContentTests : IDisposable
             return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
         }
 
-        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord };
+        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord, Knowledge = player.Knowledge };
     }
 
     /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>

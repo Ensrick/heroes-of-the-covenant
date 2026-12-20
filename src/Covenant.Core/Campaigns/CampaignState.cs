@@ -60,6 +60,12 @@ public sealed class CampaignState
             hash.Add(player.Gold);
             hash.Add(player.Lord);
             hash.Add(player.IsDefeated ? 1 : 0);
+            hash.Add(Convert.ToHexString(player.Knowledge.Explored));
+            foreach (SeenSite seen in player.Knowledge.Sites)
+            {
+                hash.Add(seen.Turn);
+                AddSite(hash, seen.Site);
+            }
         }
 
         foreach (Army army in Armies)
@@ -72,25 +78,26 @@ public sealed class CampaignState
             AddSquads(hash, army.Squads);
         }
 
-        foreach (Site site in Sites)
-        {
-            hash.Add(site.Id);
-            hash.Add(site.Place);
-            hash.Add(site.Owner);
-            hash.Add(site.Loot);
-            hash.Add(site.Recruited);
-            hash.Add(site.EmptyUntil ?? -1);
-            hash.Add(site.HasBuilt ? 1 : 0);
-            foreach ((string building, int level) in site.Buildings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
-            {
-                hash.Add(building);
-                hash.Add(level);
-            }
+        Sites.ForEach(site => AddSite(hash, site));
+        return hash.Value;
+    }
 
-            AddSquads(hash, site.Guards);
+    private static void AddSite(StateHash hash, Site site)
+    {
+        hash.Add(site.Id);
+        hash.Add(site.Place);
+        hash.Add(site.Owner);
+        hash.Add(site.Loot);
+        hash.Add(site.Recruited);
+        hash.Add(site.EmptyUntil ?? -1);
+        hash.Add(site.HasBuilt ? 1 : 0);
+        foreach ((string building, int level) in site.Buildings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            hash.Add(building);
+            hash.Add(level);
         }
 
-        return hash.Value;
+        AddSquads(hash, site.Guards);
     }
 
     private static void AddSquads(StateHash hash, List<Squad> squads)
@@ -124,10 +131,55 @@ public sealed class Player
     /// <summary>The squad that the player stands and falls with.</summary>
     public required int Lord { get; init; }
 
+    public required Knowledge Knowledge { get; init; }
+
     public int Gold { get; set; }
 
     public bool IsDefeated { get; set; }
 }
+
+/// <summary>What a player has learned about the world.</summary>
+public sealed class Knowledge
+{
+    /// <summary>One bit for every tile that the player has seen, by tile index.</summary>
+    public required byte[] Explored { get; init; }
+
+    /// <summary>Temples, villages and lairs of others, as the player last saw them.</summary>
+    public List<SeenSite> Sites { get; init; } = [];
+
+    /// <summary>That of someone who has not seen anything of a world with this many tiles.</summary>
+    public static Knowledge None(int tiles) => new() { Explored = new byte[(tiles + 7) / 8] };
+
+    public bool IsExplored(int tile) => (Explored[tile / 8] & (1 << (tile % 8))) != 0;
+
+    /// <returns>Whether the tile is new to the player.</returns>
+    internal bool Explore(int tile)
+    {
+        bool isNew = !IsExplored(tile);
+        Explored[tile / 8] |= (byte)(1 << (tile % 8));
+        return isNew;
+    }
+
+    /// <returns>Whether someone stands guard there now, or no longer does. That can open a way, or close it.</returns>
+    internal bool Remember(int turn, Site site)
+    {
+        SeenSite seen = new(turn, site.AsSeen());
+        int known = Sites.FindIndex(other => other.Site.Id == site.Id);
+        if (known < 0)
+        {
+            Sites.Add(seen);
+            return true;
+        }
+
+        bool wasGuarded = Sites[known].Site.Guards.Count > 0;
+        Sites[known] = seen;
+        return wasGuarded != site.Guards.Count > 0;
+    }
+}
+
+/// <param name="Turn">When the player saw it like this.</param>
+/// <param name="Site">See <see cref="Site.AsSeen"/>.</param>
+public sealed record SeenSite(int Turn, Site Site);
 
 public sealed class Squad
 {
@@ -147,6 +199,17 @@ public sealed class Squad
 
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
+
+    internal Squad Copy() => new()
+    {
+        Id = Id,
+        Unit = Unit,
+        Level = Level,
+        Experience = Experience,
+        Movement = Movement,
+        Mana = Mana,
+        FigureHealth = [.. FigureHealth],
+    };
 
     /// <summary>A rested squad at full strength.</summary>
     public static Squad Fresh(GameContent content, int id, string unitId, int level)
@@ -209,6 +272,22 @@ public sealed class Site
     public bool HasBuilt { get; set; }
 
     public required List<Squad> Guards { get; init; }
+
+    /// <summary>
+    /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, or when an
+    /// empty lair fills again.
+    /// </summary>
+    internal Site AsSeen() => new()
+    {
+        Id = Id,
+        Place = Place,
+        Name = Name,
+        Position = Position,
+        Owner = Owner,
+        EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
+        Buildings = new Dictionary<string, int>(Buildings),
+        Guards = [.. Guards.Select(squad => squad.Copy())],
+    };
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>
