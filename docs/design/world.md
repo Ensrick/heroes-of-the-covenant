@@ -147,7 +147,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
   | 22 and more | 2 to 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
-- Every turn there is a chance of 20% for each start that a band sets out from one of the guarded lairs around it. A
+- Every turn there is a chance of 10% for each start that a band sets out from one of the guarded lairs around it. A
   lair of the first tier does so from turn 5, and each further tier 5 turns later. Nobody sets out around a start while
   two bands are there, nor anywhere while there are two for every start.
 - Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
