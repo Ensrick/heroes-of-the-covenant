@@ -40,9 +40,8 @@ jobs:
       - name: Verify
         shell: pwsh
         run: |
-          # The action installs a link without a file extension, which Windows cannot run as a program.
-          $link = Get-Item (Get-Command godot).Source
-          $env:GODOT = $link.LinkTarget ? $link.ResolvedTarget : $link.FullName
+          # On Windows the action's "godot" has no file extension, so PowerShell cannot run it.
+          if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
           ./verify.ps1
 
   licences:
