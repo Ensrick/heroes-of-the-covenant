@@ -112,11 +112,12 @@ every map and in random worlds. This is how the numbers were found, one after th
 
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
-| hunts for rivals after turn 10, not 25 | 23 | 27 |
-| buys a building in 3 of 10 cases, not in 5 | 50 | 41 |
+| hunts for rivals after turn 10, not 25 | 40 | 32 |
+| buys a building in 3 of 10 cases, not in 5 | 49 | 48 |
 
-So building up first beats rushing, but even more patience changes nothing any more. Neither do the odds against guards
-or the turns that the gold should last, within reason. Waiting for better odds against rivals loses games.
+So building up first beats rushing, but even more patience changes nothing any more. Neither does it matter much, within
+reason, how often a building is bought, how strong an army wants to be against guards, or for how many turns the gold
+should last. Waiting for better odds against rivals loses games.
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
