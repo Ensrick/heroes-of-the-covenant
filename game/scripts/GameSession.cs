@@ -50,6 +50,9 @@ public sealed class GameSession
     /// <summary>Whether the others have to move before the player can go on.</summary>
     public bool IsWaiting => CampaignAi.IsToMove(Truth);
 
+    /// <summary>What the places of the rivals pay, in percent of what they would pay the player.</summary>
+    public int IncomeOfRivals => View.State.Players.Where((_, number) => number != HumanPlayer).Max(player => player.Income) / 100;
+
     /// <summary>Every game that the content offers: each playable faction in a random world, and each start of each map.</summary>
     public static IReadOnlyList<GameOffer> Offers()
     {
@@ -58,12 +61,16 @@ public sealed class GameSession
         return
         [
             .. random.Factions.Select((faction, start) =>
-                new GameOffer($"{faction.Name}, random world", seed => Begin(MapGenerator.Generate(content, random, seed), start, seed))),
+                Offer($"{faction.Name}, random world", start, seed => MapGenerator.Generate(content, random, seed))),
             .. MapFile.LoadAll(ContentFolder, content).SelectMany(map => map.Starts.Select((place, start) =>
-                new GameOffer($"{place.Faction.Name}, {map.Name}", seed => Begin(map, start, seed)))),
+                Offer($"{place.Faction.Name}, {map.Name}", start, _ => map))),
         ];
 
-        GameSession Begin(MapFile map, int start, ulong seed) => new(content, map, map.StartCampaign(content, seed, start));
+        GameOffer Offer(string name, int start, Func<ulong, MapFile> mapOf) => new(name, content.Rules.Difficulties, (seed, difficulty) =>
+        {
+            MapFile map = mapOf(seed);
+            return new GameSession(content, map, map.StartCampaign(content, seed, start, difficulty));
+        });
     }
 
     public static GameSession Load(string file)
@@ -119,5 +126,6 @@ public sealed class GameSession
 }
 
 /// <param name="Name">Whom the player leads, and where.</param>
-/// <param name="Start">Starts the game with this seed.</param>
-public sealed record GameOffer(string Name, Func<ulong, GameSession> Start);
+/// <param name="Difficulties">How hard the rivals can be, the easiest first.</param>
+/// <param name="Start">Starts the game with this seed, against rivals that are this hard.</param>
+public sealed record GameOffer(string Name, IReadOnlyList<DifficultyDef> Difficulties, Func<ulong, DifficultyDef, GameSession> Start);

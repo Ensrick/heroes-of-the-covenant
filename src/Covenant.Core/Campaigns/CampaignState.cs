@@ -58,6 +58,7 @@ public sealed class CampaignState
             }
 
             hash.Add(player.IsHuman ? 1 : 0);
+            hash.Add(player.Income);
             hash.Add(player.Gold);
             hash.Add(player.Lord);
             hash.Add(player.IsDefeated ? 1 : 0);
@@ -133,6 +134,9 @@ public sealed class Player
     public required int Lord { get; init; }
 
     public required Knowledge Knowledge { get; init; }
+
+    /// <summary>What the places of the player pay, in basis points. Only <see cref="DifficultyDef"/> changes it, and only for computer players.</summary>
+    public required int Income { get; set; }
 
     public int Gold { get; set; }
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Cli;
 
@@ -14,16 +15,12 @@ internal sealed class CampaignReport(string folder, int games)
 
     private readonly GameContent _content = ContentLoader.Load(folder);
 
-    private enum Handicap
-    {
-        None,
-
-        /// <summary>The player only ends the turn.</summary>
-        Idle,
-
-        /// <summary>The player's villages pay nothing.</summary>
-        PoorVillages,
-    }
+    /// <summary>What is different for one of the players.</summary>
+    /// <param name="IsIdle">The player only ends the turn.</param>
+    /// <param name="HasPoorVillages">The player's villages pay nothing.</param>
+    /// <param name="Income">What the player's places pay, in basis points.</param>
+    /// <param name="Builds">What the player is willing to build, or null for everything.</param>
+    private sealed record Handicap(bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -47,7 +44,7 @@ internal sealed class CampaignReport(string folder, int games)
 
         IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
         PrintWorld("Random", factions, RandomWorld);
-        PrintBuildings();
+        PrintHandicaps();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -57,37 +54,43 @@ internal sealed class CampaignReport(string folder, int games)
         return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
     }
 
-    private void PrintBuildings()
+    private void PrintHandicaps()
     {
-        Console.WriteLine($"{games} random worlds for every row, in which one player never builds something. They take turns in that.");
-        Console.WriteLine("If they win about half of the games, it is worth its price, but nobody has to have it.");
-        PrintGames("anything", _ => false);
-        foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
+        Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
+        Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
+        foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
-            PrintGames(building.Name, other => other != building);
+            PrintGames($"income of {level.Name}", new Handicap(Income: level.Income));
         }
 
-        void PrintGames(string name, Predicate<BuildingDef> builds)
+        Console.WriteLine("Without a building: if they win about half of the games, it is worth its price, but nobody has to have it.");
+        PrintGames("without any building", new Handicap(Builds: _ => false));
+        foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
         {
-            Result[] results = Play(RandomWorld, Handicap.None, (_, game) => game / 2 % 2, builds);
+            PrintGames($"without {building.Name}", new Handicap(Builds: other => other != building));
+        }
+
+        void PrintGames(string name, Handicap handicap)
+        {
+            Result[] results = Play(RandomWorld, handicap, (_, game) => game / 2 % 2);
             int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
             int open = results.Count(result => result.Winner is null);
-            Console.WriteLine($"without {name,-18}{won,4} won,{games - won - open,4} lost,{open,4} open");
+            Console.WriteLine($"{name,-26}{won,4} won,{games - won - open,4} lost,{open,4} open");
         }
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
     {
-        PrintGames("none", Handicap.None, null);
+        PrintGames("none", new Handicap(), null);
         foreach (FactionDef faction in factions)
         {
-            PrintGames($"{faction.Name} is idle", Handicap.Idle, faction);
-            PrintGames($"{faction.Name} has poor villages", Handicap.PoorVillages, faction);
+            PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
+            PrintGames($"{faction.Name} has poor villages", new Handicap(HasPoorVillages: true), faction);
         }
 
         void PrintGames(string title, Handicap handicap, FactionDef? handicapped)
         {
-            Result[] results = Play(worldOf, handicap, (map, _) => map.Starts.ToList().FindIndex(start => start.Faction == handicapped), builds: null);
+            Result[] results = Play(worldOf, handicap, (map, _) => map.Starts.ToList().FindIndex(start => start.Faction == handicapped));
             Result[] met = [.. results.Where(result => result.FirstBattle > 0)];
             string winners = string.Join(", ", factions.Select(faction => $"{faction.Name} {results.Count(result => result.Faction == faction.Name)}"));
             Console.WriteLine(
@@ -98,32 +101,36 @@ internal sealed class CampaignReport(string folder, int games)
     }
 
     /// <param name="handicapped">Tells the number of the player with the handicap for the world of every game, or -1.</param>
-    /// <param name="builds">What that player is willing to build, or null for everything.</param>
-    private Result[] Play(Func<int, MapFile> worldOf, Handicap handicap, Func<MapFile, int, int> handicapped, Predicate<BuildingDef>? builds)
+    private Result[] Play(Func<int, MapFile> worldOf, Handicap handicap, Func<MapFile, int, int> handicapped)
     {
         Result[] results = new Result[games];
         Parallel.For(0, games, Threads, game =>
         {
             MapFile map = worldOf(game);
-            results[game] = Play(map, (ulong)game, handicap, handicapped(map, game), builds);
+            results[game] = Play(map, (ulong)game, handicap, handicapped(map, game));
         });
         return results;
     }
 
-    private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped, Predicate<BuildingDef>? builds)
+    private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped)
     {
         Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
         CampaignState state = campaign.State;
+        if (handicapped >= 0)
+        {
+            state.Players[handicapped].Income = handicap.Income;
+        }
+
         Result result = default;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
-            if (state.ActivePlayer == handicapped && handicap == Handicap.Idle)
+            if (state.ActivePlayer == handicapped && handicap.IsIdle)
             {
                 campaign.Execute(new EndTurn());
                 continue;
             }
 
-            if (state.ActivePlayer == handicapped && handicap == Handicap.PoorVillages && state.Turn > 1)
+            if (state.ActivePlayer == handicapped && handicap.HasPoorVillages && state.Turn > 1)
             {
                 Player poor = state.Players[handicapped];
                 poor.Gold = Math.Max(0, poor.Gold - state.Sites.Select(site => (site.Owner, Place: campaign.PlaceOf(site)))
@@ -132,7 +139,7 @@ internal sealed class CampaignReport(string folder, int games)
 
             int turn = state.Turn;
             int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
-            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, state.ActivePlayer == handicapped ? builds : null);
+            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, state.ActivePlayer == handicapped ? handicap.Builds : null);
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),

@@ -101,6 +101,10 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.patience", rules.Opponent.Patience, 0, 1000),
+        .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
+        .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
+            ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
+            : [],
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),

@@ -31,6 +31,7 @@ public class BattleTests
         Opponent = new OpponentRules(9500, 13000, 10000, 10, 3000, 15),
         Wild = new WildRules(40, 0, 0, 1, 1, 10000, 0, 1),
         Sight = new SightRules(600, 1000),
+        Difficulties = [],
     };
 
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);

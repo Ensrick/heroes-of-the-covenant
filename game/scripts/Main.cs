@@ -651,10 +651,21 @@ public partial class Main : Node
             "Choose a faction and a world. Random worlds are different every time, and fair to everyone.",
             onEscape,
             [
-                .. offers.Select(offer => (offer.Name, (Action)(() => Try(CannotStart, () => offer.Start(NewSeed()), StartSession, GoOn)))),
+                .. offers.Select(offer => (offer.Name, (Action)(() => ChooseDifficulty(offer, () => ChooseGame(title, onEscape, others))))),
                 .. others,
             ]),
         onEscape);
+
+    private void ChooseDifficulty(GameOffer offer, Action back) => _dialog.Ask(
+        offer.Name,
+        "How hard shall it be? On every level your rivals follow the same rules as you and know only what they have seen. But the same places pay them "
+            + string.Join(", ", offer.Difficulties.Select(level => level.IsFair ? $"as much as you on {level.Name}" : $"{level.Income / 100}% on {level.Name}")) + ".",
+        back,
+        [
+            .. offer.Difficulties.Select(level =>
+                (level.Name, (Action)(() => Try(CannotStart, () => offer.Start(NewSeed(), level), StartSession, () => ChooseDifficulty(offer, back))))),
+            ("Back", back),
+        ]);
 
     private void Load()
     {
@@ -813,7 +824,9 @@ public partial class Main : Node
 
         _dialog.Ask(
             "Menu",
-            "Text and button size is saved as soon as you change it.",
+            (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.")
+            + "\nText and button size is saved as soon as you change it.",
             Nothing,
             ("Back", Nothing),
             ("Save (F5)", Save),
