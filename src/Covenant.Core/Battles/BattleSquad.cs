@@ -102,7 +102,7 @@ public sealed class BattleSquad
 
     public int Speed => WithChanges(Unit.Speed, change => change.Speed);
 
-    public int Armour => Math.Max(LeastArmour, Unit.Armour + SumOfChanges(change => change.Armour));
+    public int Armour => Math.Clamp(Unit.Armour + SumOfChanges(change => change.Armour), LeastArmour, Combat.MostArmour);
 
     /// <summary>How much one unhurt figure withstands. It decides who rides down whom.</summary>
     public long Toughness => Combat.EffectiveHealth(MaximumHealth, Armour);
