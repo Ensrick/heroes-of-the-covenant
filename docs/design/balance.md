@@ -58,6 +58,9 @@ equal price. CI prints it for every pull request and fails unless
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
+Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
+each, three picks of dwarves win 52 of 100 games against three of humans, three of elves 51, and one of each race 52.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
