@@ -24,7 +24,7 @@ public class CampaignTests
         Assert.Equal(steps, plan.ReachableSteps);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 12))).IsDone);
         Assert.Equal(plan.Path.Steps[steps - 1].Point, army.Position);
-        Assert.InRange(army.Movement, 0, stepCost - 1);
+        Assert.InRange(Campaign.MovementLeft(army.Squads), 0, stepCost - 1);
         Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 12))).Refusal);
     }
 
@@ -83,7 +83,7 @@ public class CampaignTests
         GridPoint beside = army.Position;
         FightWithRetreat(campaign, Battle.Attacker);
         Assert.Equal(beside, army.Position);
-        Assert.Equal(0, army.Movement);
+        Assert.Equal(0, Campaign.MovementLeft(army.Squads));
         Assert.Equal(Player.Nobody, campaign.State.Sites[0].Owner);
     }
 
@@ -146,28 +146,6 @@ public class CampaignTests
         }
 
         Assert.Equal(full, guards.Select(squad => squad.FigureHealth.ToArray()));
-    }
-
-    [Fact]
-    public void Armies_merge_but_never_beyond_the_limit()
-    {
-        Campaign campaign = Start(Map());
-        Army main = campaign.State.Armies[0];
-        Army second = Reinforcement(campaign, new GridPoint(3, 2), 2);
-        campaign.Execute(new MoveArmy(second.Id, main.Position));
-        Assert.Equal(3, main.Squads.Count);
-        Assert.DoesNotContain(second, campaign.State.Armies);
-
-        Army third = Reinforcement(campaign, new GridPoint(3, 2), Content.Rules.ArmyMaximumSquads);
-        campaign.Execute(new MoveArmy(third.Id, main.Position));
-        Assert.Equal(Content.Rules.ArmyMaximumSquads, main.Squads.Count);
-        Assert.Equal(3, third.Squads.Count);
-        Assert.Equal(new GridPoint(3, 2), third.Position);
-
-        // Nobody else fits in now. That is said before the army spends its movement.
-        third.Movement = 600;
-        Assert.Equal("refusal.army-full", campaign.Execute(new MoveArmy(third.Id, main.Position)).Refusal);
-        Assert.Equal(600, third.Movement);
     }
 
     [Fact]
@@ -322,14 +300,13 @@ public class CampaignTests
             Id = campaign.State.TakeId(),
             Owner = 0,
             Position = position,
-            Movement = 600,
             Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 1))],
         };
         campaign.State.Armies.Add(army);
         return army;
     }
 
-    private static void FightWithRetreat(Campaign campaign, int retreating)
+    internal static void FightWithRetreat(Campaign campaign, int retreating)
     {
         Battle battle = campaign.CreatePendingBattle();
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == retreating))

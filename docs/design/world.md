@@ -9,8 +9,11 @@
 
 **Provisional**
 
-- The slowest squad sets the pace of an army. An army has at most 12 squads.
-- Armies join by moving onto each other, up to that limit. Nobody can move onto a full army.
+- An army has at most 12 squads, and the slowest of them sets its pace.
+- Armies join by moving onto each other, if everyone fits in.
+- Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
+  and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
+- If squads march off to attack and do not win, the survivors return to those they left.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own

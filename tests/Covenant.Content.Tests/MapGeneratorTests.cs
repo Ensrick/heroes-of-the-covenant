@@ -50,7 +50,7 @@ public class MapGeneratorTests
         {
             int[] costs = Pathfinder.CostsFrom(campaign.Map, army.Position);
             Site temple = campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Temple).MinBy(site => costs[campaign.Map.Grid.IndexOf(site.Position)])!;
-            Assert.InRange(costs[campaign.Map.Grid.IndexOf(temple.Position)], 1, campaign.FullMovement(army));
+            Assert.InRange(costs[campaign.Map.Grid.IndexOf(temple.Position)], 1, campaign.FullMovement(army.Squads));
             Assert.True(campaign.StrengthOf(army.Squads) * 10_000L >= campaign.StrengthOf(temple.Guards) * (long)Content.Rules.Opponent.SiteOdds);
         }
     }

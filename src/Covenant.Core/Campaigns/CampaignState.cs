@@ -68,7 +68,6 @@ public sealed class CampaignState
             hash.Add(army.Owner);
             hash.Add(army.Position.X);
             hash.Add(army.Position.Y);
-            hash.Add(army.Movement);
             AddSquads(hash, army.Squads);
         }
 
@@ -94,6 +93,7 @@ public sealed class CampaignState
             hash.Add(squad.Unit);
             hash.Add(squad.Level);
             hash.Add(squad.Experience);
+            hash.Add(squad.Movement);
             foreach (int health in squad.FigureHealth)
             {
                 hash.Add(health);
@@ -129,10 +129,13 @@ public sealed class Squad
 
     public int Experience { get; set; }
 
+    /// <summary>What is left of this turn's march. Each squad has its own, so changing armies never gives any back.</summary>
+    public int Movement { get; set; }
+
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
 
-    /// <summary>A squad at full strength.</summary>
+    /// <summary>A rested squad at full strength.</summary>
     public static Squad Fresh(GameContent content, int id, string unitId, int level)
     {
         UnitDef unit = content.Units[unitId];
@@ -143,6 +146,7 @@ public sealed class Squad
             Unit = unitId,
             Level = level,
             Experience = level == 1 ? 0 : content.Rules.LevelThresholds[level - 2],
+            Movement = unit.March,
             FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
         };
     }
@@ -155,8 +159,6 @@ public sealed class Army
     public required int Owner { get; init; }
 
     public required GridPoint Position { get; set; }
-
-    public int Movement { get; set; }
 
     public required List<Squad> Squads { get; init; }
 }

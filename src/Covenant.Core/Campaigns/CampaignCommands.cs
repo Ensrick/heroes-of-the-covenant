@@ -7,7 +7,8 @@ namespace Covenant.Core.Campaigns;
 public abstract record CampaignCommand;
 
 /// <summary>Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle.</summary>
-public sealed record MoveArmy(int Army, GridPoint To) : CampaignCommand;
+/// <param name="Squads">Ids of those who march. The others stay behind. Null when everyone marches.</param>
+public sealed record MoveArmy(int Army, GridPoint To, IReadOnlyList<int>? Squads = null) : CampaignCommand;
 
 /// <summary>Lets the battle simulation play the pending battle with an AI on both sides.</summary>
 public sealed record FightAutomatically : CampaignCommand;
@@ -23,6 +24,9 @@ public sealed record EndTurn : CampaignCommand;
 public abstract record CampaignEvent;
 
 public sealed record ArmyMoved(int Army, GridPoint From, GridPoint To) : CampaignEvent;
+
+/// <param name="Part">The new army that marches off. Those who stay keep the old one.</param>
+public sealed record ArmySplit(int Army, int Part) : CampaignEvent;
 
 public sealed record ArmiesMerged(int Army, int Into) : CampaignEvent;
 

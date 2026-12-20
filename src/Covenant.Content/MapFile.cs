@@ -145,13 +145,7 @@ public sealed record MapFile(
             });
         }
 
-        Campaign campaign = new(content, BuildWorld(content), state);
-        foreach (Army army in state.Armies)
-        {
-            army.Movement = campaign.FullMovement(army);
-        }
-
-        return campaign;
+        return new Campaign(content, BuildWorld(content), state);
     }
 
     private static List<Squad> CreateSquads(GameContent content, CampaignState state, IReadOnlyList<SquadSpec> squads) =>
