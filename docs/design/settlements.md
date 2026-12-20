@@ -32,7 +32,6 @@ Towns stand in the world already. What they, temples and villages pay and do is 
 
 **Open**
 
-- If the game still begins with freeing a temple. Until that is decided, it does.
 - If you can build and recruit from afar, as you can today, or only during a visit.
 - How far smaller towns grow in the end, and what can be built in a village.
 - What else a Great Temple is good for, now that the buildings have moved to the town.

@@ -11,6 +11,7 @@ else is made for the finished game do not belong here. See [what is open and wha
 - [World](world.md)
 - [Settlements: towns, districts, guilds, followers and travellers](settlements.md)
 - [Economy](economy.md)
+- [Starting conditions](starts.md)
 - [Events](events.md)
 - [Battles](battles.md)
 - [Balance](balance.md)
