@@ -24,7 +24,7 @@ public class BattleTests
         HealingPerTurn = 1500,
         ArmyMaximumSquads = 12,
         PricingSquads = 4,
-        Opponent = new OpponentRules(8500, 13000, 10000),
+        Opponent = new OpponentRules(9500, 13000, 10000),
     };
 
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);

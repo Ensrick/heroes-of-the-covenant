@@ -43,7 +43,7 @@ internal static class CampaignReport
             string winners = string.Join(", ", starts.Select((start, player) => $"{start.Faction.Name} {results.Count(result => result.Winner == player)}"));
             Console.WriteLine(
                 $"{name,-14}{(idle < 0 ? "nobody" : starts[idle].Faction.Name),-8}{$"{met.Length * 100 / Games}%",14}"
-                + $"{Spread(met.Select(result => result.FirstBattle)),16}{Spread(met.Select(result => result.Odds)) + "%",20}"
+                + $"{Spread(met.Select(result => result.FirstBattle), ""),16}{Spread(met.Select(result => result.Odds), "%"),20}"
                 + $"{results.Average(result => result.Battles),9:F1}   {winners}, open {results.Count(result => result.Winner is null)}");
         }
     }
@@ -73,9 +73,9 @@ internal static class CampaignReport
         return result with { Winner = state.Winner, Battles = state.BattleCount };
     }
 
-    private static string Spread(IEnumerable<int> values)
+    private static string Spread(IEnumerable<int> values, string unit)
     {
         int[] sorted = [.. values.Order()];
-        return sorted.Length == 0 ? "-" : $"{sorted[sorted.Length / 10]}, {sorted[sorted.Length / 2]}, {sorted[sorted.Length * 9 / 10]}";
+        return sorted.Length == 0 ? "-" : $"{sorted[sorted.Length / 10]}, {sorted[sorted.Length / 2]}, {sorted[sorted.Length * 9 / 10]}{unit}";
     }
 }
