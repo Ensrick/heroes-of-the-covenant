@@ -16,10 +16,16 @@ Each step ends with a test that can fail. Open work is tracked in
 | 9. Opponent | Fog, stealth, goals, difficulty without cheating | 100 full games without a crash or an illegal move |
 | 10. Own factions | Choose elements, culture, races and rivals. First blends, first Elves and Dwarves | At equal price, no mix of races always wins |
 | 11. Scenario editor | Paint, place, test, then events without programming | The designer builds and plays a map without touching JSON |
+| 12. Dangerous land | Lairs everywhere, stronger ones farther out, bands that trouble everyone alike, small groups that are hard to see | No start is attacked much more often than others |
+| 13. Large worlds | Any number of rivals, any size | A report says how long a turn takes, and how large a save is |
+| 14. Towns | Capitals and smaller towns with a picture in which you build, Great Temples outside of them | Someone who has never played finds every building |
+| 15. Followers | Fame, and followers who travel from the villages to the town | Whoever loses the villages falls behind |
+| 16. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
+| 17. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from a building,
-so there is no separate research. Of step 8, renown and followers are decided but not built yet, see
-[Economy](design/economy.md#renown-and-followers). Of step 10, you can put together any faction and choose a rival.
-Blends have no spells, creatures or troops of their own yet, because the designer decides about them.
+so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
+spells, creatures or troops of their own yet, because the designer decides about them. What is decided about steps 14 to
+16 is told under [Settlements](design/settlements.md).
 
 Later: more factions, [local trade](design/economy.md#local-trade), sieges, diplomacy, final art, sound and music.

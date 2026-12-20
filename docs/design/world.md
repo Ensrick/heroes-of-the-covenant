@@ -66,6 +66,19 @@ diagonal step 141.
 - If the last two lords kill each other, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
 
+## Heroes
+
+**Decided, not built yet**
+
+- Endurance decides how far someone can march in a turn.
+- Heroes have secondary skills, and a specialization of their own. They help in battle or on the way. Examples are
+  faster marches, better scouting, or archery.
+
+**Open**
+
+- How endurance goes together with the rule that the slowest squad sets the pace.
+- Which skills there are, and how a hero learns them.
+
 ## Temples, villages and gold
 
 **Decided**
@@ -209,6 +222,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 ## Random worlds
 
 - **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
+- **Decided.** Random worlds and scenarios come first, for any number of players and any choice of factions. A world with
+  all factions at once could become a mode of its own one day. Today the game offers a duel.
+- **Decided.** There is no limit to the size of a world or the number of players without a good reason. What the game can
+  do is measured before anybody promises it.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets one temple, a village of each kind and seven lairs, with the same guards and loot,
