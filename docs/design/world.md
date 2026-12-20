@@ -10,10 +10,13 @@
 **Provisional**
 
 - An army has at most 12 squads, and the slowest of them sets its pace.
-- Armies join by moving onto each other, if everyone fits in.
+- Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
+- Two armies never stand on one tile, so nobody attacks from where a friend stands. Attackers go around their friends
+  if that still works this turn. Otherwise they wait behind them.
 - If squads march off to attack and do not win, the survivors return to those they left.
+- An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
@@ -29,8 +32,8 @@
 - You win by defeating every rival lord. The champion that a faction starts with is its lord.
 - A player falls with their lord: their other armies disband, and their places belong to nobody until someone takes
   them.
-- A champion who falls in a battle that their side wins is carried off the field, barely alive. So a lord is only lost
-  together with a battle.
+- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
+  a lord is only lost together with a battle.
 - If the last two lords kill each other, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
 
@@ -51,10 +54,11 @@
 - A squad costs 5% of its price per turn. Champions cost nothing. Levels do not raise the upkeep, so veterans pay off.
 - If the gold does not cover the upkeep, it is spent and nobody heals that turn. Nobody runs away.
 - Each temple and village recruits one squad per turn, of any of the nine types, for its price. The squad joins the
-  army at that place or forms a new one, and can march at once.
+  army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
 - Squads heal 30% instead of 15% per turn at a temple or village of their own.
 - A garrison gathers at every temple and village that someone owns, one squad per turn and for free: two squads of light
-  infantry and two of archers at a temple, one of each at a village. It never leaves, and it comes back after losses.
+  infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
+  guards who flee from a battle are gone.
 - An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
 - Nobody pays or earns in the first turn, so it does not matter who moves first.
 
@@ -66,9 +70,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player.
 - It recruits types drawn by lot, as long as its gold lasts for ten more turns. New squads march to their lord.
-- An army rests until it has at least 95% of its strength. Then it goes for the closest fight worth taking: guards when
-  it is twice as strong, a rival when it has at least 90% of their strength. Closer fights with guards cost more squads
-  than they bring.
+- An army rests until it has at least 95% of its strength, unless there is no gold to heal it. Then it goes for the
+  closest fight worth taking: guards when it is twice as strong, a rival when it has at least 90% of their strength.
+  Closer fights with guards cost more squads than they bring.
 - While its upkeep is higher than its income, it takes temples and villages first.
 
 ## Random worlds

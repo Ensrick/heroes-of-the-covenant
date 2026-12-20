@@ -148,6 +148,37 @@ public class CampaignTests
         Assert.Equal(full, guards.Select(squad => squad.FigureHealth.ToArray()));
     }
 
+    /// <summary>Two armies can never stand on one tile. So nobody attacks from where a friend stands.</summary>
+    [Fact]
+    public void An_army_goes_around_a_friendly_one_to_attack()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5));
+        (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, enemy.Position)).IsDone);
+        Assert.Equal(new PendingBattle(army.Id, enemy.Position), campaign.State.Pending);
+        Assert.True(campaign.Map.Grid.AreAdjacent(army.Position, enemy.Position));
+        Assert.NotEqual(friend.Position, army.Position);
+    }
+
+    [Fact]
+    public void An_army_waits_behind_a_friendly_one_that_stands_in_a_pass()
+    {
+        string sea = new('~', 24);
+        MapFile pass = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5) with
+        {
+            Legend = new Dictionary<string, string> { ["."] = "base:grass", ["~"] = "base:sea" },
+            Rows = [sea, sea, new string('.', 24), .. Enumerable.Repeat(sea, 21)],
+        };
+        Campaign campaign = Start(pass);
+        Army army = campaign.State.Armies[0];
+        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2)));
+        Assert.Null(campaign.State.Pending);
+        Assert.Equal((new GridPoint(5, 2), new GridPoint(6, 2)), (army.Position, friend.Position));
+        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2))).Refusal);
+    }
+
     [Fact]
     public void Losing_the_only_army_loses_the_game()
     {

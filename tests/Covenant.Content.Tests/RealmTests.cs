@@ -15,15 +15,22 @@ public class RealmTests
     private static readonly PlaceDef Temple = Content.Places["base:temple"];
     private static readonly GridPoint TemplePosition = new(4, 2);
 
+    /// <summary>The upkeep is a share of the price, whatever the level. Champions cost nothing.</summary>
     [Fact]
     public void Places_pay_and_squads_cost_gold_every_turn()
     {
-        Campaign campaign = WithTemple("base:captain", "base:light-infantry", "base:heavy-cavalry");
-        PlayRound(campaign);
-        int upkeep = campaign.UpkeepOf(Content.Units["base:light-infantry"]) + campaign.UpkeepOf(Content.Units["base:heavy-cavalry"]);
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec(Cheapest), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:warlord")], distance: 14);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
+        campaign.State.Sites[0].Owner = 0;
+        int upkeep = Share(Content.Units[Cheapest].Price) + Share(Content.Units["base:heavy-cavalry"].Price);
         Assert.True(upkeep > 0);
-        Assert.Equal(0, campaign.UpkeepOf(Content.Units["base:captain"]));
-        Assert.Equal(Content.Rules.StartingGold + Temple.Income - upkeep, campaign.State.Players[0].Gold);
+        for (int turn = 1; turn <= 3; turn++)
+        {
+            PlayRound(campaign);
+            Assert.Equal(Content.Rules.StartingGold + (turn * (Temple.Income - upkeep)), campaign.State.Players[0].Gold);
+        }
+
+        static int Share(int price) => FixedMath.ApplyBasisPoints(price, Content.Rules.Upkeep);
     }
 
     /// <summary>Whoever moves second has a first turn that begins, the first player does not.</summary>
@@ -103,11 +110,6 @@ public class RealmTests
         player.Gold = Content.Units[Cheapest].Price - 1;
         Refuse("refusal.no-gold");
         player.Gold = 10_000;
-        List<Squad> squads = campaign.State.Armies[0].Squads;
-        Squad[] extra = [.. Enumerable.Range(0, Content.Rules.ArmyMaximumSquads - squads.Count).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, 1))];
-        squads.AddRange(extra);
-        Refuse("refusal.army-full");
-        squads.RemoveAll(extra.Contains);
         Recruit(campaign);
         Refuse("refusal.no-recruits");
         campaign.Execute(new EndTurn());
@@ -119,6 +121,46 @@ public class RealmTests
             Assert.Equal(reason, campaign.Execute(new RecruitSquad("temple", unit)).Refusal);
             Assert.Equal(before, campaign.State.Hash());
         }
+    }
+
+    /// <summary>Nobody is locked out of a temple because an army has no movement left.</summary>
+    [Fact]
+    public void Recruits_gather_next_to_a_full_army()
+    {
+        Campaign campaign = WithTemple("base:captain");
+        campaign.State.Players[0].Gold = 10_000;
+        Army army = campaign.State.Armies[0];
+        while (army.Squads.Count < Content.Rules.ArmyMaximumSquads)
+        {
+            army.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, level: 1));
+        }
+
+        army.Squads.ForEach(squad => squad.Movement = 0);
+
+        Army recruits = campaign.FindArmy(Recruit(campaign).Army)!;
+        Assert.True(campaign.Map.Grid.AreAdjacent(TemplePosition, recruits.Position));
+        Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(8, 8))).IsDone);
+
+        PlayRound(campaign);
+        foreach (GridPoint direction in Torus.Directions)
+        {
+            CampaignTests.Reinforcement(campaign, campaign.Map.Grid.Offset(TemplePosition, direction), squads: 1);
+        }
+
+        Assert.Equal("refusal.army-full", campaign.Execute(new RecruitSquad("temple", Cheapest)).Refusal);
+    }
+
+    /// <summary>So an army never stands at a place of somebody else, not even while a battle waits.</summary>
+    [Fact]
+    public void An_army_takes_every_undefended_place_on_its_way()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
+        Site temple = campaign.State.Sites[0];
+        temple.Owner = 1;
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        Assert.NotNull(campaign.State.Pending);
+        Assert.Equal((temple.Position, 0), (campaign.State.Armies[0].Position, temple.Owner));
     }
 
     [Fact]
@@ -185,8 +227,11 @@ public class RealmTests
         Assert.Equal((Player.Nobody, 1), (temple.Owner, temple.Guards.Count));
     }
 
-    [Fact]
-    public void A_champion_who_falls_on_the_winning_side_is_carried_off_the_field()
+    /// <summary>Whoever does not lose the battle has the time for it.</summary>
+    [Theory]
+    [InlineData(BattleOutcome.AttackerWins)]
+    [InlineData(BattleOutcome.Stalemate)]
+    public void A_champion_who_falls_is_carried_off_the_field_unless_their_side_loses(BattleOutcome outcome)
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Duel(
             [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 3));
@@ -208,8 +253,22 @@ public class RealmTests
             battle.Step();
         }
 
+        if (outcome == BattleOutcome.Stalemate)
+        {
+            // Nobody goes near the others any more.
+            foreach (BattleSquad squad in battle.Squads)
+            {
+                battle.Give(new BattleCommand(squad.Side, squad.Index, SquadOrder.Hold));
+            }
+
+            while (!battle.IsOver)
+            {
+                battle.Step();
+            }
+        }
+
         BattleAi.PlayOut(battle);
-        Assert.Equal(BattleOutcome.AttackerWins, battle.Outcome);
+        Assert.Equal(outcome, battle.Outcome);
         Assert.DoesNotContain(leading.Figures, figure => figure.IsAlive);
         CommandResult result = campaign.FinishPendingBattle(battle);
         Assert.Same(lord, army.Squads[0]);
@@ -234,6 +293,47 @@ public class RealmTests
         Assert.Equal(new GridPoint(12, 2), first.Target);
     }
 
+    /// <summary>Without gold nobody heals. Computer players used to wait for that for the rest of the game.</summary>
+    [Fact]
+    public void A_worn_out_computer_army_without_gold_looks_for_a_village_instead_of_resting()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 14) with
+        {
+            Sites = [new MapSite("village", "base:village", "Village", 18, 2, 0, [new SquadSpec("base:wolf")])],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Players[1].Gold = 0;
+        campaign.State.Armies[1].Squads[1].FigureHealth[0] = 1;
+        campaign.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        Assert.Equal(1, campaign.State.Sites[0].Owner);
+    }
+
+    [Fact]
+    public void The_computer_recruits_only_what_it_can_pay_for_a_while()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14) with
+        {
+            Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, [])],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Sites[0].Owner = 1;
+        campaign.State.Players[1].Gold = 3000;
+        int recruited = 0;
+        for (int turn = 0; turn < 20; turn++)
+        {
+            campaign.Execute(new EndTurn());
+            if (CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Any())
+            {
+                recruited++;
+                int perTurn = campaign.IncomeOf(1) - campaign.UpkeepOf(1);
+                Assert.True(campaign.State.Players[1].Gold + (Content.Rules.Opponent.PlannedTurns * perTurn) >= 0);
+            }
+        }
+
+        Assert.InRange(recruited, 5, 19);
+    }
+
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
     {
@@ -247,7 +347,6 @@ public class RealmTests
         {
             campaign.Execute(new EndTurn());
             CampaignAi.PlayUntilHumanIsNeeded(campaign);
-            Assert.True(campaign.State.Players[1].Gold >= 0);
         }
 
         Assert.All(campaign.State.Sites, site => Assert.Equal(1, site.Owner));
