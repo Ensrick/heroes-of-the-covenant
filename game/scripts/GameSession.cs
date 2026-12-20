@@ -26,6 +26,9 @@ public sealed class GameSession
 
     public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
 
+    /// <summary>The folder with the maps that the player made.</summary>
+    public static string OwnMaps { get; set; } = ProjectSettings.GlobalizePath("user://maps");
+
     public GameContent Content { get; }
 
     public MapFile Map { get; }
@@ -63,15 +66,21 @@ public sealed class GameSession
         return
         [
             .. factions.Select((_, start) => RandomWorld(content, factions, start)),
-            .. MapFile.LoadAll(ContentFolder, content).SelectMany(map => map.Starts.Select((place, start) =>
-                Offer(content, $"{place.Faction.Name}, {map.Name}", start, _ => map))),
+            .. MapFile.LoadAll(ContentFolder, content).SelectMany(map => map.Starts.Select((_, start) => OnMap(content, map, start))),
         ];
     }
+
+    /// <param name="start">Number of the start that the player leads.</param>
+    public static GameOffer OnMap(GameContent content, MapFile map, int start) =>
+        Offer(content, $"{map.Starts[start].Faction.Name}, {map.Name}", start, _ => map);
 
     /// <summary>A random world for these factions.</summary>
     /// <param name="start">Number of the one that the player leads.</param>
     public static GameOffer RandomWorld(GameContent content, IReadOnlyList<FactionDef> factions, int start) =>
         Offer(content, $"{factions[start].Name}, random world", start, seed => MapGenerator.Generate(content, new MapSettings(RandomMapSize, factions), seed));
+
+    /// <summary>Short enough to tell a friend.</summary>
+    public static ulong NewSeed() => GD.Randi() % 1_000_000;
 
     public static GameSession Load(string file)
     {

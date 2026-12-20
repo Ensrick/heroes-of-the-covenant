@@ -1,0 +1,327 @@
+using Covenant.Content;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// Here a player makes a map, with the tools below it and what it still needs above. Every change goes into the file, so
+/// there is nothing to save and nothing to lose.
+/// </summary>
+internal sealed partial class EditorScreen : Node
+{
+    public const string Instructions = "The left mouse button paints or places what is chosen below. A right click takes a place or a start away. "
+        + "Hold the right button to move the map, and turn the wheel to zoom.";
+
+    /// <summary>Painting changes the map many times a second. The file and the search for problems can wait that long.</summary>
+    private const double SecondsBetweenFiles = 0.3;
+
+    private static readonly int[] BrushSizes = [1, 3, 5, 9];
+
+    private readonly GameContent _content;
+    private readonly MapFolder _folder;
+    private readonly Dialog _dialog;
+    private readonly MapEditor _editor;
+    private readonly EditorView _view;
+    private readonly CanvasLayer _interface = new();
+    private readonly PanelContainer _top = Widgets.Panel();
+    private readonly PanelContainer _bottom = Widgets.Panel();
+    private readonly LineEdit _name = new() { CustomMinimumSize = new Vector2(180, 0), MaxLength = 40, SelectAllOnFocus = true };
+    private readonly Button _undo;
+    private readonly Button _redo;
+    private readonly Button _play;
+    private readonly Label _message = new()
+    {
+        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        MouseFilter = Control.MouseFilterEnum.Stop,
+    };
+
+    private readonly List<Tool> _tools = [];
+    private readonly List<Button> _brushes = [];
+    private Tool _tool;
+    private int _brush = BrushSizes[1];
+
+    /// <summary>Where the map is kept. Null for a new one, until its first change.</summary>
+    private string? _file;
+
+    /// <summary>The map as it is in the file.</summary>
+    private MapFile _written;
+    private double _sinceFile;
+
+    /// <param name="play">What to do when the player wants to try the map.</param>
+    /// <param name="openMenu">What to do when they want something else.</param>
+    public EditorScreen(GameContent content, MapFolder folder, MapFile map, string? file, Dialog dialog, Action<MapFile> play, Action openMenu)
+    {
+        (_content, _folder, _file, _dialog, _written) = (content, folder, file, dialog, map);
+        _editor = new MapEditor(content, map);
+        _view = new EditorView(content, map);
+        _view.Touched += Use;
+        _view.Cleared += tile => Change(() => _editor.Clear(tile));
+        AddChild(_view);
+        AddChild(_interface);
+
+        _name.Text = map.Name;
+        _name.TextSubmitted += _ => _name.ReleaseFocus();
+        _name.FocusExited += Rename;
+        _undo = Widgets.Button("Undo", () => Change(_editor.Undo));
+        _undo.TooltipText = "Ctrl+Z";
+        _redo = Widgets.Button("Redo", () => Change(_editor.Redo));
+        _redo.TooltipText = "Ctrl+Y";
+        _play = Widgets.Button("Play", () => play(_editor.Map));
+        HBoxContainer row = new();
+        foreach (Control control in (Control[])[_name, _undo, _redo, _play, Widgets.Button("Menu (Esc)", openMenu), _message])
+        {
+            row.AddChild(control);
+        }
+
+        _top.AddChild(row);
+        _bottom.AddChild(Toolbox());
+        _bottom.GrowVertical = Control.GrowDirection.Begin;
+        foreach ((PanelContainer panel, Control.LayoutPreset edge) in ((PanelContainer, Control.LayoutPreset)[])[(_top, Control.LayoutPreset.TopWide), (_bottom, Control.LayoutPreset.BottomWide)])
+        {
+            _interface.AddChild(panel);
+            panel.SetAnchorsAndOffsetsPreset(edge);
+        }
+
+        _tool = _tools[0];
+        Choose(_tool);
+        Change(Nothing);
+        ShowProblems();
+    }
+
+    /// <summary>The map as it is now.</summary>
+    public MapFile Map => _editor.Map;
+
+    /// <summary>Everything that has to fit on the screen.</summary>
+    public IEnumerable<Control> Panels => [_top, _bottom];
+
+    internal EditorView View => _view;
+
+    /// <summary>Closed while the player tries the map in a game.</summary>
+    public bool IsOpen
+    {
+        get => _view.Visible;
+        set
+        {
+            _interface.Visible = value;
+            _view.Visible = value;
+            ProcessMode = value ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+            Write();
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        _sinceFile += delta;
+        if (_sinceFile >= SecondsBetweenFiles)
+        {
+            Write();
+        }
+    }
+
+    /// <summary>Undo and redo.</summary>
+    /// <returns>Whether the key meant something here.</returns>
+    public bool Press(InputEvent key)
+    {
+        Action? action = key.IsActionPressed("ui_undo", allowEcho: true, exactMatch: true) ? _editor.Undo
+            : key.IsActionPressed("ui_redo", allowEcho: true, exactMatch: true) ? _editor.Redo
+            : null;
+        if (action is null)
+        {
+            return false;
+        }
+
+        Change(action);
+        return true;
+    }
+
+    /// <summary>Puts the map into its file, if it has changed since the last time.</summary>
+    public void Write()
+    {
+        if (_written != _editor.Map)
+        {
+            ShowProblems();
+            WriteTo(() => _file is null ? _folder.WriteAs(_editor.Map, before: null) : _editor.Map.Write(_file));
+        }
+    }
+
+    private static void Nothing()
+    {
+    }
+
+    private void WriteTo(Func<string> write)
+    {
+        _sinceFile = 0;
+        _written = _editor.Map;
+        try
+        {
+            _file = write();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning(error.ToString());
+            _message.Text = $"This map could not be saved. {error.Message}";
+        }
+    }
+
+    private void ShowProblems()
+    {
+        IReadOnlyList<string> problems = _editor.Map.Check(_content);
+        _play.Disabled = problems.Count > 0;
+        _message.Text = problems.Count switch
+        {
+            0 => "Ready to play.",
+            1 => $"Not ready to play: {problems[0]}",
+            _ => $"Not ready to play: {problems[0]} And {problems.Count - 1} more.",
+        };
+        _message.TooltipText = string.Join('\n', problems);
+    }
+
+    private void Change(Action change)
+    {
+        change();
+        _view.Map = _editor.Map;
+        _undo.Disabled = !_editor.CanUndo;
+        _redo.Disabled = !_editor.CanRedo;
+    }
+
+    /// <summary>The name of the map is also that of its file, so no two maps can share one.</summary>
+    private void Rename()
+    {
+        string name = _name.Text.Trim();
+        if (name.Length > 0 && name != _editor.Map.Name)
+        {
+            if (_folder.IsFree(name, _file))
+            {
+                Change(() => _editor.Rename(name));
+                WriteTo(() => _folder.WriteAs(_editor.Map, _file));
+            }
+            else
+            {
+                _dialog.Ask("This name is taken", $"You have another map that is called \"{name}\".", Nothing, ("Back", Nothing));
+            }
+        }
+
+        _name.Text = _editor.Map.Name;
+    }
+
+    private void Use(GridPoint tile, bool isFirst)
+    {
+        // A click on the map also ends the writing of its name.
+        GetViewport().GuiReleaseFocus();
+        if (isFirst)
+        {
+            _editor.BeginStep();
+        }
+
+        if (isFirst || _tool.IsBrush)
+        {
+            Change(() => _tool.Use(tile));
+        }
+    }
+
+    private void Choose(Tool tool)
+    {
+        _tool = tool;
+        _tools.ForEach(other => other.Button.SetPressedNoSignal(other.Button == tool.Button));
+        ChooseBrush(_brush);
+    }
+
+    private void ChooseBrush(int size)
+    {
+        _brush = size;
+        for (int index = 0; index < _brushes.Count; index++)
+        {
+            _brushes[index].Disabled = !_tool.IsBrush;
+            _brushes[index].SetPressedNoSignal(BrushSizes[index] == size);
+        }
+
+        _view.Reach = _tool.IsBrush ? Reach : 0;
+    }
+
+    /// <summary>Half a tile more than the straight way to its edge, which makes the brush round.</summary>
+    private int Reach => (_brush / 2 * Torus.StraightStep) + (Torus.StraightStep / 2);
+
+    private VBoxContainer Toolbox()
+    {
+        VBoxContainer rows = new();
+        HFlowContainer land = AddRow(rows, "Land");
+        foreach (TerrainDef terrain in _content.Terrains.Values.OrderBy(terrain => !terrain.IsPassable).ThenBy(terrain => terrain.MoveCost).ThenBy(terrain => terrain.Id, StringComparer.Ordinal))
+        {
+            string hint = terrain.IsPassable ? $"A step costs {terrain.MoveCost} movement." : "Nobody can go there.";
+            AddTool(land, terrain.Name, hint, terrain.Color, isBrush: true, tile => _editor.Paint(tile, Reach, terrain.Id));
+        }
+
+        land.AddChild(new VSeparator());
+        land.AddChild(new Label { Text = "Brush" });
+        foreach (int size in BrushSizes)
+        {
+            Button button = Widgets.Toggle($"{size}", () => ChooseBrush(size));
+            button.TooltipText = size == 1 ? "One tile" : $"{size} tiles wide";
+            _brushes.Add(button);
+            land.AddChild(button);
+        }
+
+        HFlowContainer places = AddRow(rows, "Places");
+        foreach (PlaceDef place in _content.Places.Values.OrderByDescending(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal))
+        {
+            AddTool(places, place.Name, EffectText.Describe(_content, place), color: null, isBrush: false, tile => _editor.PutPlace(tile, place));
+        }
+
+        HFlowContainer starts = AddRow(rows, "Starts");
+        foreach (FactionDef faction in _content.ReadyMadeFactions())
+        {
+            AddTool(starts, faction.Name, "Every faction starts once. Another click moves it.", faction.Color, isBrush: false, tile => _editor.PutStart(tile, faction));
+        }
+
+        Tool another = null!;
+        another = AddTool(starts, "Another faction", "Make a faction of your own, and let it start here too.", color: null, isBrush: false, _ => { });
+        another.Button.Pressed += () => AskWhoStarts(another);
+        return rows;
+    }
+
+    private static HFlowContainer AddRow(VBoxContainer rows, string name)
+    {
+        HFlowContainer row = new();
+        row.AddChild(new Label { Text = name, CustomMinimumSize = new Vector2(55, 0) });
+        rows.AddChild(row);
+        return row;
+    }
+
+    /// <param name="color">A spot of this colour goes in front of the name.</param>
+    private Tool AddTool(HFlowContainer row, string name, string hint, string? color, bool isBrush, Action<GridPoint> use)
+    {
+        Tool tool = null!;
+        Button button = Widgets.Toggle(name, () => Choose(tool));
+        button.TooltipText = hint;
+        if (color is not null)
+        {
+            Image spot = Image.CreateEmpty(14, 14, useMipmaps: false, Image.Format.Rgba8);
+            spot.Fill(new Color(color));
+            button.Icon = ImageTexture.CreateFromImage(spot);
+        }
+
+        tool = new Tool(button, isBrush, use);
+        _tools.Add(tool);
+        row.AddChild(button);
+        return tool;
+    }
+
+    private void AskWhoStarts(Tool tool)
+    {
+        FactionForm form = new(_content, Settings.Faction, asksForRival: false);
+        _dialog.Ask("Another faction", "Choose who starts here, and then click on the map.", Nothing, form, ("Choose", () =>
+        {
+            Settings.Faction = form.Remember();
+            FactionDef faction = form.FactionAgainst(_editor.Map.Starts.Select(start => start.Faction));
+            Choose(tool with { Use = tile => _editor.PutStart(tile, faction) });
+        }));
+    }
+
+    /// <param name="IsBrush">Whether it paints with the brush and while the mouse moves. Everything else is placed once for every click.</param>
+    /// <param name="Use">What a click on a tile does.</param>
+    private sealed record Tool(Button Button, bool IsBrush, Action<GridPoint> Use);
+}

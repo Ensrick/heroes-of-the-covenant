@@ -1,0 +1,46 @@
+using Covenant.Core.Definitions;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>The maps that a player keeps.</summary>
+public sealed class MapFolderTests : IDisposable
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"covenant-maps-{Guid.NewGuid()}");
+
+    public void Dispose() => Directory.Delete(_path, recursive: true);
+
+    [Fact]
+    public void Maps_can_be_kept_renamed_and_found_again()
+    {
+        MapFolder folder = new(_path, Content);
+        Directory.CreateDirectory(_path);
+        Assert.Empty(folder.Load().Maps);
+        Assert.Equal("New map", folder.FreeName("New map"));
+
+        string file = folder.WriteAs(MapEditor.Blank("New map", 32), before: null);
+        Assert.Equal("New map 2", folder.FreeName("New map"));
+        Assert.False(folder.IsFree("new MAP!", except: null));
+        Assert.True(folder.IsFree("new MAP!", except: file));
+        folder.WriteAs(MapEditor.Blank(folder.FreeName("New map"), 32), before: null);
+        string renamed = folder.WriteAs(MapEditor.Blank("Żelazne Wzgórza", 32), file);
+
+        Assert.False(File.Exists(file));
+        (IReadOnlyList<(string File, MapFile Map)> maps, IReadOnlyList<string> problems) = folder.Load();
+        Assert.Equal(["New map 2", "Żelazne Wzgórza"], maps.Select(map => map.Map.Name));
+        Assert.Equal(renamed, maps[1].File);
+        Assert.Empty(problems);
+    }
+
+    [Fact]
+    public void A_map_that_cannot_be_read_does_not_hide_the_others()
+    {
+        MapFolder folder = new(_path, Content);
+        folder.WriteAs(MapEditor.Blank("Meadow", 32), before: null);
+        File.WriteAllText(Path.Combine(_path, "broken.map.json"), "{");
+        File.WriteAllText(Path.Combine(_path, "notes.txt"), "not a map");
+        Assert.Equal("Meadow", Assert.Single(folder.Load().Maps).Map.Name);
+        Assert.StartsWith("broken.map.json", Assert.Single(folder.Load().Problems), StringComparison.Ordinal);
+    }
+}

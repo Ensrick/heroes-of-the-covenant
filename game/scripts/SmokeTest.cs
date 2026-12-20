@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -22,6 +23,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         const string Option = "--screenshots=";
         string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
         GameSession.QuickSave = Path.GetTempFileName();
+        GameSession.OwnMaps = Path.Combine(Path.GetTempPath(), $"covenant-maps-{Guid.NewGuid()}");
 
         // An exception in an async void method would end the program without a useful exit code.
 #pragma warning disable CA1031
@@ -39,6 +41,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         finally
         {
             File.Delete(GameSession.QuickSave);
+            if (Directory.Exists(GameSession.OwnMaps))
+            {
+                Directory.Delete(GameSession.OwnMaps, recursive: true);
+            }
         }
 #pragma warning restore CA1031
     }
@@ -54,6 +60,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
         await ChooseNothingYet();
+        await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await WatchTheRival();
         await AttackAndWin();
@@ -345,6 +352,83 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("won");
     }
 
+    private async Task MakeAMap()
+    {
+        const char Sea = '~';
+        await Choose("Your own maps");
+        await Photograph("no-maps");
+        await Choose("New map");
+        await Photograph("new-map");
+        await Choose("Open grass, 32");
+        EditorScreen editor = main.Editor!;
+        Check(editor.IsOpen && ButtonNamed("Play").Disabled && !Directory.Exists(GameSession.OwnMaps), "a new map cannot be played, and leaves no file before it changes");
+
+        // One stroke, with a quick move of the mouse that jumps over tiles.
+        await Choose("Sea");
+        await ClickOn(new GridPoint(16, 16), release: false);
+        Check(SeaTiles() == 9, "the brush is three tiles wide");
+        Vector2 from = Shown.ToScreen(new GridPoint(16, 16));
+        Vector2 to = Shown.ToScreen(new GridPoint(22, 16));
+        await MoveMouse(to, to - from, MouseButtonMask.Left);
+        Check(SeaTiles() == 27 && editor.Map.Rows[16][15..24] == new string(Sea, 9), "a stroke has no gaps");
+        await Press(Key.Z, withCtrl: true);
+        Check(SeaTiles() == 0, "one step back takes the whole stroke away");
+        await Press(Key.Y, withCtrl: true);
+        Check(SeaTiles() == 27, "one step forward brings it back");
+
+        await Choose("Temple");
+        await ClickOn(new GridPoint(8, 10));
+        await Pick("Order");
+        await ClickOn(new GridPoint(8, 12));
+        await Choose("Another faction");
+        await Photograph("another-faction");
+        await Choose("Choose");
+        await ClickOn(new GridPoint(24, 24));
+        await Choose("Village");
+        await ClickOn(new GridPoint(10, 14));
+        await ClickOn(new GridPoint(12, 14));
+        await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
+        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until a right click takes them away");
+        await WaitUntil(() => !ButtonNamed("Play").Disabled);
+        await Photograph("editor");
+
+        await Click(main.FindChildren("*", nameof(LineEdit), recursive: true, owned: false).OfType<LineEdit>().Single().GetGlobalRect().GetCenter());
+        await Press(Key.A, withCtrl: true);
+        await Write("My own map");
+        await Press(Key.Enter);
+        Check(editor.Map.Name == "My own map", $"the map has the name that was written, not '{editor.Map.Name}'");
+        Check(Directory.GetFiles(GameSession.OwnMaps).Select(Path.GetFileName).SequenceEqual(["own-my-own-map.map.json"]), "its file has the same name, and the old one is gone");
+
+        await Choose("Play");
+        await Photograph("whom-to-lead");
+        await Pick("Order");
+        await Choose("Normal");
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(!editor.IsOpen && main.Session!.Map.Name == "My own map", "the map can be tried at once");
+        await Photograph("own-map-played");
+        await Press(Key.Escape);
+        await Choose("Back to the editor");
+        Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
+        await Press(Key.Escape);
+        await Photograph("editor-menu");
+        await Choose("Leave the editor");
+        Check(main.Editor is null && main.IsPlayersTurn, "behind the editor waits the game");
+
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Your own maps");
+        await Photograph("own-maps");
+        await Choose("Change");
+        Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows), "the map is as it was left");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+        main.StartSession(NewGame("Order, First Steps"));
+        await Press(Key.Escape);
+        await Choose("New game");
+
+        int SeaTiles() => editor.Map.Rows.Sum(row => row.Count(tile => tile == Sea));
+    }
+
     private async Task LeadAFactionOfTheirOwn()
     {
         await Choose("Your own faction");
@@ -447,6 +531,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-new-game");
         await Choose("Your own faction");
         await Photograph("large-own-faction");
+        await Choose("Back");
+        MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
+        for (int number = 1; number <= 12; number++)
+        {
+            folder.WriteAs(MapEditor.Blank($"Many maps {number}", 32), before: null);
+        }
+
+        await Choose("Your own maps");
+        await Photograph("large-own-maps");
+        await Choose("New map");
+        await Photograph("large-new-map");
+        await Choose("Copy of First Steps");
+        await Photograph("large-editor");
+        await Press(Key.Escape);
+        await Photograph("large-editor-menu");
+        await Choose("Leave the editor");
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
         Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
@@ -633,11 +733,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
     }
 
-    private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left)
+    /// <summary>What lies behind the panels: the world, or the map in the editor.</summary>
+    private TileView Shown => main.Editor is { IsOpen: true } editor ? editor.View : main.World;
+
+    private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left, bool release = true)
     {
         await NextFrames();
-        main.World.Focus(tile);
-        await Click(main.World.ToScreen(tile, above), with);
+        Shown.Focus(tile);
+        await Click(Shown.ToScreen(tile, above), with, release);
+    }
+
+    private async Task Write(string text)
+    {
+        foreach (char letter in text)
+        {
+            main.GetTree().Root.PushInput(new InputEventKey { Unicode = letter, Pressed = true });
+        }
+
+        await NextFrames();
     }
 
     private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)
@@ -664,11 +777,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await NextFrames();
     }
 
-    private async Task Press(Key key, bool withAlt = false)
+    private async Task Press(Key key, bool withAlt = false, bool withCtrl = false)
     {
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, Pressed = isDown });
+            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
         }
 
         await NextFrames();

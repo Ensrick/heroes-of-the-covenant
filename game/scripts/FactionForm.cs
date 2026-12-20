@@ -19,10 +19,11 @@ internal sealed partial class FactionForm : VBoxContainer
     private readonly Pick _otherElement;
     private readonly Pick _culture;
     private readonly Pick[] _races;
-    private readonly Pick _rival;
+    private readonly Pick? _rival;
 
     /// <param name="remembered">What <see cref="Remember"/> said about an earlier form, or anything else to start with the first of everything.</param>
-    public FactionForm(GameContent content, string remembered)
+    /// <param name="asksForRival">Whether the player also chooses whom they fight.</param>
+    public FactionForm(GameContent content, string remembered, bool asksForRival)
     {
         _content = content;
         Queue<string> chosen = new(remembered.Split(' '));
@@ -46,10 +47,11 @@ internal sealed partial class FactionForm : VBoxContainer
                 content.Races.Values.Select(race => (race.Id, race.Name)).OrderBy(race => race.Name, StringComparer.Ordinal),
                 id => content.Cultures[_culture!.Chosen].Races.Contains(id));
         })];
-        _rival = AddPick(
+        _rival = !asksForRival ? null : AddPick(
             AddRow("Rival"),
             content.ReadyMadeFactions().Select(faction => (faction.Id, faction.Name)),
             id => content.Factions.TryGetValue(id, out FactionDef? rival) && !rival.IsSamePeopleAs(Faction));
+
         // Wide enough for every sentence of the summary, so that it stays low.
         CustomMinimumSize = new Vector2(700, 0);
         AddChild(_rows);
@@ -71,7 +73,8 @@ internal sealed partial class FactionForm : VBoxContainer
         }
     }
 
-    public FactionDef Rival => _content.Factions[_rival.Chosen];
+    /// <summary>Whom the player fights, if the form asks for that.</summary>
+    public FactionDef Rival => _content.Factions[_rival!.Chosen];
 
     /// <summary>Who the player will be. The elements decide about the colour.</summary>
     public FactionDef Faction
@@ -90,19 +93,20 @@ internal sealed partial class FactionForm : VBoxContainer
     /// <summary>All that is chosen in one line, for the next time.</summary>
     public string Remember() => string.Join(' ', _picks.Select(pick => pick.Chosen));
 
-    /// <summary>The faction as it goes into a game with its rival, which it must not be mistaken for.</summary>
-    public FactionDef FactionForGame()
+    /// <summary>The faction as it goes into a game with others. Its name and its colour must not be mistaken for theirs.</summary>
+    public FactionDef FactionAgainst(IEnumerable<FactionDef> others)
     {
         const float LeastDistance = 0.35f;
         FactionDef faction = Faction;
+        FactionDef[] rivals = [.. others.Where(other => !other.IsSamePeopleAs(faction))];
         Color color = new(faction.Color);
-        Color rival = new(Rival.Color);
-        bool looksAlike = new Vector3(color.R - rival.R, color.G - rival.G, color.B - rival.B).Length() < LeastDistance;
         return faction with
         {
-            Name = faction.Name == Rival.Name ? $"{_content.Cultures[faction.Culture].Name} {faction.Name}" : faction.Name,
-            Color = (looksAlike ? color.Lightened(0.6f) : color).ToHtml(includeAlpha: false),
+            Name = Array.Exists(rivals, rival => rival.Name == faction.Name) ? $"{_content.Cultures[faction.Culture].Name} {faction.Name}" : faction.Name,
+            Color = (Array.Exists(rivals, rival => LooksAlike(new Color(rival.Color))) ? color.Lightened(0.6f) : color).ToHtml(includeAlpha: false),
         };
+
+        bool LooksAlike(Color rival) => new Vector3(color.R - rival.R, color.G - rival.G, color.B - rival.B).Length() < LeastDistance;
     }
 
     private void Choose(Pick pick, string id)

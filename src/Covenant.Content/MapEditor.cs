@@ -26,8 +26,8 @@ public sealed class MapEditor(GameContent content, MapFile map)
     private Torus Grid => new(Map.Rows[0].Length, Map.Rows.Count);
 
     /// <summary>Open grass and nothing else.</summary>
-    public static MapFile Blank(string name, int size) => new(
-        MapFile.CurrentVersion, IdOf(name), name, MapLegend.Default, [.. Enumerable.Repeat(new string(MapLegend.Grass, size), size)], [], []);
+    public static MapFile Blank(string name, int size) =>
+        new MapFile(MapFile.CurrentVersion, string.Empty, name, MapLegend.Default, [.. Enumerable.Repeat(new string(MapLegend.Grass, size), size)], [], []).WithName(name);
 
     /// <summary>Everything that is painted from now on is undone together.</summary>
     public void BeginStep() => _isInStep = false;
@@ -36,26 +36,30 @@ public sealed class MapEditor(GameContent content, MapFile map)
     public void Paint(GridPoint centre, int reach, string terrain)
     {
         (IReadOnlyDictionary<string, string> legend, char sign) = SignFor(terrain);
-        char[][] rows = [.. Map.Rows.Select(row => row.ToCharArray())];
-        bool isNew = false;
-        foreach (GridPoint tile in Grid.TilesWithin(centre, reach))
+        string[] rows = [.. Map.Rows];
+        foreach (IGrouping<int, GridPoint> brush in Grid.TilesWithin(centre, reach).GroupBy(tile => tile.Y))
         {
-            isNew |= rows[tile.Y][tile.X] != sign;
-            rows[tile.Y][tile.X] = sign;
+            char[] row = rows[brush.Key].ToCharArray();
+            foreach (GridPoint tile in brush)
+            {
+                row[tile.X] = sign;
+            }
+
+            rows[brush.Key] = new string(row);
         }
 
-        if (isNew)
+        if (!rows.SequenceEqual(Map.Rows))
         {
-            Change(Map with { Legend = legend, Rows = [.. rows.Select(row => new string(row))] });
+            Change(Map with { Legend = legend, Rows = rows });
         }
     }
 
-    /// <summary>Puts a place on a tile, with its usual guards and the middle of its usual loot. Whatever was there goes.</summary>
+    /// <summary>Puts a place on a tile, with its usual guards and loot. Whatever was there goes.</summary>
     public void PutPlace(GridPoint point, PlaceDef place)
     {
         string name = place.Id[(place.Id.IndexOf(':') + 1)..];
         int number = Enumerable.Range(1, Map.Sites.Count + 1).First(number => Map.Sites.All(site => site.Id != $"{name}-{number}"));
-        MapSite site = new($"{name}-{number}", place.Id, place.Name, point.X, point.Y, (place.LootMinimum + place.LootMaximum) / 2, place.Guards);
+        MapSite site = new($"{name}-{number}", place.Id, place.Name, point.X, point.Y, place.UsualLoot, place.Guards);
         MapFile others = Without(point);
         BeginStep();
         Change(others with { Sites = [.. others.Sites, site] });
@@ -84,19 +88,11 @@ public sealed class MapEditor(GameContent content, MapFile map)
     }
 
     /// <summary>The name is not a step. Undoing never changes it back.</summary>
-    public void Rename(string name) => Map = Map with { Id = IdOf(name), Name = name };
+    public void Rename(string name) => Map = Map.WithName(name);
 
     public void Undo() => Go(_earlier, _undone);
 
     public void Redo() => Go(_undone, _earlier);
-
-    /// <summary>The id of a map that a player makes. Two names can have the same one, and then they are the same map.</summary>
-    private static string IdOf(string name)
-    {
-        string letters = string.Concat(name.ToLowerInvariant().Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : ' '));
-        string id = string.Join('-', letters.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return $"own:{(id.Length > 0 ? id : "map")}";
-    }
 
     private void Go(Stack<MapFile> from, Stack<MapFile> to)
     {
@@ -129,7 +125,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// <summary>The character that stands for a terrain. A map gets a new one for a terrain that it does not have yet.</summary>
     private (IReadOnlyDictionary<string, string> Legend, char Sign) SignFor(string terrain)
     {
-        if (Map.Legend.FirstOrDefault(entry => entry.Value == terrain).Key is { } known)
+        if (Map.Legend.FirstOrDefault(entry => entry.Value == terrain && entry.Key.Length == 1).Key is { } known)
         {
             return (Map.Legend, known[0]);
         }

@@ -73,7 +73,7 @@ public abstract partial class TileView : Node2D
                 QueueRedraw();
                 break;
             case InputEventMouseMotion motion:
-                OnMove(motion.Position, isDrawing: (motion.ButtonMask & MouseButtonMask.Left) != 0);
+                OnMove(motion.Position - motion.Relative, motion.Position, isDown: (motion.ButtonMask & MouseButtonMask.Left) != 0);
                 break;
             default:
                 return;
@@ -115,12 +115,20 @@ public abstract partial class TileView : Node2D
     {
     }
 
-    protected virtual void OnMove(Vector2 at, bool isDrawing)
+    /// <param name="isDown">Whether the left button is held.</param>
+    protected virtual void OnMove(Vector2 before, Vector2 now, bool isDown)
     {
     }
 
     /// <summary>The ground under a point of the screen.</summary>
     protected GridPoint GroundAt(Vector2 screen) => Grid.Wrap(CellAt(ToWorld(screen)));
+
+    /// <summary>All ground that a quick move of the mouse went over.</summary>
+    protected IEnumerable<GridPoint> GroundBetween(Vector2 from, Vector2 to)
+    {
+        int steps = Mathf.CeilToInt(from.DistanceTo(to) / (TileHeight / 4f * _zoom));
+        return Enumerable.Range(0, steps + 1).Select(step => GroundAt(from.Lerp(to, steps == 0 ? 1 : (float)step / steps))).Distinct();
+    }
 
     /// <summary>
     /// The tile that a click means. Armies and sites are drawn taller than their tile, so they cover a part

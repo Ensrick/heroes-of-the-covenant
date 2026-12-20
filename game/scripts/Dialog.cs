@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Godot;
 
 namespace Covenant.Game;
@@ -12,6 +13,8 @@ public readonly record struct Choice(string Text, Action? Pressed, string Hint =
 /// </summary>
 public partial class Dialog : Control
 {
+    private const int MostProblemsShown = 6;
+
     private readonly PanelContainer _panel = Widgets.Panel();
     private readonly VBoxContainer _content = new() { CustomMinimumSize = new Vector2(420, 0) };
     private Action? _onEscape;
@@ -36,7 +39,7 @@ public partial class Dialog : Control
     public void Ask(string title, string text, Action? onEscape, params (string Text, Action Pressed)[] choices) =>
         Ask(title, text, onEscape, [], choices);
 
-    /// <param name="columns">More choices, side by side above the others.</param>
+    /// <param name="columns">More choices, side by side above the others. They can be scrolled when there are too many for the screen.</param>
     public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, params (string Text, Action Pressed)[] choices)
     {
         GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
@@ -59,7 +62,10 @@ public partial class Dialog : Control
             }
         }
 
-        Ask(title, text, onEscape, grid, choices);
+        ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        grid.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(grid);
+        Ask(title, text, onEscape, scroll, choices);
     }
 
     /// <param name="body">Goes between the text and the choices. The dialog frees it when it asks the next question.</param>
@@ -85,8 +91,45 @@ public partial class Dialog : Control
         _onEnter = choices.Length == 1 ? choices[0].Pressed : null;
         Show();
 
-        // A container grows with its content, but shrinks only when told to.
-        Callable.From(() => _panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center)).CallDeferred();
+        Callable.From(FitToScreen).CallDeferred();
+
+        void FitToScreen()
+        {
+            if (body is ScrollContainer)
+            {
+                float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;
+                body.CustomMinimumSize = new Vector2(0, Math.Min(body.GetChild<Control>(0).GetCombinedMinimumSize().Y, Size.Y - others));
+            }
+
+            // A container grows with its content, but shrinks only when told to.
+            _panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
+        }
+    }
+
+    /// <summary>Content, maps and saves can be broken. That is told on the screen, and can be tried again once the file is repaired.</summary>
+    /// <param name="back">Null on the start screen, which has nothing behind it.</param>
+    public void Try<T>(string failure, Func<T> create, Action<T> goOn, Action? back)
+    {
+        T created;
+        try
+        {
+            created = create();
+        }
+        catch (Exception error) when (error is ContentException or InvalidOperationException)
+        {
+            GD.PushWarning(error.ToString());
+            string[] problems = error.Message.Split(System.Environment.NewLine);
+            string more = problems.Length > MostProblemsShown ? $"\nand {problems.Length - MostProblemsShown} more, all listed in the log." : string.Empty;
+            Ask(
+                failure,
+                string.Join('\n', problems.Take(MostProblemsShown)) + more,
+                back,
+                ("Try again", () => Try(failure, create, goOn, back)),
+                back is null ? ("Quit", () => GetTree().Quit()) : ("Back", back));
+            return;
+        }
+
+        goOn(created);
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)

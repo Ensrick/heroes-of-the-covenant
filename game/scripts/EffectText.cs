@@ -47,6 +47,23 @@ internal static class EffectText
             spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.");
     }
 
+    /// <summary>What a place on a new map gives to its owner, and who holds it at first.</summary>
+    public static string Describe(GameContent content, PlaceDef place)
+    {
+        (bool IsPresent, string Text)[] lines =
+        [
+            (place.Income > 0, $"Pays {place.Income} gold per turn"),
+            (place.Recruits > 0, "Raises new squads"),
+            (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
+            (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
+        ];
+        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+    }
+
+    /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
+    public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)
+        .Select(group => content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
+
     private static string Name(UnitRole role) => role switch
     {
         UnitRole.Infantry => "infantry",

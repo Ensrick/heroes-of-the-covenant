@@ -32,7 +32,15 @@ public sealed record MapFile(
     public static IReadOnlyList<MapFile> LoadAll(string contentFolder, GameContent content) =>
         [.. Directory.GetFiles(Path.Combine(contentFolder, "maps"), "*.map.json").Order(StringComparer.Ordinal).Select(file => Load(file, content))];
 
-    public void Write(string file) => ContentJson.Write(file, ToJson());
+    /// <returns>The same file.</returns>
+    public string Write(string file)
+    {
+        ContentJson.Write(file, ToJson());
+        return file;
+    }
+
+    /// <summary>The same map under a name that a player gave it.</summary>
+    public MapFile WithName(string name) => this with { Id = $"own:{Slug(name)}", Name = name };
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
@@ -162,6 +170,14 @@ public sealed record MapFile(
         campaign.HideArtifacts();
         campaign.Begin();
         return campaign;
+    }
+
+    /// <summary>What is left of a name in an id. Names that differ only in signs or capitals have the same one.</summary>
+    internal static string Slug(string name)
+    {
+        string letters = string.Concat(name.ToLowerInvariant().Select(letter => char.IsLetterOrDigit(letter) ? letter : ' '));
+        string slug = string.Join('-', letters.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return slug.Length > 0 ? slug : "map";
     }
 
     private static MapFile Load(string file, Func<MapFile, IReadOnlyList<string>> check)
