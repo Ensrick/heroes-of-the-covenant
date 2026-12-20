@@ -25,6 +25,7 @@ public class BattleTests
         ArmyMaximumSquads = 12,
         StartingGold = 0,
         Upkeep = 0,
+        ManaPerMagic = 0,
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),
         Opponent = new OpponentRules(9500, 13000, 10000, 10, 3000),
@@ -34,7 +35,7 @@ public class BattleTests
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);
     private static readonly UnitDef Troopers = Unit("troopers", 4, 1100, 25, 200, 1250);
     private static readonly UnitDef Ogre = Unit("ogre", 1, 6000, 50, 900, 2000) with { Radius = 700 };
-    private static readonly UnitDef Archers = Unit("archers", 4, 700, 0, 60, 1250) with
+    internal static readonly UnitDef Archers = Unit("archers", 4, 700, 0, 60, 1250) with
     {
         Role = UnitRole.Missile,
         Ranged = new RangedDef(150, 2000, 8000, 5, 14000, 8000),
@@ -71,8 +72,8 @@ public class BattleTests
     public void Armour_always_lets_some_damage_through()
     {
         UnitDef wall = Ogre with { Armour = 300 };
-        Assert.Equal(50, Combat.ExpectedDamage(Rules, 200, Troopers, wall));
-        Assert.Equal(1, Combat.ExpectedDamage(Rules, 1, Troopers, wall));
+        Assert.Equal(50, Combat.ExpectedDamage(Rules, 200, Troopers, wall, wall.Armour));
+        Assert.Equal(1, Combat.ExpectedDamage(Rules, 1, Troopers, wall, wall.Armour));
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(12014147127524961288UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(9908467417079368328UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData(false)]

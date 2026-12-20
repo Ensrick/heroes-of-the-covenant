@@ -20,7 +20,7 @@
 - Damage beyond a kill carries over to the next figure of the squad.
 - Archers without shots fight hand to hand. A shot that misses does nothing, and the chance is the same at every
   distance.
-- A squad without orders waits. It goes for enemies that come within 6 tiles, or that shoot at it from farther away.
+- A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
 - A squad told to hold never leaves its place and fights only what is in reach. Only a charge can move it.
 - A move ends when every living figure has reached its place. Then the squad waits.
 - Being hit does not interrupt an attack. Otherwise swarms could stop a strong single figure from ever acting.
@@ -49,6 +49,26 @@
 - An order to move also rides through enemies on the way.
 - Mounted archers shoot as long as they can. They charge only when they have no shots left.
 
+## Spells
+
+**Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
+
+- Champions cast. They need mana, and the realm needs enough magic for the spell.
+- A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
+  does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
+- Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but
+  never the other side.
+- Damage from a spell follows the rules for blows: armour helps against it, and what is beyond a kill carries over to the
+  next figure. It cannot miss. A waiting squad goes for a caster who hurts it.
+- Healing helps the living, the worst wounds first. Nobody comes back to life.
+- The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
+  always left, and armour never falls below -50.
+- Damage, healing and mana grow with the level of the caster like health does. Every level of magic gives all casters of
+  the realm 60 mana on top of the 120 that a champion has, about enough for one more spell.
+- Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
+- A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
+  better than the others, and the situation decides.
+
 ## How the computer leads squads
 
 **Provisional**. It plays its own side, and both sides of an automatic battle.
@@ -56,5 +76,7 @@
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
+- A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what a
+  change adds to the damage that the squad deals at that moment, or spares it. It keeps its mana when nothing is worth it.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.

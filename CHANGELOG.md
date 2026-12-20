@@ -28,6 +28,8 @@ and maps carry their own format versions.
   training grounds teach new squads, walls hold a larger garrison. Whoever takes the temple gets them.
 - Creatures to recruit. A mages' tower calls them level by level, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos without one.
+- Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six
+  spells. A mages' tower teaches all but the first, and gives more mana.
 - Lords: a player falls with their lord, and nobody follows them any longer. A champion who falls survives, unless
   their side loses the battle.
 - Armies can flee from a battle, but only once between two turns of their own.

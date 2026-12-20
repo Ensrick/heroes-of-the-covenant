@@ -13,8 +13,12 @@ public sealed record DuelResult(int Wins, int Losses, int Draws, int Margin, int
 /// <summary>Plays the same match-up many times, half of them with the sides swapped.</summary>
 public static class Duels
 {
-    public static DuelResult Play(GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed)
+    /// <param name="spells">What the casters of the first side know, with all their mana. Those of the second side know nothing.</param>
+    public static DuelResult Play(
+        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null)
     {
+        List<SquadSetup> ours = Setups(first, spells);
+        List<SquadSetup> theirs = Setups(second, null);
         int wins = 0;
         int losses = 0;
         long margin = 0;
@@ -27,7 +31,7 @@ public static class Duels
             // Each pair of swapped battles shares a field and dice.
             Arena arena = ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number / 2));
             Rng dice = Rng.ForPurpose(seed, "battle", number / 2);
-            Battle battle = new(rules, arena, Setups(isSwapped ? second : first), Setups(isSwapped ? first : second), dice);
+            Battle battle = new(rules, arena, isSwapped ? theirs : ours, isSwapped ? ours : theirs, dice);
             BattleAi.PlayOut(battle);
             int kept = HealthShare(battle, side);
             int lost = HealthShare(battle, 1 - side);
@@ -40,8 +44,9 @@ public static class Duels
         return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles));
     }
 
-    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units) =>
-        [.. units.Select((unit, index) => new SquadSetup(index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)]))];
+    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells) =>
+        [.. units.Select((unit, index) => new SquadSetup(
+            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null))];
 
     private static int HealthShare(Battle battle, int side)
     {

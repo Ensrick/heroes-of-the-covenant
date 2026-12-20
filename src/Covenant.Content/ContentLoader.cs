@@ -33,6 +33,7 @@ public static partial class ContentLoader
         Dictionary<string, UnitDef> units = [];
         Dictionary<string, PlaceDef> places = [];
         Dictionary<string, BuildingDef> buildings = [];
+        Dictionary<string, SpellDef> spells = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -46,6 +47,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
             Collect(Path.Combine(folder, "places.json"), places, place => place.Id, [], problems);
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
+            Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -75,6 +77,7 @@ public static partial class ContentLoader
             Units = units.ToFrozenDictionary(),
             Places = places.ToFrozenDictionary(),
             Buildings = buildings.ToFrozenDictionary(),
+            Spells = spells.ToFrozenDictionary(),
         };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);

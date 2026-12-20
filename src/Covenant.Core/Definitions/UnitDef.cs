@@ -48,6 +48,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null,
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
 /// <param name="Conventional">Whether every faction can recruit it from the start.</param>
 /// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
+/// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -66,7 +67,8 @@ public sealed record UnitDef(
     ChargeDef? Charge = null,
     bool Braces = false,
     bool Conventional = false,
-    IReadOnlyList<AllegianceDef>? Follows = null)
+    IReadOnlyList<AllegianceDef>? Follows = null,
+    int Mana = 0)
 {
     public const int MaximumFigures = 8;
 

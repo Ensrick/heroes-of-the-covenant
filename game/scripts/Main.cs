@@ -43,6 +43,11 @@ public partial class Main : Node
     private Button _recruit = null!;
     private Button _build = null!;
     private Control _battleBar = null!;
+    private HBoxContainer _spells = null!;
+    private Label _caster = null!;
+
+    /// <summary>What the row of spells shows: who casts, with how much mana, and the spell that is being aimed.</summary>
+    private (BattleSquad? Caster, int? Mana, int? Aimed) _shownSpells;
     private CheckButton _automatic = null!;
     private Button _retreat = null!;
     private Button _pause = null!;
@@ -79,7 +84,13 @@ public partial class Main : Node
 
     public override void _Process(double delta)
     {
-        if (_battleView is not null || _dialog.Visible || _computerEvents.Count == 0)
+        if (_battleView is not null)
+        {
+            RefreshSpells(_battleView);
+            return;
+        }
+
+        if (_dialog.Visible || _computerEvents.Count == 0)
         {
             return;
         }
@@ -97,7 +108,14 @@ public partial class Main : Node
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
-            OpenMenu();
+            if (_battleView?.AimedSpell is null)
+            {
+                OpenMenu();
+            }
+            else
+            {
+                _battleView.Aim(null);
+            }
         }
         else if (_battleView is { } battle)
         {
@@ -108,6 +126,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("select_all"))
             {
                 battle.SelectAll();
+            }
+            else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
+            {
+                AimSpell((int)(digit.PhysicalKeycode - Key.Key1));
             }
         }
         else if (@event.IsActionPressed("end_turn", exactMatch: true))
@@ -402,11 +424,22 @@ public partial class Main : Node
         {
             int level = place.Buildings.GetValueOrDefault(building.Id);
             return Campaign.NextLevelOf(place, building) is not { } next ? ($"{building.Name} {level}\ncomplete", null)
-                : ($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}", next.Price > gold ? null : () => Build(place, building));
+                : ($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
+                    next.Price > gold ? null : () => Build(place, building));
+        }
+
+        // Everyone and everything that more magic gives.
+        string NamesFor(int magic, int more)
+        {
+            IEnumerable<string> names = campaign.FollowersOf(place.Owner).Where(unit => IsNew(campaign.MagicFor(place.Owner, unit)!.Value)).Select(unit => unit.Name)
+                .Concat(campaign.SpellsOf(place.Owner).Where(spell => IsNew(spell.Magic)).Select(spell => spell.Name));
+            return string.Concat(names.Select(name => $"\n{name}"));
+
+            bool IsNew(int needed) => needed > magic && needed <= magic + more;
         }
     }
 
-    private static string EffectsOf(BuildingLevel level)
+    private string EffectsOf(BuildingLevel level)
     {
         (int Amount, string Text)[] effects =
         [
@@ -415,7 +448,7 @@ public partial class Main : Node
             (level.Relief, $"-{level.Relief / 100}% upkeep"),
             (level.Training, $"+{level.Training} level for recruits"),
             (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
-            (level.Magic, $"+{level.Magic} magic"),
+            (level.Magic, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
         ];
         return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
     }
@@ -771,6 +804,54 @@ public partial class Main : Node
         RefreshBattleBar();
     }
 
+    private void AimSpell(int number)
+    {
+        if (_battleView?.Aim(number) is { } spell)
+        {
+            Say($"{spell.Name}: click on {(spell.Target == SpellTarget.Friend ? "one of your squads" : "an enemy squad")}, or right-click to put it away.");
+        }
+    }
+
+    /// <summary>One button for every spell of the player's caster, and why it cannot be used.</summary>
+    private void RefreshSpells(BattleView view)
+    {
+        BattleSquad? caster = view.Caster;
+        if (_shownSpells == (caster, caster?.Mana, view.AimedSpell))
+        {
+            return;
+        }
+
+        _shownSpells = (caster, caster?.Mana, view.AimedSpell);
+        _spells.Visible = caster is not null;
+        if (caster is null)
+        {
+            return;
+        }
+
+        _caster.Text = $"{caster.Unit.Name}: {caster.Mana} mana";
+        while (_spells.GetChildCount() <= caster.Spells.Count)
+        {
+            int number = _spells.GetChildCount() - 1;
+            _spells.AddChild(Widgets.Button(string.Empty, () => AimSpell(number)));
+        }
+
+        for (int number = 0; number < _spells.GetChildCount() - 1; number++)
+        {
+            Button button = _spells.GetChild<Button>(number + 1);
+            button.Visible = number < caster.Spells.Count;
+            if (button.Visible)
+            {
+                SpellDef spell = caster.Spells[number];
+                bool isTooDear = caster.Mana < spell.Mana;
+                button.Text = $"{number + 1} {spell.Name} ({spell.Mana})";
+                button.Disabled = isTooDear;
+                button.TooltipText = SpellText.Describe(spell, value => view.Battle.StrengthOf(caster, value))
+                    + (isTooDear ? " There is not enough mana left. It returns at the start of your turn." : string.Empty);
+                button.Modulate = view.AimedSpell == number ? Colors.Yellow : Colors.White;
+            }
+        }
+    }
+
     private void RefreshBattleBar()
     {
         _pause.Text = _battleView?.IsPaused == true ? "Start (Space)" : "Pause (Space)";
@@ -825,7 +906,9 @@ public partial class Main : Node
         UnitDef unit = _session.Content.Units[squad.Unit];
         int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
         return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
-            + $"{squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health";
+            + (unit.Figures > 1 ? $"{squad.FigureHealth.Count} of {unit.Figures}, " : string.Empty)
+            + $"{squad.FigureHealth.Sum() * 100L / full}% health"
+            + (unit.Mana > 0 ? $", {squad.Mana} mana" : string.Empty);
     }
 
     private void AddSquadRow()
@@ -986,7 +1069,13 @@ public partial class Main : Node
             }
         };
         orders.AddChild(_automatic);
-        _battleBar.AddChild(orders);
+        _spells = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        _caster = new Label();
+        _spells.AddChild(_caster);
+        VBoxContainer battleRows = new();
+        battleRows.AddChild(_spells);
+        battleRows.AddChild(orders);
+        _battleBar.AddChild(battleRows);
 
         // Last, so that it lies in front of everything else.
         _interface.AddChild(_dialog);

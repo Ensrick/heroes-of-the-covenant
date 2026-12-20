@@ -46,6 +46,25 @@ public static class Appraiser
         return unit.Price + (int)(unit.Price * margin * 3 / (10L * Math.Max(1, edge)));
     }
 
+    /// <summary>
+    /// Gold that all the mana of a caster is worth if these are the spells they know. Two equal armies fight each other,
+    /// and only one of the two casters knows anything.
+    /// </summary>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int WorthOfMana(
+        GameRules rules, UnitDef caster, IReadOnlyList<SpellDef> spells, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    {
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            List<UnitDef> army = [caster, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "mana", number))];
+            margin += Duels.Play(rules, army, army, 2, seed + (ulong)number, spells).Margin;
+        }
+
+        margin /= battles / 2;
+        return (int)(((2 * Stake) + caster.Price) * margin / (10L * Math.Max(1, edge)));
+    }
+
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
     public static int MarginAtEqualPrice(GameRules rules, UnitDef unit, UnitDef other, int battles, ulong seed)
     {

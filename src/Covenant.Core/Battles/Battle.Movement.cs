@@ -74,13 +74,13 @@ public sealed partial class Battle
         Arena.Downhill(field, from.Cell) is { } next ? BattlePoint.CentreOf(next) : null;
 
     /// <summary>Distance that every figure of a squad covers in one tick at least.</summary>
-    private static int Stride(BattleSquad squad) => squad.Unit.Speed / TicksPerSecond;
+    private static int Stride(BattleSquad squad) => squad.Speed / TicksPerSecond;
 
     /// <summary>The same with the momentum of a rider.</summary>
     private int Stride(BattleSquad squad, BattleFigure figure)
     {
         int extra = FixedMath.ApplyBasisPoints(_rules.Charge.Speed, MomentumShare(figure));
-        return FixedMath.ApplyBasisPoints(squad.Unit.Speed, FixedMath.Whole + extra) / TicksPerSecond;
+        return FixedMath.ApplyBasisPoints(squad.Speed, FixedMath.Whole + extra) / TicksPerSecond;
     }
 
     private BattlePoint Walk(BattleSquad squad, BattleFigure figure, BattlePoint[] before, BattlePoint? goal)

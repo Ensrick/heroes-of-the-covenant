@@ -1,0 +1,39 @@
+namespace Covenant.Core.Definitions;
+
+public enum SpellTarget
+{
+    Foe,
+    Friend,
+}
+
+/// <summary>What casters ask of their god in a battle. Its numbers say all that it does.</summary>
+/// <param name="Faith">Whose casters know it.</param>
+/// <param name="Magic">Magic that the realm needs for it.</param>
+/// <param name="Mana">What it costs the caster, once it is done.</param>
+/// <param name="CastMs">For this long the caster stands and does nothing else.</param>
+/// <param name="Range">Gap to the target in milli-tiles.</param>
+/// <param name="Radius">
+/// Every squad of the target's side that has its middle this close to the middle of the target is affected too. 0 for a
+/// single squad.
+/// </param>
+/// <param name="Damage">Damage to every affected squad before armour. Like the prices, it is for a caster of level 1.</param>
+/// <param name="Healing">Health that the living figures of every affected squad get back.</param>
+/// <param name="Change">What is different for a while afterwards, or null.</param>
+public sealed record SpellDef(
+    string Id,
+    string Name,
+    string Faith,
+    int Magic,
+    int Mana,
+    int CastMs,
+    int Range,
+    SpellTarget Target,
+    int Radius = 0,
+    int Damage = 0,
+    int Healing = 0,
+    SpellChange? Change = null);
+
+/// <param name="Speed">Added to the speed, in basis points of it.</param>
+/// <param name="Attack">Added to the damage of blows, shots and charges, in basis points of it.</param>
+/// <param name="Armour">Added to the armour.</param>
+public sealed record SpellChange(int DurationMs, int Speed = 0, int Attack = 0, int Armour = 0);

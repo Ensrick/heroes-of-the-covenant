@@ -1,0 +1,165 @@
+[
+  {
+    "id": "base:smite",
+    "name": "Smite",
+    "faith": "base:order",
+    "magic": 0,
+    "mana": 60,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "foe",
+    "damage": 2400
+  },
+  {
+    "id": "base:mend",
+    "name": "Mend",
+    "faith": "base:order",
+    "magic": 1,
+    "mana": 65,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "friend",
+    "healing": 2400
+  },
+  {
+    "id": "base:shield",
+    "name": "Shield",
+    "faith": "base:order",
+    "magic": 1,
+    "mana": 70,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "friend",
+    "change": {
+      "durationMs": 20000,
+      "armour": 80
+    }
+  },
+  {
+    "id": "base:bind",
+    "name": "Bind",
+    "faith": "base:order",
+    "magic": 2,
+    "mana": 55,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "foe",
+    "change": {
+      "durationMs": 20000,
+      "speed": -8000,
+      "attack": -7000
+    }
+  },
+  {
+    "id": "base:rally",
+    "name": "Rally",
+    "faith": "base:order",
+    "magic": 2,
+    "mana": 70,
+    "castMs": 1500,
+    "range": 8000,
+    "target": "friend",
+    "radius": 4500,
+    "change": {
+      "durationMs": 20000,
+      "speed": 1500,
+      "attack": 3500
+    }
+  },
+  {
+    "id": "base:judgement",
+    "name": "Judgement",
+    "faith": "base:order",
+    "magic": 3,
+    "mana": 95,
+    "castMs": 2500,
+    "range": 9000,
+    "target": "foe",
+    "radius": 3500,
+    "damage": 2850
+  },
+  {
+    "id": "base:wild-bolt",
+    "name": "Wild Bolt",
+    "faith": "base:chaos",
+    "magic": 0,
+    "mana": 60,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "foe",
+    "damage": 2400
+  },
+  {
+    "id": "base:frenzy",
+    "name": "Frenzy",
+    "faith": "base:chaos",
+    "magic": 1,
+    "mana": 55,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "friend",
+    "change": {
+      "durationMs": 20000,
+      "attack": 10000,
+      "armour": -25
+    }
+  },
+  {
+    "id": "base:rust",
+    "name": "Rust",
+    "faith": "base:chaos",
+    "magic": 1,
+    "mana": 65,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "foe",
+    "change": {
+      "durationMs": 25000,
+      "armour": -60
+    }
+  },
+  {
+    "id": "base:panic",
+    "name": "Panic",
+    "faith": "base:chaos",
+    "magic": 2,
+    "mana": 70,
+    "castMs": 1500,
+    "range": 8000,
+    "target": "foe",
+    "radius": 4500,
+    "change": {
+      "durationMs": 12000,
+      "speed": -3000,
+      "attack": -4500
+    }
+  },
+  {
+    "id": "base:rush",
+    "name": "Rush",
+    "faith": "base:chaos",
+    "magic": 2,
+    "mana": 65,
+    "castMs": 1000,
+    "range": 8000,
+    "target": "friend",
+    "radius": 4500,
+    "change": {
+      "durationMs": 20000,
+      "speed": 5000,
+      "attack": 3000
+    }
+  },
+  {
+    "id": "base:ruin",
+    "name": "Ruin",
+    "faith": "base:chaos",
+    "magic": 3,
+    "mana": 95,
+    "castMs": 2500,
+    "range": 9000,
+    "target": "foe",
+    "radius": 3500,
+    "damage": 2600
+  }
+]

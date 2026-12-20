@@ -17,7 +17,8 @@
     "radius": 400,
     "march": 800,
     "strongAgainst": [],
-    "glyph": "Ca"
+    "glyph": "Ca",
+    "mana": 120
   },
   {
     "id": "base:warlord",
@@ -37,6 +38,7 @@
     "radius": 400,
     "march": 800,
     "strongAgainst": [],
-    "glyph": "Wa"
+    "glyph": "Wa",
+    "mana": 120
   }
 ]

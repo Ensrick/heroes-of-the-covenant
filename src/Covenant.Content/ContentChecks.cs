@@ -29,6 +29,7 @@ internal static class ContentChecks
         return problems
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
+            .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
@@ -92,6 +93,7 @@ internal static class ContentChecks
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
         .. InRange("rules", "upkeep", rules.Upkeep, 0, FixedMath.Whole),
+        .. InRange("rules", "manaPerMagic", rules.ManaPerMagic, 0, 1000),
         .. InRange("rules", "opponent.rested", rules.Opponent.Rested, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
@@ -216,7 +218,30 @@ internal static class ContentChecks
         .. InRange(unit.Id, "melee.reach", unit.Melee.Reach, 100, 3000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
+        .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
+        .. unit.Mana > 0 && unit.Figures > 1 ? (string[])[$"{unit.Id}: a caster fights alone, not in a squad of {unit.Figures}."] : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],
+    ];
+
+    private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
+    [
+        .. content.Faiths.ContainsKey(spell.Faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
+        .. InRange(spell.Id, "magic", spell.Magic, 0, 10),
+        .. InRange(spell.Id, "mana", spell.Mana, 1, 10_000),
+        .. InRange(spell.Id, "castMs", spell.CastMs, 0, 20_000),
+        .. InRange(spell.Id, "range", spell.Range, 0, 100_000),
+        .. InRange(spell.Id, "radius", spell.Radius, 0, 100_000),
+        .. InRange(spell.Id, "damage", spell.Damage, 0, 100_000),
+        .. InRange(spell.Id, "healing", spell.Healing, 0, 100_000),
+        .. spell.Damage == 0 && spell.Healing == 0 && spell.Change is null ? (string[])[$"{spell.Id}: does nothing."] : [],
+        .. spell.Change is { } change ?
+        (string[])
+        [
+            .. InRange(spell.Id, "change.durationMs", change.DurationMs, 100, 600_000),
+            .. InRange(spell.Id, "change.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
+            .. InRange(spell.Id, "change.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),
+            .. InRange(spell.Id, "change.armour", change.Armour, -300, 300),
+        ] : [],
     ];
 
     private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
