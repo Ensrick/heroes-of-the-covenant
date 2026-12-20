@@ -393,16 +393,18 @@ public partial class Main : Node
 
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one.",
+            $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
+                + "Rest the mouse on someone to see what they can do.",
             Nothing,
             [.. campaign.FollowersOf(place.Owner).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             ("Back", Nothing));
 
-        (string Text, Action? Pressed) Offer(UnitDef unit)
+        Choice Offer(UnitDef unit)
         {
             int magic = campaign.MagicFor(place.Owner, unit)!.Value;
-            return magic > campaign.MagicOf(place.Owner) ? ($"{unit.Name}\nneeds magic {magic}", null)
-                : ($"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn", unit.Price > gold ? null : () => Recruit(place, unit));
+            string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner));
+            return magic > campaign.MagicOf(place.Owner) ? new Choice($"{unit.Name}\nneeds magic {magic}", null, hint)
+                : new Choice($"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn", unit.Price > gold ? null : () => Recruit(place, unit), hint);
         }
     }
 
@@ -428,7 +430,7 @@ public partial class Main : Node
 
         PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-        (string Text, Action? Pressed)[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
+        Choice[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
         _dialog.Ask(
             $"Build: {place.Name}",
             $"You have {gold} gold. A temple can build one thing per turn, and it stands at once. What helps your whole realm follows your best temple.",
@@ -436,11 +438,11 @@ public partial class Main : Node
             [.. Enumerable.Range(0, Columns).Select(column => offers.Where((_, index) => index % Columns == column).ToList())],
             ("Back", Nothing));
 
-        (string Text, Action? Pressed) Offer(BuildingDef building)
+        Choice Offer(BuildingDef building)
         {
             int level = place.Buildings.GetValueOrDefault(building.Id);
-            return CampaignView.NextLevelOf(place, building) is not { } next ? ($"{building.Name} {level}\ncomplete", null)
-                : ($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
+            return CampaignView.NextLevelOf(place, building) is not { } next ? new Choice($"{building.Name} {level}\ncomplete", null)
+                : new Choice($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
                     next.Price > gold ? null : () => Build(place, building));
         }
 
@@ -967,6 +969,7 @@ public partial class Main : Node
             if (box.Visible)
             {
                 box.Text = Describe(squads[row], isLord: squads[row].Id == human.Lord);
+                box.TooltipText = EffectText.Describe(_session.Content.Rules, _session.Content.Units[squads[row].Unit], squads[row].Level);
                 box.SetPressedNoSignal(!_staying.Contains(squads[row].Id));
             }
         }

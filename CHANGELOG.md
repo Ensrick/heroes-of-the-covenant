@@ -43,4 +43,5 @@ and maps carry their own format versions.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player.
+- What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

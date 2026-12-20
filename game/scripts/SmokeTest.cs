@@ -201,6 +201,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("recruit");
+        await RestMouseOn(ButtonNamed(cheapest.Name));
+        await Photograph("unit");
         await Choose(cheapest.Name);
         Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the temple");
         Check(ButtonNamed("Recruit").Disabled, "the temple recruits only once per turn");
@@ -576,6 +578,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         main.GetTree().Root.PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
         await NextFrames();
+    }
+
+    /// <summary>Waits until the explanation shows.</summary>
+    private async Task RestMouseOn(Control control)
+    {
+        Check(control.TooltipText.Length > 0, $"'{control}' has an explanation");
+        await MoveMouse(control.GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
+        await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
     }
 
     private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true)
