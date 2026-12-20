@@ -53,7 +53,7 @@
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "buildingOdds": 3000,
-    "patience": 10
+    "patience": 25
   },
   "difficulties": [
     {
