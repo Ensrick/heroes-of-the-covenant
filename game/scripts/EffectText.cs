@@ -60,6 +60,20 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
 
+    /// <summary>What an event has done to a player, after what the maker of the map wants to say. Empty when there is nothing to tell.</summary>
+    public static string Describe(GameContent content, FactionDef faction, EventEffect then)
+    {
+        (bool IsPresent, string Text)[] lines =
+        [
+            (then.Message.Length > 0, then.Message),
+            (then.Gold > 0, $"You get {then.Gold} gold."),
+            (then.Gold < 0, $"You lose {-then.Gold} gold."),
+            (then.Troops is { Count: > 0 }, $"An army joins you: {Squads(content, (then.Troops ?? []).Select(squad => content.VersionFor(faction, squad.Unit)))}."),
+            (then.Reveals > 0, "There is new land on your map."),
+        ];
+        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+    }
+
     /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)
         .Select(group => content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));

@@ -400,6 +400,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Photograph("editor");
         await ChangeAPlace(editor);
+        await PlanEvents(editor);
 
         await WriteInto(Find<LineEdit>(editor).Single(), "My own map");
         await Press(Key.Enter);
@@ -413,6 +414,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         Check(!editor.IsOpen && main.Session!.Map.Name == "My own map", "the map can be tried at once");
         await Photograph("own-map-played");
+        await SeeAnEvent();
         await Press(Key.Escape);
         await Choose("Back to the editor");
         Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
@@ -426,7 +428,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Your own maps");
         await Photograph("own-maps");
         await Choose("Change");
-        Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows), "the map is as it was left");
+        Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows) && main.Editor.Map.Events.Count == 2, "the map is as it was left");
+        await ReachTheGoal();
         await Press(Key.Escape);
         await Choose("Leave the editor");
         main.StartSession(NewGame("Order"));
@@ -457,6 +460,79 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Fixed, "nobody can take the place of Order");
         await Press(Key.Z, withCtrl: true);
         Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Open, "that can be undone like everything else");
+    }
+
+    /// <summary>One event close to where Order starts, and the goal of the map behind it.</summary>
+    private async Task PlanEvents(EditorScreen editor)
+    {
+        await Choose("Event");
+        await ClickOn(new GridPoint(8, 14));
+        await WriteInto(Find<LineEdit>(main.Dialog).First(), "The old bridge");
+        await Click(Find<TextEdit>(main.Dialog).Single().GetGlobalRect().GetCenter());
+        await Write("A stranger waits for you");
+        await WriteInto(Find<SpinBox>(main.Dialog).ElementAt(1).GetLineEdit(), "75");
+        await Photograph("plan-event");
+        await Choose("Done");
+        MapEvent bridge = editor.Map.Events.Single();
+        Check(
+            bridge.Name == "The old bridge" && bridge.When == new EventCause(Within: 1) && bridge.Then == new EventEffect("A stranger waits for you", Gold: 75),
+            $"the event is what the form says, not {bridge}");
+
+        await ClickOn(new GridPoint(8, 18));
+        await WriteInto(Find<LineEdit>(main.Dialog).First(), "The goal");
+        Select(Find<OptionButton>(main.Dialog).First(), "only Order");
+        Select(Find<OptionButton>(main.Dialog).ElementAt(4), "The old bridge");
+        Select(Find<OptionButton>(main.Dialog).Last(), "is won");
+        await Choose("Done");
+        await ClickOn(new GridPoint(8, 18), above: 10, MouseButton.Right);
+        await Photograph("change-event");
+        await Choose("Cancel");
+        MapEvent goal = editor.Map.Events[^1];
+        Check(
+            goal.When == new EventCause(Player: editor.Map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), Within: 1, After: bridge.Id)
+                && goal.Then.Ending == EventEnding.Victory,
+            $"one event can wait for another, not {goal}");
+        await Photograph("events");
+    }
+
+    private async Task SeeAnEvent()
+    {
+        GameSession session = main.Session!;
+        int gold = session.View.State.Players[session.HumanPlayer].Gold;
+        await ClickOn(new GridPoint(8, 15));
+        await ClickOn(new GridPoint(8, 15));
+        Check(session.HumanArmies.Single().Position == new GridPoint(8, 13) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
+        await Photograph("event");
+        await Choose("Continue");
+        Check(main.IsPlayersTurn && session.View.State.Players[session.HumanPlayer].Gold == gold + 75, "then the player can go on, and has the gold");
+        await SaveAndLoad();
+        Check(main.IsPlayersTurn, "nobody is told the same thing twice");
+        await Press(Key.Escape);
+        await Choose("Journal");
+        await Photograph("journal");
+        await Choose("Back");
+    }
+
+    private async Task ReachTheGoal()
+    {
+        await WaitUntil(() => !ButtonNamed("Play").Disabled);
+        await Choose("Play");
+        await Pick("Order");
+        await Choose("Normal");
+        await WaitUntil(() => main.IsPlayersTurn);
+        for (int order = 0; order < 2; order++)
+        {
+            await ClickOn(new GridPoint(8, 17));
+            await ClickOn(new GridPoint(8, 17));
+            if (order == 0)
+            {
+                await Choose("Continue");
+            }
+        }
+
+        Check(main.Session!.View.State.Winner == main.Session.HumanPlayer, "a map can have a goal of its own");
+        await Photograph("goal-reached");
+        await Choose("Back to the editor");
     }
 
     private async Task LeadAFactionOfTheirOwn()

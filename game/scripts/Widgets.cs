@@ -54,6 +54,18 @@ internal static class Widgets
     /// <summary>One line to write in.</summary>
     public static LineEdit TextField(string text) => new() { Text = text, MaxLength = 40, SelectAllOnFocus = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 
+    /// <summary>Several lines to write in. It grows with the text.</summary>
+    public static TextEdit TextArea(string text) => new()
+    {
+        Text = text,
+        WrapMode = TextEdit.LineWrappingMode.Boundary,
+        ScrollFitContentHeight = true,
+        CustomMinimumSize = new Vector2(0, 60),
+    };
+
+    /// <summary>A text of any length, for the body of a dialog.</summary>
+    public static ScrollContainer LongText(string text) => Scroll(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+
     /// <summary>A whole number that can be written, or changed with two arrows. Read it with <see cref="NumberIn"/>.</summary>
     public static SpinBox NumberField(int number, int minimum, int maximum, int step = 1) =>
         new() { MinValue = minimum, MaxValue = maximum, CustomArrowStep = step, Rounded = true, Value = number, SelectAllOnFocus = true };

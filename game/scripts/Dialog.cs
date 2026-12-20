@@ -80,7 +80,11 @@ public partial class Dialog : Control
         Label heading = new() { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
         heading.AddThemeFontSizeOverride("font_size", 26);
         _content.AddChild(heading);
-        _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        if (text.Length > 0)
+        {
+            _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        }
+
         _content.AddChild(body);
         foreach ((string choice, Action pressed) in choices)
         {

@@ -250,6 +250,11 @@ public partial class Main : Node
         }
 
         RefreshWorld();
+        TellNews(LeadOn);
+    }
+
+    private void LeadOn()
+    {
         CampaignState state = _session.View.State;
         if (_session.IsWaiting)
         {
@@ -284,6 +289,40 @@ public partial class Main : Node
                 : string.Join(' ', [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news]));
         }
     }
+
+    /// <summary>Tells the player what the maker of the map let happen to them, one thing after the other.</summary>
+    /// <param name="goOn">What comes after that, or at once if there is no news.</param>
+    private void TellNews(Action goOn)
+    {
+        if (_session.NextNews() is not { } news)
+        {
+            goOn();
+            return;
+        }
+
+        _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
+
+        void Next() => TellNews(goOn);
+    }
+
+    /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
+    private void SeeWhatHappened() => TellNews(() =>
+    {
+        if (_session.IsOver)
+        {
+            GoOn();
+        }
+    });
+
+    private void ShowJournal() => _dialog.Ask(
+        "Journal",
+        string.Empty,
+        Nothing,
+        Widgets.LongText(string.Join("\n\n", Stories.Reverse().Select(entry => $"Turn {entry.Turn}: {entry.Name}\n{entry.Text}"))),
+        ("Back", Nothing));
+
+    /// <summary>The part of the journal that tells something.</summary>
+    private IEnumerable<(int Turn, string Name, string Text)> Stories => _session.Journal.Where(entry => entry.Text.Length > 0);
 
     /// <summary>Brings the map and everything around it in line with the campaign.</summary>
     private void RefreshWorld()
@@ -457,6 +496,7 @@ public partial class Main : Node
 
         Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
         RefreshStatus();
+        SeeWhatHappened();
     }
 
     private void AskWhatToBuild()
@@ -515,6 +555,7 @@ public partial class Main : Node
         CommandResult result = _session.Execute(new ConstructBuilding(place.Id, building.Id));
         Say(result.IsDone ? $"New at {place.Name}: {building.Name}, level {place.Buildings[building.Id]}." : Text(result.Refusal!));
         RefreshStatus();
+        SeeWhatHappened();
     }
 
     private string DescribePlan(List<Squad> marching, GridPoint tile)
@@ -556,6 +597,10 @@ public partial class Main : Node
         if (_session.View.State.Pending is { } battle)
         {
             OfferBattle(battle);
+        }
+        else
+        {
+            SeeWhatHappened();
         }
     }
 
@@ -645,7 +690,7 @@ public partial class Main : Node
         RefreshWorld();
         if (_session.IsOver)
         {
-            ShowEnd();
+            GoOn();
             return;
         }
 
@@ -674,16 +719,20 @@ public partial class Main : Node
 
     private void ShowEnd()
     {
-        (string title, string text) = _session.View.State.Winner switch
+        CampaignState state = _session.View.State;
+        bool isByPlan = state.Events.Exists(happened => happened.Then.Ending != EventEnding.None);
+        string fate = isByPlan ? "You have missed the goal of this map." : "Your lord has fallen.";
+        (string title, string text) = state.Winner switch
         {
-            null => ("You have lost", "Your lord has fallen, while your rivals fight on."),
+            null => ("You have lost", $"{fate} Your rivals fight on."),
             Player.Nobody => ("Nobody has won", "The last lords fell together."),
-            { } winner when winner == _session.HumanPlayer => ("You have won", "No rival lord is left standing."),
-            { } winner => ("You have lost", $"Your lord has fallen. {_session.NameOf(winner)} rules."),
+            { } winner when winner == _session.HumanPlayer => ("You have won", isByPlan ? "You have reached the goal of this map." : "No rival lord is left standing."),
+            { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
+            { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
         _dialog.Ask(
             title,
-            $"{text} The game ended on turn {_session.View.State.Turn}.",
+            $"{text} The game ended on turn {state.Turn}.",
             null,
             [
                 .. BackToTheEditor,
@@ -890,6 +939,7 @@ public partial class Main : Node
             [
                 ("Back", Nothing),
                 .. BackToTheEditor,
+                .. Stories.Any() ? [("Journal", ShowJournal)] : ((string, Action)[])[],
                 ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),

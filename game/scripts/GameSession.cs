@@ -13,6 +13,9 @@ public sealed class GameSession
 {
     private const int RandomMapSize = 64;
 
+    /// <summary>How many entries of their journal the player has been told.</summary>
+    private int _told;
+
     private GameSession(GameContent content, MapFile map, Campaign campaign)
     {
         Content = content;
@@ -53,6 +56,17 @@ public sealed class GameSession
     /// <summary>Whether the others have to move before the player can go on.</summary>
     public bool IsWaiting => CampaignAi.IsToMove(Truth);
 
+    /// <summary>Everything that the maker of the map let happen to the player, the oldest first. Some of it has nothing to tell.</summary>
+    public IReadOnlyList<(int Turn, string Name, string Text)> Journal
+    {
+        get
+        {
+            Player player = View.State.Players[HumanPlayer];
+            return [.. player.Journal.Select(entry => (entry.Turn, Event: View.State.Events.Find(planned => planned.Id == entry.Event)!))
+                .Select(entry => (entry.Turn, entry.Event.Name, EffectText.Describe(Content, player.Faction, entry.Event.Then)))];
+        }
+    }
+
     /// <summary>What the places of the rivals pay, in percent of what they would pay the player.</summary>
     public int IncomeOfRivals => View.State.Players.Where((_, number) => number != HumanPlayer).Max(player => player.Income) / 100;
 
@@ -74,7 +88,24 @@ public sealed class GameSession
     {
         GameContent content = LoadContent();
         (MapFile map, Campaign campaign) = SaveFile.Load(file, content);
-        return new GameSession(content, map, campaign);
+        GameSession session = new(content, map, campaign);
+        session._told = session.Journal.Count;
+        return session;
+    }
+
+    /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
+    public (string Name, string Text)? NextNews()
+    {
+        while (_told < Journal.Count)
+        {
+            (_, string name, string text) = Journal[_told++];
+            if (text.Length > 0)
+            {
+                return (name, text);
+            }
+        }
+
+        return null;
     }
 
     public void Save(string file) => SaveFile.Write(file, Map, Truth.State);

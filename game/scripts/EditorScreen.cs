@@ -11,7 +11,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class EditorScreen : Node
 {
-    public const string Instructions = "The left mouse button paints or places what is chosen below. Right-click a place or a start to change it or take it away. "
+    public const string Instructions = "The left mouse button paints or places what is chosen below. Right-click what stands there to change it or take it away. "
         + "Hold the right button to move the map, and turn the wheel to zoom.";
 
     /// <summary>Painting changes the map many times a second. The file and the search for problems can wait that long.</summary>
@@ -252,6 +252,12 @@ internal sealed partial class EditorScreen : Node
                 () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }));
         }
 
+        else if (_editor.EventAt(tile) is { } planned)
+        {
+            EventForm form = new(_content, _editor.Map, planned);
+            Ask("Event", string.Empty, form, () => _editor.Set(form.Event));
+        }
+
         void Ask(string title, string text, Control form, Action change) => _dialog.Ask(
             title,
             text,
@@ -325,7 +331,20 @@ internal sealed partial class EditorScreen : Node
         Tool another = null!;
         another = AddTool(starts, "Another faction", "Make a faction of your own, and let it start here too.", color: null, isBrush: false, _ => { });
         another.Button.Pressed += () => AskWhoStarts(another);
+        starts.AddChild(new VSeparator());
+        AddTool(starts, "Event", "When this happens, do that. Players cannot see where it is.", color: null, isBrush: false, PlanEvent);
         return rows;
+    }
+
+    /// <summary>An event is nothing until somebody has said what happens, so its form opens at once.</summary>
+    private void PlanEvent(GridPoint tile)
+    {
+        if (_editor.EventAt(tile) is null)
+        {
+            _editor.PutEvent(tile);
+        }
+
+        Open(tile);
     }
 
     private static HFlowContainer AddRow(VBoxContainer rows, string name)
