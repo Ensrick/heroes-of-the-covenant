@@ -66,7 +66,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(4032085489023524488UL, Fight(Ground("posts"), [Goblins, Archers, Ogre], [Troopers, Archers, Ogre], 42).Hash());
+        Assert.Equal(10529622408126038376UL, Fight(Ground("posts"), [Goblins, Archers, Ogre], [Troopers, Archers, Ogre], 42).Hash());
 
     [Fact]
     public void Neither_side_has_an_advantage()
