@@ -172,8 +172,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
   the menu both say so.
 - First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
-  bargain before the others. Everything else is drawn by lot, in seven of ten cases a level of another building and
-  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord when the way is safe.
+  bargain before the others. It leaves out those that would take longer. Then it draws lots: in seven of ten cases it
+  wants a level of another building and otherwise a squad, as long as its gold lasts for ten more turns. New squads
+  march to their lord when the way is safe.
 - An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
   it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
   than they bring.

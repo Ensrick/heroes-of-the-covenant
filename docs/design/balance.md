@@ -59,7 +59,7 @@ equal price. CI prints it for every pull request and fails unless
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
 Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
-each, three picks of dwarves win 52 of 100 games against three of humans, three of elves 51, and one of each race 52.
+each, three picks of dwarves win 53 of 100 games against three of humans, three of elves 50, and one of each race 49.
 
 ## Spells
 
@@ -91,15 +91,17 @@ but not in the first turns.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
 the start. Both should decide most of the games between equals, but not all of them. Measured in 400 games, a player with
-the income of the easy level wins 29 of 100, with that of the hard level 64, and with all artifacts 83.
+the income of the easy level wins 20 of 100, with that of the hard level 65, and with all artifacts 85. A player whose
+villages pay nothing wins 29 of 100 against a rival whose villages do.
 
 After that it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever
-does without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them.
-A single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of
-gold. Most of these games end around turn 25. Buildings pay back over time, so they are worth more in a longer game.
+does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up for them. A single
+one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold. Most of
+these games end around turn 25. Buildings pay back over time, so they are worth more in a longer game.
 
-Measured in 400 games: 45 of 100 without any building, 53 without barracks, 49 without walls, 47 without mages' towers or
-training grounds, and 46 without markets. So buildings are worth their gold, and nobody has to have any single one.
+Measured in 400 games: 38 of 100 without any building, 50 without walls, 51 without barracks, 46 without training
+grounds, 44 without mages' towers, 48 without markets, 51 without breweries, 50 without smithies, and 45 without crystal
+mines. So buildings are worth their gold, and nobody has to have any single one.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
@@ -111,16 +113,22 @@ dotnet run --project src/Covenant.Cli -c Release -- opponents 400 patience=10 bu
 ```
 
 lets a computer player with another number in `opponent` of `content/base/rules.json` play against the usual one, on
-every map and in random worlds. This is how the numbers were found, one after the other, with 400 games for each row:
+every map and in random worlds. This is how the numbers were found, one after the other, with 400 games for each row.
+The last row shows what luck alone can do:
 
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
-| hunts for rivals after turn 10, not 25 | 40 | 32 |
-| buys a building in 3 of 10 cases, not in 5 | 49 | 48 |
+| hunts for rivals after turn 10, not 25 | 33 | 31 |
+| builds no markets, breweries, smithies and crystal mines at all | 32 | 40 |
+| builds them only if they pay for themselves in 6 turns, not in 8 | 35 | 41 |
+| attacks rivals only when it is 20% stronger, not already 10% weaker | 43 | 48 |
+| attacks guards only when it is 2.5 times as strong, not already twice | 41 | 21 |
+| buys one of the other buildings in 3 of 10 cases, not in 7 | 47 | 42 |
+| nothing | 47 | 52 |
 
-So building up first beats rushing, but even more patience changes nothing any more. Neither does it matter much, within
-reason, how often a building is bought, how strong an army wants to be against guards, or for how many turns the gold
-should last. Waiting for better odds against rivals loses games.
+So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
+careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
+if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
@@ -134,11 +142,15 @@ There was a rule once that an army waits until its wounds have healed. Whoever w
 ## Known gaps
 
 - Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
-  squads. The answer is upkeep: 5% of the price per turn. Nobody has measured yet if that is the right amount.
-- Chaos wins 55 of 100 games between the computer players. Who moves first matters less: they win 46.
+  squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
+  squads on turn 21, all their armies together, so a full army has hardly been put to the test.
+- Order wins 58 of 100 games between the computer players on First Steps, and 55 in random worlds. An edge of one
+  percent in battle is enough for that, so it changes with every new unit or rule. Whoever moves first wins 56 on First
+  Steps, and 48 in random worlds.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- What a building is worth also depends on who builds. The computer draws its buildings by lot and never plans ahead.
+- What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
+  by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.
