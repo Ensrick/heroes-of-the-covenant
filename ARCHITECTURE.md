@@ -19,6 +19,7 @@ Dependencies only point to the right. Core knows nothing about files, engines or
    changes how often it steps, never how far.
 5. **Only `Torus` knows that the world wraps.** Subtracting two map coordinates anywhere else is a bug.
 6. **Content is data.** No code names a unit, building, element, culture, race or terrain, or assumes how many there are.
+   The open set is one content pack, and the [official content](docs/licensing.md) is another that nothing here may need.
 7. **Random and hand-made maps share one format**, and nothing that reads it can tell them apart.
 8. **Saves are snapshots.** They contain the map and the whole state, so later rule changes cannot rewrite the past.
 

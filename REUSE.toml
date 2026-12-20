@@ -1,9 +1,42 @@
 version = 1
 
-# Code, documentation and game data. Art, music and sound never fall under this entry:
-# each asset pack brings its own REUSE.toml (see docs/procedures/add-an-asset.md).
+# Every kind of file is named here on purpose. CI refuses a file without an entry, so nothing becomes open source by
+# accident. Art, music and sound bring an entry of their own (see docs/procedures/add-an-asset.md).
+
 [[annotations]]
-path = ["**"]
-precedence = "closest"
+path = [
+    "*.md",
+    "*.ps1",
+    "*.props",
+    "*.slnx",
+    ".editorconfig",
+    ".gitattributes",
+    ".gitignore",
+    "global.json",
+    ".github/**.md",
+    ".github/**.yml",
+    "docs/**.md",
+    "src/**.cs",
+    "src/**.csproj",
+    "src/**.txt",
+    "src/**/packages.lock.json",
+    "tests/**.cs",
+    "tests/**.csproj",
+    "tests/**/packages.lock.json",
+    "game/*.cfg",
+    "game/*.csproj",
+    "game/*.godot",
+    "game/*.sln",
+    "game/*.tscn",
+    "game/scripts/**.cs",
+    "game/scripts/**.uid",
+    "content/base/**.json",
+]
 SPDX-FileCopyrightText = "2026 Ensrick and contributors"
 SPDX-License-Identifier = "MIT"
+
+# Somebody else's text. Only the line about whom to contact is ours.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+SPDX-FileCopyrightText = "Contributor Covenant contributors, https://www.contributor-covenant.org"
+SPDX-License-Identifier = "CC-BY-4.0"
