@@ -1,8 +1,8 @@
 # Settlements, followers and travellers
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
-[World](world.md#towns-temples-villages-and-gold). Followers and travellers come next, and **nothing of them is built
-yet**.
+[World](world.md#towns-temples-villages-and-gold). Followers, the garrisons that they form, and travellers come next, and
+**nothing of them is built yet**.
 
 ## Towns
 
@@ -36,6 +36,23 @@ yet**.
 - If you can build and recruit from afar, as you can today, or only during a visit.
 - How far smaller towns grow in the end, and what can be built in a village.
 - What else a Great Temple is good for, now that the buildings have moved to the town.
+
+## Villages, towns and cities
+
+**Decided, not built yet**
+
+- A village can become a town, and a town can become a city. That takes many followers who live there, and many goods.
+  The second step asks for even more of both.
+- Village hall, town hall and city hall show how far a settlement has come. They decide how many followers find work in
+  each industry: 10 in a village, 25 in a town and 60 in a city. Every industry can be extended to have room for more.
+- None of this has anything to do with walls, or with how many guards a place can have.
+- Towns are the centres of their region, for its defence and for its [trade](economy.md#local-economies).
+
+**Open**
+
+- What each step costs, and if it only counts the followers or uses them up.
+- How the steps go together with the five tiers of the [districts](#districts).
+- If a conquered town that becomes a city can grow as far as a capital.
 
 ## Districts
 
@@ -129,17 +146,69 @@ A few examples:
 
 ## Followers
 
-**Decided**
+**Decided, not built yet**
 
-- Villages are places in the world around a town. Fame attracts followers there, who travel to the town on foot. They do
-  not simply appear in it.
-- They can be seen on their way by the same rules as everyone else.
-- Followers can work in the districts of a town.
+- Followers are the people of a settlement whom you can count on. Each of them does one thing at a time: they work, join
+  an army or guard a place.
+- There is no limit to their number. But all of them eat, even those without work: one food per turn for every ten of
+  them, to begin with.
+- Fame attracts them. Villages are places in the world around a town, and new followers travel from there to the town.
+  They do not simply appear in it.
+- Every regular squad and every hero that you recruit for an army takes one follower, however many figures it has.
+  Mercenaries, the magical creatures of a mages' guild and the creatures of a Great Temple take none.
+- You can send followers away. They move to settlements that are not yours, and can make somebody else stronger.
+- At the end of each turn, followers with nothing to do go where they are needed: first to work that ends a shortage of
+  food, then of other goods, then to all other work, then to the defence of towns, and last to that of other places.
+  Whatever you have decided yourself stays as it is. You can also turn this off and do all of it on your own.
+- Their journeys take as long as the way is. Nobody works or guards at a place before they have arrived there. The map
+  does not show small groups, so that it stays easy to read. A view of the economy could show their ways.
+
+When a place is conquered, whatever kind of place it is:
+
+- Those who fell in the siege are gone. Of all others, chance decides how many flee and how many stay.
+- Whoever flees travels to a place nearby that has room and still belongs to the side that has lost this one: a town, a
+  village or a mine. So the people of a lost village can turn up in the town of their region.
+- They stay with their side. Only those whom you send away leave it.
 
 **Open**
 
-- Who can stop them on their way, if troops can protect them, and which way they take.
+- How food is rounded, and what happens when there is too little of it.
 - What raises and lowers fame, and how many followers it attracts. See [Economy](economy.md#fame-and-followers).
+- How many flee, and where they go when their side has no place left for them. What room means in a town without a limit.
+  What holds for places with only a few followers.
+- Which way they take, if others can stop them, and if troops can protect them.
+- If followers keep their faith when they move. That decides who can be recruited in a [captured town](#captured-towns).
+- If a town without any followers still keeps a player [in the game](world.md#victory-and-defeat).
+
+## Garrisons
+
+Today guards come for free and replace themselves, see [World](world.md#towns-temples-villages-and-gold). That was only a
+stand-in.
+
+**Decided, not built yet**
+
+- A follower who guards a place stands for one squad or one hero there. How many a place has room for depends on its
+  tier. Room alone brings nobody: a hop garden far away can have workers, but no guards.
+- Nobody pays for calling up guards. They need goods every turn, but less than the squads of an army.
+- When a squad of guards is destroyed, its follower is lost for good, and a new squad takes another one. Squads that
+  survive fill up again as usual.
+- The [guilds](#guilds) and what was bought in them decide who can guard. Warriors give infantry, riders and heroes of
+  their kind, thieves give archers and rogues, mages give mages and some magical creatures. A hero needs a follower who
+  was sent to their guild. Without any guild, walls alone have no guards.
+- Guards have the level that their guild gives to recruits. When it rises, theirs does too, also while a hero teaches
+  there. Heroes may learn faster.
+- Armies can defend a place as well. Their squads are recruited as always, and need less while they stay there.
+- A guard can join an army for the usual price. Their follower does not count twice.
+- It takes a turn at least until a worker stands guard. Nobody can do that in the middle of an attack.
+- Every place tells who works and who guards there, how much room it has, and who is on the way to it. You can send
+  workers of a town to guard other places.
+
+**Open**
+
+- How many guards a place has room for, how much less they need, and how fast guilds train.
+- If a few guards should come before ordinary work. Where there is work for everyone, nobody goes on guard unless the
+  player says so.
+- If the people who stay in a conquered town would guard it for their new ruler, even where nobody would join an army.
 
 ## Travellers
 

@@ -93,7 +93,7 @@ out of nothing. **Nothing of what follows is built yet.**
 
 - Every settlement has an economy and gold of its own.
 - Raw goods come from places that everyone can see on the map. Climate and land decide what there is. Now and then,
-  workers bring it to the nearest friendly village or town, which turns it into goods:
+  workers bring it to a friendly settlement, which turns it into goods:
 
 | From | Raw goods | District | Goods |
 |---|---|---|---|
@@ -103,19 +103,25 @@ out of nothing. **Nothing of what follows is built yet.**
 | Fields, herds, orchards, fishing grounds | wheat, meat, milk, fruit, fish | provisions | food |
 | Vineyards, hop gardens, beehives | grapes, hops, honey | brewing | drink |
 
+- Every settlement draws goods from the land around it: a city the most, a town less, and a village the least. These
+  regions overlap. Whatever is made between a village and a city usually goes to the city, unless it comes from very
+  close to the village. This is only about trade. Nothing changes its owner by it.
 - There is only one kind of mine. Nobody needs a mine of their own for gold, armaments or crystal.
 - Wood and stone are for building.
 - Food is one good, and drink is one good. You see what a region grows, but you never have to count it apart.
-- Followers can work in the districts. Those in the temple make crystal, and the temple uses crystal to heal armies.
+- [Followers](settlements.md#followers) work in the districts. Those in the temple make crystal, and the temple uses
+  crystal to heal armies.
 - Caravans and ships bring what is left over to settlements that need it, and gold too, all by themselves. Others can see
   them on the map by the same rules as everyone else, and rob them. Every delivery is spread over several journeys, so
   that one loss does not ruin a region.
 
+**Provisional**: goods go where the cost of the way, divided by the pull of the settlement, is the lowest.
+
 **Open**
 
-- How much everything makes, and how you share out the ore. What a town has room for, and where its followers work, could
-  decide that.
-- Who needs food, and how much.
+- How strongly villages, towns and cities pull.
+- How much everything makes, and how you share out the ore. Where the followers work could decide that.
+- If armies need food too, or only the followers.
 - If ore, timber, wood and stone can be stored. Drink, armaments and crystal cannot: what is left over is sold.
 - If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
@@ -136,13 +142,11 @@ out of nothing. **Nothing of what follows is built yet.**
 
 ## Fame and followers
 
-**Decided, not built yet.** Fame, or renown, is a rating that attracts followers. Followers can work or be recruited, and
-they drink too.
+**Decided, not built yet.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard
+places, and all of them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
 
 **Open**
 
 - Which of the two names stays.
-- What raises and lowers fame, and how many followers it attracts. How they get to the town is told under
-  [Settlements](settlements.md#followers).
-- If followers are all the people of a realm, or only some of them, and if a place makes less without them.
+- What raises and lowers fame, and how many followers it attracts.
 - What happens to whoever runs out of gold, and stays in debt.

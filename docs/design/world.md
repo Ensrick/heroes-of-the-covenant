@@ -132,7 +132,7 @@ diagonal step 141.
 - Every player starts close to an occupied temple and has to free it.
 - Villages are worth owning. They give gold, healing, recruits and sight.
 - You can use your own places wherever your armies are. Nobody is locked out of one because an army has no movement left.
-- Places that were taken have defenders.
+- Places that were taken can have defenders. [Followers](settlements.md#garrisons) will guard them.
 
 **Provisional**
 
@@ -144,7 +144,8 @@ diagonal step 141.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry
   and two of archers in a capital and at a temple, one squad of archers less in a smaller town, and one of each at a
-  village. It comes back after losses. It never leaves, so guards who flee from a battle are gone.
+  village. It comes back after losses. It never leaves, so guards who flee from a battle are gone. All of that is only a
+  stand-in until followers guard these places.
 - An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
