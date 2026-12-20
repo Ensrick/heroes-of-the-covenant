@@ -18,7 +18,7 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Content | 22 units, 12 spells, 5 buildings, 6 artifacts, 1 hand-made map |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
-| Scenario editor | Planned next ([roadmap](docs/ROADMAP.md)) |
+| Map editor | Paint land, place temples, villages, lairs and starts, and play at once ([how](docs/procedures/make-a-map.md)). No events yet |
 | Art, sound, music | Planned |
 
 ## Run it
@@ -43,7 +43,7 @@ move or attack, Space pauses. Esc opens the menu during your turn and in battle,
 
 - `src/Covenant.Core`: all rules, as plain C# with no engine and no floating point. The same input gives the same game
   on every machine.
-- `src/Covenant.Content`: loads and checks content, maps and saves.
+- `src/Covenant.Content`: loads and checks content, maps and saves, and holds the rules of the map editor.
 - `src/Covenant.Cli`: checks content and plays thousands of battles to measure balance.
 - `game`: the Godot project. It draws the state and sends commands. It decides nothing.
 - `content/base`: units, factions, terrain and maps as JSON. The base game is loaded like a mod.
