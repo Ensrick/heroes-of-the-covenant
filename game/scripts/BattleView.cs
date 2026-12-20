@@ -1,5 +1,6 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
 
@@ -188,11 +189,10 @@ public partial class BattleView : Node2D
             switch (happened)
             {
                 case ShotFired shot:
-                    _shots.Add((
-                        ToField(Battle.Figures[shot.ByFigure].Position),
-                        ToField(Battle.Figures[shot.AtFigure].Position),
-                        0,
-                        (double)shot.FlightTicks / Battle.TicksPerSecond));
+                    Vector2 from = ToField(Battle.Figures[shot.ByFigure].Position);
+                    Vector2 to = ToField(Battle.Figures[shot.AtFigure].Position);
+                    Vector2 aside = (to - from).Normalized().Orthogonal() * Tile * (shot.ByFigure % 2 == 0 ? 1 : -1);
+                    _shots.Add((from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
                     break;
                 case FigureHit when !_hasMetEnemy && !IsAutomatic:
                     // Fast speeds would otherwise skip the moment where orders matter most.
@@ -298,9 +298,21 @@ public partial class BattleView : Node2D
             }
 
             float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
-            Vector2 at = ToField(_previous[figure.Id]).Lerp(ToField(figure.Position), part);
+            Vector2 step = ToField(figure.Position) - ToField(_previous[figure.Id]);
+            Vector2 at = ToField(_previous[figure.Id]) + (step * part);
+            if (Battle.IsCharging(figure))
+            {
+                DrawLine(at, at - (step.Normalized() * Tile * 2 * Battle.MomentumShare(figure) / FixedMath.Whole), color, radius);
+            }
+            else if (figure.IsBraced)
+            {
+                float spear = radius + (squad.Unit.Melee.Reach * Tile / BattlePoint.Tile);
+                DrawLine(at, at + new Vector2(squad.Side == Battle.Attacker ? spear : -spear, 0), Colors.Black, 3);
+            }
+
+            // Whoever lies on the ground looks darker.
             DrawCircle(at, radius + 2, _selected.Contains(squad.Index) ? Colors.White : Colors.Black);
-            DrawCircle(at, radius, color);
+            DrawCircle(at, radius, figure.DownMs > 0 ? color.Darkened(0.5f) : color);
             Font font = ThemeDB.FallbackFont;
             Vector2 size = font.GetStringSize(squad.Unit.Glyph, fontSize: 14);
             DrawString(font, at + new Vector2(-size.X / 2, 5), squad.Unit.Glyph, fontSize: 14, modulate: Colors.Black);

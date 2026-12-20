@@ -26,5 +26,22 @@
   "championMaximumLevel": 10,
   "healingPerTurn": 1500,
   "armyMaximumSquads": 12,
-  "pricingSquads": 4
+  "charge": {
+    "speed": 5000,
+    "least": 3000,
+    "drain": 4000,
+    "shove": 1200,
+    "knockdown": 5000,
+    "knockdownRadius": 400,
+    "downMs": 1500,
+    "steadyMs": 4000,
+    "braceMs": 500,
+    "braceDamage": 40000
+  },
+  "pricing": {
+    "squads": 4,
+    "seconds": 20,
+    "closingSpeed": 2000,
+    "collisions": 2
+  }
 }

@@ -12,6 +12,9 @@ public static class Combat
         return FixedMath.ApplyBasisPoints(value, FixedMath.Whole + (growth * (level - 1)));
     }
 
+    /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
+    public static long EffectiveHealth(int health, UnitDef unit) => health * (100L + unit.Armour) / 100;
+
     /// <summary>Damage after armour, before the random roll. Armour never blocks a hit completely.</summary>
     public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender)
     {

@@ -34,6 +34,28 @@ public sealed record GameRules
 
     public required int ArmyMaximumSquads { get; init; }
 
-    /// <summary>Squads per side assumed when pricing a unit.</summary>
-    public required int PricingSquads { get; init; }
+    public required ChargeRules Charge { get; init; }
+
+    public required PricingRules Pricing { get; init; }
 }
+
+/// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
+/// <param name="Speed">Extra speed at full momentum.</param>
+/// <param name="Least">With less momentum than this a rider stops for a fight.</param>
+/// <param name="Drain">Momentum lost to a victim as tough as the rider. A tougher one takes more.</param>
+/// <param name="Shove">How far a full charge throws a victim as tough as the rider, in milli-tiles.</param>
+/// <param name="Knockdown">Momentum that knocks a victim off its feet.</param>
+/// <param name="KnockdownRadius">Largest body that can be knocked down, in milli-tiles.</param>
+/// <param name="DownMs">Time until the victim is back on its feet.</param>
+/// <param name="SteadyMs">Time after that in which it cannot be knocked down again.</param>
+/// <param name="BraceMs">How long a spearman has to stand still to be ready.</param>
+/// <param name="BraceDamage">Blow of a ready spear against a full charge, compared to a normal one.</param>
+public sealed record ChargeRules(
+    int Speed, int Least, int Drain, int Shove, int Knockdown, int KnockdownRadius, int DownMs, int SteadyMs, int BraceMs, int BraceDamage);
+
+/// <summary>The battle that the price formula has in mind.</summary>
+/// <param name="Squads">Squads on each side.</param>
+/// <param name="Seconds">How long a figure fights.</param>
+/// <param name="ClosingSpeed">How fast the enemy of a shooter comes closer, in milli-tiles per second.</param>
+/// <param name="Collisions">Collisions at full momentum that one rider has.</param>
+public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions);

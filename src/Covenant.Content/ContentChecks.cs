@@ -100,7 +100,6 @@ internal static class ContentChecks
         .. InRange("rules", "championGrowth", rules.ChampionGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
-        .. InRange("rules", "pricingSquads", rules.PricingSquads, 1, 20),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
             .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
@@ -108,6 +107,20 @@ internal static class ContentChecks
             : [],
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
         .. rules.ExperienceByRaces.SelectMany(share => InRange("rules", "experienceByRaces", share, 0, FixedMath.Whole)),
+        .. InRange("rules", "charge.speed", rules.Charge.Speed, 0, 2 * FixedMath.Whole),
+        .. InRange("rules", "charge.least", rules.Charge.Least, 1, FixedMath.Whole),
+        .. InRange("rules", "charge.drain", rules.Charge.Drain, 100, 10 * FixedMath.Whole),
+        .. InRange("rules", "charge.shove", rules.Charge.Shove, 0, 5000),
+        .. InRange("rules", "charge.knockdown", rules.Charge.Knockdown, 1, FixedMath.Whole),
+        .. InRange("rules", "charge.knockdownRadius", rules.Charge.KnockdownRadius, 0, 1500),
+        .. InRange("rules", "charge.downMs", rules.Charge.DownMs, 0, 10_000),
+        .. InRange("rules", "charge.steadyMs", rules.Charge.SteadyMs, 0, 60_000),
+        .. InRange("rules", "charge.braceMs", rules.Charge.BraceMs, 0, 10_000),
+        .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
+        .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
+        .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
+        .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
     ];
 
     private static IEnumerable<string> CheckElement(ElementDef element, GameContent content)
@@ -167,6 +180,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "melee.intervalMs", unit.Melee.IntervalMs, 200, 10_000),
         .. InRange(unit.Id, "melee.reach", unit.Melee.Reach, 100, 3000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
+        .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],
     ];
 
@@ -177,6 +191,13 @@ internal static class ContentChecks
         .. InRange(id, "ranged.range", ranged.Range, 2000, 20_000),
         .. InRange(id, "ranged.shots", ranged.Shots, 1, 200),
         .. InRange(id, "ranged.projectileSpeed", ranged.ProjectileSpeed, 1000, 100_000),
+        .. InRange(id, "ranged.accuracy", ranged.Accuracy, 100, FixedMath.Whole),
+    ];
+
+    private static IEnumerable<string> CheckCharge(string id, ChargeDef charge) =>
+    [
+        .. InRange(id, "charge.runUp", charge.RunUp, 500, 20_000),
+        .. InRange(id, "charge.impact", charge.Impact, 10, 10_000),
     ];
 
     private static IEnumerable<string> InRange(string id, string field, int value, int minimum, int maximum) =>

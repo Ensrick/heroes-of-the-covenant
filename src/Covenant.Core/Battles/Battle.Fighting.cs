@@ -20,7 +20,7 @@ public sealed partial class Battle
             if (figure.Cooldown <= 0)
             {
                 figure.Cooldown += unit.Melee.IntervalMs;
-                _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, WasShot: false));
+                _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
             }
 
             return true;
@@ -47,8 +47,9 @@ public sealed partial class Battle
         figure.ShotsLeft--;
         long distance = FixedMath.Sqrt(before[figure.Id].SquaredDistanceTo(before[figure.Victim]));
         int flight = Math.Max(1, (int)(distance * TicksPerSecond / ranged.ProjectileSpeed));
-        _projectiles.Add(new Projectile(figure.Id, figure.Victim, squad.RangedAttack, Tick + flight));
-        _events.Add(new ShotFired(figure.Id, figure.Victim, flight));
+        bool willHit = _rng.Chance(ranged.Accuracy);
+        _projectiles.Add(new Projectile(figure.Id, figure.Victim, squad.RangedAttack, Tick + flight, willHit));
+        _events.Add(new ShotFired(figure.Id, figure.Victim, flight, willHit));
         if (squad.FigureList.TrueForAll(member => !member.IsAlive || member.ShotsLeft == 0))
         {
             _events.Add(new SquadOutOfShots(squad.Index));
@@ -101,9 +102,17 @@ public sealed partial class Battle
     {
         foreach (Projectile projectile in _projectiles)
         {
-            if (projectile.LandsAt <= Tick)
+            if (projectile.LandsAt > Tick)
             {
-                _hits.Add(new PendingHit(projectile.By, projectile.At, projectile.Attack, WasShot: true));
+                continue;
+            }
+
+            // Being missed is alarming enough to look for the shooter.
+            _squadOfFigure[projectile.At].LastShooter = _squadOfFigure[projectile.By].Index;
+            _squadOfFigure[projectile.At].LastShotTick = Tick;
+            if (projectile.WillHit)
+            {
+                _hits.Add(new PendingHit(projectile.By, projectile.At, projectile.Attack, HitKind.Shot));
             }
         }
 
@@ -121,29 +130,29 @@ public sealed partial class Battle
                 continue;
             }
 
-            if (hit.WasShot)
-            {
-                target.LastShooter = _squadOfFigure[hit.By].Index;
-                target.LastShotTick = Tick;
-            }
-
             int expected = Combat.ExpectedDamage(_rules, hit.Attack, _squadOfFigure[hit.By].Unit, target.Unit);
             int damage = Combat.RollDamage(_rules, expected, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
-            // single strong figures much weaker than their price against swarms.
-            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : target.FigureList.Find(figure => figure.IsAlive);
+            // single strong figures much weaker than their price against swarms. Riders hit everyone
+            // in their way separately, so theirs does not.
+            bool isImpact = hit.Kind == HitKind.Impact;
+            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
             while (victim is not null && damage > 0)
             {
                 int dealt = Math.Min(damage, victim.Health);
                 victim.Health -= dealt;
                 damage -= dealt;
                 _lastDamageTick = Tick;
-                _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.WasShot));
+                _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind));
                 if (!victim.IsAlive)
                 {
                     _events.Add(new FigureDied(victim.Id, target.Index));
-                    victim = target.FigureList.Find(figure => figure.IsAlive);
+                    victim = isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+                }
+                else if (isImpact)
+                {
+                    Throw(hit);
                 }
             }
         }
@@ -151,7 +160,8 @@ public sealed partial class Battle
         _hits.Clear();
     }
 
-    private readonly record struct Projectile(int By, int At, int Attack, int LandsAt);
+    private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit);
 
-    private readonly record struct PendingHit(int By, int At, int Attack, bool WasShot);
+    /// <param name="Momentum">Share of a full charge behind it, for riders only.</param>
+    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Momentum = 0);
 }

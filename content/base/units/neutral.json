@@ -31,11 +31,12 @@
       "reach": 400
     },
     "ranged": {
-      "attack": 90,
+      "attack": 120,
       "intervalMs": 1800,
       "range": 7500,
       "shots": 50,
-      "projectileSpeed": 12000
+      "projectileSpeed": 12000,
+      "accuracy": 7500
     },
     "speed": 1800,
     "radius": 350,

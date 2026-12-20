@@ -67,8 +67,15 @@ public sealed partial class Battle
     private BattlePoint? NextCell(int[] field, BattlePoint from) =>
         Arena.Downhill(field, from.Cell) is { } next ? BattlePoint.CentreOf(next) : null;
 
-    /// <summary>Distance a figure covers in one tick.</summary>
+    /// <summary>Distance that every figure of a squad covers in one tick at least.</summary>
     private static int Stride(BattleSquad squad) => squad.Unit.Speed / TicksPerSecond;
+
+    /// <summary>The same with the momentum of a rider.</summary>
+    private int Stride(BattleSquad squad, BattleFigure figure)
+    {
+        int extra = FixedMath.ApplyBasisPoints(_rules.Charge.Speed, MomentumShare(figure));
+        return FixedMath.ApplyBasisPoints(squad.Unit.Speed, FixedMath.Whole + extra) / TicksPerSecond;
+    }
 
     private BattlePoint Walk(BattleSquad squad, BattleFigure figure, BattlePoint[] before, BattlePoint? goal)
     {
@@ -78,7 +85,7 @@ public sealed partial class Battle
         if (goal is { } target)
         {
             long distance = FixedMath.Sqrt(from.SquaredDistanceTo(target));
-            long stride = Math.Min(distance, Stride(squad));
+            long stride = Math.Min(distance, Stride(squad, figure));
             if (distance > 0)
             {
                 stepX = (int)((target.X - from.X) * stride / distance);
@@ -88,10 +95,12 @@ public sealed partial class Battle
 
         // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
         (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
-        return FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY), (stepX + pushX, 0), (0, stepY + pushY));
+        BattlePoint? to = FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
+        GatherMomentum(squad, figure, to is null ? default : (stepX, stepY));
+        return to ?? FirstOpen(from, (stepX + pushX, 0), (0, stepY + pushY)) ?? from;
     }
 
-    private BattlePoint FirstOpen(BattlePoint from, params ReadOnlySpan<(int X, int Y)> steps)
+    private BattlePoint? FirstOpen(BattlePoint from, params ReadOnlySpan<(int X, int Y)> steps)
     {
         foreach ((int x, int y) in steps)
         {
@@ -102,18 +111,20 @@ public sealed partial class Battle
             }
         }
 
-        return from;
+        return null;
     }
 
     private (int X, int Y) PushFromNeighbours(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
     {
         BattlePoint from = before[figure.Id];
+        bool isCharging = IsCharging(figure);
         long x = 0;
         long y = 0;
         for (int id = 0; id < before.Length; id++)
         {
+            // Enemies in the way of a charge use up its momentum instead.
             BattleSquad other = _squadOfFigure[id];
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped)
+            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || (isCharging && other.Side != squad.Side))
             {
                 continue;
             }

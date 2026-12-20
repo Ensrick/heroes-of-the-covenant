@@ -3,11 +3,25 @@ namespace Covenant.Core.Battles;
 /// <summary>What happened in a tick, for animation, sound and logs. Events never feed back into the rules.</summary>
 public abstract record BattleEvent;
 
-public sealed record FigureHit(int Figure, int ByFigure, int Damage, bool WasShot) : BattleEvent;
+public enum HitKind
+{
+    Blow,
+    Shot,
+
+    /// <summary>Ridden down by a charge.</summary>
+    Impact,
+
+    /// <summary>A charge that ended on a ready spear.</summary>
+    Spear,
+}
+
+public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind) : BattleEvent;
+
+public sealed record FigureKnockedDown(int Figure, int ByFigure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 
-public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks) : BattleEvent;
+public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks, bool WillHit) : BattleEvent;
 
 public sealed record SquadOutOfShots(int Squad) : BattleEvent;
 

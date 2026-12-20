@@ -11,18 +11,33 @@ public static class PointValue
 {
     public static int Of(GameRules rules, UnitDef unit, int level = 1)
     {
-        int attack = Combat.AtLevel(rules, unit, unit.Melee.Attack, level);
-        int interval = unit.Melee.IntervalMs;
-        if (unit.Ranged is { } ranged && ranged.Attack * (long)interval > unit.Melee.Attack * (long)ranged.IntervalMs)
-        {
-            attack = Combat.AtLevel(rules, unit, ranged.Attack, level);
-            interval = ranged.IntervalMs;
-        }
-
-        long damagePerSecond = attack * 1000L / interval;
-        long effectiveHealth = Combat.AtLevel(rules, unit, unit.Health, level) * (100L + unit.Armour) / 100;
-        long squads = rules.PricingSquads;
+        long damagePerSecond = DamageInBattle(rules, unit, level) / rules.Pricing.Seconds;
+        long effectiveHealth = Combat.EffectiveHealth(Combat.AtLevel(rules, unit, unit.Health, level), unit);
+        long squads = rules.Pricing.Squads;
         long headcount = unit.Figures * ((squads * unit.Figures) + 1);
         return (int)FixedMath.Sqrt(checked(damagePerSecond * effectiveHealth * headcount / (squads + 1)));
+    }
+
+    /// <summary>
+    /// What one figure deals in the typical battle: a charge, shots at enemies who are still on their way,
+    /// and then whatever hurts more, shooting or blows.
+    /// </summary>
+    private static long DamageInBattle(GameRules rules, UnitDef unit, int level)
+    {
+        long time = rules.Pricing.Seconds * 1000L;
+        long blow = Combat.AtLevel(rules, unit, unit.Melee.Attack, level);
+        long damage = (long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions;
+        if (unit.Ranged is { } ranged)
+        {
+            long shot = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, ranged.Attack, level), ranged.Accuracy);
+            long supply = (long)ranged.Shots * ranged.IntervalMs;
+            long early = Math.Min(supply, Math.Max(0, ranged.Range - unit.Melee.Reach) * 1000L / rules.Pricing.ClosingSpeed);
+            bool prefersShots = shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
+            long late = prefersShots ? Math.Min(supply - early, time) : 0;
+            damage += shot * (early + late) / ranged.IntervalMs;
+            time -= late;
+        }
+
+        return damage + (blow * time / unit.Melee.IntervalMs);
     }
 }
