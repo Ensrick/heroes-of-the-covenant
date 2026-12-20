@@ -3,6 +3,7 @@
     "id": "base:chaos-goblin",
     "name": "Goblin",
     "role": "infantry",
+    "price": 120,
     "figures": 6,
     "health": 1040,
     "armour": 0,
@@ -22,28 +23,10 @@
     "glyph": "Go"
   },
   {
-    "id": "base:chaos-marauder",
-    "name": "Marauder",
-    "role": "infantry",
-    "figures": 4,
-    "health": 1600,
-    "armour": 10,
-    "melee": {
-      "attack": 150,
-      "intervalMs": 1200,
-      "reach": 450
-    },
-    "ranged": null,
-    "speed": 2000,
-    "radius": 350,
-    "march": 700,
-    "strongAgainst": [],
-    "glyph": "Ma"
-  },
-  {
     "id": "base:chaos-wolf-rider",
     "name": "Wolf Rider",
     "role": "cavalry",
+    "price": 170,
     "figures": 3,
     "health": 2000,
     "armour": 15,
@@ -66,37 +49,10 @@
     "glyph": "Wr"
   },
   {
-    "id": "base:chaos-axe-thrower",
-    "name": "Axe Thrower",
-    "role": "missile",
-    "figures": 4,
-    "health": 1360,
-    "armour": 10,
-    "melee": {
-      "attack": 100,
-      "intervalMs": 1250,
-      "reach": 400
-    },
-    "ranged": {
-      "attack": 150,
-      "intervalMs": 1750,
-      "range": 5500,
-      "shots": 40,
-      "projectileSpeed": 10000,
-      "accuracy": 8000
-    },
-    "speed": 1900,
-    "radius": 350,
-    "march": 700,
-    "strongAgainst": [
-      "infantry"
-    ],
-    "glyph": "At"
-  },
-  {
     "id": "base:chaos-ogre",
     "name": "Ogre",
     "role": "creature",
+    "price": 200,
     "figures": 1,
     "health": 9600,
     "armour": 50,
@@ -116,6 +72,7 @@
     "id": "base:chaos-warlord",
     "name": "Warlord",
     "role": "champion",
+    "price": 300,
     "figures": 1,
     "health": 6240,
     "armour": 25,

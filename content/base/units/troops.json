@@ -1,0 +1,245 @@
+[
+  {
+    "id": "base:light-infantry",
+    "name": "Light Infantry",
+    "role": "infantry",
+    "price": 100,
+    "figures": 6,
+    "health": 900,
+    "armour": 5,
+    "melee": {
+      "attack": 70,
+      "intervalMs": 1150,
+      "reach": 700
+    },
+    "ranged": null,
+    "braces": true,
+    "speed": 2100,
+    "radius": 350,
+    "march": 700,
+    "strongAgainst": [
+      "cavalry"
+    ],
+    "glyph": "Li",
+    "conventional": true
+  },
+  {
+    "id": "base:skirmisher",
+    "name": "Skirmisher",
+    "role": "infantry",
+    "price": 150,
+    "figures": 5,
+    "health": 1300,
+    "armour": 15,
+    "melee": {
+      "attack": 115,
+      "intervalMs": 1200,
+      "reach": 450
+    },
+    "ranged": {
+      "attack": 230,
+      "intervalMs": 2200,
+      "range": 4500,
+      "shots": 4,
+      "projectileSpeed": 10000,
+      "accuracy": 7000
+    },
+    "speed": 1900,
+    "radius": 350,
+    "march": 650,
+    "strongAgainst": [],
+    "glyph": "Sk",
+    "conventional": true
+  },
+  {
+    "id": "base:heavy-infantry",
+    "name": "Heavy Infantry",
+    "role": "infantry",
+    "price": 280,
+    "figures": 4,
+    "health": 2700,
+    "armour": 60,
+    "melee": {
+      "attack": 260,
+      "intervalMs": 1450,
+      "reach": 500
+    },
+    "ranged": null,
+    "speed": 1500,
+    "radius": 350,
+    "march": 550,
+    "strongAgainst": [
+      "infantry"
+    ],
+    "glyph": "Hi",
+    "conventional": true
+  },
+  {
+    "id": "base:light-cavalry",
+    "name": "Light Cavalry",
+    "role": "cavalry",
+    "price": 190,
+    "figures": 4,
+    "health": 1800,
+    "armour": 15,
+    "melee": {
+      "attack": 165,
+      "intervalMs": 1150,
+      "reach": 400
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 3500,
+      "impact": 250
+    },
+    "speed": 3400,
+    "radius": 500,
+    "march": 1000,
+    "strongAgainst": [
+      "missile"
+    ],
+    "glyph": "Lc",
+    "conventional": true
+  },
+  {
+    "id": "base:mounted-archer",
+    "name": "Mounted Archer",
+    "role": "cavalry",
+    "price": 190,
+    "figures": 4,
+    "health": 1500,
+    "armour": 5,
+    "melee": {
+      "attack": 95,
+      "intervalMs": 1200,
+      "reach": 400
+    },
+    "ranged": {
+      "attack": 170,
+      "intervalMs": 2300,
+      "range": 6500,
+      "shots": 30,
+      "projectileSpeed": 14000,
+      "accuracy": 6500
+    },
+    "charge": {
+      "runUp": 3500,
+      "impact": 150
+    },
+    "speed": 3300,
+    "radius": 500,
+    "march": 1000,
+    "strongAgainst": [],
+    "glyph": "Ma",
+    "conventional": true
+  },
+  {
+    "id": "base:heavy-cavalry",
+    "name": "Heavy Cavalry",
+    "role": "cavalry",
+    "price": 330,
+    "figures": 3,
+    "health": 3300,
+    "armour": 55,
+    "melee": {
+      "attack": 320,
+      "intervalMs": 1450,
+      "reach": 450
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 5500,
+      "impact": 800
+    },
+    "speed": 2800,
+    "radius": 500,
+    "march": 850,
+    "strongAgainst": [],
+    "glyph": "Hc",
+    "conventional": true
+  },
+  {
+    "id": "base:archer",
+    "name": "Archer",
+    "role": "missile",
+    "price": 100,
+    "figures": 5,
+    "health": 800,
+    "armour": 0,
+    "melee": {
+      "attack": 50,
+      "intervalMs": 1250,
+      "reach": 400
+    },
+    "ranged": {
+      "attack": 110,
+      "intervalMs": 2000,
+      "range": 8000,
+      "shots": 60,
+      "projectileSpeed": 14000,
+      "accuracy": 7500
+    },
+    "speed": 1800,
+    "radius": 350,
+    "march": 650,
+    "strongAgainst": [],
+    "glyph": "Ar",
+    "conventional": true
+  },
+  {
+    "id": "base:armoured-archer",
+    "name": "Armoured Archer",
+    "role": "missile",
+    "price": 180,
+    "figures": 4,
+    "health": 1500,
+    "armour": 35,
+    "melee": {
+      "attack": 130,
+      "intervalMs": 1250,
+      "reach": 450
+    },
+    "ranged": {
+      "attack": 140,
+      "intervalMs": 2100,
+      "range": 8000,
+      "shots": 60,
+      "projectileSpeed": 14000,
+      "accuracy": 7500
+    },
+    "speed": 1600,
+    "radius": 350,
+    "march": 600,
+    "strongAgainst": [],
+    "glyph": "Aa",
+    "conventional": true
+  },
+  {
+    "id": "base:ranger",
+    "name": "Ranger",
+    "role": "missile",
+    "price": 230,
+    "figures": 4,
+    "health": 1500,
+    "armour": 15,
+    "melee": {
+      "attack": 140,
+      "intervalMs": 1150,
+      "reach": 450
+    },
+    "ranged": {
+      "attack": 230,
+      "intervalMs": 1900,
+      "range": 10000,
+      "shots": 60,
+      "projectileSpeed": 14000,
+      "accuracy": 9000
+    },
+    "speed": 2200,
+    "radius": 350,
+    "march": 750,
+    "strongAgainst": [],
+    "glyph": "Ra",
+    "conventional": true
+  }
+]

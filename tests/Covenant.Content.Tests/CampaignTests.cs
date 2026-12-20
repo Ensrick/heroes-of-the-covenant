@@ -88,7 +88,7 @@ public class CampaignTests
     [Fact]
     public void Defenders_learn_from_the_losses_of_the_attacker()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 3)], distance: 3));
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 3)], distance: 3));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
         BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
         Assert.Equal((0, 1, BattleOutcome.DefenderWins), (result.Attacker, result.Defender, result.Outcome));
@@ -100,7 +100,7 @@ public class CampaignTests
     [Fact]
     public void A_beaten_army_does_not_flee_across_a_closed_corner()
     {
-        MapFile map = Duel([new SquadSpec("base:order-knight")], [new SquadSpec("base:chaos-wolf-rider")], distance: 3);
+        MapFile map = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:chaos-wolf-rider")], distance: 3);
         char[][] rows = [.. map.Rows.Select(row => row.ToCharArray())];
         rows[1][5] = rows[2][6] = '~';
         Campaign campaign = Start(map with { Rows = [.. rows.Select(row => new string(row))], Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } });
@@ -148,7 +148,7 @@ public class CampaignTests
     [Fact]
     public void Losing_the_last_army_loses_the_game()
     {
-        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:order-knight", 5), 6)], [new SquadSpec("base:chaos-goblin")], distance: 3));
+        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:chaos-goblin")], distance: 3));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 2)));
         CommandResult result = campaign.Execute(new FightAutomatically());
         Assert.Contains(new CampaignEnded(0), result.Events);
@@ -180,7 +180,7 @@ public class CampaignTests
     [Fact]
     public void A_human_answers_an_attack_before_the_computer_goes_on()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6));
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6));
         Army attacked = campaign.State.Armies[0];
         campaign.Execute(new EndTurn());
         CampaignAi.PlayUntilHumanIsNeeded(campaign);
@@ -199,7 +199,7 @@ public class CampaignTests
     [Fact]
     public void Computer_players_stop_when_the_last_human_is_defeated()
     {
-        MapFile map = Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6);
+        MapFile map = Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6);
         Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 20, 20, [new SquadSpec("base:wolf")])] });
         campaign.Execute(new EndTurn());
         CampaignAi.PlayUntilHumanIsNeeded(campaign);
@@ -232,7 +232,7 @@ public class CampaignTests
         new Dictionary<string, string> { ["."] = "base:grass" },
         [.. Enumerable.Repeat(new string('.', 24), 24)],
         [
-            new MapStart(Order, 2, 2, [new SquadSpec("base:order-spearman")]),
+            new MapStart(Order, 2, 2, [new SquadSpec("base:light-infantry")]),
             new MapStart(Chaos, 14, 14, [new SquadSpec("base:chaos-goblin")]),
         ],
         sites);
@@ -271,7 +271,7 @@ public class CampaignTests
             Owner = 0,
             Position = position,
             Movement = 600,
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:order-spearman", 1))],
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 1))],
         };
         campaign.State.Armies.Add(army);
         return army;

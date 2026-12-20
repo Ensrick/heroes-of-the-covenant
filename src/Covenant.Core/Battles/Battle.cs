@@ -210,6 +210,10 @@ public sealed partial class Battle
         return hash.Value;
     }
 
+    /// <summary>
+    /// Archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
+    /// wings.
+    /// </summary>
     private void Deploy(int side, IReadOnlyList<SquadSetup> setups)
     {
         const int RowHeight = 4;
@@ -217,15 +221,26 @@ public sealed partial class Battle
         int inward = side == Attacker ? 1 : -1;
         int front = side == Attacker ? 6 : Arena.Width - 7;
         int perColumn = Math.Max(1, (Arena.Height - 2) / RowHeight);
+        int[][] columns = [.. Enumerable.Range(0, setups.Count)
+            .GroupBy(number => setups[number].Unit.Role == UnitRole.Missile)
+            .OrderBy(line => line.Key)
+            .SelectMany(line => line.Chunk(perColumn))];
+        GridPoint[] places = new GridPoint[setups.Count];
+        for (int column = 0; column < columns.Length; column++)
+        {
+            int count = columns[column].Length;
+            int x = Math.Clamp(front - (inward * column * ColumnWidth), 1, Arena.Width - 2);
+            int top = (Arena.Height - ((count - 1) * RowHeight)) / 2;
+            IEnumerable<int> fromTheMiddle = Enumerable.Range(0, count).OrderBy(row => Math.Abs((2 * row) - count + 1));
+            foreach ((int number, int row) in columns[column].OrderBy(number => setups[number].Unit.Speed).Zip(fromTheMiddle))
+            {
+                places[number] = new GridPoint(x, top + (row * RowHeight));
+            }
+        }
+
         for (int number = 0; number < setups.Count; number++)
         {
-            SquadSetup setup = setups[number];
-            int column = number / perColumn;
-            int inColumn = Math.Min(perColumn, setups.Count - (column * perColumn));
-            int row = number % perColumn;
-            int y = ((Arena.Height - ((inColumn - 1) * RowHeight)) / 2) + (row * RowHeight);
-            int x = Math.Clamp(front - (inward * column * ColumnWidth), 1, Arena.Width - 2);
-            AddSquad(side, setup, BattlePoint.CentreOf(new GridPoint(x, y)), inward);
+            AddSquad(side, setups[number], BattlePoint.CentreOf(places[number]), inward);
         }
     }
 

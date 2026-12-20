@@ -84,19 +84,19 @@
           "level": 1
         },
         {
-          "unit": "base:order-spearman",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:order-spearman",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:order-knight",
+          "unit": "base:light-cavalry",
           "level": 1
         },
         {
-          "unit": "base:order-crossbowman",
+          "unit": "base:archer",
           "level": 1
         }
       ]
@@ -126,7 +126,7 @@
           "level": 1
         },
         {
-          "unit": "base:chaos-marauder",
+          "unit": "base:skirmisher",
           "level": 1
         },
         {
@@ -134,7 +134,7 @@
           "level": 1
         },
         {
-          "unit": "base:chaos-axe-thrower",
+          "unit": "base:archer",
           "level": 1
         }
       ]

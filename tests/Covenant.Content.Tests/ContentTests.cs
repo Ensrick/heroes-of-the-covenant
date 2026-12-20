@@ -88,11 +88,11 @@ public sealed class ContentTests : IDisposable
         WritePack();
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
         File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "first.json"));
-        Assert.Equal(16, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
+        Assert.Equal(20, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
 
         File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "second.json"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
-        Assert.Contains("second.json: id 'base:order-knight' appears twice in this pack.", error.Problems);
+        Assert.Contains("second.json: id 'base:order-guardian' appears twice in this pack.", error.Problems);
     }
 
     [Fact]

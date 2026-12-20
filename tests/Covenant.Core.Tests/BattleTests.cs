@@ -294,7 +294,7 @@ public class BattleTests
     }
 
     internal static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(
-        $"test:{id}", id, UnitRole.Infantry, figures, health, armour, new MeleeDef(attack, interval, 400),
+        $"test:{id}", id, UnitRole.Infantry, 100, figures, health, armour, new MeleeDef(attack, interval, 400),
         null, 2000, 350, 600, [], "X");
 
     internal static Arena Open() => new(40, 26);

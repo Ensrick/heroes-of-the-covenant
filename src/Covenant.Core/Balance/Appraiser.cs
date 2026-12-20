@@ -1,0 +1,88 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Balance;
+
+/// <summary>
+/// Measures what a unit is worth in mixed armies. Two armies of the same price fight each other. Two thirds of
+/// their squads are the same. The rest is the unit in question on one side, and any others on the other side.
+/// </summary>
+public static class Appraiser
+{
+    /// <summary>Gold for the squads in which the two armies differ.</summary>
+    private const int Stake = 450;
+
+    /// <summary>Margin of an army whose figures are all 10% better, in basis points. It tells what a margin means in gold.</summary>
+    public static int EdgeOfTenPercent(GameRules rules, IReadOnlyList<UnitDef> troops, int battles, ulong seed)
+    {
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            List<UnitDef> army = Draw(troops, 3 * Stake, Rng.ForPurpose(seed, "edge", number));
+            margin += Duels.Play(rules, [.. army.Select(Better)], army, 2, seed + (ulong)number).Margin;
+        }
+
+        return (int)(margin / (battles / 2));
+    }
+
+    /// <summary>The price at which a unit would be neither too cheap nor too expensive.</summary>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int WorthOf(GameRules rules, UnitDef unit, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    {
+        List<UnitDef> others = [.. troops.Where(other => other.Id != unit.Id)];
+        int squads = Math.Max(1, (Stake + (unit.Price / 2)) / unit.Price);
+        int stake = squads * unit.Price;
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            Rng rng = Rng.ForPurpose(seed, unit.Id, number);
+            List<UnitDef> common = Draw(others, 2 * stake, rng);
+            List<UnitDef> replaced = Draw(others, stake, rng);
+            margin += Duels.Play(rules, [.. common, .. Enumerable.Repeat(unit, squads)], [.. common, .. replaced], 2, seed + (ulong)number).Margin;
+        }
+
+        // A third of the army makes the whole difference, so the unit is off by three times as much.
+        margin /= battles / 2;
+        return unit.Price + (int)(unit.Price * margin * 3 / (10L * Math.Max(1, edge)));
+    }
+
+    /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
+    public static int MarginAtEqualPrice(GameRules rules, UnitDef unit, UnitDef other, int battles, ulong seed)
+    {
+        (int squads, int others) = (
+            from first in Enumerable.Range(2, 7)
+            from second in Enumerable.Range(2, 7)
+            let difference = Math.Abs((first * unit.Price) - (second * other.Price)) * 100 / (first * unit.Price)
+            orderby difference, Math.Abs(first + second - 8)
+            select (first, second)).First();
+        return Duels.Play(rules, [.. Enumerable.Repeat(unit, squads)], [.. Enumerable.Repeat(other, others)], battles, seed).Margin;
+    }
+
+    /// <summary>Random squads for an amount of gold. They come as close to it as the prices allow.</summary>
+    private static List<UnitDef> Draw(IReadOnlyList<UnitDef> units, int gold, Rng rng)
+    {
+        for (int tolerance = gold / 50; ; tolerance++)
+        {
+            List<UnitDef> squads = [];
+            int left = gold;
+            while (left > tolerance)
+            {
+                squads.Add(units[rng.Next(units.Count)]);
+                left -= squads[^1].Price;
+            }
+
+            if (left >= -tolerance)
+            {
+                return squads;
+            }
+        }
+    }
+
+    private static UnitDef Better(UnitDef unit) => unit with
+    {
+        Health = unit.Health * 11 / 10,
+        Melee = unit.Melee with { Attack = unit.Melee.Attack * 11 / 10 },
+        Ranged = unit.Ranged is { } ranged ? ranged with { Attack = ranged.Attack * 11 / 10 } : null,
+        Charge = unit.Charge is { } charge ? charge with { Impact = charge.Impact * 11 / 10 } : null,
+    };
+}
