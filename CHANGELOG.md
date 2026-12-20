@@ -25,8 +25,8 @@ and maps carry their own format versions.
   not.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
-- Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them.
-  Every game starts outside an occupied temple.
+- Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them. The
+  garrison fights beside an army that stands there. Every game starts outside an occupied temple.
 - Recruiting and upkeep. Without enough gold nobody heals.
 - Buildings at temples, with three levels each: markets pay gold, barracks raise more squads and lower the upkeep,
   training grounds teach new squads, walls hold a larger garrison. Whoever takes the temple gets them.

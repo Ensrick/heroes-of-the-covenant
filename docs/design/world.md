@@ -89,7 +89,7 @@ diagonal step 141.
 - A garrison gathers at every temple and village that someone owns, one squad per turn and for free: two squads of light
   infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
   guards who flee from a battle are gone.
-- An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
+- An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.

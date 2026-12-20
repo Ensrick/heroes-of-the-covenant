@@ -406,7 +406,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         Army attacker = FindArmy(pending.AttackingArmy)!;
         Army? defendingArmy = ArmyAt(pending.Target);
-        Site? site = defendingArmy is null ? SiteAt(pending.Target) : null;
+        Site? site = SiteAt(pending.Target);
         List<Squad> defenders = DefendersAt(pending.Target);
         int defender = OwnerAt(pending.Target);
 
@@ -415,6 +415,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int defenderStrength = StrengthOf(defenders);
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
+        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards })
+        {
+            group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
+        }
+
         int attackerLosses = attackerStrength - StrengthOf(attacker.Squads);
         int defenderLosses = defenderStrength - StrengthOf(defenders);
         int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
@@ -469,12 +474,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         RemoveIfEmpty(defendingArmy);
-        if (IsHostile(attacker.Owner, target))
-        {
-            // The army outside a garrisoned place has fallen. The garrison still holds.
-            return 0;
-        }
-
         _events.Add(new ArmyMoved(attacker.Id, attacker.Position, target));
         attacker.Position = target;
         return Occupy(attacker);
@@ -505,8 +504,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 squad.FigureHealth.Add(1);
             }
         }
-
-        squads.RemoveAll(squad => squad.FigureHealth.Count == 0);
     }
 
     private int Reward(int owner, List<Squad> squads, int total)

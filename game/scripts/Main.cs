@@ -172,6 +172,8 @@ public partial class Main : Node
 
     internal Dialog Dialog => _dialog;
 
+    internal string Message => _message.Text;
+
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
@@ -576,7 +578,9 @@ public partial class Main : Node
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
-        _retreat.TooltipText = _retreat.Disabled ? NoWayOut : string.Empty;
+        _retreat.TooltipText = _retreat.Disabled ? NoWayOut
+            : side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 } ? "Guards who leave the field are lost."
+            : string.Empty;
         RefreshBattleBar();
         Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
     }
