@@ -291,7 +291,7 @@ public sealed class ContentTests : IDisposable
                 for (int turn = 0; turn < 6; turn++)
                 {
                     loaded.Execute(new FightAutomatically());
-                    CampaignAi.PlayUntilHumanIsNeeded(loaded);
+                    CampaignTests.PlayOthers(loaded);
                     loaded.Execute(new EndTurn());
                 }
 

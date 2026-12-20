@@ -48,33 +48,29 @@ internal static class Wild
         }
     }
 
-    /// <summary>Where a band goes: to the closest prey that it can beat, or else anywhere nearby. Null when it stays.</summary>
-    internal static GridPoint? ChooseTarget(Campaign campaign, Army band)
+    /// <summary>Where a band would like to go, the best first: to the closest prey that it can beat, or else anywhere nearby.</summary>
+    internal static IEnumerable<GridPoint> GoalsOf(Campaign campaign, Army band)
     {
+        Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
         long strength = (long)campaign.StrengthOf(band.Squads) * FixedMath.Whole;
-        GridPoint? closest = null;
-        int shortest = rules.Range + 1;
-        foreach (GridPoint prey in Prey(campaign).Where(prey => campaign.Map.Grid.Distance(band.Position, prey) <= 2 * rules.Range))
+        int[] costs = campaign.TravelCosts(band);
+        foreach (GridPoint prey in Prey(campaign)
+            .Where(prey => costs[grid.IndexOf(prey)] <= rules.Range && strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey)) * rules.FightOdds)
+            .OrderBy(prey => costs[grid.IndexOf(prey)]))
         {
-            if (strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey)) * rules.FightOdds
-                && campaign.PlanTravel(band, prey) is { ReachableSteps: > 0 } plan
-                && plan.Path.TotalCost < shortest)
-            {
-                shortest = plan.Path.TotalCost;
-                closest = prey;
-            }
+            yield return prey;
         }
 
-        if (closest is not null || Campaign.MovementLeft(band.Squads) < campaign.FullMovement(band.Squads))
-        {
-            return closest;
-        }
-
+        // The direction stays the same for the whole turn. The band follows it for as far as was drawn.
         Rng dice = Rng.ForPurpose(campaign.State.Seed, $"roam-{band.Id}", campaign.State.Turn);
-        GridPoint anywhere = campaign.Map.Grid.Offset(band.Position, new GridPoint(dice.Between(-rules.Roam, rules.Roam), dice.Between(-rules.Roam, rules.Roam)));
-        bool isFree = campaign.ArmyAt(anywhere) is null && campaign.SiteAt(anywhere) is null;
-        return isFree && campaign.PlanTravel(band, anywhere) is { ReachableSteps: > 0 } ? anywhere : null;
+        GridPoint way = new(dice.Between(-rules.Roam, rules.Roam), dice.Between(-rules.Roam, rules.Roam));
+        GridPoint anywhere = grid.Offset(band.Position, way);
+        if (campaign.FullMovement(band.Squads) - Campaign.MovementLeft(band.Squads) < grid.Distance(default, way)
+            && campaign.ArmyAt(anywhere) is null && campaign.SiteAt(anywhere) is null)
+        {
+            yield return anywhere;
+        }
     }
 
     /// <summary>The armies and places of all players. An empty lair is nothing to hunt for.</summary>

@@ -12,22 +12,12 @@ namespace Covenant.Core.Campaigns;
 public static class CampaignAi
 {
     /// <summary>
-    /// Lets computer players take their turns until a human has something to do: a turn of their own, an
-    /// attack to answer, or the end of the game. Their own defeat counts, as the others could go on for ever.
+    /// Whether it is up to the computer to go on. A human may have something to do first: a turn of their own, an attack to
+    /// answer, or the end of the game. Their own defeat counts, as the others could go on for ever.
     /// </summary>
-    public static IReadOnlyList<CampaignEvent> PlayUntilHumanIsNeeded(Campaign campaign)
-    {
-        List<CampaignEvent> events = [];
-        CampaignState state = campaign.State;
-        while (state is { Winner: null, Pending: null }
-            && !campaign.IsHumanTurn
-            && state.Players.Exists(player => player is { IsHuman: true, IsDefeated: false }))
-        {
-            events.AddRange(PlayTurn(campaign));
-        }
-
-        return events;
-    }
+    public static bool IsToMove(Campaign campaign) =>
+        campaign.State.Winner is null && !campaign.IsHumanTurn && !campaign.IsHumanAttacked
+            && campaign.State.Players.Exists(player => player is { IsHuman: true, IsDefeated: false });
 
     /// <summary>
     /// Plays the turn of the active player, or of the roaming creatures, and ends it. When it attacks a human player it
@@ -38,141 +28,151 @@ public static class CampaignAi
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
-        int? leading = null;
-        if (player != Player.Nobody)
+        while (campaign.State.Winner is null && campaign.State.ActivePlayer == player && !campaign.IsHumanAttacked)
         {
-            SpendGold(campaign, player, builds, events);
-
-            // The lord goes first, so that the others know where to follow.
-            leading = campaign.ArmyOfLord(player)?.Id;
-        }
-
-        foreach (int id in campaign.State.Armies.Where(army => army.Owner == player).Select(army => army.Id).OrderByDescending(id => id == leading).ToList())
-        {
-            // Every move either spends movement or ends in a battle, so this stops by itself.
-            while (campaign.State.Winner is null && campaign.FindArmy(id) is { } army && ChooseTarget(campaign, army) is { } target)
-            {
-                events.AddRange(campaign.Execute(new MoveArmy(id, target)).Events);
-                if (campaign.State.Pending is not { } battle)
-                {
-                    break;
-                }
-
-                int defender = campaign.OwnerAt(battle.Target);
-                if (defender != Player.Nobody && campaign.State.Players[defender].IsHuman)
-                {
-                    return events;
-                }
-
-                events.AddRange(campaign.Execute(new FightAutomatically()).Events);
-            }
-        }
-
-        if (campaign.State.Winner is null)
-        {
-            events.AddRange(campaign.Execute(new EndTurn()).Events);
+            events.AddRange(Step(campaign, builds));
         }
 
         return events;
     }
 
+    /// <summary>Carries out one command of the active player, or of the roaming creatures.</summary>
+    /// <param name="builds">See <see cref="PlayTurn"/>.</param>
+    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    {
+        CommandResult result = campaign.Execute(Decide(campaign, builds));
+
+        // A command that was refused once would be refused for ever.
+        return result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
+    }
+
     /// <summary>
-    /// Buys one thing after another, drawn by lot: a squad, or now and then a level of a building. A draw stays until it
-    /// has been paid, so expensive things get their turn too. It stops when what is left of the gold would not last for
-    /// the planned turns.
+    /// What the active player, or the roaming creatures, should do next. Armies march one tile at a time, so that whatever
+    /// they meet can change the plan. The same campaign always gives the same answer.
     /// </summary>
-    private static void SpendGold(Campaign campaign, int player, Predicate<BuildingDef>? builds, List<CampaignEvent> events)
+    /// <param name="builds">See <see cref="PlayTurn"/>.</param>
+    public static CampaignCommand Decide(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    {
+        if (campaign.State.Pending is not null)
+        {
+            return new FightAutomatically();
+        }
+
+        int player = campaign.State.ActivePlayer;
+        int? leading = null;
+        if (player != Player.Nobody)
+        {
+            if (ChoosePurchase(campaign, player, builds) is { } purchase)
+            {
+                return purchase;
+            }
+
+            // The lord goes first, so that the others know where to follow.
+            leading = campaign.ArmyOfLord(player)?.Id;
+        }
+
+        // Every step costs movement, so a turn always comes to its end.
+        return campaign.State.Armies
+            .Where(army => army.Owner == player && Campaign.MovementLeft(army.Squads) > 0)
+            .OrderByDescending(army => army.Id == leading)
+            .Select(army => ChooseStep(campaign, army))
+            .FirstOrDefault(step => step is not null) ?? (CampaignCommand)new EndTurn();
+    }
+
+    /// <summary>
+    /// The next thing to buy, drawn by lot: a squad, or now and then a level of a building. A draw stays until it has been
+    /// paid, so expensive things get their turn too. Null when what is left of the gold would not last for the planned turns.
+    /// </summary>
+    private static CampaignCommand? ChoosePurchase(Campaign campaign, int player, Predicate<BuildingDef>? builds)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
-        IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
-        while (true)
+        (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
+            .Where(building => Campaign.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
+            .Select(building => (site, building)))];
+        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
+        Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
+        int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player);
+        int price;
+        CampaignCommand purchase;
+        if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
         {
-            (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
-                .Where(building => Campaign.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
-                .Select(building => (site, building)))];
-            int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
-            Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
-            int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player);
-            int price;
-            CampaignCommand order;
-            if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
-            {
-                (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
-                price = Campaign.NextLevelOf(temple, building)!.Price;
-                order = new ConstructBuilding(temple.Id, building.Id);
-            }
-            else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
-            {
-                UnitDef unit = troops[dice.Next(troops.Count)];
-                price = unit.Price;
-                perTurn -= campaign.UpkeepOf(player, unit);
-                order = new RecruitSquad(place.Id, unit.Id);
-            }
-            else
-            {
-                return;
-            }
-
-            if (state.Players[player].Gold - price + ((long)perTurn * rules.PlannedTurns) < 0 || campaign.Execute(order) is not { IsDone: true } result)
-            {
-                return;
-            }
-
-            events.AddRange(result.Events);
+            (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
+            price = Campaign.NextLevelOf(temple, building)!.Price;
+            purchase = new ConstructBuilding(temple.Id, building.Id);
         }
+        else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
+        {
+            IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
+            UnitDef unit = troops[dice.Next(troops.Count)];
+            price = unit.Price;
+            perTurn -= campaign.UpkeepOf(player, unit);
+            purchase = new RecruitSquad(place.Id, unit.Id);
+        }
+        else
+        {
+            return null;
+        }
+
+        int left = state.Players[player].Gold - price;
+        return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
     }
 
-    private static GridPoint? ChooseTarget(Campaign campaign, Army army)
+    private static MoveArmy? ChooseStep(Campaign campaign, Army army)
     {
-        if (army.Owner == Player.Nobody)
+        // Only a friend in the way can stop a rested army, and then it looks for something else to do. Whoever has marched
+        // already stays until tomorrow, because a step towards another goal would lead away from the best one.
+        bool isRested = Campaign.MovementLeft(army.Squads) == campaign.FullMovement(army.Squads);
+        IEnumerable<GridPoint> goals = army.Owner == Player.Nobody ? Wild.GoalsOf(campaign, army) : GoalsOf(campaign, army);
+        TravelPlan? plan = goals.Select(goal => campaign.PlanTravel(army, goal)).FirstOrDefault(plan => plan is not null && (plan.ReachableSteps > 0 || !isRested));
+        if (plan is null or { ReachableSteps: 0 })
         {
-            return Wild.ChooseTarget(campaign, army);
+            return null;
         }
 
-        if (campaign.ArmyOfLord(army.Owner) is { } lead && lead != army
-            && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads
-            && campaign.PlanTravel(army, lead.Position) is { ReachableSteps: > 0 })
+        // Nobody can stop where a friend stands. The last tile in reach is always free, or the goal itself.
+        List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
+        int stop = way.FindIndex(tile => campaign.ArmyAt(tile) is null);
+        return new MoveArmy(army.Id, stop < 0 ? way[^1] : way[stop]);
+    }
+
+    /// <summary>Where an army would like to go, the best first. Nothing when it would rather rest.</summary>
+    private static IEnumerable<GridPoint> GoalsOf(Campaign campaign, Army army)
+    {
+        GameRules rules = campaign.Content.Rules;
+        if (campaign.ArmyOfLord(army.Owner) is { } lead && lead != army && lead.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads)
         {
-            return lead.Position;
+            yield return lead.Position;
         }
 
-        int strength = campaign.StrengthOf(army.Squads);
-        int full = army.Squads.Sum(campaign.WorthOf);
+        long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
-        bool isWorn = (long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested;
+        bool isWorn = strength < (long)army.Squads.Sum(campaign.WorthOf) * rules.Opponent.Rested;
         if (isWorn && campaign.State.Players[army.Owner].Gold + perTurn >= 0)
         {
             // Without the gold for it nobody would heal, so waiting would only make things worse.
-            return null;
+            yield break;
         }
 
         // Whoever spends more than they earn looks for temples and villages first. A full army has nothing left to wait
         // for, so it goes for its rivals.
         bool isShort = perTurn < 0;
-        bool isFull = army.Squads.Count >= campaign.Content.Rules.ArmyMaximumSquads;
-        (bool IsSecondChoice, int Cost) best = (true, int.MaxValue);
-        GridPoint? found = null;
-        foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))
+        bool isFull = army.Squads.Count >= rules.ArmyMaximumSquads;
+        int[] costs = campaign.TravelCosts(army);
+        foreach (GridPoint goal in Targets(campaign, army.Owner)
+            .Where(target => strength >= target.Needed && CostOf(target.Position) < Pathfinder.Unreachable)
+            .Select(target => target.Position)
+            .OrderByDescending(IsFirstChoice).ThenBy(CostOf))
         {
-            if ((long)strength * FixedMath.Whole < needed || campaign.PlanTravel(army, position) is not { ReachableSteps: > 0 } plan)
-            {
-                continue;
-            }
-
-            bool isFirstChoice = (isShort && campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0)
-                || (isFull && campaign.OwnerAt(position) != Player.Nobody);
-            (bool, int) candidate = (!isFirstChoice, plan.Path.TotalCost);
-            if (candidate.CompareTo(best) < 0)
-            {
-                best = candidate;
-                found = position;
-            }
+            yield return goal;
         }
 
-        return found;
+        int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
+
+        bool IsFirstChoice(GridPoint tile) =>
+            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Income > 0) || (isFull && campaign.OwnerAt(tile) != Player.Nobody);
     }
 
     /// <summary>Everything that could be attacked, and the strength an army should have for it, in basis points.</summary>

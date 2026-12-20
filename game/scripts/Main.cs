@@ -5,6 +5,7 @@ using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Covenant.Game;
 
@@ -18,10 +19,15 @@ public partial class Main : Node
     private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
 
+    /// <summary>The screen never waits longer than this for the computer to think.</summary>
+    private const int MostThinkingMs = 10;
+
+    /// <summary>The camera does not follow roaming creatures that are further away from everything the player owns, in tiles.</summary>
+    private const int NoticeDistance = 6;
+
     /// <summary>The interface is made for at least this much room. Larger text never leaves it less.</summary>
     private static readonly Vector2 SmallestLayout = new(800, 450);
 
-    private readonly Queue<CampaignEvent> _computerEvents = new();
     private readonly Dialog _dialog = new();
 
     // Null on the start screen, before the first game.
@@ -52,7 +58,10 @@ public partial class Main : Node
     private Button _retreat = null!;
     private Button _pause = null!;
     private Label _speed = null!;
-    private double _untilNextEvent;
+
+    // Whether the player watches the others move, and how long the last move stays on the screen.
+    private bool _isWatching;
+    private double _untilNextMove;
 
     /// <summary>Squads of the selected army that stay behind when it marches.</summary>
     private readonly HashSet<int> _staying = [];
@@ -90,16 +99,13 @@ public partial class Main : Node
             return;
         }
 
-        if (_dialog.Visible || _computerEvents.Count == 0)
+        if (_isWatching && !_dialog.Visible)
         {
-            return;
-        }
-
-        _untilNextEvent -= delta;
-        if (_untilNextEvent <= 0)
-        {
-            ShowComputerEvent(_computerEvents.Dequeue());
-            GoOn();
+            _untilNextMove -= delta;
+            if (_untilNextMove <= 0)
+            {
+                WatchOthers();
+            }
         }
     }
 
@@ -171,7 +177,7 @@ public partial class Main : Node
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
-    internal bool IsPlayersTurn => _session.Campaign.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
+    internal bool IsPlayersTurn => _session.Campaign.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
 
     private Army? Selected
     {
@@ -192,7 +198,7 @@ public partial class Main : Node
         _place = null;
         _isPaid = true;
         _news.Clear();
-        _computerEvents.Clear();
+        _isWatching = false;
         _world?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
@@ -214,15 +220,21 @@ public partial class Main : Node
             return;
         }
 
-        if (_computerEvents.Count > 0)
+        RefreshWorld();
+        CampaignState state = _session.Campaign.State;
+        if (CampaignAi.IsToMove(_session.Campaign))
         {
+            if (!_isWatching)
+            {
+                Say("The others are moving.");
+                _isWatching = true;
+                _untilNextMove = 0;
+            }
+
             return;
         }
 
-        _world.EndReplay();
-        SelectLivingArmy();
-        RefreshStatus();
-        CampaignState state = _session.Campaign.State;
+        _isWatching = false;
         if (_session.IsOver)
         {
             ShowEnd();
@@ -232,7 +244,7 @@ public partial class Main : Node
             _world.Focus(battle.Target);
             OfferBattle(battle);
         }
-        else if (_session.Campaign.IsHumanTurn)
+        else
         {
             if (Selected is { } army)
             {
@@ -242,23 +254,24 @@ public partial class Main : Node
             Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}"
                 : string.Join(' ', [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news]));
         }
-        else
-        {
-            Say("The others are moving.");
-            _world.BeginReplay();
-            foreach (CampaignEvent happened in CampaignAi.PlayUntilHumanIsNeeded(_session.Campaign))
-            {
-                _computerEvents.Enqueue(happened);
-            }
+    }
 
-            _untilNextEvent = 0;
+    /// <summary>Brings the map and everything around it in line with the campaign.</summary>
+    private void RefreshWorld()
+    {
+        if (Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
+        {
+            Selected = _session.HumanArmies.FirstOrDefault();
         }
+
+        RefreshStatus();
+        _world.QueueRedraw();
     }
 
     /// <param name="isOrder">The left button selects an army of one's own. The right one sends the selected army there, to join it.</param>
     private void ClickTile(GridPoint tile, bool isOrder)
     {
-        if (_computerEvents.Count > 0)
+        if (_isWatching)
         {
             return;
         }
@@ -333,7 +346,7 @@ public partial class Main : Node
     private void SelectNextArmy()
     {
         List<Army> armies = [.. _session.HumanArmies];
-        if (_computerEvents.Count > 0 || armies.Count == 0)
+        if (_isWatching || armies.Count == 0)
         {
             return;
         }
@@ -348,7 +361,7 @@ public partial class Main : Node
     /// <summary>Opens one place of the player after another, wherever their armies are.</summary>
     private void ShowNextPlace()
     {
-        if (_computerEvents.Count > 0)
+        if (_isWatching)
         {
             return;
         }
@@ -367,7 +380,7 @@ public partial class Main : Node
 
     private void AskWhomToRecruit()
     {
-        if (_place is not { } place || _computerEvents.Count > 0)
+        if (_place is not { } place || _isWatching)
         {
             return;
         }
@@ -405,7 +418,7 @@ public partial class Main : Node
     private void AskWhatToBuild()
     {
         const int Columns = 3;
-        if (_place is not { } place || _computerEvents.Count > 0)
+        if (_place is not { } place || _isWatching)
         {
             return;
         }
@@ -458,14 +471,6 @@ public partial class Main : Node
         CommandResult result = _session.Campaign.Execute(new ConstructBuilding(place.Id, building.Id));
         Say(result.IsDone ? $"New at {place.Name}: {building.Name}, level {place.Buildings[building.Id]}." : Text(result.Refusal!));
         RefreshStatus();
-    }
-
-    private void SelectLivingArmy()
-    {
-        if (Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
-        {
-            Selected = _session.HumanArmies.FirstOrDefault();
-        }
     }
 
     private string DescribePlan(List<Squad> marching, GridPoint tile)
@@ -579,9 +584,7 @@ public partial class Main : Node
     private void ShowResult(CommandResult result)
     {
         FollowSelected(result);
-        SelectLivingArmy();
-        RefreshStatus();
-        _world.QueueRedraw();
+        RefreshWorld();
         if (_session.IsOver)
         {
             ShowEnd();
@@ -686,7 +689,7 @@ public partial class Main : Node
 
     private void EndTurn()
     {
-        if (_computerEvents.Count == 0 && _session.Campaign.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
+        if (!_isWatching && _session.Campaign.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
             _news.Clear();
@@ -694,21 +697,44 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
-    private void ShowComputerEvent(CampaignEvent happened)
+    /// <summary>Lets the others move until there is something to look at, or the player is needed.</summary>
+    private void WatchOthers()
     {
-        bool isSeen = _world.Replay(happened);
-        _untilNextEvent = isSeen ? ComputerMoveSeconds : 0;
+        Stopwatch watch = Stopwatch.StartNew();
+        while (_untilNextMove <= 0 && watch.ElapsedMilliseconds < MostThinkingMs)
+        {
+            if (!CampaignAi.IsToMove(_session.Campaign))
+            {
+                GoOn();
+                return;
+            }
+
+            foreach (CampaignEvent happened in CampaignAi.Step(_session.Campaign))
+            {
+                _untilNextMove = Math.Max(_untilNextMove, Show(happened));
+            }
+        }
+
+        RefreshWorld();
+    }
+
+    /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
+    /// <returns>How many seconds it deserves. None if there is nothing to see.</returns>
+    private double Show(CampaignEvent happened)
+    {
         switch (happened)
         {
             case TurnBegan began:
                 // The last one that comes in is always that of the player.
                 _isPaid = began.IsPaid;
                 break;
-            case BattleResolved resolved when isSeen:
-                _untilNextEvent = BattleReportSeconds;
-                Say(Report(resolved));
-                break;
+            case ArmyMoved moved when _session.Campaign.FindArmy(moved.Army) is { } army && (army.Owner != Player.Nobody || IsNearby(moved.To)):
+                _world.Focus(moved.To);
+                return ComputerMoveSeconds;
+            case BattleResolved battle when battle.Attacker != Player.Nobody || battle.Defender == _session.HumanPlayer || IsNearby(battle.Target):
+                _world.Focus(battle.Target);
+                Say(Report(battle));
+                return BattleReportSeconds;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.Campaign.PlaceOf(SiteNamed(taken.Site)).Income > 0:
                 _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
                 break;
@@ -718,6 +744,11 @@ public partial class Main : Node
             default:
                 break;
         }
+
+        return 0;
+
+        bool IsNearby(GridPoint point) => _session.HumanArmies.Select(army => army.Position).Concat(_session.HumanPlaces.Select(place => place.Position))
+            .Any(ours => _session.Campaign.Map.Grid.StepsBetween(ours, point) <= NoticeDistance);
 
         Site SiteNamed(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id);
 
@@ -736,7 +767,7 @@ public partial class Main : Node
 
     private void Save()
     {
-        if (_session is null or { IsOver: true } || _computerEvents.Count > 0)
+        if (_session is null or { IsOver: true } || _isWatching)
         {
             Say("You can save on your own turn and before a battle.");
             return;

@@ -227,9 +227,9 @@ public class CampaignTests
     public void Computer_players_open_the_game_when_the_human_comes_later()
     {
         Campaign campaign = Map().StartCampaign(Content, 1, humanStart: 1);
-        Assert.NotEmpty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+        Assert.NotEmpty(PlayOthers(campaign));
         Assert.Equal(1, campaign.State.ActivePlayer);
-        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+        Assert.Empty(PlayOthers(campaign));
     }
 
     [Fact]
@@ -251,11 +251,27 @@ public class CampaignTests
         while (campaign.State.Pending is null && nights < 10)
         {
             campaign.Execute(new EndTurn());
-            CampaignAi.PlayUntilHumanIsNeeded(campaign);
+            PlayOthers(campaign);
             nights++;
         }
 
         Assert.Equal(5, nights);
+    }
+
+    /// <summary>It could still take a step towards the other camp, but that would lead away from the closer one.</summary>
+    [Theory]
+    [InlineData(141, true)]
+    [InlineData(140, false)]
+    public void A_tired_computer_army_waits_for_the_next_day(int movement, bool marches)
+    {
+        SquadSpec[] guards = [new("base:bandit")];
+        MapFile map = Map(new MapSite("near", "base:bandit-camp", "Camp", 5, 5, 50, guards), new MapSite("far", "base:bandit-camp", "Camp", 2, 8, 50, guards));
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry"), 4)] }, map.Starts[1]] })
+            .StartCampaign(Content, 1, humanStart: 1);
+        Army army = campaign.State.Armies[0];
+        army.Squads.ForEach(squad => squad.Movement = movement);
+        CampaignCommand expected = marches ? new MoveArmy(army.Id, new GridPoint(3, 3)) : new EndTurn();
+        Assert.Equal(expected, CampaignAi.Decide(campaign));
     }
 
     [Fact]
@@ -264,13 +280,13 @@ public class CampaignTests
         SquadSpec[] ogres = [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)];
         Campaign rivals = Start(Duel(ogres, ogres, distance: 3));
         rivals.Execute(new EndTurn());
-        CampaignAi.PlayUntilHumanIsNeeded(rivals);
+        PlayOthers(rivals);
         Assert.NotNull(rivals.State.Pending);
 
         MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 10) with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 14, 2, 150, ogres)] };
         Campaign guarded = Start(camp);
         guarded.Execute(new EndTurn());
-        CampaignAi.PlayUntilHumanIsNeeded(guarded);
+        PlayOthers(guarded);
         Assert.Null(guarded.State.Pending);
         Assert.Equal((2, 0), (guarded.State.Turn, guarded.State.BattleCount));
     }
@@ -281,15 +297,15 @@ public class CampaignTests
         Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 6));
         Army attacked = campaign.State.Armies[0];
         campaign.Execute(new EndTurn());
-        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        PlayOthers(campaign);
         Assert.Equal(attacked.Position, campaign.State.Pending?.Target);
-        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+        Assert.Empty(PlayOthers(campaign));
 
         GridPoint before = attacked.Position;
         FightWithRetreat(campaign, Battle.Defender);
         Assert.NotEqual(before, attacked.Position);
         Assert.Equal(1, campaign.State.ActivePlayer);
-        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        PlayOthers(campaign);
         Assert.Equal(0, campaign.State.ActivePlayer);
     }
 
@@ -300,10 +316,10 @@ public class CampaignTests
         MapFile map = Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 6);
         Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 20, 20, [new SquadSpec("base:wolf")])] });
         campaign.Execute(new EndTurn());
-        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        PlayOthers(campaign);
         Assert.Contains(new PlayerDefeated(0), campaign.Execute(new FightAutomatically()).Events);
         Assert.Null(campaign.State.Winner);
-        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+        Assert.Empty(PlayOthers(campaign));
     }
 
     [Fact]
@@ -315,8 +331,12 @@ public class CampaignTests
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: null);
             while (campaign.State.Winner is null && campaign.State.Turn < 60)
             {
-                CampaignAi.PlayTurn(campaign);
-                Assert.Null(campaign.State.Pending);
+                Assert.True(campaign.Execute(CampaignAi.Decide(campaign)).IsDone);
+                if (campaign.State.Pending is not null)
+                {
+                    continue;
+                }
+
                 Assert.Equal(campaign.State.Armies.Count, campaign.State.Armies.Select(army => army.Position).Distinct().Count());
                 Assert.All(campaign.State.Armies.SelectMany(army => army.Squads), squad => Assert.NotEmpty(squad.FigureHealth));
             }
@@ -343,6 +363,18 @@ public class CampaignTests
     {
         Assert.Empty(map.Check(Content));
         return map.StartCampaign(Content, 1, humanStart: 0);
+    }
+
+    /// <summary>Lets the computer go on until a human has something to do.</summary>
+    internal static IReadOnlyList<CampaignEvent> PlayOthers(Campaign campaign)
+    {
+        List<CampaignEvent> events = [];
+        while (CampaignAi.IsToMove(campaign))
+        {
+            events.AddRange(CampaignAi.Step(campaign));
+        }
+
+        return events;
     }
 
     /// <summary>Ends turns until the next round begins, without doing anything else.</summary>

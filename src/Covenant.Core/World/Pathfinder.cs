@@ -10,14 +10,15 @@ public sealed record TravelPath(IReadOnlyList<PathStep> Steps)
     public GridPoint Destination => Steps[^1].Point;
 }
 
-/// <summary>A* across the wrapped map.</summary>
+/// <summary>Finds the cheapest ways across the wrapped map.</summary>
 public static class Pathfinder
 {
     /// <summary>Value of tiles that <see cref="CostsFrom"/> cannot reach.</summary>
     public const int Unreachable = int.MaxValue;
 
     /// <summary>Cheapest travel cost from one tile to every tile, by tile index.</summary>
-    public static int[] CostsFrom(WorldMap map, GridPoint start)
+    /// <param name="isBlocked">Extra obstacles, such as tiles held by others. They can be entered, but the way ends there.</param>
+    public static int[] CostsFrom(WorldMap map, GridPoint start, Func<GridPoint, bool>? isBlocked = null)
     {
         Torus grid = map.Grid;
         int[] costs = new int[grid.Count];
@@ -33,14 +34,22 @@ public static class Pathfinder
             }
 
             GridPoint point = grid.PointAt(current);
+            if (point != start && isBlocked?.Invoke(point) == true)
+            {
+                continue;
+            }
+
             foreach (GridPoint direction in Torus.Directions)
             {
                 GridPoint next = grid.Offset(point, direction);
                 int index = grid.IndexOf(next);
-                if (map.CanStep(point, direction) && entry.Cost + StepCost(map, next, direction) < costs[index])
+                int cost = entry.Cost + StepCost(map, next, direction);
+
+                // Whether the step is possible takes longest to find out, so that comes last.
+                if (cost < costs[index] && map.CanStep(point, direction))
                 {
-                    costs[index] = entry.Cost + StepCost(map, next, direction);
-                    open.Enqueue(index, (costs[index], index));
+                    costs[index] = cost;
+                    open.Enqueue(index, (cost, index));
                 }
             }
         }
@@ -48,6 +57,7 @@ public static class Pathfinder
         return costs;
     }
 
+    /// <summary>A* from one tile to another.</summary>
     /// <param name="isBlocked">Extra obstacles, such as tiles held by others. The destination is never tested.</param>
     /// <returns>The cheapest path, or null when there is none or it would be empty.</returns>
     public static TravelPath? Find(WorldMap map, GridPoint from, GridPoint to, Func<GridPoint, bool>? isBlocked = null)
@@ -88,13 +98,8 @@ public static class Pathfinder
             {
                 GridPoint next = grid.Offset(point, direction);
                 int index = grid.IndexOf(next);
-                if (closed[index] || !map.CanStep(point, direction) || (index != goal && isBlocked?.Invoke(next) == true))
-                {
-                    continue;
-                }
-
                 int cost = costSoFar[current] + StepCost(map, next, direction);
-                if (cost < costSoFar[index])
+                if (cost < costSoFar[index] && !closed[index] && map.CanStep(point, direction) && (index == goal || isBlocked?.Invoke(next) != true))
                 {
                     costSoFar[index] = cost;
                     cameFrom[index] = current;
