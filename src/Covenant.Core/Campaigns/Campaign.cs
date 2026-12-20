@@ -522,7 +522,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             UnitDef unit = Content.Units[squad.Unit];
             squad.Experience += unit.Role == UnitRole.Champion ? each : FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner));
-            int level = Combat.LevelFor(Content.Rules, unit, squad.Experience);
+            int level = Combat.LevelFor(Content.Rules, squad.Experience);
             if (level <= squad.Level)
             {
                 continue;

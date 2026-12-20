@@ -271,7 +271,7 @@ public sealed class ContentTests : IDisposable
         Campaign campaign = CampaignTests.Start(map);
         string file = Path.Combine(_folder, "game.save.json");
         SaveFile.Write(file, map, campaign.State);
-        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { TroopMaximumLevel = 2, ArmyMaximumSquads = 2 } };
+        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { Levels = new LevelRules(2000, 2000), ArmyMaximumSquads = 2 } };
         Assert.Equal(campaign.State.Hash(), SaveFile.Load(file, after).Campaign.State.Hash());
     }
 

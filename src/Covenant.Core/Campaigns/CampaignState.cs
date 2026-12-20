@@ -258,7 +258,7 @@ public sealed class Squad
             Id = id,
             Unit = unitId,
             Level = level,
-            Experience = level == 1 ? 0 : content.Rules.LevelThresholds[level - 2],
+            Experience = Combat.ExperienceFor(content.Rules, level),
             Movement = unit.March,
             Mana = Combat.ManaOf(content.Rules, unit, level, magic: 0),
             FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
