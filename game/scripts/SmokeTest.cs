@@ -185,6 +185,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the temple");
         Check(ButtonNamed("Recruit").Disabled, "the temple recruits only once per turn");
 
+        player.Gold += 1000;
+        gold = player.Gold;
+        await Press(Key.P);
+        await Choose("Build");
+        await Photograph("build");
+        await Choose("Market 1");
+        Check(player.Gold < gold && session.HumanPlaces.Single().Buildings.Count == 1, "a building is paid for and stands at once");
+        Check(ButtonNamed("Build").Disabled, "the temple builds only once per turn");
+
         GridPoint outside = StepsFrom(campaign, army.Position).First();
         await ClickOn(outside);
         await ClickOn(outside);

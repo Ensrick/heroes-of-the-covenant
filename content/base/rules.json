@@ -50,7 +50,8 @@
     "rested": 9500,
     "siteOdds": 20000,
     "rivalOdds": 9000,
-    "plannedTurns": 10
+    "plannedTurns": 10,
+    "buildingOdds": 3000
   },
   "wild": {
     "refillTurns": 40,

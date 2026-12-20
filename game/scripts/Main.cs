@@ -41,6 +41,7 @@ public partial class Main : Node
     private Control _placeBar = null!;
     private Label _placeText = null!;
     private Button _recruit = null!;
+    private Button _build = null!;
     private Control _battleBar = null!;
     private CheckButton _automatic = null!;
     private Button _retreat = null!;
@@ -359,10 +360,10 @@ public partial class Main : Node
             .OrderBy(entry => entry.Row).Select(entry => entry.Unit);
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {gold} gold. The squad joins the army at this place if there is room, or forms a new one.",
+            $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one.",
             Nothing,
             troops.Select(unit => (
-                $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(unit)} per turn",
+                $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn",
                 unit.Price > gold ? null : (Action?)(() => Recruit(place, unit)))),
             ("Back", Nothing));
     }
@@ -376,6 +377,46 @@ public partial class Main : Node
         }
 
         Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
+        RefreshStatus();
+    }
+
+    private void AskWhatToBuild()
+    {
+        if (_place is not { } place || _computerEvents.Count > 0)
+        {
+            return;
+        }
+
+        Campaign campaign = _session.Campaign;
+        int gold = campaign.State.Players[_session.HumanPlayer].Gold;
+        _dialog.Ask(
+            $"Build: {place.Name}",
+            $"You have {gold} gold. A temple can build one thing per turn, and it stands at once. The upkeep and the level of new squads follow your best temple.",
+            Nothing,
+            campaign.BuildingsFor(place).Select(building => Campaign.NextLevelOf(place, building) is not { } next
+                ? ($"{building.Name}\ncomplete", null)
+                : ($"{building.Name} {place.Buildings.GetValueOrDefault(building.Id) + 1}\n{next.Price} gold\n{EffectsOf(next)}",
+                    next.Price > gold ? null : (Action?)(() => Build(place, building)))),
+            ("Back", Nothing));
+    }
+
+    private static string EffectsOf(BuildingLevel level)
+    {
+        (int Amount, string Text)[] effects =
+        [
+            (level.Income, $"+{level.Income} gold per turn"),
+            (level.Recruits, $"+{level.Recruits} recruit per turn"),
+            (level.Relief, $"-{level.Relief / 100}% upkeep"),
+            (level.Training, $"+{level.Training} level for recruits"),
+            (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
+        ];
+        return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
+    }
+
+    private void Build(Site place, BuildingDef building)
+    {
+        CommandResult result = _session.Campaign.Execute(new ConstructBuilding(place.Id, building.Id));
+        Say(result.IsDone ? $"New at {place.Name}: {building.Name}, level {place.Buildings[building.Id]}." : Text(result.Refusal!));
         RefreshStatus();
     }
 
@@ -800,7 +841,13 @@ public partial class Main : Node
         List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
         if (place.Income > 0)
         {
-            lines.Add($"Pays {place.Income} gold per turn. Squads heal faster here.");
+            lines.Add($"Pays {campaign.IncomeOf(site)} gold per turn. Squads heal faster here.");
+        }
+
+        if (site.Buildings.Count > 0)
+        {
+            lines.Add(string.Join(", ", campaign.BuildingsFor(site).Where(building => site.Buildings.ContainsKey(building.Id))
+                .Select(building => $"{building.Name} {site.Buildings[building.Id]}")) + ".");
         }
 
         IEnumerable<string> guards = site.Guards.GroupBy(squad => squad.Unit)
@@ -809,9 +856,16 @@ public partial class Main : Node
             : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
         _recruit.Visible = isOurs && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
+        _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Disabled = site.HasBuilt;
         if (_recruit is { Visible: true, Disabled: true })
         {
             lines.Add("More recruits come next turn.");
+        }
+
+        if (_build is { Visible: true, Disabled: true })
+        {
+            lines.Add("It can build again next turn.");
         }
 
         _placeText.Text = string.Join('\n', lines);
@@ -828,10 +882,12 @@ public partial class Main : Node
         "refusal.no-battle" => "There is no battle to fight.",
         "refusal.army-full" => "There is not enough room for everyone there.",
         "refusal.nobody-marches" => "Tick the squads that should march.",
-        "refusal.not-your-place" => "You can only recruit at your own places, and only on your turn.",
+        "refusal.not-your-place" => "You can only do this at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.no-recruits" => "More recruits come next turn.",
         "refusal.no-gold" => "You do not have enough gold.",
+        "refusal.nothing-to-build" => "This cannot be built here.",
+        "refusal.has-built" => "This temple has already built something this turn.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -888,9 +944,17 @@ public partial class Main : Node
         _placeBar = AddBar(Control.LayoutPreset.BottomRight);
         VBoxContainer placeColumn = new();
         _placeText = new Label { CustomMinimumSize = new Vector2(300, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         placeColumn.AddChild(_placeText);
-        placeColumn.AddChild(_recruit);
+        HBoxContainer placeButtons = new();
+        _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
+        _build = Widgets.Button("Build", AskWhatToBuild);
+        foreach (Button button in (Button[])[_recruit, _build])
+        {
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            placeButtons.AddChild(button);
+        }
+
+        placeColumn.AddChild(placeButtons);
         _placeBar.AddChild(placeColumn);
 
         _battleBar = AddBar(Control.LayoutPreset.BottomWide);

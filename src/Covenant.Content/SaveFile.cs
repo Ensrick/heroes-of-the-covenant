@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -99,6 +99,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         foreach (Site site in state.Sites.Where(site => !campaign.Content.Places.ContainsKey(site.Place)))
         {
             yield return $"no loaded pack provides the place '{site.Place}'.";
+        }
+
+        if (state.Sites.Exists(site => site.Buildings.Any(entry =>
+            !campaign.Content.Buildings.TryGetValue(entry.Key, out BuildingDef? building) || entry.Value < 1 || entry.Value > building.Levels.Count)))
+        {
+            yield return "a building has a level that no loaded pack provides.";
         }
 
         List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];

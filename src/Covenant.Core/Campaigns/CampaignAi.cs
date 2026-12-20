@@ -5,7 +5,7 @@ using Covenant.Core.World;
 namespace Covenant.Core.Campaigns;
 
 /// <summary>
-/// A first computer opponent. It recruits all the troops that it can pay for and sends them to the army of its lord,
+/// A first computer opponent. It spends its gold on troops and buildings and sends the troops to the army of its lord,
 /// which goes for the closest fight it expects to win, and rests when it is worn out. It also moves the creatures that
 /// roam the world.
 /// </summary>
@@ -33,14 +33,15 @@ public static class CampaignAi
     /// Plays the turn of the active player, or of the roaming creatures, and ends it. When it attacks a human player it
     /// stops with that battle pending, because they may want to lead the defence. Call it again afterwards to go on.
     /// </summary>
-    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign)
+    /// <param name="builds">What the player is willing to build, or null for everything. Reports find out with it what a building is worth.</param>
+    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
         int? leading = null;
         if (player != Player.Nobody)
         {
-            RecruitTroops(campaign, player, events);
+            SpendGold(campaign, player, builds, events);
 
             // The lord goes first, so that the others know where to follow.
             leading = campaign.ArmyOfLord(player)?.Id;
@@ -76,29 +77,51 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// Buys one kind of troops after another, drawn by lot. A draw stays until it has been paid, so expensive troops
-    /// get their turn too. It stops when what is left of the gold would not last for the planned turns.
+    /// Buys one thing after another, drawn by lot: a squad, or now and then a level of a building. A draw stays until it
+    /// has been paid, so expensive things get their turn too. It stops when what is left of the gold would not last for
+    /// the planned turns.
     /// </summary>
-    private static void RecruitTroops(Campaign campaign, int player, List<CampaignEvent> events)
+    private static void SpendGold(Campaign campaign, int player, Predicate<BuildingDef>? builds, List<CampaignEvent> events)
     {
+        CampaignState state = campaign.State;
+        OpponentRules rules = campaign.Content.Rules.Opponent;
         IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops();
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
-        foreach (Site site in campaign.State.Sites.Where(site => site.Owner == player)
-            .OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0).ToList())
+        Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
+        while (true)
         {
-            while (campaign.RecruitsLeftAt(site) > 0)
+            (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
+                .Where(building => Campaign.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
+                .Select(building => (site, building)))];
+            int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
+            Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
+            int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player);
+            int price;
+            CampaignCommand order;
+            if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
             {
-                int owned = campaign.State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count);
-                UnitDef wanted = troops[Rng.ForPurpose(campaign.State.Seed, $"recruits-{player}", owned).Next(troops.Count)];
-                int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player) - campaign.UpkeepOf(wanted);
-                if (campaign.State.Players[player].Gold - wanted.Price + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) < 0
-                    || campaign.Execute(new RecruitSquad(site.Id, wanted.Id)) is not { IsDone: true } result)
-                {
-                    break;
-                }
-
-                events.AddRange(result.Events);
+                (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
+                price = Campaign.NextLevelOf(temple, building)!.Price;
+                order = new ConstructBuilding(temple.Id, building.Id);
             }
+            else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
+            {
+                UnitDef unit = troops[dice.Next(troops.Count)];
+                price = unit.Price;
+                perTurn -= campaign.UpkeepOf(player, unit);
+                order = new RecruitSquad(place.Id, unit.Id);
+            }
+            else
+            {
+                return;
+            }
+
+            if (state.Players[player].Gold - price + ((long)perTurn * rules.PlannedTurns) < 0 || campaign.Execute(order) is not { IsDone: true } result)
+            {
+                return;
+            }
+
+            events.AddRange(result.Events);
         }
     }
 

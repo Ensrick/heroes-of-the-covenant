@@ -16,7 +16,7 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 3. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed
    changes how often it steps, never how far.
 4. **Only `Torus` knows that the world wraps.** Subtracting two map coordinates anywhere else is a bug.
-5. **Content is data.** No code names a unit, element, culture, race or terrain, or assumes how many there are.
+5. **Content is data.** No code names a unit, building, element, culture, race or terrain, or assumes how many there are.
 6. **Random and hand-made maps share one format**, and nothing that reads it can tell them apart.
 7. **Saves are snapshots.** They contain the map and the whole state, so later rule changes cannot rewrite the past.
 

@@ -12,7 +12,8 @@ const string Usage = """
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
-    covenant campaigns [content folder]          Let them play many, and report how often they fight and who wins.
+    covenant campaigns [games] [content folder]  Let them play many, and report how often they fight, who wins, and what
+                                                 buildings are worth.
     """;
 
 try
@@ -24,7 +25,7 @@ try
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
-        ["campaigns", .. string[] rest] => PlayMany(rest.FirstOrDefault() ?? "content/base"),
+        ["campaigns", .. string[] rest] => PlayMany(rest),
         _ => Fail(Usage),
     };
 }
@@ -148,8 +149,8 @@ static int Play(string file, string[] options)
     return 0;
 }
 
-static int PlayMany(string folder)
+static int PlayMany(string[] options)
 {
-    CampaignReport.Print(folder);
+    new CampaignReport(options.Length > 1 ? options[1] : "content/base", options.Length > 0 ? int.Parse(options[0]) : 100).Print();
     return 0;
 }

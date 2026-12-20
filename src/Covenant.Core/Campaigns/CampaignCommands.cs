@@ -19,6 +19,9 @@ public sealed record FightAutomatically : CampaignCommand;
 /// </summary>
 public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 
+/// <summary>Pays for the next level of a building at a temple of one's own. It stands at once.</summary>
+public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -45,6 +48,8 @@ public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
 /// <param name="Army">The army it belongs to, which may be new.</param>
 public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+
+public sealed record BuildingFinished(int Player, string Site, string Building, int Level) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

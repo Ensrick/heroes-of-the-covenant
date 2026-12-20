@@ -28,6 +28,7 @@ internal static class ContentChecks
 
         return problems
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
+            .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
@@ -95,6 +96,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
+        .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),
@@ -176,12 +178,26 @@ internal static class ContentChecks
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
-        .. InRange(place.Id, "garrison", place.Garrison.Count, 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "garrison, with all buildings,", LargestGarrison(place, content), 0, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
+    ];
+
+    private static int LargestGarrison(PlaceDef place, GameContent content) =>
+        place.Garrison.Count + (place.Kind == PlaceKind.Temple ? content.Buildings.Values.Sum(building => building.Levels.Sum(level => level.Garrison?.Count ?? 0)) : 0);
+
+    private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
+    [
+        .. InRange(building.Id, "levels, the number of entries,", building.Levels.Count, 1, 10),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "price", level.Price, 1, 100_000)),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "income", level.Income, 0, 10_000)),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "recruits", level.Recruits, 0, 10)),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "relief", level.Relief, 0, FixedMath.Whole)),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "training", level.Training, 0, 10)),
+        .. building.Levels.SelectMany(level => CheckSquads(building.Id, level.Garrison ?? [], content)),
     ];
 
     private static IEnumerable<string> CheckUnit(UnitDef unit) =>
