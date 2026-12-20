@@ -41,8 +41,8 @@ using it like that, and nothing on this page takes it back. All of it is still h
 
 ## What you make
 
-Maps, saves and [content packs](procedures/make-a-pack.md) that you make are yours. What you contribute to this repository is under MIT, see
-[Contributing](../CONTRIBUTING.md#the-licence-of-your-work).
+Maps, saves and [content packs](procedures/make-a-pack.md) that you make are yours. What you contribute to this
+repository is under MIT, see [Contributing](../CONTRIBUTING.md#the-licence-of-your-work).
 
 ## What others made
 
