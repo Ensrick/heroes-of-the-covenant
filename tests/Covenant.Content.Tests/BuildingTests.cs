@@ -191,7 +191,7 @@ public class BuildingTests
             SaveFile.Write(file, map, campaign.State);
             Campaign loaded = SaveFile.Load(file, Content).Campaign;
             Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
-            Assert.Equal("refusal.has-built", loaded.Execute(new ConstructBuilding("first", House)).Refusal);
+            Assert.Equal("refusal.has-built", loaded.Execute(new ConstructBuilding("first", Vaults)).Refusal);
 
             foreach (string spoiled in (string[])[House, "test:nothing"])
             {
