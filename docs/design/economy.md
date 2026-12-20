@@ -96,13 +96,14 @@ Today there is one treasury and one balance of each good for a whole realm.
 - If robbers live on captured goods for a turn and sell the rest.
 - What roads, ships and trading towns add, when traders set out, and who can see them.
 
-## Renown and followers
+## Fame and followers
 
-**Decided, not built yet.** Renown is a rating that attracts followers. Followers are the people of a realm, who can
-work or be recruited. They drink too.
+**Decided, not built yet.** Fame, which was called renown before, is a rating that attracts followers. Followers are the
+people of a realm, who can work or be recruited. They drink too.
 
 **Open**
 
-- What raises and lowers renown, and how many followers it attracts.
+- What raises and lowers fame, and how many followers it attracts. How they get to the town is told under
+  [Settlements](settlements.md#followers).
 - What followers do at work, and if a place makes less without them.
 - What happens to whoever runs out of gold, and stays in debt.
