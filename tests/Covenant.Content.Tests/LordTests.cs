@@ -162,7 +162,7 @@ public class LordTests
         Assert.Equal(new LordPromoted(0, campaign.State.Armies[0].Squads[1].Id), CampaignAi.Step(campaign)[0]);
     }
 
-    /// <summary>Usually it would rather build with that much gold.</summary>
+    /// <summary>Usually it would rather build with that much gold. Without a lord it takes a hero, who becomes lord at once.</summary>
     [Fact]
     public void The_computer_without_an_army_recruits_one_before_anything_else()
     {
@@ -170,7 +170,9 @@ public class LordTests
         campaign.State.Players[1].Gold = 10_000;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign)[0]);
+        SquadRecruited recruited = Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign)[0]);
+        Assert.Equal(UnitRole.Champion, Content.Units[recruited.Unit].Role);
+        Assert.Equal(new LordPromoted(1, recruited.Squad), CampaignAi.Step(campaign)[0]);
         Assert.IsType<BuildingFinished>(CampaignAi.Step(campaign)[0]);
     }
 
