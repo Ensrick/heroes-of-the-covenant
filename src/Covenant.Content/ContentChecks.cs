@@ -31,6 +31,7 @@ internal static class ContentChecks
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
+            .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
@@ -113,6 +114,7 @@ internal static class ContentChecks
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
+        .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "sight.army", rules.Sight.Army, 2 * Torus.StraightStep, 30 * Torus.StraightStep),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
@@ -243,14 +245,26 @@ internal static class ContentChecks
         .. InRange(spell.Id, "damage", spell.Damage, 0, 100_000),
         .. InRange(spell.Id, "healing", spell.Healing, 0, 100_000),
         .. spell.Damage == 0 && spell.Healing == 0 && spell.Change is null ? (string[])[$"{spell.Id}: does nothing."] : [],
-        .. spell.Change is { } change ?
-        (string[])
-        [
-            .. InRange(spell.Id, "change.durationMs", change.DurationMs, 100, 600_000),
-            .. InRange(spell.Id, "change.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
-            .. InRange(spell.Id, "change.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),
-            .. InRange(spell.Id, "change.armour", change.Armour, -300, 300),
-        ] : [],
+        .. spell.Change is null ? [] : InRange(spell.Id, "durationMs", spell.DurationMs, 100, 600_000),
+        .. CheckChange(spell.Id, "change", spell.Change),
+    ];
+
+    private static IEnumerable<string> CheckArtifact(ArtifactDef artifact) =>
+    [
+        .. artifact with { Id = string.Empty, Name = string.Empty } == new ArtifactDef(string.Empty, string.Empty) ? (string[])[$"{artifact.Id}: does nothing."] : [],
+        .. CheckChange(artifact.Id, "army", artifact.Army),
+        .. CheckChange(artifact.Id, "bearer", artifact.Bearer),
+        .. InRange(artifact.Id, "march", artifact.March, 0, 1000),
+        .. InRange(artifact.Id, "sight", artifact.Sight, 0, 1000),
+        .. InRange(artifact.Id, "healing", artifact.Healing, 0, FixedMath.Whole),
+        .. InRange(artifact.Id, "mana", artifact.Mana, 0, 10_000),
+    ];
+
+    private static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :
+    [
+        .. InRange(id, $"{part}.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.armour", change.Armour, -300, 300),
     ];
 
     private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>

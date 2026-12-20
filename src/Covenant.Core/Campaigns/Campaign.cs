@@ -7,7 +7,7 @@ using Covenant.Core.World;
 namespace Covenant.Core.Campaigns;
 
 /// <summary>The campaign itself. It carries out commands by the rules of the world map.</summary>
-public sealed class Campaign(GameContent content, WorldMap map, CampaignState state) : CampaignView(content, map, state)
+public sealed partial class Campaign(GameContent content, WorldMap map, CampaignState state) : CampaignView(content, map, state)
 {
     private readonly List<CampaignEvent> _events = [];
 
@@ -204,6 +204,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             if (step.Point == plan.Path.Destination && ArmyAt(step.Point) is { } friend)
             {
                 Merge(army, friend);
+                TakeArtifacts(friend);
                 return false;
             }
 
@@ -271,6 +272,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     /// <summary>Takes over an undefended site on the army's tile, also in passing. So an army never stands at a place of others.</summary>
     private int Occupy(Army army)
     {
+        TakeArtifacts(army);
         if (SiteAt(army.Position) is not { } site || site.Owner == army.Owner)
         {
             return 0;
@@ -430,6 +432,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             attacker.Squads.ForEach(squad => squad.Movement = 0);
         }
 
+        Inherit(battle.Outcome switch
+        {
+            BattleOutcome.AttackerWins => attacker,
+            BattleOutcome.DefenderWins => defendingArmy,
+            _ => null,
+        });
         _events.Add(new BattleResolved(
             attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot));
         RemoveIfEmpty(attacker);
@@ -476,7 +484,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     {
         IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : [.. SpellsOf(owner).Where(spell => spell.Magic <= MagicOf(owner))];
         return [.. squads.Select(squad => new SquadSetup(
-            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : []))];
+            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
+            [.. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>()]))];
     }
 
     private static void WriteBack(Battle battle, int side, List<Squad> squads)
@@ -571,6 +580,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             _events.Add(new ArmyDestroyed(army.Id));
         }
 
+        Inherit(victor: null);
         foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
             ChangeOwner(site, Player.Nobody);
@@ -616,7 +626,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
             army.HasFled = false;
-            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(owner, squad)));
+            int gained = ArtifactsOf(army.Squads).Sum(artifact => artifact.March);
+            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March + gained, FullMana(owner, squad)));
         }
     }
 
@@ -650,7 +661,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Army army in State.Armies.Where(army => army.Owner == active))
         {
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
-            army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter));
+            int gained = ArtifactsOf(army.Squads).Sum(artifact => artifact.Healing);
+            army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
         }
 
         return true;

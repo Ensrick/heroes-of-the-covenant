@@ -157,6 +157,7 @@ public sealed record MapFile(
         }
 
         Campaign campaign = new(content, world, state);
+        campaign.HideArtifacts();
         campaign.Begin();
         return campaign;
     }

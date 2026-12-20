@@ -20,7 +20,9 @@ internal sealed class CampaignReport(string folder, int games)
     /// <param name="HasPoorVillages">The player's villages pay nothing.</param>
     /// <param name="Income">What the player's places pay, in basis points.</param>
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
-    private sealed record Handicap(bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null);
+    /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
+    private sealed record Handicap(
+        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -63,6 +65,7 @@ internal sealed class CampaignReport(string folder, int games)
             PrintGames($"income of {level.Name}", new Handicap(Income: level.Income));
         }
 
+        PrintGames("all artifacts", new Handicap(HasArtifacts: true));
         Console.WriteLine("Without a building: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintGames("without any building", new Handicap(Builds: _ => false));
         foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
@@ -119,6 +122,10 @@ internal sealed class CampaignReport(string folder, int games)
         if (handicapped >= 0)
         {
             state.Players[handicapped].Income = handicap.Income;
+            if (handicap.HasArtifacts)
+            {
+                state.Artifacts.ForEach(artifact => (artifact.Site, artifact.Bearer) = (null, state.Players[handicapped].Lord));
+            }
         }
 
         Result result = default;

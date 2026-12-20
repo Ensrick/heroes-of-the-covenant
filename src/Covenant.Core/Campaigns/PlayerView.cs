@@ -49,6 +49,7 @@ public sealed class PlayerView : CampaignView
         Knowledge knowledge = state.Players[player].Knowledge;
         PendingBattle? battle = state.Pending;
         bool isInBattle = battle is not null && (truth.FindArmy(battle.AttackingArmy)!.Owner == player || truth.OwnerAt(battle.Target) == player);
+        List<Army> armies = state.Armies.FindAll(army => truth.Sees(player, army));
         return new CampaignState
         {
             // With the real seed the dice of every battle could be known beforehand.
@@ -66,8 +67,12 @@ public sealed class PlayerView : CampaignView
                 Income = other.Income,
                 Knowledge = Knowledge.None(truth.Map.Grid.Count),
             })],
-            Armies = [.. state.Armies.Where(army => truth.Sees(player, army))],
+            Armies = armies,
             Sites = [.. state.Sites.Select(site => site.Owner == player ? site : knowledge.Sites.Find(seen => seen.Site.Id == site.Id)?.Site).OfType<Site>()],
+
+            // Nobody can tell from outside what a lair of others holds.
+            Artifacts = state.Artifacts.FindAll(artifact => armies.Exists(army => army.Squads.Exists(squad => squad.Id == artifact.Bearer))
+                || state.Sites.Exists(site => site.Id == artifact.Site && site.Owner == player)),
         };
     }
 }

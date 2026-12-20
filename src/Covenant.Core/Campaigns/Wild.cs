@@ -33,6 +33,10 @@ internal static class Wild
                 lair.Owner = Player.Nobody;
                 lair.Loot = dice.Between(place.LootMinimum, place.LootMaximum);
                 lair.Guards.AddRange(NewCreatures(campaign, place));
+                if (campaign.CanHoldArtifact(lair) && state.Artifacts.Find(artifact => artifact is { Bearer: null, Site: null }) is { } lost)
+                {
+                    lost.Site = lair.Id;
+                }
             }
             else if (lair.Guards.Count > 0
                 && place.Tier * rules.TurnsPerTier <= state.Turn

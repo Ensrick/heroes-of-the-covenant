@@ -1,0 +1,36 @@
+[
+  {
+    "id": "base:war-banner",
+    "name": "War Banner",
+    "army": {
+      "attack": 1000
+    }
+  },
+  {
+    "id": "base:enchanted-armour",
+    "name": "Enchanted Armour",
+    "bearer": {
+      "armour": 60
+    }
+  },
+  {
+    "id": "base:light-boots",
+    "name": "Light Boots",
+    "march": 200
+  },
+  {
+    "id": "base:seeing-stone",
+    "name": "Seeing Stone",
+    "sight": 300
+  },
+  {
+    "id": "base:healing-cup",
+    "name": "Healing Cup",
+    "healing": 1000
+  },
+  {
+    "id": "base:mana-crystal",
+    "name": "Mana Crystal",
+    "mana": 80
+  }
+]

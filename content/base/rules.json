@@ -80,7 +80,8 @@
     "turnsPerLevel": 10,
     "fightOdds": 11000,
     "range": 1500,
-    "roam": 5
+    "roam": 5,
+    "artifactTier": 3
   },
   "sight": {
     "army": 600,

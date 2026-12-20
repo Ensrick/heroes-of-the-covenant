@@ -35,6 +35,7 @@ public partial class Main : Node
     private Control _topBar = null!;
     private Label _status = null!;
     private Label _details = null!;
+    private Label _artifacts = null!;
     private VBoxContainer _squads = null!;
     private Label _message = null!;
     private ProgressBar _movement = null!;
@@ -505,14 +506,19 @@ public partial class Main : Node
 
         FollowSelected(result);
         _world.Focus(Selected!.Position);
-        Say(result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
+        string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
-            : string.Empty);
+            : string.Empty;
+        Say(string.Join(' ', [.. DescribeFinds(result), stop]));
         if (_session.View.State.Pending is { } battle)
         {
             OfferBattle(battle);
         }
     }
+
+    private IEnumerable<string> DescribeFinds(CommandResult result) =>
+        result.Events.OfType<ArtifactTaken>().Where(taken => taken.Player == _session.HumanPlayer)
+            .Select(taken => $"You find an artifact. {EffectText.Describe(_session.Content.Artifacts[taken.Artifact])}.");
 
     /// <summary>Why an army did not go on, although it could.</summary>
     private string Explain(ArmyHalted halted) =>
@@ -610,6 +616,7 @@ public partial class Main : Node
             .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
         string text = DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)
             + (wasOurAttack && battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
+            + string.Concat(DescribeFinds(result).Select(find => $"\n{find}"))
             + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
         _dialog.Ask(title, text, GoOn, ("Continue", GoOn));
     }
@@ -899,7 +906,7 @@ public partial class Main : Node
                 bool isTooDear = caster.Mana < spell.Mana;
                 button.Text = $"{number + 1} {spell.Name} ({spell.Mana})";
                 button.Disabled = isTooDear;
-                button.TooltipText = SpellText.Describe(spell, value => view.Battle.StrengthOf(caster, value))
+                button.TooltipText = EffectText.Describe(spell, value => view.Battle.StrengthOf(caster, value))
                     + (isTooDear ? " There is not enough mana left. It returns at the start of your turn." : string.Empty);
                 button.Modulate = view.AimedSpell == number ? Colors.Yellow : Colors.White;
             }
@@ -932,12 +939,18 @@ public partial class Main : Node
         List<Squad> squads = Selected?.Squads ?? [];
         List<Squad> marching = Marching;
         int movement = marching.Count > 0 ? CampaignView.MovementLeft(marching) : 0;
-        int fullMovement = marching.Count > 0 ? _session.View.FullMovement(marching) : 0;
+
+        // Whoever leaves the bearer of an artifact still has what it gave them this morning.
+        int fullMovement = marching.Count > 0 ? Math.Max(movement, _session.View.FullMovement(marching)) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
         _details.Text = squads.Count == 0 ? "No army selected."
             : marching.Count == 0 ? "Everyone stays."
             : $"Movement {movement} of {fullMovement}" + (marching.Count < squads.Count ? $" for {marching.Count} of {squads.Count} squads" : string.Empty);
+        IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
+        _artifacts.Visible = artifacts.Count > 0;
+        _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
+        _artifacts.TooltipText = string.Join('\n', artifacts.Select(EffectText.Describe));
         while (_squads.GetChildCount() < squads.Count)
         {
             AddSquadRow();
@@ -998,6 +1011,19 @@ public partial class Main : Node
             .Select(group => _session.Content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty));
         lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day new creatures move in." : "No guards."
             : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
+        if (campaign.CanHoldArtifact(site))
+        {
+            string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => _session.Content.Artifacts[artifact.Id].Name)];
+            if (waiting.Length > 0)
+            {
+                lines.Add($"Here lies an artifact that only a champion can take: {string.Join(", ", waiting)}.");
+            }
+            else if (site.Guards.Count > 0)
+            {
+                lines.Add("Places as dangerous as this one can hold an artifact.");
+            }
+        }
+
         if (!isOurs && !campaign.IsInSight(site.Position))
         {
             lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
@@ -1076,6 +1102,8 @@ public partial class Main : Node
         _squads.AddThemeConstantOverride("separation", 0);
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
+        _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
+        sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);
         HBoxContainer buttons = new();
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);

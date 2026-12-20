@@ -20,7 +20,7 @@ public class SpellTests
 
     private static readonly SpellDef Bolt = Spell("bolt") with { Damage = 2500 };
     private static readonly SpellDef Mend = Spell("mend") with { Target = SpellTarget.Friend, Healing = 1000 };
-    private static readonly SpellDef Curse = Spell("curse") with { Change = new SpellChange(4000, Speed: -5000, Attack: -2500, Armour: -20) };
+    private static readonly SpellDef Curse = Spell("curse") with { DurationMs = 4000, Change = new SquadChange(Speed: -5000, Attack: -2500, Armour: -20) };
 
     [Fact]
     public void A_spell_takes_its_time_and_costs_its_mana_when_it_is_done()
@@ -123,7 +123,7 @@ public class SpellTests
         Cast(battle, Foe);
         Run(battle, Curse.CastMs);
         Assert.Equal(cursed, (foe.Speed, foe.MeleeAttack, foe.Armour));
-        Run(battle, Curse.Change!.DurationMs - Battle.TickMs);
+        Run(battle, Curse.DurationMs - Battle.TickMs);
         Assert.Equal(cursed, (foe.Speed, foe.MeleeAttack, foe.Armour));
         Run(battle, Battle.TickMs);
         Assert.Equal(normal, (foe.Speed, foe.MeleeAttack, foe.Armour));
@@ -198,7 +198,7 @@ public class SpellTests
     [InlineData(10_000, 0, 1)]
     public void The_computer_shields_whoever_is_being_hit_and_strengthens_whoever_hits(int attack, int armour, int expected)
     {
-        SpellDef blessing = Spell("blessing") with { Target = SpellTarget.Friend, Change = new SpellChange(20_000, Attack: attack, Armour: armour) };
+        SpellDef blessing = Spell("blessing") with { Target = SpellTarget.Friend, DurationMs = 20_000, Change = new SquadChange(Attack: attack, Armour: armour) };
         Battle battle = new(
             Rules,
             BattleTests.Open(),

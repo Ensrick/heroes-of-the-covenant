@@ -63,6 +63,7 @@
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
+- [Artifacts](world.md#artifacts) can change the same numbers for a whole battle. They add up with spells.
 - Damage, healing and mana grow with the level of the caster like health does. Every level of magic gives all casters of
   the realm 60 mana on top of the 120 that a champion has, about enough for one more spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.

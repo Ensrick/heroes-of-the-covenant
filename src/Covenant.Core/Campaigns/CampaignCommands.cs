@@ -46,6 +46,9 @@ public sealed record BattleBegan(int Army, GridPoint Target) : CampaignEvent;
 /// <param name="AttackerExperience">
 /// Experience for each surviving squad of the attacker. Ordinary squads keep <see cref="Campaign.ExperienceShareOf"/> of it.
 /// </param>
+/// <param name="Squad">The champion who carries it now.</param>
+public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : CampaignEvent;
+
 /// <param name="Loot">Gold found by the attacker.</param>
 public sealed record BattleResolved(
     int Attacker, int Defender, GridPoint Target, BattleOutcome Outcome, int AttackerExperience, int DefenderExperience, int Loot) : CampaignEvent;

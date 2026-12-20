@@ -72,7 +72,7 @@ any magic, and 120, 140 and 155 gold with the three levels of a mages' tower. Bo
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
-about mana: all that a champion has is worth about as much as another squad of light infantry.
+about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry.
 
 ## Whole campaigns
 
@@ -84,9 +84,9 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns.
 
-Then it plays random worlds in which one of the two has the income of another level of difficulty. A level should decide
-most of the games between equals, but not all of them. Measured in 400 games, a player with the income of the easy level
-wins 13 of 100, and with that of the hard level 82.
+Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
+the start. Both should decide most of the games between equals, but not all of them. Measured in 400 games, a player with
+the income of the easy level wins 13 of 100, with that of the hard level 82, and with all artifacts 89.
 
 After that it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever
 does without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them.
