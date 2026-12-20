@@ -148,7 +148,7 @@ public class ArtifactTests
         return campaign;
     }
 
-    private static Artifact CarriedBy(Campaign campaign, int bearer)
+    private static Artifact CarriedBy(Campaign campaign, int? bearer)
     {
         Artifact artifact = campaign.State.Artifacts.Single();
         (artifact.Site, artifact.Bearer) = (null, bearer);

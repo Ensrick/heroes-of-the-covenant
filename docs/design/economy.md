@@ -65,6 +65,7 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 - What a squad needs every turn adds up to about a twentieth of its price. Many figures need more drink, and heavy
   armour needs more armaments. Creatures that only come with magic live on crystal, and most of them drink as well.
 - Levels change nothing, so veterans pay off. Garrisons need nothing.
+- A [lord](world.md#lords) needs nothing either, and the other squads in their army need 15% less.
 - Squads from a [captured town](settlements.md#captured-towns) can need more than others.
 - A champion needs 5 crystal for their spells, which is as much as a temple makes. Every level of a mages' tower needs 5
   more.

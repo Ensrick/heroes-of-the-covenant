@@ -52,6 +52,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 MoveArmy move => Move(move),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
+                PromoteLord order => Promote(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -220,10 +221,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GridPoint from = army.Position;
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
+            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner;
             Occupy(army);
-            if (FindArmy(army.Id) is null)
+            if (isConquest)
             {
-                // Creatures have settled there.
+                CheckDefeats();
+            }
+
+            if (State.Winner is not null || FindArmy(army.Id) is null)
+            {
+                // It was the last town of the last rival, or creatures have settled there.
                 return false;
             }
 
@@ -355,8 +362,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         // A full army does not close its place, even if it cannot move away. The recruits gather next to it.
-        Army? army = ArmyAt(site.Position);
-        GridPoint? position = army is null || army.Squads.Count < Content.Rules.ArmyMaximumSquads ? site.Position : FreeTileBeside(site.Position, site.Position);
+        Army? army = HostAt(site);
+        GridPoint? position = army is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
         if (position is null)
         {
             return "refusal.army-full";
@@ -365,7 +372,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         player.Gold -= price;
         site.Recruited++;
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site.Owner), people.Faith == player.Faction.Faith ? null : people.Faith);
-        if (army?.Position != position)
+        if (army is null)
         {
             army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
             State.Armies.Add(army);
@@ -403,6 +410,24 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.HasBuilt = true;
         site.Buildings[building.Id] = site.Buildings.GetValueOrDefault(building.Id) + 1;
         _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id, site.Buildings[building.Id]));
+        return null;
+    }
+
+    private string? Promote(PromoteLord order)
+    {
+        if (State.ActivePlayer == Player.Nobody || ChampionsOf(State.ActivePlayer).All(champion => champion.Id != order.Squad))
+        {
+            return "refusal.not-your-champion";
+        }
+
+        Player player = State.Players[State.ActivePlayer];
+        if (player.Lord is not null)
+        {
+            return "refusal.has-lord";
+        }
+
+        player.Lord = order.Squad;
+        _events.Add(new LordPromoted(State.ActivePlayer, order.Squad));
         return null;
     }
 
@@ -470,6 +495,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Merge(attacker, others);
         }
 
+        MissLords();
         CheckDefeats();
     }
 
@@ -534,7 +560,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Squad squad in squads)
         {
             UnitDef unit = Content.Units[squad.Unit];
-            squad.Experience += unit.Role == UnitRole.Champion ? each : FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner));
+            squad.Experience += FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
             int level = Combat.LevelFor(Content.Rules, squad.Experience);
             if (level <= squad.Level)
             {
@@ -563,11 +589,24 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
     }
 
+    /// <summary>A faction whose lord has fallen goes on without one, until the player promotes somebody else.</summary>
+    private void MissLords()
+    {
+        for (int player = 0; player < State.Players.Count; player++)
+        {
+            if (State.Players[player].Lord is not null && ArmyOfLord(player) is null)
+            {
+                (State.Players[player].Lord, State.Players[player].HasLostLord) = (null, true);
+                _events.Add(new LordFell(player));
+            }
+        }
+    }
+
     private void CheckDefeats()
     {
         for (int player = 0; player < State.Players.Count; player++)
         {
-            if (!State.Players[player].IsDefeated && ArmyOfLord(player) is null)
+            if (!State.Players[player].IsDefeated && !CanGoOn(player))
             {
                 Defeat(player);
             }
@@ -578,7 +617,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private void Defeat(int player)
     {
-        State.Players[player].IsDefeated = true;
+        Player fallen = State.Players[player];
+        (fallen.IsDefeated, fallen.Lord, fallen.HasLostLord) = (true, null, true);
         _events.Add(new PlayerDefeated(player));
         Disband(player);
     }
@@ -600,7 +640,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new CampaignEnded(winner));
     }
 
-    /// <summary>Nobody follows a player without a lord. Their places still have guards, but no owner.</summary>
+    /// <summary>Nobody follows a player who is out of the game. Their places still have guards, but no owner.</summary>
     private void Disband(int player)
     {
         foreach (Army army in State.Armies.Where(army => army.Owner == player).ToList())

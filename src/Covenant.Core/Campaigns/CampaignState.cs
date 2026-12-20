@@ -71,7 +71,8 @@ public sealed class CampaignState
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Income);
             hash.Add(player.Gold);
-            hash.Add(player.Lord);
+            hash.Add(player.Lord ?? 0);
+            hash.Add(player.HasLostLord ? 1 : 0);
             hash.Add(player.IsDefeated ? 1 : 0);
             foreach (JournalEntry entry in player.Journal)
             {
@@ -175,8 +176,11 @@ public sealed class Player
 
     public required bool IsHuman { get; init; }
 
-    /// <summary>The squad that the player stands and falls with.</summary>
-    public required int Lord { get; init; }
+    /// <summary>The champion who leads the faction, by the id of their squad. Null while there is none.</summary>
+    public int? Lord { get; set; }
+
+    /// <summary>Whether a lord of the faction has ever fallen.</summary>
+    public bool HasLostLord { get; set; }
 
     public required Knowledge Knowledge { get; init; }
 

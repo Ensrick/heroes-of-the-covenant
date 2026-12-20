@@ -166,6 +166,8 @@ internal static class ContentChecks
         .. InRange("rules", "trade.discount", rules.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "trade.shortageStep", rules.Trade.ShortageStep, 1, 1000),
         .. InRange("rules", "trade.surcharge", rules.Trade.Surcharge, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "lord.experience", rules.Lord.Experience, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "manaPerMagic", rules.ManaPerMagic, 0, 1000),

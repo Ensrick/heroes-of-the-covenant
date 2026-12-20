@@ -72,6 +72,7 @@ public sealed class PlayerView : CampaignView
                 IsHuman = other.IsHuman,
                 IsDefeated = other.IsDefeated,
                 Lord = other.Lord,
+                HasLostLord = other.HasLostLord,
                 Income = other.Income,
                 Knowledge = Knowledge.None(truth.Map.Grid.Count),
             })],

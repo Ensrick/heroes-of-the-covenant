@@ -95,7 +95,7 @@ internal sealed partial class EditorView : TileView
 
         if (_starts.TryGetValue(tile, out MapStart? start))
         {
-            DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, hasLord: true);
+            DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, hasLord: start.Squads.Any(squad => _content.Units[squad.Unit].Role == UnitRole.Champion));
             DrawLabel(centre + new Vector2(0, 18), start.Faction.Name, 13, Colors.White);
         }
 

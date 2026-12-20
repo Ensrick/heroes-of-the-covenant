@@ -31,6 +31,8 @@ public sealed record GameRules
 
     public required int ArmyMaximumSquads { get; init; }
 
+    public required LordRules Lord { get; init; }
+
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
     public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
 
@@ -61,6 +63,11 @@ public sealed record GameRules
 /// <param name="First">Experience for level 2.</param>
 /// <param name="Step">Every further level takes this much more than the one before it.</param>
 public sealed record LevelRules(int First, int Step);
+
+/// <summary>What it means to be a lord, in basis points. They also need nothing for themselves.</summary>
+/// <param name="Experience">How much more they learn than other champions.</param>
+/// <param name="Relief">The share that the squads in their army do without.</param>
+public sealed record LordRules(int Experience, int Relief);
 
 /// <summary>What goods are worth. The first units trade one for one. Shares are in basis points of a gold piece.</summary>
 /// <param name="SurplusStep">After each of these many units that are left over, the next ones bring less.</param>

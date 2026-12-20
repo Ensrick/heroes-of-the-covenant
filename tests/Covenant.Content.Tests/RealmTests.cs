@@ -181,7 +181,7 @@ public class RealmTests
         }
 
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
-        Assert.Equal(Content.Units["base:captain"].Needs, campaign.NeedsOf(0));
+        Assert.Equal(default, campaign.NeedsOf(0));
 
         guards.RemoveAt(0);
         CampaignTests.PlayRound(campaign);
@@ -210,25 +210,6 @@ public class RealmTests
         Assert.All(lord.Squads, squad => Assert.Contains(squad.Id, squads));
         Assert.Equal(outcome == BattleOutcome.DefenderWins ? 1 : 0, temple.Owner);
         Assert.Equal(outcome == BattleOutcome.DefenderWins, campaign.State.Armies.Contains(lord) && temple.Guards.Count > 0);
-    }
-
-    [Fact]
-    public void A_player_falls_with_their_lord()
-    {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:warlord")], [.. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 6)], distance: 3);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:archer"))] });
-        Site temple = campaign.State.Sites[0];
-        temple.Owner = 0;
-        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 3);
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
-        IReadOnlyList<CampaignEvent> events = campaign.Execute(new FightAutomatically()).Events;
-        Assert.Contains(new PlayerDefeated(0), events);
-        Assert.Contains(new ArmyDestroyed(others.Id), events);
-        Assert.Contains(new CampaignEnded(1), events);
-        Assert.All(campaign.State.Armies, army => Assert.Equal(1, army.Owner));
-
-        // Those who guard a home stay there.
-        Assert.Equal((Player.Nobody, 1), (temple.Owner, temple.Guards.Count));
     }
 
     /// <summary>Whoever does not lose the battle has the time for it.</summary>
@@ -277,7 +258,7 @@ public class RealmTests
         CommandResult result = campaign.FinishPendingBattle(battle);
         Assert.Same(lord, army.Squads[0]);
         Assert.Single(lord.FigureHealth);
-        Assert.DoesNotContain(new PlayerDefeated(0), result.Events);
+        Assert.DoesNotContain(new LordFell(0), result.Events);
     }
 
     [Fact]

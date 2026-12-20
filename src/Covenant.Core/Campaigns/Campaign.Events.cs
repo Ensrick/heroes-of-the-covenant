@@ -31,7 +31,7 @@ public sealed partial class Campaign
             && !HasHappened(planned, player)
             && (when.Within is not { } steps || State.Armies.Exists(army => army.Owner == player && Map.Grid.StepsBetween(army.Position, planned.Position) <= steps))
             && (when.Holds is not { } place || State.Sites.Exists(site => site.Id == place && site.Owner == player))
-            && (when.Fallen is not { } rival || State.Players[rival].IsDefeated)
+            && (when.Fallen is not { } rival || State.Players[rival].HasLostLord)
             && (when.After is not { } earlier || State.Events.Exists(other => other.Id == earlier && HasHappened(other, player)))
             && ArmiesOf(planned.Then) <= FreeTilesAt(planned.Position).Count;
     }

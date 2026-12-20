@@ -77,8 +77,7 @@ diagonal step 141.
   can raise troops yet, because that can still be built.
 - If the last two players go down together, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
-
-**Not built yet.** Today a player still falls with their lord.
+- Everyone hears when a lord falls, or when a player is out of the game.
 
 ## Lords
 
@@ -96,8 +95,10 @@ diagonal step 141.
 
 **Provisional**
 
-- A lord gains a quarter more experience. Their troops are those who march with them in the same army.
-- The first champion of the army that a faction starts with is its lord.
+- A lord gains a quarter more experience. Their troops are those who march with them in the same army. What barracks
+  save is taken from the rest.
+- The first champion of the army that a faction starts with is its lord. Without a champion it has none.
+- You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
 
@@ -107,8 +108,10 @@ diagonal step 141.
 - If a lord who still lives can be replaced, and if a promotion costs something or takes time.
 - If a faction without a lord has any other disadvantage. None is agreed.
 
-**Not built yet**: promoting someone, and what a lord is good for. Nobody can recruit a hero before there are
-[guilds](settlements.md#guilds).
+**Not built yet**: nobody can recruit a hero before there are [guilds](settlements.md#guilds). Until then only a second
+champion can follow a lord, and only some maps have one.
+
+The numbers are in `lord` of `content/base/rules.json`.
 
 ## Heroes
 
@@ -139,8 +142,8 @@ diagonal step 141.
 - Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
   capital or the temple hurts, but does not end the game.
 - Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
-  outsider that follows the faction. [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms a new one. If the army there is
-  full, it forms the new one on the next tile.
+  outsider that follows the faction. [Captured towns](settlements.md#captured-towns) have their own people. The squad
+  joins the army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry
   and two of archers in a capital and at a temple, one squad of archers less in a smaller town, and one of each at a
@@ -251,7 +254,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
   bargain before the others. It leaves out those that would take longer. Then it draws lots: in seven of ten cases it
   wants a level of another building and otherwise a squad, as long as its gold lasts for ten more turns. New squads
-  march to their lord when the way is safe.
+  march to the army of their lord when the way is safe.
+- When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
+  without any army it buys nothing but a new one.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
   armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
   with creatures cost more squads than they bring.

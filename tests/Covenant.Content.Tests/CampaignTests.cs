@@ -212,7 +212,7 @@ public class CampaignTests
 
     /// <summary>All blows of a moment land together, so this happens whenever both champions are nearly dead.</summary>
     [Fact]
-    public void When_the_last_two_lords_kill_each_other_the_game_is_a_draw()
+    public void When_the_last_two_armies_destroy_each_other_the_game_is_a_draw()
     {
         Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3));
         campaign.State.Armies.ForEach(army => army.Squads[0].FigureHealth[0] = 1);

@@ -182,7 +182,7 @@ public abstract partial class TileView : Node2D
         DrawLabel(centre + new Vector2(0, 18), name, 13, Colors.White.Darkened(fog / 2));
     }
 
-    /// <param name="hasLord">Gives it a crown, for the one who must not fall.</param>
+    /// <param name="hasLord">Gives it a crown.</param>
     protected void DrawArmy(Vector2 centre, int squads, Color fill, Color edge, bool hasLord)
     {
         DrawSign(centre, squads.ToString(System.Globalization.CultureInfo.InvariantCulture), fill, edge);

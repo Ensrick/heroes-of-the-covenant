@@ -9,7 +9,7 @@ the same time. It can wait for any of these:
 - an army of theirs comes to its tile, or close to it
 - a certain turn
 - a certain place belongs to them
-- a certain lord has fallen
+- a certain lord has fallen, even if another one has followed since
 - another event has happened before
 
 It happens once to every player, unless it is only for one of them, or only for the first one who gets there.

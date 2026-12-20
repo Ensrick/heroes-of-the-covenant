@@ -312,8 +312,8 @@ public sealed class ContentTests : IDisposable
     public void Broken_saves_say_what_is_wrong()
     {
         Assert.Contains("nobody's turn", Problem(state => state.ActivePlayer = 2), StringComparison.Ordinal);
-        Assert.Contains("no human player", Problem(state => state.Players[0] = Copy(state.Players[0], isHuman: false, state.Players[0].Lord)), StringComparison.Ordinal);
-        Assert.Contains("no lord", Problem(state => state.Players[0] = Copy(state.Players[0], isHuman: true, state.Players[1].Lord)), StringComparison.Ordinal);
+        Assert.Contains("no human player", Problem(state => state.Players[0] = OfTheComputer(state.Players[0])), StringComparison.Ordinal);
+        Assert.Contains("a lord is in none", Problem(state => state.Players[0].Lord = state.Armies[1].Squads[0].Id), StringComparison.Ordinal);
         Assert.Contains(
             "no loaded pack provides the place 'mod:ruin'",
             Problem(state => state.Sites[0] = Ruin(state, "ruin")),
@@ -358,7 +358,7 @@ public sealed class ContentTests : IDisposable
             return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
         }
 
-        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord, Knowledge = player.Knowledge, Income = player.Income };
+        static Player OfTheComputer(Player player) => new() { Faction = player.Faction, IsHuman = false, Knowledge = player.Knowledge, Income = player.Income };
     }
 
     /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>

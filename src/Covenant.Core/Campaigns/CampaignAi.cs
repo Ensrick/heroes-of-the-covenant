@@ -5,12 +5,12 @@ using Covenant.Core.World;
 namespace Covenant.Core.Campaigns;
 
 /// <summary>
-/// A first computer opponent. It spends its gold on troops and buildings and sends the troops to the army of its lord,
-/// which goes for the closest fight it expects to win. It also moves the creatures that roam the world.
+/// A first computer opponent. It spends its gold on troops and buildings and sends the troops to its leading army, which
+/// goes for the closest fight it expects to win. It also moves the creatures that roam the world.
 /// </summary>
 public static class CampaignAi
 {
-    /// <summary>A lord who finds no safe way to any of this many goals stays where they are, or withdraws.</summary>
+    /// <summary>A leading army that finds no safe way to any of this many goals stays where it is, or withdraws.</summary>
     private const int MostPlans = 8;
 
     /// <summary>
@@ -67,13 +67,18 @@ public static class CampaignAi
         Threats? threats = null;
         if (player != Player.Nobody)
         {
+            if (campaign.State.Players[player].Lord is null && campaign.ChampionsOf(player).MaxBy(campaign.WorthOf) is { } heir)
+            {
+                return new PromoteLord(heir.Id);
+            }
+
             if (ChoosePurchase(campaign, player, builds) is { } purchase)
             {
                 return purchase;
             }
 
-            // The lord goes first, so that the others know where to follow.
-            leading = campaign.ArmyOfLord(player)?.Id;
+            // The leading army goes first, so that the others know where to follow.
+            leading = LeadingArmyOf(campaign, player)?.Id;
             threats = new Threats(campaign, player);
         }
 
@@ -87,16 +92,17 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
-    /// then a level of a building. A draw stays until it has been paid, so expensive things get their turn too.
+    /// then a level of a building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has
+    /// no army left only wants a new one.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
-        GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
-        Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
-        ILookup<bool, Project> projects = places.Where(site => !site.HasBuilt)
+        Army? leading = LeadingArmyOf(campaign, player);
+        Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => leading is null ? 0 : campaign.Map.Grid.Distance(leading.Position, site.Position))];
+        ILookup<bool, Project> projects = places.Where(site => !site.HasBuilt && leading is not null)
             .SelectMany(site => campaign.BuildingsFor(site), (site, building) => (Town: site, Building: building, Level: campaign.NextLevelOf(site, building)))
             .Where(next => next.Level is not null && builds?.Invoke(next.Building) != false)
             .Select(next => new Project(next.Town, next.Building, next.Level!)).ToLookup(project => project.Level.OnlyPays);
@@ -121,11 +127,11 @@ public static class CampaignAi
         else if (places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0)
             .MinBy(site => campaign.AttitudeAt(site, player)) is { } place)
         {
-            // Wherever it costs the least, and there as close to the lord as possible.
+            // Wherever it costs the least, and there as close to the leading army as possible.
             IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(place);
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
-            perTurn = campaign.NetIncomeOf(player, campaign.NeedsAt(place, unit));
+            perTurn = campaign.NetIncomeOf(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
         else
@@ -177,7 +183,7 @@ public static class CampaignAi
     /// <returns>Null when the army should stay where it is.</returns>
     private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats)
     {
-        // Whoever follows their lord waits until the way is safe, and does not look for something else meanwhile.
+        // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
         IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats));
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
@@ -201,8 +207,12 @@ public static class CampaignAi
         return goals.Select(goal => campaign.PlanTravel(army, goal)).OfType<TravelPlan>().Where(plan => plan.ReachableSteps > 0 || !isRested);
     }
 
-    /// <summary>The army of the lord, if this is another one that could still join it.</summary>
-    private static Army? LeaderOf(CampaignView campaign, Army army) => campaign.ArmyOfLord(army.Owner) is { } lead && lead != army
+    /// <summary>The army that everything turns on: that of the lord, or the strongest one of a faction without a lord.</summary>
+    private static Army? LeadingArmyOf(CampaignView campaign, int player) => campaign.ArmyOfLord(player)
+        ?? campaign.State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
+
+    /// <summary>The leading army, if this is another one that could still join it.</summary>
+    private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
         && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads ? lead : null;
 
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
@@ -234,7 +244,7 @@ public static class CampaignAi
 
         int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
 
-        // Those who follow their lord would never reach them if the lord only looked around all the time.
+        // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
             && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
