@@ -82,15 +82,18 @@ public sealed class CampaignState
                 hash.Add(seen.Turn);
                 AddSite(hash, seen.Site);
             }
-
-            foreach (SeenArmy seen in player.Knowledge.Armies)
-            {
-                hash.Add(seen.Turn);
-                AddArmy(hash, seen.Army);
-            }
         }
 
-        Armies.ForEach(army => AddArmy(hash, army));
+        foreach (Army army in Armies)
+        {
+            hash.Add(army.Id);
+            hash.Add(army.Owner);
+            hash.Add(army.Position.X);
+            hash.Add(army.Position.Y);
+            hash.Add(army.HasFled ? 1 : 0);
+            AddSquads(hash, army.Squads);
+        }
+
         Sites.ForEach(site => AddSite(hash, site));
         foreach (Artifact artifact in Artifacts)
         {
@@ -102,16 +105,6 @@ public sealed class CampaignState
         Events.ForEach(planned => hash.Add(planned.Id));
 
         return hash.Value;
-    }
-
-    private static void AddArmy(StateHash hash, Army army)
-    {
-        hash.Add(army.Id);
-        hash.Add(army.Owner);
-        hash.Add(army.Position.X);
-        hash.Add(army.Position.Y);
-        hash.Add(army.HasFled ? 1 : 0);
-        AddSquads(hash, army.Squads);
     }
 
     private static void AddSite(StateHash hash, Site site)
@@ -188,9 +181,6 @@ public sealed class Knowledge
     /// <summary>Temples, villages and lairs of others, as the player last saw them.</summary>
     public List<SeenSite> Sites { get; init; } = [];
 
-    /// <summary>Armies of others, where the player last saw them. After a whole turn out of sight they are forgotten.</summary>
-    public List<SeenArmy> Armies { get; init; } = [];
-
     /// <summary>That of someone who has not seen anything of a world with this many tiles.</summary>
     public static Knowledge None(int tiles) => new() { Seen = new byte[tiles * sizeof(ushort)] };
 
@@ -222,23 +212,11 @@ public sealed class Knowledge
         Sites[known] = seen;
         return wasGuarded != site.Guards.Count > 0;
     }
-
-    /// <param name="armies">All armies of others that the player sees right now.</param>
-    /// <param name="isInSight">Whether the player sees a tile right now. Whoever was there before is gone.</param>
-    internal void Remember(int turn, IReadOnlyCollection<Army> armies, Predicate<GridPoint> isInSight)
-    {
-        Armies.RemoveAll(seen => seen.Turn < turn - 1 || isInSight(seen.Army.Position) || armies.Any(army => army.Id == seen.Army.Id));
-        Armies.AddRange(armies.Select(army => new SeenArmy(turn, army.AsSeen())));
-    }
 }
 
 /// <param name="Turn">When the player saw it like this.</param>
 /// <param name="Site">See <see cref="Site.AsSeen"/>.</param>
 public sealed record SeenSite(int Turn, Site Site);
-
-/// <param name="Turn">When the player saw it there.</param>
-/// <param name="Army">See <see cref="Army.AsSeen"/>.</param>
-public sealed record SeenArmy(int Turn, Army Army);
 
 public sealed class Squad
 {
@@ -300,9 +278,6 @@ public sealed class Army
     public bool HasFled { get; set; }
 
     public required List<Squad> Squads { get; init; }
-
-    /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Squads = [.. Squads.Select(squad => squad.Copy())] };
 }
 
 public sealed class Site

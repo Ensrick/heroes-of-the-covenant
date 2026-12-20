@@ -248,12 +248,6 @@ public static class CampaignAi
             yield return new Target(army.Position, army.Owner, campaign.StrengthOf(campaign.DefendersAt(army.Position)) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
         }
 
-        // A rival who has just gone out of sight cannot be far from there.
-        foreach (Army army in campaign.OutOfSight.Select(seen => seen.Army).Where(army => army.Owner != Player.Nobody && rules.Pursuit > 0))
-        {
-            yield return new Target(army.Position, army.Owner, campaign.StrengthOf([.. army.Squads, .. campaign.DefendersAt(army.Position)]) * (long)rules.RivalOdds);
-        }
-
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))

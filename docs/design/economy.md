@@ -49,8 +49,9 @@ The numbers are in `trade` of `content/base/rules.json`.
 | Smithing village | 5 | | 15 | |
 | Crystal village | 5 | | | 15 |
 
-- A brewery, a smithy or a crystal mine at a temple makes 15, 20 and 25 more with its three levels. A market does the
-  same for gold. See [Buildings](world.md#buildings).
+- A brewery, a smithy or a crystal mine at a temple makes 10, 15 and 20 more with its three levels. A market does the
+  same for gold. See [Buildings](world.md#buildings). They pay for themselves within 8 to 12 turns, so that villages stay
+  worth fighting for.
 - In random worlds every player finds one village of each kind.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.

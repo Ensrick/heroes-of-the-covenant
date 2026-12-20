@@ -29,8 +29,6 @@ public sealed class PlayerView : CampaignView
 
     public override int SeenOn(GridPoint point) => _knowledge.SeenOn(Map.Grid.IndexOf(point));
 
-    public override IEnumerable<SeenArmy> OutOfSight => _knowledge.Armies.Where(seen => FindArmy(seen.Army.Id) is null);
-
     /// <summary>Whether the player would see an army here right now, unless it hides.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value.Contains(point);
 

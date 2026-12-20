@@ -176,9 +176,6 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>The turn in which the land here was last seen, or 0 if it never was. The campaign itself has no secrets.</summary>
     public virtual int SeenOn(GridPoint point) => State.Turn;
 
-    /// <summary>Armies of others that were in sight not long ago, but are no longer. The campaign itself has no secrets.</summary>
-    public virtual IEnumerable<SeenArmy> OutOfSight => [];
-
     /// <summary>Whether the land here is known. It never changes, so seeing it once is enough.</summary>
     public bool IsExplored(GridPoint point) => SeenOn(point) > 0;
 

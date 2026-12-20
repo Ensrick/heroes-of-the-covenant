@@ -125,7 +125,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             isNew |= State.Players[player].Knowledge.Remember(State.Turn, site);
         }
 
-        State.Players[player].Knowledge.Remember(State.Turn, State.Armies.FindAll(army => army.Owner != player && Sees(player, army)), tile => Sees(player, tile));
         return isNew;
     }
 
