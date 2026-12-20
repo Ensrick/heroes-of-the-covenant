@@ -5,10 +5,10 @@
     "role": "infantry",
     "price": 100,
     "figures": 6,
-    "health": 900,
+    "health": 800,
     "armour": 5,
     "melee": {
-      "attack": 70,
+      "attack": 65,
       "intervalMs": 1150,
       "reach": 700
     },
@@ -29,7 +29,7 @@
     "role": "infantry",
     "price": 150,
     "figures": 5,
-    "health": 1300,
+    "health": 1200,
     "armour": 15,
     "melee": {
       "attack": 115,
@@ -37,7 +37,7 @@
       "reach": 450
     },
     "ranged": {
-      "attack": 230,
+      "attack": 220,
       "intervalMs": 2200,
       "range": 4500,
       "shots": 4,
@@ -107,7 +107,7 @@
     "role": "cavalry",
     "price": 190,
     "figures": 4,
-    "health": 1500,
+    "health": 1800,
     "armour": 5,
     "melee": {
       "attack": 95,
@@ -115,12 +115,12 @@
       "reach": 400
     },
     "ranged": {
-      "attack": 170,
+      "attack": 215,
       "intervalMs": 2300,
       "range": 6500,
       "shots": 30,
       "projectileSpeed": 14000,
-      "accuracy": 6500
+      "accuracy": 7000
     },
     "charge": {
       "runUp": 3500,
@@ -137,7 +137,7 @@
     "id": "base:heavy-cavalry",
     "name": "Heavy Cavalry",
     "role": "cavalry",
-    "price": 330,
+    "price": 390,
     "figures": 3,
     "health": 3300,
     "armour": 55,
@@ -172,7 +172,7 @@
       "reach": 400
     },
     "ranged": {
-      "attack": 110,
+      "attack": 115,
       "intervalMs": 2000,
       "range": 8000,
       "shots": 60,
@@ -192,15 +192,15 @@
     "role": "missile",
     "price": 180,
     "figures": 4,
-    "health": 1500,
-    "armour": 35,
+    "health": 1900,
+    "armour": 45,
     "melee": {
-      "attack": 130,
+      "attack": 175,
       "intervalMs": 1250,
       "reach": 450
     },
     "ranged": {
-      "attack": 140,
+      "attack": 185,
       "intervalMs": 2100,
       "range": 8000,
       "shots": 60,
@@ -218,7 +218,7 @@
     "id": "base:ranger",
     "name": "Ranger",
     "role": "missile",
-    "price": 230,
+    "price": 250,
     "figures": 4,
     "health": 1500,
     "armour": 15,

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "base:captain",
+    "name": "Captain",
+    "role": "champion",
+    "price": 300,
+    "figures": 1,
+    "health": 6080,
+    "armour": 40,
+    "melee": {
+      "attack": 580,
+      "intervalMs": 1250,
+      "reach": 500
+    },
+    "ranged": null,
+    "speed": 2000,
+    "radius": 400,
+    "march": 800,
+    "strongAgainst": [],
+    "glyph": "Ca"
+  },
+  {
+    "id": "base:warlord",
+    "name": "Warlord",
+    "role": "champion",
+    "price": 300,
+    "figures": 1,
+    "health": 6240,
+    "armour": 25,
+    "melee": {
+      "attack": 768,
+      "intervalMs": 1500,
+      "reach": 500
+    },
+    "ranged": null,
+    "speed": 2100,
+    "radius": 400,
+    "march": 800,
+    "strongAgainst": [],
+    "glyph": "Wa"
+  }
+]

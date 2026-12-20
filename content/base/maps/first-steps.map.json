@@ -80,7 +80,7 @@
       "y": 12,
       "squads": [
         {
-          "unit": "base:order-captain",
+          "unit": "base:captain",
           "level": 1
         },
         {
@@ -118,11 +118,11 @@
       "y": 36,
       "squads": [
         {
-          "unit": "base:chaos-warlord",
+          "unit": "base:warlord",
           "level": 1
         },
         {
-          "unit": "base:chaos-goblin",
+          "unit": "base:goblin",
           "level": 1
         },
         {
@@ -130,7 +130,7 @@
           "level": 1
         },
         {
-          "unit": "base:chaos-wolf-rider",
+          "unit": "base:wolf-rider",
           "level": 1
         },
         {

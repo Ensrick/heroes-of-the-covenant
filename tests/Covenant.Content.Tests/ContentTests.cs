@@ -92,7 +92,7 @@ public sealed class ContentTests : IDisposable
 
         File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "second.json"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
-        Assert.Contains("second.json: id 'base:order-guardian' appears twice in this pack.", error.Problems);
+        Assert.Contains("second.json: id 'base:marble-guardian' appears twice in this pack.", error.Problems);
     }
 
     [Fact]

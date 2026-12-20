@@ -8,7 +8,7 @@
     ],
     "startingArmy": [
       {
-        "unit": "base:order-captain",
+        "unit": "base:captain",
         "level": 1
       },
       {
@@ -38,11 +38,11 @@
     ],
     "startingArmy": [
       {
-        "unit": "base:chaos-warlord",
+        "unit": "base:warlord",
         "level": 1
       },
       {
-        "unit": "base:chaos-goblin",
+        "unit": "base:goblin",
         "level": 1
       },
       {
@@ -50,7 +50,7 @@
         "level": 1
       },
       {
-        "unit": "base:chaos-wolf-rider",
+        "unit": "base:wolf-rider",
         "level": 1
       },
       {

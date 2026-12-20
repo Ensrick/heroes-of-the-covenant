@@ -108,12 +108,16 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return new CommandResult(null, [.. _events]);
     }
 
-    /// <summary>Worth of a force at its present health, for AI decisions and the player's odds display.</summary>
+    /// <summary>Price of a healthy squad of this level.</summary>
+    public int WorthOf(Squad squad) =>
+        Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Price, squad.Level);
+
+    /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
     public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad =>
     {
         UnitDef unit = Content.Units[squad.Unit];
         long full = (long)Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-        return FixedMath.MulDiv(PointValue.Of(Content.Rules, unit, squad.Level), squad.FigureHealth.Sum(), full);
+        return FixedMath.MulDiv(WorthOf(squad), squad.FigureHealth.Sum(), full);
     });
 
     /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>

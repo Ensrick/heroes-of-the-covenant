@@ -73,7 +73,7 @@ public static class CampaignAi
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
         int strength = campaign.StrengthOf(army.Squads);
-        int full = army.Squads.Sum(squad => PointValue.Of(campaign.Content.Rules, campaign.Content.Units[squad.Unit], squad.Level));
+        int full = army.Squads.Sum(campaign.WorthOf);
         if ((long)strength * 100 < (long)full * RestedPercent)
         {
             return null;

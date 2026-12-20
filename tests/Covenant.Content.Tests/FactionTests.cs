@@ -52,7 +52,7 @@ public sealed class FactionTests : IDisposable
     public void Squads_of_mixed_factions_learn_more_slowly_but_champions_do_not(string races, int percent)
     {
         MapFile map = CampaignTests.Duel(
-            [new SquadSpec("base:order-captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:chaos-goblin")], distance: 3);
+            [new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 3);
         map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races(races) } }, map.Starts[1]] };
         foreach (bool isPlayed in (bool[])[false, true])
         {

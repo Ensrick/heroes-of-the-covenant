@@ -1,0 +1,100 @@
+[
+  {
+    "id": "base:outlaw-archer",
+    "name": "Outlaw Archer",
+    "role": "missile",
+    "price": 100,
+    "figures": 4,
+    "health": 1040,
+    "armour": 0,
+    "melee": {
+      "attack": 60,
+      "intervalMs": 1250,
+      "reach": 400
+    },
+    "ranged": {
+      "attack": 120,
+      "intervalMs": 1800,
+      "range": 7500,
+      "shots": 50,
+      "projectileSpeed": 12000,
+      "accuracy": 7500
+    },
+    "speed": 1800,
+    "radius": 350,
+    "march": 600,
+    "strongAgainst": [
+      "infantry"
+    ],
+    "glyph": "Oa"
+  },
+  {
+    "id": "base:bandit",
+    "name": "Bandit",
+    "role": "infantry",
+    "price": 130,
+    "figures": 5,
+    "health": 1200,
+    "armour": 5,
+    "melee": {
+      "attack": 100,
+      "intervalMs": 1150,
+      "reach": 400
+    },
+    "ranged": null,
+    "speed": 1900,
+    "radius": 350,
+    "march": 600,
+    "strongAgainst": [],
+    "glyph": "Ba"
+  },
+  {
+    "id": "base:goblin",
+    "name": "Goblin",
+    "role": "infantry",
+    "price": 140,
+    "figures": 6,
+    "health": 1040,
+    "armour": 0,
+    "melee": {
+      "attack": 80,
+      "intervalMs": 1000,
+      "reach": 400
+    },
+    "ranged": null,
+    "braces": true,
+    "speed": 2000,
+    "radius": 300,
+    "march": 700,
+    "strongAgainst": [
+      "cavalry"
+    ],
+    "glyph": "Go"
+  },
+  {
+    "id": "base:wolf-rider",
+    "name": "Wolf Rider",
+    "role": "cavalry",
+    "price": 185,
+    "figures": 3,
+    "health": 2000,
+    "armour": 15,
+    "melee": {
+      "attack": 180,
+      "intervalMs": 1150,
+      "reach": 400
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 4000,
+      "impact": 350
+    },
+    "speed": 3300,
+    "radius": 500,
+    "march": 1000,
+    "strongAgainst": [
+      "missile"
+    ],
+    "glyph": "Wr"
+  }
+]

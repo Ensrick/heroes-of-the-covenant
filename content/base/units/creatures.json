@@ -1,54 +1,5 @@
 [
   {
-    "id": "base:bandit",
-    "name": "Bandit",
-    "role": "infantry",
-    "price": 140,
-    "figures": 5,
-    "health": 1200,
-    "armour": 5,
-    "melee": {
-      "attack": 100,
-      "intervalMs": 1150,
-      "reach": 400
-    },
-    "ranged": null,
-    "speed": 1900,
-    "radius": 350,
-    "march": 600,
-    "strongAgainst": [],
-    "glyph": "Ba"
-  },
-  {
-    "id": "base:outlaw-archer",
-    "name": "Outlaw Archer",
-    "role": "missile",
-    "price": 110,
-    "figures": 4,
-    "health": 1040,
-    "armour": 0,
-    "melee": {
-      "attack": 60,
-      "intervalMs": 1250,
-      "reach": 400
-    },
-    "ranged": {
-      "attack": 120,
-      "intervalMs": 1800,
-      "range": 7500,
-      "shots": 50,
-      "projectileSpeed": 12000,
-      "accuracy": 7500
-    },
-    "speed": 1800,
-    "radius": 350,
-    "march": 600,
-    "strongAgainst": [
-      "infantry"
-    ],
-    "glyph": "Oa"
-  },
-  {
     "id": "base:wolf",
     "name": "Wolf",
     "role": "creature",
@@ -74,7 +25,7 @@
     "id": "base:restless-dead",
     "name": "Restless Dead",
     "role": "infantry",
-    "price": 130,
+    "price": 120,
     "figures": 5,
     "health": 1440,
     "armour": 0,
@@ -91,10 +42,50 @@
     "glyph": "Rd"
   },
   {
+    "id": "base:marble-guardian",
+    "name": "Marble Guardian",
+    "role": "creature",
+    "price": 230,
+    "figures": 1,
+    "health": 10400,
+    "armour": 60,
+    "melee": {
+      "attack": 580,
+      "intervalMs": 2000,
+      "reach": 600
+    },
+    "ranged": null,
+    "speed": 1500,
+    "radius": 700,
+    "march": 600,
+    "strongAgainst": [],
+    "glyph": "Gu"
+  },
+  {
+    "id": "base:ogre",
+    "name": "Ogre",
+    "role": "creature",
+    "price": 230,
+    "figures": 1,
+    "health": 9600,
+    "armour": 50,
+    "melee": {
+      "attack": 610,
+      "intervalMs": 2000,
+      "reach": 600
+    },
+    "ranged": null,
+    "speed": 1700,
+    "radius": 700,
+    "march": 650,
+    "strongAgainst": [],
+    "glyph": "Og"
+  },
+  {
     "id": "base:cave-troll",
     "name": "Cave Troll",
     "role": "creature",
-    "price": 240,
+    "price": 250,
     "figures": 1,
     "health": 13600,
     "armour": 30,
