@@ -33,6 +33,12 @@ internal static class SmokeTest
     private static async Task Play(Main main)
     {
         const string Option = "--screenshots=";
+        if (DisplayServer.GetName() == "headless")
+        {
+            // Without a window the screen is tiny. Use the size of a small laptop to check the layout.
+            main.GetTree().Root.Size = new Vector2I(1366, 768);
+        }
+
         string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
         GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
         main.StartSession(session);
@@ -68,17 +74,33 @@ internal static class SmokeTest
         string save = ProjectSettings.GlobalizePath("user://saves/smoke-test.save.json");
         session.Save(save);
         Check(GameSession.Load(save).Campaign.State.Hash() == before, "a loaded game equals the saved one");
+
+        main.NewGame();
+        await Photograph(main, pictures, "new-game");
+        main.StartRandom("base:chaos");
+        await Photograph(main, pictures, "random-world");
     }
 
+    /// <summary>Checks that everything fits the screen, and takes a picture if there is a folder for it.</summary>
     private static async Task Photograph(Main main, string? folder, string name)
     {
+        // The first frames after a change may still show the old layout.
+        for (int frame = 0; frame < 3; frame++)
+        {
+            await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        foreach (Control panel in main.Panels)
+        {
+            Check(panel.Size.Y > 10 && screen.Encloses(panel.GetGlobalRect()), $"{name}: the panel at {panel.GetGlobalRect()} fits the screen {screen}");
+        }
+
         if (folder is null)
         {
             return;
         }
 
-        // The first frame after a change may still show the old layout.
-        await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
         await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, name + ".png"));
         Check(error == Error.Ok, $"picture '{name}' could be saved");

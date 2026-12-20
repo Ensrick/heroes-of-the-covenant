@@ -24,7 +24,8 @@ public partial class Main : Node
     private Label _message = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
-    private HBoxContainer _battleBar = null!;
+    private Control _battleBar = null!;
+    private CheckButton _automatic = null!;
     private Button _pause = null!;
     private Label _speed = null!;
     private PanelContainer _dialog = null!;
@@ -102,6 +103,8 @@ public partial class Main : Node
     }
 
     internal BattleView? CurrentBattle => _battleView;
+
+    internal IEnumerable<Control> Panels => _interface.GetChildren().OfType<Control>().Where(panel => panel.Visible);
 
     internal bool IsShowingComputerTurn => _computerEvents.Count > 0;
 
@@ -223,6 +226,7 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Disabled;
         _worldBar.Hide();
         _battleBar.Show();
+        _automatic.ButtonPressed = false;
         RefreshBattleBar();
         Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
     }
@@ -271,7 +275,7 @@ public partial class Main : Node
         ("New game", NewGame),
         ("Quit", () => GetTree().Quit()));
 
-    private void NewGame() => ShowDialog(
+    internal void NewGame() => ShowDialog(
         "New game",
         "Choose a faith and a world. Random worlds are different every time, and fair to both sides.",
         ("Order, random world", () => StartRandom("base:order")),
@@ -285,7 +289,7 @@ public partial class Main : Node
         Say(Introduction);
     }
 
-    private void StartRandom(string faith)
+    internal void StartRandom(string faith)
     {
         ulong seed = NewSeed();
         StartSession(GameSession.StartRandom(RandomMapSize, faith, seed));
@@ -521,28 +525,27 @@ public partial class Main : Node
 
         PanelContainer bottom = Panel(Control.LayoutPreset.BottomWide);
         bottom.GrowVertical = Control.GrowDirection.Begin;
-        _battleBar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        bottom.AddChild(_battleBar);
-        _battleBar.VisibilityChanged += () => bottom.Visible = _battleBar.Visible;
+        HBoxContainer orders = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        bottom.AddChild(orders);
+        _battleBar = bottom;
         _pause = Button("Start (Space)", () => _battleView?.SetPaused(!_battleView.IsPaused));
         _speed = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Center };
-        _battleBar.AddChild(_pause);
-        _battleBar.AddChild(Button("Slower", () => ChangeSpeed(-Settings.SpeedStep)));
-        _battleBar.AddChild(_speed);
-        _battleBar.AddChild(Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
-        _battleBar.AddChild(Button("Select all (A)", () => _battleView?.SelectAll()));
-        _battleBar.AddChild(Button("Hold", () => _battleView?.Order(SquadOrder.Guard)));
-        _battleBar.AddChild(Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat)));
-        CheckButton automatic = new() { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
-        automatic.Toggled += isOn =>
+        orders.AddChild(_pause);
+        orders.AddChild(Button("Slower", () => ChangeSpeed(-Settings.SpeedStep)));
+        orders.AddChild(_speed);
+        orders.AddChild(Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
+        orders.AddChild(Button("Select all (A)", () => _battleView?.SelectAll()));
+        orders.AddChild(Button("Hold", () => _battleView?.Order(SquadOrder.Guard)));
+        orders.AddChild(Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat)));
+        _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
+        _automatic.Toggled += isOn =>
         {
             if (_battleView is not null)
             {
                 _battleView.IsAutomatic = isOn;
             }
         };
-        _battleBar.VisibilityChanged += () => automatic.ButtonPressed = false;
-        _battleBar.AddChild(automatic);
+        orders.AddChild(_automatic);
         _battleBar.Hide();
 
         _dialog = Panel(Control.LayoutPreset.Center);
@@ -557,7 +560,7 @@ public partial class Main : Node
     {
         PanelContainer panel = new();
         _interface.AddChild(panel);
-        panel.SetAnchorsPreset(place);
+        panel.SetAnchorsAndOffsetsPreset(place);
         return panel;
     }
 
