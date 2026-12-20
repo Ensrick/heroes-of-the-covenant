@@ -40,11 +40,17 @@ Read it like this: units of similar value should have small margins. A unit that
 too expensive, one that beats everything of its value is too cheap. Large margins against a role a unit is strong
 against are intended.
 
+## How far levels reach
+
+- **Decided.** Levels have no upper limit. **Not built yet:** the prototype stops at 5 for troops and 10 for champions.
+- **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
+- **Provisional.** Every level needs more experience than the one before.
+
 ## Known gaps
 
 - Armies are limited by slots, so a cheap squad is worth less than its price in a full army. Keep the values of one tier
   close together.
-- Archers are priced by their damage alone, without credit for range.
+- Archers are priced by their damage alone, without credit for range. That has to change before races differ in range.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.
 

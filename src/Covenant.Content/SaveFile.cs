@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -28,13 +28,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     public static (MapFile Map, Campaign Campaign) Load(string file, GameContent content)
     {
         List<string> problems = [];
-        SaveFile? save = ContentLoader.Read<SaveFile>(file, problems);
-        if (save is { FormatVersion: not CurrentVersion })
-        {
-            problems.Add($"This save has format {save.FormatVersion}, this game reads {CurrentVersion}.");
-        }
-
-        if (save is not null && problems.Count == 0)
+        SaveFile? save = ContentLoader.Read<SaveFile>(file, problems, CurrentVersion);
+        if (save is not null)
         {
             problems.AddRange(save.Map.Check(content));
         }
@@ -59,9 +54,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsPlayer(int index) => index >= 0 && index < state.Players.Count;
         bool IsPlace(GridPoint point) => campaign.Map.Grid.Wrap(point) == point && campaign.Map.TerrainAt(point).IsPassable;
 
-        foreach (Player player in state.Players.Where(player => !campaign.Content.Faiths.ContainsKey(player.Faith)))
+        foreach (string problem in state.Players.SelectMany(player => ContentChecks.CheckFaction(player.Faction, campaign.Content)))
         {
-            yield return $"no loaded pack provides the faith '{player.Faith}'.";
+            yield return problem;
         }
 
         if (!IsPlayer(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))

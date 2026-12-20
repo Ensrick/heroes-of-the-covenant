@@ -20,12 +20,12 @@ public sealed record MapFile(
     IReadOnlyList<MapStart> Starts,
     IReadOnlyList<MapSite> Sites)
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public static MapFile Load(string file, GameContent content)
     {
         List<string> problems = [];
-        if (ContentLoader.Read<MapFile>(file, problems) is not { } map)
+        if (ContentLoader.Read<MapFile>(file, problems, CurrentVersion) is not { } map)
         {
             throw new ContentException(problems);
         }
@@ -33,6 +33,10 @@ public sealed record MapFile(
         problems.AddRange(map.Check(content).Select(problem => $"{Path.GetFileName(file)}: {problem}"));
         return problems.Count == 0 ? map : throw new ContentException(problems);
     }
+
+    /// <summary>All maps of a content folder, in the order of their file names.</summary>
+    public static IReadOnlyList<MapFile> LoadAll(string contentFolder, GameContent content) =>
+        [.. Directory.GetFiles(Path.Combine(contentFolder, "maps"), "*.map.json").Order(StringComparer.Ordinal).Select(file => Load(file, content))];
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
@@ -64,10 +68,16 @@ public sealed record MapFile(
         }
 
         problems.AddRange(Legend.Values.Where(id => id is null || !content.Terrains.ContainsKey(id)).Select(id => $"unknown terrain '{id}'."));
-        problems.AddRange(Starts.Where(start => !content.Faiths.ContainsKey(start.Faith)).Select(start => $"unknown faith '{start.Faith}'."));
-        problems.AddRange(Starts.GroupBy(start => start.Faith).Where(group => group.Count() > 1).Select(group => $"faith '{group.Key}' starts twice."));
+        string[] unknown = [.. Starts.SelectMany(start => ContentChecks.CheckFaction(start.Faction, content))];
+        problems.AddRange(unknown);
+        if (unknown.Length == 0)
+        {
+            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
+                .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
+        }
+
         problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
-        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faith}'", start.Squads, content)));
+        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
         problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
         if (Starts.Count < 2)
         {
@@ -76,7 +86,7 @@ public sealed record MapFile(
 
         foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
         {
-            problems.Add($"'{start.Faith}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
+            problems.Add($"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
         }
 
         if (problems.Count == 0)
@@ -94,13 +104,13 @@ public sealed record MapFile(
     }
 
     /// <summary>Starts a new campaign on this map.</summary>
-    /// <param name="humanFaith">Faith played by the human, or null to let the computer play everyone.</param>
-    public Campaign StartCampaign(GameContent content, ulong seed, string? humanFaith)
+    /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
+    public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart)
     {
         CampaignState state = new()
         {
             Seed = seed,
-            Players = [.. Starts.Select(start => new Player { Faith = start.Faith, IsHuman = start.Faith == humanFaith })],
+            Players = [.. Starts.Select((start, index) => new Player { Faction = start.Faction, IsHuman = index == humanStart })],
             Armies = [],
             Sites = [],
         };
@@ -147,7 +157,7 @@ public sealed record MapFile(
         WorldMap world = BuildWorld(content);
         List<(string Name, GridPoint Point)> places =
         [
-            .. Starts.Select(start => ($"start of '{start.Faith}'", new GridPoint(start.X, start.Y))),
+            .. Starts.Select(start => ($"start of '{start.Faction.Name}'", new GridPoint(start.X, start.Y))),
             .. Sites.Select(site => ($"site '{site.Id}'", new GridPoint(site.X, site.Y))),
         ];
         HashSet<GridPoint> taken = [];
@@ -179,6 +189,6 @@ public sealed record MapFile(
     }
 }
 
-public sealed record MapStart(string Faith, int X, int Y, IReadOnlyList<SquadSpec> Squads);
+public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads);
 
 public sealed record MapSite(string Id, string Name, int X, int Y, int Loot, IReadOnlyList<SquadSpec> Guards);

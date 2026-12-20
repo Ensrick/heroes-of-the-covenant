@@ -5,9 +5,9 @@ using Covenant.Core.World;
 namespace Covenant.Content;
 
 /// <param name="Size">Width and height in tiles, a multiple of 16.</param>
-/// <param name="Faiths">One start per faith.</param>
+/// <param name="Factions">One start per faction.</param>
 /// <param name="SeaPercent">Share of the world that is open sea.</param>
-public sealed record MapSettings(int Size, IReadOnlyList<string> Faiths, int SeaPercent = 18);
+public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, int SeaPercent = 18);
 
 /// <summary>
 /// Makes random worlds. The result is an ordinary <see cref="MapFile"/>, complete in itself. The same
@@ -33,9 +33,9 @@ public static class MapGenerator
             throw new ArgumentException($"A random map cannot be {settings.Size} tiles wide. Use a multiple of 16 from 32 to 256.", nameof(settings));
         }
 
-        if (settings.Faiths.Count < 2 || settings.Faiths.Any(faith => !content.Faiths.TryGetValue(faith, out FaithDef? def) || def.StartingArmy.Count == 0))
+        if (settings.Factions.Count < 2 || settings.Factions.Any(faction => content.Faiths[faction.Faith].StartingArmy.Count == 0))
         {
-            throw new ArgumentException("A random map needs at least two faiths that have a starting army.", nameof(settings));
+            throw new ArgumentException("A random map needs at least two factions whose faith has a starting army.", nameof(settings));
         }
 
         for (int attempt = 0; attempt < Attempts; attempt++)
@@ -54,7 +54,7 @@ public static class MapGenerator
     {
         Torus grid = new(settings.Size, settings.Size);
         char[] tiles = PaintTerrain(grid, settings, rng);
-        List<GridPoint> starts = PlaceStarts(grid, settings.Faiths.Count, rng);
+        List<GridPoint> starts = PlaceStarts(grid, settings.Factions.Count, rng);
         foreach (GridPoint start in starts)
         {
             ClearAround(grid, tiles, start);
@@ -72,8 +72,8 @@ public static class MapGenerator
                 $"Random world {seed}",
                 MapLegend.Default,
                 [.. Enumerable.Range(0, grid.Height).Select(y => new string(tiles, y * grid.Width, grid.Width))],
-                [.. starts.Select((start, index) => new MapStart(
-                    settings.Faiths[index], start.X, start.Y, content.Faiths[settings.Faiths[index]].StartingArmy))],
+                [.. starts.Zip(settings.Factions, (start, faction) => new MapStart(
+                    faction, start.X, start.Y, content.Faiths[faction.Faith].StartingArmy))],
                 sites);
     }
 

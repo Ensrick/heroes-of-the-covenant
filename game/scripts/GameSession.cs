@@ -8,6 +8,8 @@ namespace Covenant.Game;
 /// <summary>The loaded content and the campaign being played. Scenes read it and send commands to it.</summary>
 public sealed class GameSession
 {
+    private const int RandomMapSize = 64;
+
     private GameSession(GameContent content, MapFile map, Campaign campaign)
     {
         Content = content;
@@ -15,7 +17,7 @@ public sealed class GameSession
         Campaign = campaign;
     }
 
-    public static string ContentFolder { get; } = FindContentFolder();
+    public static string ContentFolder { get; set; } = FindContentFolder();
 
     public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
 
@@ -34,19 +36,20 @@ public sealed class GameSession
     /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
     public bool IsOver => Campaign.State.Winner is not null || Campaign.State.Players[HumanPlayer].IsDefeated;
 
-    public static GameSession StartNew(string mapName, string faith, ulong seed)
+    /// <summary>Every game that the content offers: each playable faction in a random world, and each start of each map.</summary>
+    public static IReadOnlyList<GameOffer> Offers()
     {
         GameContent content = ContentLoader.Load(ContentFolder);
-        MapFile map = MapFile.Load(Path.Combine(ContentFolder, "maps", mapName + ".map.json"), content);
-        return new GameSession(content, map, map.StartCampaign(content, seed, faith));
-    }
+        MapSettings random = new(RandomMapSize, content.PlayableFactions());
+        return
+        [
+            .. random.Factions.Select((faction, start) =>
+                new GameOffer($"{faction.Name}, random world", seed => Begin(MapGenerator.Generate(content, random, seed), start, seed))),
+            .. MapFile.LoadAll(ContentFolder, content).SelectMany(map => map.Starts.Select((place, start) =>
+                new GameOffer($"{place.Faction.Name}, {map.Name}", seed => Begin(map, start, seed)))),
+        ];
 
-    public static GameSession StartRandom(int size, string faith, ulong seed)
-    {
-        GameContent content = ContentLoader.Load(ContentFolder);
-        IEnumerable<string> playable = content.Faiths.Values.Where(other => other.StartingArmy.Count > 0).Select(other => other.Id);
-        MapFile map = MapGenerator.Generate(content, new MapSettings(size, [.. playable.Order(StringComparer.Ordinal)]), seed);
-        return new GameSession(content, map, map.StartCampaign(content, seed, faith));
+        GameSession Begin(MapFile map, int start, ulong seed) => new(content, map, map.StartCampaign(content, seed, start));
     }
 
     public static GameSession Load(string file)
@@ -59,9 +62,9 @@ public sealed class GameSession
     public void Save(string file) => SaveFile.Write(file, Map, Campaign.State);
 
     public Color ColorOf(int owner) =>
-        owner < 0 ? Colors.DimGray : new Color(Content.Faiths[Campaign.State.Players[owner].Faith].Color);
+        owner < 0 ? Colors.DimGray : new Color(Campaign.State.Players[owner].Faction.Color);
 
-    public string NameOf(int owner) => owner < 0 ? "Nobody" : Content.Faiths[Campaign.State.Players[owner].Faith].Name;
+    public string NameOf(int owner) => owner < 0 ? "Nobody" : Campaign.State.Players[owner].Faction.Name;
 
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()
@@ -70,3 +73,7 @@ public sealed class GameSession
         return Directory.Exists(exported) ? exported : ProjectSettings.GlobalizePath("res://../content/base");
     }
 }
+
+/// <param name="Name">Whom the player leads, and where.</param>
+/// <param name="Start">Starts the game with this seed.</param>
+public sealed record GameOffer(string Name, Func<ulong, GameSession> Start);

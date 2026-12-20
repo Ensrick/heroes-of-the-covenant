@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -9,6 +10,8 @@ namespace Covenant.Content.Tests;
 public class CampaignTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly FactionDef Order = Content.Factions["base:order"];
+    private static readonly FactionDef Chaos = Content.Factions["base:chaos"];
 
     [Fact]
     public void An_army_walks_as_far_as_its_movement_allows()
@@ -27,9 +30,8 @@ public class CampaignTests
     public void A_rested_army_can_always_take_one_step()
     {
         MapFile map = Map() with { Legend = new Dictionary<string, string> { ["."] = "base:mountain" } };
-        GameContent slow = new(
-            Content.Rules, Content.Faiths.Values, Content.Terrains.Values.Select(terrain => terrain with { MoveCost = 1000 }), Content.Units.Values, Content.Lairs.Values);
-        Campaign campaign = map.StartCampaign(slow, 1, "base:order");
+        GameContent slow = Content with { Terrains = Content.Terrains.Values.Select(terrain => terrain with { MoveCost = 1000 }).ToFrozenDictionary(terrain => terrain.Id) };
+        Campaign campaign = map.StartCampaign(slow, 1, humanStart: 0);
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(3, 2))).IsDone);
         Assert.Equal(new GridPoint(3, 2), campaign.State.Armies[0].Position);
     }
@@ -169,7 +171,7 @@ public class CampaignTests
     [Fact]
     public void Computer_players_open_the_game_when_the_human_comes_later()
     {
-        Campaign campaign = Map().StartCampaign(Content, 1, "base:chaos");
+        Campaign campaign = Map().StartCampaign(Content, 1, humanStart: 1);
         Assert.NotEmpty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
         Assert.Equal(1, campaign.State.ActivePlayer);
         Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
@@ -198,7 +200,7 @@ public class CampaignTests
     public void Computer_players_stop_when_the_last_human_is_defeated()
     {
         MapFile map = Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6);
-        Campaign campaign = (map with { Starts = [.. map.Starts, new MapStart("base:life", 20, 20, [new SquadSpec("base:wolf")])] }).StartCampaign(Content, 1, "base:order");
+        Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 20, 20, [new SquadSpec("base:wolf")])] });
         campaign.Execute(new EndTurn());
         CampaignAi.PlayUntilHumanIsNeeded(campaign);
         Assert.Contains(new PlayerDefeated(0), campaign.Execute(new FightAutomatically()).Events);
@@ -212,7 +214,7 @@ public class CampaignTests
         MapFile map = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content);
         for (ulong seed = 0; seed < 10; seed++)
         {
-            Campaign campaign = map.StartCampaign(Content, seed, humanFaith: null);
+            Campaign campaign = map.StartCampaign(Content, seed, humanStart: null);
             while (campaign.State.Winner is null && campaign.State.Turn < 60)
             {
                 CampaignAi.PlayTurn(campaign);
@@ -230,19 +232,19 @@ public class CampaignTests
         new Dictionary<string, string> { ["."] = "base:grass" },
         [.. Enumerable.Repeat(new string('.', 24), 24)],
         [
-            new MapStart("base:order", 2, 2, [new SquadSpec("base:order-spearman")]),
-            new MapStart("base:chaos", 14, 14, [new SquadSpec("base:chaos-goblin")]),
+            new MapStart(Order, 2, 2, [new SquadSpec("base:order-spearman")]),
+            new MapStart(Chaos, 14, 14, [new SquadSpec("base:chaos-goblin")]),
         ],
         sites);
 
     /// <summary>Two armies on one row, Order in the west.</summary>
-    private static MapFile Duel(IReadOnlyList<SquadSpec> order, IReadOnlyList<SquadSpec> chaos, int distance) =>
-        Map() with { Starts = [new MapStart("base:order", 2, 2, order), new MapStart("base:chaos", 2 + distance, 2, chaos)] };
+    internal static MapFile Duel(IReadOnlyList<SquadSpec> order, IReadOnlyList<SquadSpec> chaos, int distance) =>
+        Map() with { Starts = [new MapStart(Order, 2, 2, order), new MapStart(Chaos, 2 + distance, 2, chaos)] };
 
     internal static Campaign Start(MapFile map)
     {
         Assert.Empty(map.Check(Content));
-        return map.StartCampaign(Content, 1, "base:order");
+        return map.StartCampaign(Content, 1, humanStart: 0);
     }
 
     private static void FightWithRetreat(Campaign campaign, int retreating)

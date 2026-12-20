@@ -39,14 +39,8 @@ static int Fail(string message)
 static int Validate(string folder)
 {
     GameContent content = ContentLoader.Load(folder);
-    int maps = 0;
-    foreach (string file in Directory.EnumerateFiles(Path.Combine(folder, "maps"), "*.map.json"))
-    {
-        MapFile.Load(file, content);
-        maps++;
-    }
-
-    Console.WriteLine($"OK: {content.Faiths.Count} faiths, {content.Terrains.Count} terrains, {content.Units.Count} units, {maps} maps.");
+    int maps = MapFile.LoadAll(folder, content).Count;
+    Console.WriteLine($"OK: {content.PlayableFactions().Count} playable factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
 
@@ -80,13 +74,10 @@ static int Balance(string folder)
     return 0;
 }
 
-static MapSettings RandomMap(GameContent content, int size) =>
-    new(size, [.. content.Faiths.Values.Where(faith => faith.StartingArmy.Count > 0).Select(faith => faith.Id).Order(StringComparer.Ordinal)]);
-
 static int Generate(ulong seed, string[] options)
 {
     GameContent content = ContentLoader.Load("content/base");
-    Console.Write(MapGenerator.Generate(content, RandomMap(content, options.Length > 0 ? int.Parse(options[0]) : 64), seed).ToJson());
+    Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : 64, content.PlayableFactions()), seed).ToJson());
     return 0;
 }
 
@@ -94,7 +85,7 @@ static int CheckMaps(string[] options)
 {
     int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
     GameContent content = ContentLoader.Load("content/base");
-    MapSettings settings = RandomMap(content, options.Length > 1 ? int.Parse(options[1]) : 64);
+    MapSettings settings = new(options.Length > 1 ? int.Parse(options[1]) : 64, content.PlayableFactions());
     int failed = 0;
     Stopwatch watch = Stopwatch.StartNew();
     Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
@@ -119,7 +110,7 @@ static int Play(string file, string[] options)
     int turns = options.Length > 1 ? int.Parse(options[1]) : 100;
     string folder = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(file)))!;
     GameContent content = ContentLoader.Load(folder);
-    Campaign campaign = MapFile.Load(file, content).StartCampaign(content, seed, humanFaith: null);
+    Campaign campaign = MapFile.Load(file, content).StartCampaign(content, seed, humanStart: null);
     while (campaign.State.Winner is null && campaign.State.Turn <= turns)
     {
         int turn = campaign.State.Turn;

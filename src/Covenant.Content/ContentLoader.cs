@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Covenant.Core.Definitions;
@@ -23,7 +24,11 @@ public static partial class ContentLoader
     {
         List<string> problems = [];
         GameRules? rules = null;
+        Dictionary<string, ElementDef> elements = [];
         Dictionary<string, FaithDef> faiths = [];
+        Dictionary<string, CultureDef> cultures = [];
+        Dictionary<string, RaceDef> races = [];
+        Dictionary<string, FactionDef> factions = [];
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
         Dictionary<string, LairDef> lairs = [];
@@ -32,7 +37,11 @@ public static partial class ContentLoader
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
             string rulesFile = Path.Combine(folder, "rules.json");
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;
+            Collect(Path.Combine(folder, "elements.json"), elements, element => element.Id, [], problems);
             Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, [], problems);
+            Collect(Path.Combine(folder, "cultures.json"), cultures, culture => culture.Id, [], problems);
+            Collect(Path.Combine(folder, "races.json"), races, race => race.Id, [], problems);
+            Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
             Collect(Path.Combine(folder, "lairs.json"), lairs, lair => lair.Id, [], problems);
             string unitFolder = Path.Combine(folder, "units");
@@ -52,19 +61,36 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
-        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values, lairs.Values);
+        GameContent content = new()
+        {
+            Rules = rules,
+            Elements = elements.ToFrozenDictionary(),
+            Faiths = faiths.ToFrozenDictionary(),
+            Cultures = cultures.ToFrozenDictionary(),
+            Races = races.ToFrozenDictionary(),
+            Factions = factions.ToFrozenDictionary(),
+            Terrains = terrains.ToFrozenDictionary(),
+            Units = units.ToFrozenDictionary(),
+            Lairs = lairs.ToFrozenDictionary(),
+        };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }
 
-    internal static T? Read<T>(string file, List<string> problems)
+    /// <param name="version">Format version that the file must have, if it has one. Looked at first, because an old file rarely fits a new record.</param>
+    internal static T? Read<T>(string file, List<string> problems, int? version = null)
         where T : class
     {
         try
         {
             string json = File.ReadAllText(file);
-            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
             using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
+            if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
+            {
+                throw new JsonException($"This comes from another version of the game. It has format {found}, this one reads {version}.");
+            }
+
+            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
             string[] empty = [.. NullEntries(document.RootElement, "$")];
             return empty.Length == 0 ? record : throw new JsonException($"{string.Join(", ", empty)} must not be null.");
         }
@@ -74,6 +100,12 @@ public static partial class ContentLoader
             return null;
         }
     }
+
+    private static int? FormatVersion(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("formatVersion", out JsonElement version)
+            && version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out int number)
+            ? number
+            : null;
 
     /// <summary>The serializer checks the members of a record for null, but not the entries of a list.</summary>
     private static IEnumerable<string> NullEntries(JsonElement element, string path) => element.ValueKind switch

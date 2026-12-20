@@ -1,0 +1,14 @@
+[
+  {
+    "id": "base:human",
+    "name": "Human"
+  },
+  {
+    "id": "base:elf",
+    "name": "Elf"
+  },
+  {
+    "id": "base:dwarf",
+    "name": "Dwarf"
+  }
+]

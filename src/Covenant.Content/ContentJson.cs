@@ -11,6 +11,7 @@ public static class ContentJson
     {
         AllowTrailingCommas = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        IgnoreReadOnlyProperties = true,
         IndentSize = 2,
         NewLine = "\n",
         NumberHandling = JsonNumberHandling.Strict,

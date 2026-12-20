@@ -49,7 +49,13 @@ public sealed class CampaignState
         hash.Add(Pending is { } pending ? (pending.Target.X * 100_000L) + pending.Target.Y : -1);
         foreach (Player player in Players)
         {
-            hash.Add(player.Faith);
+            hash.Add(player.Faction.Faith);
+            hash.Add(player.Faction.Culture);
+            foreach (string race in player.Faction.Races)
+            {
+                hash.Add(race);
+            }
+
             hash.Add(player.Gold);
             hash.Add(player.IsDefeated ? 1 : 0);
         }
@@ -97,7 +103,7 @@ public sealed class Player
     /// <summary>Owner number of things that belong to nobody.</summary>
     public const int Nobody = -1;
 
-    public required string Faith { get; init; }
+    public required FactionDef Faction { get; init; }
 
     public required bool IsHuman { get; init; }
 

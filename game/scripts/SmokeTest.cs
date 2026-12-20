@@ -77,6 +77,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("no-save");
         await Choose("Back");
         Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+
+        // The same for the content, which people are invited to change.
+        (string content, GameSession.ContentFolder) = (GameSession.ContentFolder, Path.Combine(Path.GetTempPath(), "covenant-no-content"));
+        await Press(Key.F9);
+        await Choose("Back");
+        await Photograph("broken-content");
+        await Choose("Try again");
+        GameSession.ContentFolder = content;
+        await Choose("Try again");
+        Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "repaired content leads to the choice");
     }
 
     private async Task AttackAndWin()
@@ -115,7 +125,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>
     private async Task BeAttackedAndLose()
     {
-        GameSession session = GameSession.StartNew("first-steps", "base:chaos", seed: 1);
+        GameSession session = NewGame("Chaos, First Steps");
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
         Army ours = session.HumanArmies.Single();
@@ -147,7 +157,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task WinTheGame()
     {
-        GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
+        GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
@@ -161,7 +171,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task StartEveryGame()
     {
-        foreach (string game in (string[])["Chaos, First Steps", "Order, First Steps", "Chaos, random world", "Order, random world"])
+        foreach (string game in GameSession.Offers().Select(offer => offer.Name).Reverse())
         {
             if (!main.Dialog.Visible)
             {
@@ -210,7 +220,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
     private async Task<GameSession> WalkIntoBattle(string picture)
     {
-        GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
+        GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
         Campaign campaign = session.Campaign;
         GridPoint target = campaign.State.Sites.MinBy(site => campaign.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
@@ -256,6 +266,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
     }
+
+    private static GameSession NewGame(string name) => GameSession.Offers().Single(offer => offer.Name == name).Start(1);
 
     private static Army RivalOf(GameSession session) => session.Campaign.State.Armies.Single(army => army.Owner != session.HumanPlayer);
 

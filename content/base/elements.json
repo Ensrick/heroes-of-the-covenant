@@ -1,0 +1,50 @@
+[
+  {
+    "id": "base:life",
+    "name": "Life",
+    "opposes": "base:death",
+    "color": "8fd18a"
+  },
+  {
+    "id": "base:death",
+    "name": "Death",
+    "opposes": "base:life",
+    "color": "7a6a8f"
+  },
+  {
+    "id": "base:order",
+    "name": "Order",
+    "opposes": "base:chaos",
+    "color": "e3c35b"
+  },
+  {
+    "id": "base:chaos",
+    "name": "Chaos",
+    "opposes": "base:order",
+    "color": "c8503c"
+  },
+  {
+    "id": "base:air",
+    "name": "Air",
+    "opposes": "base:earth",
+    "color": "a9d6ee"
+  },
+  {
+    "id": "base:earth",
+    "name": "Earth",
+    "opposes": "base:air",
+    "color": "9a7448"
+  },
+  {
+    "id": "base:fire",
+    "name": "Fire",
+    "opposes": "base:water",
+    "color": "ee8434"
+  },
+  {
+    "id": "base:water",
+    "name": "Water",
+    "opposes": "base:fire",
+    "color": "4179c4"
+  }
+]

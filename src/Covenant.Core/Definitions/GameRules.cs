@@ -22,6 +22,9 @@ public sealed record GameRules
     /// <summary>Total experience needed for level 2, 3 and so on.</summary>
     public required IReadOnlyList<int> LevelThresholds { get; init; }
 
+    /// <summary>Share of their experience that ordinary squads keep, for factions of one, two and three races. Champions keep all of it.</summary>
+    public required IReadOnlyList<int> ExperienceByRaces { get; init; }
+
     public required int TroopMaximumLevel { get; init; }
 
     public required int ChampionMaximumLevel { get; init; }

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "base:celtic",
+    "name": "Celtic",
+    "races": [
+      "base:human",
+      "base:elf",
+      "base:dwarf"
+    ]
+  },
+  {
+    "id": "base:norse",
+    "name": "Norse",
+    "races": [
+      "base:human",
+      "base:elf",
+      "base:dwarf"
+    ]
+  },
+  {
+    "id": "base:medieval-european",
+    "name": "Medieval European",
+    "races": [
+      "base:human",
+      "base:elf",
+      "base:dwarf"
+    ]
+  }
+]

@@ -9,12 +9,11 @@ internal static class ContentChecks
 {
     public static IEnumerable<string> Run(GameContent content)
     {
-        IEnumerable<string> problems = CheckRules(content.Rules);
-        foreach (FaithDef faith in content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal))
-        {
-            problems = problems.Concat(CheckFaith(faith, content));
-        }
-
+        IEnumerable<string> problems = CheckRules(content.Rules)
+            .Concat(content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal).SelectMany(element => CheckElement(element, content)))
+            .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
+            .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
+            .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
             problems = problems
@@ -24,7 +23,7 @@ internal static class ContentChecks
 
         foreach (UnitDef unit in content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
-            problems = problems.Concat(CheckUnit(unit, content));
+            problems = problems.Concat(CheckUnit(unit));
         }
 
         foreach (LairDef lair in content.Lairs.Values.OrderBy(lair => lair.Id, StringComparer.Ordinal))
@@ -60,6 +59,36 @@ internal static class ContentChecks
         }
     }
 
+    /// <summary>Also for the factions in maps and saves, which need not be ready-made ones.</summary>
+    public static IEnumerable<string> CheckFaction(FactionDef faction, GameContent content)
+    {
+        foreach (string problem in IsColor(faction.Id, faction.Color))
+        {
+            yield return problem;
+        }
+
+        if (!content.Faiths.ContainsKey(faction.Faith))
+        {
+            yield return $"{faction.Id}: unknown faith '{faction.Faith}'.";
+        }
+
+        if (faction.Races.Count != FactionDef.RacePicks)
+        {
+            yield return $"{faction.Id}: {faction.Races.Count} races were picked instead of {FactionDef.RacePicks}. The same one may be picked again.";
+        }
+
+        if (!content.Cultures.TryGetValue(faction.Culture, out CultureDef? culture))
+        {
+            yield return $"{faction.Id}: unknown culture '{faction.Culture}'.";
+            yield break;
+        }
+
+        foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race)))
+        {
+            yield return $"{faction.Id}: the culture '{culture.Id}' has no race '{race}'.";
+        }
+    }
+
     private static IEnumerable<string> CheckRules(GameRules rules) =>
     [
         .. InRange("rules", "rollMinimum", rules.RollMinimum, 1, FixedMath.Whole),
@@ -77,33 +106,57 @@ internal static class ContentChecks
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
             ? (string[])["rules: there are too few level thresholds for the highest level."]
             : [],
+        .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
+        .. rules.ExperienceByRaces.SelectMany(share => InRange("rules", "experienceByRaces", share, 0, FixedMath.Whole)),
     ];
 
-    private static IEnumerable<string> CheckFaith(FaithDef faith, GameContent content)
+    private static IEnumerable<string> CheckElement(ElementDef element, GameContent content)
     {
-        if (!content.Faiths.TryGetValue(faith.Opposes, out FaithDef? opposite))
+        if (element.Opposes == element.Id)
         {
-            yield return $"{faith.Id}: opposes unknown faith '{faith.Opposes}'.";
+            yield return $"{element.Id}: an element cannot oppose itself.";
         }
-        else if (opposite.Opposes != faith.Id)
+        else if (!content.Elements.TryGetValue(element.Opposes, out ElementDef? opposite))
         {
-            yield return $"{faith.Id}: opposes {opposite.Id}, but {opposite.Id} opposes {opposite.Opposes}.";
+            yield return $"{element.Id}: opposes unknown element '{element.Opposes}'.";
+        }
+        else if (opposite.Opposes != element.Id)
+        {
+            yield return $"{element.Id}: opposes {opposite.Id}, but {opposite.Id} opposes {opposite.Opposes}.";
         }
 
-        IEnumerable<string> others = IsColor(faith.Id, faith.Color)
-            .Concat(InRange(faith.Id, "startingArmy", faith.StartingArmy.Count, 0, content.Rules.ArmyMaximumSquads))
-            .Concat(CheckSquads(faith.Id, faith.StartingArmy, content));
-        foreach (string problem in others)
+        foreach (string problem in IsColor(element.Id, element.Color))
         {
             yield return problem;
         }
     }
 
-    private static IEnumerable<string> CheckUnit(UnitDef unit, GameContent content) =>
+    private static IEnumerable<string> CheckFaith(FaithDef faith, GameContent content)
+    {
+        if (faith.Elements.Count != 2)
+        {
+            return [$"{faith.Id}: a faith joins two elements, not {faith.Elements.Count}. A pure faith names the same one twice."];
+        }
+
+        return
+        [
+            .. faith.Elements.Distinct().Where(element => !content.Elements.ContainsKey(element)).Select(element => $"{faith.Id}: unknown element '{element}'."),
+            .. content.Faiths.Values.Any(other => other != faith && other.Elements.Count == 2 && other.Joins(faith.Elements[0], faith.Elements[1]))
+                ? (string[])[$"{faith.Id}: another faith joins the same two elements."]
+                : [],
+            .. InRange(faith.Id, "startingArmy", faith.StartingArmy.Count, 0, content.Rules.ArmyMaximumSquads),
+            .. CheckSquads(faith.Id, faith.StartingArmy, content),
+        ];
+    }
+
+    private static IEnumerable<string> CheckCulture(CultureDef culture, GameContent content) =>
     [
-        .. content.Faiths.ContainsKey(unit.Faith) || unit.Faith == UnitDef.Neutral
-            ? (string[])[]
-            : [$"{unit.Id}: unknown faith '{unit.Faith}'."],
+        .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
+        .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
+    ];
+
+    private static IEnumerable<string> CheckUnit(UnitDef unit) =>
+    [
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, 300),

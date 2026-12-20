@@ -8,6 +8,13 @@
 - No unavoidable instant kills.
 - An automatic battle is the same simulation with the computer on both sides, with the same experience.
 
+**Decided**, not built yet
+
+- Riders gather momentum, trample through a formation, hurt what they hit, and knock fighters of human size back or
+  down. Resistance uses up the momentum, until they fight on from the saddle. Infantry with spears can brace against a
+  charge.
+- A shot can miss. How often depends on the shooter.
+
 **Provisional**
 
 - You command whole squads. Each figure moves, fights and dies on its own.

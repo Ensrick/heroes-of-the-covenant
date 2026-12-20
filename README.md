@@ -11,8 +11,9 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
 | Computer opponent | Basic: attacks what it expects to beat, sees the whole map |
-| Random maps | Works for the 2 playable faiths, with a fairness check |
-| Content | 2 of 8 faiths have units, 1 hand-made map |
+| Random maps | Works for both playable factions, with a fairness check |
+| Factions from two elements, a culture and three races | The rules are in, with 2 ready-made factions |
+| Content | 16 units, 1 hand-made map |
 | Towns, recruiting, economy, magic, fog | Planned next ([roadmap](docs/ROADMAP.md)) |
 | Scenario editor | Planned |
 | Art, sound, music | Planned |
@@ -42,7 +43,7 @@ move or attack, Space pauses. Esc opens the menu everywhere, with the size of te
 - `src/Covenant.Content`: loads and checks content, maps and saves.
 - `src/Covenant.Cli`: checks content and plays thousands of battles to measure balance.
 - `game`: the Godot project. It draws the state and sends commands. It decides nothing.
-- `content/base`: units, faiths, terrain and maps as JSON. The base game is loaded like a mod.
+- `content/base`: units, factions, terrain and maps as JSON. The base game is loaded like a mod.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasons. [docs/design](docs/design) holds the game rules.
 

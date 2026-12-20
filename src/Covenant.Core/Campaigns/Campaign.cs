@@ -116,6 +116,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return FixedMath.MulDiv(PointValue.Of(Content.Rules, unit, squad.Level), squad.FigureHealth.Sum(), full);
     });
 
+    /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>
+    public int ExperienceShareOf(int owner) =>
+        owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
+
     public bool IsHostile(int owner, GridPoint point) =>
         ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
 
@@ -215,6 +219,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         Army? defendingArmy = ArmyAt(pending.Target);
         Site? site = defendingArmy is null ? SiteAt(pending.Target) : null;
         List<Squad> defenders = DefendersAt(pending.Target);
+        int defender = OwnerAt(pending.Target);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought.
         int attackerStrength = StrengthOf(attacker.Squads);
@@ -223,9 +228,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         WriteBack(battle, Battle.Defender, defenders);
         int attackerLosses = attackerStrength - StrengthOf(attacker.Squads);
         int defenderLosses = defenderStrength - StrengthOf(defenders);
-        int attackerExperience = Reward(attacker.Squads, defenderLosses);
-        int defenderExperience = Reward(defenders, attackerLosses);
-        int defender = OwnerAt(pending.Target);
+        int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
+        int defenderExperience = Reward(defender, defenders, attackerLosses);
 
         State.Pending = null;
         State.BattleCount++;
@@ -312,7 +316,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         squads.RemoveAll(squad => squad.FigureHealth.Count == 0);
     }
 
-    private int Reward(List<Squad> squads, int total)
+    private int Reward(int owner, List<Squad> squads, int total)
     {
         if (squads.Count == 0 || total <= 0)
         {
@@ -323,7 +327,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Squad squad in squads)
         {
             UnitDef unit = Content.Units[squad.Unit];
-            squad.Experience += each;
+            squad.Experience += unit.Role == UnitRole.Champion ? each : FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner));
             int level = Combat.LevelFor(Content.Rules, unit, squad.Experience);
             if (level <= squad.Level)
             {

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -7,7 +8,7 @@ namespace Covenant.Content.Tests;
 public class MapGeneratorTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
-    private static readonly MapSettings Settings = new(64, ["base:order", "base:chaos"]);
+    private static readonly MapSettings Settings = new(64, [Content.Factions["base:order"], Content.Factions["base:chaos"]]);
 
     [Fact]
     public void Every_seed_gives_a_valid_and_fair_map()
@@ -37,7 +38,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(4470143111278104403UL, hash.Value);
+        Assert.Equal(7336107488354174243UL, hash.Value);
     }
 
     [Fact]
@@ -60,7 +61,10 @@ public class MapGeneratorTests
     public void Impossible_wishes_are_refused()
     {
         Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 50 }, 1));
-        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Faiths = ["base:order"] }, 1));
-        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Faiths = ["base:order", "base:life"] }, 1));
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Factions = [Settings.Factions[0]] }, 1));
+
+        FaithDef unfinished = Content.Faiths["base:order"] with { StartingArmy = [] };
+        GameContent content = Content with { Faiths = Content.Faiths.Values.Select(faith => faith.Id == unfinished.Id ? unfinished : faith).ToFrozenDictionary(faith => faith.Id) };
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(content, Settings, 1));
     }
 }

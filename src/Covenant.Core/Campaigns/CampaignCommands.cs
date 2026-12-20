@@ -24,7 +24,9 @@ public sealed record BattleBegan(int Army, GridPoint Target) : CampaignEvent;
 
 /// <param name="Attacker">Player who attacked.</param>
 /// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
-/// <param name="AttackerExperience">Experience for each surviving squad of the attacker.</param>
+/// <param name="AttackerExperience">
+/// Experience for each surviving squad of the attacker. Ordinary squads keep <see cref="Campaign.ExperienceShareOf"/> of it.
+/// </param>
 /// <param name="Loot">Gold found by the attacker.</param>
 public sealed record BattleResolved(
     int Attacker, int Defender, GridPoint Target, BattleOutcome Outcome, int AttackerExperience, int DefenderExperience, int Loot) : CampaignEvent;
