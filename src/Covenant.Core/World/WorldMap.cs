@@ -6,6 +6,7 @@ namespace Covenant.Core.World;
 public sealed class WorldMap
 {
     private readonly TerrainDef[] _tiles;
+    private readonly int[] _moveCosts;
 
     public WorldMap(Torus grid, IReadOnlyList<TerrainDef> tiles)
     {
@@ -16,17 +17,34 @@ public sealed class WorldMap
 
         Grid = grid;
         _tiles = [.. tiles];
+        _moveCosts = Array.ConvertAll(_tiles, terrain => terrain.MoveCost);
+        MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
     }
 
     public Torus Grid { get; }
 
+    /// <summary>No step on this map costs more than this.</summary>
+    public int MostExpensiveStep { get; }
+
     public TerrainDef TerrainAt(GridPoint point) => _tiles[Grid.IndexOf(point)];
 
+    /// <param name="direction">One of the <see cref="Torus.Directions"/>.</param>
+    public bool CanStep(GridPoint from, GridPoint direction) => CanStep(Grid.NeighboursOf(Grid.IndexOf(from)), Torus.Directions.IndexOf(direction));
+
     /// <summary>A diagonal step may not cut the corner of an impassable tile.</summary>
-    public bool CanStep(GridPoint from, GridPoint direction) =>
-        TerrainAt(Grid.Offset(from, direction)).IsPassable
-        && TerrainAt(Grid.Offset(from, direction with { Y = 0 })).IsPassable
-        && TerrainAt(Grid.Offset(from, direction with { X = 0 })).IsPassable;
+    /// <param name="around">See <see cref="Torus.NeighboursOf"/>.</param>
+    /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
+    internal bool CanStep(ReadOnlySpan<int> around, int direction)
+    {
+        const int Straight = Torus.StraightDirections;
+        return _moveCosts[around[direction]] > 0
+            && (direction < Straight || (_moveCosts[around[direction - Straight]] > 0 && _moveCosts[around[(direction + 1) % Straight]] > 0));
+    }
+
+    /// <summary>What it costs to step onto a tile, if that is possible.</summary>
+    /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
+    internal int StepCost(int onto, int direction) =>
+        _moveCosts[onto] * (direction < Torus.StraightDirections ? Torus.StraightStep : Torus.DiagonalStep) / Torus.StraightStep;
 
     /// <summary>All tiles that can be walked to, including the start.</summary>
     public HashSet<GridPoint> ReachableFrom(GridPoint start)

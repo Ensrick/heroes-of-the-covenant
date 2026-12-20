@@ -107,10 +107,10 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 | Building | What every level adds |
 |---|---|
-| Market | 15, 20 and 25 gold per turn |
-| Brewery | 15, 20 and 25 drink per turn |
-| Smithy | 15, 20 and 25 armaments per turn |
-| Crystal mine | 15, 20 and 25 crystal per turn |
+| Market | 10, 15 and 20 gold per turn |
+| Brewery | 10, 15 and 20 drink per turn |
+| Smithy | 10, 15 and 20 armaments per turn |
+| Crystal mine | 10, 15 and 20 crystal per turn |
 | Barracks | one more squad that this temple recruits per turn, and all squads need 15% less |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
@@ -171,8 +171,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 60%
   of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
   both say so.
-- What it buys is drawn by lot, a level of a building as often as a squad, as long as its gold lasts for ten more turns.
-  Markets, breweries, smithies and crystal mines have to pay for themselves by then. New squads march to their lord.
+- First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
+  bargain before the others. Everything else is drawn by lot, in seven of ten cases a level of another building and
+  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord.
 - An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
   it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
   than they bring.

@@ -3,36 +3,36 @@
     "id": "base:market",
     "name": "Market",
     "levels": [
-      { "price": 75, "income": 15 },
-      { "price": 150, "income": 20 },
-      { "price": 225, "income": 25 }
+      { "price": 75, "income": 10 },
+      { "price": 150, "income": 15 },
+      { "price": 225, "income": 20 }
     ]
   },
   {
     "id": "base:brewery",
     "name": "Brewery",
     "levels": [
-      { "price": 75, "yields": { "drink": 15 } },
-      { "price": 150, "yields": { "drink": 20 } },
-      { "price": 225, "yields": { "drink": 25 } }
+      { "price": 75, "yields": { "drink": 10 } },
+      { "price": 150, "yields": { "drink": 15 } },
+      { "price": 225, "yields": { "drink": 20 } }
     ]
   },
   {
     "id": "base:smithy",
     "name": "Smithy",
     "levels": [
-      { "price": 75, "yields": { "armaments": 15 } },
-      { "price": 150, "yields": { "armaments": 20 } },
-      { "price": 225, "yields": { "armaments": 25 } }
+      { "price": 75, "yields": { "armaments": 10 } },
+      { "price": 150, "yields": { "armaments": 15 } },
+      { "price": 225, "yields": { "armaments": 20 } }
     ]
   },
   {
     "id": "base:crystal-mine",
     "name": "Crystal mine",
     "levels": [
-      { "price": 75, "yields": { "crystal": 15 } },
-      { "price": 150, "yields": { "crystal": 20 } },
-      { "price": 225, "yields": { "crystal": 25 } }
+      { "price": 75, "yields": { "crystal": 10 } },
+      { "price": 150, "yields": { "crystal": 15 } },
+      { "price": 225, "yields": { "crystal": 20 } }
     ]
   },
   {
