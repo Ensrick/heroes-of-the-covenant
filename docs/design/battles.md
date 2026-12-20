@@ -19,7 +19,8 @@
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
 - A squad told to hold never leaves its place and fights only what is in reach. Only a charge can move it.
 - A move ends when every living figure has reached its place. Then the squad waits.
-- Being hit does not interrupt an attack. Otherwise swarms could stop a strong single figure from ever acting.
+- Until there is [poise](#force-and-poise), being hit does not interrupt an attack. Otherwise swarms could stop a strong
+  single figure from ever acting.
 - After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when
   both sides lose their last squad at the same moment.
 - At speeds above 2x, the battle pauses once when the first blow falls.
@@ -60,6 +61,62 @@
 - If shots and charges can be dodged too.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
 
+### Force and poise
+
+All numbers here are examples to test. None of them is fixed yet, and neither is the way to roll.
+
+**Decided, not built yet**
+
+- Damage, force and interruptions are worked out apart from each other. A blow can hurt without making anyone react, and
+  a weak blow from somebody massive can throw a smaller figure through the air. The rules about damage and about
+  avoiding a blow stay as they are.
+- The force of a blow comes above all from the mass of the attacker, then from the weapon, the attack itself and, when
+  it matters, momentum. A war hammer staggers more than a dagger that does as much damage per second. Without a weapon
+  the mass is still there: the bare fist of a giant is terrible all the same. The swipe of a dragon can throw farther
+  than its bite, which hurts more.
+- Poise keeps a figure on its feet. It comes above all from mass, then from full health and defence. Health and defence
+  count less the more there is of them, so that no number of levels makes up for a much greater mass. Full health counts
+  and not what is left, so that nobody who is wounded falls from one stagger into the next.
+- Close to a limit, a little luck decides. A great difference decides alone, however the roll goes. A goblin never
+  throws a dragon. A tough dwarf shrugs off the blows of goblins, but flies from the swipe of a dragon. Two who are just
+  as massive, tough and well defended rarely stagger each other.
+- An attack that misses, or is easily avoided, shows nothing and interrupts nothing. Only a dangerous attack that is
+  narrowly avoided makes the defender parry or dodge where it can be seen, and that interrupts them. Massive defenders
+  do not react to trifles. A hero who parries well does not attack weak enemies less often because of it.
+- A hit compares force and poise. The more the force exceeds the poise, the worse it gets: a stagger, a heavy one, a
+  throw back, a fall, and a flight through the air. Thrown back is not the same as knocked down. Whoever is immune to
+  something is spared it. Dragons never fall or fly, and at worst stagger heavily.
+- A flinch or a light stagger shows in a part of the body, and the attack goes on. A heavy stagger, a parry or dodge
+  that can be seen, and a fall interrupt it.
+- Interruptions cannot keep anybody from acting for good. All attackers together, parries and dodges included, can only
+  interrupt a figure so often. After an interruption it resists the next ones for a while, and after several ordinary
+  ones its next attack goes through to the end. Overwhelming force, like a charge, the swipe of a dragon or a stone from
+  a siege engine, interrupts all the same. Protection from interruptions is no protection from damage.
+- Four tests show if it works: a veteran among five goblins, two tough equals in a duel, a war hammer against a dagger
+  that does as much damage per second, and a giant or a dragon against a veteran dwarf. They count the attacks that are
+  completed and the time that someone cannot act, not only the damage.
+
+**Provisional**, to begin the tests with
+
+- Poise is 60% mass, 25% full health and 15% defence.
+- A roll that is close to the middle most of the time, like three dice of six, changes the force by up to a fifth.
+- Force as a share of poise:
+
+  | Force | What happens |
+  |---|---|
+  | below 50% | nothing |
+  | 50% to 85% | perhaps a light stagger |
+  | 85% to 125% | perhaps a heavy stagger |
+  | 125% to 175% | thrown back |
+  | 175% to 250% | knocked down |
+  | above 250% | thrown through the air |
+
+**Open**
+
+- All shares, limits and chances, the roll, how long the protection lasts, and how often interruptions may come.
+- The mass of every unit.
+- If a heavy stagger stops a spell, as a fall does.
+
 ## Charges
 
 **Provisional**. The numbers are in `content/base/rules.json` and in the units.
@@ -72,6 +129,7 @@
   Toughness is health and armour together.
 - The victim is thrown back, the farther the lighter it is. At half a charge or more, fighters of human size also fall.
   They lie there for 1.5 seconds and cannot be knocked down again for another 4.
+- Until there is [poise](#force-and-poise), toughness stands in for it, and only charges throw anybody back or down.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
   spear. The rider takes up to ten times a normal blow. The spearman is then busy with this rider, so every spear stops
