@@ -395,18 +395,19 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(new GridPoint(10, 14));
         await ClickOn(new GridPoint(12, 14));
         await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
-        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until a right click takes them away");
+        await Choose("Take it away");
+        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Photograph("editor");
+        await ChangeAPlace(editor);
 
-        await Click(main.FindChildren("*", nameof(LineEdit), recursive: true, owned: false).OfType<LineEdit>().Single().GetGlobalRect().GetCenter());
-        await Press(Key.A, withCtrl: true);
-        await Write("My own map");
+        await WriteInto(Find<LineEdit>(editor).Single(), "My own map");
         await Press(Key.Enter);
         Check(editor.Map.Name == "My own map", $"the map has the name that was written, not '{editor.Map.Name}'");
         Check(Directory.GetFiles(GameSession.OwnMaps).Select(Path.GetFileName).SequenceEqual(["own-my-own-map.map.json"]), "its file has the same name, and the old one is gone");
 
         await Choose("Play");
+        await Photograph("leader-on-own-map");
         await Pick("Order");
         await Choose("Normal");
         await WaitUntil(() => main.IsPlayersTurn);
@@ -433,6 +434,29 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("New game");
 
         int SeaTiles() => editor.Map.Rows.Sum(row => row.Count(tile => tile == Sea));
+    }
+
+    private async Task ChangeAPlace(EditorScreen editor)
+    {
+        await ClickOn(new GridPoint(10, 14), above: 10, MouseButton.Right);
+        await WriteInto(Find<LineEdit>(main.Dialog).First(), "Old Mill");
+        await WriteInto(Find<SpinBox>(main.Dialog).First().GetLineEdit(), "250");
+        int guards = editor.Map.Sites[^1].Guards.Count;
+        await Choose("Add a squad");
+        Select(Find<OptionButton>(main.Dialog).Last(), "Unicorn");
+        await Photograph("change-place");
+        await Choose("Done");
+        MapSite mill = editor.Map.Sites[^1];
+        Check(mill.Name == "Old Mill" && mill.Loot == 250, $"the place has the name and the gold that were written, not '{mill.Name}' and {mill.Loot}");
+        Check(mill.Guards.Count == guards + 1 && mill.Guards[^1].Unit == "base:unicorn", "the new guards are there");
+
+        await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
+        Select(Find<OptionButton>(main.Dialog).Last(), "can lead them");
+        await Photograph("change-start");
+        await Choose("Done");
+        Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Fixed, "nobody can take the place of Order");
+        await Press(Key.Z, withCtrl: true);
+        Check(editor.Map.Starts.Single(start => start.Faction.Name == "Order").Kind == StartKind.Open, "that can be undone like everything else");
     }
 
     private async Task LeadAFactionOfTheirOwn()
@@ -758,6 +782,25 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Shown.Focus(tile);
         await Click(Shown.ToScreen(tile, above), with, release);
+    }
+
+    /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
+    private static IEnumerable<T> Find<T>(Node within)
+        where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
+
+    /// <summary>Takes an entry of a list that opens. The list itself is a window of its own, which does not exist here.</summary>
+    private static void Select(OptionButton list, string entry)
+    {
+        int item = Enumerable.Range(0, list.ItemCount).Single(item => list.GetItemText(item) == entry);
+        list.Select(item);
+        list.EmitSignal(OptionButton.SignalName.ItemSelected, item);
+    }
+
+    private async Task WriteInto(LineEdit field, string text)
+    {
+        await Click(field.GetGlobalRect().GetCenter());
+        await Press(Key.A, withCtrl: true);
+        await Write(text);
     }
 
     private async Task Write(string text)

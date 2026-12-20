@@ -79,6 +79,24 @@ public sealed class MapEditor(GameContent content, MapFile map)
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }
 
+    public MapSite? SiteAt(GridPoint point) => Map.Sites.FirstOrDefault(site => new GridPoint(site.X, site.Y) == point);
+
+    public MapStart? StartAt(GridPoint point) => Map.Starts.FirstOrDefault(start => new GridPoint(start.X, start.Y) == point);
+
+    /// <summary>Changes the place that has the same id.</summary>
+    public void Set(MapSite site)
+    {
+        BeginStep();
+        Change(Map with { Sites = [.. Map.Sites.Select(other => other.Id == site.Id ? site : other)] });
+    }
+
+    /// <summary>Changes the start on the same tile.</summary>
+    public void Set(MapStart start)
+    {
+        BeginStep();
+        Change(Map with { Starts = [.. Map.Starts.Select(other => (other.X, other.Y) == (start.X, start.Y) ? start : other)] });
+    }
+
     /// <summary>Takes away the place or the start on a tile, if there is one.</summary>
     public void Clear(GridPoint point)
     {

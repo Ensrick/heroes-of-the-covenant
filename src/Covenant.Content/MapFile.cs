@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -42,6 +43,20 @@ public sealed record MapFile(
     /// <summary>The same map under a name that a player gave it.</summary>
     public MapFile WithName(string name) => this with { Id = $"own:{Slug(name)}", Name = name };
 
+    /// <summary>Numbers of the starts that a player can choose.</summary>
+    public IReadOnlyList<int> StartsForPlayers() => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
+
+    /// <summary>Numbers of the starts that a player could take over with this faction. Nobody meets their own people there.</summary>
+    public IReadOnlyList<int> StartsFor(FactionDef faction) =>
+        [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind == StartKind.Open
+            && !Starts.Where((_, other) => other != start).Any(other => other.Faction.IsSamePeopleAs(faction)))];
+
+    /// <summary>The same map, but with another faction in one of its starts. It brings its own army.</summary>
+    public MapFile WithFaction(GameContent content, int start, FactionDef faction) => this with
+    {
+        Starts = [.. Starts.Select((other, number) => number == start ? other with { Faction = faction, Squads = content.StartingArmyOf(faction) } : other)],
+    };
+
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
     /// <summary>Everything that would stop a game from starting on this map. Empty when it is fine.</summary>
@@ -52,11 +67,15 @@ public sealed record MapFile(
         {
             problems.Add("a map needs at least two starts.");
         }
-
-        foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
+        else if (StartsForPlayers().Count == 0)
         {
-            problems.Add($"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
+            problems.Add("only the computer can play here. At least one start has to be for players.");
         }
+
+        int most = content.Rules.ArmyMaximumSquads;
+        problems.AddRange(Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > most)
+            .Select(start => $"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {most}."));
+        problems.AddRange(Sites.Where(site => site.Guards.Count > most).Select(site => $"site '{site.Id}' has {site.Guards.Count} squads of guards, more than {most}."));
 
         if (problems.Count == 0)
         {
@@ -235,7 +254,25 @@ public sealed record MapFile(
 }
 
 /// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
-public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads);
+public sealed record MapStart(
+    FactionDef Faction,
+    int X,
+    int Y,
+    IReadOnlyList<SquadSpec> Squads,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] StartKind Kind = StartKind.Open);
+
+/// <summary>Who can lead the people of a start.</summary>
+public enum StartKind
+{
+    /// <summary>Every player, who can also put a faction of their own in its place.</summary>
+    Open,
+
+    /// <summary>Every player, but nobody can take its place, because the map needs these people.</summary>
+    Fixed,
+
+    /// <summary>Only the computer.</summary>
+    Computer,
+}
 
 /// <param name="Place">Id of the <see cref="PlaceDef"/> that says what the site gives to its owner.</param>
 /// <param name="Guards">Who holds it when the game begins.</param>

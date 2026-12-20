@@ -62,13 +62,13 @@ public partial class Dialog : Control
             }
         }
 
-        ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        grid.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        scroll.AddChild(grid);
-        Ask(title, text, onEscape, scroll, choices);
+        Ask(title, text, onEscape, Widgets.Scroll(grid), choices);
     }
 
-    /// <param name="body">Goes between the text and the choices. The dialog frees it when it asks the next question.</param>
+    /// <param name="body">
+    /// Goes between the text and the choices. The dialog frees it when it asks the next question. When it can be scrolled, it
+    /// gets as much room as there is.
+    /// </param>
     public void Ask(string title, string text, Action? onEscape, Control body, params (string Text, Action Pressed)[] choices)
     {
         foreach (Node child in _content.GetChildren())
@@ -92,9 +92,18 @@ public partial class Dialog : Control
         Show();
 
         Callable.From(FitToScreen).CallDeferred();
+        if (body is ScrollContainer)
+        {
+            body.GetChild<Control>(0).MinimumSizeChanged += () => Callable.From(FitToScreen).CallDeferred();
+        }
 
         void FitToScreen()
         {
+            if (!IsInstanceValid(body) || !body.IsInsideTree())
+            {
+                return;
+            }
+
             if (body is ScrollContainer)
             {
                 float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;

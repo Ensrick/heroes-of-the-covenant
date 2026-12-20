@@ -28,7 +28,7 @@ internal sealed partial class EditorView : TileView
     public event Action<GridPoint, bool>? Touched;
 
     /// <summary>The right button was clicked on a tile, or on what stands there.</summary>
-    public event Action<GridPoint>? Cleared;
+    public event Action<GridPoint>? Opened;
 
     public MapFile Map
     {
@@ -99,7 +99,7 @@ internal sealed partial class EditorView : TileView
 
     protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);
 
-    protected override void OnRightClick(Vector2 at) => Cleared?.Invoke(TileAt(at));
+    protected override void OnRightClick(Vector2 at) => Opened?.Invoke(TileAt(at));
 
     protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
     {

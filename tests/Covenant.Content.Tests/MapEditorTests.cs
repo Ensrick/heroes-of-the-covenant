@@ -94,6 +94,71 @@ public sealed class MapEditorTests : IDisposable
     }
 
     [Fact]
+    public void Places_and_starts_can_be_changed_where_they_are()
+    {
+        GridPoint tile = new(5, 5);
+        GridPoint camp = new(9, 9);
+        MapEditor editor = new(Content, MapEditor.Blank("Camps", 32));
+        editor.PutPlace(tile, Content.Places["base:village"]);
+        editor.PutPlace(new GridPoint(20, 20), Content.Places["base:village"]);
+        editor.PutStart(camp, Content.Factions["base:order"]);
+
+        editor.Set(editor.SiteAt(tile)! with { Name = "Old Mill", Loot = 75, Guards = [new SquadSpec("base:ogre", 2)] });
+        editor.Set(editor.StartAt(camp)! with { Squads = [new SquadSpec("base:captain", 3)], Kind = StartKind.Fixed });
+        Assert.Equal(["Old Mill", "Village"], editor.Map.Sites.Select(site => site.Name));
+        Assert.Equal((75, "base:ogre"), (editor.SiteAt(tile)!.Loot, Assert.Single(editor.SiteAt(tile)!.Guards).Unit));
+        Assert.Equal(3, Assert.Single(editor.StartAt(camp)!.Squads).Level);
+
+        editor.Undo();
+        Assert.Equal(StartKind.Open, editor.StartAt(camp)!.Kind);
+        editor.Undo();
+        Assert.Equal("Village", editor.SiteAt(tile)!.Name);
+        Assert.Null(editor.SiteAt(camp));
+    }
+
+    [Fact]
+    public void Players_can_bring_their_own_people_to_every_open_start()
+    {
+        FactionDef order = Content.Factions["base:order"];
+        FactionDef others = order with { Id = "own:faction", Name = "Others", Culture = "base:celtic" };
+        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        Assert.Equal([0, 1], map.StartsFor(others));
+        Assert.Equal([0], map.StartsFor(order));
+
+        (map with { Starts = [map.Starts[0] with { Kind = StartKind.Fixed }, map.Starts[1]] }).Write(_file);
+        MapFile fixedMap = MapFile.Load(_file, Content);
+        Assert.Equal([1], fixedMap.StartsFor(others));
+        Assert.Empty(fixedMap.StartsFor(order));
+
+        MapFile played = map.WithFaction(Content, 1, others);
+        Assert.Empty(played.Check(Content));
+        Assert.Equal(["Order", "Others"], played.Starts.Select(start => start.Faction.Name));
+        Assert.Equal((map.Starts[1].X, map.Starts[1].Y), (played.Starts[1].X, played.Starts[1].Y));
+        Assert.Equal(Content.StartingArmyOf(others), played.Starts[1].Squads);
+    }
+
+    [Fact]
+    public void A_map_can_keep_starts_for_the_computer_but_not_all()
+    {
+        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        MapStart[] starts = [.. map.Starts.Select(start => start with { Kind = StartKind.Computer })];
+        MapFile story = map with { Starts = [map.Starts[0], starts[1]] };
+        Assert.Empty(story.Check(Content));
+        Assert.Equal([0], story.StartsForPlayers());
+        Assert.Equal([0], story.StartsFor(Content.Factions["base:order"]));
+        Assert.Contains("only the computer", Assert.Single((map with { Starts = starts }).Check(Content)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_place_has_no_more_guards_than_an_army()
+    {
+        MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];
+        SquadSpec[] guards = [.. Enumerable.Repeat(new SquadSpec("base:goblin"), Content.Rules.ArmyMaximumSquads + 1)];
+        MapFile crowded = map with { Sites = [map.Sites[0] with { Guards = guards }, .. map.Sites.Skip(1)] };
+        Assert.Contains("squads of guards", Assert.Single(crowded.Check(Content)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_terrain_without_a_sign_gets_one()
     {
         MapFile map = MapEditor.Blank("Plain", 32) with { Legend = new Dictionary<string, string> { [MapLegend.Grass.ToString()] = "base:grass" } };

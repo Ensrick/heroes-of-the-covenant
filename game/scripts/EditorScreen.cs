@@ -11,7 +11,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class EditorScreen : Node
 {
-    public const string Instructions = "The left mouse button paints or places what is chosen below. A right click takes a place or a start away. "
+    public const string Instructions = "The left mouse button paints or places what is chosen below. Right-click a place or a start to change it or take it away. "
         + "Hold the right button to move the map, and turn the wheel to zoom.";
 
     /// <summary>Painting changes the map many times a second. The file and the search for problems can wait that long.</summary>
@@ -59,7 +59,7 @@ internal sealed partial class EditorScreen : Node
         _editor = new MapEditor(content, map);
         _view = new EditorView(content, map);
         _view.Touched += Use;
-        _view.Cleared += tile => Change(() => _editor.Clear(tile));
+        _view.Opened += Open;
         AddChild(_view);
         AddChild(_interface);
 
@@ -224,6 +224,44 @@ internal sealed partial class EditorScreen : Node
         {
             Change(() => _tool.Use(tile));
         }
+    }
+
+    /// <summary>Asks what to do with whatever is on a tile.</summary>
+    private void Open(GridPoint tile)
+    {
+        if (_editor.SiteAt(tile) is { } site)
+        {
+            LineEdit name = Widgets.TextField(site.Name);
+            SpinBox gold = Widgets.NumberField(site.Loot, 0, 100_000, step: 10);
+            SquadList guards = new(_content, site.Guards);
+            Ask(
+                _content.Places[site.Place].Name,
+                "Whoever beats the guards finds the gold.",
+                Widgets.Form(("Name", name), ("Gold", gold), ("Guards", guards)),
+                () => _editor.Set(site with { Name = NameIn(name, site.Name), Loot = Widgets.NumberIn(gold), Guards = guards.Squads }));
+        }
+        else if (_editor.StartAt(tile) is { } start)
+        {
+            LineEdit name = Widgets.TextField(start.Faction.Name);
+            SquadList army = new(_content, start.Squads);
+            OptionButton kind = Widgets.Choice(["can lead them, or bring their own faction", "can lead them", "cannot lead them"], (int)start.Kind);
+            Ask(
+                "Start",
+                "The first champion of the army is the lord.",
+                Widgets.Form(("Name", name), ("Army", army), ("Players", kind)),
+                () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }));
+        }
+
+        void Ask(string title, string text, Control form, Action change) => _dialog.Ask(
+            title,
+            text,
+            Nothing,
+            Widgets.Scroll(form),
+            ("Done", () => Change(change)),
+            ("Take it away", () => Change(() => _editor.Clear(tile))),
+            ("Cancel", Nothing));
+
+        static string NameIn(LineEdit field, string before) => field.Text.Trim() is { Length: > 0 } name ? name : before;
     }
 
     private void Choose(Tool tool)

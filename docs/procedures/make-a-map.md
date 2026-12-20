@@ -13,8 +13,8 @@ as a copy of a map of the game. Only its size can never be changed later.
 4. **Play it.** The top line says what is still missing. When nothing is, "Play" starts a game. The menu of that game
    (Esc) leads back to the editor.
 
-A right click takes a place or a start away. Hold the right button to move the map, and turn the wheel to zoom. Ctrl+Z
-goes back a step, Ctrl+Y forward again.
+A right click on a place or a start changes it or takes it away. A place has a name, gold and guards, and a start has an
+army. Hold the right button to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y forward again.
 
 There is no button to save, because every change goes into a file at once. "Show the files" opens their folder. Send
 such a file to a friend, who puts it into the same folder, or delete it there. A map keeps its own copy of all factions
@@ -26,4 +26,5 @@ Good to know:
   half a turn.
 - `dotnet run --project src/Covenant.Cli -c Release -- campaigns` lets the computer play all maps in
   `content/base/maps` against itself and shows who wins.
-- Guards and gold of a place are the usual ones. To change them, edit the file: it is plain text.
+- Every start is open: players can lead the people there, or bring a faction of their own. A map with a story can keep a
+  start for its own people, or for the computer.

@@ -122,8 +122,9 @@ changes who somebody is, and never takes troops away.
 ## In the prototype
 
 - Order and Chaos are ready-made: pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
-- Before a game you can also put together a faction of your own from any two elements, a culture and three races. It meets
-  one of the ready-made factions in a random world. The screen says what your choice brings, and what is still missing.
+- Before a game you can also put together a faction of your own from any two elements, a culture and three races. In a
+  random world it meets one of the ready-made factions. On a map it takes the place of one of the factions there, unless
+  the map keeps that start for its own people. The screen says what your choice brings, and what is still missing.
 - Only Order and Chaos have spells and creatures of their own so far. Nothing is made up for the others.
 - A faction of your own is named after its faith and wears the mixed colours of its elements. If the rival looks too much
   like it, it is paler.

@@ -48,11 +48,44 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     public void ChooseMap(Action back) => dialog.Try(CannotRead, GameSession.LoadContent, content => ChooseMap(content, back), back);
 
     /// <summary>Asks whom the player leads on a map.</summary>
-    public void ChooseStart(GameContent content, MapFile map, Action back) => ChooseLeader(
-        map.Name,
-        map.Starts.Select((_, number) => GameSession.OnMap(content, map, number)),
-        () => ChooseStart(content, map, back),
-        back);
+    public void ChooseStart(GameContent content, MapFile map, Action back)
+    {
+        ChooseLeader(
+            map.Name,
+            map.StartsForPlayers().Select(number => GameSession.OnMap(content, map, number)),
+            Again,
+            back,
+            map.Starts.Any(start => start.Kind == StartKind.Open) ? [("Your own faction", () => BringFaction(content, map, Again))] : []);
+
+        void Again() => ChooseStart(content, map, back);
+    }
+
+    private void BringFaction(GameContent content, MapFile map, Action back)
+    {
+        FactionForm form = new(content, Settings.Faction, asksForRival: false);
+        dialog.Ask("Your own faction", "Choose who you are.", back, form, ("Next", Next), ("Back", back));
+
+        void Next()
+        {
+            Settings.Faction = form.Remember();
+            (string Owner, GameOffer Offer)[] starts = [.. map.StartsFor(form.Faction).Select(start => (map.Starts[start].Faction.Name, OfferAt(start)))];
+            ChoosePlace();
+
+            void ChoosePlace() => dialog.Ask(
+                map.Name,
+                starts.Length == 0 ? "These people are on the map already." : "Whose place do you take?",
+                Again,
+                [.. starts.Select(start => ($"That of {start.Owner}", (Action)(() => ChooseDifficulty(start.Offer, ChoosePlace)))), ("Back", Again)]);
+        }
+
+        void Again() => BringFaction(content, map, back);
+
+        GameOffer OfferAt(int start)
+        {
+            FactionDef faction = form.FactionAgainst(map.Starts.Where((_, number) => number != start).Select(other => other.Faction));
+            return GameSession.OnMap(content, map.WithFaction(content, start, faction), start);
+        }
+    }
 
     private void ChooseFaction(GameContent content, Action back)
     {
