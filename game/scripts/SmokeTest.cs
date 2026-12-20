@@ -59,7 +59,9 @@ internal static class SmokeTest
             }
         }
 
-        main.BeginBattle();
+        await Photograph(main, pictures, "offer");
+        main.Choose("Fight");
+        Check(!main.IsDialogOpen, "choosing to fight closes the dialog");
         BattleView view = main.CurrentBattle!;
         view.IsAutomatic = true;
         view.SetPaused(false);
@@ -67,6 +69,7 @@ internal static class SmokeTest
         await Photograph(main, pictures, "battle");
         await WaitUntil(main, () => main.CurrentBattle is null);
         await Photograph(main, pictures, "result");
+        main.Choose("Continue");
         Check(campaign.State.Pending is null, "the battle was written back");
         Check(campaign.State.BattleCount >= 1, "a battle was counted");
 
@@ -77,7 +80,7 @@ internal static class SmokeTest
 
         main.NewGame();
         await Photograph(main, pictures, "new-game");
-        main.StartRandom("base:chaos");
+        main.Choose("Chaos, random world");
         await Photograph(main, pictures, "random-world");
     }
 

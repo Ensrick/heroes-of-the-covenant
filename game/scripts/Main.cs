@@ -104,6 +104,8 @@ public partial class Main : Node
 
     internal BattleView? CurrentBattle => _battleView;
 
+    internal bool IsDialogOpen => _dialog.Visible;
+
     internal IEnumerable<Control> Panels => _interface.GetChildren().OfType<Control>().Where(panel => panel.Visible);
 
     internal bool IsShowingComputerTurn => _computerEvents.Count > 0;
@@ -212,7 +214,7 @@ public partial class Main : Node
             ShowResult(result);
         }));
 
-    internal void BeginBattle()
+    private void BeginBattle()
     {
         PendingBattle pending = _session.Campaign.State.Pending!;
         int attacker = _session.Campaign.FindArmy(pending.AttackingArmy)!.Owner;
@@ -237,6 +239,7 @@ public partial class Main : Node
         _battleView.QueueFree();
         _battleView = null;
         ShowWorld();
+        Say(string.Empty);
         ShowResult(result);
     }
 
@@ -266,7 +269,7 @@ public partial class Main : Node
         string text = $"Each surviving squad gains {battle.ExperienceEach} experience."
             + (battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
             + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
-        ShowDialog(title, text, ("Continue", _dialog.Hide));
+        ShowDialog(title, text, ("Continue", Nothing));
     }
 
     private void ShowEnd(int winner) => ShowDialog(
@@ -289,7 +292,7 @@ public partial class Main : Node
         Say(Introduction);
     }
 
-    internal void StartRandom(string faith)
+    private void StartRandom(string faith)
     {
         ulong seed = NewSeed();
         StartSession(GameSession.StartRandom(RandomMapSize, faith, seed));
@@ -413,19 +416,15 @@ public partial class Main : Node
         _battleView?.SetPaused(true);
         if (_battleView is not null)
         {
-            ShowDialog("Menu", "The battle is paused.", ("Back to the battle", _dialog.Hide), ("Quit", () => GetTree().Quit()));
+            ShowDialog("Menu", "The battle is paused.", ("Back to the battle", Nothing), ("Quit", () => GetTree().Quit()));
             return;
         }
 
         ShowDialog(
             "Menu",
             "Text and button size is saved as soon as you change it.",
-            ("Back", _dialog.Hide),
-            ("Save (F5)", () =>
-            {
-                _dialog.Hide();
-                Save();
-            }),
+            ("Back", Nothing),
+            ("Save (F5)", Save),
             ("Load (F9)", Load),
             ("New game", NewGame),
             ("Larger text", () => ScaleInterface(0.25)),
@@ -438,6 +437,7 @@ public partial class Main : Node
         Settings.InterfaceScale += by;
         GetTree().Root.ContentScaleFactor = (float)Settings.InterfaceScale;
         _world.QueueRedraw();
+        ToggleMenu();
     }
 
     private void ChangeSpeed(double by)
@@ -514,6 +514,8 @@ public partial class Main : Node
             ShowPercentage = false,
             CustomMinimumSize = new Vector2(16, 0),
         };
+        _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
+        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
         _details = new Label { CustomMinimumSize = new Vector2(330, 0) };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
@@ -559,6 +561,9 @@ public partial class Main : Node
     private PanelContainer Panel(Control.LayoutPreset place)
     {
         PanelContainer panel = new();
+        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f, 0.93f) };
+        background.SetContentMarginAll(10);
+        panel.AddThemeStyleboxOverride("panel", background);
         _interface.AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(place);
         return panel;
@@ -572,10 +577,20 @@ public partial class Main : Node
         return button;
     }
 
+    private static void Nothing()
+    {
+    }
+
+    /// <summary>Presses a button of the open dialog, as a player would.</summary>
+    internal void Choose(string text) =>
+        _dialogContent.GetChildren().OfType<Button>().Single(button => !button.IsQueuedForDeletion() && button.Text == text).EmitSignal(BaseButton.SignalName.Pressed);
+
+    /// <summary>Choosing anything closes the dialog.</summary>
     private void ShowDialog(string title, string text, params (string Text, Action Pressed)[] choices)
     {
         foreach (Node child in _dialogContent.GetChildren())
         {
+            _dialogContent.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -585,9 +600,16 @@ public partial class Main : Node
         _dialogContent.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         foreach ((string choice, Action pressed) in choices)
         {
-            _dialogContent.AddChild(Button(choice, pressed));
+            _dialogContent.AddChild(Button(choice, () =>
+            {
+                _dialog.Hide();
+                pressed();
+            }));
         }
 
         _dialog.Show();
+
+        // A container grows with its content, but shrinks only when told to.
+        Callable.From(() => _dialog.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center)).CallDeferred();
     }
 }
