@@ -26,6 +26,13 @@
   "championMaximumLevel": 10,
   "healingPerTurn": 1500,
   "armyMaximumSquads": 12,
+  "startingArmy": [
+    { "unit": "base:captain", "level": 1 },
+    { "unit": "base:light-infantry", "level": 1 },
+    { "unit": "base:light-infantry", "level": 1 },
+    { "unit": "base:armoured-archer", "level": 1 },
+    { "unit": "base:light-cavalry", "level": 1 }
+  ],
   "startingGold": 200,
   "upkeep": 500,
   "manaPerMagic": 60,

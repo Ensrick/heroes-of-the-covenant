@@ -53,29 +53,29 @@ public sealed class GameSession
     /// <summary>What the places of the rivals pay, in percent of what they would pay the player.</summary>
     public int IncomeOfRivals => View.State.Players.Where((_, number) => number != HumanPlayer).Max(player => player.Income) / 100;
 
-    /// <summary>Every game that the content offers: each playable faction in a random world, and each start of each map.</summary>
+    public static GameContent LoadContent() => ContentLoader.Load(ContentFolder);
+
+    /// <summary>Every game that is ready to play: each ready-made faction in a random world, and each start of each map.</summary>
     public static IReadOnlyList<GameOffer> Offers()
     {
-        GameContent content = ContentLoader.Load(ContentFolder);
-        MapSettings random = new(RandomMapSize, content.PlayableFactions());
+        GameContent content = LoadContent();
+        IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
         return
         [
-            .. random.Factions.Select((faction, start) =>
-                Offer($"{faction.Name}, random world", start, seed => MapGenerator.Generate(content, random, seed))),
+            .. factions.Select((_, start) => RandomWorld(content, factions, start)),
             .. MapFile.LoadAll(ContentFolder, content).SelectMany(map => map.Starts.Select((place, start) =>
-                Offer($"{place.Faction.Name}, {map.Name}", start, _ => map))),
+                Offer(content, $"{place.Faction.Name}, {map.Name}", start, _ => map))),
         ];
-
-        GameOffer Offer(string name, int start, Func<ulong, MapFile> mapOf) => new(name, content.Rules.Difficulties, (seed, difficulty) =>
-        {
-            MapFile map = mapOf(seed);
-            return new GameSession(content, map, map.StartCampaign(content, seed, start, difficulty));
-        });
     }
+
+    /// <summary>A random world for these factions.</summary>
+    /// <param name="start">Number of the one that the player leads.</param>
+    public static GameOffer RandomWorld(GameContent content, IReadOnlyList<FactionDef> factions, int start) =>
+        Offer(content, $"{factions[start].Name}, random world", start, seed => MapGenerator.Generate(content, new MapSettings(RandomMapSize, factions), seed));
 
     public static GameSession Load(string file)
     {
-        GameContent content = ContentLoader.Load(ContentFolder);
+        GameContent content = LoadContent();
         (MapFile map, Campaign campaign) = SaveFile.Load(file, content);
         return new GameSession(content, map, campaign);
     }
@@ -116,6 +116,12 @@ public sealed class GameSession
 
     /// <summary>Whatever belongs to nobody is led by creatures.</summary>
     public string NameOf(int owner) => owner < 0 ? "Creatures" : View.State.Players[owner].Faction.Name;
+
+    private static GameOffer Offer(GameContent content, string name, int start, Func<ulong, MapFile> mapOf) => new(name, content.Rules.Difficulties, (seed, difficulty) =>
+    {
+        MapFile map = mapOf(seed);
+        return new GameSession(content, map, map.StartCampaign(content, seed, start, difficulty));
+    });
 
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()

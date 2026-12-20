@@ -51,7 +51,7 @@ public class WildTests
     [Fact]
     public void Bands_set_out_from_guarded_lairs_but_not_at_once_and_never_too_many()
     {
-        MapFile map = MapGenerator.Generate(Content, new MapSettings(48, Content.PlayableFactions()), seed: 1);
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(48, Content.ReadyMadeFactions()), seed: 1);
         Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
         while (campaign.State.Turn <= 60)
         {

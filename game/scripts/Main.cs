@@ -679,13 +679,30 @@ public partial class Main : Node
         GameSession.Offers,
         offers => _dialog.Ask(
             title,
-            "Choose a faction and a world. Random worlds are different every time, and fair to everyone.",
+            "Choose a faction and a world, or make a faction of your own. Random worlds are different every time, and fair to everyone.",
             onEscape,
             [
                 .. offers.Select(offer => (offer.Name, (Action)(() => ChooseDifficulty(offer, () => ChooseGame(title, onEscape, others))))),
+                ("Your own faction", () => CreateFaction(() => ChooseGame(title, onEscape, others))),
                 .. others,
             ]),
         onEscape);
+
+    private void CreateFaction(Action back) => Try(
+        CannotStart,
+        GameSession.LoadContent,
+        content =>
+        {
+            FactionForm form = new(content, Settings.Faction);
+            _dialog.Ask("Your own faction", "Choose who you are and whom you fight, in a random world.", back, form, ("Next", Next), ("Back", back));
+
+            void Next()
+            {
+                Settings.Faction = form.Remember();
+                ChooseDifficulty(GameSession.RandomWorld(content, [form.FactionForGame(), form.Rival], start: 0), () => CreateFaction(back));
+            }
+        },
+        back);
 
     private void ChooseDifficulty(GameOffer offer, Action back) => _dialog.Ask(
         offer.Name,

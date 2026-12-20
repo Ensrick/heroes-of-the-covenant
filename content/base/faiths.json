@@ -1,62 +1,189 @@
 [
   {
+    "id": "base:life",
+    "name": "Life",
+    "elements": ["base:life", "base:life"]
+  },
+  {
+    "id": "base:life-death",
+    "name": "Life and Death",
+    "elements": ["base:life", "base:death"]
+  },
+  {
+    "id": "base:life-order",
+    "name": "Life and Order",
+    "elements": ["base:life", "base:order"]
+  },
+  {
+    "id": "base:life-chaos",
+    "name": "Life and Chaos",
+    "elements": ["base:life", "base:chaos"]
+  },
+  {
+    "id": "base:life-air",
+    "name": "Life and Air",
+    "elements": ["base:life", "base:air"]
+  },
+  {
+    "id": "base:life-earth",
+    "name": "Life and Earth",
+    "elements": ["base:life", "base:earth"]
+  },
+  {
+    "id": "base:life-fire",
+    "name": "Life and Fire",
+    "elements": ["base:life", "base:fire"]
+  },
+  {
+    "id": "base:life-water",
+    "name": "Life and Water",
+    "elements": ["base:life", "base:water"]
+  },
+  {
+    "id": "base:death",
+    "name": "Death",
+    "elements": ["base:death", "base:death"]
+  },
+  {
+    "id": "base:death-order",
+    "name": "Death and Order",
+    "elements": ["base:death", "base:order"]
+  },
+  {
+    "id": "base:death-chaos",
+    "name": "Death and Chaos",
+    "elements": ["base:death", "base:chaos"]
+  },
+  {
+    "id": "base:death-air",
+    "name": "Death and Air",
+    "elements": ["base:death", "base:air"]
+  },
+  {
+    "id": "base:death-earth",
+    "name": "Death and Earth",
+    "elements": ["base:death", "base:earth"]
+  },
+  {
+    "id": "base:death-fire",
+    "name": "Death and Fire",
+    "elements": ["base:death", "base:fire"]
+  },
+  {
+    "id": "base:death-water",
+    "name": "Death and Water",
+    "elements": ["base:death", "base:water"]
+  },
+  {
     "id": "base:order",
     "name": "Order",
-    "elements": [
-      "base:order",
-      "base:order"
-    ],
-    "startingArmy": [
-      {
-        "unit": "base:captain",
-        "level": 1
-      },
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:armoured-archer",
-        "level": 1
-      },
-      {
-        "unit": "base:light-cavalry",
-        "level": 1
-      }
-    ]
+    "elements": ["base:order", "base:order"]
+  },
+  {
+    "id": "base:order-chaos",
+    "name": "Order and Chaos",
+    "elements": ["base:order", "base:chaos"]
+  },
+  {
+    "id": "base:order-air",
+    "name": "Order and Air",
+    "elements": ["base:order", "base:air"]
+  },
+  {
+    "id": "base:order-earth",
+    "name": "Order and Earth",
+    "elements": ["base:order", "base:earth"]
+  },
+  {
+    "id": "base:order-fire",
+    "name": "Order and Fire",
+    "elements": ["base:order", "base:fire"]
+  },
+  {
+    "id": "base:order-water",
+    "name": "Order and Water",
+    "elements": ["base:order", "base:water"]
   },
   {
     "id": "base:chaos",
     "name": "Chaos",
-    "elements": [
-      "base:chaos",
-      "base:chaos"
-    ],
+    "elements": ["base:chaos", "base:chaos"],
     "startingArmy": [
-      {
-        "unit": "base:warlord",
-        "level": 1
-      },
-      {
-        "unit": "base:goblin",
-        "level": 1
-      },
-      {
-        "unit": "base:skirmisher",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:wolf-rider",
-        "level": 1
-      }
+      { "unit": "base:warlord", "level": 1 },
+      { "unit": "base:goblin", "level": 1 },
+      { "unit": "base:skirmisher", "level": 1 },
+      { "unit": "base:archer", "level": 1 },
+      { "unit": "base:wolf-rider", "level": 1 }
     ]
+  },
+  {
+    "id": "base:chaos-air",
+    "name": "Chaos and Air",
+    "elements": ["base:chaos", "base:air"]
+  },
+  {
+    "id": "base:chaos-earth",
+    "name": "Chaos and Earth",
+    "elements": ["base:chaos", "base:earth"]
+  },
+  {
+    "id": "base:chaos-fire",
+    "name": "Chaos and Fire",
+    "elements": ["base:chaos", "base:fire"]
+  },
+  {
+    "id": "base:chaos-water",
+    "name": "Chaos and Water",
+    "elements": ["base:chaos", "base:water"]
+  },
+  {
+    "id": "base:air",
+    "name": "Air",
+    "elements": ["base:air", "base:air"]
+  },
+  {
+    "id": "base:air-earth",
+    "name": "Air and Earth",
+    "elements": ["base:air", "base:earth"]
+  },
+  {
+    "id": "base:air-fire",
+    "name": "Air and Fire",
+    "elements": ["base:air", "base:fire"]
+  },
+  {
+    "id": "base:air-water",
+    "name": "Air and Water",
+    "elements": ["base:air", "base:water"]
+  },
+  {
+    "id": "base:earth",
+    "name": "Earth",
+    "elements": ["base:earth", "base:earth"]
+  },
+  {
+    "id": "base:earth-fire",
+    "name": "Earth and Fire",
+    "elements": ["base:earth", "base:fire"]
+  },
+  {
+    "id": "base:earth-water",
+    "name": "Earth and Water",
+    "elements": ["base:earth", "base:water"]
+  },
+  {
+    "id": "base:fire",
+    "name": "Fire",
+    "elements": ["base:fire", "base:fire"]
+  },
+  {
+    "id": "base:fire-water",
+    "name": "Fire and Water",
+    "elements": ["base:fire", "base:water"]
+  },
+  {
+    "id": "base:water",
+    "name": "Water",
+    "elements": ["base:water", "base:water"]
   }
 ]

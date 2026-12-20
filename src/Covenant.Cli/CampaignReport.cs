@@ -44,7 +44,7 @@ internal sealed class CampaignReport(string folder, int games)
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], game => game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] });
         }
 
-        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         PrintWorld("Random", factions, RandomWorld);
         PrintHandicaps();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
@@ -52,7 +52,7 @@ internal sealed class CampaignReport(string folder, int games)
 
     private MapFile RandomWorld(int game)
     {
-        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
     }
 

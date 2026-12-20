@@ -46,7 +46,7 @@ static int Validate(string folder)
 {
     GameContent content = ContentLoader.Load(folder);
     int maps = MapFile.LoadAll(folder, content).Count;
-    Console.WriteLine($"OK: {content.PlayableFactions().Count} playable factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
+    Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
 
@@ -129,9 +129,9 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
     const int Battles = 800;
     const int Tolerance = 20;
     List<(string Title, int? Magic, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
-    foreach (FactionDef faction in content.PlayableFactions())
+    foreach (FactionDef faction in content.ReadyMadeFactions())
     {
-        UnitDef caster = content.Faiths[faction.Faith].StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+        UnitDef caster = content.StartingArmyOf(faction).Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
         List<SpellDef> spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith)
             .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
         rows.AddRange(spells.Select(spell => (spell.Id, (int?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
@@ -168,7 +168,7 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
 static int Generate(ulong seed, string[] options)
 {
     GameContent content = ContentLoader.Load("content/base");
-    Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : 64, content.PlayableFactions()), seed).ToJson());
+    Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : 64, content.ReadyMadeFactions()), seed).ToJson());
     return 0;
 }
 
@@ -176,7 +176,7 @@ static int CheckMaps(string[] options)
 {
     int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
     GameContent content = ContentLoader.Load("content/base");
-    MapSettings settings = new(options.Length > 1 ? int.Parse(options[1]) : 64, content.PlayableFactions());
+    MapSettings settings = new(options.Length > 1 ? int.Parse(options[1]) : 64, content.ReadyMadeFactions());
     int failed = 0;
     Stopwatch watch = Stopwatch.StartNew();
     Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>

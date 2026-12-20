@@ -19,5 +19,7 @@ Each step ends with a test that can fail. Open work is tracked in
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4 and 8 are built and wait for the designer. Magic comes from a building, so
 there is no separate research. Of step 9, the fog, hidden rangers, difficulty levels and a computer player that explores
-are built. Still missing: the computer does not plan the defence of its own places.
+are built. Still missing: the computer does not plan the defence of its own places. Of step 10, you can put together any
+faction and choose a rival. Blends have no spells, creatures or troops of their own yet, because the designer decides
+about them.
 Later: more factions, sieges, diplomacy, final art, sound and music.
