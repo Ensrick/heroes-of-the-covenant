@@ -93,31 +93,50 @@ static int Balance(string folder)
         }
     }
 
-    PrintSpells(content, troops, MixedBattles, edge);
+    CompareSpells(content, troops, edge, problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 
-static void PrintSpells(GameContent content, IReadOnlyList<UnitDef> troops, int battles, int edge)
+/// <summary>The mana of a spell is what one cast of it is worth. What a faith knows has to be worth as much as what the others know.</summary>
+static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
 {
-    List<(string Title, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
+    const int Battles = 800;
+    const int Tolerance = 20;
+    List<(string Title, int? Magic, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
     foreach (FactionDef faction in content.PlayableFactions())
     {
         UnitDef caster = content.Faiths[faction.Faith].StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
         List<SpellDef> spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith)
             .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
-        rows.AddRange(spells.Select(spell => ($"{spell.Id}, magic {spell.Magic}", caster, (IReadOnlyList<SpellDef>)[spell])));
-        rows.AddRange(spells.Select(spell => spell.Magic).Distinct()
-            .Select(magic => ($"{faction.Name} with magic {magic}", caster, (IReadOnlyList<SpellDef>)[.. spells.Where(spell => spell.Magic <= magic)])));
+        rows.AddRange(spells.Select(spell => (spell.Id, (int?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
+        rows.AddRange(spells.Select(spell => spell.Magic).Distinct().Select(magic => (
+            $"{faction.Name} with magic {magic}",
+            (int?)magic,
+            caster with { Mana = Combat.ManaOf(content.Rules, caster, 1, magic) },
+            (IReadOnlyList<SpellDef>)[.. spells.Where(spell => spell.Magic <= magic)])));
     }
 
     int[] worth = new int[rows.Count];
     Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
-        worth[row] = Appraiser.WorthOfMana(content.Rules, rows[row].Caster, rows[row].Spells, troops, battles, edge, seed: 1));
-    Console.WriteLine($"Spells: gold that all the mana of a champion is worth with nothing else to cast, from {battles} battles.");
+        worth[row] = Appraiser.WorthOfMana(content.Rules, rows[row].Caster, rows[row].Spells, troops, Battles, edge, seed: 1));
+    Console.WriteLine($"Spells: gold that the mana is worth to a champion of level 1, from {Battles} battles. First one cast of every spell, then all that a faith knows.");
     for (int row = 0; row < rows.Count; row++)
     {
-        Console.WriteLine($"{rows[row].Title,-30}{worth[row],5}");
+        int mana = rows[row].Caster.Mana;
+        Console.WriteLine($"{rows[row].Title,-26}{mana,7} mana{worth[row],7} gold");
+        if (rows[row].Magic is null && Math.Abs(worth[row] - mana) * 100 > mana * Tolerance)
+        {
+            problems.Add($"{rows[row].Title} costs {mana} mana but is worth {worth[row]} gold.");
+        }
+    }
+
+    foreach (IGrouping<int?, int> books in Enumerable.Range(0, rows.Count).Where(row => rows[row].Magic is not null).GroupBy(row => rows[row].Magic, row => worth[row]))
+    {
+        if ((books.Max() - books.Min()) * 100 > books.Max() * Tolerance)
+        {
+            problems.Add($"With magic {books.Key} one faith gets {books.Min()} gold out of its mana, and another one {books.Max()}.");
+        }
     }
 }
 

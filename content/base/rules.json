@@ -28,6 +28,7 @@
   "armyMaximumSquads": 12,
   "startingGold": 200,
   "upkeep": 500,
+  "manaPerMagic": 40,
   "charge": {
     "speed": 5000,
     "least": 3000,

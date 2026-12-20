@@ -74,7 +74,7 @@ changes who somebody is, and never takes troops away.
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Every place of the
   realm can recruit it as soon as there is enough magic, and each of the three levels of a mages' tower gives one more.
 
-**Not built yet**: the stealth of rangers, and what races change.
+**Not built yet**: what races change.
 
 **Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
 
@@ -91,7 +91,8 @@ changes who somebody is, and never takes troops away.
 
 - Every faith has spells of its own, as many as the others at each level of magic. Faiths differ in what their spells do.
   How [casters](battles.md#spells) use them is the same for all.
-- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm.
+- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm, and gives them
+  more mana.
 
 **Open**: the spells of each faith. Until they are decided, these stand in:
 

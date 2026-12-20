@@ -39,6 +39,9 @@ public sealed record GameRules
     /// <summary>Gold that a squad costs every turn, as a share of its price. Champions cost none.</summary>
     public required int Upkeep { get; init; }
 
+    /// <summary>Mana that every level of magic gives to each caster of a realm, on top of their own.</summary>
+    public required int ManaPerMagic { get; init; }
+
     public required ChargeRules Charge { get; init; }
 
     public required PricingRules Pricing { get; init; }

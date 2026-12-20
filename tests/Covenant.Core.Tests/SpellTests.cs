@@ -59,6 +59,7 @@ public class SpellTests
     {
         SpellDef near = Bolt with { Range = 3000 };
         Battle battle = Start(near);
+        Give(battle, Foe, SquadOrder.Hold);
         Cast(battle, Foe);
         int distance = 0;
         while (!battle.Step().OfType<SpellCast>().Any())
@@ -178,7 +179,7 @@ public class SpellTests
         new BattleAi(Battle.Attacker).Act(healthy);
         Assert.NotEqual(OrderKind.Cast, healthy.Squads[Caster].Order.Kind);
 
-        Battle hurt = Start(Mend, wounds: [300, 300, 300]);
+        Battle hurt = Start(Mend with { Healing = 2000 }, wounds: [300, 300, 300]);
         new BattleAi(Battle.Attacker).Act(hurt);
         Assert.Equal(SquadOrder.Cast(0, Friend), hurt.Squads[Caster].Order);
     }

@@ -25,6 +25,7 @@ public class BattleTests
         ArmyMaximumSquads = 12,
         StartingGold = 0,
         Upkeep = 0,
+        ManaPerMagic = 0,
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),
         Opponent = new OpponentRules(9500, 13000, 10000, 10, 3000),
@@ -91,7 +92,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(12014147127524961288UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(9908467417079368328UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData(false)]

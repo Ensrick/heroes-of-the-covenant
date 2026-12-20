@@ -105,7 +105,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 - Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
   whoever takes the temple gets its buildings too.
-- There are five buildings with three levels each, for 100, 200 and 300 gold.
+- There are five buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150.
 
 | Building | What every level adds |
 |---|---|
@@ -113,7 +113,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops) and teaches [spells](factions.md#spells) |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 40 mana |
 
 - Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without

@@ -452,7 +452,7 @@ public partial class Main : Node
         }
     }
 
-    private static string EffectsOf(BuildingLevel level)
+    private string EffectsOf(BuildingLevel level)
     {
         (int Amount, string Text)[] effects =
         [
@@ -461,7 +461,7 @@ public partial class Main : Node
             (level.Relief, $"-{level.Relief / 100}% upkeep"),
             (level.Training, $"+{level.Training} level for recruits"),
             (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
-            (level.Magic, $"+{level.Magic} magic"),
+            (level.Magic, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
         ];
         return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
     }
@@ -947,7 +947,8 @@ public partial class Main : Node
         UnitDef unit = _session.Content.Units[squad.Unit];
         int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
         return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
-            + $"{squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health"
+            + (unit.Figures > 1 ? $"{squad.FigureHealth.Count} of {unit.Figures}, " : string.Empty)
+            + $"{squad.FigureHealth.Sum() * 100L / full}% health"
             + (unit.Mana > 0 ? $", {squad.Mana} mana" : string.Empty);
     }
 

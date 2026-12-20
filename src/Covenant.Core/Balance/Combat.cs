@@ -12,6 +12,10 @@ public static class Combat
         return FixedMath.ApplyBasisPoints(value, FixedMath.Whole + (growth * (level - 1)));
     }
 
+    /// <summary>Mana of a rested squad in a realm with this much magic.</summary>
+    public static int ManaOf(GameRules rules, UnitDef unit, int level, int magic) =>
+        unit.Mana == 0 ? 0 : AtLevel(rules, unit, unit.Mana + (magic * rules.ManaPerMagic), level);
+
     /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
     public static long EffectiveHealth(int health, int armour) => health * (100L + armour) / 100;
 

@@ -616,7 +616,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
             army.HasFled = false;
-            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(owner, squad)));
         }
     }
 
