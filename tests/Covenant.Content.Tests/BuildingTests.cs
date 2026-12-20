@@ -216,15 +216,17 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole } } });
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
+
+        // The rival stays where it is and is far too strong to attack, so that nothing ends the game early.
+        campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
         HashSet<string> roots = [];
         int built = 0;
         int forTroops = 0;
         for (int step = 0; step < 200 && campaign.State.Turn <= 12 && campaign.State.Winner is null; step++)
         {
-            // The computer of the other side may attack, and the battle waits for the human of this one.
-            if (campaign.IsHumanAttacked)
+            if (campaign.State.ActivePlayer == 1)
             {
-                campaign.Execute(new FightAutomatically());
+                campaign.Execute(new EndTurn());
                 continue;
             }
 
