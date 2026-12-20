@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
 
@@ -55,6 +56,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ChooseNothingYet();
         await WatchTheRival();
         await AttackAndWin();
+        await RecruitAndJoin();
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
@@ -163,6 +165,50 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
+    /// <summary>The temple is free by now. It recruits wherever the armies are.</summary>
+    private async Task RecruitAndJoin()
+    {
+        GameSession session = main.Session!;
+        Campaign campaign = session.Campaign;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Army army = session.HumanArmies.Single();
+        UnitDef cheapest = campaign.RecruitableTroops()[0];
+        int squads = army.Squads.Count;
+        int gold = player.Gold;
+        await Press(Key.P);
+        await Photograph("place");
+        await Choose("Recruit");
+        await Photograph("recruit");
+        await Choose(cheapest.Name);
+        Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the temple");
+        Check(ButtonNamed("Recruit").Disabled, "the temple recruits only once per turn");
+
+        GridPoint outside = StepsFrom(campaign, army.Position).First();
+        await ClickOn(outside);
+        await ClickOn(outside);
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await Press(Key.P);
+        await Choose("Recruit");
+        await Choose(cheapest.Name);
+        Army second = session.HumanArmies.Single(other => other != army);
+        Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty temple forms an army, ready for orders");
+        await Press(Key.Tab);
+        Check(main.World.Selected == army, "Tab selects the next army");
+        await ClickOn(second.Position, above: 30);
+        Check(main.World.Selected == second, "a click on another army selects it");
+        await ClickOn(army.Position, above: 30, MouseButton.Right);
+        await ClickOn(army.Position, above: 30);
+        Check(main.World.Selected == army && second.Squads.Count == 1, "a left click selects an army, even at the end of the path on show");
+        await ClickOn(second.Position, above: 45);
+        Check(main.World.Selected == second, "a click on the roof of the temple means the temple, not the ground behind it");
+        await ClickOn(army.Position, above: 30, MouseButton.Right);
+        await Photograph("join");
+        await ClickOn(army.Position, above: 30, MouseButton.Right);
+        Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 2, "two right-clicks on another army join it");
+        await SaveAndLoad();
+    }
+
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>
     private async Task BeAttackedAndLose()
     {
@@ -252,6 +298,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         Check(before > 1.5f, "the text can grow");
         await Photograph("large-menu");
+        GameSession session = NewGame("Order, First Steps");
+        main.StartSession(session);
+        session.Campaign.State.Sites[0].Owner = session.HumanPlayer;
+        await Press(Key.P);
+        await Photograph("large-place");
+        await Choose("Recruit");
+        await Photograph("large-recruit");
+        await Press(Key.Escape);
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");
@@ -285,7 +339,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Campaign;
         GridPoint target = campaign.State.Sites.MinBy(site => campaign.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
         await ClickOn(target, above: 28);
-        Check(main.World.Plan?.Path.Destination == target, "a click on the roof of a site means the site, not the tile behind it");
+        Check(main.World.Plan?.Path.Destination == target, "a click on the top of a site means the site, not the tile behind it");
         await Photograph(picture);
         while (campaign.State.Pending is null)
         {
@@ -329,18 +383,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private static GameSession NewGame(string name) => GameSession.Offers().Single(offer => offer.Name == name).Start(1);
 
-    private static Army RivalOf(GameSession session) => session.Campaign.State.Armies.Single(army => army.Owner != session.HumanPlayer);
+    /// <summary>The army of the other lord, in a game for two.</summary>
+    private static Army RivalOf(GameSession session) => session.Campaign.ArmyOfLord(1 - session.HumanPlayer)!;
 
-    /// <summary>Puts two armies side by side, the weak one with a single figure left.</summary>
+    /// <summary>Puts two armies side by side, the strong one rested and the weak one with nobody but its lord.</summary>
     private static void Meet(GameSession session, Army strong, Army weak)
     {
         weak.Squads.RemoveRange(1, weak.Squads.Count - 1);
-        weak.Squads[0].FigureHealth.RemoveRange(1, weak.Squads[0].FigureHealth.Count - 1);
-        Campaign campaign = session.Campaign;
-        strong.Position = Torus.Directions.Where(direction => campaign.Map.CanStep(weak.Position, direction))
-            .Select(direction => campaign.Map.Grid.Offset(weak.Position, direction))
-            .First(point => campaign.SiteAt(point) is null);
+        Squad[] rested = [.. strong.Squads.Select(squad => Squad.Fresh(session.Content, squad.Id, squad.Unit, squad.Level))];
+        strong.Squads.Clear();
+        strong.Squads.AddRange(rested);
+        strong.Position = StepsFrom(session.Campaign, weak.Position).First();
     }
+
+    /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
+    private static IEnumerable<GridPoint> StepsFrom(Campaign campaign, GridPoint point) =>
+        Torus.Directions.Where(direction => campaign.Map.CanStep(point, direction))
+            .Select(direction => campaign.Map.Grid.Offset(point, direction))
+            .Where(next => campaign.SiteAt(next) is null);
 
     private async Task SaveAndLoad()
     {
@@ -350,8 +410,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Session != saved && main.Session!.Campaign.State.Hash() == saved.Campaign.State.Hash(), "a loaded game equals the saved one");
     }
 
+    /// <param name="text">The first line on the button.</param>
     private Button ButtonNamed(string text) =>
-        main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Single(button => button.Text == text && button.IsVisibleInTree());
+        main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Single(button => button.Text.Split('\n')[0] == text && button.IsVisibleInTree());
 
     private async Task Choose(string button)
     {
@@ -359,11 +420,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
     }
 
-    private async Task ClickOn(GridPoint tile, float above)
+    private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left)
     {
         await NextFrames();
         main.World.Focus(tile);
-        await Click(main.World.ToScreen(tile, above));
+        await Click(main.World.ToScreen(tile, above), with);
     }
 
     private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)

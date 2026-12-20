@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -75,7 +75,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
         if (!state.Armies.TrueForAll(army => IsPlace(army.Position)) || !state.Sites.TrueForAll(site => IsPlace(site.Position))
             || state.Armies.DistinctBy(army => army.Position).Count() < state.Armies.Count
-            || state.Sites.DistinctBy(site => site.Position).Count() < state.Sites.Count)
+            || state.Sites.DistinctBy(site => site.Position).Count() < state.Sites.Count
+            || state.Armies.Exists(army => campaign.SiteAt(army.Position) is { } site && site.Owner != army.Owner))
         {
             yield return "an army or a site is where it cannot be.";
         }
@@ -83,6 +84,16 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         if (state.Armies.Exists(army => army.Squads.Count == 0))
         {
             yield return "an army has no squads.";
+        }
+
+        if (Enumerable.Range(0, state.Players.Count).Any(index => !state.Players[index].IsDefeated && campaign.ArmyOfLord(index) is null))
+        {
+            yield return "a player has no lord, but is not defeated.";
+        }
+
+        foreach (Site site in state.Sites.Where(site => !campaign.Content.Places.ContainsKey(site.Place)))
+        {
+            yield return $"no loaded pack provides the place '{site.Place}'.";
         }
 
         List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];

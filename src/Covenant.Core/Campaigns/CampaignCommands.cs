@@ -12,6 +12,12 @@ public sealed record MoveArmy(int Army, GridPoint To) : CampaignCommand;
 /// <summary>Lets the battle simulation play the pending battle with an AI on both sides.</summary>
 public sealed record FightAutomatically : CampaignCommand;
 
+/// <summary>
+/// Pays for a new squad at a place of one's own. It joins the army that stands there, or forms a new one, and can
+/// march at once.
+/// </summary>
+public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -33,9 +39,13 @@ public sealed record BattleResolved(
 
 public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
+/// <param name="Army">The army it belongs to, which may be new.</param>
+public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 
-public sealed record TurnBegan(int Turn, int Player) : CampaignEvent;
+/// <param name="IsPaid">False when the player's gold did not cover the upkeep, so that nobody healed.</param>
+public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEvent;
 
 public sealed record PlayerDefeated(int Player) : CampaignEvent;
 

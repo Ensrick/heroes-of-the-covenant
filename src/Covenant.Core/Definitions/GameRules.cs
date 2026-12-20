@@ -34,6 +34,11 @@ public sealed record GameRules
 
     public required int ArmyMaximumSquads { get; init; }
 
+    public required int StartingGold { get; init; }
+
+    /// <summary>Gold that a squad costs every turn, as a share of its price. Champions cost none.</summary>
+    public required int Upkeep { get; init; }
+
     public required ChargeRules Charge { get; init; }
 
     public required PricingRules Pricing { get; init; }
@@ -66,4 +71,5 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 /// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of a site's guards.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
-public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds);
+/// <param name="PlannedTurns">It recruits a squad only when its gold lasts for this many turns afterwards.</param>
+public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int PlannedTurns);

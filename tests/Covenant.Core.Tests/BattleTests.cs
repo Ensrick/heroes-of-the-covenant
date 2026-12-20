@@ -23,9 +23,11 @@ public class BattleTests
         ChampionMaximumLevel = 5,
         HealingPerTurn = 1500,
         ArmyMaximumSquads = 12,
+        StartingGold = 0,
+        Upkeep = 0,
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),
-        Opponent = new OpponentRules(9500, 13000, 10000),
+        Opponent = new OpponentRules(9500, 13000, 10000, 10),
     };
 
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);

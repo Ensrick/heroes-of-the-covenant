@@ -79,8 +79,8 @@ but not in the first turns. CI prints this table for every pull request.
 
 ## Known gaps
 
-- Twelve squads are the most an army can have. A full army of expensive squads is far stronger than one of cheap squads,
-  and only upkeep can answer that. It comes with recruiting.
+- Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
+  squads. The answer is upkeep: 5% of the price per turn. Nobody has measured yet if that is the right amount.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.

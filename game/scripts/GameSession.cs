@@ -33,6 +33,10 @@ public sealed class GameSession
 
     public IEnumerable<Army> HumanArmies => Campaign.State.Armies.Where(army => army.Owner == HumanPlayer);
 
+    /// <summary>Temples and villages of the human. An empty lair is not worth a look.</summary>
+    public IEnumerable<Site> HumanPlaces =>
+        Campaign.State.Sites.Where(site => site.Owner == HumanPlayer && Campaign.PlaceOf(site).Kind != PlaceKind.Lair);
+
     /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
     public bool IsOver => Campaign.State.Winner is not null || Campaign.State.Players[HumanPlayer].IsDefeated;
 

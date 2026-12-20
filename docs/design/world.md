@@ -10,29 +10,77 @@
 **Provisional**
 
 - The slowest squad sets the pace of an army. An army has at most 12 squads.
-- Armies join by moving onto each other, up to that limit.
+- Armies join by moving onto each other, if there is room for everyone.
+- Two armies never stand on one tile, so nobody attacks from where a friend stands. Attackers go around their friends
+  if that still works this turn. Otherwise they wait behind them.
+- An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.
-- A computer army rests until it has at least 95% of its strength. Then it goes for the closest fight worth taking:
-  guards when it is twice as strong, a rival when it has at least 90% of their strength. Closer fights with guards cost
-  more squads than they bring. The numbers are in `content/base/rules.json`.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
   beaten attacker stays where it was.
-- A player without armies is defeated. This changes once there are towns.
-- The last player standing wins. If the last two armies destroy each other, nobody does. The game ends with your own
-  defeat, even if several rivals are left.
+
+## Lords
+
+**Provisional**
+
+- You win by defeating every rival lord. The champion that a faction starts with is its lord.
+- A player falls with their lord: their other armies disband, and their places belong to nobody until someone takes
+  them.
+- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
+  a lord is only lost together with a battle.
+- If the last two lords kill each other, nobody wins. The game ends with your own defeat, even if several rivals are
+  left.
+
+## Temples, villages and gold
+
+**Decided**
+
+- Every player starts outside an occupied temple and has to free it.
+- Villages are worth owning. They give gold, healing, recruits and, once there is fog, sight.
+- You can use your own places wherever your armies are. Nobody is locked out of a temple because an army has no
+  movement left.
+- Places that were taken have defenders.
+
+**Provisional**
+
+- A temple pays 60 gold per turn, a village 20. Everyone starts with 200 gold. Losing the temple hurts, but does not end
+  the game.
+- A squad costs 5% of its price per turn. Champions cost nothing. Levels do not raise the upkeep, so veterans pay off.
+- If the gold does not cover the upkeep, it is spent and nobody heals that turn. Nobody runs away.
+- Each temple and village recruits one squad per turn, of any of the nine types, for its price. The squad joins the
+  army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
+- Squads heal 30% instead of 15% per turn at a temple or village of their own.
+- A garrison gathers at every temple and village that someone owns, one squad per turn and for free: two squads of light
+  infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
+  guards who flee from a battle are gone.
+- An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
+- Nobody pays or earns in the first turn, so it does not matter who moves first.
+
+CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
+
+## The computer player
+
+All of this is **provisional**. The numbers are in `content/base/rules.json`.
+
+- It follows the same rules as a human player.
+- It recruits types drawn by lot, as long as its gold lasts for ten more turns. New squads march to their lord.
+- An army rests until it has at least 95% of its strength, unless there is no gold to heal it. Then it goes for the
+  closest fight worth taking: guards when it is twice as strong, a rival when it has at least 90% of their strength.
+  Closer fights with guards cost more squads than they bring.
+- While its upkeep is higher than its income, it takes temples and villages first.
 
 ## Random worlds
 
 - **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
-- **Provisional.** Every player gets the same kinds of sites with the same guards and loot, at travel costs that differ
-  by at most 25%. Danger and loot grow with distance.
+- **Provisional.** Every player gets one temple, three villages and seven lairs, with the same guards and loot, at
+  travel costs that differ by at most 25%. Danger and loot grow with distance. The temple can be freed on the first
+  turn.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.
 
-**Wanted, not built yet** (decided): villages worth owning, garrisons that grow with their buildings, guards at captured
-sites, lairs that fill again, legendary creatures that can join an army.
+**Wanted, not built yet** (decided): buildings, garrisons that grow with them, lairs that fill again, legendary creatures
+that can join an army.

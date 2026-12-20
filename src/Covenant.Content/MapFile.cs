@@ -20,7 +20,7 @@ public sealed record MapFile(
     IReadOnlyList<MapStart> Starts,
     IReadOnlyList<MapSite> Sites)
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public static MapFile Load(string file, GameContent content)
     {
@@ -54,6 +54,7 @@ public sealed record MapFile(
 
         problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
         problems.AddRange(Sites.Where(site => site.Loot < 0).Select(site => $"site '{site.Id}' has a loot of {site.Loot}."));
+        problems.AddRange(Sites.Where(site => !content.Places.ContainsKey(site.Place)).Select(site => $"site '{site.Id}' is an unknown place, '{site.Place}'."));
         problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
         problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
         if (Starts.Count < 2)
@@ -115,23 +116,20 @@ public sealed record MapFile(
     /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
     public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart)
     {
-        CampaignState state = new()
-        {
-            Seed = seed,
-            Players = [.. Starts.Select((start, index) => new Player { Faction = start.Faction, IsHuman = index == humanStart })],
-            Armies = [],
-            Sites = [],
-        };
+        CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [] };
         for (int owner = 0; owner < Starts.Count; owner++)
         {
             MapStart start = Starts[owner];
-            state.Armies.Add(new Army
+            Army army = new()
             {
                 Id = state.TakeId(),
                 Owner = owner,
                 Position = new GridPoint(start.X, start.Y),
                 Squads = CreateSquads(content, state, start.Squads),
-            });
+            };
+            Squad lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
+            state.Armies.Add(army);
+            state.Players.Add(new Player { Faction = start.Faction, IsHuman = owner == humanStart, Lord = lord.Id, Gold = content.Rules.StartingGold });
         }
 
         foreach (MapSite site in Sites)
@@ -139,6 +137,7 @@ public sealed record MapFile(
             state.Sites.Add(new Site
             {
                 Id = site.Id,
+                Place = site.Place,
                 Name = site.Name,
                 Position = new GridPoint(site.X, site.Y),
                 Loot = site.Loot,
@@ -197,6 +196,9 @@ public sealed record MapFile(
     }
 }
 
+/// <param name="Squads">The army that the faction starts with. Its first champion is the lord, or else its first squad.</param>
 public sealed record MapStart(FactionDef Faction, int X, int Y, IReadOnlyList<SquadSpec> Squads);
 
-public sealed record MapSite(string Id, string Name, int X, int Y, int Loot, IReadOnlyList<SquadSpec> Guards);
+/// <param name="Place">Id of the <see cref="PlaceDef"/> that says what the site gives to its owner.</param>
+/// <param name="Guards">Who holds it when the game begins.</param>
+public sealed record MapSite(string Id, string Place, string Name, int X, int Y, int Loot, IReadOnlyList<SquadSpec> Guards);

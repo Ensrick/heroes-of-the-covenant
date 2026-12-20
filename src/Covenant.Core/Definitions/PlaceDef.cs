@@ -1,0 +1,34 @@
+namespace Covenant.Core.Definitions;
+
+/// <summary>A squad as written in content and map files.</summary>
+public sealed record SquadSpec(string Unit, int Level = 1);
+
+public enum PlaceKind
+{
+    Lair,
+    Village,
+    Temple,
+}
+
+/// <summary>A kind of place on the world map: what it gives to its owner, and who holds it at first.</summary>
+/// <param name="Tier">Danger, from 1 near a start to 4 far away.</param>
+/// <param name="Guards">Who holds it in a random world until a player takes it.</param>
+/// <param name="Income">Gold for its owner every turn.</param>
+/// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
+/// <param name="Healing">Health that squads of its owner regain here every turn, on top of the usual, in basis points.</param>
+/// <param name="Garrison">Squads that gather here for its owner, one every turn. They cost nothing and never leave.</param>
+public sealed record PlaceDef(
+    string Id,
+    string Name,
+    PlaceKind Kind,
+    int Tier,
+    int LootMinimum,
+    int LootMaximum,
+    IReadOnlyList<SquadSpec> Guards,
+    IReadOnlyList<SquadSpec> Garrison,
+    int Income = 0,
+    int Recruits = 0,
+    int Healing = 0)
+{
+    public const int HighestTier = 4;
+}

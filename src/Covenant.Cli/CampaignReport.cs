@@ -11,18 +11,31 @@ internal static class CampaignReport
     private const int Games = 100;
     private const int LastTurn = 60;
 
+    private enum Handicap
+    {
+        None,
+
+        /// <summary>The player only ends the turn.</summary>
+        Idle,
+
+        /// <summary>The player's villages pay nothing.</summary>
+        PoorVillages,
+    }
+
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
     /// <param name="Winner">Null while nobody has won by the last turn.</param>
-    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles);
+    /// <param name="Recruits">Squads that all players recruited.</param>
+    /// <param name="End">The turn on which the game ended, or the last one that was played.</param>
+    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles, int Recruits, int End);
 
     public static void Print(string folder)
     {
         GameContent content = ContentLoader.Load(folder);
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{Games} games on every world, up to turn {LastTurn}. \"Idle\" is a player who only ends the turn.");
-        Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games.");
-        Console.WriteLine($"{"world",-14}{"idle",-8}{"players meet",14}{"on turn",16}{"attacker is",20}{"battles",9}   won by");
+        Console.WriteLine($"{Games} games on every world, up to turn {LastTurn}. One of the players may have a handicap.");
+        Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
+        Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"recruits",10}{"ends on turn",14}   won by");
         foreach (MapFile map in MapFile.LoadAll(folder, content))
         {
             PrintWorld(content, map.Name, map.Starts, _ => map);
@@ -35,42 +48,57 @@ internal static class CampaignReport
 
     private static void PrintWorld(GameContent content, string name, IReadOnlyList<MapStart> starts, Func<ulong, MapFile> mapOf)
     {
-        foreach (int idle in Enumerable.Range(-1, starts.Count + 1))
+        PrintGames("none", Handicap.None, Player.Nobody);
+        for (int player = 0; player < starts.Count; player++)
+        {
+            PrintGames($"{starts[player].Faction.Name} is idle", Handicap.Idle, player);
+            PrintGames($"{starts[player].Faction.Name} has poor villages", Handicap.PoorVillages, player);
+        }
+
+        void PrintGames(string title, Handicap handicap, int player)
         {
             Result[] results = new Result[Games];
-            Parallel.For(0, Games, new ParallelOptions { MaxDegreeOfParallelism = 4 }, game => results[game] = Play(content, mapOf((ulong)game), (ulong)game, idle));
+            Parallel.For(0, Games, new ParallelOptions { MaxDegreeOfParallelism = 4 }, game => results[game] = Play(content, mapOf((ulong)game), (ulong)game, handicap, player));
             Result[] met = [.. results.Where(result => result.FirstBattle > 0)];
-            string winners = string.Join(", ", starts.Select((start, player) => $"{start.Faction.Name} {results.Count(result => result.Winner == player)}"));
+            string winners = string.Join(", ", starts.Select((start, index) => $"{start.Faction.Name} {results.Count(result => result.Winner == index)}"));
             Console.WriteLine(
-                $"{name,-14}{(idle < 0 ? "nobody" : starts[idle].Faction.Name),-8}{$"{met.Length * 100 / Games}%",14}"
-                + $"{Spread(met.Select(result => result.FirstBattle), ""),16}{Spread(met.Select(result => result.Odds), "%"),20}"
-                + $"{results.Average(result => result.Battles),9:F1}   {winners}, open {results.Count(result => result.Winner is null)}");
+                $"{name,-14}{title,-25}{$"{met.Length * 100 / Games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
+                + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Recruits),10:F1}"
+                + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}");
         }
     }
 
-    private static Result Play(GameContent content, MapFile map, ulong seed, int idle)
+    private static Result Play(GameContent content, MapFile map, ulong seed, Handicap handicap, int handicapped)
     {
         Campaign campaign = map.StartCampaign(content, seed, humanStart: null);
         CampaignState state = campaign.State;
         Result result = default;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
-            if (state.ActivePlayer == idle)
+            if (state.ActivePlayer == handicapped && handicap == Handicap.Idle)
             {
                 campaign.Execute(new EndTurn());
                 continue;
             }
 
+            if (state.ActivePlayer == handicapped && handicap == Handicap.PoorVillages && state.Turn > 1)
+            {
+                Player poor = state.Players[handicapped];
+                poor.Gold = Math.Max(0, poor.Gold - state.Sites.Select(site => (site.Owner, Place: campaign.PlaceOf(site)))
+                    .Where(site => site.Owner == handicapped && site.Place.Kind == PlaceKind.Village).Sum(site => site.Place.Income));
+            }
+
             int turn = state.Turn;
             int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
-            BattleResolved? battle = CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().FirstOrDefault(battle => battle.Defender != Player.Nobody);
-            if (battle is not null && result.FirstBattle == 0)
+            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+            result = result with { Recruits = result.Recruits + events.OfType<SquadRecruited>().Count() };
+            if (result.FirstBattle == 0 && events.OfType<BattleResolved>().FirstOrDefault(battle => battle.Defender != Player.Nobody) is { } battle)
             {
                 result = result with { FirstBattle = turn, Odds = strengths[battle.Attacker] * 100 / strengths[battle.Defender] };
             }
         }
 
-        return result with { Winner = state.Winner, Battles = state.BattleCount };
+        return result with { Winner = state.Winner, Battles = state.BattleCount, End = state.Turn };
     }
 
     private static string Spread(IEnumerable<int> values, string unit)

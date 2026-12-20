@@ -26,22 +26,11 @@ internal static class ContentChecks
             problems = problems.Concat(CheckUnit(unit));
         }
 
-        foreach (LairDef lair in content.Lairs.Values.OrderBy(lair => lair.Id, StringComparer.Ordinal))
-        {
-            problems = problems
-                .Concat(InRange(lair.Id, "tier", lair.Tier, 1, LairDef.HighestTier))
-                .Concat(InRange(lair.Id, "lootMinimum", lair.LootMinimum, 0, lair.LootMaximum))
-                .Concat(InRange(lair.Id, "guards", lair.Guards.Count, 1, content.Rules.ArmyMaximumSquads))
-                .Concat(CheckSquads(lair.Id, lair.Guards, content));
-        }
-
-        for (int tier = 1; tier <= LairDef.HighestTier; tier++)
-        {
-            int wanted = tier;
-            problems = content.Lairs.Values.Any(lair => lair.Tier == wanted) ? problems : problems.Append($"There is no lair of tier {wanted}.");
-        }
-
-        return problems;
+        return problems
+            .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
+            .Concat(MapGenerator.WantedPlaces
+                .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
+                .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
     }
 
     public static IEnumerable<string> CheckSquads(string id, IEnumerable<SquadSpec> squads, GameContent content)
@@ -100,9 +89,12 @@ internal static class ContentChecks
         .. InRange("rules", "championGrowth", rules.ChampionGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
+        .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
+        .. InRange("rules", "upkeep", rules.Upkeep, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.rested", rules.Opponent.Rested, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
             .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
@@ -169,6 +161,19 @@ internal static class ContentChecks
     [
         .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
         .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
+    ];
+
+    private static IEnumerable<string> CheckPlace(PlaceDef place, GameContent content) =>
+    [
+        .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
+        .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
+        .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "garrison", place.Garrison.Count, 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "income", place.Income, 0, 10_000),
+        .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
+        .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
+        .. CheckSquads(place.Id, place.Guards, content),
+        .. CheckSquads(place.Id, place.Garrison, content),
     ];
 
     private static IEnumerable<string> CheckUnit(UnitDef unit) =>
