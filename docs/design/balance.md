@@ -64,11 +64,14 @@ the champion of one side has the mana for one spell. The margin says what that i
 - every spell is worth its mana, give or take 20%,
 - all that the faiths know at the same level of magic is worth the same, give or take 20%.
 
+The second spell of a battle is worth about two thirds of the first, and it goes on like that, because the fight is half
+decided by then. So all the mana of a champion is worth less than the spells that it pays for.
+
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
-about mana: a champion with all of it fights like a third of another squad more.
+about mana: all that a champion has is worth about as much as another squad of light infantry.
 
 ## Whole campaigns
 
