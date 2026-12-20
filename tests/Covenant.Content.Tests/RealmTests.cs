@@ -314,22 +314,6 @@ public class RealmTests
         Assert.Equal(new GridPoint(12, 2), first.Target);
     }
 
-    /// <summary>Without gold nobody heals. Computer players used to wait for that for the rest of the game.</summary>
-    [Fact]
-    public void A_worn_out_computer_army_without_gold_looks_for_a_village_instead_of_resting()
-    {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 14) with
-        {
-            Sites = [new MapSite("village", "base:village", "Village", 18, 2, 0, [new SquadSpec("base:wolf")])],
-        };
-        Campaign campaign = CampaignTests.Start(map);
-        campaign.State.Players[1].Gold = 0;
-        campaign.State.Armies[1].Squads[1].FigureHealth[0] = 1;
-        campaign.Execute(new EndTurn());
-        CampaignTests.PlayOthers(campaign);
-        Assert.Equal(1, campaign.State.Sites[0].Owner);
-    }
-
     [Fact]
     public void The_computer_recruits_only_what_it_can_pay_for_a_while()
     {

@@ -193,6 +193,22 @@ public sealed class ContentTests : IDisposable
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
     }
 
+    /// <summary>Half a turn puts one side of the first map on top of the other, so only the peoples and their leaders decide.</summary>
+    [Fact]
+    public void The_first_map_is_the_same_for_both_sides()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        MapFile map = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), content);
+        WorldMap world = map.BuildWorld(content);
+        Assert.Equal(2, map.Starts.Count);
+        Assert.All(Enumerable.Range(0, world.Grid.Count).Select(world.Grid.PointAt), tile =>
+            Assert.Equal(world.TerrainAt(tile), world.TerrainAt(AfterHalfATurn(tile.X, tile.Y))));
+        Assert.All(map.Sites, site => Assert.Contains(map.Sites, other => AfterHalfATurn(other.X, other.Y) == new GridPoint(site.X, site.Y)
+            && other.Place == site.Place && other.Loot == site.Loot && other.Guards.SequenceEqual(site.Guards)));
+
+        GridPoint AfterHalfATurn(int x, int y) => world.Grid.Wrap(map.Starts[0].X + map.Starts[1].X - x, map.Starts[0].Y + map.Starts[1].Y - y);
+    }
+
     [Fact]
     public void A_map_survives_being_written_and_read_unchanged()
     {
