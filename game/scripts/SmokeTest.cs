@@ -214,7 +214,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("recruit");
-        Check(!ButtonNamed("Warrior").Disabled && !ButtonNamed("Rogue").Disabled, "the capital's barracks and range let two heroes join");
+        Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
+            && ButtonNamed("Mage").Text.EndsWith("needs the Mages' guild", StringComparison.Ordinal), "the capital's barracks and range let two heroes join");
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);
