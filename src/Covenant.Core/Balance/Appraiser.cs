@@ -77,11 +77,14 @@ public static class Appraiser
         return Duels.Play(rules, [.. Enumerable.Repeat(unit, squads)], [.. Enumerable.Repeat(other, others)], battles, seed).Margin;
     }
 
+    /// <summary>A unit that is at level 1 what this one is at another level.</summary>
+    public static UnitDef AtLevel(GameRules rules, UnitDef unit, int level) => Change(unit, value => Combat.AtLevel(rules, unit, value, level));
+
     /// <summary>How many basic squads at once a single squad of some level is as strong as, in hundredths.</summary>
     /// <param name="most">More of them than this are never tried.</param>
     public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed)
     {
-        UnitDef veteran = Change(unit, value => Combat.AtLevel(rules, unit, value, level));
+        UnitDef veteran = AtLevel(rules, unit, level);
         int before = FixedMath.Whole;
         for (int squads = 1; squads <= most; squads++)
         {

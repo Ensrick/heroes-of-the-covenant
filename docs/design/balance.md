@@ -127,9 +127,24 @@ There was a rule once that an army waits until its wounds have healed. Whoever w
 
 ## How far levels reach
 
-- **Decided.** Levels have no upper limit. **Not built yet:** the prototype stops at 5 for troops and 10 for champions.
+- **Decided.** Levels have no upper limit.
 - **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
-- **Provisional.** Every level needs more experience than the one before.
+- **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on, always
+  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as the
+  other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
+- **Provisional.** With every level, troops gain 10% of what they began with in health, damage and price, and champions
+  12%.
+
+The balance report lets a single squad fight more and more squads of level 1, until they have the better of it. This is
+how many it is as strong as:
+
+| Level | 1 | 2 | 5 | 10 | 20 | 30 |
+|---|---|---|---|---|---|---|
+| A champion, against light infantry | 2.0 | 2.3 | 3.1 | 4.5 | 7.9 | 11 |
+| Troops, against their own kind | 1 | 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.9 | 4.2 to 5.5 |
+
+Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
+three of those, and a whole army of them beats even a champion of level 30.
 
 ## Known gaps
 

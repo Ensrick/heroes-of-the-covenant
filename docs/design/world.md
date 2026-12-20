@@ -136,7 +136,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 - Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
   three days' march, and wander about otherwise.
 - Creatures that take a temple or village stay there as its guards. Its owner has to free it again.
-- New creatures gain a level every 10 turns, up to the highest level of troops.
+- New creatures gain a level every 10 turns, up to level 5.
 
 So clearing lairs also keeps your villages safe, for a while.
 
