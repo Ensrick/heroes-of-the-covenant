@@ -8,7 +8,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2400
+    "damage": 1900
   },
   {
     "id": "base:mend",
@@ -81,7 +81,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2850
+    "damage": 2400
   },
   {
     "id": "base:wild-bolt",
@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2400
+    "damage": 1900
   },
   {
     "id": "base:frenzy",
@@ -170,6 +170,6 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2600
+    "damage": 2200
   }
 ]
