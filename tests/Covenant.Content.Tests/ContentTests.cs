@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -87,12 +88,53 @@ public sealed class ContentTests : IDisposable
         string units = Path.Combine(Folders.BaseContent, "units");
         WritePack();
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
-        File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "first.json"));
+        File.Copy(Path.Combine(units, "champions.json"), Path.Combine(_folder, "units", "first.json"));
         Assert.Equal(20, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
 
-        File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "second.json"));
+        File.Copy(Path.Combine(units, "champions.json"), Path.Combine(_folder, "units", "second.json"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
-        Assert.Contains("second.json: id 'base:marble-guardian' appears twice in this pack.", error.Problems);
+        Assert.Contains("second.json: id 'base:captain' appears twice in this pack.", error.Problems);
+    }
+
+    [Theory]
+    [InlineData("price", 1, "base:light-infantry: price is 1, outside")]
+    [InlineData("accuracy", 10_001, "base:skirmisher: ranged.accuracy is 10001, outside")]
+    [InlineData("runUp", 5, "base:light-cavalry: charge.runUp is 5, outside")]
+    [InlineData("impact", 0, "base:heavy-cavalry: charge.impact is 0, outside")]
+    public void Units_out_of_bounds_say_which_number_is_wrong(string field, int value, string expected)
+    {
+        string troops = File.ReadAllText(Path.Combine(Folders.BaseContent, "units", "troops.json"));
+        WritePack();
+        Directory.CreateDirectory(Path.Combine(_folder, "units"));
+        Write(Path.Combine("units", "troops.json"), Regex.Replace(troops, $"\"{field}\": \\d+", $"\"{field}\": {value}"));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Everyone can recruit all nine, so there is one of each kind for every way to fight.</summary>
+    [Fact]
+    public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()
+    {
+        UnitDef[] troops = [.. ContentLoader.Load(Folders.BaseContent).Units.Values.Where(unit => unit.Conventional)];
+        Assert.Equal(
+            [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3), (UnitRole.Missile, 3)],
+            troops.GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count())));
+        Assert.All(troops.Where(unit => unit.Role == UnitRole.Missile), unit => Assert.NotNull(unit.Ranged));
+        Assert.All(troops, unit => Assert.Equal(unit.Role == UnitRole.Cavalry, unit.Charge is not null));
+    }
+
+    [Fact]
+    public void Nobody_starts_with_a_better_army()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        IEnumerable<IReadOnlyList<SquadSpec>[]> games = MapFile.LoadAll(Folders.BaseContent, content)
+            .Select(map => map.Starts.Select(start => start.Squads).ToArray())
+            .Append([.. content.PlayableFactions().Select(faction => content.Faiths[faction.Faith].StartingArmy)]);
+        foreach (IReadOnlyList<SquadSpec>[] armies in games)
+        {
+            int[] prices = [.. armies.Select(army => army.Sum(squad => content.Units[squad.Unit].Price))];
+            Assert.InRange(prices.Max(), prices.Min(), prices.Min() * 103 / 100);
+        }
     }
 
     [Fact]

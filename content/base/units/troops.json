@@ -3,7 +3,7 @@
     "id": "base:light-infantry",
     "name": "Light Infantry",
     "role": "infantry",
-    "price": 100,
+    "price": 110,
     "figures": 6,
     "health": 800,
     "armour": 5,
@@ -78,9 +78,9 @@
     "id": "base:light-cavalry",
     "name": "Light Cavalry",
     "role": "cavalry",
-    "price": 190,
+    "price": 185,
     "figures": 4,
-    "health": 1800,
+    "health": 1850,
     "armour": 15,
     "melee": {
       "attack": 165,
@@ -105,9 +105,9 @@
     "id": "base:mounted-archer",
     "name": "Mounted Archer",
     "role": "cavalry",
-    "price": 190,
+    "price": 180,
     "figures": 4,
-    "health": 1800,
+    "health": 1900,
     "armour": 5,
     "melee": {
       "attack": 95,
@@ -115,7 +115,7 @@
       "reach": 400
     },
     "ranged": {
-      "attack": 215,
+      "attack": 240,
       "intervalMs": 2300,
       "range": 6500,
       "shots": 30,
@@ -137,7 +137,7 @@
     "id": "base:heavy-cavalry",
     "name": "Heavy Cavalry",
     "role": "cavalry",
-    "price": 390,
+    "price": 400,
     "figures": 3,
     "health": 3300,
     "armour": 55,
@@ -192,15 +192,15 @@
     "role": "missile",
     "price": 180,
     "figures": 4,
-    "health": 1900,
+    "health": 2000,
     "armour": 45,
     "melee": {
-      "attack": 175,
+      "attack": 180,
       "intervalMs": 1250,
       "reach": 450
     },
     "ranged": {
-      "attack": 185,
+      "attack": 195,
       "intervalMs": 2100,
       "range": 8000,
       "shots": 60,
@@ -218,7 +218,7 @@
     "id": "base:ranger",
     "name": "Ranger",
     "role": "missile",
-    "price": 250,
+    "price": 245,
     "figures": 4,
     "health": 1500,
     "armour": 15,
@@ -228,7 +228,7 @@
       "reach": 450
     },
     "ranged": {
-      "attack": 230,
+      "attack": 250,
       "intervalMs": 1900,
       "range": 10000,
       "shots": 60,

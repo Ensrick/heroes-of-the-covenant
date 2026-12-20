@@ -36,7 +36,7 @@
     "downMs": 1500,
     "steadyMs": 4000,
     "braceMs": 500,
-    "braceDamage": 40000
+    "braceDamage": 100000
   },
   "pricing": {
     "squads": 4,

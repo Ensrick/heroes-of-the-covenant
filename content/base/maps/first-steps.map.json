@@ -92,11 +92,11 @@
           "level": 1
         },
         {
-          "unit": "base:light-cavalry",
+          "unit": "base:armoured-archer",
           "level": 1
         },
         {
-          "unit": "base:archer",
+          "unit": "base:light-cavalry",
           "level": 1
         }
       ]
@@ -130,11 +130,11 @@
           "level": 1
         },
         {
-          "unit": "base:wolf-rider",
+          "unit": "base:archer",
           "level": 1
         },
         {
-          "unit": "base:archer",
+          "unit": "base:wolf-rider",
           "level": 1
         }
       ]
