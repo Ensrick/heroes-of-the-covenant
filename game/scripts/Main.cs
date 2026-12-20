@@ -1,4 +1,5 @@
 using Covenant.Content;
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -36,6 +37,10 @@ public partial class Main : Node
     private CanvasLayer _interface = null!;
     private Control _topBar = null!;
     private Label _status = null!;
+    private Label _gold = null!;
+    private Label _drink = null!;
+    private Label _armaments = null!;
+    private Label _crystal = null!;
     private Label _details = null!;
     private Label _artifacts = null!;
     private VBoxContainer _squads = null!;
@@ -459,7 +464,7 @@ public partial class Main : Node
         string shown = _race ?? faction.LeadingRace;
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
+            $"You have {EffectText.Gold(gold)} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
                 + "Rest the mouse on someone to see what they can do.",
             Nothing,
             [
@@ -481,8 +486,10 @@ public partial class Main : Node
         {
             int magic = campaign.MagicFor(place.Owner, unit)!.Value;
             string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner));
+            string needs = unit.Needs == default ? string.Empty : $"\n({EffectText.Amounts(0, unit.Needs)})";
             return magic > campaign.MagicOf(place.Owner) ? new Choice($"{unit.Name}\nneeds magic {magic}", null, hint)
-                : new Choice($"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(place.Owner, unit)} per turn", unit.Price > gold ? null : () => Recruit(place, unit), hint);
+                : new Choice($"{unit.Name}\n{unit.Price} gold, {Change(campaign.NetIncomeOf(place.Owner, unit))} per turn{needs}",
+                    unit.Price > gold ? null : () => Recruit(place, unit), hint);
         }
     }
 
@@ -512,7 +519,8 @@ public partial class Main : Node
         Choice[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
         _dialog.Ask(
             $"Build: {place.Name}",
-            $"You have {gold} gold. A temple can build one thing per turn, and it stands at once. What helps your whole realm follows your best temple.",
+            $"You have {EffectText.Gold(gold)} gold. A temple can build one thing per turn, and it stands at once. What helps your whole realm follows your best "
+                + "temple. The numbers in brackets say how much more or less gold you will have every turn.",
             Nothing,
             [.. Enumerable.Range(0, Columns).Select(column => offers.Where((_, index) => index % Columns == column).ToList())],
             ("Back", Nothing));
@@ -538,17 +546,25 @@ public partial class Main : Node
 
     private string EffectsOf(BuildingLevel level)
     {
-        (int Amount, string Text)[] effects =
+        string change = Change(_session.View.NetIncomeOf(_session.HumanPlayer, level));
+        (bool IsPresent, string Text)[] effects =
         [
-            (level.Income, $"+{level.Income} gold per turn"),
-            (level.Recruits, $"+{level.Recruits} recruit per turn"),
-            (level.Relief, $"-{level.Relief / 100}% upkeep"),
-            (level.Training, $"+{level.Training} level for recruits"),
-            (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
-            (level.Magic, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
+            (level.Income > 0, $"+{level.Income} gold per turn"),
+            (level.Yields != default, $"+{EffectText.Amounts(0, level.Yields)} per turn ({change})"),
+            (level.Recruits > 0, $"+{level.Recruits} recruit per turn"),
+            (level.Relief > 0, $"squads need {level.Relief / 100}% less"),
+            (level.Training > 0, $"+{level.Training} level for recruits"),
+            (level.Garrison?.Count > 0, $"+{level.Garrison?.Count} guards"),
+            (level.Magic > 0, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
+            (level.Needs != default, $"-{EffectText.Amounts(0, level.Needs)} per turn ({change})"),
         ];
-        return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
+        return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
+
+    /// <summary>How much more or less gold the player would have every turn than now, like "-6".</summary>
+    private string Change(int income) => Signed(income - _session.View.NetIncomeOf(_session.HumanPlayer));
+
+    private static string Signed(int amount) => $"{amount:+0;-0;0}";
 
     private void Build(Site place, BuildingDef building)
     {
@@ -848,7 +864,7 @@ public partial class Main : Node
                 _world.Focus(battle.Target);
                 Say(Report(battle));
                 return BattleReportSeconds;
-            case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Income > 0:
+            case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
                 _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
                 break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
@@ -1044,8 +1060,8 @@ public partial class Main : Node
     {
         CampaignState state = _session.View.State;
         Player human = state.Players[_session.HumanPlayer];
-        int balance = _session.View.IncomeOf(_session.HumanPlayer) - _session.View.UpkeepOf(_session.HumanPlayer);
-        _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}    Gold {human.Gold} ({balance:+0;-0;+0} per turn)";
+        _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}";
+        RefreshGoods(human.Gold);
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
@@ -1082,10 +1098,34 @@ public partial class Main : Node
         }
     }
 
+    /// <summary>Every balance with its worth in gold, and how the gold changes every turn with all of that in it.</summary>
+    private void RefreshGoods(int gold)
+    {
+        PlayerView view = _session.View;
+        int player = _session.HumanPlayer;
+        (int net, int income) = (view.NetIncomeOf(player), view.IncomeOf(player));
+        _gold.Text = $"Gold {EffectText.Gold(gold)} ({Signed(net)})";
+        _gold.TooltipText = $"Every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}.";
+        (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
+        ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
+        ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
+        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and mages' towers.", yields.Crystal, needs.Crystal);
+
+        void ShowGood(Label label, string name, string use, int made, int needed)
+        {
+            TradeRules rules = _session.Content.Rules.Trade;
+            int worth = Trade.GoldFor(rules, made - needed);
+            label.Text = $"{name} {Signed(made - needed)} ({Signed(worth)})";
+            label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
+                : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
+                : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
+        }
+    }
+
     private string Describe(Squad squad, bool isLord)
     {
         UnitDef unit = _session.Content.Units[squad.Unit];
-        int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
+        int full = Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
         return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
             + (unit.Figures > 1 ? $"{squad.FigureHealth.Count} of {unit.Figures}, " : string.Empty)
             + $"{squad.FigureHealth.Sum() * 100L / full}% health"
@@ -1110,9 +1150,9 @@ public partial class Main : Node
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == _session.HumanPlayer;
         List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
-        if (place.Income > 0)
+        if (place.Kind != PlaceKind.Lair)
         {
-            lines.Add($"Pays {campaign.IncomeOf(site)} gold per turn. Squads heal faster here.");
+            lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. Squads heal faster here.");
         }
 
         if (site.Buildings.Count > 0)
@@ -1158,7 +1198,11 @@ public partial class Main : Node
         _placeText.Text = string.Join('\n', lines);
     }
 
-    private void Say(string text) => _message.Text = text;
+    private void Say(string text)
+    {
+        _message.Text = text;
+        _message.Visible = text.Length > 0;
+    }
 
     private static string Text(string key) => key switch
     {
@@ -1187,16 +1231,25 @@ public partial class Main : Node
         AddChild(_interface);
 
         _topBar = AddBar(Control.LayoutPreset.TopWide);
-        HBoxContainer topRow = new();
-        _status = new Label();
+
+        // With large text or in a small window the message goes to a line of its own.
+        HFlowContainer topRow = new();
+        topRow.AddThemeConstantOverride("h_separation", 20);
+        topRow.AddThemeConstantOverride("v_separation", 0);
         _message = new Label
         {
+            CustomMinimumSize = new Vector2(300, 0),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             HorizontalAlignment = HorizontalAlignment.Right,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        topRow.AddChild(_status);
-        topRow.AddChild(_message);
+        _status = new Label();
+        (_gold, _drink, _armaments, _crystal) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
+        foreach (Label label in (Label[])[_status, _gold, _drink, _armaments, _crystal, _message])
+        {
+            topRow.AddChild(label);
+        }
+
         _topBar.AddChild(topRow);
 
         _worldBar = AddBar(Control.LayoutPreset.BottomLeft);

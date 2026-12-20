@@ -19,7 +19,7 @@ land around it, and end the game: the player wins at once, or has lost.
 
 - An army stops as soon as its player is told something. The same order again goes on.
 - Armies appear on the tile of the event or one step beside it. If there is no room, the event waits.
-- Troops who join come from the leading race, like those of the first army. They cost upkeep like all others.
+- Troops who join come from the leading race, like those of the first army. They need goods like all others.
 - Creatures belong to nobody. Nobody is told that they have appeared, but an army stops when it sees them.
 - One event can set off another. Nothing happens while a battle waits to be fought.
 - A player who loses by an event loses everything, as if their lord had fallen. If only one rival is left, that rival

@@ -50,6 +50,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null,
 /// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
 /// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
 /// <param name="Stealthy">Whether an army of nobody else is only seen from the next tile.</param>
+/// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -70,7 +71,8 @@ public sealed record UnitDef(
     bool Conventional = false,
     IReadOnlyList<AllegianceDef>? Follows = null,
     int Mana = 0,
-    bool Stealthy = false)
+    bool Stealthy = false,
+    Goods Needs = default)
 {
     public const int MaximumFigures = 8;
 

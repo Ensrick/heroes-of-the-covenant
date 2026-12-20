@@ -91,17 +91,19 @@ public static class CampaignAi
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
         (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
-            .Where(building => CampaignView.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
+            .Where(building => CampaignView.NextLevelOf(site, building) is { } next && IsWorthIt(next) && builds?.Invoke(building) != false)
             .Select(building => (site, building)))];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
-        int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player);
         int price;
+        int perTurn;
         CampaignCommand purchase;
         if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
         {
             (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
-            price = CampaignView.NextLevelOf(temple, building)!.Price;
+            BuildingLevel next = CampaignView.NextLevelOf(temple, building)!;
+            price = next.Price;
+            perTurn = campaign.NetIncomeOf(player, next);
             purchase = new ConstructBuilding(temple.Id, building.Id);
         }
         else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
@@ -109,7 +111,7 @@ public static class CampaignAi
             IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = unit.Price;
-            perTurn -= campaign.UpkeepOf(player, unit);
+            perTurn = campaign.NetIncomeOf(player, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
         else
@@ -119,6 +121,10 @@ public static class CampaignAi
 
         int left = state.Players[player].Gold - price;
         return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
+
+        // What is good for nothing but gold has to pay back in time. So nobody makes more of what they have enough of.
+        bool IsWorthIt(BuildingLevel level) =>
+            !level.OnlyPays || (long)(campaign.NetIncomeOf(player, level) - campaign.NetIncomeOf(player)) * rules.PlannedTurns >= level.Price;
     }
 
     private static MoveArmy? ChooseStep(CampaignView campaign, Army army)
@@ -149,7 +155,7 @@ public static class CampaignAi
         }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
-        int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
+        int perTurn = campaign.NetIncomeOf(army.Owner);
 
         // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
@@ -173,7 +179,7 @@ public static class CampaignAi
             && other.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
         bool IsFirstChoice(GridPoint tile) =>
-            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Income > 0) || (isHunting && campaign.OwnerAt(tile) != Player.Nobody);
+            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair) || (isHunting && campaign.OwnerAt(tile) != Player.Nobody);
     }
 
     /// <summary>Everything that could be attacked, and the strength an army should have for it, in basis points.</summary>

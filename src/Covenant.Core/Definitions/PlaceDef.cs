@@ -17,6 +17,7 @@ public enum PlaceKind
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
 /// <param name="Healing">Health that squads of its owner regain here every turn, on top of the usual, in basis points.</param>
 /// <param name="Garrison">Squads that gather here for its owner, one every turn. They cost nothing and never leave.</param>
+/// <param name="Yields">Goods for its owner every turn.</param>
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
 public sealed record PlaceDef(
     string Id,
@@ -28,6 +29,7 @@ public sealed record PlaceDef(
     IReadOnlyList<SquadSpec> Guards,
     IReadOnlyList<SquadSpec> Garrison,
     int Income = 0,
+    Goods Yields = default,
     int Recruits = 0,
     int Healing = 0,
     int Sight = 0)

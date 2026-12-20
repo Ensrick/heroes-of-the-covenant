@@ -33,6 +33,10 @@ public class MapGeneratorTests
             }
 
             AssertEveryoneCanFreeATemple(map);
+
+            // One village for each good.
+            string[] kinds = [.. Content.Places.Values.Where(place => place.Kind == PlaceKind.Village).Select(place => place.Id).Order()];
+            Assert.Equal(kinds.SelectMany(kind => Enumerable.Repeat(kind, map.Starts.Count)), map.Sites.Select(site => site.Place).Where(place => kinds.Contains(place)).Order());
         });
     }
 

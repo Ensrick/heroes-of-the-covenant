@@ -28,6 +28,9 @@ internal static class Widgets
         return background;
     }
 
+    /// <summary>A short text that can explain itself while the mouse rests on it.</summary>
+    public static Label Hinted() => new() { MouseFilter = Control.MouseFilterEnum.Stop };
+
     public static Button Button(string text, Action pressed)
     {
         // Without focus, Space and Enter always reach the game instead of the last button used.

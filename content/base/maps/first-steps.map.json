@@ -188,7 +188,7 @@
     {
       "id": "west-village",
       "place": "base:village",
-      "name": "Village",
+      "name": "Brewing village",
       "x": 2,
       "y": 14,
       "loot": 0,
@@ -206,7 +206,7 @@
     {
       "id": "east-village",
       "place": "base:village",
-      "name": "Village",
+      "name": "Brewing village",
       "x": 42,
       "y": 34,
       "loot": 0,
@@ -223,8 +223,8 @@
     },
     {
       "id": "north-village",
-      "place": "base:village",
-      "name": "Village",
+      "place": "base:smithing-village",
+      "name": "Smithing village",
       "x": 20,
       "y": 14,
       "loot": 0,
@@ -241,8 +241,8 @@
     },
     {
       "id": "south-village",
-      "place": "base:village",
-      "name": "Village",
+      "place": "base:smithing-village",
+      "name": "Smithing village",
       "x": 24,
       "y": 34,
       "loot": 0,
@@ -259,7 +259,7 @@
     },
     {
       "id": "crossroads",
-      "place": "base:village",
+      "place": "base:crystal-village",
       "name": "Crossroads",
       "x": 46,
       "y": 0,
