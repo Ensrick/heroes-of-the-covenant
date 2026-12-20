@@ -67,6 +67,19 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
+        foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
+        {
+            foreach (UnitDef version in races.Values.Select(race => race.VersionOf(type)))
+            {
+                if (version.Id != type.Id && units.ContainsKey(version.Id))
+                {
+                    problems.Add($"{version.Id}: no unit can have this id, because it is the version of {type.Id} that {version.Race} has.");
+                }
+
+                units[version.Id] = version;
+            }
+        }
+
         GameContent content = new()
         {
             Rules = rules,

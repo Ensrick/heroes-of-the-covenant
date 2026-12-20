@@ -33,6 +33,9 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, ArtifactDef> Artifacts { get; init; }
 
+    /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
+    public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
+
     /// <summary>Ready-made factions that can be played, sorted by id.</summary>
     public IReadOnlyList<FactionDef> PlayableFactions() =>
         [.. Factions.Values.Where(faction => Faiths[faction.Faith].StartingArmy.Count > 0).OrderBy(faction => faction.Id, StringComparer.Ordinal)];

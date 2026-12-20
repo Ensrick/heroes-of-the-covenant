@@ -14,6 +14,7 @@ internal static class ContentChecks
             .Concat(content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal).SelectMany(element => CheckElement(element, content)))
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
+            .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
@@ -183,6 +184,26 @@ internal static class ContentChecks
         .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
         .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
     ];
+
+    private static IEnumerable<string> CheckRaces(IReadOnlyList<RaceDef> races)
+    {
+        if (races.Count(race => race.Traits is null) != 1)
+        {
+            yield return "races: exactly one race has no traits. Its troops are those in the unit files.";
+        }
+
+        foreach (RaceDef race in races)
+        {
+            foreach ((string trait, int value) in race.Traits is not { } traits ? [] : ((string, int)[])
+                [("health", traits.Health), ("blow", traits.Blow), ("interval", traits.Interval), ("shot", traits.Shot), ("range", traits.Range), ("accuracy", traits.Accuracy)])
+            {
+                foreach (string problem in InRange(race.Id, trait, value, FixedMath.Whole / 2, 2 * FixedMath.Whole))
+                {
+                    yield return problem;
+                }
+            }
+        }
+    }
 
     private static IEnumerable<string> CheckPlace(PlaceDef place, GameContent content) =>
     [

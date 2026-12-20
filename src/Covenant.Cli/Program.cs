@@ -59,7 +59,7 @@ static int Balance(string folder)
     const int PairBattles = 40;
     const int Tolerance = 10;
     GameContent content = ContentLoader.Load(folder);
-    List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion)
+    List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
         .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
     List<UnitDef> troops = [.. units.Where(unit => unit.Conventional)];
     Stopwatch watch = Stopwatch.StartNew();
@@ -97,9 +97,33 @@ static int Balance(string folder)
         }
     }
 
+    CompareRaces(content, troops, edge, problems);
     CompareSpells(content, troops, edge, problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+/// <summary>At the same price the version of every race has to be about as strong.</summary>
+static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
+{
+    const int Battles = 400;
+    const int Tolerance = 10;
+    RaceDef[] races = [.. content.Races.Values.Where(race => race.Traits is not null).OrderBy(race => race.Id, StringComparer.Ordinal)];
+    UnitDef[] versions = [.. troops.SelectMany(type => races.Select(race => content.Units[race.VersionOf(type.Id)]))];
+    int[] worth = new int[versions.Length];
+
+    // With the id of the type they fight the same battles as the standard version did.
+    Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, version =>
+        worth[version] = Appraiser.WorthOf(content.Rules, versions[version] with { Id = troops[version / races.Length].Id }, troops, Battles, edge, seed: 1));
+    Console.WriteLine($"Races: gold that their versions of the same troops are worth, from {Battles} battles.");
+    Console.WriteLine($"{"unit",-26}{"price",7}" + string.Concat(races.Select(race => $"{race.Name,10}")));
+    for (int row = 0; row < troops.Count; row++)
+    {
+        Console.WriteLine($"{troops[row].Id,-26}{troops[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
+    }
+
+    problems.AddRange(versions.Zip(worth).Where(version => Math.Abs(version.Second - version.First.Price) * 100 > version.First.Price * Tolerance)
+        .Select(version => $"{version.First.Id} costs {version.First.Price} but is worth {version.Second}."));
 }
 
 /// <summary>The mana of a spell is what one cast of it is worth. What a faith knows has to be worth as much as what the others know.</summary>

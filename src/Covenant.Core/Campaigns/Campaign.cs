@@ -673,13 +673,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             .SelectMany(building => Content.Buildings[building.Key].Levels.Take(building.Value)).SelectMany(level => level.Garrison ?? []);
         foreach (SquadSpec wanted in PlaceOf(site).Garrison.Concat(behindWalls))
         {
-            if (present.Find(squad => squad.Unit == wanted.Unit) is { } found)
+            string unit = Content.VersionFor(State.Players[site.Owner].Faction, wanted.Unit);
+            if (present.Find(squad => squad.Unit == unit) is { } found)
             {
                 present.Remove(found);
             }
             else
             {
-                site.Guards.Add(Squad.Fresh(Content, State.TakeId(), wanted.Unit, wanted.Level));
+                site.Guards.Add(Squad.Fresh(Content, State.TakeId(), unit, wanted.Level));
                 return;
             }
         }

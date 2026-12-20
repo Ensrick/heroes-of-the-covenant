@@ -52,7 +52,9 @@ The table shows the estimate, the price and the worth of every unit, and the mar
 equal price. CI prints it for every pull request and fails unless
 
 - the worth of everyone who can be recruited is within 10% of the price,
-- none of the nine conventional types beats all the others, and none loses to all of them.
+- none of the nine conventional types beats all the others, and none loses to all of them,
+- the version that each race has of them is also worth the price, give or take 10%. It fights the same battles as the
+  standard one for that.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
