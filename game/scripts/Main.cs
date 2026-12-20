@@ -196,6 +196,9 @@ public partial class Main : Node
 
     internal string Message => _message.Text;
 
+    /// <summary>Gold and goods, each with what it changes every turn.</summary>
+    internal IEnumerable<Label> Stores => [_gold, _drink, _armaments, _crystal];
+
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
         new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
@@ -1245,7 +1248,7 @@ public partial class Main : Node
         };
         _status = new Label();
         (_gold, _drink, _armaments, _crystal) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
-        foreach (Label label in (Label[])[_status, _gold, _drink, _armaments, _crystal, _message])
+        foreach (Label label in (Label[])[_status, .. Stores, _message])
         {
             topRow.AddChild(label);
         }

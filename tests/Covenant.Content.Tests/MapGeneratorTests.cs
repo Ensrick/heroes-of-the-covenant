@@ -74,13 +74,13 @@ public class MapGeneratorTests
         }
     }
 
-    /// <summary>CI compares this on Windows and Linux. Replace the number when a change to the generator or to map files is intended.</summary>
+    /// <summary>CI compares this on Windows and Linux. Replace the number when a change to the generator, the places or to map files is intended.</summary>
     [Fact]
     public void A_seed_gives_the_same_map_on_every_machine()
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(10553620963065634905UL, hash.Value);
+        Assert.Equal(3507919833079833307UL, hash.Value);
     }
 
     [Fact]
