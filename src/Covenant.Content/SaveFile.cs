@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -102,9 +102,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         // What the players remember is drawn on their maps, so it has to be as sound as the world itself.
         int tiles = campaign.Map.Grid.Count;
         List<Site> remembered = [.. state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)];
+        List<Army> passed = [.. state.Players.SelectMany(player => player.Knowledge.Armies).Select(seen => seen.Army)];
         if (state.Players.Exists(player => player.Knowledge.Seen.Length != Knowledge.None(tiles).Seen.Length
                 || player.Knowledge.Sites.DistinctBy(seen => seen.Site.Id).Count() < player.Knowledge.Sites.Count)
-            || remembered.Exists(seen => !IsOwner(seen.Owner) || !state.Sites.Exists(site => site.Id == seen.Id && site.Position == seen.Position)))
+            || remembered.Exists(seen => !IsOwner(seen.Owner) || !state.Sites.Exists(site => site.Id == seen.Id && site.Position == seen.Position))
+            || passed.Exists(army => !IsOwner(army.Owner) || !IsPlace(army.Position) || army.Squads.Count == 0))
         {
             yield return "a player remembers something that cannot be.";
         }
@@ -127,7 +129,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];
-        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)))
+        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {

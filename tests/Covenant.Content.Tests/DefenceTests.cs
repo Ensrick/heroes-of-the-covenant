@@ -1,0 +1,75 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>How the computer looks after its armies and places. It leads the first player here, who can march eight tiles.</summary>
+public class DefenceTests
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly SquadSpec[] Weak = [new SquadSpec("base:captain")];
+    private static readonly SquadSpec[] Strong = [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 5)];
+
+    /// <summary>The lair is easy prey, but it lies within a march of the enemy. The temple does not.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_army_keeps_out_of_reach_of_a_much_stronger_enemy(bool isStrong)
+    {
+        GridPoint den = new(10, 4);
+        Campaign campaign = Start(Weak, new GridPoint(4, 4), isStrong ? Strong : Weak, new GridPoint(13, 6), Temple(4, 4), Den(den));
+        Assert.Equal(!isStrong, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+        if (isStrong)
+        {
+            (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+            Assert.True(campaign.TravelCosts(enemy)[campaign.Map.Grid.IndexOf(army.Position)] > campaign.FullMovement(enemy.Squads));
+        }
+    }
+
+    /// <summary>The temple is within a march of the enemy too. But it is closest to new troops, and it has guards when there was time to gather some.</summary>
+    [Theory]
+    [InlineData(8, 8)]
+    [InlineData(4, 4)]
+    public void An_army_in_danger_withdraws_to_a_place_of_its_own(int x, int y)
+    {
+        Campaign campaign = Start(Weak, new GridPoint(x, y), Strong, new GridPoint(9, 9), Temple(4, 4));
+        CampaignAi.PlayTurn(campaign);
+        Assert.Equal(new GridPoint(4, 4), campaign.State.Armies[0].Position);
+    }
+
+    /// <summary>The lair is closer, but it can wait.</summary>
+    [Theory]
+    [InlineData(9, 2, true)]
+    [InlineData(2, 8, false)]
+    public void An_enemy_close_to_a_village_comes_first(int x, int y, bool isClose)
+    {
+        (GridPoint enemy, GridPoint den) = (new(x, y), new(5, 3));
+        Campaign campaign = Start(Strong, new GridPoint(2, 2), Weak, enemy, new MapSite("village", "base:village", "Village", 14, 4, 0, []), Den(den));
+        Assert.Contains(campaign.ViewOf(0).State.Armies, army => army.Position == enemy);
+        Assert.Equal(isClose ? enemy : den, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
+    }
+
+    private static MapSite Temple(int x, int y) => new("temple", "base:temple", "Temple", x, y, 0, []);
+
+    private static MapSite Den(GridPoint position) => new("den", "base:wolf-den", "Den", position.X, position.Y, 100, [new SquadSpec("base:wolf")]);
+
+    /// <summary>The first player has the first site, but no gold. Nobody has anything left to explore.</summary>
+    private static Campaign Start(SquadSpec[] ours, GridPoint position, SquadSpec[] theirs, GridPoint enemy, params MapSite[] sites)
+    {
+        MapFile map = CampaignTests.Map(sites);
+        map = map with { Starts = [map.Starts[0] with { Squads = ours }, map.Starts[1] with { Squads = theirs, X = enemy.X, Y = enemy.Y }] };
+        Assert.Empty(map.Check(Content));
+        Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
+        campaign.State.Sites[0].Owner = 0;
+        campaign.State.Armies[0].Position = position;
+        Player player = campaign.State.Players[0];
+        player.Gold = 0;
+        for (int tile = 0; tile < player.Knowledge.Seen.Length; tile += sizeof(ushort))
+        {
+            player.Knowledge.Seen[tile] = 1;
+        }
+
+        return campaign;
+    }
+}

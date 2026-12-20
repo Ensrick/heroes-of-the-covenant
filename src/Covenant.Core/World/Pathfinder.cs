@@ -18,7 +18,8 @@ public static class Pathfinder
 
     /// <summary>Cheapest travel cost from one tile to every tile, by tile index.</summary>
     /// <param name="isBlocked">Extra obstacles, such as tiles held by others. They can be entered, but the way ends there.</param>
-    public static int[] CostsFrom(WorldMap map, GridPoint start, Func<GridPoint, bool>? isBlocked = null)
+    /// <param name="limit">Tiles that cost more than this count as unreachable. The fewer are left, the faster it is.</param>
+    public static int[] CostsFrom(WorldMap map, GridPoint start, Func<GridPoint, bool>? isBlocked = null, int limit = Unreachable)
     {
         Torus grid = map.Grid;
         int[] costs = new int[grid.Count];
@@ -46,7 +47,7 @@ public static class Pathfinder
                 int cost = entry.Cost + StepCost(map, next, direction);
 
                 // Whether the step is possible takes longest to find out, so that comes last.
-                if (cost < costs[index] && map.CanStep(point, direction))
+                if (cost < costs[index] && cost <= limit && map.CanStep(point, direction))
                 {
                     costs[index] = cost;
                     open.Enqueue(index, (cost, index));

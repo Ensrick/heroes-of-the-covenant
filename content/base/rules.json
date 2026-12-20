@@ -59,7 +59,11 @@
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "buildingOdds": 5000,
-    "patience": 25
+    "patience": 25,
+    "dangerOdds": 13000,
+    "alarm": 10000,
+    "wariness": 1,
+    "pursuit": 1
   },
   "difficulties": [
     {
