@@ -2,6 +2,9 @@ name: Idea or balance feedback
 description: Something that could play better
 labels: [design]
 body:
+  - type: markdown
+    attributes:
+      value: "Ideas from here may end up in the open engine and in the finished game, which will be sold."
   - type: textarea
     id: problem
     attributes: { label: What bothers you or is missing }
