@@ -48,7 +48,8 @@
 
 - Damage = attack x 100 / (100 + armour), times 1.25 against a role the unit is strong against, times a roll between
   80% and 120%. One hit in twenty is critical and does 175%. So each point of armour makes a figure last 1% longer, and
-  100 points halve the damage.
+  100 points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells
+  and artifacts.
 - Only shots can miss. How often depends on the shooter, and it is the same at every distance. A shot that misses does
   nothing.
 - Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
@@ -56,8 +57,8 @@
 **Open**
 
 - How defence and offence work together, and all their numbers.
-- If armour is still counted in points. Then 100 would be the most that helps. No unit has more than 60, but spells and
-  artifacts could get there.
+- If armour is still counted in points. For now it is, and 100 is the most that helps. No unit has more than 60, but
+  spells and artifacts can get there.
 - If shots and charges can be dodged too.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
 
@@ -156,7 +157,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Until there is [resistance](#resistance), armour helps against spells too.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
-  always left, and armour never falls below -50.
+  always left, and armour stays between -50 and 100.
 - [Artifacts](world.md#artifacts) can change the same numbers for a whole battle. They add up with spells.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
   libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more

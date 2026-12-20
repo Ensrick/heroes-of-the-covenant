@@ -129,6 +129,17 @@ public class SpellTests
         Assert.Equal(normal, (foe.Speed, foe.MeleeAttack, foe.Armour));
     }
 
+    /// <summary>Changes add up, but armour never takes away more than half of the damage, and never falls below -50.</summary>
+    [Theory]
+    [InlineData(60, 80, 100)]
+    [InlineData(20, 30, 50)]
+    [InlineData(20, -90, -50)]
+    public void Armour_stays_between_minus_50_and_100(int armour, int change, int expected)
+    {
+        Battle battle = new(Rules, BattleTests.Open(), [new SquadSetup(0, Crowd with { Armour = armour }, 1, [1000], Changes: [new SquadChange(Armour: change)])], BattleTests.Setups([Crowd]), new Rng(1));
+        Assert.Equal(expected, battle.Squads[0].Armour);
+    }
+
     [Fact]
     public void Nobody_casts_what_they_do_not_know_or_cannot_pay()
     {

@@ -22,6 +22,9 @@ public static class Combat
     /// <param name="lent">What the buildings of its realm give to everyone who has any.</param>
     public static int ManaOf(GameRules rules, UnitDef unit, int level, int lent) => unit.Mana == 0 ? 0 : AtLevel(rules, unit, unit.Mana + lent, level);
 
+    /// <summary>Armour never takes away more than half of the damage. With <see cref="ExpectedDamage"/> that is this many points.</summary>
+    public const int MostArmour = 100;
+
     /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
     public static long EffectiveHealth(int health, int armour) => health * (100L + armour) / 100;
 

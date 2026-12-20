@@ -359,7 +359,7 @@ internal static class ContentChecks
         .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
-        .. InRange(unit.Id, "armour", unit.Armour, 0, 300),
+        .. InRange(unit.Id, "armour", unit.Armour, 0, Combat.MostArmour),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),
         .. InRange(unit.Id, "radius", unit.Radius, 200, 1500),
         .. InRange(unit.Id, "march", unit.March, 100, 3000),
