@@ -49,7 +49,7 @@ public class MagicTests
     {
         Campaign campaign = AtTheGates();
         Squad captain = campaign.State.Armies[0].Squads[0];
-        Assert.Equal((Content.Units["base:captain"].Mana, captain.Mana), (captain.Mana, campaign.FullMana(captain)));
+        Assert.Equal((Content.Units["base:captain"].Mana, captain.Mana), (captain.Mana, campaign.FullMana(0, captain)));
 
         Battle battle = campaign.CreatePendingBattle();
         Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Cast(0, battle.Squads.Count - 1))));
@@ -61,10 +61,17 @@ public class MagicTests
         BattleAi.PlayOut(battle);
         campaign.FinishPendingBattle(battle);
         Assert.Equal(battle.Squads[0].Mana, captain.Mana);
-        Assert.True(captain.Mana < campaign.FullMana(captain));
+        Assert.True(captain.Mana < campaign.FullMana(0, captain));
 
         CampaignTests.PlayRound(campaign);
-        Assert.Equal(campaign.FullMana(captain), captain.Mana);
+        Assert.Equal(campaign.FullMana(0, captain), captain.Mana);
+
+        // A tower does not only teach. It also lends strength to everyone who casts, and to nobody else.
+        Squad soldiers = campaign.State.Armies[0].Squads[1];
+        campaign.State.Sites[0].Buildings[Tower] = 2;
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal(Content.Units["base:captain"].Mana + (2 * Content.Rules.ManaPerMagic), captain.Mana);
+        Assert.Equal(0, soldiers.Mana);
     }
 
     /// <summary>The first player owns a temple and stands before the guards of a camp.</summary>

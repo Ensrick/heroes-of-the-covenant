@@ -91,7 +91,8 @@ changes who somebody is, and never takes troops away.
 
 - Every faith has spells of its own, as many as the others at each level of magic. Faiths differ in what their spells do.
   How [casters](battles.md#spells) use them is the same for all.
-- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm.
+- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm, and gives them
+  more mana.
 
 **Open**: the spells of each faith. Until they are decided, these stand in:
 

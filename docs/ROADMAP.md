@@ -12,11 +12,11 @@ Each step ends with a test that can fail. Open work is tracked in
 | 5. Random maps | Generator with seeds and fairness checks | 1,000 seeds give 1,000 valid maps |
 | 6. Factions | Two elements, a culture and three races make a faction | The same seeds give the same worlds and battles as before |
 | 7. Troops | Nine types that everyone can recruit, charges, spears that stop them, shots that miss | Simulated armies of equal price show no type that is always or never worth it |
-| 8. Strategy | Temple, buildings, recruiting, research, spells, villages, roaming enemies | No building or village is worthless |
+| 8. Strategy | Temple, buildings, recruiting, spells, villages, roaming enemies | No building or village is worthless |
 | 9. Opponent | Fog, stealth, goals, difficulty without cheating | 100 full games without a crash or an illegal move |
 | 10. Own factions | Choose elements, culture, races and rivals. First blends, first Elves and Dwarves | At equal price, no mix of races always wins |
 | 11. Scenario editor | Paint, place, test, then events without programming | The designer builds and plays a map without touching JSON |
 
-Steps 1 to 3 and 5 to 7 are done. Step 4 is built and waits for the designer. Of step 8, temples, villages, recruiting,
-buildings and roaming enemies are built. Step 9 completes the prototype.
+Steps 1 to 3 and 5 to 7 are done. Steps 4 and 8 are built and wait for the designer. Magic comes from a building, so
+there is no separate research. Step 9 completes the prototype.
 Later: more factions, sieges, diplomacy, final art, sound and music.

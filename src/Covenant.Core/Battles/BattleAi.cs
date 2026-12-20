@@ -16,11 +16,18 @@ public sealed class BattleAi(int side)
     /// <summary>How far a caster walks for a spell.</summary>
     private const int Detour = 3 * BattlePoint.Tile;
 
-    /// <summary>Gold that 100 mana have to be worth. The mana of a spell is measured so that its full effect is worth about 150.</summary>
+    /// <summary>Gold that 100 mana have to be worth.</summary>
     private const int LeastWorth = 90;
 
     /// <summary>For this long a squad goes on fighting, so what lasts longer is worth no more.</summary>
     private const int TypicalFightMs = 25_000;
+
+    /// <summary>
+    /// Doubling the damage or the health of a squad for a whole fight is worth this share of its price. It is measured:
+    /// with these shares the estimates are as right for changes as they are for damage.
+    /// </summary>
+    private const int WorthOfAttack = 7500;
+    private const int WorthOfArmour = 5000;
 
     public void Act(Battle battle)
     {
@@ -93,6 +100,7 @@ public sealed class BattleAi(int side)
     private static SquadOrder? BestSpell(Battle battle, BattleSquad caster)
     {
         BattlePoint centre = caster.Centre;
+        HashSet<int> fought = [.. battle.Figures.Where(figure => figure.IsAlive && figure.Victim >= 0).Select(figure => battle.SquadOf(figure.Victim).Index)];
         long best = LeastWorth;
         SquadOrder? found = null;
         for (int number = 0; number < caster.Spells.Count; number++)
@@ -103,7 +111,7 @@ public sealed class BattleAi(int side)
             {
                 SquadOrder order = SquadOrder.Cast(number, target.Index);
                 long worth = centre.SquaredDistanceTo(target.Centre) > reach * reach ? 0
-                    : battle.AffectedBy(spell, target).Sum(squad => WorthOf(battle, caster, spell, squad)) * 100 / spell.Mana;
+                    : battle.AffectedBy(spell, target).Sum(squad => WorthOf(battle, caster, spell, squad, fought.Contains(squad.Index))) * 100 / spell.Mana;
                 worth = caster.Order == order ? worth * 4 / 3 : worth;
                 if (worth > best)
                 {
@@ -116,16 +124,18 @@ public sealed class BattleAi(int side)
     }
 
     /// <summary>Gold that the effect of a spell on one squad is worth to its caster. Only what really happens counts.</summary>
-    private static long WorthOf(Battle battle, BattleSquad caster, SpellDef spell, BattleSquad squad)
+    /// <param name="isFought">Whether an enemy strikes or shoots at the squad. Only then does its armour matter.</param>
+    private static long WorthOf(Battle battle, BattleSquad caster, SpellDef spell, BattleSquad squad, bool isFought)
     {
         long full = (long)squad.MaximumHealth * squad.Unit.Figures;
         long left = squad.Figures.Sum(figure => Math.Max(0, figure.Health));
         long damage = Math.Min(left, battle.StrengthOf(caster, spell.Damage) * 100L / (100 + squad.Armour));
         long healing = Math.Min(battle.StrengthOf(caster, spell.Healing), squad.Figures.Sum(figure => figure.IsAlive ? squad.MaximumHealth - figure.Health : 0));
         long worth = (damage + healing) * squad.Unit.Price / full;
-        if (spell.Change is { } change && squad.Figures.Any(figure => figure.Victim >= 0) && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
+        if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
-            long share = change.Attack + (change.Speed / 4) + (change.Armour * (long)FixedMath.Whole / (100 + squad.Armour));
+            long share = squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0) ? FixedMath.ApplyBasisPoints(change.Attack, WorthOfAttack) : 0;
+            share += isFought ? change.Armour * WorthOfArmour / (100 + squad.Armour) : 0;
             long lasting = Math.Min(change.DurationMs, TypicalFightMs);
             worth += (spell.Target == SpellTarget.Friend ? share : -share) * squad.Unit.Price * left / full * lasting / TypicalFightMs / FixedMath.Whole;
         }

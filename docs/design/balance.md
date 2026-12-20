@@ -56,10 +56,19 @@ equal price. CI prints it for every pull request and fails unless
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
+## Spells
+
+The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
+the champion of one side has the mana for one spell. The margin says what that is worth. CI fails unless
+
+- every spell is worth its mana, give or take 20%,
+- all that the faiths know at the same level of magic is worth the same, give or take 20%.
+
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which.
+computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
+about mana: a champion with all of it fights like a third of another squad more.
 
 ## Whole campaigns
 
@@ -71,9 +80,16 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns.
 
-Then it plays random worlds in which one of the two never builds one of the buildings. If they win half of the games, it
-does not matter whether you build it. If they hardly ever win, everybody has to. A good building is in between, at about
-40 of 100. CI prints both tables for every pull request. With `campaigns 400` chance matters half as much.
+Then it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever does
+without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them. A
+single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold.
+Most of these games end around turn 20. Buildings pay back over time, so they are worth more in a longer game.
+
+Measured in 400 games: 51 of 100 without any building, 50 without barracks, 48 without markets, 53 without training
+grounds and 56 without walls. The computer rarely attacks a temple, and so it has little use for walls.
+
+CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
+"Simulate" plays more: with 400 it is 2 or 3 of 100.
 
 ## How far levels reach
 

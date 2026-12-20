@@ -160,7 +160,7 @@ public sealed class Squad
             Level = level,
             Experience = level == 1 ? 0 : content.Rules.LevelThresholds[level - 2],
             Movement = unit.March,
-            Mana = Combat.AtLevel(content.Rules, unit, unit.Mana, level),
+            Mana = Combat.ManaOf(content.Rules, unit, level, magic: 0),
             FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
         };
     }
