@@ -98,6 +98,25 @@ public sealed partial class Battle
         return best;
     }
 
+    /// <summary>Damage per second that a figure does to its victim at the moment, after armour. 0 if it has nobody to fight.</summary>
+    public long DamagePerSecond(BattleFigure figure)
+    {
+        if (!figure.IsAlive || figure.Victim < 0)
+        {
+            return 0;
+        }
+
+        BattleSquad squad = _squadOfFigure[figure.Id];
+        BattleSquad others = _squadOfFigure[figure.Victim];
+        long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;
+        bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
+        return squad.Unit.Ranged is { } ranged && !isClose
+            ? DamageOf(squad.RangedAttack) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
+            : DamageOf(squad.MeleeAttack) * 1000 / squad.Unit.Melee.IntervalMs;
+
+        long DamageOf(int attack) => Combat.ExpectedDamage(_rules, attack, squad.Unit, others.Unit, others.Armour);
+    }
+
     private void FlyProjectiles()
     {
         foreach (Projectile projectile in _projectiles)
