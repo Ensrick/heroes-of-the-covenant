@@ -79,6 +79,7 @@ public partial class Main : Node
             Settings.UseForTest();
         }
 
+        GetTree().Root.Theme = Widgets.Theme();
         BuildInterface();
         FitToWindow();
         GetTree().Root.SizeChanged += FitToWindow;
