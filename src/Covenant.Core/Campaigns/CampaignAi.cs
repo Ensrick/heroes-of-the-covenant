@@ -113,7 +113,7 @@ public static class CampaignAi
         {
             Project project = others[dice.Next(others.Length)];
             price = project.Level.Price;
-            perTurn = campaign.NetIncomeOf(player, project.Level);
+            perTurn = campaign.NetIncomeOf(project.Temple, project.Level);
             purchase = new ConstructBuilding(project.Temple.Id, project.Building.Id);
         }
         else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
@@ -143,7 +143,7 @@ public static class CampaignAi
         }
 
         int before = campaign.NetIncomeOf(player);
-        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(player, offer.Level) - before))
+        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Temple, offer.Level) - before))
             .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Level.Price)
             .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Level.Price)
             .Select(choice => new ConstructBuilding(choice.Offer.Temple.Id, choice.Offer.Building.Id))

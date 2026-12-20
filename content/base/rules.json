@@ -72,7 +72,7 @@
     {
       "id": "easy",
       "name": "Easy",
-      "income": 6000
+      "income": 7000
     },
     {
       "id": "normal",
@@ -82,7 +82,7 @@
     {
       "id": "hard",
       "name": "Hard",
-      "income": 15000
+      "income": 20000
     }
   ],
   "wild": {

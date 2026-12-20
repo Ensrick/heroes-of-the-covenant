@@ -51,24 +51,21 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
     /// <param name="recruit">Someone who would come on top.</param>
-    public Goods NeedsOf(int player, UnitDef? recruit = null)
-    {
-        int relief = BestOfTemples(player, level => level.Relief);
-        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => Content.Units[squad.Unit].Needs))
-            + (recruit?.Needs ?? default);
-        return squads.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, relief))
-            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
-    }
+    public Goods NeedsOf(int player, UnitDef? recruit = null) => NeedsOf(player, recruit, BestOfTemples(player, level => level.Relief));
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
     /// <param name="recruit">Someone who would come on top.</param>
     public int NetIncomeOf(int player, UnitDef? recruit = null) =>
         IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, recruit));
 
-    /// <summary>The same with one more level of a building. What it saves the squads is not in it.</summary>
-    public int NetIncomeOf(int player, BuildingLevel level) =>
-        IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
-            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player) - level.Needs);
+    /// <summary>The same for the owner of a temple when it gets one more level of a building.</summary>
+    public int NetIncomeOf(Site temple, BuildingLevel level)
+    {
+        int player = temple.Owner;
+        int relief = Math.Max(BestOfTemples(player, other => other.Relief), SumOfLevels(temple, other => other.Relief) + level.Relief);
+        return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
+            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: null, relief) - level.Needs);
+    }
 
     /// <summary>Everyone whom a player can recruit, now or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
     public IReadOnlyList<UnitDef> FollowersOf(int player) =>
@@ -259,6 +256,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         }
 
         return steps;
+    }
+
+    /// <param name="relief">The share that squads do without, in basis points.</param>
+    private Goods NeedsOf(int player, UnitDef? recruit, int relief)
+    {
+        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => Content.Units[squad.Unit].Needs))
+            + (recruit?.Needs ?? default);
+        return squads.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, relief))
+            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
     }
 
     /// <summary>What the difficulty leaves a player of what their places make.</summary>

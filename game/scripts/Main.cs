@@ -532,7 +532,7 @@ public partial class Main : Node
         {
             int level = place.Buildings.GetValueOrDefault(building.Id);
             return CampaignView.NextLevelOf(place, building) is not { } next ? new Choice($"{building.Name} {level}\ncomplete", null)
-                : new Choice($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
+                : new Choice($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(place, next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
                     next.Price > gold ? null : () => Build(place, building));
         }
 
@@ -547,15 +547,15 @@ public partial class Main : Node
         }
     }
 
-    private string EffectsOf(BuildingLevel level)
+    private string EffectsOf(Site temple, BuildingLevel level)
     {
-        string change = Change(_session.View.NetIncomeOf(_session.HumanPlayer, level));
+        string change = Change(_session.View.NetIncomeOf(temple, level));
         (bool IsPresent, string Text)[] effects =
         [
             (level.Income > 0, $"+{level.Income} gold per turn"),
             (level.Yields != default, $"+{EffectText.Amounts(0, level.Yields)} per turn ({change})"),
             (level.Recruits > 0, $"+{level.Recruits} recruit per turn"),
-            (level.Relief > 0, $"squads need {level.Relief / 100}% less"),
+            (level.Relief > 0, $"squads need {level.Relief / 100}% less ({change})"),
             (level.Training > 0, $"+{level.Training} level for recruits"),
             (level.Garrison?.Count > 0, $"+{level.Garrison?.Count} guards"),
             (level.Magic > 0, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),

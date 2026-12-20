@@ -22,4 +22,4 @@ so there is no separate research. Of step 8, renown and followers are decided bu
 [Economy](design/economy.md#renown-and-followers). Of step 10, you can put together any faction and choose a rival.
 Blends have no spells, creatures or troops of their own yet, because the designer decides about them.
 
-Later: more factions, sieges, diplomacy, final art, sound and music.
+Later: more factions, [local trade](design/economy.md#local-trade), sieges, diplomacy, final art, sound and music.

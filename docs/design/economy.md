@@ -81,6 +81,21 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 So an army with nothing but heavy cavalry costs more and more to keep, until the realm has the smithies for it. The
 numbers are in the files of the units.
 
+## Local trade
+
+**Decided, for later.** Every place has a treasury and balances of its own. Caravans and ships carry goods and gold
+between them, all by themselves, and cross the world map on their way. Others can see them there and rob them. Goods
+remain a flow: they are on the road for a while, but nobody can store them.
+
+Today there is one treasury and one balance of each good for a whole realm.
+
+**Open**
+
+- If a longer way means fewer goods, and if each delivery is split among several traders. Then a single loss hurts
+  little, but raids without an end or a blockade can cut off a region.
+- If robbers live on captured goods for a turn and sell the rest.
+- What roads, ships and trading towns add, when traders set out, and who can see them.
+
 ## Renown and followers
 
 **Decided, not built yet.** Renown is a rating that attracts followers. Followers are the people of a realm, who can
