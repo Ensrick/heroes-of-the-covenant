@@ -205,30 +205,28 @@ public class RealmTests
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit).Order(), guards.Select(squad => squad.Unit).Order());
     }
 
-    [Fact]
-    public void An_army_shields_its_place_and_then_the_garrison_still_holds_it()
+    /// <summary>Afterwards everyone is back where they belong, in the army or among the guards.</summary>
+    [Theory]
+    [InlineData(1, BattleOutcome.DefenderWins)]
+    [InlineData(6, BattleOutcome.AttackerWins)]
+    public void An_army_at_its_own_place_fights_side_by_side_with_the_garrison(int attackers, BattleOutcome outcome)
     {
-        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 6)], [new SquadSpec("base:warlord")], distance: 12);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:archer"))] });
+        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", attackers == 1 ? 1 : 5), attackers)], [new SquadSpec("base:warlord")], distance: 12);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:light-infantry"), new SquadSpec("base:archer"))] });
         Site temple = campaign.State.Sites[0];
         temple.Owner = 1;
-        Army army = campaign.State.Armies[0];
-        Army shield = CampaignTests.Reinforcement(campaign, temple.Position, squads: 1);
-        campaign.State.Armies.Remove(shield);
-        campaign.State.Armies.Add(new Army { Id = shield.Id, Owner = 1, Position = shield.Position, Squads = shield.Squads });
+        Army lord = campaign.State.Armies[1];
+        lord.Position = temple.Position;
+        int[] guards = [.. temple.Guards.Select(squad => squad.Id)];
+        int[] squads = [.. lord.Squads.Select(squad => squad.Id)];
 
-        Attack();
-        Assert.Equal((1, 1), (temple.Owner, temple.Guards.Count));
-        Assert.Null(campaign.ArmyAt(temple.Position));
-        Attack();
-        Assert.Equal((0, 0), (temple.Owner, temple.Guards.Count));
-        Assert.Equal(temple.Position, army.Position);
-
-        void Attack()
-        {
-            Assert.True(campaign.Execute(new MoveArmy(army.Id, temple.Position)).IsDone);
-            Assert.Equal(BattleOutcome.AttackerWins, Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>()).Outcome);
-        }
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, temple.Position)).IsDone);
+        Assert.Equal(squads.Concat(guards), campaign.CreatePendingBattle().Squads.Where(squad => squad.Side == Battle.Defender).Select(squad => squad.SquadId));
+        Assert.Equal(outcome, Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>()).Outcome);
+        Assert.All(temple.Guards, squad => Assert.Contains(squad.Id, guards));
+        Assert.All(lord.Squads, squad => Assert.Contains(squad.Id, squads));
+        Assert.Equal(outcome == BattleOutcome.DefenderWins ? 1 : 0, temple.Owner);
+        Assert.Equal(outcome == BattleOutcome.DefenderWins, campaign.State.Armies.Contains(lord) && temple.Guards.Count > 0);
     }
 
     [Fact]

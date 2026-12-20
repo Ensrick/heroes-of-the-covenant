@@ -33,8 +33,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
 
-    /// <summary>The army on a tile, or else the guards of the site there. Empty when nobody would defend it.</summary>
-    public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
+    /// <summary>The army on a tile, side by side with the guards of the site there. Empty when nobody would defend it.</summary>
+    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Guards ?? []];
 
     /// <summary>Gold that the places of a player pay every turn.</summary>
     public int IncomeOf(int player) =>

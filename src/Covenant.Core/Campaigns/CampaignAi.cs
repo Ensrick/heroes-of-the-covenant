@@ -189,7 +189,7 @@ public static class CampaignAi
         OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
+            yield return (army.Position, campaign.StrengthOf(campaign.DefendersAt(army.Position)) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
         }
 
         // A lair that was emptied by someone else is not worth the way.

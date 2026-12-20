@@ -409,6 +409,25 @@ public class BattleTests
         return events;
     }
 
+    /// <summary>An army and the garrison beside it can be far more than twelve squads.</summary>
+    [Fact]
+    public void Everyone_finds_room_on_their_half_of_the_field()
+    {
+        IEnumerable<UnitDef> army = Enumerable.Repeat(Riders, 6).Concat(Enumerable.Repeat(Archers, 6));
+        IEnumerable<UnitDef> garrison = Enumerable.Repeat(Spears, 7).Concat(Enumerable.Repeat(Archers, 5));
+        Battle battle = new(Rules, Open(), Setups([.. army]), Setups([.. army, .. garrison]), new Rng(1));
+        Assert.Equal(36, battle.Squads.Count);
+        foreach (BattleSquad squad in battle.Squads)
+        {
+            foreach (BattlePoint place in squad.Figures.Select(figure => figure.Position))
+            {
+                Assert.Equal(squad.Side == Battle.Attacker, place.Cell.X < 20);
+                Assert.All(battle.Squads.Where(other => other != squad), other => Assert.All(other.Figures, figure =>
+                    Assert.True(Math.Max(Math.Abs(figure.Position.X - place.X), Math.Abs(figure.Position.Y - place.Y)) >= squad.Unit.Radius + other.Unit.Radius)));
+            }
+        }
+    }
+
     internal static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(
         $"test:{id}", id, UnitRole.Infantry, 100, figures, health, armour, new MeleeDef(attack, interval, 400),
         null, 2000, 350, 600, [], "X");

@@ -238,12 +238,15 @@ public sealed partial class Battle
         const int RowHeight = 4;
         const int ColumnWidth = 3;
         int inward = side == Attacker ? 1 : -1;
-        int front = side == Attacker ? 6 : Arena.Width - 7;
         int perColumn = Math.Max(1, (Arena.Height - 2) / RowHeight);
         int[][] columns = [.. Enumerable.Range(0, setups.Count)
             .GroupBy(number => setups[number].Unit.Role == UnitRole.Missile)
             .OrderBy(line => line.Key)
             .SelectMany(line => line.Chunk(perColumn))];
+
+        // An army with a garrison beside it needs more room behind the first line.
+        int depth = Math.Max(6, (columns.Length - 1) * ColumnWidth);
+        int front = side == Attacker ? depth : Arena.Width - 1 - depth;
         GridPoint[] places = new GridPoint[setups.Count];
         for (int column = 0; column < columns.Length; column++)
         {
