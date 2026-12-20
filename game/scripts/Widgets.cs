@@ -5,28 +5,25 @@ namespace Covenant.Game;
 /// <summary>The building blocks that all parts of the interface share.</summary>
 internal static class Widgets
 {
-    /// <summary>What differs from the look that Godot gives everything.</summary>
-    public static Theme Theme()
+    /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
+    public static void MakeExplanationsReadable()
     {
-        // An explanation lies on top of other text, which must not shine through.
-        StyleBoxFlat background = Background(opacity: 1);
+        StyleBoxFlat background = Background();
         background.SetBorderWidthAll(1);
         background.BorderColor = Colors.DarkGray;
-        Theme theme = new();
-        theme.SetStylebox("panel", "TooltipPanel", background);
-        return theme;
+        ThemeDB.GetDefaultTheme().SetStylebox("panel", "TooltipPanel", background);
     }
 
     public static PanelContainer Panel()
     {
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", Background(opacity: 0.93f));
+        panel.AddThemeStyleboxOverride("panel", Background());
         return panel;
     }
 
-    private static StyleBoxFlat Background(float opacity)
+    private static StyleBoxFlat Background()
     {
-        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f, opacity) };
+        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f) };
         background.SetContentMarginAll(10);
         return background;
     }
