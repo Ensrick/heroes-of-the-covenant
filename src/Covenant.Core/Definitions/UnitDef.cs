@@ -46,7 +46,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null,
 /// <param name="Glyph">Placeholder letter, used until the unit has art.</param>
 /// <param name="Charge">Null for everyone who cannot ride others down.</param>
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
-/// <param name="Conventional">Whether every faction can recruit it from the start.</param>
+/// <param name="Conventional">Whether every faction can recruit it from the start, in the version of each of its races.</param>
 /// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
 /// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
 /// <param name="Stealthy">Whether an army of nobody else is only seen from the next tile.</param>
@@ -74,7 +74,11 @@ public sealed record UnitDef(
 {
     public const int MaximumFigures = 8;
 
+    /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
+    public string? Race { get; internal init; }
+
     /// <summary>Magic that a faction needs to recruit this unit. Null if it never can.</summary>
-    public int? MagicFor(FactionDef faction) =>
-        Conventional ? 0 : Follows?.Where(allegiance => allegiance.Fits(faction)).Min(allegiance => (int?)allegiance.Magic);
+    public int? MagicFor(FactionDef faction) => Race is not null
+        ? faction.Races.Contains(Race) ? 0 : null
+        : Follows?.Where(allegiance => allegiance.Fits(faction)).Min(allegiance => (int?)allegiance.Magic);
 }

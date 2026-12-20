@@ -5,10 +5,28 @@
   },
   {
     "id": "base:elf",
-    "name": "Elf"
+    "name": "Elf",
+    "traits": {
+      "adjective": "Elven",
+      "health": 9000,
+      "blow": 9000,
+      "interval": 7500,
+      "shot": 9200,
+      "range": 12000,
+      "accuracy": 11000
+    }
   },
   {
     "id": "base:dwarf",
-    "name": "Dwarf"
+    "name": "Dwarf",
+    "traits": {
+      "adjective": "Dwarven",
+      "health": 11000,
+      "blow": 11000,
+      "interval": 12500,
+      "shot": 11000,
+      "range": 8800,
+      "accuracy": 9000
+    }
   }
 ]

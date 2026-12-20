@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>
@@ -17,7 +19,44 @@ public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elem
 /// <param name="Races">Races that fit this culture.</param>
 public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races);
 
-public sealed record RaceDef(string Id, string Name);
+/// <param name="Traits">What sets its troops apart from those in the unit files. Null for the one race that has exactly those.</param>
+public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)
+{
+    public string Adjective => Traits?.Adjective ?? Name;
+
+    /// <summary>The version of a conventional type that this race has.</summary>
+    public UnitDef VersionOf(UnitDef type) => Traits is not { } traits ? type with { Race = Id } : type with
+    {
+        Id = VersionOf(type.Id),
+        Name = $"{Adjective} {type.Name}",
+        Race = Id,
+        Health = FixedMath.ApplyBasisPoints(type.Health, traits.Health),
+        Melee = type.Melee with
+        {
+            Attack = FixedMath.ApplyBasisPoints(type.Melee.Attack, traits.Blow),
+            IntervalMs = FixedMath.ApplyBasisPoints(type.Melee.IntervalMs, traits.Interval),
+        },
+        Ranged = type.Ranged is not { } ranged ? null : ranged with
+        {
+            Attack = FixedMath.ApplyBasisPoints(ranged.Attack, traits.Shot),
+            Range = FixedMath.ApplyBasisPoints(ranged.Range, traits.Range),
+            Accuracy = Math.Min(FixedMath.Whole, FixedMath.ApplyBasisPoints(ranged.Accuracy, traits.Accuracy)),
+        },
+    };
+
+    /// <summary>The id of that version.</summary>
+    public string VersionOf(string type) => Traits is null ? type : $"{Id}-{type[(type.IndexOf(':') + 1)..]}";
+}
+
+/// <summary>
+/// How the conventional troops of a race differ, in basis points of the usual numbers. At the same price they are about as
+/// strong as those of every other race. Nothing here changes armour: it is the same for all.
+/// </summary>
+/// <param name="Adjective">Goes in front of the name of a unit.</param>
+/// <param name="Blow">Damage of one hit in melee.</param>
+/// <param name="Interval">Time between two hits in melee.</param>
+/// <param name="Shot">Damage of one shot.</param>
+public sealed record RaceTraits(string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy);
 
 /// <summary>Who a player is: a faith, a culture and three picks of a race. It never changes during a campaign.</summary>
 /// <param name="Color">Colour on the map and in battles as RRGGBB.</param>

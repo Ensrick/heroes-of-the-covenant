@@ -128,7 +128,7 @@ public sealed record MapFile(
                 Id = state.TakeId(),
                 Owner = owner,
                 Position = new GridPoint(start.X, start.Y),
-                Squads = CreateSquads(content, state, start.Squads),
+                Squads = CreateSquads(content, state, start.Squads.Select(squad => squad with { Unit = content.VersionFor(start.Faction, squad.Unit) })),
             };
             Squad lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
             state.Armies.Add(army);
@@ -162,7 +162,7 @@ public sealed record MapFile(
         return campaign;
     }
 
-    private static List<Squad> CreateSquads(GameContent content, CampaignState state, IReadOnlyList<SquadSpec> squads) =>
+    private static List<Squad> CreateSquads(GameContent content, CampaignState state, IEnumerable<SquadSpec> squads) =>
         [.. squads.Select(squad => Squad.Fresh(content, state.TakeId(), squad.Unit, squad.Level))];
 
     /// <summary>Every start and site must be on its own dry tile and reachable from the first start.</summary>
