@@ -44,7 +44,7 @@ public sealed record MapFile(
     public MapFile WithName(string name) => this with { Id = $"own:{Slug(name)}", Name = name };
 
     /// <summary>Numbers of the starts that a player can choose.</summary>
-    public IReadOnlyList<int> StartsForPlayers => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
+    public IReadOnlyList<int> StartsForPlayers() => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
 
     /// <summary>Numbers of the starts that a player could take over with this faction. Nobody meets their own people there.</summary>
     public IReadOnlyList<int> StartsFor(FactionDef faction) =>
@@ -67,7 +67,7 @@ public sealed record MapFile(
         {
             problems.Add("a map needs at least two starts.");
         }
-        else if (StartsForPlayers.Count == 0)
+        else if (StartsForPlayers().Count == 0)
         {
             problems.Add("only the computer can play here. At least one start has to be for players.");
         }

@@ -144,7 +144,7 @@ public sealed class MapEditorTests : IDisposable
         MapStart[] starts = [.. map.Starts.Select(start => start with { Kind = StartKind.Computer })];
         MapFile story = map with { Starts = [map.Starts[0], starts[1]] };
         Assert.Empty(story.Check(Content));
-        Assert.Equal([0], story.StartsForPlayers);
+        Assert.Equal([0], story.StartsForPlayers());
         Assert.Equal([0], story.StartsFor(Content.Factions["base:order"]));
         Assert.Contains("only the computer", Assert.Single((map with { Starts = starts }).Check(Content)), StringComparison.Ordinal);
     }
