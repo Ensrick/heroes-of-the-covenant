@@ -118,11 +118,9 @@ public partial class Dialog : Control
         catch (Exception error) when (error is ContentException or InvalidOperationException)
         {
             GD.PushWarning(error.ToString());
-            string[] problems = error.Message.Split(System.Environment.NewLine);
-            string more = problems.Length > MostProblemsShown ? $"\nand {problems.Length - MostProblemsShown} more, all listed in the log." : string.Empty;
             Ask(
                 failure,
-                string.Join('\n', problems.Take(MostProblemsShown)) + more,
+                FirstOf(error.Message.Split(System.Environment.NewLine)),
                 back,
                 ("Try again", () => Try(failure, create, goOn, back)),
                 back is null ? ("Quit", () => GetTree().Quit()) : ("Back", back));
@@ -131,6 +129,10 @@ public partial class Dialog : Control
 
         goOn(created);
     }
+
+    /// <summary>As many problems as fit on the screen. Whoever shows them writes all of them into the log.</summary>
+    public static string FirstOf(IReadOnlyCollection<string> problems) => string.Join('\n', problems.Take(MostProblemsShown))
+        + (problems.Count > MostProblemsShown ? $"\nand {problems.Count - MostProblemsShown} more, all listed in the log." : string.Empty);
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {

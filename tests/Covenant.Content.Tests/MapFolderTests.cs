@@ -34,6 +34,18 @@ public sealed class MapFolderTests : IDisposable
     }
 
     [Fact]
+    public void Numbers_in_names_count_up()
+    {
+        MapFolder folder = new(_path, Content);
+        foreach (string name in (string[])["Map 10", "map 9", "Map 2", "Islands"])
+        {
+            folder.WriteAs(MapEditor.Blank(name, 32), before: null);
+        }
+
+        Assert.Equal(["Islands", "Map 2", "map 9", "Map 10"], folder.Load().Maps.Select(map => map.Map.Name));
+    }
+
+    [Fact]
     public void A_map_that_cannot_be_read_does_not_hide_the_others()
     {
         MapFolder folder = new(_path, Content);

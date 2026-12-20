@@ -25,6 +25,9 @@ public sealed class MapEditor(GameContent content, MapFile map)
 
     private Torus Grid => new(Map.Rows[0].Length, Map.Rows.Count);
 
+    /// <summary>How many tiles wide and high a new map can be.</summary>
+    public static IReadOnlyList<int> Sizes { get; } = [32, 48, 64, 96, 128];
+
     /// <summary>Open grass and nothing else.</summary>
     public static MapFile Blank(string name, int size) =>
         new MapFile(MapFile.CurrentVersion, string.Empty, name, MapLegend.Default, [.. Enumerable.Repeat(new string(MapLegend.Grass, size), size)], [], []).WithName(name);

@@ -36,6 +36,21 @@ public class MapGeneratorTests
         });
     }
 
+    /// <summary>The editor offers a random world in every size.</summary>
+    [Fact]
+    public void Every_size_of_a_new_map_can_be_generated()
+    {
+        Parallel.ForEach(
+            MapEditor.Sizes.SelectMany(size => Enumerable.Range(0, 20).Select(seed => (size, seed))),
+            new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            world =>
+            {
+                MapFile map = MapGenerator.Generate(Content, Settings with { Size = world.size }, (ulong)world.seed);
+                Assert.Empty(map.Check(Content));
+                AssertEveryoneCanFreeATemple(map);
+            });
+    }
+
     [Fact]
     public void Every_game_starts_outside_a_temple_that_can_be_freed_at_once()
     {

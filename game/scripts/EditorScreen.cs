@@ -122,6 +122,9 @@ internal sealed partial class EditorScreen : Node
         }
     }
 
+    /// <summary>The window can be closed at any time.</summary>
+    public override void _ExitTree() => Write();
+
     /// <summary>Undo and redo.</summary>
     /// <returns>Whether the key meant something here.</returns>
     public bool Press(InputEvent key)
@@ -255,15 +258,19 @@ internal sealed partial class EditorScreen : Node
             AddTool(land, terrain.Name, hint, terrain.Color, isBrush: true, tile => _editor.Paint(tile, Reach, terrain.Id));
         }
 
-        land.AddChild(new VSeparator());
-        land.AddChild(new Label { Text = "Brush" });
+        // Together in a box, so that they move to the next line together when there is not enough room.
+        HBoxContainer brush = new();
+        brush.AddChild(new VSeparator());
+        brush.AddChild(new Label { Text = "Brush" });
         foreach (int size in BrushSizes)
         {
             Button button = Widgets.Toggle($"{size}", () => ChooseBrush(size));
             button.TooltipText = size == 1 ? "One tile" : $"{size} tiles wide";
             _brushes.Add(button);
-            land.AddChild(button);
+            brush.AddChild(button);
         }
+
+        land.AddChild(brush);
 
         HFlowContainer places = AddRow(rows, "Places");
         foreach (PlaceDef place in _content.Places.Values.OrderByDescending(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal))

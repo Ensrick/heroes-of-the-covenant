@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content;
 
 /// <summary>A folder with maps that a player made or was given.</summary>
-public sealed class MapFolder(string path, GameContent content)
+public sealed partial class MapFolder(string path, GameContent content)
 {
     private const string Ending = ".map.json";
 
@@ -26,7 +27,10 @@ public sealed class MapFolder(string path, GameContent content)
             }
         }
 
-        return ([.. maps.OrderBy(map => map.Map.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(map => map.File, StringComparer.Ordinal)], problems);
+        return ([.. maps.OrderBy(map => Sorted(map.Map.Name), StringComparer.CurrentCultureIgnoreCase).ThenBy(map => map.File, StringComparer.Ordinal)], problems);
+
+        // "Map 2" comes before "Map 10".
+        static string Sorted(string name) => Numbers().Replace(name, number => number.Value.PadLeft(9, '0'));
     }
 
     /// <summary>This name, or the same with a number if there is such a map already.</summary>
@@ -54,6 +58,9 @@ public sealed class MapFolder(string path, GameContent content)
 
         return file;
     }
+
+    [GeneratedRegex("[0-9]+")]
+    private static partial Regex Numbers();
 
     /// <summary>Files start with "own-", because some systems do not allow names like "con" or "aux".</summary>
     private string FileFor(string name) => System.IO.Path.Combine(path, $"own-{MapFile.Slug(name)}{Ending}");

@@ -12,7 +12,6 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string CannotStart = "The game could not start";
     private const string Introduction = "Click a tile to see the path, again to go. Free your temple first, then recruit there.";
     private const string NoWayOut = "Your troops cannot get away this time.";
     private const double ComputerMoveSeconds = 0.35;
@@ -25,7 +24,7 @@ public partial class Main : Node
     private static readonly Vector2 SmallestLayout = new(800, 450);
 
     private readonly Dialog _dialog = new();
-    private readonly MapMenu _maps;
+    private readonly GameMenu _menu;
 
     // Null on the start screen, before the first game.
     private GameSession _session = null!;
@@ -77,7 +76,7 @@ public partial class Main : Node
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<string> _news = [];
 
-    public Main() => _maps = new MapMenu(_dialog, ChooseDifficulty, Edit);
+    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit);
 
     public override void _Ready()
     {
@@ -246,7 +245,7 @@ public partial class Main : Node
     {
         if (_session is null)
         {
-            ChooseGame("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
+            _menu.ChooseWorld("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
             return;
         }
 
@@ -694,58 +693,7 @@ public partial class Main : Node
             ]);
     }
 
-    private void NewGame(Action back) => ChooseGame("New game", back, ("Back", back));
-
-    private void ChooseGame(string title, Action? onEscape, params (string Text, Action Pressed)[] others)
-    {
-        const int Columns = 2;
-        _dialog.Try(
-            CannotStart,
-            GameSession.Offers,
-            offers => _dialog.Ask(
-                title,
-                "Choose a faction and a world, or make your own. Random worlds are different every time, and fair to everyone.",
-                onEscape,
-                [
-                    .. Enumerable.Range(0, Columns).Select(column => (IReadOnlyList<Choice>)[.. offers.Where((_, number) => number % Columns == column)
-                        .Select(offer => new Choice(offer.Name, () => ChooseDifficulty(offer, Again)))]),
-                ],
-                [
-                    ("Your own faction", () => CreateFaction(Again)),
-                    ("Your own maps", () => _maps.ChooseMap(Again)),
-                    .. others,
-                ]),
-            onEscape);
-
-        void Again() => ChooseGame(title, onEscape, others);
-    }
-
-    private void CreateFaction(Action back) => _dialog.Try(
-        CannotStart,
-        GameSession.LoadContent,
-        content =>
-        {
-            FactionForm form = new(content, Settings.Faction, asksForRival: true);
-            _dialog.Ask("Your own faction", "Choose who you are and whom you fight, in a random world.", back, form, ("Next", Next), ("Back", back));
-
-            void Next()
-            {
-                Settings.Faction = form.Remember();
-                ChooseDifficulty(GameSession.RandomWorld(content, [form.FactionAgainst([form.Rival]), form.Rival], start: 0), () => CreateFaction(back));
-            }
-        },
-        back);
-
-    private void ChooseDifficulty(GameOffer offer, Action back) => _dialog.Ask(
-        offer.Name,
-        "How hard shall it be? On every level your rivals follow the same rules as you and know only what they have seen. But the same places pay them "
-            + string.Join(", ", offer.Difficulties.Select(level => level.IsFair ? $"as much as you on {level.Name}" : $"{level.Income / 100}% on {level.Name}")) + ".",
-        back,
-        [
-            .. offer.Difficulties.Select(level =>
-                (level.Name, (Action)(() => _dialog.Try(CannotStart, () => offer.Start(GameSession.NewSeed(), level), StartSession, () => ChooseDifficulty(offer, back))))),
-            ("Back", back),
-        ]);
+    private void NewGame(Action back) => _menu.ChooseWorld("New game", back, ("Back", back));
 
     /// <summary>The way back for someone who only tries their map.</summary>
     private (string Text, Action Pressed)[] BackToTheEditor => _editor is null ? [] : [("Back to the editor", ShowEditor)];
@@ -753,7 +701,7 @@ public partial class Main : Node
     private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
     {
         CloseEditor();
-        _editor = new EditorScreen(content, folder, map, file, _dialog, played => _maps.ChooseStart(content, played, Nothing), OpenMenu);
+        _editor = new EditorScreen(content, folder, map, file, _dialog, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
         AddChild(_editor);
         ShowEditor();
     }
@@ -925,7 +873,7 @@ public partial class Main : Node
                 $"{EditorScreen.Instructions} Every change is saved at once.",
                 Nothing,
                 ("Back to the map", Nothing),
-                ("Your own maps", () => _maps.ChooseMap(Nothing)),
+                ("Your own maps", () => _menu.ChooseMap(Nothing)),
                 ("Larger text", () => ScaleInterface(0.25)),
                 ("Smaller text", () => ScaleInterface(-0.25)),
                 ("Leave the editor", LeaveEditor),
