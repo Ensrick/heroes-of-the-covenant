@@ -48,7 +48,6 @@
     "collisions": 2
   },
   "opponent": {
-    "rested": 8000,
     "siteOdds": 20000,
     "rivalOdds": 9000,
     "plannedTurns": 10,

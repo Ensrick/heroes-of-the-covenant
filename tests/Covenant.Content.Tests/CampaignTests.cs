@@ -232,30 +232,23 @@ public class CampaignTests
         Assert.Empty(PlayOthers(campaign));
     }
 
+    /// <summary>Both lords cost the same. The computer wants to have at least 90% of the strength of its rival.</summary>
     [Fact]
-    public void A_worn_out_computer_army_rests_before_its_next_fight()
+    public void Wounds_count_when_the_computer_decides_about_an_attack()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 3));
+        Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3));
         campaign.State.Players[1].Gold = 10_000;
-        foreach (Squad squad in campaign.State.Armies[1].Squads)
-        {
-            for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
-            {
-                squad.FigureHealth[figure] = squad.FigureHealth[figure] * 2 / 5;
-            }
-        }
-
-        // Everyone begins the game rested, so the first night brings nothing. Every later one brings back 15%:
-        // 40% become 85% after three of them and 100% after four.
-        int nights = 0;
-        while (campaign.State.Pending is null && nights < 10)
+        Squad lord = campaign.State.Armies[1].Squads[0];
+        int full = lord.FigureHealth[0];
+        lord.FigureHealth[0] = full * 2 / 5;
+        for (int night = 0; campaign.State.Pending is null && night < 10; night++)
         {
             campaign.Execute(new EndTurn());
             PlayOthers(campaign);
-            nights++;
         }
 
-        Assert.Equal(5, nights);
+        Assert.NotNull(campaign.State.Pending);
+        Assert.InRange(lord.FigureHealth[0], full * 9 / 10, full);
     }
 
     /// <summary>It could still take a step towards the other camp, but that would lead away from the closer one.</summary>

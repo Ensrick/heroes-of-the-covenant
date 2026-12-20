@@ -17,7 +17,7 @@ const string Usage = """
     covenant campaigns [games] [content folder]  Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
-                                                 ones. A change is like patience=20 or patience=20,rested=8000.
+                                                 ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     """;
 
 try

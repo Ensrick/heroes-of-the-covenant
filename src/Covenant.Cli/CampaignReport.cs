@@ -55,7 +55,7 @@ internal sealed class CampaignReport(string folder, int games)
     }
 
     /// <summary>Lets computer players who decide by other numbers play against the usual ones.</summary>
-    /// <param name="changes">For every row of the report the numbers that differ, like "patience=20,rested=8000".</param>
+    /// <param name="changes">For every row of the report the numbers that differ, like "patience=20,rivalOdds=8000".</param>
     public void PrintOpponents(IReadOnlyList<string> changes)
     {
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
