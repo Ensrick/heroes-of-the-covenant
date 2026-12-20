@@ -2,31 +2,32 @@ using System.Collections.Frozen;
 
 namespace Covenant.Core.Definitions;
 
-/// <summary>Everything loaded from content folders, checked and ready to use.</summary>
-public sealed class GameContent
+/// <summary>
+/// Everything loaded from content folders, checked and ready to use. Look records up by id. The order of
+/// the dictionaries is not fixed: sort by id before iterating in a rule.
+/// </summary>
+public sealed record GameContent
 {
-    public GameContent(
-        GameRules rules,
-        IEnumerable<FaithDef> faiths,
-        IEnumerable<TerrainDef> terrains,
-        IEnumerable<UnitDef> units,
-        IEnumerable<LairDef> lairs)
-    {
-        Rules = rules;
-        Faiths = faiths.ToFrozenDictionary(faith => faith.Id, StringComparer.Ordinal);
-        Terrains = terrains.ToFrozenDictionary(terrain => terrain.Id, StringComparer.Ordinal);
-        Units = units.ToFrozenDictionary(unit => unit.Id, StringComparer.Ordinal);
-        Lairs = lairs.ToFrozenDictionary(lair => lair.Id, StringComparer.Ordinal);
-    }
+    public required GameRules Rules { get; init; }
 
-    public GameRules Rules { get; }
+    public required FrozenDictionary<string, ElementDef> Elements { get; init; }
 
-    /// <summary>Look up by id. Dictionary order is not fixed: sort by id before iterating in a rule.</summary>
-    public FrozenDictionary<string, FaithDef> Faiths { get; }
+    public required FrozenDictionary<string, FaithDef> Faiths { get; init; }
 
-    public FrozenDictionary<string, TerrainDef> Terrains { get; }
+    public required FrozenDictionary<string, CultureDef> Cultures { get; init; }
 
-    public FrozenDictionary<string, UnitDef> Units { get; }
+    public required FrozenDictionary<string, RaceDef> Races { get; init; }
 
-    public FrozenDictionary<string, LairDef> Lairs { get; }
+    /// <summary>Ready-made factions. Maps and saves carry their own copy, so a faction does not have to be listed here.</summary>
+    public required FrozenDictionary<string, FactionDef> Factions { get; init; }
+
+    public required FrozenDictionary<string, TerrainDef> Terrains { get; init; }
+
+    public required FrozenDictionary<string, UnitDef> Units { get; init; }
+
+    public required FrozenDictionary<string, LairDef> Lairs { get; init; }
+
+    /// <summary>Ready-made factions that can be played, sorted by id.</summary>
+    public IReadOnlyList<FactionDef> PlayableFactions() =>
+        [.. Factions.Values.Where(faction => Faiths[faction.Faith].StartingArmy.Count > 0).OrderBy(faction => faction.Id, StringComparer.Ordinal)];
 }

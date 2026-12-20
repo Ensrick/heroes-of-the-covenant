@@ -30,7 +30,6 @@ public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots,
 public sealed record UnitDef(
     string Id,
     string Name,
-    string Faith,
     UnitRole Role,
     int Figures,
     int Health,
@@ -44,7 +43,4 @@ public sealed record UnitDef(
     string Glyph)
 {
     public const int MaximumFigures = 8;
-
-    /// <summary>Faith of units that serve nobody.</summary>
-    public const string Neutral = "neutral";
 }

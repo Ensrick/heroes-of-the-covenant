@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "base:first-steps",
   "name": "First Steps",
   "legend": {
@@ -64,7 +64,18 @@
   ],
   "starts": [
     {
-      "faith": "base:order",
+      "faction": {
+        "id": "base:order",
+        "name": "Order",
+        "color": "e3c35b",
+        "faith": "base:order",
+        "culture": "base:medieval-european",
+        "races": [
+          "base:human",
+          "base:human",
+          "base:human"
+        ]
+      },
       "x": 10,
       "y": 12,
       "squads": [
@@ -91,7 +102,18 @@
       ]
     },
     {
-      "faith": "base:chaos",
+      "faction": {
+        "id": "base:chaos",
+        "name": "Chaos",
+        "color": "c8503c",
+        "faith": "base:chaos",
+        "culture": "base:norse",
+        "races": [
+          "base:human",
+          "base:human",
+          "base:human"
+        ]
+      },
       "x": 34,
       "y": 36,
       "squads": [

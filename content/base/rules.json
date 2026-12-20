@@ -17,6 +17,11 @@
     45000,
     57000
   ],
+  "experienceByRaces": [
+    10000,
+    9000,
+    8000
+  ],
   "troopMaximumLevel": 5,
   "championMaximumLevel": 10,
   "healingPerTurn": 1500,

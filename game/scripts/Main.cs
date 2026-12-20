@@ -1,6 +1,7 @@
 using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
 
@@ -9,9 +10,8 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string FirstMap = "first-steps";
+    private const string CannotStart = "The game could not start";
     private const string Introduction = "Click a tile to see the path, click it again to go. A red tile means a fight.";
-    private const int RandomMapSize = 64;
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
@@ -329,10 +329,19 @@ public partial class Main : Node
             : "Defeat";
         int levels = result.Events.OfType<SquadLevelled>()
             .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
-        string text = $"Each surviving squad gains {(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)} experience."
+        string text = DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)
             + (wasOurAttack && battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
             + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
         _dialog.Ask(title, text, GoOn, ("Continue", GoOn));
+    }
+
+    /// <summary>Squads of a faction with several races learn more slowly than its champions.</summary>
+    private string DescribeExperience(int each)
+    {
+        int ordinary = FixedMath.ApplyBasisPoints(each, _session.Campaign.ExperienceShareOf(_session.HumanPlayer));
+        return ordinary == each
+            ? $"Each surviving squad gains {each} experience."
+            : $"Each surviving champion gains {each} experience, every other squad {ordinary}.";
     }
 
     private void ShowEnd()
@@ -355,27 +364,24 @@ public partial class Main : Node
 
     private void NewGame(Action back) => ChooseGame("New game", back, ("Back", back));
 
-    private void ChooseGame(string title, Action? onEscape, params (string Text, Action Pressed)[] others) => _dialog.Ask(
-        title,
-        "Choose a faith and a world. Random worlds are different every time, and fair to both sides.",
-        onEscape,
-        [
-            ("Order, random world", () => StartRandom("base:order")),
-            ("Chaos, random world", () => StartRandom("base:chaos")),
-            ("Order, First Steps", () => StartFirstSteps("base:order")),
-            ("Chaos, First Steps", () => StartFirstSteps("base:chaos")),
-            .. others,
-        ]);
-
-    private void StartFirstSteps(string faith) => Start("The game could not start", () => GameSession.StartNew(FirstMap, faith, NewSeed()));
-
-    private void StartRandom(string faith) => Start("The game could not start", () => GameSession.StartRandom(RandomMapSize, faith, NewSeed()));
+    private void ChooseGame(string title, Action? onEscape, params (string Text, Action Pressed)[] others) => Try(
+        CannotStart,
+        GameSession.Offers,
+        offers => _dialog.Ask(
+            title,
+            "Choose a faction and a world. Random worlds are different every time, and fair to everyone.",
+            onEscape,
+            [
+                .. offers.Select(offer => (offer.Name, (Action)(() => Try(CannotStart, () => offer.Start(NewSeed()), StartSession, GoOn)))),
+                .. others,
+            ]),
+        onEscape);
 
     private void Load()
     {
         if (File.Exists(GameSession.QuickSave))
         {
-            Start("Loading failed", () => GameSession.Load(GameSession.QuickSave));
+            Try("Loading failed", () => GameSession.Load(GameSession.QuickSave), StartSession, GoOn);
         }
         else
         {
@@ -383,24 +389,30 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>Content, maps and saves can be broken. That is told on the screen, and the player is back where they were.</summary>
-    private void Start(string failure, Func<GameSession> create)
+    /// <summary>Content, maps and saves can be broken. That is told on the screen, and can be tried again once the file is repaired.</summary>
+    /// <param name="back">Null on the start screen, which has nothing behind it.</param>
+    private void Try<T>(string failure, Func<T> create, Action<T> goOn, Action? back)
     {
-        GameSession session;
+        T created;
         try
         {
-            session = create();
+            created = create();
         }
         catch (Exception error) when (error is ContentException or InvalidOperationException)
         {
             GD.PushWarning(error.ToString());
             string[] problems = error.Message.Split(System.Environment.NewLine);
             string more = problems.Length > MostProblemsShown ? $"\nand {problems.Length - MostProblemsShown} more, all listed in the log." : string.Empty;
-            _dialog.Ask(failure, string.Join('\n', problems.Take(MostProblemsShown)) + more, GoOn, ("Try again", () => Start(failure, create)), ("Back", GoOn));
+            _dialog.Ask(
+                failure,
+                string.Join('\n', problems.Take(MostProblemsShown)) + more,
+                back,
+                ("Try again", () => Try(failure, create, goOn, back)),
+                back is null ? ("Quit", Quit) : ("Back", back));
             return;
         }
 
-        StartSession(session);
+        goOn(created);
     }
 
     /// <summary>Short enough to tell a friend.</summary>

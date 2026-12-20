@@ -2,7 +2,6 @@
   {
     "id": "base:chaos-goblin",
     "name": "Goblin",
-    "faith": "base:chaos",
     "role": "infantry",
     "figures": 6,
     "health": 1040,
@@ -24,7 +23,6 @@
   {
     "id": "base:chaos-marauder",
     "name": "Marauder",
-    "faith": "base:chaos",
     "role": "infantry",
     "figures": 4,
     "health": 1600,
@@ -44,7 +42,6 @@
   {
     "id": "base:chaos-wolf-rider",
     "name": "Wolf Rider",
-    "faith": "base:chaos",
     "role": "cavalry",
     "figures": 3,
     "health": 2000,
@@ -66,7 +63,6 @@
   {
     "id": "base:chaos-axe-thrower",
     "name": "Axe Thrower",
-    "faith": "base:chaos",
     "role": "missile",
     "figures": 4,
     "health": 1360,
@@ -94,7 +90,6 @@
   {
     "id": "base:chaos-ogre",
     "name": "Ogre",
-    "faith": "base:chaos",
     "role": "creature",
     "figures": 1,
     "health": 9600,
@@ -114,7 +109,6 @@
   {
     "id": "base:chaos-warlord",
     "name": "Warlord",
-    "faith": "base:chaos",
     "role": "champion",
     "figures": 1,
     "health": 6240,

@@ -2,7 +2,6 @@
   {
     "id": "base:bandit",
     "name": "Bandit",
-    "faith": "neutral",
     "role": "infantry",
     "figures": 5,
     "health": 1200,
@@ -22,7 +21,6 @@
   {
     "id": "base:outlaw-archer",
     "name": "Outlaw Archer",
-    "faith": "neutral",
     "role": "missile",
     "figures": 4,
     "health": 1040,
@@ -50,7 +48,6 @@
   {
     "id": "base:wolf",
     "name": "Wolf",
-    "faith": "neutral",
     "role": "creature",
     "figures": 5,
     "health": 960,
@@ -72,7 +69,6 @@
   {
     "id": "base:restless-dead",
     "name": "Restless Dead",
-    "faith": "neutral",
     "role": "infantry",
     "figures": 5,
     "health": 1440,
@@ -92,7 +88,6 @@
   {
     "id": "base:cave-troll",
     "name": "Cave Troll",
-    "faith": "neutral",
     "role": "creature",
     "figures": 1,
     "health": 13600,

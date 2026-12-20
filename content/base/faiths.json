@@ -1,23 +1,11 @@
 [
   {
-    "id": "base:life",
-    "name": "Life",
-    "opposes": "base:death",
-    "color": "8fd18a",
-    "startingArmy": []
-  },
-  {
-    "id": "base:death",
-    "name": "Death",
-    "opposes": "base:life",
-    "color": "7a6a8f",
-    "startingArmy": []
-  },
-  {
     "id": "base:order",
     "name": "Order",
-    "opposes": "base:chaos",
-    "color": "e3c35b",
+    "elements": [
+      "base:order",
+      "base:order"
+    ],
     "startingArmy": [
       {
         "unit": "base:order-captain",
@@ -44,8 +32,10 @@
   {
     "id": "base:chaos",
     "name": "Chaos",
-    "opposes": "base:order",
-    "color": "c8503c",
+    "elements": [
+      "base:chaos",
+      "base:chaos"
+    ],
     "startingArmy": [
       {
         "unit": "base:chaos-warlord",
@@ -68,33 +58,5 @@
         "level": 1
       }
     ]
-  },
-  {
-    "id": "base:air",
-    "name": "Air",
-    "opposes": "base:earth",
-    "color": "a9d6ee",
-    "startingArmy": []
-  },
-  {
-    "id": "base:earth",
-    "name": "Earth",
-    "opposes": "base:air",
-    "color": "9a7448",
-    "startingArmy": []
-  },
-  {
-    "id": "base:fire",
-    "name": "Fire",
-    "opposes": "base:water",
-    "color": "ee8434",
-    "startingArmy": []
-  },
-  {
-    "id": "base:water",
-    "name": "Water",
-    "opposes": "base:fire",
-    "color": "4179c4",
-    "startingArmy": []
   }
 ]

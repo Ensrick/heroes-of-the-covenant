@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Covenant.Core.Definitions;
@@ -23,7 +24,11 @@ public static partial class ContentLoader
     {
         List<string> problems = [];
         GameRules? rules = null;
+        Dictionary<string, ElementDef> elements = [];
         Dictionary<string, FaithDef> faiths = [];
+        Dictionary<string, CultureDef> cultures = [];
+        Dictionary<string, RaceDef> races = [];
+        Dictionary<string, FactionDef> factions = [];
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
         Dictionary<string, LairDef> lairs = [];
@@ -32,7 +37,11 @@ public static partial class ContentLoader
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
             string rulesFile = Path.Combine(folder, "rules.json");
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;
+            Collect(Path.Combine(folder, "elements.json"), elements, element => element.Id, [], problems);
             Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, [], problems);
+            Collect(Path.Combine(folder, "cultures.json"), cultures, culture => culture.Id, [], problems);
+            Collect(Path.Combine(folder, "races.json"), races, race => race.Id, [], problems);
+            Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
             Collect(Path.Combine(folder, "lairs.json"), lairs, lair => lair.Id, [], problems);
             string unitFolder = Path.Combine(folder, "units");
@@ -52,7 +61,18 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
-        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values, lairs.Values);
+        GameContent content = new()
+        {
+            Rules = rules,
+            Elements = elements.ToFrozenDictionary(),
+            Faiths = faiths.ToFrozenDictionary(),
+            Cultures = cultures.ToFrozenDictionary(),
+            Races = races.ToFrozenDictionary(),
+            Factions = factions.ToFrozenDictionary(),
+            Terrains = terrains.ToFrozenDictionary(),
+            Units = units.ToFrozenDictionary(),
+            Lairs = lairs.ToFrozenDictionary(),
+        };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }

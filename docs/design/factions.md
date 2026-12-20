@@ -1,0 +1,76 @@
+# Factions
+
+A faction is a faith, a culture and three picks of a race. It stays the same for a whole campaign. Diplomacy never
+changes who somebody is, and never takes troops away.
+
+## Faith
+
+**Decided**
+
+- Eight elements in opposed pairs: Life and Death, Order and Chaos, Earth and Air, Fire and Water. More may follow,
+  always as a pair.
+- A faith joins two elements. The same one twice is a pure faith. Two different ones are a faith of their own, with its
+  own view of both. Their order does not matter, and there are never more than two.
+- Every pair is allowed, opposites too. Eight elements give 36 faiths: room to grow, not a promise to build them all.
+- Sharing an element gives neither friendship nor troops. Uniting opposites makes nobody neutral or stronger.
+- A faith follows one divine force, and each culture has its own god for that force.
+
+**Provisional**
+
+- Heroes serve the god of their own faction. Spells come from the faith.
+
+## Culture
+
+**Decided**
+
+- Celtic, Norse and medieval European to begin with. More can be added as data.
+- A culture is mostly looks, mythology and flavour. It also changes unit stats a little and has a say in diplomacy.
+- Two factions can share a faith and differ in culture, as rivals or as allies.
+- History guides the flavour. It is never meant literally.
+
+**Provisional**
+
+- A culture changes a few stats by 10% at most, and the price of a unit follows from its stats.
+- Sharing a culture never forces peace or war.
+
+## Race
+
+**Decided**
+
+- Humans, Elves and Dwarves. A faction picks three times and may repeat itself. Each race fits every faith and all three
+  starting cultures.
+- The first pick leads. It sets the theme of the faction, even when both others are the same other race. Saves keep the
+  order.
+- One pick gives a race's traits and the standard versions of its troops. Two give improved versions and special
+  abilities, three the deepest specialization.
+- Ordinary squads keep 100% of their experience with one race, 90% with two and 80% with three, in played and automatic
+  battles alike. Heroes keep all of it. Mixing races costs nothing else.
+- At equal price and level all races are about equally strong. Elves strike faster and lighter, shoot farthest and most
+  accurately, and have the least health. Dwarves strike slower and harder, shoot the shortest distance and least
+  accurately, and have the most health. Humans are in between. Armour is the same for all.
+
+**Open**: the traits, upgrades and abilities of each race.
+
+## Troops
+
+**Decided**, not built yet
+
+- Every faction can recruit nine conventional types from the start, the most expensive ones included. Price and upkeep
+  decide between a few strong squads and many cheap ones that cover more ground.
+  - Infantry: fast, cheap light infantry; skirmishers with a few shots; very strong and very expensive heavy infantry.
+  - Cavalry: fast light riders, fast mounted archers, and fast heavy shock cavalry. Generally stronger and more
+    expensive than infantry.
+  - Ranged: cheap archers; stronger archers in armour who hold their own in melee; stealthy rangers, the best shots and
+    the most expensive, decent in melee, with less armour than the ones before.
+- Races improve these nine types. They never lock one.
+- Faith and culture together decide which mythological creatures a faction can recruit. Outsiders such as goblins, orcs
+  and centaurs can join too. They use up no race pick and do not slow down learning.
+- A mages' tower unlocks magical creatures level by level.
+
+**Open**: prices, upkeep, which creatures join whom, and what outsiders ask for.
+
+## In the prototype
+
+- Order and Chaos are pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
+- Each faith still has its own units and starting army. The nine conventional types replace them with recruiting.
+- Maps refuse the same faith, culture and races twice in one game.

@@ -15,35 +15,68 @@ public sealed class ContentTests : IDisposable
     [Fact]
     public void The_base_content_and_all_its_maps_are_valid()
     {
-        GameContent content = ContentLoader.Load(Folders.BaseContent);
-        string[] maps = Directory.GetFiles(Path.Combine(Folders.BaseContent, "maps"), "*.map.json");
-        Assert.NotEmpty(maps);
-        Assert.All(maps, map => MapFile.Load(map, content));
+        Assert.NotEmpty(MapFile.LoadAll(Folders.BaseContent, ContentLoader.Load(Folders.BaseContent)));
     }
 
+    /// <summary>Nothing may count on the elements, cultures and races that the game comes with.</summary>
     [Fact]
-    public void A_mod_can_replace_a_unit_and_add_a_faith()
+    public void A_mod_can_add_every_part_of_a_faction()
     {
-        WritePack("""
+        WritePack();
+        Write("elements.json", """
             [
-              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff", "startingArmy": [] },
-              { "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffff00", "startingArmy": [] }
+              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff" },
+              { "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffff00" }
             ]
             """);
+        Write("faiths.json", """[{ "id": "mod:tides", "name": "Tides", "elements": ["mod:moon", "base:water"], "startingArmy": [{ "unit": "base:wolf" }] }]""");
+        Write("races.json", """[{ "id": "mod:giant", "name": "Giant" }]""");
+        Write("cultures.json", """[{ "id": "mod:island", "name": "Island", "races": ["mod:giant", "base:elf"] }]""");
+        Write("factions.json", """
+            [{ "id": "mod:tide-folk", "name": "Tide Folk", "color": "00ffff", "faith": "mod:tides", "culture": "mod:island",
+               "races": ["mod:giant", "base:elf", "mod:giant"] }]
+            """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
-        Assert.Equal(10, content.Faiths.Count);
-        Assert.Equal("Moon", content.Faiths["mod:moon"].Name);
+        FactionDef faction = content.PlayableFactions()[^1];
+        Assert.Equal("Tide Folk", faction.Name);
+
+        MapFile map = MapGenerator.Generate(content, new MapSettings(64, content.PlayableFactions()), 1);
+        Assert.Equal(content.PlayableFactions(), map.Starts.Select(start => start.Faction));
     }
 
     [Theory]
-    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff", "startingArmy": [] }]""", "unknown faith 'mod:sun'")]
-    [InlineData("""[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff", "startingArmy": [] }]""", "must look like 'pack:name'")]
-    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff", "startingArmy": [] }]""", "colour")]
-    [InlineData("[{", "faiths.json")]
-    [InlineData("[null]", "$[0] must not be null")]
-    public void Broken_content_says_what_is_wrong(string faiths, string expected)
+    [InlineData("elements.json", """[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff" }]""", "unknown element 'mod:sun'")]
+    [InlineData("elements.json", """[{ "id": "mod:moon", "name": "Moon", "opposes": "base:life", "color": "ffffff" }]""", "base:life opposes base:death")]
+    [InlineData("elements.json", """[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "color": "ffffff" }]""", "cannot oppose itself")]
+    [InlineData("elements.json", """[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff" }]""", "must look like 'pack:name'")]
+    [InlineData("elements.json", """[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff" }]""", "colour")]
+    [InlineData("elements.json", "[{", "elements.json")]
+    [InlineData("elements.json", "[null]", "$[0] must not be null")]
+    [InlineData("faiths.json", """[{ "id": "mod:one", "name": "One", "elements": ["base:life"], "startingArmy": [] }]""", "joins two elements, not 1")]
+    [InlineData("faiths.json", """[{ "id": "mod:moon", "name": "Moon", "elements": ["mod:moon", "mod:moon"], "startingArmy": [] }]""", "unknown element 'mod:moon'")]
+    [InlineData(
+        "faiths.json",
+        """
+        [
+          { "id": "mod:one", "name": "One", "elements": ["base:life", "base:death"], "startingArmy": [] },
+          { "id": "mod:two", "name": "Two", "elements": ["base:death", "base:life"], "startingArmy": [] }
+        ]
+        """,
+        "another faith joins the same two elements")]
+    [InlineData("cultures.json", """[{ "id": "mod:sky", "name": "Sky", "races": ["mod:bird"] }]""", "unknown race 'mod:bird'")]
+    [InlineData("cultures.json", """[{ "id": "base:norse", "name": "Norse", "races": ["base:elf"] }]""", "'base:norse' has no race 'base:human'")]
+    [InlineData(
+        "factions.json",
+        """[{ "id": "mod:few", "name": "Few", "color": "ffffff", "faith": "base:order", "culture": "base:norse", "races": ["base:elf", "base:elf"] }]""",
+        "2 races were picked instead of 3")]
+    [InlineData(
+        "factions.json",
+        """[{ "id": "mod:lost", "name": "Lost", "color": "ffffff", "faith": "mod:doubt", "culture": "base:norse", "races": ["base:elf", "base:elf", "base:elf"] }]""",
+        "unknown faith 'mod:doubt'")]
+    public void Broken_content_says_what_is_wrong(string file, string json, string expected)
     {
-        WritePack(faiths);
+        WritePack();
+        Write(file, json);
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
@@ -52,7 +85,7 @@ public sealed class ContentTests : IDisposable
     public void One_pack_cannot_contain_the_same_unit_twice()
     {
         string units = Path.Combine(Folders.BaseContent, "units");
-        WritePack("[]");
+        WritePack();
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
         File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "first.json"));
         Assert.Equal(16, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
@@ -69,7 +102,7 @@ public sealed class ContentTests : IDisposable
         MapFile map = CampaignTests.Map();
         string[] sea = [.. map.Rows.Select((row, y) => y == 2 ? "." + new string('~', 3) + row[4..] : row)];
         MapFile coast = map with { Rows = sea, Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } };
-        Assert.Contains("start of 'base:order' at (2, 2) is on ground that nobody can enter", Problem(coast), StringComparison.Ordinal);
+        Assert.Contains("start of 'Order' at (2, 2) is on ground that nobody can enter", Problem(coast), StringComparison.Ordinal);
         Assert.Contains("unknown terrain ''", Problem(map with { Legend = new Dictionary<string, string> { ["."] = null! } }), StringComparison.Ordinal);
         Assert.Contains("outside the map", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 99 }] }), StringComparison.Ordinal);
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
@@ -95,8 +128,8 @@ public sealed class ContentTests : IDisposable
     public void Files_of_another_version_say_so()
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
-        string file = Path.Combine(_folder, "other.json");
-        File.WriteAllText(file, """{ "formatVersion": 99, "starts": [{ "god": "base:order" }] }""");
+        Write("old.json", """{ "formatVersion": 1, "starts": [{ "faith": "base:order" }] }""");
+        string file = Path.Combine(_folder, "old.json");
         Assert.Contains("another version of the game", Assert.Throws<ContentException>(() => MapFile.Load(file, content)).Message, StringComparison.Ordinal);
         Assert.Contains("another version of the game", Assert.Throws<ContentException>(() => SaveFile.Load(file, content)).Message, StringComparison.Ordinal);
     }
@@ -134,9 +167,7 @@ public sealed class ContentTests : IDisposable
         Campaign campaign = CampaignTests.Start(map);
         string file = Path.Combine(_folder, "game.save.json");
         SaveFile.Write(file, map, campaign.State);
-        GameContent before = campaign.Content;
-        GameContent after = new(
-            before.Rules with { TroopMaximumLevel = 2, ArmyMaximumSquads = 2 }, before.Faiths.Values, before.Terrains.Values, before.Units.Values, before.Lairs.Values);
+        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { TroopMaximumLevel = 2, ArmyMaximumSquads = 2 } };
         Assert.Equal(campaign.State.Hash(), SaveFile.Load(file, after).Campaign.State.Hash());
     }
 
@@ -145,7 +176,7 @@ public sealed class ContentTests : IDisposable
     public void Broken_saves_say_what_is_wrong()
     {
         Assert.Contains("nobody's turn", Problem(state => state.ActivePlayer = 2), StringComparison.Ordinal);
-        Assert.Contains("no human player", Problem(state => state.Players[0] = new Player { Faith = "base:order", IsHuman = false }), StringComparison.Ordinal);
+        Assert.Contains("no human player", Problem(state => state.Players[0] = new Player { Faction = state.Players[0].Faction, IsHuman = false }), StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Players.ForEach(player => player.IsDefeated = true)), StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
         Assert.Contains("who does not exist", Problem(state => state.Sites[0].Owner = 2), StringComparison.Ordinal);
@@ -276,11 +307,9 @@ public sealed class ContentTests : IDisposable
         return (Path.Combine(_folder, "game.save.json"), map, CampaignTests.Start(map));
     }
 
-    private void WritePack(string faiths)
-    {
-        File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
-        File.WriteAllText(Path.Combine(_folder, "faiths.json"), faiths);
-    }
+    private void WritePack() => Write("pack.json", """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
+
+    private void Write(string file, string json) => File.WriteAllText(Path.Combine(_folder, file), json);
 }
 
 internal static class Folders

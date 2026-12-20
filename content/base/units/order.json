@@ -2,7 +2,6 @@
   {
     "id": "base:order-spearman",
     "name": "Spearman",
-    "faith": "base:order",
     "role": "infantry",
     "figures": 4,
     "health": 1760,
@@ -24,7 +23,6 @@
   {
     "id": "base:order-knight",
     "name": "Knight",
-    "faith": "base:order",
     "role": "cavalry",
     "figures": 3,
     "health": 2320,
@@ -46,7 +44,6 @@
   {
     "id": "base:order-crossbowman",
     "name": "Crossbowman",
-    "faith": "base:order",
     "role": "missile",
     "figures": 4,
     "health": 1280,
@@ -74,7 +71,6 @@
   {
     "id": "base:order-guardian",
     "name": "Marble Guardian",
-    "faith": "base:order",
     "role": "creature",
     "figures": 1,
     "health": 10400,
@@ -94,7 +90,6 @@
   {
     "id": "base:order-captain",
     "name": "Captain",
-    "faith": "base:order",
     "role": "champion",
     "figures": 1,
     "health": 6080,
