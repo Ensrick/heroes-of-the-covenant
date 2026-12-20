@@ -28,7 +28,8 @@ Towns stand in the world already. What they, temples and villages pay and do is 
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
-**Not built yet**: the picture of each town. Until then a list of the districts shows what can be built.
+**Not built yet**: the picture of each town. Until then a plain screen stands in for it, with a lot for every district
+and a house for each building that can stand there: filled once it is built, framed while it can be bought.
 
 **Open**
 

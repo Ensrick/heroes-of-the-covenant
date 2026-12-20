@@ -31,6 +31,7 @@ public partial class Main : Node
     private GameSession _session = null!;
     private WorldView _world = null!;
     private BattleView? _battleView;
+    private TownScreen _townScreen = null!;
 
     /// <summary>Stays here, out of sight, while the player tries the map in a game.</summary>
     private EditorScreen? _editor;
@@ -126,7 +127,11 @@ public partial class Main : Node
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
-            if (_battleView?.AimedSpell is null)
+            if (_townScreen.Town is not null)
+            {
+                LeaveTown();
+            }
+            else if (_battleView?.AimedSpell is null)
             {
                 OpenMenu();
             }
@@ -156,6 +161,16 @@ public partial class Main : Node
             {
                 AimSpell((int)(digit.PhysicalKeycode - Key.Key1));
             }
+        }
+        else if (_townScreen.Town is not null)
+        {
+            // The turn ends outside, where the player sees what comes.
+            if (!@event.IsActionPressed("next_place"))
+            {
+                return;
+            }
+
+            ShowNextTown();
         }
         else if (@event.IsActionPressed("end_turn", exactMatch: true))
         {
@@ -190,6 +205,8 @@ public partial class Main : Node
     internal WorldView World => _world;
 
     internal BattleView? CurrentBattle => _battleView;
+
+    internal TownScreen TownScreen => _townScreen;
 
     internal EditorScreen? Editor => _editor;
 
@@ -242,6 +259,8 @@ public partial class Main : Node
         _world?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
+        _townScreen.Session = session;
+        _townScreen.Hide();
         _world = new WorldView { Session = session };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
@@ -547,51 +566,34 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
-    /// <summary>First the districts of the town, then what can be built in one of them.</summary>
-    private void AskWhatToBuild()
+    /// <summary>Shows the inside of the chosen town, where the player builds.</summary>
+    private void EnterTown()
     {
-        const int Columns = 3;
-        if (Place is not { } place || _isWatching)
+        if (Place is not { } town || _isWatching)
         {
             return;
         }
 
-        PlayerView campaign = _session.View;
-        Choice[] districts = [.. campaign.BuildingsFor(place).GroupBy(building => building.District)
-            .Select(district => (District: _session.Content.Districts[district.Key], Buildings: district.ToList()))
-            .OrderBy(district => district.District.Name, StringComparer.Ordinal)
-            .Select(district => new Choice(
-                $"{district.District.Name}\n{district.Buildings.Count(building => place.Buildings.Contains(building.Id))} of {district.Buildings.Count} built",
-                () => AskWhatToBuild(place, district.District)))];
-        _dialog.Ask(
-            $"Build: {place.Name}",
-            $"You have {EffectText.Gold(campaign.State.Players[_session.HumanPlayer].Gold)} gold. A town can build one thing per turn, and it stands at once. "
-                + "Which district?",
-            Nothing,
-            [.. Enumerable.Range(0, Columns).Select(column => districts.Where((_, index) => index % Columns == column).ToList())],
-            ("Back", Nothing));
+        HideWorld();
+        _townScreen.Show(town);
+        Say(string.Empty);
     }
 
-    private void AskWhatToBuild(Site place, DistrictDef district)
+    private void LeaveTown()
     {
-        PlayerView campaign = _session.View;
-        int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-        IReadOnlyList<BuildingDef> offers = campaign.OffersAt(place);
-        _dialog.Ask(
-            $"{district.Name}: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. What helps your whole realm counts once, however many towns have it. "
-                + "The numbers in brackets say how much more or less gold you will have every turn.",
-            AskWhatToBuild,
-            [[.. campaign.BuildingsFor(place).Where(building => building.District == district.Id).Select(Offer)]],
-            ("Back", AskWhatToBuild));
+        _townScreen.Hide();
+        ShowWorld();
+        Say(string.Empty);
+        RefreshStatus();
+    }
 
-        Choice Offer(BuildingDef building)
-        {
-            string effects = EffectsOf(place, building);
-            return place.Buildings.Contains(building.Id) ? new Choice($"{building.Name}\nbuilt", null, effects)
-                : !offers.Contains(building) ? new Choice($"{building.Name}\nneeds {_session.Content.Buildings[building.After!].Name}", null, effects)
-                : new Choice($"{building.Name}\n{building.Price} gold", building.Price > gold || place.HasBuilt ? null : () => Build(place, building), effects);
-        }
+    private void ShowNextTown()
+    {
+        List<Site> towns = [.. _session.HumanPlaces.Where(site => _session.View.BuildingsFor(site).Count > 0)];
+        Site next = towns[(towns.FindIndex(site => site.Id == _place) + 1) % towns.Count];
+        _place = next.Id;
+        _world.Focus(next.Position);
+        _townScreen.Show(next);
     }
 
     private string EffectsOf(Site town, BuildingDef building)
@@ -742,6 +744,12 @@ public partial class Main : Node
     {
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y);
+    }
+
+    private Rect2 AreaBelowTopBar()
+    {
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y);
     }
 
     private void EndBattle()
@@ -1136,6 +1144,7 @@ public partial class Main : Node
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
+        _townScreen.Refresh();
         List<Squad> squads = Selected?.Squads ?? [];
         List<Squad> marching = Marching;
         int movement = marching.Count > 0 ? CampaignView.MovementLeft(marching) : 0;
@@ -1262,13 +1271,12 @@ public partial class Main : Node
         _recruit.Visible = isOurs && campaign.FollowersAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
-        _build.Disabled = site.HasBuilt;
         if (_recruit is { Visible: true, Disabled: true })
         {
             lines.Add("More recruits come next turn.");
         }
 
-        if (_build is { Visible: true, Disabled: true })
+        if (_build.Visible && site.HasBuilt)
         {
             lines.Add("It can build again next turn.");
         }
@@ -1379,7 +1387,7 @@ public partial class Main : Node
         placeColumn.AddChild(_placeText);
         HBoxContainer placeButtons = new();
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
-        _build = Widgets.Button("Build", AskWhatToBuild);
+        _build = Widgets.Button("Enter town", EnterTown);
         foreach (Button button in (Button[])[_recruit, _build])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -1417,6 +1425,18 @@ public partial class Main : Node
         battleRows.AddChild(_spells);
         battleRows.AddChild(orders);
         _battleBar.AddChild(battleRows);
+
+        _townScreen = new TownScreen
+        {
+            FreeArea = AreaBelowTopBar,
+            EffectsOf = EffectsOf,
+            Build = Build,
+            Recruit = AskWhomToRecruit,
+            NextTown = ShowNextTown,
+            Leave = LeaveTown,
+        };
+        _interface.AddChild(_townScreen);
+        _townScreen.Hide();
 
         // Last, so that it lies in front of everything else.
         _interface.AddChild(_dialog);
