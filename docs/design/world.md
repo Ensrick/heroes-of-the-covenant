@@ -63,7 +63,7 @@
   infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
   guards who flee from a battle are gone.
 - An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
-- Nobody pays or earns in the first turn, so it does not matter who moves first.
+- Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
 
@@ -86,7 +86,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 40 mana |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana |
 
 - Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without

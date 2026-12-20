@@ -35,7 +35,7 @@ public class BattleTests
     private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);
     private static readonly UnitDef Troopers = Unit("troopers", 4, 1100, 25, 200, 1250);
     private static readonly UnitDef Ogre = Unit("ogre", 1, 6000, 50, 900, 2000) with { Radius = 700 };
-    private static readonly UnitDef Archers = Unit("archers", 4, 700, 0, 60, 1250) with
+    internal static readonly UnitDef Archers = Unit("archers", 4, 700, 0, 60, 1250) with
     {
         Role = UnitRole.Missile,
         Ranged = new RangedDef(150, 2000, 8000, 5, 14000, 8000),

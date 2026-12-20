@@ -31,8 +31,8 @@
     "range": 8000,
     "target": "friend",
     "change": {
-      "durationMs": 25000,
-      "armour": 100
+      "durationMs": 20000,
+      "armour": 80
     }
   },
   {
