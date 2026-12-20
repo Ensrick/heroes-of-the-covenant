@@ -19,6 +19,7 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
+| Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
 | Art, sound, music | Planned |
 

@@ -6,26 +6,29 @@ using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
 const string Usage = """
-    covenant validate [content folder]           Check every content file and map.
-    covenant balance [content folder]            Print what each unit and each spell is worth, and which unit beats
+    covenant validate [packs]                    Check every content file and map.
+    covenant balance [packs]                     Print what each unit and each spell is worth, and which unit beats
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith has better spells than another.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
-    covenant campaigns [games] [content folder]  Let them play many, and report how often they fight, who wins, and what
+    covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+
+    "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
+    pack in the folder "content", the open set first.
     """;
 
 try
 {
     return args switch
     {
-        ["validate", .. string[] rest] => Validate(rest.FirstOrDefault() ?? "content/base"),
-        ["balance", .. string[] rest] => Balance(rest.FirstOrDefault() ?? "content/base"),
+        ["validate", .. string[] packs] => Validate(OrAll(packs)),
+        ["balance", .. string[] packs] => Balance(OrAll(packs)),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
@@ -45,20 +48,22 @@ static int Fail(string message)
     return 1;
 }
 
-static int Validate(string folder)
+static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? packs : ContentLoader.PacksIn("content");
+
+static int Validate(IReadOnlyList<string> packs)
 {
-    GameContent content = ContentLoader.Load(folder);
-    int maps = MapFile.LoadAll(folder, content).Count;
+    GameContent content = ContentLoader.Load(packs);
+    int maps = MapFile.LoadAll(content, packs).Count;
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
 
-static int Balance(string folder)
+static int Balance(IReadOnlyList<string> packs)
 {
     const int MixedBattles = 400;
     const int PairBattles = 40;
     const int Tolerance = 10;
-    GameContent content = ContentLoader.Load(folder);
+    GameContent content = ContentLoader.Load(packs);
     List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
         .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
     List<UnitDef> troops = [.. units.Where(unit => unit.Conventional)];
@@ -189,7 +194,7 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
 
 static int Generate(ulong seed, string[] options)
 {
-    GameContent content = ContentLoader.Load("content/base");
+    GameContent content = ContentLoader.Load(OrAll());
     Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : 64, content.ReadyMadeFactions()), seed).ToJson());
     return 0;
 }
@@ -197,7 +202,7 @@ static int Generate(ulong seed, string[] options)
 static int CheckMaps(string[] options)
 {
     int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
-    GameContent content = ContentLoader.Load("content/base");
+    GameContent content = ContentLoader.Load(OrAll());
     MapSettings settings = new(options.Length > 1 ? int.Parse(options[1]) : 64, content.ReadyMadeFactions());
     int failed = 0;
     Stopwatch watch = Stopwatch.StartNew();
@@ -221,8 +226,7 @@ static int Play(string file, string[] options)
 {
     ulong seed = options.Length > 0 ? ulong.Parse(options[0]) : 1;
     int turns = options.Length > 1 ? int.Parse(options[1]) : 100;
-    string folder = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(file)))!;
-    GameContent content = ContentLoader.Load(folder);
+    GameContent content = ContentLoader.Load(OrAll());
     Campaign campaign = MapFile.Load(file, content).StartCampaign(content, seed, humanStart: null);
     while (campaign.State.Winner is null && campaign.State.Turn <= turns)
     {
@@ -242,12 +246,12 @@ static int Play(string file, string[] options)
 
 static int PlayMany(string[] options)
 {
-    new CampaignReport(options.Length > 1 ? options[1] : "content/base", options.Length > 0 ? int.Parse(options[0]) : 100).Print();
+    new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100).Print();
     return 0;
 }
 
 static int PlayOpponents(int games, string[] changes)
 {
-    new CampaignReport("content/base", games).PrintOpponents(changes);
+    new CampaignReport(OrAll(), games).PrintOpponents(changes);
     return 0;
 }
