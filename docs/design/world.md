@@ -171,8 +171,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 60%
   of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
   both say so.
-- What it buys is drawn by lot, a level of a building as often as a squad, as long as its gold lasts for ten more turns.
-  Markets, breweries, smithies and crystal mines have to pay for themselves by then. New squads march to their lord.
+- First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
+  bargain before the others. Everything else is drawn by lot, in seven of ten cases a level of another building and
+  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord.
 - An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
   it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
   than they bring.
