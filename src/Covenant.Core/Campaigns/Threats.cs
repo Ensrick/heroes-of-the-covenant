@@ -14,8 +14,7 @@ internal sealed class Threats
     {
         _campaign = campaign;
         Places = [.. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Kind != PlaceKind.Lair).Select(site => site.Position)];
-        _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight)
-            .Select(army => new Enemy(army.Position, campaign.StrengthOf(army.Squads), campaign.TravelCosts(army, campaign.FullMovement(army.Squads))))];
+        _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight).Select(army => new Enemy(campaign, army))];
     }
 
     /// <summary>The temples and villages of the player.</summary>
@@ -35,16 +34,23 @@ internal sealed class Threats
             ours += _campaign.StrengthOf(site.Guards);
         }
 
-        return _enemies.Exists(enemy => enemy.Strength * (long)FixedMath.Whole >= ours * _campaign.Content.Rules.Opponent.DangerOdds && CanReach(enemy, tile));
+        return _enemies.Exists(enemy => enemy.Strength * (long)FixedMath.Whole >= ours * _campaign.Content.Rules.Opponent.DangerOdds && enemy.CanReach(tile));
     }
 
     /// <summary>Whether the enemy on this tile could be at a place of the player next.</summary>
-    public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(place => CanReach(enemy, place)));
+    public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(enemy.CanReach));
 
-    /// <summary>Nobody needs more than a step for a neighbour, however much it costs.</summary>
-    private bool CanReach(Enemy enemy, GridPoint tile) =>
-        enemy.Costs[_campaign.Map.Grid.IndexOf(tile)] < Pathfinder.Unreachable || _campaign.Map.Grid.AreAdjacent(enemy.Position, tile);
+    private sealed class Enemy(CampaignView campaign, Army army)
+    {
+        /// <summary>What it costs to get to every tile. All that lies further away than a whole march is unreachable. It takes long, and few enemies need it.</summary>
+        private readonly Lazy<int[]> _costs = new(() => campaign.TravelCosts(army, campaign.FullMovement(army.Squads)));
 
-    /// <param name="Costs">What it costs the enemy to get to every tile. All that lies further away than a whole march is unreachable.</param>
-    private readonly record struct Enemy(GridPoint Position, int Strength, int[] Costs);
+        public GridPoint Position => army.Position;
+
+        public int Strength { get; } = campaign.StrengthOf(army.Squads);
+
+        /// <summary>Nobody needs more than a step for a neighbour, however much it costs.</summary>
+        public bool CanReach(GridPoint tile) =>
+            campaign.Map.Grid.AreAdjacent(Position, tile) || _costs.Value[campaign.Map.Grid.IndexOf(tile)] < Pathfinder.Unreachable;
+    }
 }

@@ -64,6 +64,7 @@ public static class CampaignAi
 
         int player = campaign.State.ActivePlayer;
         int? leading = null;
+        Threats? threats = null;
         if (player != Player.Nobody)
         {
             if (ChoosePurchase(campaign, player, builds) is { } purchase)
@@ -73,13 +74,14 @@ public static class CampaignAi
 
             // The lord goes first, so that the others know where to follow.
             leading = campaign.ArmyOfLord(player)?.Id;
+            threats = new Threats(campaign, player);
         }
 
         // Every step costs movement, so a turn always comes to its end.
         return campaign.State.Armies
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
-            .Select(army => ChooseStep(campaign, army))
+            .Select(army => ChooseStep(campaign, army, threats))
             .FirstOrDefault(step => step is not null) ?? (CampaignCommand)new EndTurn();
     }
 
@@ -150,9 +152,10 @@ public static class CampaignAi
             .FirstOrDefault();
     }
 
-    private static MoveArmy? ChooseStep(CampaignView campaign, Army army)
+    /// <param name="threats">Null for creatures, which fear nobody.</param>
+    private static MoveArmy? ChooseStep(CampaignView campaign, Army army, Threats? threats)
     {
-        TravelPlan? plan = army.Owner == Player.Nobody ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army)).FirstOrDefault() : ChoosePlan(campaign, army);
+        TravelPlan? plan = threats is null ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army)).FirstOrDefault() : ChoosePlan(campaign, army, threats);
         if (plan is null or { ReachableSteps: 0 })
         {
             return null;
@@ -170,10 +173,9 @@ public static class CampaignAi
     /// any places it goes on as if nobody was there.
     /// </summary>
     /// <returns>Null when the army should stay where it is.</returns>
-    private static TravelPlan? ChoosePlan(CampaignView campaign, Army army)
+    private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats)
     {
         // Whoever follows their lord waits until the way is safe, and does not look for something else meanwhile.
-        Threats threats = new(campaign, army.Owner);
         IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats));
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
@@ -235,24 +237,30 @@ public static class CampaignAi
             && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
         bool IsFirstChoice(Target target) =>
-            threats.IsAlarming(target.Position) || (isHunting && target.Owner != Player.Nobody)
-                || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair);
+            (isHunting && target.Owner != Player.Nobody) || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)
+                || threats.IsAlarming(target.Position);
     }
 
     /// <summary>Everything that could be attacked.</summary>
     private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
-        OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return new Target(army.Position, army.Owner, campaign.StrengthOf(campaign.DefendersAt(army.Position)) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
+            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position));
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return new Target(site.Position, site.Owner, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
+            yield return TargetAt(site.Position, site.Owner, site.Guards);
+        }
+
+        // Fights with creatures bring gold, so they must not cost more than that. A rival has to be beaten in any case.
+        Target TargetAt(GridPoint position, int other, List<Squad> defenders)
+        {
+            OpponentRules rules = campaign.Content.Rules.Opponent;
+            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
         }
     }
 

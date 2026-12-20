@@ -96,8 +96,8 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 }
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
-/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
-/// <param name="RivalOdds">The same against the army of another player.</param>
+/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a place that nobody owns.</param>
+/// <param name="RivalOdds">The same against the armies and places of other players.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
 /// <param name="Payback">A level of a building that brings nothing but gold comes first when it earns its price within this many turns. Others are never built.</param>
 /// <param name="BuildingOdds">Chance that the next thing it draws is another level of a building instead of a squad, in basis points.</param>
