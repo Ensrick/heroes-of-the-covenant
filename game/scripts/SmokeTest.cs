@@ -658,6 +658,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-new-map");
         await Choose("Copy of First Steps");
         await Photograph("large-editor");
+        await Choose("Event");
+        await ClickOn(new GridPoint(12, 14));
+        await Photograph("large-event");
+        await Choose("Cancel");
+        Check(main.Editor!.Map.Events.Count == 0, "nothing is left of an event that nobody has planned");
         await Press(Key.Escape);
         await Photograph("large-editor-menu");
         await Choose("Leave the editor");

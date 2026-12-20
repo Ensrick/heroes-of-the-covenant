@@ -228,16 +228,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
 
             bool isNew = LookAround(army.Owner);
-            bool hasHappened = FollowPlan();
+            bool isInterrupted = FollowPlan();
             if (FindSurprise(army.Owner, plan.Path.Destination, known) is { } surprise)
             {
                 _events.Add(new ArmyHalted(army.Id, surprise));
                 return false;
             }
 
-            if (isNew || hasHappened)
+            if (isNew || isInterrupted)
             {
-                return !hasHappened;
+                return !isInterrupted;
             }
         }
 

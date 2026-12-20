@@ -7,20 +7,20 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>Everything that is due happens to the player whose turn it is. One thing can set off another.</summary>
-    /// <returns>Whether anything has happened.</returns>
+    /// <returns>Whether the player has noticed anything.</returns>
     private bool FollowPlan()
     {
-        bool hasHappened = false;
+        bool isNoticed = false;
         int player = State.ActivePlayer;
         while (State is { Winner: null, Pending: null } && player != Player.Nobody && !State.Players[player].IsDefeated
             && State.Events.Find(planned => IsDue(planned, player)) is { } next)
         {
             Happen(next, player);
             LookAround();
-            hasHappened = true;
+            isNoticed |= next.Then.IsNoticed;
         }
 
-        return hasHappened;
+        return isNoticed;
     }
 
     private bool IsDue(MapEvent planned, int player)

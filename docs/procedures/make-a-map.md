@@ -10,15 +10,28 @@ as a copy of a map of the game. Only its size can never be changed later.
    faction needs a temple close to its start, because nobody can build anywhere else.
 3. **Place the starts.** A map needs at least two. "Another faction" puts together one of your own. Every faction starts
    once, so another click moves it.
-4. **Play it.** The top line says what is still missing. When nothing is, "Play" starts a game. The menu of that game
+4. **Plan events**, if the map is to tell a story. Choose "Event", click on a tile, and say when it happens and what it
+   does. It waits for everything that you choose, and nothing else. Players never see the sign with the "!".
+5. **Play it.** The top line says what is still missing. When nothing is, "Play" starts a game. The menu of that game
    (Esc) leads back to the editor.
 
-A right click on a place or a start changes it or takes it away. A place has a name, gold and guards, and a start has an
-army. Hold the right button to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y forward again.
+A right click on a place, a start or an event changes it or takes it away. A place has a name, gold and guards, and a
+start has an army. Hold the right button to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y
+forward again.
 
 There is no button to save, because every change goes into a file at once. "Show the files" opens their folder. Send
 such a file to a friend, who puts it into the same folder, or delete it there. A map keeps its own copy of all factions
 on it, but it needs the terrains, places and units of the game, or of the mod that it was made with.
+
+Three events to begin with:
+
+| When | Then |
+|---|---|
+| An army comes next to it | A stranger warns of the ogres, and the ogres appear |
+| After that one, and they hold the village | The villagers pay 100 gold and send two squads of archers |
+| Only Order, from turn 30 on | The game is lost |
+
+[Events](../design/events.md) has the rules behind them.
 
 Good to know:
 

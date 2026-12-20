@@ -6,5 +6,6 @@ Each rule is marked **decided** (by the designer), **provisional** (a default th
 - [Vision](vision.md)
 - [Factions](factions.md)
 - [World](world.md)
+- [Events](events.md)
 - [Battles](battles.md)
 - [Balance](balance.md)

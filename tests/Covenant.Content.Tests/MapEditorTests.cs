@@ -147,8 +147,7 @@ public sealed class MapEditorTests : IDisposable
         editor.PutStart(camps[0], order);
         editor.PutStart(camps[1], Content.Factions["base:chaos"]);
         editor.PutStart(camps[2], order with { Culture = "base:celtic" });
-        editor.PutEvent(tile);
-        editor.Set(editor.EventAt(tile)! with { Name = "Revenge", When = new EventCause(Player: 2, Fallen: 1) });
+        editor.Set(editor.NewEventAt(tile) with { Name = "Revenge", When = new EventCause(Player: 2, Fallen: 1) });
 
         editor.PutStart(new GridPoint(4, 12), order);
         Assert.Equal(new EventCause(Player: 2, Fallen: 1), editor.EventAt(tile)!.When);
@@ -172,11 +171,10 @@ public sealed class MapEditorTests : IDisposable
         GridPoint other = new(9, 5);
         MapEditor editor = new(Content, MapEditor.Blank("Story", 32));
         editor.PutPlace(one, Content.Places["base:village"]);
-        editor.PutEvent(other);
-        editor.Set(editor.EventAt(other)! with { When = new EventCause(Holds: "village-1", After: "event-2") });
+        editor.Set(editor.NewEventAt(other) with { When = new EventCause(Holds: "village-1", After: "event-2") });
         editor.Clear(one);
         editor.PutPlace(one, Content.Places["base:village"]);
-        editor.PutEvent(new GridPoint(13, 5));
+        editor.Set(editor.NewEventAt(new GridPoint(13, 5)));
         Assert.Equal("village-2", editor.SiteAt(one)!.Id);
         Assert.Equal("event-3", editor.Map.Events[1].Id);
 

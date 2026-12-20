@@ -57,15 +57,24 @@ public sealed class EventTests : IDisposable
     }
 
     [Fact]
-    public void An_army_stops_where_something_happens_and_can_go_on()
+    public void An_army_stops_when_its_player_is_told_something_and_can_go_on()
     {
-        Campaign campaign = Start(Plan(new EventCause(Within: 1), Nothing));
-        Army army = campaign.State.Armies[0];
         GridPoint goal = new(2, 7);
+        Campaign campaign = Start(Plan(new EventCause(Within: 1), new EventEffect("Who goes there?")));
+        Army army = campaign.State.Armies[0];
         Assert.Single(StoryOf(campaign.Execute(new MoveArmy(army.Id, goal)).Events));
         Assert.Equal(new GridPoint(2, 5), army.Position);
         Assert.Empty(StoryOf(campaign.Execute(new MoveArmy(army.Id, goal)).Events));
         Assert.Equal(goal, army.Position);
+    }
+
+    [Fact]
+    public void An_army_does_not_stop_for_a_secret()
+    {
+        GridPoint goal = new(2, 7);
+        Campaign campaign = Start(Plan(new EventCause(Within: 1), Nothing));
+        Assert.Single(StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, goal)).Events));
+        Assert.Equal(goal, campaign.State.Armies[0].Position);
     }
 
     [Fact]

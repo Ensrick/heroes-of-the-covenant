@@ -44,7 +44,11 @@ public sealed record EventEffect(
     IReadOnlyList<SquadSpec>? Troops = null,
     IReadOnlyList<SquadSpec>? Creatures = null,
     int Reveals = 0,
-    EventEnding Ending = EventEnding.None);
+    EventEnding Ending = EventEnding.None)
+{
+    /// <summary>Whether the player learns that something has happened. Nobody is told about creatures.</summary>
+    public bool IsNoticed => Message.Length > 0 || Gold != 0 || Troops is { Count: > 0 } || Reveals > 0 || Ending != EventEnding.None;
+}
 
 /// <summary>What becomes of the player to whom an event happens.</summary>
 public enum EventEnding

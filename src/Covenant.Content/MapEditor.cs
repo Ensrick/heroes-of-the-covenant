@@ -89,23 +89,25 @@ public sealed class MapEditor(GameContent content, MapFile map)
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }
 
-    /// <summary>Plans something that happens when an army comes next to a tile. What that is has to be said afterwards. Whatever was there goes.</summary>
-    public void PutEvent(GridPoint point)
+    /// <summary>Something to plan, which happens when an army comes next to a tile. The map does not have it before it is <see cref="Set(MapEvent)">set</see>.</summary>
+    public MapEvent NewEventAt(GridPoint point)
     {
         string id = NewId("event", [.. Map.Events.Select(planned => planned.Id), .. Map.Events.Select(planned => planned.When.After)]);
-        MapFile others = Without(point);
-        BeginStep();
-        Change(others with { Events = [.. others.Events, new MapEvent(id, "Event", point.X, point.Y, new EventCause(Within: 1), new EventEffect())] });
+        return new MapEvent(id, "Event", point.X, point.Y, new EventCause(Within: 1), new EventEffect());
     }
 
     public MapEvent? EventAt(GridPoint point) => Map.Events.FirstOrDefault(planned => planned.Position == point);
 
-    /// <summary>Changes the event that has the same id.</summary>
+    /// <summary>Changes the event that has the same id, or adds a new one. Nothing else may stand on its tile.</summary>
     public void Set(MapEvent planned)
     {
+        bool isNew = Map.Events.All(other => other.Id != planned.Id);
         BeginStep();
-        Change(Map with { Events = [.. Map.Events.Select(other => other.Id == planned.Id ? planned : other)] });
+        Change(Map with { Events = isNew ? [.. Map.Events, planned] : [.. Map.Events.Select(other => other.Id == planned.Id ? planned : other)] });
     }
+
+    /// <summary>Whether nothing stands on a tile.</summary>
+    public bool IsFree(GridPoint point) => SiteAt(point) is null && StartAt(point) is null && EventAt(point) is null;
 
     public MapSite? SiteAt(GridPoint point) => Map.Sites.FirstOrDefault(site => new GridPoint(site.X, site.Y) == point);
 
@@ -128,7 +130,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// <summary>Takes away the place, the start or the event on a tile, if there is one.</summary>
     public void Clear(GridPoint point)
     {
-        if (SiteAt(point) is not null || StartAt(point) is not null || EventAt(point) is not null)
+        if (!IsFree(point))
         {
             BeginStep();
             Change(Without(point));
