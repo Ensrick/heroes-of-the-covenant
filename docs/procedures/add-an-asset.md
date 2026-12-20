@@ -1,10 +1,15 @@
 # Add art, sound or music
 
-1. Check the licence at its source. Allowed: CC0, CC BY, CC BY-SA and work made for this project. Not allowed:
-   non-commercial or no-derivatives licences, shop licences that forbid sharing the file, and anything without a clear
-   licence.
-2. Put it in a pack folder under `content`. One pack has one licence. Never mix CC BY-SA files into an MIT folder.
-3. Give the folder a `REUSE.toml` and the licence text in `LICENSES`. CI refuses files without one.
+**Official art, sound and music never come here.** Everyone may copy what is in this repository, for good. See
+[what is open and what is not](../licensing.md). This page is about open packs.
+
+1. Check the licence at its source. Allowed: CC0, CC BY, CC BY-SA, the Open Font License for fonts, and your own work
+   under one of these or MIT. Not allowed: non-commercial or no-derivatives licences, shop licences that forbid sharing
+   the file, and anything without a clear licence.
+2. Put it in a pack folder of its own under `content`, and name that folder in `.gitignore`, which leaves out all others.
+   One pack has one licence. Never mix CC BY-SA files into an MIT folder.
+3. Give the folder a `REUSE.toml`, and put the licence text in `LICENSES`. CI refuses files without a notice, and
+   licences that are not allowed here.
 4. Add an entry to the pack's `SOURCES.toml`: title, author, address, date, licence, what was changed, and which AI tools
    were used, if any.
 5. Files above 2 MB need an agreement first. Git keeps them forever.

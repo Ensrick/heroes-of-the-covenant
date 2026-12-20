@@ -74,7 +74,7 @@ public class MapGeneratorTests
     [Fact]
     public void Every_game_starts_outside_a_temple_that_can_be_freed_at_once()
     {
-        Assert.All(MapFile.LoadAll(Folders.BaseContent, Content), AssertEveryoneCanFreeATemple);
+        Assert.All(MapFile.LoadAll(Content, Folders.BaseContent), AssertEveryoneCanFreeATemple);
     }
 
     /// <summary>A march of one turn away, and held by so few that even the computer dares it.</summary>

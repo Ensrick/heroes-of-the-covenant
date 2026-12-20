@@ -10,13 +10,13 @@ using Covenant.Core.Numerics;
 namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
-internal sealed class CampaignReport(string folder, int games)
+internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 {
     private const int LastTurn = 60;
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    private readonly GameContent _content = ContentLoader.Load(folder);
+    private readonly GameContent _content = ContentLoader.Load(packs);
 
     /// <summary>What is different for one of the players.</summary>
     /// <param name="IsIdle">The player only ends the turn.</param>
@@ -44,7 +44,7 @@ internal sealed class CampaignReport(string folder, int games)
         Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap. Who moves first changes with every game.");
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
         Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
-        foreach (MapFile map in MapFile.LoadAll(folder, _content))
+        foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
         }
@@ -63,7 +63,7 @@ internal sealed class CampaignReport(string folder, int games)
         foreach (string change in changes)
         {
             Handicap other = new(Content: _content with { Rules = _content.Rules with { Opponent = Changed(_content.Rules.Opponent, change) } });
-            foreach (MapFile map in MapFile.LoadAll(folder, _content))
+            foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
             }

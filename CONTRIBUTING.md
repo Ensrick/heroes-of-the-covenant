@@ -28,11 +28,24 @@ a second person are not required yet.
 
 ## What may not enter the repository
 
+- Official content of the finished game: its names, stories, gods, numbers, maps, art and music. Use plain working names.
+  See [what is open and what is not](docs/licensing.md).
 - Anything taken from another game: files, art, text, names, number tables or code, including decompiled code.
 - Assets without a recorded source and licence. See [add an asset](docs/procedures/add-an-asset.md).
 - Keys, personal data or local paths.
 
 Read [provenance](docs/procedures/provenance.md) if you have worked with the code of a similar game.
+
+## The licence of your work
+
+What you contribute comes under the licence of this repository, [MIT](LICENSE), as the [terms of GitHub][terms] say.
+Everyone may use it then, and that includes the finished game, which will be sold. It stays your work, so only send what
+you may give away.
+
+Ideas from issues may end up in the engine and in the finished game too. Please do not make art, music, stories or maps
+for the official content without asking first, because that needs a written agreement.
+
+[terms]: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license
 
 ## AI tools
 

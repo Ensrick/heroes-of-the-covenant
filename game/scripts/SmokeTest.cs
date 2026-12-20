@@ -793,7 +793,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private static GameSession NewGame(string leader)
     {
         GameContent content = GameSession.LoadContent();
-        MapFile map = MapFile.LoadAll(GameSession.ContentFolder, content)[0];
+        MapFile map = GameSession.LoadMaps(content)[0];
         GameOffer chosen = map.Starts.Select((_, start) => GameSession.OnMap(content, map, start)).Single(offer => offer.Leader == leader);
         return chosen.Start(1, chosen.Difficulties.First(level => level.IsFair));
     }
