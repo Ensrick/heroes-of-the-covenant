@@ -100,7 +100,8 @@ public partial class TownScreen : Control
     {
         Rect2 area = FreeArea();
         (Position, Size) = (area.Position, area.Size);
-        _lots.Columns = Math.Max(1, (int)((area.Size.X - SideWidth - 24) / (LotWidth + 8)));
+        // The margins of the ground and room for its scroll bar come off, and there is a gap between two lots.
+        _lots.Columns = Math.Max(1, (int)((area.Size.X - SideWidth - 24 - 16 + 8) / (LotWidth + 8)));
     }
 
     /// <summary>Opens the screen on a town of the player, with the district that was chosen last if it has one.</summary>
@@ -161,7 +162,7 @@ public partial class TownScreen : Control
 
     private PanelContainer Lot(Site town, DistrictDef district, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers)
     {
-        VBoxContainer lot = new() { CustomMinimumSize = new Vector2(LotWidth, 0) };
+        VBoxContainer lot = new();
         Button name = Widgets.Toggle($"{district.Name}\n{buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built", () => Choose(district.Id));
         name.ButtonPressed = district.Id == _district;
         lot.AddChild(name);
@@ -186,6 +187,7 @@ public partial class TownScreen : Control
 
         lot.AddChild(houses);
         PanelContainer framed = Widgets.Panel();
+        framed.CustomMinimumSize = new Vector2(LotWidth, 0);
         framed.AddChild(lot);
         return framed;
     }
