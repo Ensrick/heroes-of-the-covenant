@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 

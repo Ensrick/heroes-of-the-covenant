@@ -13,7 +13,7 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Temples, villages, recruiting, buildings | Works |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works. Renown and followers are planned |
 | Lairs that fill again, roaming creatures | Works |
-| Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat. Three levels of difficulty change only its income |
+| Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for all factions, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
 | Content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map |

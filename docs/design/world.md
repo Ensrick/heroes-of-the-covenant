@@ -173,12 +173,16 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   both say so.
 - First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
   bargain before the others. Everything else is drawn by lot, in seven of ten cases a level of another building and
-  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord.
+  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord when the way is safe.
 - An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
   it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
   than they bring.
 - When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
   rivals first, and after turn 25 every army does.
+- No army ends its turn where an enemy in sight could attack it who is at least a tenth stronger. Guards and friends on
+  the same tile count for its own strength. If it is in such danger already, it withdraws to a temple or village of its
+  own, and without one it goes on.
+- An enemy who could be at one of its temples or villages on the next turn comes first, if it can be beaten.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
 - Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
