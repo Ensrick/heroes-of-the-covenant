@@ -521,15 +521,14 @@ public partial class Main : Node
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
         FactionDef people = campaign.PeopleOf(place);
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
+        UnitDef[] offered = [.. campaign.FollowersAt(place).Where(unit => unit.Race is null || unit.Race == shown)];
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. A new squad joins the army at this place if there is room, or forms a new one. "
-                + "Rest the mouse on someone to see what they can do.",
+                + "Heroes are in the last row. Rest the mouse on someone to see what they can do.",
             Nothing,
-            [
-                .. campaign.FollowersAt(place).Where(unit => unit.Race is null || unit.Race == shown)
-                    .GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList()),
-            ],
+            [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
+            [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
             [
                 .. people.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
                 ("Back", Nothing),
