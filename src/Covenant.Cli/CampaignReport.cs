@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Covenant.Content;
+using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -198,8 +199,10 @@ internal sealed class CampaignReport(string folder, int games)
             if (state.ActivePlayer == handicapped && handicap.HasPoorVillages && state.Turn > 1)
             {
                 Player poor = state.Players[handicapped];
-                poor.Gold = Math.Max(0, poor.Gold - state.Sites.Select(site => (site.Owner, Place: campaign.PlaceOf(site)))
-                    .Where(site => site.Owner == handicapped && site.Place.Kind == PlaceKind.Village).Sum(site => site.Place.Income));
+                Site[] villages = [.. state.Sites.Where(site => site.Owner == handicapped && campaign.PlaceOf(site).Kind == PlaceKind.Village)];
+                Goods balance = campaign.YieldsOf(handicapped) - campaign.NeedsOf(handicapped);
+                int traded = Trade.GoldFor(_content.Rules.Trade, balance) - Trade.GoldFor(_content.Rules.Trade, balance - Goods.Sum(villages.Select(campaign.YieldsOf)));
+                poor.Gold = Math.Max(0, poor.Gold - traded - villages.Sum(campaign.IncomeOf));
             }
 
             int turn = state.Turn;

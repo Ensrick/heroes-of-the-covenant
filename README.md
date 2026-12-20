@@ -10,12 +10,13 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Wrapped world map, path preview, movement, fog, stealthy rangers | Works |
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
-| Temples, villages, gold, upkeep, recruiting, buildings | Works |
+| Temples, villages, recruiting, buildings | Works |
+| Gold, and drink, armaments and crystal that turn into gold every turn | Works. Renown and followers are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat. Three levels of difficulty change only its income |
 | Random maps | Work for all factions, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
-| Content | 22 units, 12 spells, 5 buildings, 6 artifacts, 1 hand-made map |
+| Content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
 | Map editor | Paint land, place temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |

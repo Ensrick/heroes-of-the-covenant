@@ -1,0 +1,130 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Drink, armaments and crystal, and what they are worth. The rules are in docs/design/economy.md.</summary>
+public class EconomyTests
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly TradeRules Rules = Content.Rules.Trade;
+
+    [Theory]
+    [InlineData(50, 30)]
+    [InlineData(40, 28)]
+    [InlineData(30, 24)]
+    [InlineData(20, 18)]
+    [InlineData(15, 14)]
+    [InlineData(10, 10)]
+    [InlineData(5, 5)]
+    [InlineData(0, 0)]
+    [InlineData(-5, -5)]
+    [InlineData(-6, -7)]
+    [InlineData(-10, -12)]
+    [InlineData(-15, -21)]
+    [InlineData(-20, -32)]
+    [InlineData(-30, -60)]
+    public void Goods_are_worth_what_the_design_says(int balance, int gold) => Assert.Equal(gold, Trade.GoldFor(Rules, balance));
+
+    [Fact]
+    public void More_of_a_good_is_never_worse()
+    {
+        int[] worth = [.. Enumerable.Range(-200, 401).Select(balance => Trade.GoldFor(Rules, balance))];
+        Assert.Equal(worth.Order(), worth);
+    }
+
+    /// <summary>The example of the design: +18, -7 and +5. Together the goods are 19 units, which would be 17.</summary>
+    [Fact]
+    public void Goods_never_make_up_for_each_other() => Assert.Equal(16, Trade.GoldFor(Rules, new Goods(Drink: 20, Armaments: -6, Crystal: 5)));
+
+    [Fact]
+    public void Places_pay_and_squads_need_goods_every_turn()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:warlord")], distance: 14);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [new MapSite("temple", "base:temple", "Temple", 4, 2, 0, []), new MapSite("village", "base:village", "Village", 8, 8, 0, [])] });
+        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        PlaceDef[] places = [Content.Places["base:temple"], Content.Places["base:village"]];
+        Goods balance = places[0].Yields + places[1].Yields - Content.Units["base:captain"].Needs - Content.Units["base:archer"].Needs - Content.Units["base:heavy-cavalry"].Needs;
+        int perTurn = places.Sum(place => place.Income) + Trade.GoldFor(Rules, balance);
+        for (int turn = 1; turn <= 3; turn++)
+        {
+            CampaignTests.PlayRound(campaign);
+            Assert.Equal(Content.Rules.StartingGold + (turn * perTurn), campaign.State.Players[0].Gold);
+        }
+    }
+
+    /// <summary>The game shows what a recruit or a building will change before anyone pays for it.</summary>
+    [Fact]
+    public void What_the_game_foresees_comes_true()
+    {
+        Campaign campaign = WithTemple(Content);
+        Site temple = campaign.State.Sites[0];
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        foreach (BuildingDef building in campaign.BuildingsFor(temple))
+        {
+            int foreseen;
+            while (CampaignView.NextLevelOf(temple, building) is { } level)
+            {
+                foreseen = campaign.NetIncomeOf(temple, level);
+                Assert.True(campaign.Execute(new ConstructBuilding(temple.Id, building.Id)).IsDone);
+                Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+                CampaignTests.PlayRound(campaign);
+            }
+
+            UnitDef recruit = campaign.RecruitableTroops(0)[^1];
+            foreseen = campaign.NetIncomeOf(0, recruit);
+            Assert.True(campaign.Execute(new RecruitSquad(temple.Id, recruit.Id)).IsDone);
+            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+        }
+    }
+
+    /// <summary>Many figures drink more, and heavy armour has to be repaired. Creatures of magic live on crystal.</summary>
+    [Fact]
+    public void What_a_squad_needs_follows_its_price()
+    {
+        foreach (UnitDef unit in Content.Units.Values)
+        {
+            int needs = unit.Needs.Drink + unit.Needs.Armaments + unit.Needs.Crystal;
+            Assert.True(unit.Role == UnitRole.Champion ? unit.Needs == new Goods(Crystal: 5) : Math.Abs((needs * 20) - unit.Price) <= 20, unit.Id);
+            Assert.True(unit.Needs.Crystal > 0 || unit.Follows?.Any(follower => follower.Magic > 0) != true, unit.Id);
+        }
+    }
+
+    [Fact]
+    public void Every_good_has_a_village_and_a_building_of_its_own()
+    {
+        foreach (Func<Goods, int> good in (Func<Goods, int>[])[goods => goods.Drink, goods => goods.Armaments, goods => goods.Crystal])
+        {
+            Assert.Single(Content.Places.Values, place => place.Kind == PlaceKind.Village && good(place.Yields) > 0);
+            Assert.Single(Content.Buildings.Values, building => building.Levels.All(level => good(level.Yields) > 0));
+        }
+    }
+
+    /// <summary>A third level of a brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(11, true)]
+    public void The_computer_makes_no_more_of_what_it_has_enough_of(int squads, bool builds)
+    {
+        const string Brewery = "base:brewery";
+        Campaign campaign = WithTemple(Content with
+        {
+            Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } },
+        });
+        campaign.State.Sites[0].Buildings[Brewery] = 2;
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
+    }
+
+    /// <summary>The first player has 10,000 gold and a temple.</summary>
+    private static Campaign WithTemple(GameContent content)
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14);
+        Campaign campaign = (map with { Sites = [new MapSite("temple", "base:temple", "Temple", 4, 8, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
+        campaign.State.Sites[0].Owner = 0;
+        campaign.State.Players[0].Gold = 10_000;
+        return campaign;
+    }
+}

@@ -43,13 +43,29 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner.</summary>
     public int IncomeOf(Site site) => PlaceOf(site).Income + SumOfLevels(site, level => level.Income);
 
-    /// <summary>Gold that the squads of a player cost every turn.</summary>
-    public int UpkeepOf(int player) =>
-        State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Sum(squad => UpkeepOf(player, Content.Units[squad.Unit])));
+    /// <summary>Goods that the places of a player make every turn.</summary>
+    public Goods YieldsOf(int player) => ShareOf(player, Goods.Sum(State.Sites.Where(site => site.Owner == player).Select(YieldsOf)));
 
-    /// <summary>It does not grow with the level, so veterans pay off. Champions serve for nothing.</summary>
-    public int UpkeepOf(int player, UnitDef unit) => unit.Role == UnitRole.Champion ? 0
-        : FixedMath.ApplyBasisPoints(unit.Price, FixedMath.ApplyBasisPoints(Content.Rules.Upkeep, FixedMath.Whole - BestOfTemples(player, level => level.Relief)));
+    /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
+    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(LevelsAt(site).Select(level => level.Yields));
+
+    /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
+    /// <param name="recruit">Someone who would come on top.</param>
+    public Goods NeedsOf(int player, UnitDef? recruit = null) => NeedsOf(player, recruit, BestOfTemples(player, level => level.Relief));
+
+    /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
+    /// <param name="recruit">Someone who would come on top.</param>
+    public int NetIncomeOf(int player, UnitDef? recruit = null) =>
+        IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, recruit));
+
+    /// <summary>The same for the owner of a temple when it gets one more level of a building.</summary>
+    public int NetIncomeOf(Site temple, BuildingLevel level)
+    {
+        int player = temple.Owner;
+        int relief = Math.Max(BestOfTemples(player, other => other.Relief), SumOfLevels(temple, other => other.Relief) + level.Relief);
+        return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
+            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, recruit: null, relief) - level.Needs);
+    }
 
     /// <summary>Everyone whom a player can recruit, now or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
     public IReadOnlyList<UnitDef> FollowersOf(int player) =>
@@ -238,8 +254,21 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return steps;
     }
 
-    private int SumOfLevels(Site site, Func<BuildingLevel, int> part) =>
-        site.Buildings.Sum(building => Content.Buildings[building.Key].Levels.Take(building.Value).Sum(part));
+    /// <param name="relief">The share that squads do without, in basis points.</param>
+    private Goods NeedsOf(int player, UnitDef? recruit, int relief)
+    {
+        Goods squads = Goods.Sum(State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Select(squad => Content.Units[squad.Unit].Needs))
+            + (recruit?.Needs ?? default);
+        return squads.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, relief))
+            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
+    }
+
+    /// <summary>What the difficulty leaves a player of what their places make.</summary>
+    private Goods ShareOf(int player, Goods goods) => goods.Each(amount => FixedMath.ApplyBasisPoints(amount, State.Players[player].Income));
+
+    private IEnumerable<BuildingLevel> LevelsAt(Site site) => site.Buildings.SelectMany(building => Content.Buildings[building.Key].Levels.Take(building.Value));
+
+    private int SumOfLevels(Site site, Func<BuildingLevel, int> part) => LevelsAt(site).Sum(part);
 
     /// <summary>What buildings do for a whole realm counts once, so the best temple of the player decides.</summary>
     private int BestOfTemples(int player, Func<BuildingLevel, int> part) =>

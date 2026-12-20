@@ -103,6 +103,13 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [{ "unit": "mod:ghost" }] }]
         """,
         "mod:ruin: unknown unit 'mod:ghost'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:pit", "name": "Pit", "kind": "village", "tier": 1, "yields": { "drink": -1 }, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:pit: yields.drink is -1, outside")]
     public void Broken_content_says_what_is_wrong(string file, string json, string expected)
     {
         WritePack();

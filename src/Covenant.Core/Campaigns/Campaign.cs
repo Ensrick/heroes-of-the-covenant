@@ -667,7 +667,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         Player player = State.Players[active];
-        int gold = player.Gold + IncomeOf(active) - UpkeepOf(active);
+        int gold = player.Gold + NetIncomeOf(active);
         player.Gold = Math.Max(0, gold);
         if (gold < 0)
         {

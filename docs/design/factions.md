@@ -73,8 +73,8 @@ changes who somebody is, and never takes troops away.
 
 **Decided**
 
-- Every faction can recruit nine conventional types from the start, the most expensive ones included. Price and upkeep
-  decide between a few strong squads and many cheap ones that cover more ground.
+- Every faction can recruit nine conventional types from the start, the most expensive ones included. What they cost
+  and need decides between a few strong squads and many cheap ones that cover more ground.
   - Infantry: fast, cheap light infantry; skirmishers with a few shots; very strong and very expensive heavy infantry.
   - Cavalry: fast light riders, fast mounted archers, and fast heavy shock cavalry. Generally stronger and more
     expensive than infantry.

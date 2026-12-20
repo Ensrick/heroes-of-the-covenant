@@ -81,35 +81,44 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// The next thing to buy, drawn by lot: a squad, or now and then a level of a building. A draw stays until it has been
-    /// paid, so expensive things get their turn too. Null when what is left of the gold would not last for the planned turns.
+    /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
+    /// then a level of a building. A draw stays until it has been paid, so expensive things get their turn too.
     /// </summary>
+    /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
         GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0)];
-        (Site Temple, BuildingDef Building)[] plans = [.. places.Where(site => !site.HasBuilt).SelectMany(site => campaign.BuildingsFor(site)
-            .Where(building => CampaignView.NextLevelOf(site, building) is not null && builds?.Invoke(building) != false)
-            .Select(building => (site, building)))];
+        ILookup<bool, Project> projects = places.Where(site => !site.HasBuilt)
+            .SelectMany(site => campaign.BuildingsFor(site), (site, building) => (Temple: site, Building: building, Level: CampaignView.NextLevelOf(site, building)))
+            .Where(next => next.Level is not null && builds?.Invoke(next.Building) != false)
+            .Select(next => new Project(next.Temple, next.Building, next.Level!)).ToLookup(project => project.Level.OnlyPays);
+        if (ChooseInvestment(campaign, player, projects[true]) is { } investment)
+        {
+            return investment;
+        }
+
+        Project[] others = [.. projects[false]];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
-        int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player);
         int price;
+        int perTurn;
         CampaignCommand purchase;
-        if (plans.Length > 0 && dice.Chance(rules.BuildingOdds))
+        if (others.Length > 0 && dice.Chance(rules.BuildingOdds))
         {
-            (Site temple, BuildingDef building) = plans[dice.Next(plans.Length)];
-            price = CampaignView.NextLevelOf(temple, building)!.Price;
-            purchase = new ConstructBuilding(temple.Id, building.Id);
+            Project project = others[dice.Next(others.Length)];
+            price = project.Level.Price;
+            perTurn = campaign.NetIncomeOf(project.Temple, project.Level);
+            purchase = new ConstructBuilding(project.Temple.Id, project.Building.Id);
         }
         else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
         {
             IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = unit.Price;
-            perTurn -= campaign.UpkeepOf(player, unit);
+            perTurn = campaign.NetIncomeOf(player, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
         else
@@ -119,6 +128,23 @@ public static class CampaignAi
 
         int left = state.Players[player].Gold - price;
         return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
+    }
+
+    /// <summary>The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.</summary>
+    private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
+    {
+        Project[] offers = [.. projects.Where(project => project.Level.Price <= campaign.State.Players[player].Gold)];
+        if (offers.Length == 0)
+        {
+            return null;
+        }
+
+        int before = campaign.NetIncomeOf(player);
+        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Temple, offer.Level) - before))
+            .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Level.Price)
+            .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Level.Price)
+            .Select(choice => new ConstructBuilding(choice.Offer.Temple.Id, choice.Offer.Building.Id))
+            .FirstOrDefault();
     }
 
     private static MoveArmy? ChooseStep(CampaignView campaign, Army army)
@@ -149,7 +175,7 @@ public static class CampaignAi
         }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
-        int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
+        int perTurn = campaign.NetIncomeOf(army.Owner);
 
         // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
@@ -173,7 +199,7 @@ public static class CampaignAi
             && other.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
         bool IsFirstChoice(GridPoint tile) =>
-            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Income > 0) || (isHunting && campaign.OwnerAt(tile) != Player.Nobody);
+            (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair) || (isHunting && campaign.OwnerAt(tile) != Player.Nobody);
     }
 
     /// <summary>Everything that could be attacked, and the strength an army should have for it, in basis points.</summary>
@@ -192,4 +218,7 @@ public static class CampaignAi
             yield return (site.Position, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
         }
     }
+
+    /// <param name="Level">The level that comes next.</param>
+    private readonly record struct Project(Site Temple, BuildingDef Building, BuildingLevel Level);
 }

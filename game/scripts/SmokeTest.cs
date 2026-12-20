@@ -219,6 +219,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         player.Gold += 1000;
         gold = player.Gold;
         await Press(Key.P);
+        string[] stores = [.. main.Stores.Select(store => store.Text)];
+        Check(stores[0].StartsWith($"Gold 1,{gold - 1000:000} (", StringComparison.Ordinal) && stores[1].StartsWith("Drink ", StringComparison.Ordinal),
+            $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
+        await RestMouseOn(main.Stores.ElementAt(1));
+        await Photograph("goods");
         await Choose("Build");
         await Photograph("build");
         await Choose("Mages' tower 1");
@@ -391,12 +396,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("another-faction");
         await Choose("Choose");
         await ClickOn(new GridPoint(24, 24));
-        await Choose("Village");
+        await Choose("Brewing village");
         await ClickOn(new GridPoint(10, 14));
         await ClickOn(new GridPoint(12, 14));
         await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
         await Choose("Take it away");
-        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
+        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Brewing village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Photograph("editor");
         await ChangeAPlace(editor);
@@ -679,6 +684,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-place");
         await Choose("Recruit");
         await Photograph("large-recruit");
+        await Press(Key.Escape);
+        await Choose("Build");
+        await Photograph("large-build");
         await Press(Key.Escape);
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");

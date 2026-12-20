@@ -74,19 +74,20 @@ public class BuildingTests
 
     /// <summary>Otherwise whoever has two temples could keep twice the army of the others for nothing.</summary>
     [Fact]
-    public void The_best_temple_decides_about_the_upkeep_of_the_whole_realm()
+    public void The_best_temple_decides_what_the_squads_of_the_whole_realm_need()
     {
         Campaign campaign = WithTemples();
-        UnitDef unit = Content.Units["base:heavy-cavalry"];
-        int full = FixedMath.ApplyBasisPoints(unit.Price, Content.Rules.Upkeep);
-        Assert.Equal(full, campaign.UpkeepOf(0, unit));
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 10).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Goods theirs = campaign.NeedsOf(1);
+        Goods full = campaign.NeedsOf(0);
+        Assert.True(full.Armaments >= 100);
         campaign.State.Sites[0].Buildings[Barracks] = 1;
-        Assert.Equal(full * 8 / 10, campaign.UpkeepOf(0, unit));
+        Assert.Equal(full.Armaments * 8 / 10, campaign.NeedsOf(0).Armaments);
         campaign.State.Sites[1].Buildings[Barracks] = 1;
-        Assert.Equal(full * 8 / 10, campaign.UpkeepOf(0, unit));
+        Assert.Equal(full.Armaments * 8 / 10, campaign.NeedsOf(0).Armaments);
         campaign.State.Sites[1].Buildings[Barracks] = 2;
-        Assert.Equal(full / 2, campaign.UpkeepOf(0, unit));
-        Assert.Equal(full, campaign.UpkeepOf(1, unit));
+        Assert.Equal(full.Armaments / 2, campaign.NeedsOf(0).Armaments);
+        Assert.Equal(theirs, campaign.NeedsOf(1));
     }
 
     [Fact]

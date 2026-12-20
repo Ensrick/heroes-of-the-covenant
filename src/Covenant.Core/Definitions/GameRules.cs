@@ -41,8 +41,7 @@ public sealed record GameRules
 
     public required int StartingGold { get; init; }
 
-    /// <summary>Gold that a squad costs every turn, as a share of its price. Champions cost none.</summary>
-    public required int Upkeep { get; init; }
+    public required TradeRules Trade { get; init; }
 
     /// <summary>Mana that every level of magic gives to each caster of a realm, on top of their own.</summary>
     public required int ManaPerMagic { get; init; }
@@ -60,6 +59,13 @@ public sealed record GameRules
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
+
+/// <summary>What goods are worth. The first units trade one for one. Shares are in basis points of a gold piece.</summary>
+/// <param name="SurplusStep">After each of these many units that are left over, the next ones bring less.</param>
+/// <param name="Discount">How much less.</param>
+/// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
+/// <param name="Surcharge">How much more.</param>
+public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge);
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
 /// <param name="Speed">Extra speed at full momentum.</param>
@@ -93,9 +99,10 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
-/// <param name="BuildingOdds">Chance that the next thing it buys is a level of a building instead of a squad, in basis points.</param>
+/// <param name="Payback">A level of a building that brings nothing but gold comes first when it earns its price within this many turns. Others are never built.</param>
+/// <param name="BuildingOdds">Chance that the next thing it draws is another level of a building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
-public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int BuildingOdds, int Patience);
+public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience);
 
 /// <summary>What the creatures of the world do by themselves.</summary>
 /// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>

@@ -15,24 +15,6 @@ public class RealmTests
     private static readonly PlaceDef Temple = Content.Places["base:temple"];
     private static readonly GridPoint TemplePosition = new(4, 2);
 
-    /// <summary>The upkeep is a share of the price, whatever the level. Champions cost nothing.</summary>
-    [Fact]
-    public void Places_pay_and_squads_cost_gold_every_turn()
-    {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec(Cheapest), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
-        campaign.State.Sites[0].Owner = 0;
-        int upkeep = Share(Content.Units[Cheapest].Price) + Share(Content.Units["base:heavy-cavalry"].Price);
-        Assert.True(upkeep > 0);
-        for (int turn = 1; turn <= 3; turn++)
-        {
-            CampaignTests.PlayRound(campaign);
-            Assert.Equal(Content.Rules.StartingGold + (turn * (Temple.Income - upkeep)), campaign.State.Players[0].Gold);
-        }
-
-        static int Share(int price) => FixedMath.ApplyBasisPoints(price, Content.Rules.Upkeep);
-    }
-
     /// <summary>The level changes what the same places pay to computer players, and nothing for a human.</summary>
     [Fact]
     public void Only_computer_players_earn_more_or_less_on_another_level()
@@ -45,6 +27,7 @@ public class RealmTests
             campaign.State.Sites[0].Owner = 0;
             campaign.State.Sites[1].Owner = 1;
             Assert.Equal((Temple.Income, FixedMath.ApplyBasisPoints(Temple.Income, level.Income)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
+            Assert.Equal((Temple.Yields, Temple.Yields.Each(amount => FixedMath.ApplyBasisPoints(amount, level.Income))), (campaign.YieldsOf(0), campaign.YieldsOf(1)));
 
             int before = campaign.State.Players[1].Gold;
             while (campaign.State.Turn < 3)
@@ -52,7 +35,7 @@ public class RealmTests
                 campaign.Execute(new EndTurn());
             }
 
-            Assert.Equal(before + campaign.IncomeOf(1) - campaign.UpkeepOf(1), campaign.State.Players[1].Gold);
+            Assert.Equal(before + campaign.NetIncomeOf(1), campaign.State.Players[1].Gold);
         }
     }
 
@@ -67,7 +50,7 @@ public class RealmTests
     }
 
     [Fact]
-    public void Nobody_heals_while_the_gold_does_not_cover_the_upkeep()
+    public void Nobody_heals_while_the_gold_does_not_cover_what_is_missing()
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
         List<int> health = campaign.State.Armies[0].Squads[0].FigureHealth;
@@ -198,7 +181,7 @@ public class RealmTests
         }
 
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
-        Assert.Equal(0, campaign.UpkeepOf(0));
+        Assert.Equal(Content.Units["base:captain"].Needs, campaign.NeedsOf(0));
 
         guards.RemoveAt(0);
         CampaignTests.PlayRound(campaign);
@@ -333,7 +316,7 @@ public class RealmTests
             if (CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Any())
             {
                 recruited++;
-                int perTurn = campaign.IncomeOf(1) - campaign.UpkeepOf(1);
+                int perTurn = campaign.NetIncomeOf(1);
                 Assert.True(campaign.State.Players[1].Gold + (Content.Rules.Opponent.PlannedTurns * perTurn) >= 0);
             }
 

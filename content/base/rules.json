@@ -34,7 +34,12 @@
     { "unit": "base:light-cavalry", "level": 1 }
   ],
   "startingGold": 200,
-  "upkeep": 500,
+  "trade": {
+    "surplusStep": 10,
+    "discount": 2000,
+    "shortageStep": 5,
+    "surcharge": 4000
+  },
   "manaPerMagic": 60,
   "charge": {
     "speed": 5000,
@@ -58,14 +63,15 @@
     "siteOdds": 20000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "buildingOdds": 5000,
+    "payback": 8,
+    "buildingOdds": 7000,
     "patience": 25
   },
   "difficulties": [
     {
       "id": "easy",
       "name": "Easy",
-      "income": 6000
+      "income": 7000
     },
     {
       "id": "normal",
@@ -75,7 +81,7 @@
     {
       "id": "hard",
       "name": "Hard",
-      "income": 15000
+      "income": 20000
     }
   ],
   "wild": {
