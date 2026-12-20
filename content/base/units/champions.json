@@ -18,7 +18,7 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Ca",
-    "mana": 100
+    "mana": 120
   },
   {
     "id": "base:warlord",
@@ -39,6 +39,6 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Wa",
-    "mana": 100
+    "mana": 120
   }
 ]

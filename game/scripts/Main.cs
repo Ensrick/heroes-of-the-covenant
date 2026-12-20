@@ -906,7 +906,8 @@ public partial class Main : Node
         UnitDef unit = _session.Content.Units[squad.Unit];
         int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
         return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
-            + $"{squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health"
+            + (unit.Figures > 1 ? $"{squad.FigureHealth.Count} of {unit.Figures}, " : string.Empty)
+            + $"{squad.FigureHealth.Sum() * 100L / full}% health"
             + (unit.Mana > 0 ? $", {squad.Mana} mana" : string.Empty);
     }
 
