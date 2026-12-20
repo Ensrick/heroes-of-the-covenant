@@ -90,20 +90,25 @@ diagonal step 141.
   which magic the faction has, whoever leads it.
 - A faction whose lord has fallen has none until the player promotes a hero. If there is none left, they have to recruit
   one first.
+- Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
+  position, so it goes to the next lord too.
+- There are no specializations only for lords.
 
 **Provisional**
 
+- A lord gains a quarter more experience. Their troops are those who march with them in the same army.
 - The first champion of the army that a faction starts with is its lord.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
 
 **Open**
 
-- If a lord who still lives can be replaced.
-- If a promotion costs something or takes time, and what a lord is good for. Nothing of that is agreed. There are no
-  specializations only for lords.
+- How much faster a lord learns, and if their other armies need less as well.
+- If a lord who still lives can be replaced, and if a promotion costs something or takes time.
+- If a faction without a lord has any other disadvantage. None is agreed.
 
-**Not built yet**: promoting someone. Nobody can recruit a hero before there are [guilds](settlements.md#guilds).
+**Not built yet**: promoting someone, and what a lord is good for. Nobody can recruit a hero before there are
+[guilds](settlements.md#guilds).
 
 ## Heroes
 
