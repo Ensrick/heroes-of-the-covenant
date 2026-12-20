@@ -337,8 +337,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
             await Choose("New game");
             await Photograph("new-game");
             await Choose(game);
+            await Photograph("difficulty");
+            await Choose("Back");
+            await Choose(game);
+            await Choose("Hard");
             await WaitUntil(() => main.IsPlayersTurn);
             Check(main.Session!.Truth.State.Turn == 1, $"'{game}' gives the player a first turn");
+            Check(main.Session.IncomeOfRivals > 100 && main.Session.Truth.State.Players[main.Session.HumanPlayer].Income == 10_000, "only the rivals earn more on a hard level");
         }
 
         Window window = main.GetTree().Root;
@@ -481,7 +486,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
     }
 
-    private static GameSession NewGame(string name) => GameSession.Offers().Single(offer => offer.Name == name).Start(1);
+    private static GameSession NewGame(string name)
+    {
+        GameOffer chosen = GameSession.Offers().Single(offer => offer.Name == name);
+        return chosen.Start(1, chosen.Difficulties.First(level => level.IsFair));
+    }
 
     /// <summary>The army of the other lord, in a game for two.</summary>
     private static Army RivalOf(GameSession session) => session.Truth.ArmyOfLord(1 - session.HumanPlayer)!;

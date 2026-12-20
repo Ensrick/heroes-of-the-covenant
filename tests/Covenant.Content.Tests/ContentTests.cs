@@ -125,6 +125,15 @@ public sealed class ContentTests : IDisposable
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void One_level_of_difficulty_has_to_be_fair()
+    {
+        WritePack();
+        Write("rules.json", File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")).Replace("\"income\": 10000", "\"income\": 10001", StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("one of them has to be fair", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Everyone can recruit all nine, so there is one of each kind for every way to fight.</summary>
     [Fact]
     public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()
@@ -265,7 +274,7 @@ public sealed class ContentTests : IDisposable
             return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
         }
 
-        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord, Knowledge = player.Knowledge };
+        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord, Knowledge = player.Knowledge, Income = player.Income };
     }
 
     /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>

@@ -63,6 +63,7 @@ public sealed class PlayerView : CampaignView
                 IsHuman = other.IsHuman,
                 IsDefeated = other.IsDefeated,
                 Lord = other.Lord,
+                Income = other.Income,
                 Knowledge = Knowledge.None(truth.Map.Grid.Count),
             })],
             Armies = [.. state.Armies.Where(army => truth.Sees(player, army))],

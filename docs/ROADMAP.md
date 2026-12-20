@@ -18,6 +18,6 @@ Each step ends with a test that can fail. Open work is tracked in
 | 11. Scenario editor | Paint, place, test, then events without programming | The designer builds and plays a map without touching JSON |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4 and 8 are built and wait for the designer. Magic comes from a building, so
-there is no separate research. Of step 9, the fog, hidden rangers and a computer player that explores are built. With
-its difficulty levels the prototype is complete.
+there is no separate research. Of step 9, the fog, hidden rangers, difficulty levels and a computer player that explores
+are built. Still missing: the computer does not plan the defence of its own places.
 Later: more factions, sieges, diplomacy, final art, sound and music.

@@ -55,6 +55,23 @@
     "buildingOdds": 3000,
     "patience": 10
   },
+  "difficulties": [
+    {
+      "id": "easy",
+      "name": "Easy",
+      "income": 6000
+    },
+    {
+      "id": "normal",
+      "name": "Normal",
+      "income": 10000
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "income": 15000
+    }
+  ],
   "wild": {
     "refillTurns": 40,
     "bandOdds": 500,

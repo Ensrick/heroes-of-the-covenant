@@ -37,9 +37,10 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
 
     /// <summary>Gold that the places of a player pay every turn.</summary>
-    public int IncomeOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(IncomeOf);
+    public int IncomeOf(int player) =>
+        FixedMath.ApplyBasisPoints(State.Sites.Where(site => site.Owner == player).Sum(IncomeOf), State.Players[player].Income);
 
-    /// <summary>Gold that a place pays to its owner every turn.</summary>
+    /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner.</summary>
     public int IncomeOf(Site site) => PlaceOf(site).Income + SumOfLevels(site, level => level.Income);
 
     /// <summary>Gold that the squads of a player cost every turn.</summary>

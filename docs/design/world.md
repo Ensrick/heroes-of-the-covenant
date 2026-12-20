@@ -143,6 +143,9 @@ So clearing lairs also keeps your villages safe, for a while.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
+- Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 60%
+  of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
+  both say so.
 - It buys types of troops drawn by lot, and now and then a level of a building, as long as its gold lasts for ten more
   turns. New squads march to their lord.
 - An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the

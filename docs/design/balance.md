@@ -84,10 +84,14 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns.
 
-Then it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever does
-without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them. A
-single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold.
-Most of these games end around turn 20. Buildings pay back over time, so they are worth more in a longer game.
+Then it plays random worlds in which one of the two has the income of another level of difficulty. A level should decide
+most of the games between equals, but not all of them. Measured in 400 games, a player with the income of the easy level
+wins 13 of 100, and with that of the hard level 82.
+
+After that it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever
+does without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them.
+A single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of
+gold. Most of these games end around turn 20. Buildings pay back over time, so they are worth more in a longer game.
 
 Measured in 400 games: 52 of 100 without any building, 49 without mages' towers, 48 without barracks or training grounds,
 and 46 without markets or walls. So each of them is worth its gold, but all of them together pay off a little less than

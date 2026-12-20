@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>Balance constants shared by every unit. Percentages are in basis points.</summary>
@@ -51,6 +53,9 @@ public sealed record GameRules
     public required WildRules Wild { get; init; }
 
     public required SightRules Sight { get; init; }
+
+    /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
+    public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
@@ -73,6 +78,13 @@ public sealed record ChargeRules(
 /// <param name="ClosingSpeed">How fast the enemy of a shooter comes closer, in milli-tiles per second.</param>
 /// <param name="Collisions">Collisions at full momentum that one rider has.</param>
 public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions);
+
+/// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
+/// <param name="Income">What its places pay, as a share of what they pay a human.</param>
+public sealed record DifficultyDef(string Id, string Name, int Income)
+{
+    public bool IsFair => Income == FixedMath.Whole;
+}
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
 /// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>

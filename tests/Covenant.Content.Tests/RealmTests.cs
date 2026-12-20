@@ -33,6 +33,29 @@ public class RealmTests
         static int Share(int price) => FixedMath.ApplyBasisPoints(price, Content.Rules.Upkeep);
     }
 
+    /// <summary>The level changes what the same places pay to computer players, and nothing for a human.</summary>
+    [Fact]
+    public void Only_computer_players_earn_more_or_less_on_another_level()
+    {
+        Assert.Contains(Content.Rules.Difficulties, level => level.Income < FixedMath.Whole);
+        Assert.Contains(Content.Rules.Difficulties, level => level.Income > FixedMath.Whole);
+        foreach (DifficultyDef level in Content.Rules.Difficulties)
+        {
+            Campaign campaign = CampaignTests.Map(TempleWith(), TempleWith() with { Id = "other", X = 8 }).StartCampaign(Content, seed: 1, humanStart: 0, level);
+            campaign.State.Sites[0].Owner = 0;
+            campaign.State.Sites[1].Owner = 1;
+            Assert.Equal((Temple.Income, FixedMath.ApplyBasisPoints(Temple.Income, level.Income)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
+
+            int before = campaign.State.Players[1].Gold;
+            while (campaign.State.Turn < 3)
+            {
+                campaign.Execute(new EndTurn());
+            }
+
+            Assert.Equal(before + campaign.IncomeOf(1) - campaign.UpkeepOf(1), campaign.State.Players[1].Gold);
+        }
+    }
+
     /// <summary>Whoever moves second has a first turn that begins, the first player does not.</summary>
     [Fact]
     public void Nobody_pays_in_the_first_turn()

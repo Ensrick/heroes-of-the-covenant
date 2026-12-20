@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content;
@@ -114,7 +115,8 @@ public sealed record MapFile(
 
     /// <summary>Starts a new campaign on this map.</summary>
     /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
-    public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart)
+    /// <param name="difficulty">Null for a fair game.</param>
+    public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty = null)
     {
         WorldMap world = BuildWorld(content);
         CampaignState state = new() { Seed = seed, Players = [], Armies = [], Sites = [] };
@@ -135,6 +137,7 @@ public sealed record MapFile(
                 Faction = start.Faction,
                 IsHuman = owner == humanStart,
                 Lord = lord.Id,
+                Income = owner == humanStart ? FixedMath.Whole : difficulty?.Income ?? FixedMath.Whole,
                 Gold = content.Rules.StartingGold,
                 Knowledge = Knowledge.None(world.Grid.Count),
             });
