@@ -92,23 +92,33 @@ dotnet run --project src/Covenant.Cli -c Release -- campaigns
 
 lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns.
+but not in the first turns. It does in 97 to 100 of 100, around turn 30.
+
+The numbers below come from the report of the rules as they are now, with guilds, heroes, resistance and parrying.
+Between equals, a quarter of the games have no winner by turn 60, half of them are decided by turn 45, and both sides win
+about as often.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
-the start. Both should decide most of the games between equals, but not all of them. Measured in 400 games, a player with
-the income of the easy level wins 20 of 100, with that of the hard level 65, and with all artifacts 85. A player whose
-villages pay nothing wins 29 of 100 against a rival whose villages do.
+the start. Both should decide most of the games between equals, but not all of them. A player with the income of the easy
+level wins 27 of 100 and loses 56, with that of the hard level 79 and 15, and with all artifacts 70 and 21. A player whose
+villages pay nothing wins about 24 of 100 and loses about 52.
 
 After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the
 districts. Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up
-for them. A single district should hardly be missed, because the gold goes into something else. At 60 of 100 it would
-be a waste of gold. Most of these games end around turn 25. Buildings pay back over time, so they are worth more in a
-longer game.
+for them. Now it is 45 won and 41 lost, so buildings pay off a little too little. A single district should hardly be
+missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold. The warriors' guild comes
+closest to that, at 54. Doing without smithing or the mages' guild costs the most: 29 and 31 won. Half of these games
+end by turn 40. Buildings pay back over time, so they are worth more in a longer game.
 
 Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
 and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers, from
 the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about half of
-the games, there is more than one good way to begin.
+the games, there is more than one good way to begin. All of them do: 48 to 64 of 100, the stables most. Keeping to one
+branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for troops in
+one branch only.
+
+Last, one of the two has other races than its rival. No mix should win or lose most of the games, and none does: three
+picks of dwarves win 44 and lose 34, three of elves 46 and 37, and one of each 31 and 39.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
@@ -134,6 +144,9 @@ The last row shows what luck alone can do:
 | buys buildings for troops in every branch, not only in one | 24 | 26 |
 | stops wherever it likes, even beside a much stronger enemy | 42 | 51 |
 | nothing | 46 | 53 |
+
+Preferring buildings that unlock troops, or the most expensive squad that can be recruited, did not help either, in 400
+games each.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
