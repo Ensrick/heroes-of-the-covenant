@@ -44,6 +44,33 @@ jobs:
           if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
           ./verify.ps1
 
+  reports:
+    name: Reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Let the computer play many campaigns
+        run: |
+          set -o pipefail
+          dotnet run --project src/Covenant.Cli -c Release -- campaigns | tee campaigns.txt
+          { echo '```'; cat campaigns.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare settings of the computer player
+        run: |
+          for variant in "0 13000 13000" "7000 13000 10000" "8500 13000 9000" "8500 13000 11000" "8500 13000 12000" "9500 13000 10000" "8500 11000 10000" "8500 16000 10000"; do
+            set -- $variant
+            mkdir -p "variants/$1-$2-$3"
+            cp -r content/base "variants/$1-$2-$3/"
+            jq ".opponent = {rested: $1, siteOdds: $2, rivalOdds: $3}" content/base/rules.json > "variants/$1-$2-$3/base/rules.json"
+            echo "rested $1, site $2, rival $3"
+            dotnet run --no-build --project src/Covenant.Cli -c Release -- campaigns "variants/$1-$2-$3/base"
+          done
+
   licences:
     name: Licences
     runs-on: ubuntu-latest

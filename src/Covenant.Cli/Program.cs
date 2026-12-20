@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Covenant.Cli;
 using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
@@ -11,6 +12,7 @@ const string Usage = """
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
+    covenant campaigns [content folder]          Let them play many, and report how often they fight and who wins.
     """;
 
 try
@@ -22,6 +24,7 @@ try
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
+        ["campaigns", .. string[] rest] => PlayMany(rest.FirstOrDefault() ?? "content/base"),
         _ => Fail(Usage),
     };
 }
@@ -124,5 +127,11 @@ static int Play(string file, string[] options)
     }
 
     Console.WriteLine($"Ended on turn {campaign.State.Turn}, winner {campaign.State.Winner?.ToString() ?? "none"}, state {campaign.State.Hash():x16}.");
+    return 0;
+}
+
+static int PlayMany(string folder)
+{
+    CampaignReport.Print(folder);
     return 0;
 }
