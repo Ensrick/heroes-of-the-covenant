@@ -129,7 +129,10 @@ public static class CampaignAi
         CampaignCommand purchase;
         if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops))
         {
-            Project project = projects[dice.Next(projects.Length)];
+            // New troops can come first. Without that, every project is as likely as any other.
+            Project[] unlocking = [.. projects.Where(BringsTroops)];
+            Project[] drawn = unlocking.Length > 0 && rules.TroopOdds > 0 && dice.Chance(rules.TroopOdds) ? unlocking : projects;
+            Project project = drawn[dice.Next(drawn.Length)];
             price = project.Building.Price;
             perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);

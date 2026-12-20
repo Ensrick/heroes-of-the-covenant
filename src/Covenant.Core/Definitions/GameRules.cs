@@ -122,7 +122,8 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="BuildingOdds">Chance that the next thing it draws is another building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
-public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds);
+/// <param name="TroopOdds">Chance that a building it draws is one that unlocks troops, whenever there is one, in basis points.</param>
+public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int TroopOdds);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
