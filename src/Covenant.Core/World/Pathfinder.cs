@@ -17,40 +17,47 @@ public static class Pathfinder
     public const int Unreachable = int.MaxValue;
 
     /// <summary>Cheapest travel cost from one tile to every tile, by tile index.</summary>
-    /// <param name="isBlocked">Extra obstacles, such as tiles held by others. They can be entered, but the way ends there.</param>
-    public static int[] CostsFrom(WorldMap map, GridPoint start, Func<GridPoint, bool>? isBlocked = null)
+    /// <param name="obstacles">Tiles held by others, for example. They can be entered, but the way ends there.</param>
+    public static int[] CostsFrom(WorldMap map, GridPoint start, IEnumerable<GridPoint>? obstacles = null)
     {
         Torus grid = map.Grid;
+        int origin = grid.IndexOf(start);
+        bool[] isObstacle = new bool[grid.Count];
+        foreach (GridPoint tile in obstacles ?? [])
+        {
+            isObstacle[grid.IndexOf(tile)] = true;
+        }
+
+        isObstacle[origin] = false;
         int[] costs = new int[grid.Count];
         Array.Fill(costs, Unreachable);
-        costs[grid.IndexOf(start)] = 0;
-        PriorityQueue<int, (int Cost, int Index)> open = new();
-        open.Enqueue(grid.IndexOf(start), (0, grid.IndexOf(start)));
-        while (open.TryDequeue(out int current, out (int Cost, int Index) entry))
+        costs[origin] = 0;
+        OpenTiles open = new(grid.Count, map.MostExpensiveStep);
+        open.Add(origin, 0);
+        while (open.TryTake(out int tile))
         {
-            if (entry.Cost > costs[current])
+            if (isObstacle[tile])
             {
                 continue;
             }
 
-            GridPoint point = grid.PointAt(current);
-            if (point != start && isBlocked?.Invoke(point) == true)
+            ReadOnlySpan<int> around = grid.NeighboursOf(tile);
+            for (int direction = 0; direction < around.Length; direction++)
             {
-                continue;
-            }
-
-            foreach (GridPoint direction in Torus.Directions)
-            {
-                GridPoint next = grid.Offset(point, direction);
-                int index = grid.IndexOf(next);
-                int cost = entry.Cost + StepCost(map, next, direction);
-
-                // Whether the step is possible takes longest to find out, so that comes last.
-                if (cost < costs[index] && map.CanStep(point, direction))
+                int next = around[direction];
+                int cost = costs[tile] + map.StepCost(next, direction);
+                if (cost >= costs[next] || !map.CanStep(around, direction))
                 {
-                    costs[index] = cost;
-                    open.Enqueue(index, (cost, index));
+                    continue;
                 }
+
+                if (costs[next] != Unreachable)
+                {
+                    open.Remove(next, costs[next]);
+                }
+
+                costs[next] = cost;
+                open.Add(next, cost);
             }
         }
 
@@ -93,18 +100,17 @@ public static class Pathfinder
             }
 
             closed[current] = true;
-            GridPoint point = grid.PointAt(current);
-            foreach (GridPoint direction in Torus.Directions)
+            ReadOnlySpan<int> around = grid.NeighboursOf(current);
+            for (int direction = 0; direction < around.Length; direction++)
             {
-                GridPoint next = grid.Offset(point, direction);
-                int index = grid.IndexOf(next);
-                int cost = costSoFar[current] + StepCost(map, next, direction);
-                if (cost < costSoFar[index] && !closed[index] && map.CanStep(point, direction) && (index == goal || isBlocked?.Invoke(next) != true))
+                int next = around[direction];
+                int cost = costSoFar[current] + map.StepCost(next, direction);
+                if (cost < costSoFar[next] && !closed[next] && map.CanStep(around, direction) && (next == goal || isBlocked?.Invoke(grid.PointAt(next)) != true))
                 {
-                    costSoFar[index] = cost;
-                    cameFrom[index] = current;
-                    int estimate = cost + Estimate(grid, next, to, cheapest);
-                    open.Enqueue(index, (estimate, index));
+                    costSoFar[next] = cost;
+                    cameFrom[next] = current;
+                    int estimate = cost + Estimate(grid, grid.PointAt(next), to, cheapest);
+                    open.Enqueue(next, (estimate, next));
                 }
             }
         }
@@ -112,13 +118,7 @@ public static class Pathfinder
         return null;
     }
 
-    private static int StepCost(WorldMap map, GridPoint onto, GridPoint direction)
-    {
-        int length = direction.X != 0 && direction.Y != 0 ? Torus.DiagonalStep : Torus.StraightStep;
-        return map.TerrainAt(onto).MoveCost * length / Torus.StraightStep;
-    }
-
-    /// <summary>Rounds like <see cref="StepCost"/>, so it never overestimates.</summary>
+    /// <summary>Rounds like <see cref="WorldMap.StepCost"/>, so it never overestimates.</summary>
     private static int Estimate(Torus grid, GridPoint from, GridPoint to, int cheapest)
     {
         GridPoint delta = grid.Delta(from, to);

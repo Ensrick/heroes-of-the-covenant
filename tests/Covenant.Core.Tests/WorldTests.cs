@@ -70,7 +70,7 @@ public class WorldTests
         HashSet<GridPoint> held = [.. Enumerable.Range(0, Grid.Count / 5).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
         WorldMap map = Map(point => tiles[Grid.IndexOf(point)]);
         GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
-        int[] costs = Pathfinder.CostsFrom(map, from, held.Contains);
+        int[] costs = Pathfinder.CostsFrom(map, from, held);
         return Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(from))
             .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held.Contains)?.TotalCost ?? Pathfinder.Unreachable));
     }
