@@ -23,10 +23,9 @@ Each step ends with a test that can fail. Open work is tracked in
 | 16. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
 | 17. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
 
-Steps 1 to 3 and 5 to 7 are done. Steps 4, 8 and 11 are built and wait for the designer. Magic comes from a building, so
-there is no separate research. Of step 9, the fog, hidden rangers, difficulty levels and a computer player that explores
-are built. Still missing: the computer does not plan the defence of its own places. Of step 10, you can put together any
-faction and choose a rival. Blends have no spells, creatures or troops of their own yet, because the designer decides
-about them. What is decided about steps 14 to 16 is told under [Settlements](design/settlements.md).
+Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from a building,
+so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
+spells, creatures or troops of their own yet, because the designer decides about them. What is decided about steps 14 to
+16 is told under [Settlements](design/settlements.md).
 
 Later: more factions, [local trade](design/economy.md#local-trade), sieges, diplomacy, final art, sound and music.

@@ -118,13 +118,14 @@ The last row shows what luck alone can do:
 
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
-| hunts for rivals after turn 10, not 25 | 33 | 31 |
-| builds no markets, breweries, smithies and crystal mines at all | 32 | 40 |
-| builds them only if they pay for themselves in 6 turns, not in 8 | 35 | 41 |
-| attacks rivals only when it is 20% stronger, not already 10% weaker | 43 | 48 |
-| attacks guards only when it is 2.5 times as strong, not already twice | 41 | 21 |
-| buys one of the other buildings in 3 of 10 cases, not in 7 | 47 | 42 |
-| nothing | 47 | 52 |
+| hunts for rivals after turn 10, not 25 | 35 | 32 |
+| builds no markets, breweries, smithies and crystal mines at all | 36 | 43 |
+| builds them only if they pay for themselves in 6 turns, not in 8 | 39 | 42 |
+| attacks rivals only when it is 20% stronger, not already 10% weaker | 46 | 48 |
+| attacks guards only when it is 2.5 times as strong, not already twice | 39 | 20 |
+| buys one of the other buildings in 3 of 10 cases, not in 7 | 42 | 40 |
+| stops wherever it likes, even beside a much stronger enemy | 42 | 51 |
+| nothing | 46 | 53 |
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
@@ -164,6 +165,8 @@ three of those, and a whole army of them beats even a champion of level 30.
   Steps, and 48 in random worlds.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
+- In 3 of 100 games between computer players nobody has won by turn 60. Both have a full army then, but do not find each
+  other, or neither is strong enough for the other's walls.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.

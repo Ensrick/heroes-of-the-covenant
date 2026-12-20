@@ -326,12 +326,13 @@ public class RealmTests
         Assert.InRange(recruited, 5, 19);
     }
 
+    /// <summary>The army of the first player is far too strong for it, but also too far away to disturb anyone.</summary>
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), new SquadSpec("base:wolf-rider")], distance: 14) with
         {
-            Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, []), new MapSite("village", "base:village", "Village", 18, 8, 0, [])],
+            Sites = [new MapSite("temple", "base:temple", "Temple", 14, 2, 0, []), new MapSite("village", "base:village", "Village", 14, 8, 0, [])],
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));

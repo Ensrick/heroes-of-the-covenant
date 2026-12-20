@@ -16,7 +16,38 @@ public sealed class ContentTests : IDisposable
     [Fact]
     public void The_base_content_and_all_its_maps_are_valid()
     {
-        Assert.NotEmpty(MapFile.LoadAll(Folders.BaseContent, ContentLoader.Load(Folders.BaseContent)));
+        Assert.NotEmpty(MapFile.LoadAll(ContentLoader.Load(Folders.BaseContent), Folders.BaseContent));
+    }
+
+    /// <summary>The others may build on the open set, or replace some of it.</summary>
+    [Fact]
+    public void Packs_are_loaded_by_name_after_the_open_set()
+    {
+        foreach (string pack in (string[])["zeal", "base", "alms"])
+        {
+            Directory.CreateDirectory(Path.Combine(_folder, pack));
+            Write(Path.Combine(pack, "pack.json"), "{}");
+        }
+
+        Directory.CreateDirectory(Path.Combine(_folder, "no-pack"));
+        Assert.Equal(["base", "alms", "zeal"], ContentLoader.PacksIn(_folder).Select(Path.GetFileName));
+        Assert.Empty(ContentLoader.PacksIn(Path.Combine(_folder, "nowhere")));
+    }
+
+    [Fact]
+    public void A_mod_can_add_maps_and_replace_them()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        IReadOnlyList<MapFile> before = MapFile.LoadAll(content, Folders.BaseContent);
+        WritePack();
+        Directory.CreateDirectory(Path.Combine(_folder, "maps"));
+        (before[0] with { Name = "Last Steps" }).Write(Path.Combine(_folder, "maps", "last-steps.map.json"));
+        (before[0] with { Id = "mod:lake", Name = "Lake" }).Write(Path.Combine(_folder, "maps", "lake.map.json"));
+
+        IReadOnlyList<MapFile> maps = MapFile.LoadAll(content, Folders.BaseContent, _folder);
+        Assert.Equal(before.Count + 1, maps.Count);
+        Assert.Equal("Last Steps", maps[0].Name);
+        Assert.Equal("Lake", maps[^1].Name);
     }
 
     /// <summary>Nothing may count on the elements, cultures and races that the game comes with.</summary>
@@ -172,7 +203,7 @@ public sealed class ContentTests : IDisposable
     public void Nobody_starts_with_a_better_army()
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
-        IEnumerable<IReadOnlyList<SquadSpec>[]> games = MapFile.LoadAll(Folders.BaseContent, content)
+        IEnumerable<IReadOnlyList<SquadSpec>[]> games = MapFile.LoadAll(content, Folders.BaseContent)
             .Select(map => map.Starts.Select(start => start.Squads).ToArray())
             .Append([.. content.Faiths.Values.Select(faith => faith.StartingArmy ?? content.Rules.StartingArmy)]);
         foreach (IReadOnlyList<SquadSpec>[] armies in games)
@@ -302,6 +333,17 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("$.state.armies[2] must not be null", Problem(state => state.Armies.Add(null!)), StringComparison.Ordinal);
         Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, "ruin")))), StringComparison.Ordinal);
         Assert.Contains("no loaded pack provides the place 'mod:ruin'", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, state.Sites[0].Id)))), StringComparison.Ordinal);
+
+        Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Armies.Add(Band("base:wolf", x: 99))), StringComparison.Ordinal);
+        Assert.Contains("no loaded pack provides the unit 'mod:imp'", Problem(state => state.Players[1].Knowledge.Armies.Add(Band("mod:imp", x: 2))), StringComparison.Ordinal);
+
+        static Army Band(string unit, int x) => new()
+        {
+            Id = 1,
+            Owner = Player.Nobody,
+            Position = new GridPoint(x, 2),
+            Squads = [new Squad { Id = 1, Unit = unit, FigureHealth = [100] }],
+        };
 
         static Site Ruin(CampaignState state, string id) => new() { Id = id, Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] };
 

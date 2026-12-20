@@ -31,9 +31,19 @@ public sealed record MapFile(
     /// <summary>Reads a map that may be unfinished, to go on with it. It only has to be made of things that exist.</summary>
     public static MapFile LoadDraft(string file, GameContent content) => Load(file, map => map.CheckDraft(content));
 
-    /// <summary>All maps of a content folder, in the order of their file names.</summary>
-    public static IReadOnlyList<MapFile> LoadAll(string contentFolder, GameContent content) =>
-        [.. Directory.GetFiles(Path.Combine(contentFolder, "maps"), "*.map.json").Order(StringComparer.Ordinal).Select(file => Load(file, content))];
+    /// <summary>All maps of some content packs, in the order of their file names. A later pack can replace a map of an earlier one by its id.</summary>
+    public static IReadOnlyList<MapFile> LoadAll(GameContent content, params IReadOnlyList<string> packFolders)
+    {
+        OrderedDictionary<string, MapFile> maps = [];
+        foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(Directory.Exists)
+            .SelectMany(folder => Directory.GetFiles(folder, "*.map.json").Order(StringComparer.Ordinal)))
+        {
+            MapFile map = Load(file, content);
+            maps[map.Id] = map;
+        }
+
+        return [.. maps.Values];
+    }
 
     /// <returns>The same file.</returns>
     public string Write(string file)

@@ -25,7 +25,8 @@ and maps carry their own format versions.
 - Fog: you only see what is close to your armies, villages and temples, and remember the rest as you last saw it. An army
   stops when it meets something that you did not know of. Rangers hide from everyone who is not right beside them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
-  and builds up before it hunts for you. It knows no more than you would in its place.
+  and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
+  would in its place.
 - Three levels of difficulty. They change what the same places pay to your rivals, and nothing else.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
@@ -59,5 +60,7 @@ and maps carry their own format versions.
   the map at once. Every change is saved, and maps are plain files that can be shared.
 - Events on maps: when an army comes close, a turn begins, a place is taken or a lord falls, something happens. It can be
   a message, gold, troops, creatures, new land on the map, or the end of the game. A journal keeps what happened to you.
+- Content packs: the game loads every pack in its folder `content`. A pack adds units, factions, spells, places and maps,
+  or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

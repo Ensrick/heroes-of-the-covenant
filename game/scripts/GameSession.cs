@@ -25,6 +25,7 @@ public sealed class GameSession
         View = campaign.ViewOf(HumanPlayer);
     }
 
+    /// <summary>The folder with the content packs.</summary>
     public static string ContentFolder { get; set; } = FindContentFolder();
 
     public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
@@ -70,7 +71,10 @@ public sealed class GameSession
     /// <summary>What the places of the rivals pay, in percent of what they would pay the player.</summary>
     public int IncomeOfRivals => View.State.Players.Where((_, number) => number != HumanPlayer).Max(player => player.Income) / 100;
 
-    public static GameContent LoadContent() => ContentLoader.Load(ContentFolder);
+    public static GameContent LoadContent() => ContentLoader.Load(ContentLoader.PacksIn(ContentFolder));
+
+    /// <summary>The maps that come with the game and its mods.</summary>
+    public static IReadOnlyList<MapFile> LoadMaps(GameContent content) => MapFile.LoadAll(content, ContentLoader.PacksIn(ContentFolder));
 
     /// <param name="start">Number of the start that the player leads.</param>
     public static GameOffer OnMap(GameContent content, MapFile map, int start) =>
@@ -155,8 +159,8 @@ public sealed class GameSession
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()
     {
-        string exported = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "content", "base");
-        return Directory.Exists(exported) ? exported : ProjectSettings.GlobalizePath("res://../content/base");
+        string exported = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "content");
+        return Directory.Exists(exported) ? exported : ProjectSettings.GlobalizePath("res://../content");
     }
 }
 

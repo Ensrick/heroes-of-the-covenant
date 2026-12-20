@@ -141,6 +141,38 @@ public class SightTests
         Assert.NotEqual(den.EmptyUntil, remembered.EmptyUntil);
     }
 
+    /// <summary>Only until their next turn, and only where nobody can see that it is gone.</summary>
+    [Fact]
+    public void Players_remember_where_an_army_went_out_of_sight()
+    {
+        (Campaign campaign, Army other) = Facing(Sight, "base:light-cavalry");
+        (Army army, GridPoint last) = (campaign.State.Armies[0], other.Position);
+        Assert.Empty(campaign.ViewOf(0).OutOfSight);
+
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
+        Army seen = Assert.Single(campaign.ViewOf(0).OutOfSight);
+        Assert.Equal((other.Id, last), (seen.Id, seen.Position));
+        Assert.NotSame(other, seen);
+        Assert.Empty(campaign.OutOfSight);
+
+        other.Position = new GridPoint(14, 14);
+        Assert.Equal(last, Assert.Single(campaign.ViewOf(0).OutOfSight).Position);
+        CampaignTests.PlayRound(campaign);
+        Assert.Empty(campaign.ViewOf(0).OutOfSight);
+    }
+
+    [Fact]
+    public void Players_forget_an_army_where_they_see_that_it_is_gone()
+    {
+        (Campaign campaign, Army other) = Facing(Sight, "base:light-cavalry");
+        Army army = campaign.State.Armies[0];
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
+        other.Position = new GridPoint(14, 14);
+        Assert.Single(campaign.ViewOf(0).OutOfSight);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 2)));
+        Assert.Empty(campaign.ViewOf(0).OutOfSight);
+    }
+
     [Fact]
     public void Word_of_a_loss_reaches_the_last_owner_wherever_they_are()
     {
