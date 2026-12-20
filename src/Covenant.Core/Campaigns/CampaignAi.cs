@@ -150,6 +150,7 @@ public static class CampaignAi
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
+
         // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
         // before they look around.
