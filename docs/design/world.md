@@ -63,7 +63,7 @@
   infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
   guards who flee from a battle are gone.
 - An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
-- Nobody pays or earns in the first turn, so it does not matter who moves first.
+- Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
 
