@@ -5,6 +5,12 @@ and maps carry their own format versions.
 
 ## Unreleased
 
+### Changed
+
+- The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
+  not in this repository. See [what is open and what is not](docs/licensing.md).
+- Builds bring the licences of Godot and .NET.
+
 ### Added
 
 - A world map that wraps around in both directions, with a path preview and a second click to go.

@@ -1,7 +1,11 @@
 # Heroes of the Covenant
 
 A fantasy strategy game about small bands of heroes, each bound to a god. You explore a world that wraps around in
-every direction, turn by turn, and fight battles in real time with pause. Built with Godot and C#, free and open source.
+every direction, turn by turn, and fight battles in real time with pause. Built with Godot and C#.
+
+This repository holds the open engine of the game, with a small open set of content: enough to play whole games, to make
+maps and mods, or to build something of your own. The story, art and music of the finished game will not be open. See
+[what is open and what is not](docs/licensing.md).
 
 **Status: early prototype.** The core loop can be played. All graphics are placeholders.
 
@@ -16,12 +20,12 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat. Three levels of difficulty change only its income |
 | Random maps | Work for all factions, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
-| Content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map |
+| Open set of content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
-| Art, sound, music | Planned |
+| Art, sound, music | Planned for the finished game, not for this repository |
 
 ## Run it
 
@@ -36,6 +40,7 @@ godot --path game
 ```
 
 Windows builds of each change are attached to the [CI runs](https://github.com/Ensrick/heroes-of-the-covenant/actions).
+They hold the engine and the open set.
 
 **Controls.** World: click a tile to see the path, click it again to go. Right-drag or arrow keys move the camera, the
 wheel zooms, Enter ends the turn, F5 saves, F9 loads. Battle: click a squad or drag a box to select, right-click to
@@ -48,7 +53,7 @@ move or attack, Space pauses. Esc opens the menu during your turn and in battle,
 - `src/Covenant.Content`: loads and checks content, maps and saves, and holds the rules of the map editor.
 - `src/Covenant.Cli`: checks content and plays thousands of battles to measure balance.
 - `game`: the Godot project. It draws the state and sends commands. It decides nothing.
-- `content/base`: units, factions, terrain and maps as JSON. The base game is loaded like a mod.
+- `content/base`: the open set of units, factions, terrain and maps, as JSON. It is loaded like a mod.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasons. [docs/design](docs/design) holds the game rules.
 
@@ -59,7 +64,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changing a unit needs no programming:
 
 ## Licence and credits
 
-Code, data and documentation are [MIT](LICENSE). Art will come in separate packs, each with its own licence.
+| What | Licence |
+|---|---|
+| Everything in this repository: engine, map editor, tools, documentation, and the open set of content | [MIT](LICENSE), except for the code of conduct (CC BY 4.0) |
+| The official content of the finished game: story, gods, campaigns, maps, units and their numbers, art, music, sound | All rights reserved. It ships with the finished game only, and is not here |
+| The name "Heroes of the Covenant" | Not covered by the MIT licence |
+
+So you may play, change, share and sell what you build from this repository, under a name of your own, as long as the
+licence texts stay with it. [What is open and what is not](docs/licensing.md) has the details.
 
 The game is inspired by the party-based fantasy strategy games of the 1990s. It is independently written, contains
 nothing from any other game, and is not affiliated with any publisher.
