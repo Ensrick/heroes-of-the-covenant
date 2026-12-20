@@ -66,6 +66,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
+        await RuleOtherPeople();
         await BeRaided();
         await FindAnArtifact();
         await BeAttackedAndLose();
@@ -203,10 +204,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Truth;
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
-        UnitDef cheapest = campaign.RecruitableTroops(session.HumanPlayer)[0];
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
+        UnitDef cheapest = campaign.RecruitableTroops(temple)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Build").Any(), "nothing can be built at a temple");
         await Photograph("place");
@@ -276,6 +277,46 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(home, above: 30, MouseButton.Right);
         Check(session.HumanArmies.Single().Squads.Count == squads && SquadRow(squads - 1).ButtonPressed, "they can come back, and then everyone has a tick");
         await SaveAndLoad();
+    }
+
+    /// <summary>Two towns have fallen to the player: that of the rival, where nobody joins them, and one whose people ask for more.</summary>
+    private async Task RuleOtherPeople()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        (CampaignState state, Player player) = (campaign.State, campaign.State.Players[session.HumanPlayer]);
+        Army rival = RivalOf(session);
+        Site hostile = campaign.SiteAt(rival.Position)!;
+        GridPoint[] around = [.. StepsFrom(campaign, hostile.Position)];
+        Site wary = new()
+        {
+            Id = "far-town",
+            Place = "base:town",
+            Name = "Far town",
+            Position = around[0],
+            People = new FactionDef("test:neighbours", "The Neighbours", "8fd18a", "base:order-chaos", "base:norse", ["base:dwarf", "base:elf", "base:elf"]),
+            Owner = session.HumanPlayer,
+            Guards = [],
+        };
+        Arrange(session, () =>
+        {
+            rival.Position = around[1];
+            hostile.Owner = session.HumanPlayer;
+            state.Sites.Add(wary);
+        });
+        await LookAt(hostile);
+        Check(!ButtonsNamed("Recruit").Any() && ButtonsNamed("Build").Any(), "nobody joins in a hostile town, but it can be built up");
+        await Photograph("hostile-town");
+
+        await LookAt(wary);
+        await Photograph("wary-town");
+        await Choose("Recruit");
+        await Photograph("recruit-wary");
+        UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
+        (int gold, int price) = (player.Gold, campaign.PriceAt(wary, dwarves));
+        await Choose(dwarves.Name);
+        Check(price > dwarves.Price && player.Gold == gold - price, "people of another faith ask for more");
     }
 
     private async Task BeRaided()

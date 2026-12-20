@@ -31,6 +31,10 @@
     "shortageStep": 5,
     "surcharge": 4000
   },
+  "surcharges": {
+    "wary": 2500,
+    "distant": 5000
+  },
   "manaPerMagic": 60,
   "charge": {
     "speed": 5000,

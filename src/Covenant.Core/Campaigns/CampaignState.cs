@@ -67,13 +67,7 @@ public sealed class CampaignState
 
         foreach (Player player in Players)
         {
-            hash.Add(player.Faction.Faith);
-            hash.Add(player.Faction.Culture);
-            foreach (string race in player.Faction.Races)
-            {
-                hash.Add(race);
-            }
-
+            AddFaction(hash, player.Faction);
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Income);
             hash.Add(player.Gold);
@@ -109,6 +103,16 @@ public sealed class CampaignState
         return hash.Value;
     }
 
+    private static void AddFaction(StateHash hash, FactionDef faction)
+    {
+        hash.Add(faction.Faith);
+        hash.Add(faction.Culture);
+        foreach (string race in faction.Races)
+        {
+            hash.Add(race);
+        }
+    }
+
     private static void AddArmy(StateHash hash, Army army)
     {
         hash.Add(army.Id);
@@ -123,6 +127,11 @@ public sealed class CampaignState
     {
         hash.Add(site.Id);
         hash.Add(site.Place);
+        if (site.People is { } people)
+        {
+            AddFaction(hash, people);
+        }
+
         hash.Add(site.Owner);
         hash.Add(site.Loot);
         hash.Add(site.Recruited);
@@ -144,6 +153,7 @@ public sealed class CampaignState
         {
             hash.Add(squad.Id);
             hash.Add(squad.Unit);
+            hash.Add(squad.Faith ?? string.Empty);
             hash.Add(squad.Level);
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
@@ -247,6 +257,9 @@ public sealed class Squad
 
     public required string Unit { get; init; }
 
+    /// <summary>The faith of the town that they come from. Null when it is that of their ruler.</summary>
+    public string? Faith { get; init; }
+
     public int Level { get; set; } = 1;
 
     public int Experience { get; set; }
@@ -264,6 +277,7 @@ public sealed class Squad
     {
         Id = Id,
         Unit = Unit,
+        Faith = Faith,
         Level = Level,
         Experience = Experience,
         Movement = Movement,
@@ -272,7 +286,8 @@ public sealed class Squad
     };
 
     /// <summary>A rested squad at full strength.</summary>
-    public static Squad Fresh(GameContent content, int id, string unitId, int level)
+    /// <param name="faith">See <see cref="Faith"/>.</param>
+    public static Squad Fresh(GameContent content, int id, string unitId, int level, string? faith = null)
     {
         UnitDef unit = content.Units[unitId];
         int health = Combat.AtLevel(content.Rules, unit, unit.Health, level);
@@ -280,6 +295,7 @@ public sealed class Squad
         {
             Id = id,
             Unit = unitId,
+            Faith = faith,
             Level = level,
             Experience = Combat.ExperienceFor(content.Rules, level),
             Movement = unit.March,
@@ -317,6 +333,9 @@ public sealed class Site
 
     public required GridPoint Position { get; init; }
 
+    /// <summary>The faction that a town belonged to first. Its people stay who they are, whoever rules them. Null where everyone follows the owner.</summary>
+    public FactionDef? People { get; init; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
@@ -346,6 +365,7 @@ public sealed class Site
         Place = Place,
         Name = Name,
         Position = Position,
+        People = People,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = new Dictionary<string, int>(Buildings),

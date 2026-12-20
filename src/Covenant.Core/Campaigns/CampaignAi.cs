@@ -118,12 +118,14 @@ public static class CampaignAi
             perTurn = campaign.NetIncomeOf(project.Town, project.Level);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
-        else if (Array.Find(places, site => campaign.RecruitsLeftAt(site) > 0) is { } place)
+        else if (places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0)
+            .MinBy(site => campaign.AttitudeAt(site, player)) is { } place)
         {
-            IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(player);
+            // Wherever it costs the least, and there as close to the lord as possible.
+            IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(place);
             UnitDef unit = troops[dice.Next(troops.Count)];
-            price = unit.Price;
-            perTurn = campaign.NetIncomeOf(player, unit);
+            price = campaign.PriceAt(place, unit);
+            perTurn = campaign.NetIncomeOf(player, campaign.NeedsAt(place, unit));
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
         else

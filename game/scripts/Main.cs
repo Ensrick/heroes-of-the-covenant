@@ -465,19 +465,19 @@ public partial class Main : Node
 
         PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-        FactionDef faction = campaign.State.Players[_session.HumanPlayer].Faction;
-        string shown = _race ?? faction.LeadingRace;
+        FactionDef people = campaign.PeopleOf(place);
+        string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
                 + "Rest the mouse on someone to see what they can do.",
             Nothing,
             [
-                .. campaign.FollowersOf(place.Owner).Where(unit => unit.Race is null || unit.Race == shown)
+                .. campaign.FollowersAt(place).Where(unit => unit.Race is null || unit.Race == shown)
                     .GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList()),
             ],
             [
-                .. faction.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
+                .. people.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
                 ("Back", Nothing),
             ]);
 
@@ -489,12 +489,13 @@ public partial class Main : Node
 
         Choice Offer(UnitDef unit)
         {
-            int magic = campaign.MagicFor(place.Owner, unit)!.Value;
-            string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner));
-            string needs = unit.Needs == default ? string.Empty : $"\n({EffectText.Amounts(0, unit.Needs)})";
+            int magic = unit.MagicFor(people)!.Value;
+            (int price, Goods needs) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit));
+            string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner), needs);
             return magic > campaign.MagicOf(place.Owner) ? new Choice($"{unit.Name}\nneeds magic {magic}", null, hint)
-                : new Choice($"{unit.Name}\n{unit.Price} gold, {Change(campaign.NetIncomeOf(place.Owner, unit))} per turn{needs}",
-                    unit.Price > gold ? null : () => Recruit(place, unit), hint);
+                : new Choice($"{unit.Name}\n{price} gold, {Change(campaign.NetIncomeOf(place.Owner, needs))} per turn"
+                        + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
+                    price > gold ? null : () => Recruit(place, unit), hint);
         }
     }
 
@@ -542,7 +543,8 @@ public partial class Main : Node
         // Everyone and everything that more magic gives.
         string NamesFor(int magic, int more)
         {
-            IEnumerable<string> names = campaign.FollowersOf(place.Owner).Where(unit => IsNew(campaign.MagicFor(place.Owner, unit)!.Value)).Select(unit => unit.Name)
+            FactionDef faction = campaign.State.Players[place.Owner].Faction;
+            IEnumerable<string> names = _session.Content.FollowersOf(faction).Where(unit => IsNew(unit.MagicFor(faction)!.Value)).Select(unit => unit.Name)
                 .Concat(campaign.SpellsOf(place.Owner).Where(spell => IsNew(spell.Magic)).Select(spell => spell.Name));
             return string.Concat(names.Select(name => $"\n{name}"));
 
@@ -1099,7 +1101,8 @@ public partial class Main : Node
             if (box.Visible)
             {
                 box.Text = Describe(squads[row], isLord: squads[row].Id == human.Lord);
-                box.TooltipText = EffectText.Describe(_session.Content.Rules, _session.Content.Units[squads[row].Unit], squads[row].Level);
+                box.TooltipText = EffectText.Describe(
+                    _session.Content.Rules, _session.Content.Units[squads[row].Unit], squads[row].Level, _session.View.NeedsOf(_session.HumanPlayer, squads[row]));
                 box.SetPressedNoSignal(!_staying.Contains(squads[row].Id));
             }
         }
@@ -1162,6 +1165,11 @@ public partial class Main : Node
             lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. Squads heal faster here.");
         }
 
+        if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[_session.HumanPlayer].Faction))
+        {
+            lines.Add(EffectText.Describe(_session.Content, people, campaign.AttitudeAt(site, _session.HumanPlayer)));
+        }
+
         if (site.Buildings.Count > 0)
         {
             lines.Add(string.Join(", ", campaign.BuildingsFor(site).Where(building => site.Buildings.ContainsKey(building.Id))
@@ -1188,7 +1196,7 @@ public partial class Main : Node
             lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
         }
 
-        _recruit.Visible = isOurs && place.Recruits > 0;
+        _recruit.Visible = isOurs && campaign.FollowersAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Disabled = site.HasBuilt;
@@ -1222,6 +1230,7 @@ public partial class Main : Node
         "refusal.nobody-marches" => "Tick the squads that should march.",
         "refusal.not-your-place" => "You can only do this at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
+        "refusal.hostile" => "Nobody in this town joins you.",
         "refusal.no-recruits" => "More recruits come next turn.",
         "refusal.no-magic" => "Your realm needs more magic to call them.",
         "refusal.no-gold" => "You do not have enough gold.",

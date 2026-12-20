@@ -102,6 +102,17 @@ to what level. What a place without guilds can recruit.
 
 - This is only about recruits. Whatever else a town has to offer can be used.
 
+**Provisional**
+
+- A quarter more, or half as much more. The same share goes on top of the price and of everything that the squad needs
+  every turn, as long as it serves.
+- Everyone who can be recruited in a town follows this rule, creatures too. Whoever has joined already never changes.
+- A faith that joins opposites, like Life and Death, is still at home in a town of the same faith.
+- A town belongs to the people of the closest start. So everyone finds a smaller town of their own people, and one for
+  every rival that is not.
+- Guards come from the people of the ruler, also where nobody else joins. So do the troops of villages and temples.
+- The numbers are in `surcharges` of `content/base/rules.json`.
+
 A few examples:
 
 | Ruler | As at home | More | Even more | Nobody joins |
@@ -111,9 +122,10 @@ A few examples:
 
 **Open**
 
-- How much more they cost.
+- How much more they cost in the end.
 - What holds for a faith that joins opposites, like Life and Death, in a town of the same faith.
-- If the rule is also meant for heroes, for magical creatures, and for troops who have joined already.
+- If the rule is also meant for heroes and for magical creatures.
+- If there are towns whose people do not belong to any player.
 
 ## Followers
 

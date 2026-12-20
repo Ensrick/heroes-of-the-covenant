@@ -9,7 +9,8 @@ namespace Covenant.Game;
 internal static class EffectText
 {
     /// <summary>What a whole squad of this level can do, a line for every way to fight.</summary>
-    public static string Describe(GameRules rules, UnitDef unit, int level)
+    /// <param name="needs">Goods that it needs every turn.</param>
+    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs)
     {
         (bool IsPresent, string Text)[] lines =
         [
@@ -21,7 +22,7 @@ internal static class EffectText
             (unit.Braces, "Stop a charge if they stand still"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
-            (unit.Needs != default, $"Needs {Amounts(0, unit.Needs)} per turn"),
+            (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
             (unit.Stealthy, "Hard to see: others do not notice them in an army, and an army of nobody else is only seen from the next tile"),
         ];
@@ -36,8 +37,7 @@ internal static class EffectText
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
         string[] creatures =
         [
-            .. content.Units.Values.Where(unit => !unit.Conventional && unit.MagicFor(faction) is not null)
-                .OrderBy(unit => unit.MagicFor(faction)).ThenBy(unit => unit.Name, StringComparer.Ordinal).Select(unit => unit.Name),
+            .. content.FollowersOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith).OrderBy(spell => spell.Magic).ThenBy(spell => spell.Name, StringComparer.Ordinal).Select(spell => spell.Name)];
         return string.Join(
@@ -47,6 +47,14 @@ internal static class EffectText
             creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
             spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.");
     }
+
+    /// <summary>Who lives in a town, and what they make of a ruler.</summary>
+    public static string Describe(GameContent content, FactionDef people, Attitude attitude) => content.Rules.Surcharges.For(attitude) switch
+    {
+        null => $"People of {people.Name}. Nobody here joins you.",
+        0 => $"People of {people.Name}. They join you as if they were your own.",
+        { } more => $"People of {people.Name}. Recruits ask you for {more / 100}% more, now and every turn.",
+    };
 
     /// <summary>What a place on a new map gives to its owner, and who holds it at first.</summary>
     public static string Describe(GameContent content, PlaceDef place)

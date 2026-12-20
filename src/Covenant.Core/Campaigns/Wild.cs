@@ -58,13 +58,14 @@ internal static class Wild
         Rng dice = Rng.ForPurpose(state.Seed, $"band-{start}", state.Turn);
         Army[] bands = [.. state.Armies.Where(army => army.Owner == Player.Nobody)];
         if (!dice.Chance(rules.BandOdds) || bands.Length >= rules.BandsPerStart * state.Starts.Count
-            || bands.Count(band => ClosestStart(campaign, band.Position) == start) >= rules.BandsPerStart)
+            || bands.Count(band => campaign.Map.Grid.ClosestTo(band.Position, state.Starts) == start) >= rules.BandsPerStart)
         {
             return;
         }
 
         (Site Lair, GridPoint? Tile)[] ready = [.. lairs
-            .Where(lair => lair.Guards.Count > 0 && campaign.PlaceOf(lair).Tier * rules.TurnsPerTier <= state.Turn && ClosestStart(campaign, lair.Position) == start)
+            .Where(lair => lair.Guards.Count > 0 && campaign.PlaceOf(lair).Tier * rules.TurnsPerTier <= state.Turn
+                && campaign.Map.Grid.ClosestTo(lair.Position, state.Starts) == start)
             .Select(lair => (lair, campaign.FreeTileBeside(lair.Position, lair.Position))).Where(lair => lair.Item2 is not null)];
         if (ready.Length == 0)
         {
@@ -76,10 +77,6 @@ internal static class Wild
         state.Armies.Add(band);
         events.Add(new BandSetOut(band.Id, band.Position, [.. band.Squads.Select(squad => squad.Unit)]));
     }
-
-    /// <returns>Its number.</returns>
-    private static int ClosestStart(Campaign campaign, GridPoint point) =>
-        campaign.State.Starts.Index().MinBy(start => campaign.Map.Grid.Distance(start.Item, point)).Index;
 
     /// <summary>Where a band would like to go, the best first: to the closest prey that it can beat, or else anywhere nearby.</summary>
     internal static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army band)

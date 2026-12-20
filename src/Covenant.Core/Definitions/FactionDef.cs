@@ -16,6 +16,22 @@ public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elem
         (Elements[0] == one && Elements[1] == other) || (Elements[0] == other && Elements[1] == one);
 }
 
+/// <summary>What the people of a captured town make of the faith of their ruler. It decides what recruits ask for, and nothing else.</summary>
+public enum Attitude
+{
+    /// <summary>They have something in common and nothing against each other.</summary>
+    Loyal,
+
+    /// <summary>They have something in common, but also something against each other.</summary>
+    Wary,
+
+    /// <summary>They have nothing in common.</summary>
+    Distant,
+
+    /// <summary>Too much stands between them. Nobody joins.</summary>
+    Hostile,
+}
+
 /// <param name="Races">Races that fit this culture.</param>
 public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races);
 

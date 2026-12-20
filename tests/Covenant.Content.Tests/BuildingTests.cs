@@ -158,16 +158,17 @@ public class BuildingTests
     public void Magic_calls_creatures_to_every_place_of_the_realm()
     {
         Campaign campaign = WithTowns();
+        Site village = campaign.State.Sites[2];
         for (int level = 0; level < 2; level++)
         {
             campaign.State.Sites[0].Buildings[Tower] = level;
-            Assert.DoesNotContain(campaign.RecruitableTroops(0), unit => unit.Id == Beast);
-            Assert.Equal("refusal.no-magic", campaign.Execute(new RecruitSquad("village", Beast)).Refusal);
+            Assert.DoesNotContain(campaign.RecruitableTroops(village), unit => unit.Id == Beast);
+            Assert.Equal("refusal.no-magic", campaign.Execute(new RecruitSquad(village.Id, Beast)).Refusal);
         }
 
         campaign.State.Sites[0].Buildings[Tower] = 2;
-        Assert.Contains(campaign.RecruitableTroops(0), unit => unit.Id == Beast);
-        Assert.True(campaign.Execute(new RecruitSquad("village", Beast)).IsDone);
+        Assert.Contains(campaign.RecruitableTroops(village), unit => unit.Id == Beast);
+        Assert.True(campaign.Execute(new RecruitSquad(village.Id, Beast)).IsDone);
     }
 
     [Fact]

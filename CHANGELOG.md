@@ -42,6 +42,8 @@ and maps carry their own format versions.
 - Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit
   troops, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army that stands
   there. Every game starts close to an occupied temple.
+- Captured towns keep their own people. The faiths of both decide if recruits cost more, now and every turn, or if nobody
+  joins.
 - Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
   over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
 - Buildings in towns, with three levels each: markets, breweries, smithies and crystal mines pay gold and goods, barracks
