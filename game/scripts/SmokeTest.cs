@@ -174,7 +174,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Campaign;
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
-        UnitDef cheapest = campaign.RecruitableTroops()[0];
+        UnitDef cheapest = campaign.RecruitableTroops(session.HumanPlayer)[0];
         int squads = army.Squads.Count;
         int gold = player.Gold;
         await Press(Key.P);
@@ -190,8 +190,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.P);
         await Choose("Build");
         await Photograph("build");
-        await Choose("Market 1");
-        Check(player.Gold < gold && session.HumanPlaces.Single().Buildings.Count == 1, "a building is paid for and stands at once");
+        await Choose("Mages' tower 1");
+        Check(player.Gold < gold && campaign.MagicOf(session.HumanPlayer) == 1, "a building is paid for and stands at once");
         Check(ButtonNamed("Build").Disabled, "the temple builds only once per turn");
 
         GridPoint outside = StepsFrom(campaign, army.Position).First();

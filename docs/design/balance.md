@@ -49,10 +49,10 @@ dotnet run --project src/Covenant.Cli -c Release -- balance
   unit, the price at which it would be neither too cheap nor too expensive.
 
 The table shows the estimate, the price and the worth of every unit, and the margin of every unit against every other at
-equal price. CI prints it for every pull request and fails unless, for the nine conventional types,
+equal price. CI prints it for every pull request and fails unless
 
-- the worth is within 10% of the price,
-- nobody beats all the others, and nobody loses to all of them.
+- the worth of everyone who can be recruited is within 10% of the price,
+- none of the nine conventional types beats all the others, and none loses to all of them.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 

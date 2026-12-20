@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -12,12 +13,15 @@ public class BuildingTests
     private const string Barracks = "test:barracks";
     private const string School = "test:school";
     private const string Walls = "test:walls";
+    private const string Tower = "test:tower";
+    private const string Beast = "test:beast";
 
     private static readonly GameContent Content = WithBuildings(
         new BuildingDef(Market, "Market", [new BuildingLevel(100, Income: 10), new BuildingLevel(200, Income: 20)]),
         new BuildingDef(Barracks, "Barracks", [new BuildingLevel(100, Recruits: 1, Relief: 2000), new BuildingLevel(200, Recruits: 1, Relief: 3000)]),
         new BuildingDef(School, "School", [new BuildingLevel(100, Training: 2), new BuildingLevel(200, Training: 10)]),
-        new BuildingDef(Walls, "Walls", [new BuildingLevel(100, Garrison: [new SquadSpec("base:ogre")]), new BuildingLevel(200, Garrison: [new SquadSpec("base:ogre")])]));
+        new BuildingDef(Walls, "Walls", [new BuildingLevel(100, Garrison: [new SquadSpec("base:ogre")]), new BuildingLevel(200, Garrison: [new SquadSpec("base:ogre")])]),
+        new BuildingDef(Tower, "Tower", [new BuildingLevel(100, Magic: 1), new BuildingLevel(200, Magic: 1)]));
 
     [Fact]
     public void A_temple_builds_one_level_per_turn_and_it_stands_at_once()
@@ -129,6 +133,22 @@ public class BuildingTests
     }
 
     [Fact]
+    public void Magic_calls_creatures_to_every_place_of_the_realm()
+    {
+        Campaign campaign = WithTemples();
+        for (int level = 0; level < 2; level++)
+        {
+            campaign.State.Sites[0].Buildings[Tower] = level;
+            Assert.DoesNotContain(campaign.RecruitableTroops(0), unit => unit.Id == Beast);
+            Assert.Equal("refusal.no-magic", campaign.Execute(new RecruitSquad("village", Beast)).Refusal);
+        }
+
+        campaign.State.Sites[0].Buildings[Tower] = 2;
+        Assert.Contains(campaign.RecruitableTroops(0), unit => unit.Id == Beast);
+        Assert.True(campaign.Execute(new RecruitSquad("village", Beast)).IsDone);
+    }
+
+    [Fact]
     public void A_save_keeps_the_buildings()
     {
         MapFile map = Map();
@@ -179,6 +199,15 @@ public class BuildingTests
             ],
         };
 
-    private static GameContent WithBuildings(params BuildingDef[] buildings) =>
-        ContentLoader.Load(Folders.BaseContent) with { Buildings = System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(buildings, building => building.Id) };
+    /// <summary>The base content with other buildings, and with a beast that follows everyone who has enough magic.</summary>
+    private static GameContent WithBuildings(params BuildingDef[] buildings)
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        UnitDef beast = content.Units["base:ogre"] with { Id = Beast, Follows = [new AllegianceDef(Magic: 2)] };
+        return content with
+        {
+            Buildings = buildings.ToFrozenDictionary(building => building.Id),
+            Units = content.Units.Values.Append(beast).ToFrozenDictionary(unit => unit.Id),
+        };
+    }
 }

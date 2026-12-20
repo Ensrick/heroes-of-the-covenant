@@ -103,7 +103,7 @@ public sealed class ContentTests : IDisposable
         WritePack();
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
         File.Copy(Path.Combine(units, "champions.json"), Path.Combine(_folder, "units", "first.json"));
-        Assert.Equal(20, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
+        Assert.Equal(ContentLoader.Load(Folders.BaseContent).Units.Count, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
 
         File.Copy(Path.Combine(units, "champions.json"), Path.Combine(_folder, "units", "second.json"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));

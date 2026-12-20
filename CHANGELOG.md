@@ -26,6 +26,8 @@ and maps carry their own format versions.
 - Recruiting and upkeep. Without enough gold nobody heals.
 - Buildings at temples, with three levels each: markets pay gold, barracks raise more squads and lower the upkeep,
   training grounds teach new squads, walls hold a larger garrison. Whoever takes the temple gets them.
+- Creatures to recruit. A mages' tower calls them level by level, and faith and culture decide who comes. Goblins and
+  wolf riders serve Chaos without one.
 - Lords: a player falls with their lord, and nobody follows them any longer. A champion who falls survives, unless
   their side loses the battle.
 - Armies can flee from a battle, but only once between two turns of their own.

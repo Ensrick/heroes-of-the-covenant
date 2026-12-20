@@ -71,14 +71,22 @@ changes who somebody is, and never takes troops away.
 
 - Prices come from simulated battles, see [Balance](balance.md).
 - Light infantry carries the spears that stop a charge.
+- A creature can name a faith, a culture or both. It follows every faction that has all that it names. Every place of the
+  realm can recruit it as soon as there is enough magic, and each of the three levels of a mages' tower gives one more.
 
-**Not built yet**: the stealth of rangers, creatures to recruit, the mages' tower, and what races change.
+**Not built yet**: the stealth of rangers, and what races change.
 
-**Open**: which creatures join whom, and what outsiders ask for.
+**Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
+
+| Magic | Faith of Order | Medieval European culture | Faith of Chaos | Norse culture |
+|---|---|---|---|---|
+| none, they are outsiders | | | Goblins, Wolf Riders | |
+| 1 | | Lions | | Wolves |
+| 2 | Marble Guardians | | Ogres | |
+| 3 | | Unicorns | | Cave Trolls |
 
 ## In the prototype
 
 - Order and Chaos are pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
-- Both start with a champion and four squads, at the same total price. Goblins and wolf riders are outsiders who join
-  Chaos.
+- Both start with a champion and four squads, at the same total price.
 - Maps refuse the same faith, culture and races twice in one game.

@@ -43,5 +43,14 @@
         "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
       }
     ]
+  },
+  {
+    "id": "base:mages-tower",
+    "name": "Mages' tower",
+    "levels": [
+      { "price": 75, "magic": 1 },
+      { "price": 150, "magic": 1 },
+      { "price": 225, "magic": 1 }
+    ]
   }
 ]

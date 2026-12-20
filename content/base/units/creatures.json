@@ -19,7 +19,13 @@
     "strongAgainst": [
       "missile"
     ],
-    "glyph": "Wo"
+    "glyph": "Wo",
+    "follows": [
+      {
+        "culture": "base:norse",
+        "magic": 1
+      }
+    ]
   },
   {
     "id": "base:restless-dead",
@@ -59,7 +65,13 @@
     "radius": 700,
     "march": 600,
     "strongAgainst": [],
-    "glyph": "Gu"
+    "glyph": "Gu",
+    "follows": [
+      {
+        "faith": "base:order",
+        "magic": 2
+      }
+    ]
   },
   {
     "id": "base:ogre",
@@ -79,7 +91,13 @@
     "radius": 700,
     "march": 650,
     "strongAgainst": [],
-    "glyph": "Og"
+    "glyph": "Og",
+    "follows": [
+      {
+        "faith": "base:chaos",
+        "magic": 2
+      }
+    ]
   },
   {
     "id": "base:cave-troll",
@@ -99,6 +117,72 @@
     "radius": 750,
     "march": 500,
     "strongAgainst": [],
-    "glyph": "Ct"
+    "glyph": "Ct",
+    "follows": [
+      {
+        "culture": "base:norse",
+        "magic": 3
+      }
+    ]
+  },
+  {
+    "id": "base:lion",
+    "name": "Lion",
+    "role": "creature",
+    "price": 215,
+    "figures": 3,
+    "health": 2300,
+    "armour": 0,
+    "melee": {
+      "attack": 280,
+      "intervalMs": 1100,
+      "reach": 450
+    },
+    "ranged": null,
+    "speed": 3100,
+    "radius": 450,
+    "march": 850,
+    "strongAgainst": [
+      "cavalry"
+    ],
+    "glyph": "Ln",
+    "follows": [
+      {
+        "culture": "base:medieval-european",
+        "magic": 1
+      }
+    ]
+  },
+  {
+    "id": "base:unicorn",
+    "name": "Unicorn",
+    "role": "creature",
+    "price": 320,
+    "figures": 2,
+    "health": 4300,
+    "armour": 15,
+    "melee": {
+      "attack": 430,
+      "intervalMs": 1200,
+      "reach": 600
+    },
+    "ranged": null,
+    "speed": 3300,
+    "radius": 500,
+    "march": 1000,
+    "strongAgainst": [
+      "creature"
+    ],
+    "glyph": "Un",
+    "charge": {
+      "runUp": 4500,
+      "impact": 700
+    },
+    "follows": [
+      {
+        "culture": "base:medieval-european",
+        "magic": 3
+      }
+    ]
   }
 ]

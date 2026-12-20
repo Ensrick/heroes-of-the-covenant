@@ -23,7 +23,7 @@ internal static class ContentChecks
 
         foreach (UnitDef unit in content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
-            problems = problems.Concat(CheckUnit(unit));
+            problems = problems.Concat(CheckUnit(unit, content));
         }
 
         return problems
@@ -197,11 +197,13 @@ internal static class ContentChecks
         .. building.Levels.SelectMany(level => InRange(building.Id, "recruits", level.Recruits, 0, 10)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "relief", level.Relief, 0, FixedMath.Whole)),
         .. building.Levels.SelectMany(level => InRange(building.Id, "training", level.Training, 0, 10)),
+        .. building.Levels.SelectMany(level => InRange(building.Id, "magic", level.Magic, 0, 10)),
         .. building.Levels.SelectMany(level => CheckSquads(building.Id, level.Garrison ?? [], content)),
     ];
 
-    private static IEnumerable<string> CheckUnit(UnitDef unit) =>
+    private static IEnumerable<string> CheckUnit(UnitDef unit, GameContent content) =>
     [
+        .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
@@ -215,6 +217,13 @@ internal static class ContentChecks
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],
+    ];
+
+    private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
+    [
+        .. allegiance.Faith is { } faith && !content.Faiths.ContainsKey(faith) ? (string[])[$"{id}: follows unknown faith '{faith}'."] : [],
+        .. allegiance.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"{id}: follows unknown culture '{culture}'."] : [],
+        .. InRange(id, "follows.magic", allegiance.Magic, 0, 10),
     ];
 
     private static IEnumerable<string> CheckRanged(string id, RangedDef ranged) =>
