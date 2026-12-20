@@ -31,7 +31,9 @@ public sealed class ContentTests : IDisposable
             ]
             """);
         Write("faiths.json", """[{ "id": "mod:tides", "name": "Tides", "elements": ["mod:moon", "base:water"], "startingArmy": [{ "unit": "base:wolf" }] }]""");
-        Write("races.json", """[{ "id": "mod:giant", "name": "Giant" }]""");
+        Write("races.json", """
+            [{ "id": "mod:giant", "name": "Giant", "traits": { "adjective": "Giant", "health": 12000, "blow": 12000, "interval": 14000, "shot": 10000, "range": 10000, "accuracy": 8000 } }]
+            """);
         Write("cultures.json", """[{ "id": "mod:island", "name": "Island", "races": ["mod:giant", "base:elf"] }]""");
         Write("factions.json", """
             [{ "id": "mod:tide-folk", "name": "Tide Folk", "color": "00ffff", "faith": "mod:tides", "culture": "mod:island",
@@ -40,6 +42,7 @@ public sealed class ContentTests : IDisposable
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
         FactionDef faction = content.PlayableFactions()[^1];
         Assert.Equal("Tide Folk", faction.Name);
+        Assert.Equal("Giant Archer", content.Units["mod:giant-archer"].Name);
 
         MapFile map = MapGenerator.Generate(content, new MapSettings(64, content.PlayableFactions()), 1);
         Assert.Equal(content.PlayableFactions(), map.Starts.Select(start => start.Faction));
@@ -66,6 +69,15 @@ public sealed class ContentTests : IDisposable
         ]
         """,
         "another faith joins the same two elements")]
+    [InlineData("races.json", """[{ "id": "base:elf", "name": "Elf" }]""", "exactly one race has no traits")]
+    [InlineData(
+        "races.json",
+        """[{ "id": "mod:giant", "name": "Giant", "traits": { "adjective": "Giant", "health": 90000, "blow": 12000, "interval": 14000, "shot": 10000, "range": 10000, "accuracy": 8000 } }]""",
+        "mod:giant: health is 90000, outside")]
+    [InlineData(
+        "races.json",
+        """[{ "id": "base:armoured", "name": "Turtle", "traits": { "adjective": "Turtle", "health": 11000, "blow": 10000, "interval": 11000, "shot": 10000, "range": 10000, "accuracy": 10000 } }]""",
+        "base:armoured-archer: no unit can have this id, because it is the version of base:archer that base:armoured has.")]
     [InlineData("cultures.json", """[{ "id": "mod:sky", "name": "Sky", "races": ["mod:bird"] }]""", "unknown race 'mod:bird'")]
     [InlineData("cultures.json", """[{ "id": "base:norse", "name": "Norse", "races": ["base:elf"] }]""", "'base:norse' has no race 'base:human'")]
     [InlineData(
@@ -141,9 +153,9 @@ public sealed class ContentTests : IDisposable
     public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()
     {
         UnitDef[] troops = [.. ContentLoader.Load(Folders.BaseContent).Units.Values.Where(unit => unit.Conventional)];
-        Assert.Equal(
+        Assert.All(troops.GroupBy(unit => unit.Race), race => Assert.Equal(
             [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3), (UnitRole.Missile, 3)],
-            troops.GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count())));
+            race.GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
         Assert.All(troops.Where(unit => unit.Role == UnitRole.Missile), unit => Assert.NotNull(unit.Ranged));
         Assert.All(troops, unit => Assert.Equal(unit.Role == UnitRole.Cavalry, unit.Charge is not null));
     }

@@ -66,6 +66,57 @@ public sealed class FactionTests : IDisposable
         }
     }
 
+    /// <summary>Elves are quick, light and far-sighted, dwarves are slow, hard and tough, and humans are in between.</summary>
+    [Fact]
+    public void Every_race_has_its_own_version_of_every_conventional_type()
+    {
+        UnitDef[] types = [.. Content.Units.Values.Where(unit => unit.Race == "base:human")];
+        Assert.Equal(9, types.Length);
+        Assert.All(types, human =>
+        {
+            UnitDef elf = Content.Units[Content.Races["base:elf"].VersionOf(human.Id)];
+            UnitDef dwarf = Content.Units[Content.Races["base:dwarf"].VersionOf(human.Id)];
+            Assert.All([elf, dwarf], other => Assert.Equal(
+                (human.Price, human.Figures, human.Armour, human.Speed, human.March), (other.Price, other.Figures, other.Armour, other.Speed, other.March)));
+            Assert.True(elf.Health < human.Health && human.Health < dwarf.Health);
+            Assert.True(elf.Melee.Attack < human.Melee.Attack && human.Melee.Attack < dwarf.Melee.Attack);
+            Assert.True(elf.Melee.IntervalMs < human.Melee.IntervalMs && human.Melee.IntervalMs < dwarf.Melee.IntervalMs);
+            Assert.True(human.Ranged is not { } shots || (elf.Ranged!.Range > shots.Range && shots.Range > dwarf.Ranged!.Range));
+            Assert.True(human.Ranged is not { } aim || (elf.Ranged!.Accuracy > aim.Accuracy && aim.Accuracy > dwarf.Ranged!.Accuracy));
+        });
+    }
+
+    [Theory]
+    [InlineData("human human human", 9)]
+    [InlineData("elf dwarf dwarf", 18)]
+    [InlineData("dwarf elf human", 27)]
+    public void A_faction_recruits_every_type_in_the_versions_of_its_races(string races, int count)
+    {
+        FactionDef faction = Order with { Races = Races(races) };
+        string?[] versions = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.MagicFor(faction) == 0).Select(unit => unit.Race)];
+        Assert.Equal(count, versions.Length);
+        Assert.Equal(faction.Races.Distinct().Order(), versions.Distinct().Order());
+    }
+
+    [Fact]
+    public void The_leading_race_fills_the_starting_army_and_the_garrisons()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:warlord")], distance: 14) with
+        {
+            Sites = [new MapSite("temple", "base:temple", "Temple", 2, 10, 0, [])],
+        };
+        map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races("dwarf elf elf") } }, map.Starts[1]] };
+        Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
+        Assert.Equal(["base:captain", "base:dwarf-light-cavalry"], campaign.State.Armies[0].Squads.Select(squad => squad.Unit));
+
+        campaign.State.Sites[0].Owner = 0;
+        foreach (SquadSpec wanted in Content.Places["base:temple"].Garrison)
+        {
+            CampaignTests.PlayRound(campaign);
+            Assert.Equal(Content.Races["base:dwarf"].VersionOf(wanted.Unit), campaign.State.Sites[0].Guards[^1].Unit);
+        }
+    }
+
     /// <summary>The same culture is not enough if the creature also asks for a faith, and races never matter.</summary>
     [Theory]
     [InlineData("base:order", "base:celtic", 2)]

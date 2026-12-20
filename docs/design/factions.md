@@ -49,7 +49,23 @@ changes who somebody is, and never takes troops away.
   accurately, and have the least health. Dwarves strike slower and harder, shoot the shortest distance and least
   accurately, and have the most health. Humans are in between. Armour is the same for all.
 
-**Open**: the traits, upgrades and abilities of each race.
+**Provisional**
+
+- Each race has its own version of the nine types, at the same price. Those of humans are the numbers in the unit files.
+
+| Compared with humans | Elves | Dwarves |
+|---|---|---|
+| Health | 10% less | 10% more |
+| Blows | 10% lighter, in three quarters of the time | 10% harder, in five quarters of the time |
+| Shots | 8% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
+
+- A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
+- The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
+  [Balance](balance.md).
+
+**Not built yet**: what a second and a third pick of the same race improve.
+
+**Open**: the upgrades and abilities of each race.
 
 ## Troops
 
@@ -73,8 +89,6 @@ changes who somebody is, and never takes troops away.
 - Light infantry carries the spears that stop a charge.
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Every place of the
   realm can recruit it as soon as there is enough magic, and each of the three levels of a mages' tower gives one more.
-
-**Not built yet**: what races change.
 
 **Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
 

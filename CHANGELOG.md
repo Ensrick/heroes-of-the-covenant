@@ -23,6 +23,8 @@ and maps carry their own format versions.
 - Three levels of difficulty. They change what the same places pay to your rivals, and nothing else.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
+- Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
+  between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
 - Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them. The
