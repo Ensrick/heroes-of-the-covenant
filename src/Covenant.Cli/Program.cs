@@ -8,8 +8,9 @@ using Covenant.Core.Definitions;
 const string Usage = """
     covenant validate [content folder]           Check every content file and map.
     covenant balance [content folder]            Print what each unit and each spell is worth, and which unit beats
-                                                 which. Fails when someone who can be recruited is far from their
-                                                 price, or when a conventional troop type beats all others or none.
+                                                 which. Fails when a spell or someone who can be recruited is far from
+                                                 the price, when a conventional troop type beats all others or none, or
+                                                 when one faith has better spells than another.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.

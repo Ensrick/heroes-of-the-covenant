@@ -90,7 +90,7 @@ diagonal step 141.
   infantry and two of archers at a temple, one of each at a village. It comes back after losses. It never leaves, so
   guards who flee from a battle are gone.
 - An army at its own place stands in front of it. The garrison behind it has to be beaten separately.
-- Nobody pays or earns in the first turn, so it does not matter who moves first.
+- Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
 
@@ -113,7 +113,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 40 mana |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana |
 
 - Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
@@ -143,7 +143,6 @@ So clearing lairs also keeps your villages safe, for a while.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- It decides after every step. So whatever an army meets on its way can change the plan.
 - It buys types of troops drawn by lot, and now and then a level of a building, as long as its gold lasts for ten more
   turns. New squads march to their lord.
 - An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
@@ -151,6 +150,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   of their strength. Closer fights with creatures cost more squads than they bring.
 - While its upkeep is higher than its income, it looks for temples and villages first. A full army looks for its rivals
   first.
+- It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
 - An army that knows of nothing it can take explores the closest unknown land.
 
 ## Random worlds

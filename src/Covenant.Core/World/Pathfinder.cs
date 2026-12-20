@@ -43,10 +43,13 @@ public static class Pathfinder
             {
                 GridPoint next = grid.Offset(point, direction);
                 int index = grid.IndexOf(next);
-                if (map.CanStep(point, direction) && entry.Cost + StepCost(map, next, direction) < costs[index])
+                int cost = entry.Cost + StepCost(map, next, direction);
+
+                // Whether the step is possible takes longest to find out, so that comes last.
+                if (cost < costs[index] && map.CanStep(point, direction))
                 {
-                    costs[index] = entry.Cost + StepCost(map, next, direction);
-                    open.Enqueue(index, (costs[index], index));
+                    costs[index] = cost;
+                    open.Enqueue(index, (cost, index));
                 }
             }
         }
@@ -95,13 +98,8 @@ public static class Pathfinder
             {
                 GridPoint next = grid.Offset(point, direction);
                 int index = grid.IndexOf(next);
-                if (closed[index] || !map.CanStep(point, direction) || (index != goal && isBlocked?.Invoke(next) == true))
-                {
-                    continue;
-                }
-
                 int cost = costSoFar[current] + StepCost(map, next, direction);
-                if (cost < costSoFar[index])
+                if (cost < costSoFar[index] && !closed[index] && map.CanStep(point, direction) && (index == goal || isBlocked?.Invoke(next) != true))
                 {
                     costSoFar[index] = cost;
                     cameFrom[index] = current;

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Covenant.Core.World;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed class Torus
     public const int DiagonalStep = 141;
 
     /// <summary>Neighbour offsets in a fixed order, which breaks ties the same way everywhere.</summary>
-    public static readonly IReadOnlyList<GridPoint> Directions =
+    public static readonly ImmutableArray<GridPoint> Directions =
     [
         new(0, -1), new(1, 0), new(0, 1), new(-1, 0), new(1, -1), new(1, 1), new(-1, 1), new(-1, -1),
     ];
@@ -86,6 +88,12 @@ public sealed class Torus
 
     private static int Modulo(int value, int size)
     {
+        // Nearly always true, and much faster than a division. The path searches do little else.
+        if (value >= 0 && value < size)
+        {
+            return value;
+        }
+
         int remainder = value % size;
         return remainder < 0 ? remainder + size : remainder;
     }

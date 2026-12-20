@@ -64,7 +64,7 @@
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
 - Damage, healing and mana grow with the level of the caster like health does. Every level of magic gives all casters of
-  the realm 40 mana on top of the 120 that a champion has.
+  the realm 60 mana on top of the 120 that a champion has, about enough for one more spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.
