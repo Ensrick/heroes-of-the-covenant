@@ -102,6 +102,26 @@ they should.
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
+## The computer player
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- opponents 400 patience=10 buildingOdds=3000
+```
+
+lets a computer player with another number in `opponent` of `content/base/rules.json` play against the usual one, on
+every map and in random worlds. This is how the numbers were found, one after the other, with 400 games for each row:
+
+| Whoever does this instead | wins of 100 games, First Steps | in random worlds |
+|---|---|---|
+| hunts for rivals after turn 10, not 25 | 23 | 27 |
+| buys a building in 3 of 10 cases, not in 5 | 50 | 41 |
+| rests until it has 80% of its strength | 51 | 43 |
+
+So building up first beats rushing. Waiting for wounds to heal was a rule once, and the longer an army waited, the more
+games it lost, so the rule is gone. Even more patience changes nothing any more. Neither do the odds against guards or
+the turns that the gold should last, within reason. Going for rivals against worse odds, or only with better ones, loses
+a few games.
+
 ## How far levels reach
 
 - **Decided.** Levels have no upper limit. **Not built yet:** the prototype stops at 5 for troops and 10 for champions.

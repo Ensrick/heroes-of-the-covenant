@@ -169,14 +169,15 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 60%
   of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
   both say so.
-- It buys types of troops drawn by lot, and now and then a level of a building, as long as its gold lasts for ten more
-  turns. New squads march to their lord.
-- An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
-  closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when it has at least 90%
-  of their strength. Closer fights with creatures cost more squads than they bring.
+- What it buys is drawn by lot, a level of a building as often as a squad, as long as its gold lasts for ten more turns.
+  New squads march to their lord.
+- An army goes for the closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when
+  it has at least 90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads
+  than they bring.
 - When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
-  rivals first, and after turn 10 every army does.
+  rivals first, and after turn 25 every army does.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
+- These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
 - Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
   land where nobody has looked for long. So the computer also finds a rival who hides. A lord only goes when none of
   their own troops is less than two days behind.

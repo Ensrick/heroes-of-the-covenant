@@ -6,8 +6,7 @@ namespace Covenant.Core.Campaigns;
 
 /// <summary>
 /// A first computer opponent. It spends its gold on troops and buildings and sends the troops to the army of its lord,
-/// which goes for the closest fight it expects to win, and rests when it is worn out. It also moves the creatures that
-/// roam the world.
+/// which goes for the closest fight it expects to win. It also moves the creatures that roam the world.
 /// </summary>
 public static class CampaignAi
 {
@@ -140,7 +139,7 @@ public static class CampaignAi
         return new MoveArmy(army.Id, stop < 0 ? way[^1] : way[stop]);
     }
 
-    /// <summary>Where an army would like to go, the best first. Nothing when it would rather rest.</summary>
+    /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
     private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army)
     {
         GameRules rules = campaign.Content.Rules;
@@ -151,12 +150,6 @@ public static class CampaignAi
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
-        bool isWorn = strength < (long)army.Squads.Sum(campaign.WorthOf) * rules.Opponent.Rested;
-        if (isWorn && campaign.State.Players[army.Owner].Gold + perTurn >= 0)
-        {
-            // Without the gold for it nobody would heal, so waiting would only make things worse.
-            yield break;
-        }
 
         // Whoever runs out of gold looks for temples and villages first. A full army has nothing left to wait for, so it
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of

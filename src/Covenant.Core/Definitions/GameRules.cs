@@ -90,13 +90,12 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 }
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
-/// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
 /// <param name="BuildingOdds">Chance that the next thing it buys is a level of a building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
-public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int PlannedTurns, int BuildingOdds, int Patience);
+public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int BuildingOdds, int Patience);
 
 /// <summary>What the creatures of the world do by themselves.</summary>
 /// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>

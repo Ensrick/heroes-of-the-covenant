@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -21,8 +23,10 @@ internal sealed class CampaignReport(string folder, int games)
     /// <param name="Income">What the player's places pay, in basis points.</param>
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
+    /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
     private sealed record Handicap(
-        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false);
+        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
+        GameContent? Content = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -41,7 +45,7 @@ internal sealed class CampaignReport(string folder, int games)
         Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
         foreach (MapFile map in MapFile.LoadAll(folder, _content))
         {
-            PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], game => game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] });
+            PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
         }
 
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
@@ -50,10 +54,55 @@ internal sealed class CampaignReport(string folder, int games)
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
+    /// <summary>Lets computer players who decide by other numbers play against the usual ones.</summary>
+    /// <param name="changes">For every row of the report the numbers that differ, like "patience=20,rivalOdds=8000".</param>
+    public void PrintOpponents(IReadOnlyList<string> changes)
+    {
+        Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
+        foreach (string change in changes)
+        {
+            Handicap other = new(Content: _content with { Rules = _content.Rules with { Opponent = Changed(_content.Rules.Opponent, change) } });
+            foreach (MapFile map in MapFile.LoadAll(folder, _content))
+            {
+                PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
+            }
+
+            PrintDuels($"{change}, random", RandomWorld, other);
+        }
+    }
+
+    private static OpponentRules Changed(OpponentRules rules, string change)
+    {
+        JsonObject numbers = JsonSerializer.SerializeToNode(rules, JsonSerializerOptions.Web)!.AsObject();
+        foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
+        {
+            numbers[pair[0]] = numbers.ContainsKey(pair[0]) ? int.Parse(pair[1])
+                : throw new ContentException([$"The computer has no number \"{pair[0]}\", only {string.Join(", ", numbers.Select(number => number.Key))}."]);
+        }
+
+        return numbers.Deserialize<OpponentRules>(JsonSerializerOptions.Web)!;
+    }
+
+    /// <summary>The same map with another player first in every second game.</summary>
+    private static Func<int, MapFile> Mirrored(MapFile map) => game => game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] };
+
     private MapFile RandomWorld(int game)
     {
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
+    }
+
+    /// <summary>Random worlds for two peoples who differ only in their races. One is of the race without traits, the other of these.</summary>
+    private Func<int, MapFile> WorldsFor(IReadOnlyList<RaceDef> races)
+    {
+        string standard = _content.Races.Values.Single(race => race.Traits is null).Id;
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
+        return game =>
+        {
+            FactionDef others = factions[game % factions.Count] with { Races = [.. Enumerable.Repeat(standard, FactionDef.RacePicks)] };
+            FactionDef people = others with { Races = [.. races.Select(race => race.Id)] };
+            return MapGenerator.Generate(_content, new MapSettings(64, game / 2 % 2 == 0 ? [people, others] : [others, people]), (ulong)game);
+        };
     }
 
     private void PrintHandicaps()
@@ -62,24 +111,31 @@ internal sealed class CampaignReport(string folder, int games)
         Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
-            PrintGames($"income of {level.Name}", new Handicap(Income: level.Income));
+            PrintDuels($"income of {level.Name}", RandomWorld, new Handicap(Income: level.Income));
         }
 
-        PrintGames("all artifacts", new Handicap(HasArtifacts: true));
+        PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
         Console.WriteLine("Without a building: if they win about half of the games, it is worth its price, but nobody has to have it.");
-        PrintGames("without any building", new Handicap(Builds: _ => false));
+        PrintDuels("without any building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
         {
-            PrintGames($"without {building.Name}", new Handicap(Builds: other => other != building));
+            PrintDuels($"without {building.Name}", RandomWorld, new Handicap(Builds: other => other != building));
         }
 
-        void PrintGames(string name, Handicap handicap)
+        Console.WriteLine("Other races than the rival, who has the one without traits. Everything else is the same. No mix should win or lose most games.");
+        RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
+        foreach (RaceDef[] mix in (RaceDef[][])[.. races.Where(race => race.Traits is not null).Select(race => (RaceDef[])[race, race, race]), races[..FactionDef.RacePicks]])
         {
-            Result[] results = Play(RandomWorld, handicap, (_, game) => game / 2 % 2);
-            int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
-            int open = results.Count(result => result.Winner is null);
-            Console.WriteLine($"{name,-26}{won,4} won,{games - won - open,4} lost,{open,4} open");
+            PrintDuels(string.Join(", ", mix.Select(race => race.Name)), WorldsFor(mix), new Handicap());
         }
+    }
+
+    private void PrintDuels(string name, Func<int, MapFile> worldOf, Handicap handicap)
+    {
+        Result[] results = Play(worldOf, handicap, (_, game) => game / 2 % 2);
+        int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
+        int open = results.Count(result => result.Winner is null);
+        Console.WriteLine($"{name,-26}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -128,6 +184,8 @@ internal sealed class CampaignReport(string folder, int games)
             }
         }
 
+        // Both see to the same state, but they decide by different numbers.
+        Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         Result result = default;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
@@ -146,7 +204,7 @@ internal sealed class CampaignReport(string folder, int games)
 
             int turn = state.Turn;
             int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
-            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, state.ActivePlayer == handicapped ? handicap.Builds : null);
+            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds) : CampaignAi.PlayTurn(campaign);
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),

@@ -98,7 +98,6 @@ internal static class ContentChecks
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
         .. InRange("rules", "upkeep", rules.Upkeep, 0, FixedMath.Whole),
         .. InRange("rules", "manaPerMagic", rules.ManaPerMagic, 0, 1000),
-        .. InRange("rules", "opponent.rested", rules.Opponent.Rested, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),

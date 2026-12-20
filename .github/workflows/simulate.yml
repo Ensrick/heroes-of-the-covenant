@@ -7,12 +7,16 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, balance]
+        options: [campaigns, balance, opponents]
         default: campaigns
       games:
-        description: Games for every row of the campaign report
+        description: Games for every row, except for balance
         type: number
         default: 400
+      changes:
+        description: Other numbers for the computer, only for opponents, like patience=20 rested=8000
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -37,9 +41,11 @@ jobs:
         env:
           REPORT: ${{ inputs.report }}
           GAMES: ${{ inputs.games }}
+          CHANGES: ${{ inputs.changes }}
         run: |
           set -o pipefail
           arguments=("$REPORT")
-          if [ "$REPORT" = campaigns ]; then arguments+=("$GAMES"); fi
+          if [ "$REPORT" != balance ]; then arguments+=("$GAMES"); fi
+          if [ "$REPORT" = opponents ]; then read -ra changes <<< "$CHANGES"; arguments+=("${changes[@]}"); fi
           dotnet run --project src/Covenant.Cli -c Release -- "${arguments[@]}" | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

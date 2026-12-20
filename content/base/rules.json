@@ -55,12 +55,11 @@
     "collisions": 2
   },
   "opponent": {
-    "rested": 9500,
     "siteOdds": 20000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "buildingOdds": 3000,
-    "patience": 10
+    "buildingOdds": 5000,
+    "patience": 25
   },
   "difficulties": [
     {
