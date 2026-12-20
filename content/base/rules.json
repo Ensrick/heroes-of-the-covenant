@@ -1,0 +1,25 @@
+{
+  "rollMinimum": 8000,
+  "rollMaximum": 12000,
+  "criticalChance": 500,
+  "criticalDamage": 17500,
+  "advantageDamage": 12500,
+  "troopGrowth": 1000,
+  "championGrowth": 1200,
+  "levelThresholds": [
+    1500,
+    4000,
+    7500,
+    12000,
+    18000,
+    25500,
+    34500,
+    45000,
+    57000
+  ],
+  "troopMaximumLevel": 5,
+  "championMaximumLevel": 10,
+  "healingPerTurn": 1500,
+  "armyMaximumSquads": 12,
+  "pricingSquads": 4
+}

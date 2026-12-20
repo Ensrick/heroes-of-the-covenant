@@ -1,0 +1,112 @@
+[
+  {
+    "id": "base:bandit",
+    "name": "Bandit",
+    "faith": "neutral",
+    "role": "infantry",
+    "figures": 5,
+    "health": 1200,
+    "armour": 5,
+    "melee": {
+      "attack": 100,
+      "intervalMs": 1150,
+      "reach": 400
+    },
+    "ranged": null,
+    "speed": 1900,
+    "radius": 350,
+    "march": 600,
+    "strongAgainst": [],
+    "glyph": "Ba"
+  },
+  {
+    "id": "base:outlaw-archer",
+    "name": "Outlaw Archer",
+    "faith": "neutral",
+    "role": "missile",
+    "figures": 4,
+    "health": 1040,
+    "armour": 0,
+    "melee": {
+      "attack": 60,
+      "intervalMs": 1250,
+      "reach": 400
+    },
+    "ranged": {
+      "attack": 90,
+      "intervalMs": 1800,
+      "range": 7500,
+      "shots": 50,
+      "projectileSpeed": 12000
+    },
+    "speed": 1800,
+    "radius": 350,
+    "march": 600,
+    "strongAgainst": [
+      "infantry"
+    ],
+    "glyph": "Oa"
+  },
+  {
+    "id": "base:wolf",
+    "name": "Wolf",
+    "faith": "neutral",
+    "role": "creature",
+    "figures": 5,
+    "health": 960,
+    "armour": 0,
+    "melee": {
+      "attack": 100,
+      "intervalMs": 900,
+      "reach": 400
+    },
+    "ranged": null,
+    "speed": 3300,
+    "radius": 350,
+    "march": 900,
+    "strongAgainst": [
+      "missile"
+    ],
+    "glyph": "Wo"
+  },
+  {
+    "id": "base:restless-dead",
+    "name": "Restless Dead",
+    "faith": "neutral",
+    "role": "infantry",
+    "figures": 5,
+    "health": 1440,
+    "armour": 0,
+    "melee": {
+      "attack": 100,
+      "intervalMs": 1500,
+      "reach": 400
+    },
+    "ranged": null,
+    "speed": 1300,
+    "radius": 350,
+    "march": 500,
+    "strongAgainst": [],
+    "glyph": "Rd"
+  },
+  {
+    "id": "base:cave-troll",
+    "name": "Cave Troll",
+    "faith": "neutral",
+    "role": "creature",
+    "figures": 1,
+    "health": 13600,
+    "armour": 30,
+    "melee": {
+      "attack": 640,
+      "intervalMs": 2100,
+      "reach": 600
+    },
+    "ranged": null,
+    "speed": 1500,
+    "radius": 750,
+    "march": 500,
+    "strongAgainst": [],
+    "glyph": "Ct"
+  }
+]

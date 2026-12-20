@@ -1,0 +1,50 @@
+[
+  {
+    "id": "base:road",
+    "name": "Road",
+    "moveCost": 60,
+    "color": "b09a72"
+  },
+  {
+    "id": "base:grass",
+    "name": "Grass",
+    "moveCost": 100,
+    "color": "6f9a4d"
+  },
+  {
+    "id": "base:forest",
+    "name": "Forest",
+    "moveCost": 150,
+    "color": "3e6b3a"
+  },
+  {
+    "id": "base:hills",
+    "name": "Hills",
+    "moveCost": 180,
+    "color": "8d8552"
+  },
+  {
+    "id": "base:marsh",
+    "name": "Marsh",
+    "moveCost": 200,
+    "color": "5d7057"
+  },
+  {
+    "id": "base:shallows",
+    "name": "Shallows",
+    "moveCost": 300,
+    "color": "6fa5bd"
+  },
+  {
+    "id": "base:mountain",
+    "name": "Mountain",
+    "moveCost": 400,
+    "color": "857d78"
+  },
+  {
+    "id": "base:sea",
+    "name": "Sea",
+    "moveCost": 0,
+    "color": "2d567d"
+  }
+]

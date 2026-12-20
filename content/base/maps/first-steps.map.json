@@ -1,0 +1,317 @@
+{
+  "formatVersion": 1,
+  "id": "base:first-steps",
+  "name": "First Steps",
+  "legend": {
+    "=": "base:road",
+    ".": "base:grass",
+    "f": "base:forest",
+    "h": "base:hills",
+    "w": "base:marsh",
+    "s": "base:shallows",
+    "m": "base:mountain",
+    "~": "base:sea"
+  },
+  "rows": [
+    "mmmmm.f.f.f......h~~~.sffff....s~~~~fff.fffff==m",
+    "mmmm....ffff....mhs~~.fffff.......~~f.........==",
+    "=........ffff..hmhhs..ffff........~~s..........=",
+    "==..........fffhm.................~~s......h....",
+    "m==f.........ffhmm.mmm.......f....~........hmmmm",
+    "mf==.............mmmmm.....fff....~......hhhhmm.",
+    "mf.==............mm......mmfff...........h.hhh..",
+    "m.====...................mmffff.............hh..",
+    "..f====.............ffff.m..h.....ffffffff...h..",
+    ".ff.====............f.mmfmhhhh....ffff.ffff.hh..",
+    ".ffff====...hh........mmmm..hhh.....ffff........",
+    "fffff.====..hhhhhhh....mmmm...hh.....ff.........",
+    ".ffff..====..h.hhhh............hhh....f.........",
+    ".........h......h.............hhh...............",
+    ".........hhh....................................",
+    "........hhh.....................................",
+    ".....mmmhh......................................",
+    "hh.....mhh......................................",
+    "hh.....mmhh....................................h",
+    "hh......mhhhh.sss..............................h",
+    "h......mmmh...~~~..ss........................hhh",
+    "h...mmmmm.....~.~~~~~..........................h",
+    "h..mmm.........~~s.~~....ff.....................",
+    "hh.............~~~~~~~s..ff...........ffff..f...",
+    "................~~~~~s....ffff.ff.....ff.f..f...",
+    "............hhhh~~s.f........f.ff.....ff.ff.fff.",
+    ".hhh.......hhhhh~..ff.......ffff......f...fffff.",
+    "hhshs......hhh.s~..f.........ffffff..ff....ff...",
+    "..~~~w.......hh....ff.hh.......ffff........ff..h",
+    "h~~~wf.............ffffhff.......f.............h",
+    "s~~~sf.............ff..hhhh....................h",
+    ".~.wwwww..........ff...h.fh.........w.......ffff",
+    "s~~swwww...............h........wwwwwww.....ffff",
+    "~~~sw..ww.......s......h.........wwww.......ss.s",
+    "~...h..hw......~~~shhhhh.........www......s~~~..",
+    "~s..hhhh.......~~~~...hh.........ww.......~~~~..",
+    "~..............~~~s.......f......w=w......~~~.~~",
+    "s...........s~s~~~...wwwwwwf.....===....~.~~~~~s",
+    "............s~~~~~~..wwwwwwf....==w==..~~~~~~~s.",
+    "..........ws~~~~~s~.....wfff...==fwf==..s.sss...",
+    ".........wwws~~~~~~~....fffsf.==.fwws==~........",
+    ".........wwww.fsfs~s...mmms~~==f.fwwf.==mmmm....",
+    "...........wwffff.~~.mmmmsm~s.ff...ff..==mmmm...",
+    "...........wwfffs~~~~..m~~~~s..ff..s....==......",
+    "..........fwffffffss~ssf~ffm....ff~~....m==fff..",
+    ".......f...ffffffff.~~~~~s.....s~~~~~s....==ff..",
+    "...m.fff.....f....s~~~~fff.....s~~~~~.....f==...",
+    ".mmmmffffff......hs~~~~sfff.....~~~~~sf..fff==.."
+  ],
+  "starts": [
+    {
+      "faith": "base:order",
+      "x": 10,
+      "y": 12,
+      "squads": [
+        {
+          "unit": "base:order-captain",
+          "level": 1
+        },
+        {
+          "unit": "base:order-spearman",
+          "level": 1
+        },
+        {
+          "unit": "base:order-spearman",
+          "level": 1
+        },
+        {
+          "unit": "base:order-knight",
+          "level": 1
+        },
+        {
+          "unit": "base:order-crossbowman",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "faith": "base:chaos",
+      "x": 34,
+      "y": 36,
+      "squads": [
+        {
+          "unit": "base:chaos-warlord",
+          "level": 1
+        },
+        {
+          "unit": "base:chaos-goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:chaos-marauder",
+          "level": 1
+        },
+        {
+          "unit": "base:chaos-wolf-rider",
+          "level": 1
+        },
+        {
+          "unit": "base:chaos-axe-thrower",
+          "level": 1
+        }
+      ]
+    }
+  ],
+  "sites": [
+    {
+      "id": "north-camp",
+      "name": "Bandit camp",
+      "x": 15,
+      "y": 9,
+      "loot": 150,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "wolf-den",
+      "name": "Wolf den",
+      "x": 6,
+      "y": 17,
+      "loot": 120,
+      "guards": [
+        {
+          "unit": "base:wolf",
+          "level": 1
+        },
+        {
+          "unit": "base:wolf",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "old-barrow",
+      "name": "Old barrow",
+      "x": 17,
+      "y": 18,
+      "loot": 260,
+      "guards": [
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "outlaw-post",
+      "name": "Outlaw post",
+      "x": 2,
+      "y": 6,
+      "loot": 240,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "troll-cave",
+      "name": "Troll cave",
+      "x": 24,
+      "y": 4,
+      "loot": 520,
+      "guards": [
+        {
+          "unit": "base:cave-troll",
+          "level": 2
+        },
+        {
+          "unit": "base:cave-troll",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "south-camp",
+      "name": "Bandit camp",
+      "x": 39,
+      "y": 39,
+      "loot": 150,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "warg-den",
+      "name": "Wolf den",
+      "x": 30,
+      "y": 31,
+      "loot": 120,
+      "guards": [
+        {
+          "unit": "base:wolf",
+          "level": 1
+        },
+        {
+          "unit": "base:wolf",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "red-barrow",
+      "name": "Red barrow",
+      "x": 41,
+      "y": 30,
+      "loot": 260,
+      "guards": [
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "raider-post",
+      "name": "Raider post",
+      "x": 29,
+      "y": 42,
+      "loot": 240,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "deep-cave",
+      "name": "Deep cave",
+      "x": 0,
+      "y": 28,
+      "loot": 520,
+      "guards": [
+        {
+          "unit": "base:cave-troll",
+          "level": 2
+        },
+        {
+          "unit": "base:cave-troll",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 2
+        }
+      ]
+    }
+  ]
+}
