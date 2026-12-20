@@ -108,6 +108,8 @@ internal sealed class CampaignReport(string folder, int games)
 
     private void PrintHandicaps()
     {
+        if (games > 0) { return; }
+
         Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
         Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
@@ -142,6 +144,8 @@ internal sealed class CampaignReport(string folder, int games)
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
     {
         PrintGames("none", new Handicap(), null);
+        if (games > 0) { return; }
+
         foreach (FactionDef faction in factions)
         {
             PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
@@ -188,8 +192,20 @@ internal sealed class CampaignReport(string folder, int games)
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         Result result = default;
+        List<string> last = [];
         while (state.Winner is null && state.Turn <= LastTurn)
         {
+            if (state.Turn >= 40 && state.Turn % 4 == 0 && state.ActivePlayer != Player.Nobody && campaign.ArmyOfLord(state.ActivePlayer) is { } lead)
+            {
+                int me = state.ActivePlayer;
+                Army? foe = campaign.ArmyOfLord(1 - me);
+                PlayerView view = campaign.ViewOf(me);
+                string Show(Army army) => $"{campaign.StrengthOf(army.Squads)}/{army.Squads.Count} at {army.Position.X},{army.Position.Y}{(campaign.SiteAt(army.Position) is { } here ? $" {here.Name}{(here.Owner == army.Owner ? "*" : "")}" : "")}";
+                last.Add($"open {seed,4} turn {state.Turn} player {me} lord {Show(lead)}, others {string.Join(" ", state.Armies.Where(army => army.Owner == me && army != lead).Select(army => campaign.StrengthOf(army.Squads)))}"
+                    + $", rival {(foe is null ? "-" : Show(foe) + $" guards {(campaign.SiteAt(foe.Position) is { } den && den.Owner == foe.Owner ? campaign.StrengthOf(den.Guards) : 0)} distance {campaign.Map.Grid.Distance(lead.Position, foe.Position) / 100} {(view.FindArmy(foe.Id) is null ? "unseen" : "seen")}")}"
+                    + $", places {state.Sites.Count(site => site.Owner == me && campaign.PlaceOf(site).Kind != PlaceKind.Lair)}, gold {state.Players[me].Gold} {campaign.NetIncomeOf(me):+0;-0;0}");
+            }
+
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
             {
                 campaign.Execute(new EndTurn());
@@ -218,6 +234,11 @@ internal sealed class CampaignReport(string folder, int games)
             {
                 result = result with { FirstBattle = turn, Odds = strengths[battle.Attacker] * 100 / strengths[battle.Defender] };
             }
+        }
+
+        if (state.Winner is null)
+        {
+            Console.WriteLine(string.Join('\n', last));
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
