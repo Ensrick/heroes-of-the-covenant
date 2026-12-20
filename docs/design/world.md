@@ -123,6 +123,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   of their strength. Closer fights with creatures cost more squads than they bring.
 - While its upkeep is higher than its income, it looks for temples and villages first. A full army looks for its rivals
   first.
+- It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
 
 ## Random worlds
 

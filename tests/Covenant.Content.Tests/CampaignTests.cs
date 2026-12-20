@@ -258,6 +258,22 @@ public class CampaignTests
         Assert.Equal(5, nights);
     }
 
+    /// <summary>It could still take a step towards the other camp, but that would lead away from the closer one.</summary>
+    [Theory]
+    [InlineData(141, true)]
+    [InlineData(140, false)]
+    public void A_tired_computer_army_waits_for_the_next_day(int movement, bool marches)
+    {
+        SquadSpec[] guards = [new("base:bandit")];
+        MapFile map = Map(new MapSite("near", "base:bandit-camp", "Camp", 5, 5, 50, guards), new MapSite("far", "base:bandit-camp", "Camp", 2, 8, 50, guards));
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry"), 4)] }, map.Starts[1]] })
+            .StartCampaign(Content, 1, humanStart: 1);
+        Army army = campaign.State.Armies[0];
+        army.Squads.ForEach(squad => squad.Movement = movement);
+        CampaignCommand expected = marches ? new MoveArmy(army.Id, new GridPoint(3, 3)) : new EndTurn();
+        Assert.Equal(expected, CampaignAi.Decide(campaign));
+    }
+
     [Fact]
     public void The_computer_dares_an_even_fight_with_a_rival_but_not_with_guards()
     {
