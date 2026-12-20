@@ -41,7 +41,13 @@ public sealed class PlayerView : CampaignView
     {
         Torus grid = truth.Map.Grid;
         Knowledge knowledge = truth.State.Players[player].Knowledge;
-        return new WorldMap(grid, [.. Enumerable.Range(0, grid.Count).Select(tile => knowledge.IsExplored(tile) ? truth.Map.TerrainAt(grid.PointAt(tile)) : Unexplored)]);
+        TerrainDef[] tiles = new TerrainDef[grid.Count];
+        for (int tile = 0; tile < tiles.Length; tile++)
+        {
+            tiles[tile] = knowledge.IsExplored(tile) ? truth.Map.TerrainAt(grid.PointAt(tile)) : Unexplored;
+        }
+
+        return new WorldMap(grid, tiles);
     }
 
     /// <summary>Everything of the player's own as it is, and of the others what is in sight, or what their places were like when they last were.</summary>
