@@ -40,8 +40,42 @@ public sealed record MapFile(
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
-    /// <summary>Everything that would stop this map from being playable. Empty when it is fine.</summary>
+    /// <summary>Everything that would stop a game from starting on this map. Empty when it is fine.</summary>
     public IReadOnlyList<string> Check(GameContent content)
+    {
+        List<string> problems = [.. CheckLand(content)];
+        string[] unknown = [.. Starts.SelectMany(start => ContentChecks.CheckFaction(start.Faction, content))];
+        problems.AddRange(unknown);
+        if (unknown.Length == 0)
+        {
+            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
+                .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
+        }
+
+        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
+        problems.AddRange(Sites.Where(site => site.Loot < 0).Select(site => $"site '{site.Id}' has a loot of {site.Loot}."));
+        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
+        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
+        if (Starts.Count < 2)
+        {
+            problems.Add("a map needs at least two starts.");
+        }
+
+        foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
+        {
+            problems.Add($"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
+        }
+
+        if (problems.Count == 0)
+        {
+            problems.AddRange(CheckPlaces(content));
+        }
+
+        return problems;
+    }
+
+    /// <summary>The part of the check that a running game still depends on.</summary>
+    internal IReadOnlyList<string> CheckLand(GameContent content)
     {
         if (FormatVersion != CurrentVersion)
         {
@@ -68,32 +102,6 @@ public sealed record MapFile(
         }
 
         problems.AddRange(Legend.Values.Where(id => id is null || !content.Terrains.ContainsKey(id)).Select(id => $"unknown terrain '{id}'."));
-        string[] unknown = [.. Starts.SelectMany(start => ContentChecks.CheckFaction(start.Faction, content))];
-        problems.AddRange(unknown);
-        if (unknown.Length == 0)
-        {
-            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
-                .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
-        }
-
-        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
-        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faction.Name}'", start.Squads, content)));
-        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
-        if (Starts.Count < 2)
-        {
-            problems.Add("a map needs at least two starts.");
-        }
-
-        foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
-        {
-            problems.Add($"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
-        }
-
-        if (problems.Count == 0)
-        {
-            problems.AddRange(CheckPlaces(content));
-        }
-
         return problems;
     }
 

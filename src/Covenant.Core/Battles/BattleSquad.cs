@@ -162,6 +162,9 @@ public sealed class BattleFigure
     /// <summary>Where a move order ends for this figure. Null while it is still on the way there.</summary>
     internal BattlePoint? Place { get; set; }
 
+    /// <summary>Set when a rock got between the figure and its place. From then on it goes to the destination itself.</summary>
+    internal bool IsCutOff { get; set; }
+
     /// <summary>The last step of a rider, without pushes from others.</summary>
     internal (int X, int Y) Heading { get; set; }
 

@@ -7,8 +7,7 @@ public sealed partial class Battle
 {
     /// <summary>
     /// Where a moving or retreating figure heads next. It follows the distance field until it can walk
-    /// straight to its place in the formation, and from then on only goes there. A push is always weaker
-    /// than a step, so every figure arrives, however closely they crowd.
+    /// straight to its place in the formation, and from then on only goes there.
     /// </summary>
     private BattlePoint? WalkingGoal(BattleSquad squad, BattleFigure figure, BattlePoint from)
     {
@@ -19,25 +18,32 @@ public sealed partial class Battle
             return next;
         }
 
-        figure.Place ??= FindPlace(squad, figure, from);
+        int[] field = _fieldsToPoints[squad.Index];
+        if (field[Arena.IndexOf(from.Cell)] == int.MaxValue)
+        {
+            // Walled in. It cannot come any closer.
+            figure.HasArrived = true;
+            return null;
+        }
+
+        figure.Place ??= FindPlace(squad, figure, from, field);
         if (figure.Place is not { } place)
         {
-            return NextCell(_fieldsToPoints[squad.Index], from);
+            return NextCell(field, from);
         }
 
         long stride = Stride(squad);
-        figure.HasArrived = from.SquaredDistanceTo(place) <= stride * stride || !Arena.IsClearLine(from, place);
+        figure.HasArrived = from.SquaredDistanceTo(place) <= stride * stride;
         return place;
     }
 
     /// <summary>The figure's own place at the destination, or null while there is no straight way to it yet.</summary>
-    private BattlePoint? FindPlace(BattleSquad squad, BattleFigure figure, BattlePoint from)
+    private BattlePoint? FindPlace(BattleSquad squad, BattleFigure figure, BattlePoint from, int[] field)
     {
         BattlePoint destination = squad.Order.Destination;
         int inward = squad.Side == Attacker ? 1 : -1;
         BattlePoint place = Arena.Clamp(FormationPlace(destination, figure.Slot, squad.FigureList.Count, squad.Unit.Radius, inward));
-        int[] field = _fieldsToPoints[squad.Index];
-        if (field[Arena.IndexOf(from.Cell)] <= FormingDistance && Arena.IsClearLine(from, place))
+        if (!figure.IsCutOff && field[Arena.IndexOf(from.Cell)] <= FormingDistance && Arena.IsClearLine(from, place))
         {
             return place;
         }
@@ -80,6 +86,12 @@ public sealed partial class Battle
     private BattlePoint Walk(BattleSquad squad, BattleFigure figure, BattlePoint[] before, BattlePoint? goal)
     {
         BattlePoint from = before[figure.Id];
+        if (squad.Order.Kind == OrderKind.Hold)
+        {
+            GatherMomentum(squad, figure, default);
+            return from;
+        }
+
         int stepX = 0;
         int stepY = 0;
         if (goal is { } target)
@@ -95,9 +107,41 @@ public sealed partial class Battle
 
         // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
         (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
-        BattlePoint? to = FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
+        BattlePoint? to = goal is not null && squad.Order.Kind is OrderKind.Move or OrderKind.Retreat
+            ? March(figure, from, (stepX, stepY), (pushX, pushY))
+            : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
         GatherMomentum(squad, figure, to is null ? default : (stepX, stepY));
         return to ?? FirstOpen(from, (stepX + pushX, 0), (0, stepY + pushY)) ?? from;
+    }
+
+    /// <summary>
+    /// One step of a figure that was sent somewhere. Pushes are weaker than steps and never take it off its way:
+    /// tile by tile it comes closer to the destination, and a clear line to its place stays clear. So every
+    /// figure arrives, however closely they crowd.
+    /// </summary>
+    /// <returns>Null when its place turns out to be out of reach, which can happen once per order.</returns>
+    private BattlePoint? March(BattleFigure figure, BattlePoint from, (int X, int Y) step, (int X, int Y) push)
+    {
+        BattlePoint own = new(from.X + step.X, from.Y + step.Y);
+        BattlePoint pushed = Arena.Clamp(new BattlePoint(own.X + push.X, own.Y + push.Y));
+        if (IsOnWay(pushed))
+        {
+            return pushed;
+        }
+
+        if (IsOnWay(own))
+        {
+            return own;
+        }
+
+        // The line was clear by less than a rounded step, right at the corner of a rock.
+        figure.Place = null;
+        figure.IsCutOff = true;
+        return null;
+
+        bool IsOnWay(BattlePoint to) => figure is { Place: { } place, IsCutOff: false }
+            ? Arena.IsOpen(to) && Arena.IsClearLine(to, place)
+            : to.Cell == own.Cell;
     }
 
     private BattlePoint? FirstOpen(BattlePoint from, params ReadOnlySpan<(int X, int Y)> steps)

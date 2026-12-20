@@ -111,6 +111,23 @@ public class ChargeTests
     }
 
     [Fact]
+    public void Only_a_charge_moves_a_squad_that_holds_its_place()
+    {
+        Battle battle = Start(Riders, Militia with { Health = 20_000 }, SquadOrder.Hold);
+        BattlePoint place = battle.Squads[1].Centre;
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1)));
+        bool wasHit = false;
+        for (int tick = 0; tick < 20 * Battle.TicksPerSecond; tick++)
+        {
+            bool wasMoved = battle.Squads[1].Centre != place;
+            Assert.True(wasHit || !wasMoved);
+            wasHit |= battle.Step().Any(happened => happened is FigureHit { Kind: HitKind.Impact });
+        }
+
+        Assert.NotEqual(place, battle.Squads[1].Centre);
+    }
+
+    [Fact]
     public void One_spear_stops_only_one_rider()
     {
         Battle battle = Start(Riders, Spears with { Figures = 1, Health = 100_000 }, SquadOrder.Hold);

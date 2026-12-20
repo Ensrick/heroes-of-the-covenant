@@ -19,9 +19,11 @@ public partial class WorldView : Node2D
 
     private Vector2 _camera;
     private float _zoom = 1;
-    private bool _isDragging;
     private Army? _selected;
     private TravelPlan? _plan;
+
+    // What the map still shows while the moves of the others are replayed, one after the other.
+    private (List<Army> Armies, List<Site> Sites)? _past;
 
     [Signal]
     public delegate void TileClickedEventHandler(Vector2I tile);
@@ -57,6 +59,51 @@ public partial class WorldView : Node2D
         QueueRedraw();
     }
 
+    /// <summary>The rules play a whole turn at once. From here on the map shows what has been replayed of it.</summary>
+    public void BeginReplay()
+    {
+        CampaignState state = Session.Campaign.State;
+        _past = (
+            [.. state.Armies.Select(army => new Army { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [.. army.Squads] })],
+            [.. state.Sites.Select(site => new Site { Id = site.Id, Name = site.Name, Position = site.Position, Owner = site.Owner, Guards = [.. site.Guards] })]);
+    }
+
+    /// <summary>Brings the map one event further and follows it with the camera.</summary>
+    /// <returns>Whether there was something to see.</returns>
+    public bool Replay(CampaignEvent happened)
+    {
+        (List<Army> armies, List<Site> sites) = _past ?? ([], []);
+        switch (happened)
+        {
+            case ArmyMoved moved:
+                armies.Find(army => army.Id == moved.Army)?.Position = moved.To;
+                sites.RemoveAll(site => site.Position == moved.To);
+                Focus(moved.To);
+                return true;
+            case BattleResolved battle:
+                Focus(battle.Target);
+                return true;
+            case ArmyDestroyed destroyed:
+                armies.RemoveAll(army => army.Id == destroyed.Army);
+                return false;
+            case ArmiesMerged merged:
+                armies.RemoveAll(army => army.Id == merged.Army);
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    public void EndReplay()
+    {
+        _past = null;
+        QueueRedraw();
+    }
+
+    /// <summary>The army that the map shows on a tile.</summary>
+    public Army? ArmyOnShow(GridPoint point) =>
+        _past is { } past ? past.Armies.Find(army => army.Position == point) : Session.Campaign.ArmyAt(point);
+
     /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
     public Vector2 ToScreen(GridPoint point, float above = 0) =>
         ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
@@ -81,20 +128,13 @@ public partial class WorldView : Node2D
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
                 ZoomBy(1 / 1.1f);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Middle or MouseButton.Right } button:
-                _isDragging = button.Pressed;
-                break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
                 GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(button.Position)));
                 EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y));
                 break;
-            case InputEventMouseMotion motion:
-                if (_isDragging)
-                {
-                    _camera -= motion.Relative / _zoom;
-                    QueueRedraw();
-                }
-
+            case InputEventMouseMotion motion when (motion.ButtonMask & (MouseButtonMask.Middle | MouseButtonMask.Right)) != 0:
+                _camera -= motion.Relative / _zoom;
+                QueueRedraw();
                 break;
             default:
                 return;
@@ -135,12 +175,12 @@ public partial class WorldView : Node2D
                 DrawStep(cell, point, isThisTurn);
             }
 
-            if (Session.Campaign.SiteAt(point) is { } site)
+            if ((_past?.Sites.Find(site => site.Position == point) ?? Session.Campaign.SiteAt(point)) is { } site)
             {
                 DrawSite(CentreOf(cell), site);
             }
 
-            if (Session.Campaign.ArmyAt(point) is { } army)
+            if (ArmyOnShow(point) is { } army)
             {
                 DrawArmy(CentreOf(cell), army);
             }
@@ -263,7 +303,7 @@ public partial class WorldView : Node2D
 
     private void DrawArmy(Vector2 centre, Army army)
     {
-        if (army == Selected)
+        if (army.Id == Selected?.Id)
         {
             DrawPolyline([.. Diamond(centre, 0.95f), Diamond(centre, 0.95f)[0]], Colors.White, 3);
         }

@@ -56,6 +56,7 @@ public sealed class CampaignState
                 hash.Add(race);
             }
 
+            hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Gold);
             hash.Add(player.IsDefeated ? 1 : 0);
         }

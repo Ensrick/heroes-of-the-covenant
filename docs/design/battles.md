@@ -21,7 +21,7 @@
 - Archers without shots fight hand to hand. A shot that misses does nothing, and the chance is the same at every
   distance.
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that shoot at it from farther away.
-- A squad told to hold never leaves its place and fights only what is in reach.
+- A squad told to hold never leaves its place and fights only what is in reach. Only a charge can move it.
 - A move ends when every living figure has reached its place. Then the squad waits.
 - Being hit does not interrupt an attack. Otherwise swarms could stop a strong single figure from ever acting.
 - After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when

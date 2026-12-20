@@ -61,10 +61,34 @@ public class MapGeneratorTests
     public void Impossible_wishes_are_refused()
     {
         Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 50 }, 1));
-        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Factions = [Settings.Factions[0]] }, 1));
+        Assert.Throws<ContentException>(() => MapGenerator.Generate(Content, Settings with { Factions = [Settings.Factions[0]] }, 1));
 
         FaithDef unfinished = Content.Faiths["base:order"] with { StartingArmy = [] };
         GameContent content = Content with { Faiths = Content.Faiths.Values.Select(faith => faith.Id == unfinished.Id ? unfinished : faith).ToFrozenDictionary(faith => faith.Id) };
-        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(content, Settings, 1));
+        Assert.Throws<ContentException>(() => MapGenerator.Generate(content, Settings, 1));
+    }
+
+    /// <summary>A pack may close or drop any terrain. The answer is a world or a reason, never a crash.</summary>
+    [Fact]
+    public void Changed_terrains_give_a_world_or_a_reason()
+    {
+        foreach (string id in MapLegend.Default.Values)
+        {
+            GameContent dropped = With(Content.Terrains.Values.Where(terrain => terrain.Id != id));
+            Assert.Contains(id, Assert.Throws<ContentException>(() => MapGenerator.Generate(dropped, Settings, 1)).Message, StringComparison.Ordinal);
+
+            GameContent closed = With(Content.Terrains.Values.Select(terrain => terrain.Id == id ? terrain with { MoveCost = 0 } : terrain));
+            try
+            {
+                Assert.Empty(MapGenerator.Generate(closed, Settings, 1).Check(closed));
+            }
+            catch (InvalidOperationException error)
+            {
+                Assert.Contains("No fair map was found", error.Message, StringComparison.Ordinal);
+            }
+        }
+
+        static GameContent With(IEnumerable<TerrainDef> terrains) =>
+            Content with { Terrains = terrains.ToFrozenDictionary(terrain => terrain.Id) };
     }
 }
