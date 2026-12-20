@@ -77,12 +77,14 @@ changes who somebody is, and never takes troops away.
 
 - There are nine conventional types for every faction. [Guilds](settlements.md#guilds) in its towns unlock them one by
   one. What they cost and need decides between a few strong squads and many cheap ones that cover more ground.
-  - Infantry: fast, cheap light infantry; skirmishers with a few shots; very strong and very expensive heavy infantry.
+  - Infantry: fast, cheap light infantry; skirmishers with a few weapons to throw, who also last in melee; very strong
+    and very expensive heavy infantry.
   - Cavalry: fast light riders, fast mounted archers, and fast heavy shock cavalry. Generally stronger and more
     expensive than infantry.
   - Ranged: cheap archers; stronger archers in armour who hold their own in melee; stealthy rangers, the best shots and
     the most expensive, decent in melee, with less armour than the ones before.
-- Races improve these nine types. They never lock one.
+- Races improve these nine types. They never lock one. Weapons alone do not make troops stronger, and the race of a
+  squad decides which weapons it can carry, see [Equipment](equipment.md).
 - Faith and culture together decide which mythological creatures a faction can recruit. Outsiders such as goblins, orcs
   and centaurs can join too. They use up no race pick and do not slow down learning.
 - The mages' guild unlocks magical creatures.
@@ -92,7 +94,9 @@ changes who somebody is, and never takes troops away.
 **Provisional**
 
 - Prices come from simulated battles, see [Balance](balance.md).
-- Light infantry carries the spears that stop a charge.
+- All light infantry carries spears, which stop a charge. **Decided, not built yet**: it starts with a spear only where
+  its race may use one, see [Equipment](equipment.md). If spears stop a charge at all is open, see
+  [Battles](battles.md).
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Each of the three
   circles of the mages' guild calls one more. Outsiders come with the guild of the troops that they are most like.
 
