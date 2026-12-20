@@ -75,7 +75,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
         if (!state.Armies.TrueForAll(army => IsPlace(army.Position)) || !state.Sites.TrueForAll(site => IsPlace(site.Position))
             || state.Armies.DistinctBy(army => army.Position).Count() < state.Armies.Count
-            || state.Sites.DistinctBy(site => site.Position).Count() < state.Sites.Count)
+            || state.Sites.DistinctBy(site => site.Position).Count() < state.Sites.Count
+            || state.Armies.Exists(army => campaign.SiteAt(army.Position) is { } site && site.Owner != army.Owner))
         {
             yield return "an army or a site is where it cannot be.";
         }

@@ -221,7 +221,7 @@ public partial class Main : Node
         Campaign campaign = _session.Campaign;
         _place = campaign.SiteAt(tile);
         bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (!isConfirmed && campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == _world.Selected))
+        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == _world.Selected))
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
             _world.Selected = army;
@@ -296,7 +296,7 @@ public partial class Main : Node
             .OrderBy(entry => entry.Row).Select(entry => entry.Unit);
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {gold} gold. The squad joins the army at this place, or forms a new one.",
+            $"You have {gold} gold. The squad joins the army at this place if there is room, or forms a new one.",
             Nothing,
             troops.Select(unit => (
                 $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(unit)} per turn",
@@ -333,7 +333,7 @@ public partial class Main : Node
 
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
         return plan.EndsInBattle ? $"{time} {CompareStrength(_world.Selected!.Squads, campaign.DefendersAt(tile))}"
-            : campaign.ArmyAt(tile) is not null ? $"{time} The armies join, up to {_session.Content.Rules.ArmyMaximumSquads} squads."
+            : campaign.ArmyAt(tile) is not null ? $"{time} The armies join. Right-click again to go."
             : time;
     }
 
@@ -689,12 +689,12 @@ public partial class Main : Node
 
     private static string Text(string key) => key switch
     {
-        "refusal.no-movement" => "This army has no movement left this turn.",
+        "refusal.no-movement" => "This army cannot get any closer this turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
-        "refusal.army-full" => "The army there is full. Move it away first.",
+        "refusal.army-full" => "There is not enough room for everyone there.",
         "refusal.not-your-place" => "You can only recruit at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.no-recruits" => "More recruits come next turn.",

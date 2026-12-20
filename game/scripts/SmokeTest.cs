@@ -198,6 +198,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(second.Position, above: 30);
         Check(main.World.Selected == second, "a click on another army selects it");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
+        await ClickOn(army.Position, above: 30);
+        Check(main.World.Selected == army && second.Squads.Count == 1, "a left click selects an army, even at the end of the path on show");
+        await ClickOn(second.Position, above: 45);
+        Check(main.World.Selected == second, "a click on the roof of the temple means the temple, not the ground behind it");
+        await ClickOn(army.Position, above: 30, MouseButton.Right);
         await Photograph("join");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
         Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 2, "two right-clicks on another army join it");

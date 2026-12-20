@@ -107,13 +107,16 @@ public static class CampaignAi
 
         int strength = campaign.StrengthOf(army.Squads);
         int full = army.Squads.Sum(campaign.WorthOf);
-        if ((long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested)
+        int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
+        bool isWorn = (long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested;
+        if (isWorn && campaign.State.Players[army.Owner].Gold + perTurn >= 0)
         {
+            // Without the gold for it nobody would heal, so waiting would only make things worse.
             return null;
         }
 
         // Whoever spends more than they earn looks for temples and villages first.
-        bool isShort = campaign.IncomeOf(army.Owner) < campaign.UpkeepOf(army.Owner);
+        bool isShort = perTurn < 0;
         (bool IsSecondChoice, int Cost) best = (true, int.MaxValue);
         GridPoint? found = null;
         foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))

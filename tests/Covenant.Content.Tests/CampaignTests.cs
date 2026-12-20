@@ -158,16 +158,42 @@ public class CampaignTests
         Assert.Equal(3, main.Squads.Count);
         Assert.DoesNotContain(second, campaign.State.Armies);
 
-        Army third = Reinforcement(campaign, new GridPoint(3, 2), Content.Rules.ArmyMaximumSquads);
-        campaign.Execute(new MoveArmy(third.Id, main.Position));
-        Assert.Equal(Content.Rules.ArmyMaximumSquads, main.Squads.Count);
-        Assert.Equal(3, third.Squads.Count);
-        Assert.Equal(new GridPoint(3, 2), third.Position);
-
-        // Nobody else fits in now. That is said before the army spends its movement.
-        third.Movement = 600;
+        // One squad too many. That is said before the army spends its movement.
+        Army third = Reinforcement(campaign, new GridPoint(3, 2), Content.Rules.ArmyMaximumSquads - 2);
+        ulong before = campaign.State.Hash();
         Assert.Equal("refusal.army-full", campaign.Execute(new MoveArmy(third.Id, main.Position)).Refusal);
-        Assert.Equal(600, third.Movement);
+        Assert.Equal(before, campaign.State.Hash());
+    }
+
+    /// <summary>Two armies can never stand on one tile. So nobody attacks from where a friend stands.</summary>
+    [Fact]
+    public void An_army_goes_around_a_friendly_one_to_attack()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5));
+        (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, enemy.Position)).IsDone);
+        Assert.Equal(new PendingBattle(army.Id, enemy.Position), campaign.State.Pending);
+        Assert.True(campaign.Map.Grid.AreAdjacent(army.Position, enemy.Position));
+        Assert.NotEqual(friend.Position, army.Position);
+    }
+
+    [Fact]
+    public void An_army_waits_behind_a_friendly_one_that_stands_in_a_pass()
+    {
+        string sea = new('~', 24);
+        MapFile pass = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5) with
+        {
+            Legend = new Dictionary<string, string> { ["."] = "base:grass", ["~"] = "base:sea" },
+            Rows = [sea, sea, new string('.', 24), .. Enumerable.Repeat(sea, 21)],
+        };
+        Campaign campaign = Start(pass);
+        Army army = campaign.State.Armies[0];
+        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2)));
+        Assert.Null(campaign.State.Pending);
+        Assert.Equal((new GridPoint(5, 2), new GridPoint(6, 2)), (army.Position, friend.Position));
+        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2))).Refusal);
     }
 
     [Fact]

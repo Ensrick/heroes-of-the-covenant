@@ -40,7 +40,7 @@ public sealed record BattleResolved(
 public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
 /// <param name="Army">The army it belongs to, which may be new.</param>
-public sealed record SquadRecruited(int Player, string Site, int Army, int Squad, string Unit) : CampaignEvent;
+public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
 
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 
