@@ -95,6 +95,11 @@ public partial class Main : Node
 
         Widgets.MakeExplanationsReadable();
         BuildInterface();
+        if (Settings.IsFullScreen)
+        {
+            ShowWindowMode();
+        }
+
         FitToWindow();
         GetTree().Root.SizeChanged += FitToWindow;
         GoOn();
@@ -119,6 +124,16 @@ public partial class Main : Node
             {
                 WatchOthers();
             }
+        }
+    }
+
+    /// <summary>F11 and Alt+Enter switch between window and full screen everywhere, even while a dialog is open.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Echo: false } key && (key.PhysicalKeycode == Key.F11 || (key.AltPressed && key.PhysicalKeycode is Key.Enter or Key.KpEnter)))
+        {
+            ToggleFullScreen();
+            GetViewport().SetInputAsHandled();
         }
     }
 
@@ -1031,7 +1046,7 @@ public partial class Main : Node
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
                 : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.")
-            + "\nText and button size is saved as soon as you change it.",
+            + "\nText and button size is saved as soon as you change it. F11 or Alt+Enter switches to full screen and back.",
             Nothing,
             [
                 ("Back", Nothing),
@@ -1053,6 +1068,15 @@ public partial class Main : Node
         FitToWindow();
         OpenMenu();
     }
+
+    private static void ToggleFullScreen()
+    {
+        Settings.IsFullScreen = !Settings.IsFullScreen;
+        ShowWindowMode();
+    }
+
+    private static void ShowWindowMode() =>
+        DisplayServer.WindowSetMode(Settings.IsFullScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
 
     private void FitToWindow()
     {

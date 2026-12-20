@@ -65,6 +65,8 @@ and maps carry their own format versions.
   The more the force exceeds the poise, the worse it gets, from a light stagger to a flight through the air. A heavy
   stagger, a throw, a fall and a parry that can be seen interrupt an attack, but nobody can be kept from acting for
   long. Charges throw and knock down by force and poise instead of toughness.
+- The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
+- F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six
