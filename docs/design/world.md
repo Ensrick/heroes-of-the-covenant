@@ -168,9 +168,9 @@ Each of them does something else, so that finding one is never just more of the 
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 60%
-  of what they pay you when it is easy, as much on the normal level, and 150% when it is hard. The choice and the menu
-  both say so.
+- Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 70%
+  of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
+  the menu both say so.
 - First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
   bargain before the others. Everything else is drawn by lot, in seven of ten cases a level of another building and
   otherwise a squad, as long as its gold lasts for ten more turns. New squads march to their lord.
