@@ -73,6 +73,23 @@ public sealed record GameContent
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;
 
+    /// <summary>
+    /// What the people of a faction resist, element by element, in basis points. Each element of their faith counts for itself
+    /// and against its opposite, so opposites cancel out. Elements that are not named are not resisted.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> ResistanceOf(FactionDef faction)
+    {
+        Dictionary<string, int> sums = [];
+        foreach (string element in Faiths[faction.Faith].Elements)
+        {
+            sums[element] = sums.GetValueOrDefault(element) + Rules.Resistance.PerElement;
+            string opposite = Elements[element].Opposes;
+            sums[opposite] = sums.GetValueOrDefault(opposite) - Rules.Resistance.PerElement;
+        }
+
+        return sums.ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, Rules.Resistance.Most), StringComparer.Ordinal);
+    }
+
     /// <summary>Sorted by id.</summary>
     public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
 

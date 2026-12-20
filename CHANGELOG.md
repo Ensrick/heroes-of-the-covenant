@@ -51,6 +51,9 @@ and maps carry their own format versions.
   the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
   smaller town has no room for tiers 4 and 5. Villages and temples recruit what the towns of their owner unlock.
 - A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
+- Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
+  against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
+  lasts. Armour no longer helps against spells.
   It stands in for the pictures of the towns.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

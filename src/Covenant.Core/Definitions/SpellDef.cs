@@ -8,6 +8,7 @@ public enum SpellTarget
 
 /// <summary>What casters ask of their god in a battle. Its numbers say all that it does.</summary>
 /// <param name="Faith">Whose casters know it.</param>
+/// <param name="Element">Id of the <see cref="ElementDef"/> that it belongs to, one of those of its faith. It decides who resists it.</param>
 /// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of the faith knows it.</param>
 /// <param name="Mana">What it costs the caster, once it is done.</param>
 /// <param name="CastMs">For this long the caster stands and does nothing else.</param>
@@ -16,7 +17,7 @@ public enum SpellTarget
 /// Every squad of the target's side that has its middle this close to the middle of the target is affected too. 0 for a
 /// single squad.
 /// </param>
-/// <param name="Damage">Damage to every affected squad before armour. Like the prices, it is for a caster of level 1.</param>
+/// <param name="Damage">Damage to every affected squad before resistance. Like the prices, it is for a caster of level 1.</param>
 /// <param name="Healing">Health that the living figures of every affected squad get back.</param>
 /// <param name="Change">What is different about every affected squad afterwards, or null.</param>
 /// <param name="DurationMs">For how long.</param>
@@ -24,6 +25,7 @@ public sealed record SpellDef(
     string Id,
     string Name,
     string Faith,
+    string Element,
     int Mana,
     int CastMs,
     int Range,

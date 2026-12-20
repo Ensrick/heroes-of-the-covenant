@@ -142,6 +142,10 @@ public sealed class ContentTests : IDisposable
         """,
         "mod:pit: yields.drink is -1, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
+    [InlineData(
+        "spells.json",
+        """[{ "id": "mod:spark", "name": "Spark", "faith": "base:order", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
+        "mod:spark: belongs to 'base:fire', which is not an element of its faith.")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
     [InlineData(
         "buildings.json",

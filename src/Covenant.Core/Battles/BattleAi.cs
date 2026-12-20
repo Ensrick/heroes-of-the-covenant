@@ -149,13 +149,13 @@ public sealed class BattleAi(int side)
     private static long WorthOf(Battle battle, BattleSquad caster, SpellDef spell, BattleSquad squad, long dealt, long taken)
     {
         long left = squad.Figures.Sum(figure => Math.Max(0, figure.Health));
-        long damage = Math.Min(left, battle.StrengthOf(caster, spell.Damage) * 100L / (100 + squad.Armour));
+        long damage = Math.Min(left, Battle.Resisted(battle.StrengthOf(caster, spell.Damage), spell, squad));
         long healing = Math.Min(battle.StrengthOf(caster, spell.Healing), squad.Figures.Sum(figure => figure.IsAlive ? squad.MaximumHealth - figure.Health : 0));
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
             // A stronger squad makes others lose more, and a tougher one loses less itself.
-            long lasting = Math.Min(spell.DurationMs, TypicalFightMs);
+            long lasting = Math.Min(Battle.DurationOf(spell, squad), TypicalFightMs);
             long more = dealt * change.Attack / FixedMath.Whole * lasting / 1_000_000;
             long less = taken * change.Armour / Math.Max(50, 100 + squad.Armour + change.Armour) * lasting / 1_000_000;
             long most = left * squad.Unit.Price / FullHealth(squad);

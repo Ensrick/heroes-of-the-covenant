@@ -140,9 +140,10 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 ## Spells
 
-**Decided, not built yet**
+**Decided**
 
-- Every spell belongs to one of the eight [elements](factions.md#faith), whether it hurts or weakens.
+- Every spell belongs to one of the eight [elements](factions.md#faith), whether it hurts or weakens. For now each
+  belongs to an element of its faith.
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
@@ -153,7 +154,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   never the other side.
 - What damage from a spell does beyond a kill carries over to the next figure. A spell cannot miss. A waiting squad goes
   for a caster who hurts it.
-- Until there is [resistance](#resistance), armour helps against spells too.
+- Armour helps only against weapons. Against spells, [resistance](#resistance) does.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour never falls below -50.
@@ -167,7 +168,14 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 ### Resistance
 
-**Decided, not built yet**
+**Decided**
+
+- Each element of a faith gives its people 10% against itself and takes 10% away against its opposite. A pure faith has
+  20% against its element and 20% less against the opposite. Opposites in one faith cancel each other out.
+- Whoever ends up below zero is hurt more than others.
+- The sum ends at 80%.
+
+**Decided, not built yet**, because nobody has any of it yet
 
 - Everyone has one resistance for each of the eight elements. It is the sum of all that they have:
 
@@ -180,11 +188,17 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 - With 10% against magic, 15% against the elemental forces and 20% against Fire, somebody has 45% against Fire, 25%
   against Water, Earth and Air, and 10% against the others.
-- Each element of a faith gives its people 10% against itself and takes 10% away against its opposite. A pure faith has
-  20% against its element and 20% less against the opposite. Opposites in one faith cancel each other out.
-- Whoever ends up below zero is hurt more than others.
-- The sum ends at 80%. Only somebody who is said to be immune, like a creature of fire against Fire, reaches 100%. That
-  holds against everything harmful from this element.
+- Only somebody who is said to be immune, like a creature of fire against Fire, reaches 100%. That holds against
+  everything harmful from this element.
+
+**Provisional**. The numbers are in `resistance` of `content/base/rules.json`.
+
+- Resistance takes its share away from the damage of a spell, and from the time that a spell which weakens lasts. A
+  squad with 20% against Order takes 80% of the damage of a spell of Order, and one with -20% takes 120%. Healing and
+  what helps the own side are never resisted.
+- Everyone resists what the faction that they fight for resists, whoever they are: also squads from a captured town and
+  creatures that joined. Wild creatures resist nothing.
+- So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
 
 **Open**
 
