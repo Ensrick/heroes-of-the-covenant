@@ -33,9 +33,15 @@ public static class MapGenerator
             throw new ArgumentException($"A random map cannot be {settings.Size} tiles wide. Use a multiple of 16 from 32 to 256.", nameof(settings));
         }
 
+        string[] missing = [.. MapLegend.Default.Values.Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"Random worlds need the terrain '{terrain}'.")];
         if (settings.Faiths.Count < 2 || settings.Faiths.Any(faith => !content.Faiths.TryGetValue(faith, out FaithDef? def) || def.StartingArmy.Count == 0))
         {
-            throw new ArgumentException("A random map needs at least two faiths that have a starting army.", nameof(settings));
+            missing = [.. missing, "Random worlds need at least two faiths that have a starting army."];
+        }
+
+        if (missing.Length > 0)
+        {
+            throw new ContentException(missing);
         }
 
         for (int attempt = 0; attempt < Attempts; attempt++)
@@ -60,7 +66,11 @@ public static class MapGenerator
             ClearAround(grid, tiles, start);
         }
 
-        BuildRoads(content, grid, tiles, starts);
+        if (!TryBuildRoads(content, grid, tiles, starts))
+        {
+            return null;
+        }
+
         WorldMap world = Build(content, grid, tiles);
         List<int[]> costs = [.. starts.Select(start => Pathfinder.CostsFrom(world, start))];
         List<MapSite>? sites = PlaceSites(content, grid, starts, costs, rng);
@@ -184,8 +194,11 @@ public static class MapGenerator
         }
     }
 
-    /// <summary>Joins all starts by road. Where a road must cross open sea it becomes a ford, so everyone can be reached.</summary>
-    private static void BuildRoads(GameContent content, Torus grid, char[] tiles, List<GridPoint> starts)
+    /// <summary>
+    /// Joins all starts by road. Where a road must cross open sea it becomes a ford. Fails only when the
+    /// content closes other ground than the sea, and that ground is in the way.
+    /// </summary>
+    private static bool TryBuildRoads(GameContent content, Torus grid, char[] tiles, List<GridPoint> starts)
     {
         // Sea is possible here, but so expensive that roads cross it only where nothing else leads on.
         WorldMap world = new(grid, [.. tiles.Select(tile => tile == MapLegend.Sea
@@ -195,7 +208,12 @@ public static class MapGenerator
         {
             GridPoint nearest = starts.Take(index).MinBy(start => grid.Distance(start, starts[index]));
             GridPoint previous = starts[index];
-            foreach (PathStep step in Pathfinder.Find(world, starts[index], nearest)!.Steps)
+            if (Pathfinder.Find(world, starts[index], nearest) is not { } road)
+            {
+                return false;
+            }
+
+            foreach (PathStep step in road.Steps)
             {
                 // A diagonal step needs both corners dry too.
                 Pave(step.Point, isRoad: true);
@@ -204,6 +222,8 @@ public static class MapGenerator
                 previous = step.Point;
             }
         }
+
+        return true;
 
         void Pave(GridPoint point, bool isRoad)
         {

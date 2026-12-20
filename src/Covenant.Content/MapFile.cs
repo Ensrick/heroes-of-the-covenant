@@ -25,7 +25,7 @@ public sealed record MapFile(
     public static MapFile Load(string file, GameContent content)
     {
         List<string> problems = [];
-        if (ContentLoader.Read<MapFile>(file, problems) is not { } map)
+        if (ContentLoader.Read<MapFile>(file, problems, CurrentVersion) is not { } map)
         {
             throw new ContentException(problems);
         }
@@ -36,8 +36,36 @@ public sealed record MapFile(
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";
 
-    /// <summary>Everything that would stop this map from being playable. Empty when it is fine.</summary>
+    /// <summary>Everything that would stop a game from starting on this map. Empty when it is fine.</summary>
     public IReadOnlyList<string> Check(GameContent content)
+    {
+        List<string> problems = [.. CheckLand(content)];
+        problems.AddRange(Starts.Where(start => !content.Faiths.ContainsKey(start.Faith)).Select(start => $"unknown faith '{start.Faith}'."));
+        problems.AddRange(Starts.GroupBy(start => start.Faith).Where(group => group.Count() > 1).Select(group => $"faith '{group.Key}' starts twice."));
+        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
+        problems.AddRange(Sites.Where(site => site.Loot < 0).Select(site => $"site '{site.Id}' has a loot of {site.Loot}."));
+        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faith}'", start.Squads, content)));
+        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
+        if (Starts.Count < 2)
+        {
+            problems.Add("a map needs at least two starts.");
+        }
+
+        foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
+        {
+            problems.Add($"'{start.Faith}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
+        }
+
+        if (problems.Count == 0)
+        {
+            problems.AddRange(CheckPlaces(content));
+        }
+
+        return problems;
+    }
+
+    /// <summary>The part of the check that a running game still depends on.</summary>
+    internal IReadOnlyList<string> CheckLand(GameContent content)
     {
         if (FormatVersion != CurrentVersion)
         {
@@ -64,26 +92,6 @@ public sealed record MapFile(
         }
 
         problems.AddRange(Legend.Values.Where(id => id is null || !content.Terrains.ContainsKey(id)).Select(id => $"unknown terrain '{id}'."));
-        problems.AddRange(Starts.Where(start => !content.Faiths.ContainsKey(start.Faith)).Select(start => $"unknown faith '{start.Faith}'."));
-        problems.AddRange(Starts.GroupBy(start => start.Faith).Where(group => group.Count() > 1).Select(group => $"faith '{group.Key}' starts twice."));
-        problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
-        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faith}'", start.Squads, content)));
-        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
-        if (Starts.Count < 2)
-        {
-            problems.Add("a map needs at least two starts.");
-        }
-
-        foreach (MapStart start in Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > content.Rules.ArmyMaximumSquads))
-        {
-            problems.Add($"'{start.Faith}' starts with {start.Squads.Count} squads, outside 1 to {content.Rules.ArmyMaximumSquads}.");
-        }
-
-        if (problems.Count == 0)
-        {
-            problems.AddRange(CheckPlaces(content));
-        }
-
         return problems;
     }
 
@@ -97,6 +105,11 @@ public sealed record MapFile(
     /// <param name="humanFaith">Faith played by the human, or null to let the computer play everyone.</param>
     public Campaign StartCampaign(GameContent content, ulong seed, string? humanFaith)
     {
+        if (humanFaith is not null && !Starts.Any(start => start.Faith == humanFaith))
+        {
+            throw new ContentException([$"'{Name}' has no start for '{humanFaith}'."]);
+        }
+
         CampaignState state = new()
         {
             Seed = seed,

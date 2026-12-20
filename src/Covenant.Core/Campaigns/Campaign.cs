@@ -382,6 +382,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             {
                 State.ActivePlayer = 0;
                 State.Turn++;
+                State.Sites.ForEach(site => site.Guards.ForEach(Heal));
             }
         }
         while (State.Players[State.ActivePlayer].IsDefeated);

@@ -28,16 +28,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     public static (MapFile Map, Campaign Campaign) Load(string file, GameContent content)
     {
         List<string> problems = [];
-        SaveFile? save = ContentLoader.Read<SaveFile>(file, problems);
-        if (save is { FormatVersion: not CurrentVersion })
-        {
-            problems.Add($"This save has format {save.FormatVersion}, this game reads {CurrentVersion}.");
-        }
+        SaveFile? save = ContentLoader.Read<SaveFile>(file, problems, CurrentVersion);
 
-        if (save is not null && problems.Count == 0)
-        {
-            problems.AddRange(save.Map.Check(content));
-        }
+        // Only the land still matters. The armies and guards the map began with may long be gone.
+        problems.AddRange(save?.Map.CheckLand(content) ?? []);
 
         if (save is null || problems.Count > 0)
         {

@@ -53,11 +53,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
         await ChooseNothingYet();
+        await WatchTheRival();
         await AttackAndWin();
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
         await PlayWithLargerText();
+        await TakeOverAFastBattle();
     }
 
     private async Task ChooseNothingYet()
@@ -79,6 +81,39 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
     }
 
+    private async Task WatchTheRival()
+    {
+        GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
+        main.StartSession(session);
+        await Press(Key.Enter, withAlt: true);
+        Check(session.Campaign.State.Turn == 1 && main.IsPlayersTurn, "Alt+Enter does not end the turn");
+
+        Torus grid = session.Campaign.Map.Grid;
+        int rival = RivalOf(session).Id;
+        GridPoint place = RivalOf(session).Position;
+        Vector2 middle = main.GetViewport().GetVisibleRect().GetCenter();
+        Vector2 before = main.World.ToScreen(place);
+        await MoveMouse(middle, new Vector2(40, 20), MouseButtonMask.Right);
+        Check(main.World.ToScreen(place).IsEqualApprox(before + new Vector2(40, 20)), "the map follows the mouse while the right button is down");
+        await Click(middle, MouseButton.Right, release: false);
+        await MoveMouse(middle, new Vector2(40, 20), 0);
+        Check(main.World.ToScreen(place).IsEqualApprox(before + new Vector2(40, 20)), "the map lets go of the mouse even if it never saw the release");
+
+        int steps = 0;
+        await Press(Key.Enter);
+        await WaitUntil(
+            () =>
+            {
+                GridPoint now = Enumerable.Range(0, grid.Count).Select(grid.PointAt).Single(point => main.World.ArmyOnShow(point)?.Id == rival);
+                Check(grid.StepsBetween(place, now) <= 1, $"the rival does not jump from {place} to {now}");
+                steps += now == place ? 0 : 1;
+                place = now;
+                return main.IsPlayersTurn;
+            },
+            "the rival has finished its turn");
+        Check(steps > 1 && place == RivalOf(session).Position, "the rival walks to its goal step by step");
+    }
+
     private async Task AttackAndWin()
     {
         GameSession session = await WalkIntoBattle("world");
@@ -90,6 +125,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Pending is not null, "a question with two answers waits for one of them");
+        GridPoint target = state.Pending!.Target;
+        Vector2 before = main.World.ToScreen(new GridPoint(target.X + 3, target.Y));
+        await Click(new Vector2(50, 300), MouseButton.WheelUp);
+        Check(main.World.ToScreen(new GridPoint(target.X + 3, target.Y)).IsEqualApprox(before), "the map keeps its size behind an open message");
         await SaveAndLoad();
 
         await Choose("Fight");
@@ -205,6 +244,25 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-offer");
         await Choose("Fight");
         await Photograph("large-battle");
+        await Press(Key.Escape);
+        before = window.ContentScaleFactor;
+        await Choose("Smaller text");
+        await Photograph("battle-menu");
+        Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
+        await Choose("Back to the battle");
+    }
+
+    /// <summary>Only the first blow of a battle pauses it, and only for a player who gives the orders.</summary>
+    private async Task TakeOverAFastBattle()
+    {
+        BattleView view = main.CurrentBattle!;
+        await Choose("Automatic");
+        await Press(Key.Space);
+        await WaitUntil(() => view.Battle.Figures.Any(figure => !figure.IsAlive));
+        await Choose("Automatic");
+        int tick = view.Battle.Tick;
+        await WaitUntil(() => view.IsPaused || view.Battle.IsOver || view.Battle.Tick > tick + Battle.TicksPerSecond);
+        Check(!view.IsPaused, "taking over a battle in full swing does not pause it");
     }
 
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
@@ -294,9 +352,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(main.World.ToScreen(tile, above));
     }
 
-    private async Task Click(Vector2 at, MouseButton with = MouseButton.Left)
+    private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)
     {
-        foreach (bool isDown in (bool[])[true, false])
+        main.GetTree().Root.PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
+        await NextFrames();
+    }
+
+    private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true)
+    {
+        foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
             main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, Position = at, GlobalPosition = at }, inLocalCoords: true);
         }
@@ -304,11 +368,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await NextFrames();
     }
 
-    private async Task Press(Key key)
+    private async Task Press(Key key, bool withAlt = false)
     {
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = isDown });
+            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, Pressed = isDown });
         }
 
         await NextFrames();

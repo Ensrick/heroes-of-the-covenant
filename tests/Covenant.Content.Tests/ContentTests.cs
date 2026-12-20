@@ -75,6 +75,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
         Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
         Assert.Contains("format version 9", Problem(map with { FormatVersion = 9 }), StringComparison.Ordinal);
+        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "Camp", 4, 2, -5, [])] }), StringComparison.Ordinal);
 
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
     }
@@ -87,6 +88,17 @@ public sealed class ContentTests : IDisposable
         string json = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), content).ToJson();
         File.WriteAllText(file, json);
         Assert.Equal(json, MapFile.Load(file, content).ToJson());
+    }
+
+    /// <summary>An old file rarely fits the records of today. The player should read why, not which field is missing.</summary>
+    [Fact]
+    public void Files_of_another_version_say_so()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        string file = Path.Combine(_folder, "other.json");
+        File.WriteAllText(file, """{ "formatVersion": 99, "starts": [{ "god": "base:order" }] }""");
+        Assert.Contains("another version of the game", Assert.Throws<ContentException>(() => MapFile.Load(file, content)).Message, StringComparison.Ordinal);
+        Assert.Contains("another version of the game", Assert.Throws<ContentException>(() => SaveFile.Load(file, content)).Message, StringComparison.Ordinal);
     }
 
     /// <summary>Saving halfway must not change how the campaign goes on, even with a battle waiting.</summary>
@@ -110,6 +122,22 @@ public sealed class ContentTests : IDisposable
         }
 
         Assert.Equal(original.State.Hash(), loaded.State.Hash());
+    }
+
+    /// <summary>A save holds its own armies, so it can still be played after the numbers of the game have changed.</summary>
+    [Fact]
+    public void A_save_outlives_changes_to_the_rules()
+    {
+        MapFile map = CampaignTests.Map();
+        MapStart veterans = map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:order-spearman", 3), 4)] };
+        map = map with { Starts = [veterans, map.Starts[1]] };
+        Campaign campaign = CampaignTests.Start(map);
+        string file = Path.Combine(_folder, "game.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        GameContent before = campaign.Content;
+        GameContent after = new(
+            before.Rules with { TroopMaximumLevel = 2, ArmyMaximumSquads = 2 }, before.Faiths.Values, before.Terrains.Values, before.Units.Values, before.Lairs.Values);
+        Assert.Equal(campaign.State.Hash(), SaveFile.Load(file, after).Campaign.State.Hash());
     }
 
     /// <summary>Each of these once crashed the game or left it stuck.</summary>

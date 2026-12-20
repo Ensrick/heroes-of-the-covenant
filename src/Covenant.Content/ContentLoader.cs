@@ -57,14 +57,20 @@ public static partial class ContentLoader
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }
 
-    internal static T? Read<T>(string file, List<string> problems)
+    /// <param name="version">Format version that the file must have, if it has one. Looked at first, because an old file rarely fits a new record.</param>
+    internal static T? Read<T>(string file, List<string> problems, int? version = null)
         where T : class
     {
         try
         {
             string json = File.ReadAllText(file);
-            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
             using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
+            if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
+            {
+                throw new JsonException($"This comes from another version of the game. It has format {found}, this one reads {version}.");
+            }
+
+            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
             string[] empty = [.. NullEntries(document.RootElement, "$")];
             return empty.Length == 0 ? record : throw new JsonException($"{string.Join(", ", empty)} must not be null.");
         }
@@ -74,6 +80,12 @@ public static partial class ContentLoader
             return null;
         }
     }
+
+    private static int? FormatVersion(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("formatVersion", out JsonElement version)
+            && version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out int number)
+            ? number
+            : null;
 
     /// <summary>The serializer checks the members of a record for null, but not the entries of a list.</summary>
     private static IEnumerable<string> NullEntries(JsonElement element, string path) => element.ValueKind switch

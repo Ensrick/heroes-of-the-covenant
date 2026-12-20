@@ -194,10 +194,10 @@ public partial class BattleView : Node2D
                         0,
                         (double)shot.FlightTicks / Battle.TicksPerSecond));
                     break;
-                case FigureHit when !_hasMetEnemy && !IsAutomatic:
+                case FigureHit when !_hasMetEnemy:
                     // Fast speeds would otherwise skip the moment where orders matter most.
                     _hasMetEnemy = true;
-                    if (Settings.BattleSpeed > 2)
+                    if (!IsAutomatic && Settings.BattleSpeed > 2)
                     {
                         SetPaused(true);
                     }

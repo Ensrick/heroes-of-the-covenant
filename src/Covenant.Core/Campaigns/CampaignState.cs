@@ -50,6 +50,7 @@ public sealed class CampaignState
         foreach (Player player in Players)
         {
             hash.Add(player.Faith);
+            hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Gold);
             hash.Add(player.IsDefeated ? 1 : 0);
         }
