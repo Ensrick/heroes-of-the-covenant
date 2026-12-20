@@ -126,7 +126,7 @@ public static class CampaignAi
     {
         // Only a friend in the way can stop a rested army, and then it looks for something else to do. Whoever has marched
         // already stays until tomorrow, because a step towards another goal would lead away from the best one.
-        bool isRested = CampaignView.MovementLeft(army.Squads) == campaign.FullMovement(army.Squads);
+        bool isRested = CampaignView.MovementLeft(army.Squads) >= campaign.FullMovement(army.Squads);
         IEnumerable<GridPoint> goals = army.Owner == Player.Nobody ? Wild.GoalsOf(campaign, army) : GoalsOf(campaign, army);
         TravelPlan? plan = goals.Select(goal => campaign.PlanTravel(army, goal)).FirstOrDefault(plan => plan is not null && (plan.ReachableSteps > 0 || !isRested));
         if (plan is null or { ReachableSteps: 0 })

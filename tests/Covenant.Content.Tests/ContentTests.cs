@@ -52,6 +52,8 @@ public sealed class ContentTests : IDisposable
     [InlineData("elements.json", """[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff" }]""", "must look like 'pack:name'")]
     [InlineData("elements.json", """[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff" }]""", "colour")]
     [InlineData("elements.json", "[{", "elements.json")]
+    [InlineData("artifacts.json", """[{ "id": "mod:stone", "name": "Stone" }]""", "mod:stone: does nothing")]
+    [InlineData("artifacts.json", """[{ "id": "mod:plate", "name": "Plate", "bearer": { "armour": 900 } }]""", "bearer.armour is 900, outside")]
     [InlineData("elements.json", "[null]", "$[0] must not be null")]
     [InlineData("faiths.json", """[{ "id": "mod:one", "name": "One", "elements": ["base:life"], "startingArmy": [] }]""", "joins two elements, not 1")]
     [InlineData("faiths.json", """[{ "id": "mod:moon", "name": "Moon", "elements": ["mod:moon", "mod:moon"], "startingArmy": [] }]""", "unknown element 'mod:moon'")]
@@ -254,6 +256,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = state.Armies[1].Position), StringComparison.Ordinal);
         Assert.Contains("no squads", Problem(state => state.Armies[0].Squads.Clear()), StringComparison.Ordinal);
+        Assert.Contains("the artifact 'mod:stone'", Problem(state => state.Artifacts.Add(new Artifact { Id = "mod:stone" })), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Level = int.MaxValue), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth.Clear()), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth[0] = int.MaxValue), StringComparison.Ordinal);

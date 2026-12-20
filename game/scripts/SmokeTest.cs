@@ -59,6 +59,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await RecruitAndJoin();
         await LeaveTheLordBehind();
         await BeRaided();
+        await FindAnArtifact();
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
@@ -275,6 +276,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
         await Choose("Automatic");
         Check(main.Session!.Truth.State.BattleCount > 0, "the raid is fought after loading too");
+    }
+
+    private async Task FindAnArtifact()
+    {
+        GameSession session = NewGame("Order, First Steps");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        Site lair = campaign.State.Sites.Find(site => campaign.State.Artifacts.Exists(artifact => artifact.Site == site.Id))!;
+        Arrange(session, () => army.Position = StepsFrom(campaign, lair.Position).First());
+        Check(session.View.State.Artifacts.Count == 0, "nobody knows where the artifacts are");
+        await ClickOn(lair.Position);
+        await Photograph("dangerous-lair");
+        Arrange(session, lair.Guards.Clear);
+        await ClickOn(lair.Position);
+        await ClickOn(lair.Position);
+        Check(session.View.ArtifactsOf(army.Squads).Count == 1, "a champion picks up what the lair held");
+        await Photograph("artifact");
     }
 
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>

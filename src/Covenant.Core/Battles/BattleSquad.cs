@@ -48,8 +48,10 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 /// <param name="FigureHealth">Current health of each living figure.</param>
 /// <param name="Mana">What the caster still has.</param>
 /// <param name="Spells">What the caster knows, or null.</param>
+/// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
 public sealed record SquadSetup(
-    int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null);
+    int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
+    IReadOnlyList<SquadChange>? Changes = null);
 
 public sealed class BattleSquad
 {
@@ -60,6 +62,7 @@ public sealed class BattleSquad
     private readonly int _meleeAttack;
     private readonly int _rangedAttack;
     private readonly int _impact;
+    private readonly IReadOnlyList<SquadChange> _lasting;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
@@ -70,6 +73,7 @@ public sealed class BattleSquad
         Level = setup.Level;
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
+        _lasting = setup.Changes ?? [];
         MaximumHealth = AtLevel(Unit.Health);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
@@ -90,13 +94,13 @@ public sealed class BattleSquad
 
     public int MaximumHealth { get; }
 
-    public int MeleeAttack => WithSpells(_meleeAttack, change => change.Attack);
+    public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack);
 
-    public int RangedAttack => WithSpells(_rangedAttack, change => change.Attack);
+    public int RangedAttack => WithChanges(_rangedAttack, change => change.Attack);
 
-    public int Impact => WithSpells(_impact, change => change.Attack);
+    public int Impact => WithChanges(_impact, change => change.Attack);
 
-    public int Speed => WithSpells(Unit.Speed, change => change.Speed);
+    public int Speed => WithChanges(Unit.Speed, change => change.Speed);
 
     public int Armour => Math.Max(LeastArmour, Unit.Armour + SumOfChanges(change => change.Armour));
 
@@ -156,12 +160,17 @@ public sealed class BattleSquad
         }
     }
 
-    private int WithSpells(int value, Func<SpellChange, int> part) =>
-        ChangeList.Count == 0 ? value : FixedMath.ApplyBasisPoints(value, Math.Max(LeastShare, FixedMath.Whole + SumOfChanges(part)));
+    private int WithChanges(int value, Func<SquadChange, int> part) => ChangeList.Count == 0 && _lasting.Count == 0 ? value
+        : FixedMath.ApplyBasisPoints(value, Math.Max(LeastShare, FixedMath.Whole + SumOfChanges(part)));
 
-    private int SumOfChanges(Func<SpellChange, int> part)
+    private int SumOfChanges(Func<SquadChange, int> part)
     {
         int sum = 0;
+        foreach (SquadChange change in _lasting)
+        {
+            sum += part(change);
+        }
+
         foreach ((SpellDef spell, _) in ChangeList)
         {
             sum += part(spell.Change!);

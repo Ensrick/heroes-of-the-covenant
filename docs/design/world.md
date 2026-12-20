@@ -138,6 +138,29 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 So clearing lairs also keeps your villages safe, for a while.
 
+## Artifacts
+
+All of this is **provisional**, and the names are working titles.
+
+- Every world has each artifact only once. They lie in lairs of the third and fourth tier, one in each, as long as there
+  are any left. The seed decides which one is where, and nobody can tell from outside.
+- Whoever clears such a lair with a champion takes the artifact. Without one it stays there until a champion comes.
+- When its bearer falls, a champion of the victor takes it. If they have none it is lost, until it turns up in the next
+  dangerous lair that fills again.
+- One champion can carry all of them. With many more artifacts there should be a limit.
+
+| Artifact | What it does |
+|---|---|
+| War Banner | 10% more damage for the whole army |
+| Enchanted Armour | 60 more armour for its bearer |
+| Light Boots | 200 more movement for the army, which is two tiles of open ground |
+| Seeing Stone | the army sees three tiles farther |
+| Healing Cup | the army heals another 10% of its health every turn |
+| Mana Crystal | 80 more mana for its bearer |
+
+Each of them does something else, so that finding one is never just more of the same. The numbers are in
+`content/base/artifacts.json`.
+
 ## The computer player
 
 All of this is **provisional**. The numbers are in `content/base/rules.json`.

@@ -30,8 +30,8 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
+    "durationMs": 20000,
     "change": {
-      "durationMs": 20000,
       "armour": 80
     }
   },
@@ -44,8 +44,8 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
+    "durationMs": 20000,
     "change": {
-      "durationMs": 20000,
       "speed": -8000,
       "attack": -7000
     }
@@ -60,8 +60,8 @@
     "range": 8000,
     "target": "friend",
     "radius": 4500,
+    "durationMs": 20000,
     "change": {
-      "durationMs": 20000,
       "speed": 1500,
       "attack": 3500
     }
@@ -98,8 +98,8 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
+    "durationMs": 20000,
     "change": {
-      "durationMs": 20000,
       "attack": 10000,
       "armour": -25
     }
@@ -113,8 +113,8 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
+    "durationMs": 25000,
     "change": {
-      "durationMs": 25000,
       "armour": -60
     }
   },
@@ -128,8 +128,8 @@
     "range": 8000,
     "target": "foe",
     "radius": 4500,
+    "durationMs": 12000,
     "change": {
-      "durationMs": 12000,
       "speed": -3000,
       "attack": -4500
     }
@@ -144,8 +144,8 @@
     "range": 8000,
     "target": "friend",
     "radius": 4500,
+    "durationMs": 20000,
     "change": {
-      "durationMs": 20000,
       "speed": 5000,
       "attack": 3000
     }

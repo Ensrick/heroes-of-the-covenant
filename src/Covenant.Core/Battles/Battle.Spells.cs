@@ -65,11 +65,11 @@ public sealed partial class Battle
             foreach (BattleSquad squad in AffectedBy(spell, target).Where(squad => squad.IsActive).ToList())
             {
                 Heal(squad, StrengthOf(caster, spell.Healing));
-                if (spell.Change is { } change)
+                if (spell.Change is not null)
                 {
                     // Casting it again only makes it last longer.
                     squad.ChangeList.RemoveAll(entry => entry.Spell.Id == spell.Id);
-                    squad.ChangeList.Add((spell, Tick + (change.DurationMs / TickMs)));
+                    squad.ChangeList.Add((spell, Tick + (spell.DurationMs / TickMs)));
                 }
             }
         }

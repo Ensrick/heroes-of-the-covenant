@@ -104,8 +104,9 @@ public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int 
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
+/// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
 public sealed record WildRules(
-    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int FightOdds, int Range, int Roam);
+    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int FightOdds, int Range, int Roam, int ArtifactTier);
 
 /// <summary>How far everyone sees on the world map, in movement points over open ground.</summary>
 /// <param name="Army">What an army sees. Places have their own sight.</param>

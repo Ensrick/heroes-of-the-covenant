@@ -70,9 +70,16 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         [.. Content.Spells.Values.Where(spell => spell.Faith == State.Players[player].Faction.Faith)
             .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
 
-    /// <summary>Mana of a rested squad. Magic gives more to those who have any, whatever their faith.</summary>
-    public int FullMana(int player, Squad squad) =>
-        Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, player == Player.Nobody ? 0 : MagicOf(player));
+    /// <summary>Mana of a rested squad. Magic and artifacts give more to those who have any, whatever their faith.</summary>
+    public int FullMana(int player, Squad squad)
+    {
+        int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, player == Player.Nobody ? 0 : MagicOf(player));
+        return mana == 0 ? 0 : mana + ArtifactsOf([squad]).Sum(artifact => artifact.Mana);
+    }
+
+    /// <summary>What the champions among these squads carry.</summary>
+    public IReadOnlyList<ArtifactDef> ArtifactsOf(IReadOnlyCollection<Squad> squads) =>
+        [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
@@ -89,12 +96,16 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
 
+    /// <summary>Artifacts are only found in dangerous lairs.</summary>
+    public bool CanHoldArtifact(Site site) => PlaceOf(site) is { Kind: PlaceKind.Lair } place && place.Tier >= Content.Rules.Wild.ArtifactTier;
+
     /// <summary>The army that a player's lord leads. Null when the lord has fallen.</summary>
     public Army? ArmyOfLord(int player) =>
         State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
-    public int FullMovement(IEnumerable<Squad> squads) => squads.Min(squad => Content.Units[squad.Unit].March);
+    public int FullMovement(IReadOnlyCollection<Squad> squads) =>
+        squads.Min(squad => Content.Units[squad.Unit].March) + ArtifactsOf(squads).Sum(artifact => artifact.March);
 
     /// <summary>How far squads can still march together in this turn.</summary>
     public static int MovementLeft(IEnumerable<Squad> squads) => squads.Min(squad => squad.Movement);
@@ -205,13 +216,13 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>Everyone who looks around for a player, and how far they see.</summary>
     private protected IEnumerable<(GridPoint Position, int Sight)> Watchers(int player) =>
-        State.Armies.Where(army => army.Owner == player).Select(army => (army.Position, Content.Rules.Sight.Army))
+        State.Armies.Where(army => army.Owner == player).Select(army => (army.Position, Content.Rules.Sight.Army + ArtifactsOf(army.Squads).Sum(artifact => artifact.Sight)))
             .Concat(State.Sites.Where(site => site.Owner == player && PlaceOf(site).Sight > 0).Select(site => (site.Position, PlaceOf(site).Sight)));
 
     private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
     {
         int movement = MovementLeft(squads);
-        bool isRested = squads.All(squad => squad.Movement == Content.Units[squad.Unit].March);
+        bool isRested = squads.All(squad => squad.Movement >= Content.Units[squad.Unit].March);
         int steps = 0;
         foreach (PathStep step in path.Steps)
         {

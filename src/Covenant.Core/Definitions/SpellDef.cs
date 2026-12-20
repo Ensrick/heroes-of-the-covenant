@@ -18,7 +18,8 @@ public enum SpellTarget
 /// </param>
 /// <param name="Damage">Damage to every affected squad before armour. Like the prices, it is for a caster of level 1.</param>
 /// <param name="Healing">Health that the living figures of every affected squad get back.</param>
-/// <param name="Change">What is different for a while afterwards, or null.</param>
+/// <param name="Change">What is different about every affected squad afterwards, or null.</param>
+/// <param name="DurationMs">For how long.</param>
 public sealed record SpellDef(
     string Id,
     string Name,
@@ -31,9 +32,11 @@ public sealed record SpellDef(
     int Radius = 0,
     int Damage = 0,
     int Healing = 0,
-    SpellChange? Change = null);
+    SquadChange? Change = null,
+    int DurationMs = 0);
 
+/// <summary>What a spell or an artifact makes different about a squad in battle.</summary>
 /// <param name="Speed">Added to the speed, in basis points of it.</param>
 /// <param name="Attack">Added to the damage of blows, shots and charges, in basis points of it.</param>
 /// <param name="Armour">Added to the armour.</param>
-public sealed record SpellChange(int DurationMs, int Speed = 0, int Attack = 0, int Armour = 0);
+public sealed record SquadChange(int Speed = 0, int Attack = 0, int Armour = 0);

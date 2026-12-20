@@ -20,6 +20,8 @@ public sealed class CampaignState
 
     public required List<Site> Sites { get; init; }
 
+    public List<Artifact> Artifacts { get; init; } = [];
+
     public int Turn { get; set; } = 1;
 
     public int ActivePlayer { get; set; }
@@ -81,6 +83,13 @@ public sealed class CampaignState
         }
 
         Sites.ForEach(site => AddSite(hash, site));
+        foreach (Artifact artifact in Artifacts)
+        {
+            hash.Add(artifact.Id);
+            hash.Add(artifact.Bearer ?? -1);
+            hash.Add(artifact.Site ?? string.Empty);
+        }
+
         return hash.Value;
     }
 
@@ -296,6 +305,19 @@ public sealed class Site
         Buildings = new Dictionary<string, int>(Buildings),
         Guards = [.. Guards.Select(squad => squad.Copy())],
     };
+}
+
+/// <summary>Where something precious is right now. What nobody has and no site holds is lost, until a lair has it again.</summary>
+public sealed class Artifact
+{
+    /// <summary>Which <see cref="ArtifactDef"/> it is. Every world has each of them at most once.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>The squad that carries it, always a champion.</summary>
+    public int? Bearer { get; set; }
+
+    /// <summary>The site where it lies.</summary>
+    public string? Site { get; set; }
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

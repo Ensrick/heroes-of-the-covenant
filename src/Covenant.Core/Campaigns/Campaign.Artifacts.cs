@@ -1,0 +1,59 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Campaigns;
+
+/// <summary>Who takes artifacts, and what becomes of them when their bearer falls.</summary>
+public sealed partial class Campaign
+{
+    /// <summary>Puts one artifact into every dangerous lair, as long as there are any left. Which one goes where is drawn by lot.</summary>
+    public void HideArtifacts()
+    {
+        Rng dice = Rng.ForPurpose(State.Seed, "artifacts");
+        List<string> artifacts = [.. Content.Artifacts.Keys.Order(StringComparer.Ordinal)];
+        List<Site> lairs = State.Sites.FindAll(CanHoldArtifact);
+        while (artifacts.Count > 0 && lairs.Count > 0)
+        {
+            (int artifact, int lair) = (dice.Next(artifacts.Count), dice.Next(lairs.Count));
+            State.Artifacts.Add(new Artifact { Id = artifacts[artifact], Site = lairs[lair].Id });
+            artifacts.RemoveAt(artifact);
+            lairs.RemoveAt(lair);
+        }
+    }
+
+    /// <summary>A champion takes what lies at the site where their army is. For everyone else it stays there.</summary>
+    private void TakeArtifacts(Army army)
+    {
+        if (SiteAt(army.Position) is { } site)
+        {
+            Give(State.Artifacts.Where(artifact => artifact.Site == site.Id), army);
+        }
+    }
+
+    /// <summary>What the fallen carried goes to a champion of the victor. Without one it is lost, until a lair has it again.</summary>
+    private void Inherit(Army? victor)
+    {
+        HashSet<int> standing = [.. State.Armies.SelectMany(army => army.Squads).Select(squad => squad.Id)];
+        List<Artifact> left = State.Artifacts.FindAll(artifact => artifact.Bearer is { } bearer && !standing.Contains(bearer));
+        left.ForEach(artifact => artifact.Bearer = null);
+        if (victor is not null)
+        {
+            Give(left, victor);
+        }
+    }
+
+    private void Give(IEnumerable<Artifact> artifacts, Army army)
+    {
+        if (army.Squads.Find(squad => Content.Units[squad.Unit].Role == UnitRole.Champion) is not { } champion)
+        {
+            return;
+        }
+
+        foreach (Artifact artifact in artifacts)
+        {
+            artifact.Site = null;
+            artifact.Bearer = champion.Id;
+            _events.Add(new ArtifactTaken(army.Owner, artifact.Id, champion.Id));
+        }
+    }
+}
