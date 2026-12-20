@@ -159,8 +159,15 @@ end. How sieges work, with walls to fight on.
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
 
-**Not built yet**: the heroes of the guilds, and what a hero who stays in a town teaches. Until then nobody can recruit a
-hero.
+- Every guild lets one hero join, with any of its buildings: the warrior, the rogue and the mage, as working titles. All
+  factions have the same three until the designer gives each its own. Like every champion they cast the spells of their
+  faith. The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much
+  mana. The warrior costs 300 gold like the champions who begin a campaign, the rogue and the mage 250, because they
+  fight less well. See [How far levels reach](balance.md#how-far-levels-reach).
+- A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
+  is `heroTraining` in `content/base/rules.json`.
+
+**Not built yet**: heroes of their own for every faction, and their skills.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.
