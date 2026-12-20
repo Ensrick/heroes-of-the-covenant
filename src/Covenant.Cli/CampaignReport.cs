@@ -131,6 +131,9 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             {
                 PrintDuels($"only {first.Name}", RandomWorld, new Handicap(
                     Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
+                PrintDuels($"only {first.Name}, usual start", RandomWorld, new Handicap(
+                    Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first));
+                PrintDuels($"usual, starts {first.Name} + {second.Name}", RandomWorld, new Handicap(Opening: [first.Id, second.Id]));
             }
         }
 
