@@ -750,16 +750,8 @@ public partial class Main : Node
 
     private void AddSquadRow()
     {
-        // Without borders, so that a full army still fits beside the rest when the text is large.
-        CheckBox box = new() { FocusMode = Control.FocusModeEnum.None };
-        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed"])
-        {
-            box.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        }
-
         int row = _squads.GetChildCount();
-        box.Toggled += isMarching => Tick(row, isMarching);
-        _squads.AddChild(box);
+        _squads.AddChild(Widgets.CheckBox(isMarching => Tick(row, isMarching)));
     }
 
     private void RefreshPlace()
