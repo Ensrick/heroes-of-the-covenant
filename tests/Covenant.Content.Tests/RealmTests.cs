@@ -311,7 +311,9 @@ public class RealmTests
     [Fact]
     public void The_computer_recruits_only_what_it_can_pay_for_a_while()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14) with
+        // Nobody would dare to attack the human, so all the turns are played.
+        SquadSpec[] strong = [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 11)];
+        MapFile map = CampaignTests.Duel(strong, [new SquadSpec("base:warlord")], distance: 14) with
         {
             Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, [])],
         };
