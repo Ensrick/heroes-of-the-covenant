@@ -62,22 +62,43 @@ diagonal step 141.
   have neither.
 - Only [faiths](settlements.md#captured-towns) decide if a town would. One with dearer recruits counts, whether you have
   the gold for them or not. One that nobody joins does not, even if it pays.
-- Losing your lord is a blow, but not the end. Your armies and places stay yours.
+- Losing your [lord](#lords) is a blow, but not the end. Your armies and places stay yours.
 - You win when nobody else is left. It is not enough to defeat every rival lord.
 
 **Provisional**
 
 - The places of a player who has lost keep their guards, but belong to nobody until someone takes them.
-- The champion that a faction starts with is its lord. Nobody takes the place of a lord who falls.
-- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
-  a lord is only lost together with a battle.
 - Villages and temples do not count as towns, and guards do not count as an army. A town counts even if nothing in it
   can raise troops yet, because that can still be built.
 - If the last two players go down together, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
 
-**Not built yet.** Today a player still falls with their lord, and every other rule above about losing waits for the
-towns.
+**Not built yet.** Today a player still falls with their lord.
+
+## Lords
+
+**Decided**
+
+- Lord is a position. Any hero who belongs to your faction can be promoted to it, whatever their own culture, race, class
+  or faith. A hero of another faction never can.
+- The culture and the faith that a faction was founded with never change. They still decide who can be recruited and
+  which magic the faction has, whoever leads it.
+- A faction whose lord has fallen has none until the player promotes a hero. If there is none left, they have to recruit
+  one first.
+
+**Provisional**
+
+- The first champion of the army that a faction starts with is its lord.
+- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
+  a lord is only lost together with a battle.
+
+**Open**
+
+- If a lord who still lives can be replaced.
+- If a promotion costs something or takes time, and what a lord is good for. Nothing of that is agreed. There are no
+  specializations only for lords.
+
+**Not built yet**: promoting someone. Nobody can recruit a hero before there are [guilds](settlements.md#guilds).
 
 ## Heroes
 
