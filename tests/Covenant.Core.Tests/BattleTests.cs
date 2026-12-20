@@ -27,7 +27,7 @@ public class BattleTests
         StartingArmy = [],
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),
-        Opponent = new OpponentRules(13000, 10000, 10, 10, 3000, 15),
+        Opponent = new OpponentRules(13000, 10000, 10, 10, 3000, 15, 13000),
         Wild = new WildRules(40, 0, 0, 1, 1, 5, 10000, 0, 1, 3),
         Sight = new SightRules(600, 1000),
         Difficulties = [],

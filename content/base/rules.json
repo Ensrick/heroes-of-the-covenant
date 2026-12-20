@@ -56,7 +56,8 @@
     "plannedTurns": 10,
     "payback": 8,
     "buildingOdds": 7000,
-    "patience": 25
+    "patience": 25,
+    "dangerOdds": 11000
   },
   "difficulties": [
     {

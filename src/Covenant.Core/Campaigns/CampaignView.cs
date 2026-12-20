@@ -163,7 +163,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     }
 
     /// <summary>What it costs an army to get to every tile, by tile index. Nobody can pass through others.</summary>
-    public int[] TravelCosts(Army army) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner));
+    /// <param name="limit">Tiles that cost more than this count as unreachable.</param>
+    public int[] TravelCosts(Army army, int limit = Pathfinder.Unreachable) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner), limit);
 
     /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
     public bool CanFlee(int side) => State.Pending is { } pending
@@ -171,6 +172,9 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>The turn in which the land here was last seen, or 0 if it never was. The campaign itself has no secrets.</summary>
     public virtual int SeenOn(GridPoint point) => State.Turn;
+
+    /// <summary>Armies of others that the player has seen since their last turn began, but no longer sees. The campaign itself has no secrets.</summary>
+    public virtual IEnumerable<Army> OutOfSight => [];
 
     /// <summary>Whether the land here is known. It never changes, so seeing it once is enough.</summary>
     public bool IsExplored(GridPoint point) => SeenOn(point) > 0;
