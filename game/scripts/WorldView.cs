@@ -17,6 +17,9 @@ public partial class WorldView : Node2D
     private const float FastestZoom = 2.5f;
     private const float ArmyRadius = 18;
 
+    /// <summary>The camera does not follow roaming creatures that are further away from everything the player owns, in tiles.</summary>
+    private const int NoticeDistance = 6;
+
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
@@ -86,13 +89,21 @@ public partial class WorldView : Node2D
         switch (happened)
         {
             case ArmyMoved moved:
-                armies.Find(army => army.Id == moved.Army)?.Position = moved.To;
-                sites.RemoveAll(site => site.Position == moved.To);
-                Focus(moved.To);
-                return true;
+                Army? mover = armies.Find(army => army.Id == moved.Army);
+                mover?.Position = moved.To;
+                return (mover?.Owner != Player.Nobody || IsNearHuman(moved.To)) && Follow(moved.To);
             case BattleResolved battle:
-                Focus(battle.Target);
-                return true;
+                return (battle.Attacker != Player.Nobody || battle.Defender == Session.HumanPlayer || IsNearHuman(battle.Target)) && Follow(battle.Target);
+            case SiteTaken taken:
+                sites.RemoveAll(site => site.Id == taken.Site);
+                return false;
+            case LairFilled filled:
+                sites.RemoveAll(site => site.Id == filled.Site);
+                return false;
+            case BandSetOut band:
+                List<Squad> squads = [.. band.Units.Select(unit => Squad.Fresh(Session.Content, id: 0, unit, level: 1))];
+                armies.Add(new Army { Id = band.Army, Owner = Player.Nobody, Position = band.Position, Squads = squads });
+                return false;
             case ArmyDestroyed destroyed:
                 armies.RemoveAll(army => army.Id == destroyed.Army);
                 return false;
@@ -117,6 +128,16 @@ public partial class WorldView : Node2D
                 return false;
         }
     }
+
+    private bool Follow(GridPoint point)
+    {
+        Focus(point);
+        return true;
+    }
+
+    private bool IsNearHuman(GridPoint point) =>
+        Session.HumanArmies.Select(army => army.Position).Concat(Session.HumanPlaces.Select(place => place.Position))
+            .Any(ours => Grid.StepsBetween(ours, point) <= NoticeDistance);
 
     public void EndReplay()
     {
@@ -365,9 +386,9 @@ public partial class WorldView : Node2D
         }
 
         Vector2 body = ArmyCentre(centre);
-        DrawCircle(body, ArmyRadius, Colors.Black);
+        DrawCircle(body, ArmyRadius, army.Owner == Player.Nobody ? Colors.Crimson : Colors.Black);
         DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
-        if (army.Squads.Exists(squad => squad.Id == Session.Campaign.State.Players[army.Owner].Lord))
+        if (army.Owner != Player.Nobody && army.Squads.Exists(squad => squad.Id == Session.Campaign.State.Players[army.Owner].Lord))
         {
             // A crown for the one who must not fall.
             Vector2 brow = body - new Vector2(0, ArmyRadius - 3);

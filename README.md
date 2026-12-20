@@ -11,11 +11,12 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
 | Temples, villages, gold, upkeep, recruiting | Works |
+| Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: expands, recruits, attacks what it expects to beat, sees the whole map |
 | Random maps | Works for both playable factions, with a fairness check |
 | Factions from two elements, a culture and three races | The rules are in, with 2 ready-made factions |
 | Content | 16 units, 1 hand-made map |
-| Buildings, magic, roaming enemies, fog | Planned next ([roadmap](docs/ROADMAP.md)) |
+| Buildings, magic, fog | Planned next ([roadmap](docs/ROADMAP.md)) |
 | Scenario editor | Planned |
 | Art, sound, music | Planned |
 

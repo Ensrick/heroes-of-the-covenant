@@ -26,7 +26,7 @@ public class RealmTests
         Assert.True(upkeep > 0);
         for (int turn = 1; turn <= 3; turn++)
         {
-            PlayRound(campaign);
+            CampaignTests.PlayRound(campaign);
             Assert.Equal(Content.Rules.StartingGold + (turn * (Temple.Income - upkeep)), campaign.State.Players[0].Gold);
         }
 
@@ -50,11 +50,11 @@ public class RealmTests
         List<int> health = campaign.State.Armies[0].Squads[0].FigureHealth;
         health[0] = 1;
         campaign.State.Players[0].Gold = 1;
-        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), PlayRound(campaign));
+        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), CampaignTests.PlayRound(campaign));
         Assert.Equal((0, 1), (campaign.State.Players[0].Gold, health[0]));
 
         campaign.State.Players[0].Gold = 1000;
-        Assert.Contains(new TurnBegan(3, 0, IsPaid: true), PlayRound(campaign));
+        Assert.Contains(new TurnBegan(3, 0, IsPaid: true), CampaignTests.PlayRound(campaign));
         Assert.True(health[0] > 1);
     }
 
@@ -73,7 +73,7 @@ public class RealmTests
             int full = squad.FigureHealth.Sum();
             squad.FigureHealth.RemoveRange(1, squad.FigureHealth.Count - 1);
             int before = squad.FigureHealth[0] = 1;
-            PlayRound(campaign);
+            CampaignTests.PlayRound(campaign);
             return FixedMath.MulDiv(squad.FigureHealth.Sum() - before, FixedMath.Whole, full);
         }
     }
@@ -87,7 +87,7 @@ public class RealmTests
         Assert.Equal((army.Id, 2), (first.Army, army.Squads.Count));
         Assert.Equal(Content.Rules.StartingGold - Content.Units[Cheapest].Price, campaign.State.Players[0].Gold);
 
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 2)));
         Army second = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.NotSame(army, second);
@@ -141,7 +141,7 @@ public class RealmTests
         Assert.True(campaign.Map.Grid.AreAdjacent(TemplePosition, recruits.Position));
         Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(8, 8))).IsDone);
 
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         foreach (GridPoint direction in Torus.Directions)
         {
             CampaignTests.Reinforcement(campaign, campaign.Map.Grid.Offset(TemplePosition, direction), squads: 1);
@@ -171,14 +171,14 @@ public class RealmTests
         for (int turn = 1; turn <= Temple.Garrison.Count + 1; turn++)
         {
             Assert.Equal(Math.Min(turn - 1, Temple.Garrison.Count), guards.Count);
-            PlayRound(campaign);
+            CampaignTests.PlayRound(campaign);
         }
 
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
         Assert.Equal(0, campaign.UpkeepOf(0));
 
         guards.RemoveAt(0);
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit).Order(), guards.Select(squad => squad.Unit).Order());
     }
 
@@ -331,6 +331,8 @@ public class RealmTests
                 int perTurn = campaign.IncomeOf(1) - campaign.UpkeepOf(1);
                 Assert.True(campaign.State.Players[1].Gold + (Content.Rules.Opponent.PlannedTurns * perTurn) >= 0);
             }
+
+            CampaignAi.PlayUntilHumanIsNeeded(campaign);
         }
 
         Assert.InRange(recruited, 5, 19);
@@ -370,7 +372,4 @@ public class RealmTests
 
     private static SquadRecruited Recruit(Campaign campaign) =>
         Assert.IsType<SquadRecruited>(Assert.Single(campaign.Execute(new RecruitSquad("temple", Cheapest)).Events));
-
-    /// <summary>Ends the turn of both players.</summary>
-    private static List<CampaignEvent> PlayRound(Campaign campaign) => [.. campaign.Execute(new EndTurn()).Events, .. campaign.Execute(new EndTurn()).Events];
 }

@@ -78,6 +78,7 @@ public sealed class CampaignState
             hash.Add(site.Owner);
             hash.Add(site.Loot);
             hash.Add(site.Recruited);
+            hash.Add(site.EmptyUntil ?? -1);
             AddSquads(hash, site.Guards);
         }
 
@@ -104,7 +105,7 @@ public sealed class CampaignState
 
 public sealed class Player
 {
-    /// <summary>Owner number of things that belong to nobody.</summary>
+    /// <summary>Owner number of things that belong to nobody, and of the creatures that roam the world. They move last in each round.</summary>
     public const int Nobody = -1;
 
     public required FactionDef Faction { get; init; }
@@ -181,6 +182,9 @@ public sealed class Site
 
     /// <summary>Squads that its owner has recruited here this turn.</summary>
     public int Recruited { get; set; }
+
+    /// <summary>Turn from which new creatures move into this lair. Null unless it has been cleared.</summary>
+    public int? EmptyUntil { get; set; }
 
     public required List<Squad> Guards { get; init; }
 }

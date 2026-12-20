@@ -25,9 +25,10 @@ internal static class CampaignReport
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
     /// <param name="Winner">Null while nobody has won by the last turn.</param>
+    /// <param name="Raids">Attacks of roaming creatures on a player.</param>
     /// <param name="Recruits">Squads that all players recruited.</param>
     /// <param name="End">The turn on which the game ended, or the last one that was played.</param>
-    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles, int Recruits, int End);
+    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles, int Raids, int Recruits, int End);
 
     public static void Print(string folder)
     {
@@ -35,7 +36,7 @@ internal static class CampaignReport
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{Games} games on every world, up to turn {LastTurn}. One of the players may have a handicap.");
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
-        Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"recruits",10}{"ends on turn",14}   won by");
+        Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
         foreach (MapFile map in MapFile.LoadAll(folder, content))
         {
             PrintWorld(content, map.Name, map.Starts, _ => map);
@@ -63,7 +64,7 @@ internal static class CampaignReport
             string winners = string.Join(", ", starts.Select((start, index) => $"{start.Faction.Name} {results.Count(result => result.Winner == index)}"));
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / Games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
-                + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Recruits),10:F1}"
+                + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
                 + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}");
         }
     }
@@ -91,8 +92,13 @@ internal static class CampaignReport
             int turn = state.Turn;
             int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
             IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
-            result = result with { Recruits = result.Recruits + events.OfType<SquadRecruited>().Count() };
-            if (result.FirstBattle == 0 && events.OfType<BattleResolved>().FirstOrDefault(battle => battle.Defender != Player.Nobody) is { } battle)
+            result = result with
+            {
+                Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),
+                Raids = result.Raids + events.OfType<BattleResolved>().Count(battle => battle.Attacker == Player.Nobody),
+            };
+            if (result.FirstBattle == 0
+                && events.OfType<BattleResolved>().FirstOrDefault(battle => battle.Attacker != Player.Nobody && battle.Defender != Player.Nobody) is { } battle)
             {
                 result = result with { FirstBattle = turn, Odds = strengths[battle.Attacker] * 100 / strengths[battle.Defender] };
             }

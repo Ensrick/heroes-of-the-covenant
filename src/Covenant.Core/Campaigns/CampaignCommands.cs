@@ -3,7 +3,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>The only way to change a campaign. Players and computer opponents use the same commands.</summary>
+/// <summary>The only way to change a campaign. Players, computer opponents and roaming creatures use the same commands.</summary>
 public abstract record CampaignCommand;
 
 /// <summary>Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle.</summary>
@@ -32,7 +32,7 @@ public sealed record ArmiesMerged(int Army, int Into) : CampaignEvent;
 
 public sealed record BattleBegan(int Army, GridPoint Target) : CampaignEvent;
 
-/// <param name="Attacker">Player who attacked.</param>
+/// <param name="Attacker">Player who attacked, or <see cref="Player.Nobody"/> for roaming creatures.</param>
 /// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
 /// <param name="AttackerExperience">
 /// Experience for each surviving squad of the attacker. Ordinary squads keep <see cref="Campaign.ExperienceShareOf"/> of it.
@@ -45,6 +45,17 @@ public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
 /// <param name="Army">The army it belongs to, which may be new.</param>
 public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+
+/// <summary>A lair has sent out creatures that roam the world.</summary>
+public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;
+
+/// <summary>New creatures have moved into a lair that had been cleared.</summary>
+/// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>
+public sealed record LairFilled(string Site, int From) : CampaignEvent;
+
+/// <param name="From">The last owner, or <see cref="Player.Nobody"/>.</param>
+/// <param name="To">The new one. Creatures that take a place stay there as its guards, and it belongs to nobody.</param>
+public sealed record SiteTaken(string Site, int From, int To) : CampaignEvent;
 
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 

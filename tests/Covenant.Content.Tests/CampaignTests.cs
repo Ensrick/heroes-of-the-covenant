@@ -123,8 +123,7 @@ public class CampaignTests
         squad.FigureHealth[0] = 10;
         for (int turn = 0; turn < 8; turn++)
         {
-            campaign.Execute(new EndTurn());
-            campaign.Execute(new EndTurn());
+            PlayRound(campaign);
         }
 
         Assert.Equal(full, squad.FigureHealth);
@@ -141,8 +140,7 @@ public class CampaignTests
         guards[1].FigureHealth.RemoveRange(1, guards[1].FigureHealth.Count - 1);
         for (int turn = 0; turn < 8; turn++)
         {
-            campaign.Execute(new EndTurn());
-            campaign.Execute(new EndTurn());
+            PlayRound(campaign);
         }
 
         Assert.Equal(full, guards.Select(squad => squad.FigureHealth.ToArray()));
@@ -322,6 +320,19 @@ public class CampaignTests
     {
         Assert.Empty(map.Check(Content));
         return map.StartCampaign(Content, 1, humanStart: 0);
+    }
+
+    /// <summary>Ends turns until the next round begins, without doing anything else.</summary>
+    internal static List<CampaignEvent> PlayRound(Campaign campaign)
+    {
+        List<CampaignEvent> events = [];
+        int turn = campaign.State.Turn;
+        while (campaign.State.Turn == turn)
+        {
+            events.AddRange(campaign.Execute(new EndTurn()).Events);
+        }
+
+        return events;
     }
 
     internal static Army Reinforcement(Campaign campaign, GridPoint position, int squads)

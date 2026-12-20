@@ -64,16 +64,36 @@
 
 CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
 
+## Lairs and roaming creatures
+
+**Decided**
+
+- Lairs that were cleared fill again after a random time.
+
+**Provisional**
+
+- The time is between 1 and 40 turns and follows a bell curve, so about 20 turns is most common. Nothing moves in while
+  an army stands there. Loot is drawn anew.
+- A guarded lair can send out a band of the creatures that live in it, with a chance of 5% per turn. Lairs of the first
+  tier begin on turn 5, each further tier 5 turns later. There are never more than two bands per player in the world.
+- Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
+  three days' march, and wander about otherwise.
+- Creatures that take a temple or village stay there as its guards. Its owner has to free it again.
+- New creatures gain a level every 10 turns, up to the highest level of troops.
+
+So clearing lairs also keeps your villages safe, for a while.
+
 ## The computer player
 
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player.
 - It recruits types drawn by lot, as long as its gold lasts for ten more turns. New squads march to their lord.
-- An army rests until it has at least 95% of its strength, unless there is no gold to heal it. Then it goes for the
-  closest fight worth taking: guards when it is twice as strong, a rival when it has at least 90% of their strength.
-  Closer fights with guards cost more squads than they bring.
-- While its upkeep is higher than its income, it takes temples and villages first.
+- An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
+  closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when it has at least 90%
+  of their strength. Closer fights with creatures cost more squads than they bring.
+- While its upkeep is higher than its income, it looks for temples and villages first. A full army looks for its rivals
+  first.
 
 ## Random worlds
 
@@ -85,5 +105,5 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.
 
-**Wanted, not built yet** (decided): buildings, garrisons that grow with them, lairs that fill again, legendary creatures
-that can join an army.
+**Wanted, not built yet** (decided): buildings, garrisons that grow with them, legendary creatures that can join an
+army.

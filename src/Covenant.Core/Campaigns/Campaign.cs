@@ -42,6 +42,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
 
+    /// <summary>False during the turn of the creatures that roam the world, which comes last in each round.</summary>
+    public bool IsHumanTurn => State.ActivePlayer != Player.Nobody && State.Players[State.ActivePlayer].IsHuman;
+
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
 
@@ -231,6 +234,11 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
             Occupy(army);
+            if (FindArmy(army.Id) is null)
+            {
+                // Creatures have settled there.
+                return null;
+            }
         }
 
         return null;
@@ -261,12 +269,34 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return 0;
         }
 
+        bool isLair = PlaceOf(site).Kind == PlaceKind.Lair;
+        if (army.Owner == Player.Nobody)
+        {
+            if (!isLair)
+            {
+                // Creatures stay where there is something to eat.
+                site.Guards.AddRange(army.Squads);
+                State.Armies.Remove(army);
+                _events.Add(new ArmyDestroyed(army.Id));
+            }
+
+            ChangeOwner(site, Player.Nobody);
+            return 0;
+        }
+
         int loot = site.Loot;
-        site.Owner = army.Owner;
-        site.Loot = 0;
-        site.Recruited = 0;
         State.Players[army.Owner].Gold += loot;
+        site.Loot = 0;
+        site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
+        ChangeOwner(site, army.Owner);
         return loot;
+    }
+
+    private void ChangeOwner(Site site, int owner)
+    {
+        _events.Add(new SiteTaken(site.Id, site.Owner, owner));
+        site.Owner = owner;
+        site.Recruited = 0;
     }
 
     private string? Recruit(RecruitSquad order)
@@ -399,7 +429,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     }
 
     /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible. Beaten armies flee there.</summary>
-    private GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
+    internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
     {
         GridPoint? best = null;
         int bestDistance = 0;
@@ -513,34 +543,54 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
         foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
-            site.Owner = Player.Nobody;
+            ChangeOwner(site, Player.Nobody);
         }
     }
 
     private string? EndCurrentTurn()
     {
-        do
+        int next = State.ActivePlayer + 1;
+        while (next < State.Players.Count && State.Players[next].IsDefeated)
         {
-            State.ActivePlayer++;
-            if (State.ActivePlayer == State.Players.Count)
-            {
-                State.ActivePlayer = 0;
-                State.Turn++;
-                State.Sites.ForEach(site => site.Guards.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn)));
-            }
+            next++;
         }
-        while (State.Players[State.ActivePlayer].IsDefeated);
 
-        BeginTurn(State.ActivePlayer);
+        if (next == State.Players.Count)
+        {
+            State.ActivePlayer = Player.Nobody;
+            BeginWildTurn();
+            return null;
+        }
+
+        State.Turn += State.ActivePlayer == Player.Nobody ? 1 : 0;
+        State.ActivePlayer = next;
+        BeginTurn(next);
         return null;
+    }
+
+    /// <summary>Guards and bands rest, then the lairs stir.</summary>
+    private void BeginWildTurn()
+    {
+        RestoreMovement(Player.Nobody);
+        foreach (Squad squad in State.Sites.SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+        {
+            Heal(squad, Content.Rules.HealingPerTurn);
+        }
+
+        Wild.StirLairs(this, _events);
+    }
+
+    private void RestoreMovement(int owner)
+    {
+        foreach (Squad squad in State.Armies.Where(army => army.Owner == owner).SelectMany(army => army.Squads))
+        {
+            squad.Movement = Content.Units[squad.Unit].March;
+        }
     }
 
     private void BeginTurn(int active)
     {
-        foreach (Squad squad in State.Armies.Where(army => army.Owner == active).SelectMany(army => army.Squads))
-        {
-            squad.Movement = Content.Units[squad.Unit].March;
-        }
+        RestoreMovement(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.
         bool isPaid = State.Turn == 1 || PayAndRest(active);

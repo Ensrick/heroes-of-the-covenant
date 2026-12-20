@@ -21,13 +21,14 @@ and maps carry their own format versions.
   not.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
-- Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them. Every
-  game starts outside an occupied temple.
+- Temples and villages that pay gold, recruit troops, heal them faster and gather a garrison for whoever owns them.
+  Every game starts outside an occupied temple.
 - Recruiting and upkeep. Without enough gold nobody heals.
 - Lords: a player falls with their lord, and nobody follows them any longer. On the winning side, a champion who falls
   survives.
-- Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind when
-  their army marches. P opens the next temple or village, wherever the armies are.
+- Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
+  when their army marches. P opens the next temple or village, wherever the armies are.
+- Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
