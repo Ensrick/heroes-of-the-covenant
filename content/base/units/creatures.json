@@ -3,6 +3,7 @@
     "id": "base:wolf",
     "name": "Wolf",
     "role": "creature",
+    "building": "base:summoning-circle",
     "price": 130,
     "needs": { "drink": 2, "crystal": 5 },
     "figures": 5,
@@ -23,8 +24,7 @@
     "glyph": "Wo",
     "follows": [
       {
-        "culture": "base:norse",
-        "magic": 1
+        "culture": "base:norse"
       }
     ]
   },
@@ -53,6 +53,7 @@
     "id": "base:marble-guardian",
     "name": "Marble Guardian",
     "role": "creature",
+    "building": "base:larger-circle",
     "price": 235,
     "needs": { "crystal": 12 },
     "figures": 1,
@@ -71,8 +72,7 @@
     "glyph": "Gu",
     "follows": [
       {
-        "faith": "base:order",
-        "magic": 2
+        "faith": "base:order"
       }
     ]
   },
@@ -80,6 +80,7 @@
     "id": "base:ogre",
     "name": "Ogre",
     "role": "creature",
+    "building": "base:larger-circle",
     "price": 235,
     "needs": { "drink": 6, "crystal": 6 },
     "figures": 1,
@@ -98,8 +99,7 @@
     "glyph": "Og",
     "follows": [
       {
-        "faith": "base:chaos",
-        "magic": 2
+        "faith": "base:chaos"
       }
     ]
   },
@@ -107,6 +107,7 @@
     "id": "base:cave-troll",
     "name": "Cave Troll",
     "role": "creature",
+    "building": "base:great-circle",
     "price": 260,
     "needs": { "drink": 5, "crystal": 8 },
     "figures": 1,
@@ -125,8 +126,7 @@
     "glyph": "Ct",
     "follows": [
       {
-        "culture": "base:norse",
-        "magic": 3
+        "culture": "base:norse"
       }
     ]
   },
@@ -134,6 +134,7 @@
     "id": "base:lion",
     "name": "Lion",
     "role": "creature",
+    "building": "base:summoning-circle",
     "price": 215,
     "needs": { "drink": 3, "crystal": 8 },
     "figures": 3,
@@ -154,8 +155,7 @@
     "glyph": "Ln",
     "follows": [
       {
-        "culture": "base:medieval-european",
-        "magic": 1
+        "culture": "base:medieval-european"
       }
     ]
   },
@@ -163,6 +163,7 @@
     "id": "base:unicorn",
     "name": "Unicorn",
     "role": "creature",
+    "building": "base:great-circle",
     "price": 320,
     "needs": { "drink": 2, "crystal": 14 },
     "figures": 2,
@@ -187,8 +188,7 @@
     },
     "follows": [
       {
-        "culture": "base:medieval-european",
-        "magic": 3
+        "culture": "base:medieval-european"
       }
     ]
   }

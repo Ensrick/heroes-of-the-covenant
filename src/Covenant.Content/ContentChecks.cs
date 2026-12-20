@@ -170,7 +170,6 @@ internal static class ContentChecks
         .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
-        .. InRange("rules", "manaPerMagic", rules.ManaPerMagic, 0, 1000),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
@@ -300,7 +299,8 @@ internal static class ContentChecks
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "garrison, with all buildings,", LargestGarrison(place, content), 0, content.Rules.ArmyMaximumSquads),
-        .. InRange(place.Id, "ceiling", place.Ceiling, 0, 10),
+        .. InRange(place.Id, "ceiling", place.Ceiling, 0, BuildingDef.HighestTier),
+        .. (place.Buildings ?? []).Where(building => !CanStandAt(place, building, content)).Select(building => $"{place.Id}: '{building}' cannot stand there from the beginning."),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
         .. CheckGoods(place.Id, "yields", place.Yields),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
@@ -311,22 +311,31 @@ internal static class ContentChecks
         .. (place.Terrains ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
     ];
 
-    private static int LargestGarrison(PlaceDef place, GameContent content) =>
-        place.Garrison.Count + content.Buildings.Values.Sum(building => building.Levels.Take(place.Ceiling).Sum(level => level.Garrison?.Count ?? 0));
+    private static bool CanStandAt(PlaceDef place, string id, GameContent content) => content.Buildings.TryGetValue(id, out BuildingDef? building)
+        && building.Tier <= place.Ceiling && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
 
+    private static int LargestGarrison(PlaceDef place, GameContent content) =>
+        place.Garrison.Count + content.Buildings.Values.Where(building => building.Tier <= place.Ceiling).Sum(building => building.Garrison?.Count ?? 0);
+
+    /// <summary>A building can only extend one of a lower tier. So none of them can wait for itself, and every town has room for what it begins.</summary>
     private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
     [
-        .. InRange(building.Id, "levels, the number of entries,", building.Levels.Count, 1, 10),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "price", level.Price, 1, 100_000)),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "income", level.Income, 0, 10_000)),
-        .. building.Levels.SelectMany(level => CheckGoods(building.Id, "yields", level.Yields)),
-        .. building.Levels.SelectMany(level => CheckGoods(building.Id, "needs", level.Needs)),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "recruits", level.Recruits, 0, 10)),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "relief", level.Relief, 0, FixedMath.Whole)),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "training", level.Training, 0, 10)),
-        .. building.Levels.SelectMany(level => InRange(building.Id, "magic", level.Magic, 0, 10)),
-        .. building.Levels.SelectMany(level => CheckSquads(building.Id, level.Garrison ?? [], content)),
+        .. content.Districts.ContainsKey(building.District) ? (string[])[] : [$"{building.Id}: unknown district '{building.District}'."],
+        .. building.After is not { } before
+            || (content.Buildings.TryGetValue(before, out BuildingDef? extended) && extended.District == building.District && extended.Tier < building.Tier)
+            ? (string[])[] : [$"{building.Id}: can only extend a building of a lower tier in the same district, and '{before}' is none."],
+        .. InRange(building.Id, "tier", building.Tier, 1, BuildingDef.HighestTier),
+        .. InRange(building.Id, "price", building.Price, 1, 100_000),
+        .. InRange(building.Id, "income", building.Income, 0, 10_000),
+        .. CheckGoods(building.Id, "yields", building.Yields),
+        .. CheckGoods(building.Id, "needs", building.Needs),
+        .. InRange(building.Id, "training", building.Training, 0, 10),
+        .. InRange(building.Id, "mana", building.Mana, 0, 1000),
+        .. CheckSquads(building.Id, building.Garrison ?? [], content),
     ];
+
+    private static IEnumerable<string> CheckSource(string id, string? building, GameContent content) =>
+        building is null || content.Buildings.ContainsKey(building) ? [] : [$"{id}: unknown building '{building}'."];
 
     private static IEnumerable<string> CheckGoods(string id, string field, Goods goods) =>
     [
@@ -338,6 +347,7 @@ internal static class ContentChecks
     private static IEnumerable<string> CheckUnit(UnitDef unit, GameContent content) =>
     [
         .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
+        .. CheckSource(unit.Id, unit.Building, content),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
@@ -359,7 +369,7 @@ internal static class ContentChecks
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
     [
         .. content.Faiths.ContainsKey(spell.Faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
-        .. InRange(spell.Id, "magic", spell.Magic, 0, 10),
+        .. CheckSource(spell.Id, spell.Building, content),
         .. InRange(spell.Id, "mana", spell.Mana, 1, 10_000),
         .. InRange(spell.Id, "castMs", spell.CastMs, 0, 20_000),
         .. InRange(spell.Id, "range", spell.Range, 0, 100_000),
@@ -393,7 +403,6 @@ internal static class ContentChecks
     [
         .. allegiance.Faith is { } faith && !content.Faiths.ContainsKey(faith) ? (string[])[$"{id}: follows unknown faith '{faith}'."] : [],
         .. allegiance.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"{id}: follows unknown culture '{culture}'."] : [],
-        .. InRange(id, "follows.magic", allegiance.Magic, 0, 10),
     ];
 
     private static IEnumerable<string> CheckRanged(string id, RangedDef ranged) =>

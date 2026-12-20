@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 17;
+    public const int CurrentVersion = 18;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -125,10 +125,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return $"no loaded pack provides the place '{place}'.";
         }
 
-        if (sites.Exists(site => site.Buildings.Any(entry =>
-            !campaign.Content.Buildings.TryGetValue(entry.Key, out BuildingDef? building) || entry.Value < 1 || entry.Value > building.Levels.Count)))
+        if (sites.Exists(site => !site.Buildings.TrueForAll(campaign.Content.Buildings.ContainsKey) || site.Buildings.Distinct().Count() < site.Buildings.Count))
         {
-            yield return "a building has a level that no loaded pack provides.";
+            yield return "a town has the same building twice, or one that no loaded pack provides.";
         }
 
         foreach (Artifact artifact in state.Artifacts.Where(artifact => !campaign.Content.Artifacts.ContainsKey(artifact.Id)))

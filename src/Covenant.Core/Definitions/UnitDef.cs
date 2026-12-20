@@ -28,8 +28,7 @@ public sealed record ChargeDef(int RunUp, int Impact);
 /// Whom a creature or an outsider follows. Faith and culture decide it together: both have to match, and what is left
 /// out does not matter.
 /// </summary>
-/// <param name="Magic">Magic that the realm needs to call it. Without any, it comes by itself.</param>
-public sealed record AllegianceDef(string? Faith = null, string? Culture = null, int Magic = 0)
+public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 {
     public bool Fits(FactionDef faction) => (Faith ?? faction.Faith) == faction.Faith && (Culture ?? faction.Culture) == faction.Culture;
 }
@@ -46,8 +45,9 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null,
 /// <param name="Glyph">Placeholder letter, used until the unit has art.</param>
 /// <param name="Charge">Null for everyone who cannot ride others down.</param>
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
-/// <param name="Conventional">Whether every faction can recruit it from the start, in the version of each of its races.</param>
-/// <param name="Follows">Who else can recruit it. Null for those who follow nobody.</param>
+/// <param name="Conventional">Whether every faction has it, in the version of each of its races.</param>
+/// <param name="Follows">Which factions have it otherwise. Null for those who follow nobody.</param>
+/// <param name="Building">Id of the <see cref="BuildingDef"/> that has to stand before anyone can recruit it. Null if there is none.</param>
 /// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
 /// <param name="Stealthy">Whether others do not notice the squad in an army. An army of nobody else is only seen from the next tile.</param>
 /// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
@@ -70,6 +70,7 @@ public sealed record UnitDef(
     bool Braces = false,
     bool Conventional = false,
     IReadOnlyList<AllegianceDef>? Follows = null,
+    string? Building = null,
     int Mana = 0,
     bool Stealthy = false,
     Goods Needs = default)
@@ -79,8 +80,6 @@ public sealed record UnitDef(
     /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
     public string? Race { get; internal init; }
 
-    /// <summary>Magic that a faction needs to recruit this unit. Null if it never can.</summary>
-    public int? MagicFor(FactionDef faction) => Race is not null
-        ? faction.Races.Contains(Race) ? 0 : null
-        : Follows?.Where(allegiance => allegiance.Fits(faction)).Min(allegiance => (int?)allegiance.Magic);
+    /// <summary>Whether a faction can recruit it at all.</summary>
+    public bool IsFor(FactionDef faction) => Race is not null ? faction.Races.Contains(Race) : Follows?.Any(allegiance => allegiance.Fits(faction)) == true;
 }

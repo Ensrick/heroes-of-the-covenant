@@ -41,20 +41,20 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         FixedMath.ApplyBasisPoints(State.Sites.Where(site => site.Owner == player).Sum(IncomeOf), State.Players[player].Income);
 
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + SumOfLevels(site, level => level.Income);
+    public int IncomeOf(Site site) => PlaceOf(site).Income + BuildingsAt(site).Sum(building => building.Income);
 
     /// <summary>Goods that the places of a player make every turn.</summary>
     public Goods YieldsOf(int player) => ShareOf(player, Goods.Sum(State.Sites.Where(site => site.Owner == player).Select(YieldsOf)));
 
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(LevelsAt(site).Select(level => level.Yields));
+    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(BuildingsAt(site).Select(building => building.Yields));
 
     /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
-    public Goods NeedsOf(int player) => NeedsOf(player, BestOfTowns(player, level => level.Relief));
+    public Goods NeedsOf(int player) => NeedsOf(player, default, null);
 
     /// <summary>
-    /// Goods that a squad needs every turn, before its army and its realm save anything. Whoever comes from a town of
-    /// another faith can ask its ruler for more, and a lord asks for nothing.
+    /// Goods that a squad needs every turn, before its lord saves anything. Whoever comes from a town of another faith can
+    /// ask its ruler for more, and a lord asks for nothing.
     /// </summary>
     public Goods NeedsOf(int player, Squad squad)
     {
@@ -69,17 +69,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
         int player = place.Owner;
-        Goods needs = NeedsOf(player, BestOfTowns(player, level => level.Relief), NeedsAt(place, recruit), HostAt(place));
-        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - needs);
+        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), HostAt(place)));
     }
 
-    /// <summary>The same for the owner of a town when it gets one more level of a building.</summary>
-    public int NetIncomeOf(Site town, BuildingLevel level)
+    /// <summary>The same for the owner of a town when one more building stands there.</summary>
+    public int NetIncomeOf(Site town, BuildingDef building)
     {
         int player = town.Owner;
-        int relief = Math.Max(BestOfTowns(player, other => other.Relief), SumOfLevels(town, other => other.Relief) + level.Relief);
-        return IncomeOf(player) + FixedMath.ApplyBasisPoints(level.Income, State.Players[player].Income)
-            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, level.Yields) - NeedsOf(player, relief) - level.Needs);
+        return IncomeOf(player) + FixedMath.ApplyBasisPoints(building.Income, State.Players[player].Income)
+            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, building.Yields) - NeedsOf(player) - building.Needs);
     }
 
     /// <summary>Whose troops someone recruits at a place. Towns keep their own people, and everywhere else those of the owner come.</summary>
@@ -89,12 +87,19 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Attitude AttitudeAt(Site site, int player) =>
         site.People is { } people ? Content.AttitudeOf(people.Faith, State.Players[player].Faction.Faith) : Attitude.Loyal;
 
-    /// <summary>Everyone whom the owner of a place can recruit there, now or with more magic. See <see cref="GameContent.FollowersOf"/> for the order.</summary>
+    /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.FollowersOf"/> for the order.</summary>
     public IReadOnlyList<UnitDef> FollowersAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.FollowersOf(PeopleOf(site));
 
-    /// <summary>Everyone whom they can recruit there now, in the same order.</summary>
-    public IReadOnlyList<UnitDef> RecruitableTroops(Site site) =>
-        [.. FollowersAt(site).Where(unit => unit.MagicFor(PeopleOf(site)) <= MagicOf(site.Owner))];
+    /// <summary>Those among them for whom the right building stands already.</summary>
+    public IReadOnlyList<UnitDef> RecruitableTroops(Site site)
+    {
+        IReadOnlyCollection<string> standing = BuildingsForRecruitsAt(site);
+        return [.. FollowersAt(site).Where(unit => unit.Building is not { } building || standing.Contains(building))];
+    }
+
+    /// <summary>Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there.</summary>
+    public int LevelOfRecruits(Site site, UnitDef unit) => 1 + (unit.Building is not { } own ? 0
+        : BuildingsForRecruitsAt(site).Select(id => Content.Buildings[id]).Where(building => building.District == Content.Buildings[own].District).Sum(building => building.Training));
 
     /// <summary>Gold that the owner of a place pays there for a squad.</summary>
     public int PriceAt(Site site, UnitDef unit) => WithSurcharge(unit.Price, AttitudeAt(site, site.Owner));
@@ -102,18 +107,18 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Goods that a squad needs every turn when the owner of a place recruits it there.</summary>
     public Goods NeedsAt(Site site, UnitDef unit) => WithSurcharge(unit.Needs, AttitudeAt(site, site.Owner));
 
-    /// <summary>Magic that the buildings of a player give.</summary>
-    public int MagicOf(int player) => BestOfTowns(player, level => level.Magic);
+    /// <summary>The spells that the casters of a player know.</summary>
+    public IReadOnlyList<SpellDef> SpellsOf(int player)
+    {
+        IReadOnlyCollection<string> standing = BuildingsOf(player);
+        return [.. Content.SpellsOf(State.Players[player].Faction.Faith).Where(spell => spell.Building is not { } building || standing.Contains(building))];
+    }
 
-    /// <summary>All spells of a player's faith. Those that need less magic come first, then the cheaper ones.</summary>
-    public IReadOnlyList<SpellDef> SpellsOf(int player) =>
-        [.. Content.Spells.Values.Where(spell => spell.Faith == State.Players[player].Faction.Faith)
-            .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
-
-    /// <summary>Mana of a rested squad. Magic and artifacts give more to those who have any, whatever their faith.</summary>
+    /// <summary>Mana of a rested squad. Buildings and artifacts give more to those who have any, whatever their faith.</summary>
     public int FullMana(int player, Squad squad)
     {
-        int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, player == Player.Nobody ? 0 : MagicOf(player));
+        int lent = player == Player.Nobody ? 0 : BuildingsOf(player).Sum(building => Content.Buildings[building].Mana);
+        int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent);
         return mana == 0 ? 0 : mana + ArtifactsOf([squad]).Sum(artifact => artifact.Mana);
     }
 
@@ -122,18 +127,35 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
+    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
 
-    /// <summary>Level of the squads that a player recruits.</summary>
-    public int LevelOfRecruits(int player) => 1 + BestOfTowns(player, level => level.Training);
+    /// <summary>Everything that stands at a site, the oldest first.</summary>
+    public IEnumerable<BuildingDef> BuildingsAt(Site site) => site.Buildings.Select(building => Content.Buildings[building]);
 
-    /// <summary>Everything that can stand at a site, sorted by id. Nothing but towns has buildings.</summary>
-    public IReadOnlyList<BuildingDef> BuildingsFor(Site site) =>
-        PlaceOf(site).Ceiling > 0 ? [.. Content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)] : [];
+    /// <summary>
+    /// Everything that can stand in a town one day, district by district. What it has no room for is left out, and so is
+    /// what nobody would have any use for: some faiths have no spells yet, and some peoples no creatures.
+    /// </summary>
+    public IReadOnlyList<BuildingDef> BuildingsFor(Site town)
+    {
+        FactionDef owner = State.Players[town.Owner].Faction;
+        IReadOnlyList<SpellDef> spells = Content.SpellsOf(owner.Faith);
+        IReadOnlyList<UnitDef> troops = TroopsOf(town);
+        return [.. Content.Buildings.Values.Where(building => building.Tier <= PlaceOf(town).Ceiling && IsOfUse(building))
+            .OrderBy(building => building.District, StringComparer.Ordinal).ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
 
-    /// <summary>What can be built next. Null when the building is complete, or when the town has no room for more of it.</summary>
-    public BuildingLevel? NextLevelOf(Site site, BuildingDef building) =>
-        building.Levels.Take(PlaceOf(site).Ceiling).ElementAtOrDefault(site.Buildings.GetValueOrDefault(building.Id));
+        bool IsOfUse(BuildingDef building) => building.Pays || building.Garrison is { Count: > 0 } || (building.Mana > 0 && spells.Count > 0)
+            || spells.Any(spell => spell.Building == building.Id)
+            || troops.Any(unit => unit.Building == building.Id || (building.Training > 0 && unit.Building is { } own && Content.Buildings[own].District == building.District))
+            || Content.Buildings.Values.Any(other => other.After == building.Id && IsOfUse(other));
+    }
+
+    /// <summary>Those among them that can be built next.</summary>
+    public IReadOnlyList<BuildingDef> OffersAt(Site town) =>
+        [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && (building.After is not { } before || town.Buildings.Contains(before)))];
+
+    /// <summary>Everyone for whom the buildings of a town are there: its own people, or those of its owner elsewhere if nobody here joins.</summary>
+    public IReadOnlyList<UnitDef> TroopsOf(Site town) => FollowersAt(town) is { Count: > 0 } people ? people : Content.FollowersOf(State.Players[town.Owner].Faction);
 
     public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
 
@@ -306,20 +328,17 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return steps;
     }
 
-    /// <param name="relief">The share that all squads do without because of the best town, in basis points.</param>
     /// <param name="recruit">What someone needs who would come on top.</param>
     /// <param name="host">The army that they would join, if there is one.</param>
-    private Goods NeedsOf(int player, int relief, Goods recruit = default, Army? host = null)
+    private Goods NeedsOf(int player, Goods recruit, Army? host)
     {
         Army? led = ArmyOfLord(player);
         Goods withLord = Goods.Sum((led?.Squads ?? []).Select(squad => NeedsOf(player, squad)));
         Goods others = Goods.Sum(State.Armies.Where(army => army.Owner == player && army != led).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad)));
         (withLord, others) = host is not null && host == led ? (withLord + recruit, others) : (withLord, others + recruit);
-        return Without(Without(withLord, Content.Rules.Lord.Relief) + others, relief)
-            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(LevelsAt).Select(level => level.Needs));
+        return withLord.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) + others
+            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(BuildingsAt).Select(building => building.Needs));
     }
-
-    private static Goods Without(Goods goods, int share) => goods.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, share));
 
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
 
@@ -328,13 +347,11 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>What the difficulty leaves a player of what their places make.</summary>
     private Goods ShareOf(int player, Goods goods) => goods.Each(amount => FixedMath.ApplyBasisPoints(amount, State.Players[player].Income));
 
-    private IEnumerable<BuildingLevel> LevelsAt(Site site) => site.Buildings.SelectMany(building => Content.Buildings[building.Key].Levels.Take(building.Value));
+    /// <summary>Ids of everything that stands in any town of a player. What helps the whole realm does so once, however many towns have it.</summary>
+    private IReadOnlyCollection<string> BuildingsOf(int player) => State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings).ToHashSet();
 
-    private int SumOfLevels(Site site, Func<BuildingLevel, int> part) => LevelsAt(site).Sum(part);
-
-    /// <summary>What buildings do for a whole realm counts once, so the best town of the player decides.</summary>
-    private int BestOfTowns(int player, Func<BuildingLevel, int> part) =>
-        State.Sites.Where(site => site.Owner == player).Select(site => SumOfLevels(site, part)).DefaultIfEmpty().Max();
+    /// <summary>Ids of everything that counts for the recruits of a place. A town has to do with its own buildings, and all other places with those of the realm.</summary>
+    private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).Ceiling > 0 ? site.Buildings : BuildingsOf(site.Owner);
 
     private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
 }

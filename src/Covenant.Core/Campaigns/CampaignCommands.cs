@@ -22,7 +22,7 @@ public sealed record FightAutomatically : CampaignCommand;
 /// </summary>
 public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 
-/// <summary>Pays for the next level of a building in a town of one's own. It stands at once.</summary>
+/// <summary>Pays for a building in a town of one's own. It stands at once.</summary>
 public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
 
 /// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
@@ -61,7 +61,7 @@ public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 /// <param name="Army">The army it belongs to, which may be new.</param>
 public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
 
-public sealed record BuildingFinished(int Player, string Site, string Building, int Level) : CampaignEvent;
+public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

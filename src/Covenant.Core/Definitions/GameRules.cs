@@ -42,9 +42,6 @@ public sealed record GameRules
 
     public required SurchargeRules Surcharges { get; init; }
 
-    /// <summary>Mana that every level of magic gives to each caster of a realm, on top of their own.</summary>
-    public required int ManaPerMagic { get; init; }
-
     public required ChargeRules Charge { get; init; }
 
     public required PricingRules Pricing { get; init; }
@@ -121,8 +118,8 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a place that nobody owns.</param>
 /// <param name="RivalOdds">The same against the armies and places of other players.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
-/// <param name="Payback">A level of a building that brings nothing but gold comes first when it earns its price within this many turns. Others are never built.</param>
-/// <param name="BuildingOdds">Chance that the next thing it draws is another level of a building instead of a squad, in basis points.</param>
+/// <param name="Payback">A building that pays comes first when it earns its price within this many turns. Otherwise it is never built.</param>
+/// <param name="BuildingOdds">Chance that the next thing it draws is another building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
 public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds);

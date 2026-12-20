@@ -1,0 +1,10 @@
+[
+  { "id": "base:warriors-guild", "name": "Warriors' guild" },
+  { "id": "base:thieves-guild", "name": "Thieves' guild" },
+  { "id": "base:mages-guild", "name": "Mages' guild" },
+  { "id": "base:treasury", "name": "Treasury" },
+  { "id": "base:brewing", "name": "Brewing" },
+  { "id": "base:smithing", "name": "Smithing" },
+  { "id": "base:temple-district", "name": "Temple" },
+  { "id": "base:garrison", "name": "Garrison" }
+]

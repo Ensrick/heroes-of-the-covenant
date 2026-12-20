@@ -138,12 +138,7 @@ public sealed class CampaignState
         hash.Add(site.Recruited);
         hash.Add(site.EmptyUntil ?? -1);
         hash.Add(site.HasBuilt ? 1 : 0);
-        foreach ((string building, int level) in site.Buildings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
-        {
-            hash.Add(building);
-            hash.Add(level);
-        }
-
+        site.Buildings.ForEach(hash.Add);
         AddSquads(hash, site.Guards);
     }
 
@@ -303,7 +298,7 @@ public sealed class Squad
             Level = level,
             Experience = Combat.ExperienceFor(content.Rules, level),
             Movement = unit.March,
-            Mana = Combat.ManaOf(content.Rules, unit, level, magic: 0),
+            Mana = Combat.ManaOf(content.Rules, unit, level, lent: 0),
             FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
         };
     }
@@ -351,8 +346,8 @@ public sealed class Site
     /// <summary>Turn on which creatures move into this lair, unless an army is here. Null while some live here.</summary>
     public int? EmptyUntil { get; set; }
 
-    /// <summary>The highest level that stands here, for every <see cref="BuildingDef"/> that has been begun.</summary>
-    public Dictionary<string, int> Buildings { get; init; } = [];
+    /// <summary>Ids of every <see cref="BuildingDef"/> that stands here, the oldest first.</summary>
+    public List<string> Buildings { get; init; } = [];
 
     /// <summary>Whether its owner has built something here this turn.</summary>
     public bool HasBuilt { get; set; }
@@ -372,7 +367,7 @@ public sealed class Site
         People = People,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
-        Buildings = new Dictionary<string, int>(Buildings),
+        Buildings = [.. Buildings],
         Guards = [.. Guards.Select(squad => squad.Copy())],
     };
 }

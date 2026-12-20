@@ -68,22 +68,23 @@ public class EconomyTests
         // The first recruits join their lord, and the others gather beside the town when there is no more room.
         campaign.State.Armies[0].Position = capital.Position;
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
-        foreach (BuildingDef building in campaign.BuildingsFor(capital))
+        while (campaign.OffersAt(capital) is [{ } building, ..])
         {
-            int foreseen;
-            while (campaign.NextLevelOf(capital, building) is { } level)
+            int foreseen = campaign.NetIncomeOf(capital, building);
+            Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, building.Id)).IsDone);
+            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+
+            if (campaign.RecruitableTroops(capital).LastOrDefault(unit => unit.Building == building.Id) is { } recruit)
             {
-                foreseen = campaign.NetIncomeOf(capital, level);
-                Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, building.Id)).IsDone);
+                foreseen = campaign.NetIncomeOf(capital, recruit);
+                Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
                 Assert.Equal(foreseen, campaign.NetIncomeOf(0));
-                CampaignTests.PlayRound(campaign);
             }
 
-            UnitDef recruit = campaign.RecruitableTroops(capital)[^1];
-            foreseen = campaign.NetIncomeOf(capital, recruit);
-            Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
-            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+            CampaignTests.PlayRound(campaign);
         }
+
+        Assert.Equal(Content.Buildings.Count, capital.Buildings.Count);
     }
 
     /// <summary>Many figures drink more, and heavy armour has to be repaired. Creatures of magic live on crystal.</summary>
@@ -94,43 +95,44 @@ public class EconomyTests
         {
             int needs = unit.Needs.Drink + unit.Needs.Armaments + unit.Needs.Crystal;
             Assert.True(unit.Role == UnitRole.Champion ? unit.Needs == new Goods(Crystal: 5) : Math.Abs((needs * 20) - unit.Price) <= 20, unit.Id);
-            Assert.True(unit.Needs.Crystal > 0 || unit.Follows?.Any(follower => follower.Magic > 0) != true, unit.Id);
+            bool isMagical = unit.Building is { } building && Content.Buildings.Values.Any(other => other.Mana > 0 && other.District == Content.Buildings[building].District);
+            Assert.True(unit.Needs.Crystal > 0 || !isMagical, unit.Id);
         }
     }
 
     [Fact]
-    public void Every_good_has_a_village_and_a_building_of_its_own()
+    public void Every_good_has_a_village_and_a_district_of_its_own()
     {
         foreach (Func<Goods, int> good in (Func<Goods, int>[])[goods => goods.Drink, goods => goods.Armaments, goods => goods.Crystal])
         {
             Assert.Single(Content.Places.Values, place => place.Kind == PlaceKind.Village && good(place.Yields) > 0);
-            Assert.Single(Content.Buildings.Values, building => building.Levels.All(level => good(level.Yields) > 0));
+            Assert.Single(Content.Buildings.Values.Where(building => good(building.Yields) > 0).Select(building => building.District).Distinct());
         }
     }
 
-    /// <summary>A third level of a brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
+    /// <summary>A great brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
     [Theory]
     [InlineData(0, false)]
     [InlineData(11, true)]
     public void The_computer_makes_no_more_of_what_it_has_enough_of(int squads, bool builds)
     {
-        const string Brewery = "base:brewery";
+        const string Brewery = "base:great-brewery";
         Campaign campaign = WithCapital(Content with
         {
             Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } },
         });
-        campaign.State.Sites[0].Buildings[Brewery] = 2;
+        campaign.State.Sites[0].Buildings.AddRange(["base:brewery", "base:cellars"]);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
     }
 
-    /// <summary>The first player has 10,000 gold and a capital.</summary>
+    /// <summary>The first player has 100,000 gold and a capital.</summary>
     private static Campaign WithCapital(GameContent content)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14);
         Campaign campaign = (map with { Sites = [new MapSite("capital", "base:capital", "Capital", 4, 8, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.State.Players[0].Gold = 100_000;
         return campaign;
     }
 }

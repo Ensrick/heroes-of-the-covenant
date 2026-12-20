@@ -1,29 +1,38 @@
 namespace Covenant.Core.Definitions;
 
-/// <summary>Something that can be built in a town, level by level.</summary>
-public sealed record BuildingDef(string Id, string Name, IReadOnlyList<BuildingLevel> Levels);
+/// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>
+public sealed record DistrictDef(string Id, string Name);
 
-/// <summary>What one more level of a building costs, and what it adds to the levels before it.</summary>
+/// <summary>
+/// Something that can stand in a town, once and for good. The troops and spells that come with it say so themselves, see
+/// <see cref="UnitDef.Building"/> and <see cref="SpellDef.Building"/>.
+/// </summary>
+/// <param name="District">Id of the <see cref="DistrictDef"/> that it belongs to.</param>
+/// <param name="Tier">The higher it is, the larger a town has to be. See <see cref="PlaceDef.Ceiling"/>.</param>
 /// <param name="Price">Gold, paid once.</param>
+/// <param name="After">The building of a lower tier in the same district that it extends. Null if it stands on its own.</param>
 /// <param name="Income">Gold for the owner of the town every turn.</param>
 /// <param name="Yields">Goods for the owner of the town every turn.</param>
 /// <param name="Needs">Goods that it uses up every turn.</param>
-/// <param name="Recruits">Squads that can be recruited in the town every turn.</param>
-/// <param name="Relief">Part of the goods that the squads of the owner no longer need, in basis points.</param>
-/// <param name="Training">Levels that all new squads of the owner have more.</param>
+/// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
 /// <param name="Garrison">Squads that join the garrison of the town.</param>
-/// <param name="Magic">Magic that the owner commands. See <see cref="AllegianceDef"/>.</param>
-public sealed record BuildingLevel(
+/// <param name="Mana">Mana for everyone in the realm who has any.</param>
+public sealed record BuildingDef(
+    string Id,
+    string Name,
+    string District,
+    int Tier,
     int Price,
+    string? After = null,
     int Income = 0,
     Goods Yields = default,
     Goods Needs = default,
-    int Recruits = 0,
-    int Relief = 0,
     int Training = 0,
     IReadOnlyList<SquadSpec>? Garrison = null,
-    int Magic = 0)
+    int Mana = 0)
 {
-    /// <summary>Whether it is good for nothing but gold and goods.</summary>
-    public bool OnlyPays => this == new BuildingLevel(Price, Income, Yields, Needs);
+    public const int HighestTier = 5;
+
+    /// <summary>Whether it earns back its price some day.</summary>
+    public bool Pays => Income > 0 || Yields != default;
 }

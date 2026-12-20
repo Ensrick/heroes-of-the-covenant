@@ -10,6 +10,7 @@ namespace Covenant.Content.Tests;
 public class RealmTests
 {
     private const string Cheapest = "base:archer";
+    private const string Knights = "base:heavy-cavalry";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly PlaceDef Temple = Content.Places["base:temple"];
@@ -111,6 +112,7 @@ public class RealmTests
         Player player = campaign.State.Players[0];
         Refuse("refusal.not-for-hire", "base:ogre");
         Refuse("refusal.not-for-hire", "base:nobody");
+        Refuse("refusal.no-building", Knights);
         Assert.Equal("refusal.not-your-place", campaign.Execute(new RecruitSquad("nowhere", Cheapest)).Refusal);
 
         player.Gold = Content.Units[Cheapest].Price - 1;
@@ -287,14 +289,14 @@ public class RealmTests
         {
             Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, [])],
         };
-        Campaign campaign = CampaignTests.Start(map);
-        campaign.State.Sites[0].Owner = 1;
+        Campaign campaign = CampaignTests.Start(map with { Sites = [.. map.Sites, Capital(20, 20)] });
+        campaign.State.Sites.ForEach(site => site.Owner = 1);
         campaign.State.Players[1].Gold = 3000;
         int recruited = 0;
         for (int turn = 0; turn < 20; turn++)
         {
             campaign.Execute(new EndTurn());
-            if (CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Any())
+            if (CampaignAi.PlayTurn(campaign, _ => false).OfType<SquadRecruited>().Any())
             {
                 recruited++;
                 int perTurn = campaign.NetIncomeOf(1);
@@ -335,11 +337,15 @@ public class RealmTests
 
     private static MapSite TempleWith(params SquadSpec[] guards) => new("temple", "base:temple", "Temple", TemplePosition.X, TemplePosition.Y, 0, guards);
 
-    /// <summary>A game in which the first player already stands at a temple of their own.</summary>
+    /// <summary>A town with the guilds that every capital begins with.</summary>
+    private static MapSite Capital(int x, int y) => new("capital", "base:capital", "Capital", x, y, 0, []);
+
+    /// <summary>A game in which the first player already stands at a temple of their own, and owns a capital far away.</summary>
     private static Campaign WithTemple(params string[] squads)
     {
         MapFile map = CampaignTests.Duel([.. squads.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(), Capital(4, 20)] });
+        campaign.State.Sites[1].Owner = 0;
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, TemplePosition)).IsDone);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
         return campaign;

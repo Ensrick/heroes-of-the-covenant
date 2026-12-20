@@ -141,6 +141,19 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:pit: yields.drink is -1, outside")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "after": "base:mint" }]""",
+        "mod:hut: can only extend a building of a lower tier in the same district, and 'base:mint' is none.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:hamlet", "name": "Hamlet", "kind": "town", "tier": 1, "ceiling": 1, "buildings": ["base:vaults"], "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:hamlet: 'base:vaults' cannot stand there from the beginning.")]
     public void Broken_content_says_what_is_wrong(string file, string json, string expected)
     {
         WritePack();
