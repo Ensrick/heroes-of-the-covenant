@@ -26,6 +26,8 @@
   "championMaximumLevel": 10,
   "healingPerTurn": 1500,
   "armyMaximumSquads": 12,
+  "startingGold": 200,
+  "upkeep": 500,
   "charge": {
     "speed": 5000,
     "least": 3000,
@@ -47,6 +49,7 @@
   "opponent": {
     "rested": 9500,
     "siteOdds": 20000,
-    "rivalOdds": 9000
+    "rivalOdds": 9000,
+    "plannedTurns": 10
   }
 }

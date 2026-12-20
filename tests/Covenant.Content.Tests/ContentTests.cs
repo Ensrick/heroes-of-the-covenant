@@ -74,6 +74,20 @@ public sealed class ContentTests : IDisposable
         "factions.json",
         """[{ "id": "mod:lost", "name": "Lost", "color": "ffffff", "faith": "mod:doubt", "culture": "base:norse", "races": ["base:elf", "base:elf", "base:elf"] }]""",
         "unknown faith 'mod:doubt'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "base:temple", "name": "Temple", "kind": "village", "tier": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "Random worlds need a temple of tier 1.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:ruin", "name": "Ruin", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [{ "unit": "mod:ghost" }] }]
+        """,
+        "mod:ruin: unknown unit 'mod:ghost'")]
     public void Broken_content_says_what_is_wrong(string file, string json, string expected)
     {
         WritePack();
@@ -150,7 +164,8 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
         Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
         Assert.Contains("format version 9", Problem(map with { FormatVersion = 9 }), StringComparison.Ordinal);
-        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "Camp", 4, 2, -5, [])] }), StringComparison.Ordinal);
+        Assert.Contains("unknown place, 'mod:ruin'", Problem(map with { Sites = [new MapSite("ruin", "mod:ruin", "Ruin", 4, 2, 0, [])] }), StringComparison.Ordinal);
+        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, -5, [])] }), StringComparison.Ordinal);
 
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
     }
@@ -218,7 +233,12 @@ public sealed class ContentTests : IDisposable
     public void Broken_saves_say_what_is_wrong()
     {
         Assert.Contains("nobody's turn", Problem(state => state.ActivePlayer = 2), StringComparison.Ordinal);
-        Assert.Contains("no human player", Problem(state => state.Players[0] = new Player { Faction = state.Players[0].Faction, IsHuman = false }), StringComparison.Ordinal);
+        Assert.Contains("no human player", Problem(state => state.Players[0] = Copy(state.Players[0], isHuman: false, state.Players[0].Lord)), StringComparison.Ordinal);
+        Assert.Contains("no lord", Problem(state => state.Players[0] = Copy(state.Players[0], isHuman: true, state.Players[1].Lord)), StringComparison.Ordinal);
+        Assert.Contains(
+            "no loaded pack provides the place 'mod:ruin'",
+            Problem(state => state.Sites[0] = new Site { Id = "ruin", Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] }),
+            StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Players.ForEach(player => player.IsDefeated = true)), StringComparison.Ordinal);
         Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
         Assert.Contains("who does not exist", Problem(state => state.Sites[0].Owner = 2), StringComparison.Ordinal);
@@ -240,6 +260,8 @@ public sealed class ContentTests : IDisposable
             SaveFile.Write(file, map, campaign.State);
             return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
         }
+
+        static Player Copy(Player player, bool isHuman, int lord) => new() { Faction = player.Faction, IsHuman = isHuman, Lord = lord };
     }
 
     /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>
@@ -345,7 +367,7 @@ public sealed class ContentTests : IDisposable
 
     private (string File, MapFile Map, Campaign Campaign) NewGame()
     {
-        MapFile map = CampaignTests.Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
+        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
         return (Path.Combine(_folder, "game.save.json"), map, CampaignTests.Start(map));
     }
 

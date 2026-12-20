@@ -25,7 +25,7 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, UnitDef> Units { get; init; }
 
-    public required FrozenDictionary<string, LairDef> Lairs { get; init; }
+    public required FrozenDictionary<string, PlaceDef> Places { get; init; }
 
     /// <summary>Ready-made factions that can be played, sorted by id.</summary>
     public IReadOnlyList<FactionDef> PlayableFactions() =>

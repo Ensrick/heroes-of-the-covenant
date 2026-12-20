@@ -29,7 +29,12 @@ public partial class Dialog : Control
 
     /// <summary>Choosing anything closes the dialog. Enter does the same as a single button.</summary>
     /// <param name="onEscape">What Esc does after closing the dialog, or null when the player has to choose.</param>
-    public void Ask(string title, string text, Action? onEscape, params (string Text, Action Pressed)[] choices)
+    public void Ask(string title, string text, Action? onEscape, params (string Text, Action Pressed)[] choices) =>
+        Ask(title, text, onEscape, [], choices);
+
+    /// <param name="table">More choices, laid out in three columns above the others. Null marks one that is not possible now.</param>
+    public void Ask(
+        string title, string text, Action? onEscape, IEnumerable<(string Text, Action? Pressed)> table, params (string Text, Action Pressed)[] choices)
     {
         foreach (Node child in _content.GetChildren())
         {
@@ -41,6 +46,16 @@ public partial class Dialog : Control
         heading.AddThemeFontSizeOverride("font_size", 26);
         _content.AddChild(heading);
         _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        GridContainer grid = new() { Columns = 3 };
+        foreach ((string choice, Action? pressed) in table)
+        {
+            Button button = Widgets.Button(choice, () => Answer(pressed!));
+            button.Disabled = pressed is null;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            grid.AddChild(button);
+        }
+
+        _content.AddChild(grid);
         foreach ((string choice, Action pressed) in choices)
         {
             _content.AddChild(Widgets.Button(choice, () => Answer(pressed)));

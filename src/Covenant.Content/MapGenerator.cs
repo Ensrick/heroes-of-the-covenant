@@ -20,11 +20,24 @@ public static class MapGenerator
     private const int SiteSpacing = 3;
     private const int StartClearing = 2;
 
-    /// <summary>Sites each start receives: the danger tier, and how far away in movement points.</summary>
-    private static readonly (int Tier, int Nearest, int Farthest)[] SitePlan =
+    /// <summary>Places each start receives: what kind, the danger tier, and how far away in movement points.</summary>
+    private static readonly (PlaceKind Kind, int Tier, int Nearest, int Farthest)[] SitePlan =
     [
-        (1, 300, 700), (1, 400, 900), (2, 600, 1200), (2, 700, 1400), (3, 1000, 1900), (3, 1200, 2200), (4, 1500, 2800),
+        (PlaceKind.Temple, 1, 300, 500),
+        (PlaceKind.Village, 1, 400, 800),
+        (PlaceKind.Village, 1, 800, 1400),
+        (PlaceKind.Village, 1, 1200, 2000),
+        (PlaceKind.Lair, 1, 300, 700),
+        (PlaceKind.Lair, 1, 400, 900),
+        (PlaceKind.Lair, 2, 600, 1200),
+        (PlaceKind.Lair, 2, 700, 1400),
+        (PlaceKind.Lair, 3, 1000, 1900),
+        (PlaceKind.Lair, 3, 1200, 2200),
+        (PlaceKind.Lair, 4, 1500, 2800),
     ];
+
+    /// <summary>What the content has to offer, so that random worlds are possible.</summary>
+    internal static IEnumerable<(PlaceKind Kind, int Tier)> WantedPlaces => SitePlan.Select(plan => (plan.Kind, plan.Tier)).Distinct();
 
     public static MapFile Generate(GameContent content, MapSettings settings, ulong seed)
     {
@@ -247,11 +260,11 @@ public static class MapGenerator
     {
         List<MapSite> sites = [];
         List<GridPoint> taken = [.. starts];
-        foreach ((int tier, int nearest, int farthest) in SitePlan)
+        foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
-            List<LairDef> choices = [.. content.Lairs.Values.Where(lair => lair.Tier == tier).OrderBy(lair => lair.Id, StringComparer.Ordinal)];
-            LairDef lair = choices[rng.Next(choices.Count)];
-            int loot = rng.Between(lair.LootMinimum, lair.LootMaximum);
+            List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
+            PlaceDef chosen = choices[rng.Next(choices.Count)];
+            int loot = rng.Between(chosen.LootMinimum, chosen.LootMaximum);
 
             // The first start draws freely within the band. The others then look for the same distance.
             int wanted = rng.Between(nearest, farthest);
@@ -266,7 +279,7 @@ public static class MapGenerator
 
                 found.Add(costs[owner][grid.IndexOf(point)]);
                 taken.Add(point);
-                sites.Add(new MapSite($"{lair.Id.Split(':')[1]}-{sites.Count + 1}", lair.Name, point.X, point.Y, loot, lair.Guards));
+                sites.Add(new MapSite($"{chosen.Id.Split(':')[1]}-{sites.Count + 1}", chosen.Id, chosen.Name, point.X, point.Y, loot, chosen.Guards));
             }
 
             if ((found.Max() - found.Min()) * 100 > found.Min() * MaximumUnfairnessPercent)

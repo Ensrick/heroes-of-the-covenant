@@ -72,7 +72,7 @@ changes who somebody is, and never takes troops away.
 - Prices come from simulated battles, see [Balance](balance.md).
 - Light infantry carries the spears that stop a charge.
 
-**Not built yet**: recruiting, upkeep, the stealth of rangers, and what races change.
+**Not built yet**: the stealth of rangers, creatures to recruit, the mages' tower, and what races change.
 
 **Open**: which creatures join whom, and what outsiders ask for.
 

@@ -27,6 +27,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             _ => command switch
             {
                 MoveArmy move => Move(move),
+                RecruitSquad order => Recruit(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -46,6 +47,30 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     /// <summary>The army on a tile, or else the guards of the site there. Empty when nobody would defend it.</summary>
     public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
+
+    /// <summary>Gold that the places of a player pay every turn.</summary>
+    public int IncomeOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Income);
+
+    /// <summary>Gold that the squads of a player cost every turn.</summary>
+    public int UpkeepOf(int player) =>
+        State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Sum(squad => UpkeepOf(Content.Units[squad.Unit])));
+
+    /// <summary>It does not grow with the level, so veterans pay off. Champions serve for nothing.</summary>
+    public int UpkeepOf(UnitDef unit) =>
+        unit.Role == UnitRole.Champion ? 0 : FixedMath.ApplyBasisPoints(unit.Price, Content.Rules.Upkeep);
+
+    /// <summary>Troops that every faction can recruit, the cheapest first.</summary>
+    public IReadOnlyList<UnitDef> RecruitableTroops() =>
+        [.. Content.Units.Values.Where(unit => unit.Conventional).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+
+    /// <summary>Squads that can still be recruited at a site this turn.</summary>
+    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
+
+    public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
+
+    /// <summary>The army that a player's lord leads. Null when the lord has fallen.</summary>
+    public Army? ArmyOfLord(int player) =>
+        State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
 
     /// <summary>The slowest squad sets the pace.</summary>
     public int FullMovement(Army army) => army.Squads.Min(squad => Content.Units[squad.Unit].March);
@@ -144,6 +169,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.no-movement";
         }
 
+        if (plan.ReachableSteps == plan.Path.Steps.Count && ArmyAt(plan.Path.Destination) is { } host
+            && host.Owner == army.Owner && host.Squads.Count >= Content.Rules.ArmyMaximumSquads)
+        {
+            return "refusal.army-full";
+        }
+
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
             army.Movement = Math.Max(0, army.Movement - step.Cost);
@@ -174,11 +205,6 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     {
         int room = Content.Rules.ArmyMaximumSquads - into.Squads.Count;
         List<Squad> joining = [.. army.Squads.Take(room)];
-        if (joining.Count == 0)
-        {
-            return;
-        }
-
         into.Squads.AddRange(joining);
         into.Movement = Math.Min(into.Movement, army.Movement);
         army.Squads.RemoveAll(joining.Contains);
@@ -200,8 +226,53 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         int loot = site.Loot;
         site.Owner = army.Owner;
         site.Loot = 0;
+        site.Recruited = 0;
         State.Players[army.Owner].Gold += loot;
         return loot;
+    }
+
+    private string? Recruit(RecruitSquad order)
+    {
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || !unit.Conventional)
+        {
+            return "refusal.not-for-hire";
+        }
+
+        if (RecruitsLeftAt(site) == 0)
+        {
+            return "refusal.no-recruits";
+        }
+
+        Player player = State.Players[site.Owner];
+        if (player.Gold < unit.Price)
+        {
+            return "refusal.no-gold";
+        }
+
+        Army? army = ArmyAt(site.Position);
+        if (army?.Squads.Count >= Content.Rules.ArmyMaximumSquads)
+        {
+            return "refusal.army-full";
+        }
+
+        player.Gold -= unit.Price;
+        site.Recruited++;
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, level: 1);
+        if (army is null)
+        {
+            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = site.Position, Movement = unit.March, Squads = [] };
+            State.Armies.Add(army);
+        }
+
+        army.Squads.Add(squad);
+        army.Movement = Math.Min(army.Movement, FullMovement(army));
+        _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, squad.Id, unit.Id));
+        return null;
     }
 
     private string? FightPending()
@@ -310,11 +381,17 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     private static void WriteBack(Battle battle, int side, List<Squad> squads)
     {
+        bool hasWon = battle.Outcome == (side == Battle.Attacker ? BattleOutcome.AttackerWins : BattleOutcome.DefenderWins);
         foreach (BattleSquad fought in battle.Squads.Where(squad => squad.Side == side))
         {
             Squad squad = squads.Single(candidate => candidate.Id == fought.SquadId);
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
+            if (hasWon && squad.FigureHealth.Count == 0 && fought.Unit.Role == UnitRole.Champion)
+            {
+                // The winners hold the field, so they can carry their champion off it, barely alive.
+                squad.FigureHealth.Add(1);
+            }
         }
 
         squads.RemoveAll(squad => squad.FigureHealth.Count == 0);
@@ -365,10 +442,11 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         for (int index = 0; index < State.Players.Count; index++)
         {
             Player player = State.Players[index];
-            if (!player.IsDefeated && !State.Armies.Exists(army => army.Owner == index))
+            if (!player.IsDefeated && ArmyOfLord(index) is null)
             {
                 player.IsDefeated = true;
                 _events.Add(new PlayerDefeated(index));
+                Disband(index);
             }
         }
 
@@ -381,6 +459,21 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         }
     }
 
+    /// <summary>Nobody follows a player without a lord. Their places still have guards, but no owner.</summary>
+    private void Disband(int player)
+    {
+        foreach (Army army in State.Armies.Where(army => army.Owner == player).ToList())
+        {
+            State.Armies.Remove(army);
+            _events.Add(new ArmyDestroyed(army.Id));
+        }
+
+        foreach (Site site in State.Sites.Where(site => site.Owner == player))
+        {
+            site.Owner = Player.Nobody;
+        }
+    }
+
     private string? EndCurrentTurn()
     {
         do
@@ -390,27 +483,78 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             {
                 State.ActivePlayer = 0;
                 State.Turn++;
-                State.Sites.ForEach(site => site.Guards.ForEach(Heal));
+                State.Sites.ForEach(site => site.Guards.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn)));
             }
         }
         while (State.Players[State.ActivePlayer].IsDefeated);
 
-        foreach (Army army in State.Armies.Where(army => army.Owner == State.ActivePlayer))
-        {
-            army.Movement = FullMovement(army);
-            army.Squads.ForEach(Heal);
-        }
-
-        _events.Add(new TurnBegan(State.Turn, State.ActivePlayer));
+        BeginTurn(State.ActivePlayer);
         return null;
     }
 
+    private void BeginTurn(int active)
+    {
+        foreach (Army army in State.Armies.Where(army => army.Owner == active))
+        {
+            army.Movement = FullMovement(army);
+        }
+
+        // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.
+        bool isPaid = State.Turn == 1 || PayAndRest(active);
+        _events.Add(new TurnBegan(State.Turn, active, isPaid));
+    }
+
+    /// <returns>False when the gold was not enough. Then it is gone, and nobody heals.</returns>
+    private bool PayAndRest(int active)
+    {
+        foreach (Site site in State.Sites.Where(site => site.Owner == active))
+        {
+            site.Recruited = 0;
+            GatherGarrison(site);
+        }
+
+        Player player = State.Players[active];
+        int gold = player.Gold + IncomeOf(active) - UpkeepOf(active);
+        player.Gold = Math.Max(0, gold);
+        if (gold < 0)
+        {
+            return false;
+        }
+
+        foreach (Army army in State.Armies.Where(army => army.Owner == active))
+        {
+            int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
+            army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter));
+        }
+
+        return true;
+    }
+
+    /// <summary>One missing squad arrives every turn, until the garrison of the place is complete.</summary>
+    private void GatherGarrison(Site site)
+    {
+        List<Squad> present = [.. site.Guards];
+        foreach (SquadSpec wanted in PlaceOf(site).Garrison)
+        {
+            if (present.Find(squad => squad.Unit == wanted.Unit) is { } found)
+            {
+                present.Remove(found);
+            }
+            else
+            {
+                site.Guards.Add(Squad.Fresh(Content, State.TakeId(), wanted.Unit, wanted.Level));
+                return;
+            }
+        }
+    }
+
     /// <summary>Living figures recover first. What is left over brings fallen ones back, so a surviving squad regrows.</summary>
-    private void Heal(Squad squad)
+    /// <param name="share">Part of the squad's full health, in basis points.</param>
+    private void Heal(Squad squad, int share)
     {
         UnitDef unit = Content.Units[squad.Unit];
         int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
-        int healing = FixedMath.ApplyBasisPoints(full * unit.Figures, Content.Rules.HealingPerTurn);
+        int healing = FixedMath.ApplyBasisPoints(full * unit.Figures, share);
         for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
         {
             int given = Math.Min(healing, full - squad.FigureHealth[figure]);

@@ -1,6 +1,7 @@
 using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
@@ -11,7 +12,7 @@ namespace Covenant.Game;
 public partial class Main : Node
 {
     private const string CannotStart = "The game could not start";
-    private const string Introduction = "Click a tile to see the path, click it again to go. A red tile means a fight.";
+    private const string Introduction = "Click a tile to see the path, click it again to go. Free your temple first: it pays gold, and you can recruit there.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
@@ -33,11 +34,20 @@ public partial class Main : Node
     private Label _message = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
+    private Button _nextArmy = null!;
+    private Button _nextPlace = null!;
+    private Control _placeBar = null!;
+    private Label _placeText = null!;
+    private Button _recruit = null!;
     private Control _battleBar = null!;
     private CheckButton _automatic = null!;
     private Button _pause = null!;
     private Label _speed = null!;
     private double _untilNextEvent;
+
+    // The place that the player looks at, and whether their gold covered the last upkeep.
+    private Site? _place;
+    private bool _isPaid = true;
 
     public override void _Ready()
     {
@@ -94,6 +104,14 @@ public partial class Main : Node
         {
             EndTurn();
         }
+        else if (@event.IsActionPressed("next_army", exactMatch: true))
+        {
+            SelectNextArmy();
+        }
+        else if (@event.IsActionPressed("next_place"))
+        {
+            ShowNextPlace();
+        }
         else if (@event.IsActionPressed("quick_save"))
         {
             Save();
@@ -119,19 +137,21 @@ public partial class Main : Node
     internal Dialog Dialog => _dialog;
 
     /// <summary>Everything that has to fit on the screen.</summary>
-    internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
+    internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
 
     internal void StartSession(GameSession session)
     {
         _session = session;
+        _place = null;
+        _isPaid = true;
         _computerEvents.Clear();
         _world?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
         _world = new WorldView { Session = session };
-        _world.TileClicked += tile => ClickTile(new GridPoint(tile.X, tile.Y));
+        _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
         _dialog.Hide();
         _topBar.Show();
@@ -173,7 +193,9 @@ public partial class Main : Node
                 _world.Focus(army.Position);
             }
 
-            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : $"Turn {state.Turn}.");
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}"
+                : _isPaid ? $"Turn {state.Turn}."
+                : $"Turn {state.Turn}. Your gold did not cover the upkeep, so nobody healed.");
         }
         else
         {
@@ -188,7 +210,8 @@ public partial class Main : Node
         }
     }
 
-    private void ClickTile(GridPoint tile)
+    /// <param name="isOrder">The left button selects an army of one's own. The right one sends the selected army there, to join it.</param>
+    private void ClickTile(GridPoint tile, bool isOrder)
     {
         if (_computerEvents.Count > 0)
         {
@@ -196,12 +219,13 @@ public partial class Main : Node
         }
 
         Campaign campaign = _session.Campaign;
+        _place = campaign.SiteAt(tile);
         bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (!isConfirmed && campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer)
+        if (!isConfirmed && campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == _world.Selected))
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
             _world.Selected = army;
-            Say(string.Empty);
+            Say(_session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty);
         }
         else if (_world.Selected is { } selected)
         {
@@ -216,6 +240,79 @@ public partial class Main : Node
             }
         }
 
+        RefreshStatus();
+    }
+
+    private void SelectNextArmy()
+    {
+        List<Army> armies = [.. _session.HumanArmies];
+        if (_computerEvents.Count > 0 || armies.Count == 0)
+        {
+            return;
+        }
+
+        // Without a selected army the search gives -1, so the first one comes next.
+        Army next = armies[(armies.FindIndex(army => army.Id == _world.Selected?.Id) + 1) % armies.Count];
+        _world.Selected = next;
+        _world.Focus(next.Position);
+        Say(string.Empty);
+        RefreshStatus();
+    }
+
+    /// <summary>Opens one place of the player after another, wherever their armies are.</summary>
+    private void ShowNextPlace()
+    {
+        if (_computerEvents.Count > 0)
+        {
+            return;
+        }
+
+        List<Site> places = [.. _session.HumanPlaces];
+        if (places.Count == 0)
+        {
+            Say("You do not own a temple or village yet.");
+            return;
+        }
+
+        _place = places[(places.IndexOf(_place!) + 1) % places.Count];
+        _world.Focus(_place.Position);
+        RefreshStatus();
+    }
+
+    private void AskWhomToRecruit()
+    {
+        if (_place is not { } place || _computerEvents.Count > 0)
+        {
+            return;
+        }
+
+        Campaign campaign = _session.Campaign;
+        int gold = campaign.State.Players[_session.HumanPlayer].Gold;
+
+        // Three columns: foot, riders and shooters, with the cheapest on top.
+        IEnumerable<UnitDef> troops = campaign.RecruitableTroops()
+            .GroupBy(unit => unit.Role).OrderBy(group => group.Key)
+            .SelectMany(group => group.Select((unit, row) => (Unit: unit, Row: row)))
+            .OrderBy(entry => entry.Row).Select(entry => entry.Unit);
+        _dialog.Ask(
+            $"Recruit: {place.Name}",
+            $"You have {gold} gold. The squad joins the army at this place, or forms a new one.",
+            Nothing,
+            troops.Select(unit => (
+                $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(unit)} per turn",
+                unit.Price > gold ? null : (Action?)(() => Recruit(place, unit)))),
+            ("Back", Nothing));
+    }
+
+    private void Recruit(Site place, UnitDef unit)
+    {
+        CommandResult result = _session.Campaign.Execute(new RecruitSquad(place.Id, unit.Id));
+        if (result.IsDone)
+        {
+            _world.Selected = _session.Campaign.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
+        }
+
+        Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
         RefreshStatus();
     }
 
@@ -235,7 +332,9 @@ public partial class Main : Node
         }
 
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
-        return plan.EndsInBattle ? $"{time} {CompareStrength(_world.Selected!.Squads, campaign.DefendersAt(tile))}" : time;
+        return plan.EndsInBattle ? $"{time} {CompareStrength(_world.Selected!.Squads, campaign.DefendersAt(tile))}"
+            : campaign.ArmyAt(tile) is not null ? $"{time} The armies join, up to {_session.Content.Rules.ArmyMaximumSquads} squads."
+            : time;
     }
 
     private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
@@ -289,6 +388,7 @@ public partial class Main : Node
         _world.Hide();
         _world.ProcessMode = ProcessModeEnum.Disabled;
         _worldBar.Hide();
+        _placeBar.Hide();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         RefreshBattleBar();
@@ -348,10 +448,10 @@ public partial class Main : Node
     {
         (string title, string text) = _session.Campaign.State.Winner switch
         {
-            null => ("You have lost", "Your last army has fallen, while your rivals fight on."),
-            Player.Nobody => ("Nobody has won", "The last armies destroyed each other."),
-            { } winner when winner == _session.HumanPlayer => ("You have won", "No rival is left standing."),
-            { } winner => ("You have lost", $"{_session.NameOf(winner)} rules."),
+            null => ("You have lost", "Your lord has fallen, while your rivals fight on."),
+            Player.Nobody => ("Nobody has won", "The last lords fell together."),
+            { } winner when winner == _session.HumanPlayer => ("You have won", "No rival lord is left standing."),
+            { } winner => ("You have lost", $"Your lord has fallen. {_session.NameOf(winner)} rules."),
         };
         _dialog.Ask(
             title,
@@ -431,6 +531,12 @@ public partial class Main : Node
     private void ShowComputerEvent(CampaignEvent happened)
     {
         _untilNextEvent = _world.Replay(happened) ? ComputerMoveSeconds : 0;
+        if (happened is TurnBegan began)
+        {
+            // The last one that comes in is always that of the player.
+            _isPaid = began.IsPaid;
+        }
+
         if (happened is BattleResolved resolved)
         {
             _untilNextEvent = BattleReportSeconds;
@@ -526,7 +632,11 @@ public partial class Main : Node
     {
         CampaignState state = _session.Campaign.State;
         Player human = state.Players[_session.HumanPlayer];
-        _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}    Gold {human.Gold}";
+        int balance = _session.Campaign.IncomeOf(_session.HumanPlayer) - _session.Campaign.UpkeepOf(_session.HumanPlayer);
+        _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}    Gold {human.Gold} ({balance:+0;-0;+0} per turn)";
+        _nextArmy.Visible = _session.HumanArmies.Count() > 1;
+        _nextPlace.Visible = _session.HumanPlaces.Any();
+        RefreshPlace();
         if (_world.Selected is not { } army)
         {
             _details.Text = "No army selected.";
@@ -538,10 +648,41 @@ public partial class Main : Node
         _movement.Value = army.Movement;
         _details.Text = $"Movement {army.Movement} of {_session.Campaign.FullMovement(army)}\n" + string.Join('\n', army.Squads.Select(squad =>
         {
-            Covenant.Core.Definitions.UnitDef unit = _session.Content.Units[squad.Unit];
+            UnitDef unit = _session.Content.Units[squad.Unit];
             int full = Covenant.Core.Balance.Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-            return $"{unit.Name}, level {squad.Level}: {squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health";
+            string name = squad.Id == human.Lord ? $"{unit.Name}, your lord" : unit.Name;
+            return $"{name}, level {squad.Level}: {squad.FigureHealth.Count} of {unit.Figures}, {squad.FigureHealth.Sum() * 100L / full}% health";
         }));
+    }
+
+    private void RefreshPlace()
+    {
+        _placeBar.Visible = _place is not null && _worldBar.Visible;
+        if (_place is not { } site)
+        {
+            return;
+        }
+
+        Campaign campaign = _session.Campaign;
+        PlaceDef place = campaign.PlaceOf(site);
+        bool isOurs = site.Owner == _session.HumanPlayer;
+        List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
+        if (place.Income > 0)
+        {
+            lines.Add($"Pays {place.Income} gold per turn. Squads heal faster here.");
+        }
+
+        IEnumerable<string> guards = site.Guards.GroupBy(squad => squad.Unit)
+            .Select(group => _session.Content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty));
+        lines.Add(site.Guards.Count == 0 ? "No guards." : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
+        _recruit.Visible = isOurs && place.Recruits > 0;
+        _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
+        if (_recruit is { Visible: true, Disabled: true })
+        {
+            lines.Add("More recruits come next turn.");
+        }
+
+        _placeText.Text = string.Join('\n', lines);
     }
 
     private void Say(string text) => _message.Text = text;
@@ -553,6 +694,11 @@ public partial class Main : Node
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
+        "refusal.army-full" => "The army there is full. Move it away first.",
+        "refusal.not-your-place" => "You can only recruit at your own places, and only on your turn.",
+        "refusal.not-for-hire" => "These troops cannot be recruited.",
+        "refusal.no-recruits" => "More recruits come next turn.",
+        "refusal.no-gold" => "You do not have enough gold.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -590,9 +736,27 @@ public partial class Main : Node
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         sideColumn.AddChild(Widgets.Button("End turn (Enter)", EndTurn));
+        HBoxContainer next = new();
+        _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
+        _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
+        foreach (Button button in (Button[])[_nextArmy, _nextPlace])
+        {
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            next.AddChild(button);
+        }
+
+        sideColumn.AddChild(next);
         sideRow.AddChild(_movement);
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);
+
+        _placeBar = AddBar(Control.LayoutPreset.BottomRight);
+        VBoxContainer placeColumn = new();
+        _placeText = new Label { CustomMinimumSize = new Vector2(300, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
+        placeColumn.AddChild(_placeText);
+        placeColumn.AddChild(_recruit);
+        _placeBar.AddChild(placeColumn);
 
         _battleBar = AddBar(Control.LayoutPreset.BottomWide);
         HBoxContainer orders = new() { Alignment = BoxContainer.AlignmentMode.Center };
@@ -625,6 +789,7 @@ public partial class Main : Node
     {
         PanelContainer bar = Widgets.Panel();
         bar.GrowVertical = edge == Control.LayoutPreset.TopWide ? Control.GrowDirection.End : Control.GrowDirection.Begin;
+        bar.GrowHorizontal = edge == Control.LayoutPreset.BottomRight ? Control.GrowDirection.Begin : Control.GrowDirection.End;
         _interface.AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(edge);
         bar.Hide();

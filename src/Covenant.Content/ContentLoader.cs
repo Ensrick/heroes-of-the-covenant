@@ -31,7 +31,7 @@ public static partial class ContentLoader
         Dictionary<string, FactionDef> factions = [];
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
-        Dictionary<string, LairDef> lairs = [];
+        Dictionary<string, PlaceDef> places = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -43,7 +43,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "races.json"), races, race => race.Id, [], problems);
             Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
-            Collect(Path.Combine(folder, "lairs.json"), lairs, lair => lair.Id, [], problems);
+            Collect(Path.Combine(folder, "places.json"), places, place => place.Id, [], problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -71,7 +71,7 @@ public static partial class ContentLoader
             Factions = factions.ToFrozenDictionary(),
             Terrains = terrains.ToFrozenDictionary(),
             Units = units.ToFrozenDictionary(),
-            Lairs = lairs.ToFrozenDictionary(),
+            Places = places.ToFrozenDictionary(),
         };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);

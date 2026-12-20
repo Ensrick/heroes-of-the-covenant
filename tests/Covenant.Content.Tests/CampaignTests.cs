@@ -41,7 +41,7 @@ public class CampaignTests
     [Fact]
     public void Winning_at_a_site_gives_experience_loot_and_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:bandit")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:bandit")])));
         Army army = campaign.State.Armies[0];
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2))).IsDone);
         Assert.NotNull(campaign.State.Pending);
@@ -49,7 +49,7 @@ public class CampaignTests
 
         BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
         Assert.Equal(BattleOutcome.AttackerWins, result.Outcome);
-        Assert.Equal(150, campaign.State.Players[0].Gold);
+        Assert.Equal(Content.Rules.StartingGold + 150, campaign.State.Players[0].Gold);
         Assert.Equal(new GridPoint(4, 2), army.Position);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
         Assert.All(army.Squads, squad => Assert.Equal(result.AttackerExperience, squad.Experience));
@@ -59,7 +59,7 @@ public class CampaignTests
     [Fact]
     public void A_fought_battle_and_an_automatic_one_give_the_same_result()
     {
-        MapFile map = Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")]));
+        MapFile map = Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")]));
         Campaign automatic = Start(map);
         Campaign watched = Start(map);
         foreach (Campaign campaign in (Campaign[])[automatic, watched])
@@ -77,7 +77,7 @@ public class CampaignTests
     [Fact]
     public void Retreating_keeps_the_army_but_not_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll")])));
         Army army = campaign.State.Armies[0];
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2)));
         GridPoint beside = army.Position;
@@ -134,7 +134,7 @@ public class CampaignTests
     [Fact]
     public void The_guards_of_a_site_heal_too()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
         List<Squad> guards = campaign.State.Sites[0].Guards;
         int[][] full = [.. guards.Select(squad => squad.FigureHealth.ToArray())];
         guards.ForEach(squad => squad.FigureHealth[0] = 1);
@@ -163,10 +163,15 @@ public class CampaignTests
         Assert.Equal(Content.Rules.ArmyMaximumSquads, main.Squads.Count);
         Assert.Equal(3, third.Squads.Count);
         Assert.Equal(new GridPoint(3, 2), third.Position);
+
+        // Nobody else fits in now. That is said before the army spends its movement.
+        third.Movement = 600;
+        Assert.Equal("refusal.army-full", campaign.Execute(new MoveArmy(third.Id, main.Position)).Refusal);
+        Assert.Equal(600, third.Movement);
     }
 
     [Fact]
-    public void Losing_the_last_army_loses_the_game()
+    public void Losing_the_only_army_loses_the_game()
     {
         Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:goblin")], distance: 3));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 2)));
@@ -177,7 +182,7 @@ public class CampaignTests
 
     /// <summary>All blows of a moment land together, so this happens whenever both champions are nearly dead.</summary>
     [Fact]
-    public void When_the_last_two_armies_destroy_each_other_the_game_is_a_draw()
+    public void When_the_last_two_lords_kill_each_other_the_game_is_a_draw()
     {
         Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3));
         campaign.State.Armies.ForEach(army => army.Squads[0].FigureHealth[0] = 1);
@@ -201,6 +206,7 @@ public class CampaignTests
     public void A_worn_out_computer_army_rests_before_its_next_fight()
     {
         Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 3));
+        campaign.State.Players[1].Gold = 10_000;
         foreach (Squad squad in campaign.State.Armies[1].Squads)
         {
             for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
@@ -209,7 +215,8 @@ public class CampaignTests
             }
         }
 
-        // Every night brings back 15%, so 40% become 85% after three of them and 100% after four.
+        // Everyone begins the game rested, so the first night brings nothing. Every later one brings back 15%:
+        // 40% become 85% after three of them and 100% after four.
         int nights = 0;
         while (campaign.State.Pending is null && nights < 10)
         {
@@ -218,7 +225,7 @@ public class CampaignTests
             nights++;
         }
 
-        Assert.Equal(4, nights);
+        Assert.Equal(5, nights);
     }
 
     [Fact]
@@ -230,7 +237,7 @@ public class CampaignTests
         CampaignAi.PlayUntilHumanIsNeeded(rivals);
         Assert.NotNull(rivals.State.Pending);
 
-        MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 10) with { Sites = [new MapSite("camp", "Camp", 14, 2, 150, ogres)] };
+        MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 10) with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 14, 2, 150, ogres)] };
         Campaign guarded = Start(camp);
         guarded.Execute(new EndTurn());
         CampaignAi.PlayUntilHumanIsNeeded(guarded);
@@ -308,6 +315,20 @@ public class CampaignTests
         return map.StartCampaign(Content, 1, humanStart: 0);
     }
 
+    internal static Army Reinforcement(Campaign campaign, GridPoint position, int squads)
+    {
+        Army army = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = position,
+            Movement = 600,
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 1))],
+        };
+        campaign.State.Armies.Add(army);
+        return army;
+    }
+
     private static void FightWithRetreat(Campaign campaign, int retreating)
     {
         Battle battle = campaign.CreatePendingBattle();
@@ -322,19 +343,5 @@ public class CampaignTests
         }
 
         campaign.FinishPendingBattle(battle);
-    }
-
-    private static Army Reinforcement(Campaign campaign, GridPoint position, int squads)
-    {
-        Army army = new()
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = position,
-            Movement = 600,
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 1))],
-        };
-        campaign.State.Armies.Add(army);
-        return army;
     }
 }

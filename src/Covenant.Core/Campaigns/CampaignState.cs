@@ -58,6 +58,7 @@ public sealed class CampaignState
 
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Gold);
+            hash.Add(player.Lord);
             hash.Add(player.IsDefeated ? 1 : 0);
         }
 
@@ -74,8 +75,10 @@ public sealed class CampaignState
         foreach (Site site in Sites)
         {
             hash.Add(site.Id);
+            hash.Add(site.Place);
             hash.Add(site.Owner);
             hash.Add(site.Loot);
+            hash.Add(site.Recruited);
             AddSquads(hash, site.Guards);
         }
 
@@ -107,6 +110,9 @@ public sealed class Player
     public required FactionDef Faction { get; init; }
 
     public required bool IsHuman { get; init; }
+
+    /// <summary>The squad that the player stands and falls with.</summary>
+    public required int Lord { get; init; }
 
     public int Gold { get; set; }
 
@@ -159,6 +165,9 @@ public sealed class Site
 {
     public required string Id { get; init; }
 
+    /// <summary>Which <see cref="PlaceDef"/> it is.</summary>
+    public required string Place { get; init; }
+
     public required string Name { get; init; }
 
     public required GridPoint Position { get; init; }
@@ -167,6 +176,9 @@ public sealed class Site
 
     /// <summary>Gold found by whoever first takes the site.</summary>
     public int Loot { get; set; }
+
+    /// <summary>Squads that its owner has recruited here this turn.</summary>
+    public int Recruited { get; set; }
 
     public required List<Squad> Guards { get; init; }
 }

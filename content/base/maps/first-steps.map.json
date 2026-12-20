@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "base:first-steps",
   "name": "First Steps",
   "legend": {
@@ -142,7 +142,142 @@
   ],
   "sites": [
     {
+      "id": "north-temple",
+      "place": "base:temple",
+      "name": "Temple",
+      "x": 11,
+      "y": 9,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-temple",
+      "place": "base:temple",
+      "name": "Temple",
+      "x": 38,
+      "y": 35,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "west-village",
+      "place": "base:village",
+      "name": "Village",
+      "x": 2,
+      "y": 14,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "east-village",
+      "place": "base:village",
+      "name": "Village",
+      "x": 42,
+      "y": 43,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-village",
+      "place": "base:village",
+      "name": "Village",
+      "x": 20,
+      "y": 14,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-village",
+      "place": "base:village",
+      "name": "Village",
+      "x": 39,
+      "y": 26,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "crossroads",
+      "place": "base:village",
+      "name": "Crossroads",
+      "x": 45,
+      "y": 0,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
       "id": "north-camp",
+      "place": "base:bandit-camp",
       "name": "Bandit camp",
       "x": 15,
       "y": 9,
@@ -160,6 +295,7 @@
     },
     {
       "id": "wolf-den",
+      "place": "base:wolf-den",
       "name": "Wolf den",
       "x": 6,
       "y": 17,
@@ -177,6 +313,7 @@
     },
     {
       "id": "old-barrow",
+      "place": "base:old-barrow",
       "name": "Old barrow",
       "x": 17,
       "y": 18,
@@ -198,6 +335,7 @@
     },
     {
       "id": "outlaw-post",
+      "place": "base:outlaw-post",
       "name": "Outlaw post",
       "x": 2,
       "y": 6,
@@ -219,6 +357,7 @@
     },
     {
       "id": "troll-cave",
+      "place": "base:troll-cave",
       "name": "Troll cave",
       "x": 24,
       "y": 4,
@@ -240,9 +379,10 @@
     },
     {
       "id": "south-camp",
+      "place": "base:bandit-camp",
       "name": "Bandit camp",
-      "x": 39,
-      "y": 39,
+      "x": 36,
+      "y": 44,
       "loot": 150,
       "guards": [
         {
@@ -257,6 +397,7 @@
     },
     {
       "id": "warg-den",
+      "place": "base:wolf-den",
       "name": "Wolf den",
       "x": 30,
       "y": 31,
@@ -274,9 +415,10 @@
     },
     {
       "id": "red-barrow",
+      "place": "base:old-barrow",
       "name": "Red barrow",
-      "x": 41,
-      "y": 30,
+      "x": 42,
+      "y": 29,
       "loot": 260,
       "guards": [
         {
@@ -295,6 +437,7 @@
     },
     {
       "id": "raider-post",
+      "place": "base:outlaw-post",
       "name": "Raider post",
       "x": 29,
       "y": 42,
@@ -316,6 +459,7 @@
     },
     {
       "id": "deep-cave",
+      "place": "base:troll-cave",
       "name": "Deep cave",
       "x": 0,
       "y": 28,

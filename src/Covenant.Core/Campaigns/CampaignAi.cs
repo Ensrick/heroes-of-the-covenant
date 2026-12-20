@@ -4,7 +4,10 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>A first computer opponent: each army goes for the closest fight it expects to win, and rests when it is worn out.</summary>
+/// <summary>
+/// A first computer opponent. It recruits all the troops that it can pay for and sends them to the army of its lord,
+/// which goes for the closest fight it expects to win, and rests when it is worn out.
+/// </summary>
 public static class CampaignAi
 {
     /// <summary>
@@ -33,7 +36,11 @@ public static class CampaignAi
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
-        foreach (int id in campaign.State.Armies.Where(army => army.Owner == player).Select(army => army.Id).ToList())
+        RecruitTroops(campaign, player, events);
+
+        // The lord goes first, so that the others know where to follow.
+        int? leading = campaign.ArmyOfLord(player)?.Id;
+        foreach (int id in campaign.State.Armies.Where(army => army.Owner == player).Select(army => army.Id).OrderByDescending(id => id == leading).ToList())
         {
             // Every move either spends movement or ends in a battle, so this stops by itself.
             while (campaign.State.Winner is null && campaign.FindArmy(id) is { } army && ChooseTarget(campaign, army) is { } target)
@@ -62,8 +69,42 @@ public static class CampaignAi
         return events;
     }
 
+    /// <summary>
+    /// Buys one kind of troops after another, drawn by lot. A draw stays until it has been paid, so expensive troops
+    /// get their turn too. It stops when what is left of the gold would not last for the planned turns.
+    /// </summary>
+    private static void RecruitTroops(Campaign campaign, int player, List<CampaignEvent> events)
+    {
+        IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops();
+        GridPoint? lord = campaign.ArmyOfLord(player)?.Position;
+        foreach (Site site in campaign.State.Sites.Where(site => site.Owner == player)
+            .OrderBy(site => lord is { } at ? campaign.Map.Grid.Distance(at, site.Position) : 0).ToList())
+        {
+            while (campaign.RecruitsLeftAt(site) > 0)
+            {
+                int owned = campaign.State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count);
+                UnitDef wanted = troops[Rng.ForPurpose(campaign.State.Seed, $"recruits-{player}", owned).Next(troops.Count)];
+                int perTurn = campaign.IncomeOf(player) - campaign.UpkeepOf(player) - campaign.UpkeepOf(wanted);
+                if (campaign.State.Players[player].Gold - wanted.Price + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) < 0
+                    || campaign.Execute(new RecruitSquad(site.Id, wanted.Id)) is not { IsDone: true } result)
+                {
+                    break;
+                }
+
+                events.AddRange(result.Events);
+            }
+        }
+    }
+
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
+        if (campaign.ArmyOfLord(army.Owner) is { } lead && lead != army
+            && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads
+            && campaign.PlanTravel(army, lead.Position) is { ReachableSteps: > 0 })
+        {
+            return lead.Position;
+        }
+
         int strength = campaign.StrengthOf(army.Squads);
         int full = army.Squads.Sum(campaign.WorthOf);
         if ((long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested)
@@ -71,18 +112,22 @@ public static class CampaignAi
             return null;
         }
 
-        int closest = int.MaxValue;
+        // Whoever spends more than they earn looks for temples and villages first.
+        bool isShort = campaign.IncomeOf(army.Owner) < campaign.UpkeepOf(army.Owner);
+        (bool IsSecondChoice, int Cost) best = (true, int.MaxValue);
         GridPoint? found = null;
         foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))
         {
-            if ((long)strength * FixedMath.Whole < needed || campaign.PlanTravel(army, position) is not { } plan)
+            if ((long)strength * FixedMath.Whole < needed || campaign.PlanTravel(army, position) is not { ReachableSteps: > 0 } plan)
             {
                 continue;
             }
 
-            if (plan.ReachableSteps > 0 && plan.Path.TotalCost < closest)
+            bool helps = isShort && campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0;
+            (bool, int) candidate = (!helps, plan.Path.TotalCost);
+            if (candidate.CompareTo(best) < 0)
             {
-                closest = plan.Path.TotalCost;
+                best = candidate;
                 found = position;
             }
         }
@@ -99,7 +144,9 @@ public static class CampaignAi
             yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)rules.RivalOdds);
         }
 
-        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null))
+        // A lair that was emptied by someone else is not worth the way.
+        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
+            && (site.Loot > 0 || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
             yield return (site.Position, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
         }

@@ -1,0 +1,275 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Temples and villages, gold, recruiting, and what a lord means to a player.</summary>
+public class RealmTests
+{
+    private const string Cheapest = "base:archer";
+
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly PlaceDef Temple = Content.Places["base:temple"];
+    private static readonly GridPoint TemplePosition = new(4, 2);
+
+    [Fact]
+    public void Places_pay_and_squads_cost_gold_every_turn()
+    {
+        Campaign campaign = WithTemple("base:captain", "base:light-infantry", "base:heavy-cavalry");
+        PlayRound(campaign);
+        int upkeep = campaign.UpkeepOf(Content.Units["base:light-infantry"]) + campaign.UpkeepOf(Content.Units["base:heavy-cavalry"]);
+        Assert.True(upkeep > 0);
+        Assert.Equal(0, campaign.UpkeepOf(Content.Units["base:captain"]));
+        Assert.Equal(Content.Rules.StartingGold + Temple.Income - upkeep, campaign.State.Players[0].Gold);
+    }
+
+    /// <summary>Whoever moves second has a first turn that begins, the first player does not.</summary>
+    [Fact]
+    public void Nobody_pays_in_the_first_turn()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map());
+        campaign.Execute(new EndTurn());
+        Assert.Equal((1, 1), (campaign.State.Turn, campaign.State.ActivePlayer));
+        Assert.All(campaign.State.Players, player => Assert.Equal(Content.Rules.StartingGold, player.Gold));
+    }
+
+    [Fact]
+    public void Nobody_heals_while_the_gold_does_not_cover_the_upkeep()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map());
+        List<int> health = campaign.State.Armies[0].Squads[0].FigureHealth;
+        health[0] = 1;
+        campaign.State.Players[0].Gold = 1;
+        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), PlayRound(campaign));
+        Assert.Equal((0, 1), (campaign.State.Players[0].Gold, health[0]));
+
+        campaign.State.Players[0].Gold = 1000;
+        Assert.Contains(new TurnBegan(3, 0, IsPaid: true), PlayRound(campaign));
+        Assert.True(health[0] > 1);
+    }
+
+    [Fact]
+    public void Squads_heal_faster_at_a_place_of_their_own()
+    {
+        Campaign campaign = WithTemple("base:ogre");
+        Squad inside = campaign.State.Armies[0].Squads[0];
+        Squad outside = CampaignTests.Reinforcement(campaign, new GridPoint(8, 8), squads: 1).Squads[0];
+        Assert.Equal(Content.Rules.HealingPerTurn, HealingOf(outside));
+        Assert.Equal(Content.Rules.HealingPerTurn + Temple.Healing, HealingOf(inside));
+
+        // What one night brings back, as a share of full health.
+        int HealingOf(Squad squad)
+        {
+            int full = squad.FigureHealth.Sum();
+            squad.FigureHealth.RemoveRange(1, squad.FigureHealth.Count - 1);
+            int before = squad.FigureHealth[0] = 1;
+            PlayRound(campaign);
+            return FixedMath.MulDiv(squad.FigureHealth.Sum() - before, FixedMath.Whole, full);
+        }
+    }
+
+    [Fact]
+    public void A_recruit_joins_the_army_at_the_place_or_forms_a_new_one()
+    {
+        Campaign campaign = WithTemple("base:captain");
+        Army army = campaign.State.Armies[0];
+        SquadRecruited first = Recruit(campaign);
+        Assert.Equal((army.Id, 2), (first.Army, army.Squads.Count));
+        Assert.Equal(Content.Rules.StartingGold - Content.Units[Cheapest].Price, campaign.State.Players[0].Gold);
+
+        PlayRound(campaign);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 2)));
+        Army second = campaign.FindArmy(Recruit(campaign).Army)!;
+        Assert.NotSame(army, second);
+        Assert.Equal((0, TemplePosition), (second.Owner, second.Position));
+
+        // It can march at once, here to the others.
+        Assert.True(campaign.Execute(new MoveArmy(second.Id, army.Position)).IsDone);
+        Assert.Equal(3, army.Squads.Count);
+    }
+
+    [Fact]
+    public void Recruiting_is_refused_with_a_reason()
+    {
+        Campaign campaign = WithTemple("base:captain");
+        Player player = campaign.State.Players[0];
+        Refuse("refusal.not-for-hire", "base:ogre");
+        Refuse("refusal.not-for-hire", "base:nobody");
+        Assert.Equal("refusal.not-your-place", campaign.Execute(new RecruitSquad("nowhere", Cheapest)).Refusal);
+
+        player.Gold = Content.Units[Cheapest].Price - 1;
+        Refuse("refusal.no-gold");
+        player.Gold = 10_000;
+        List<Squad> squads = campaign.State.Armies[0].Squads;
+        Squad[] extra = [.. Enumerable.Range(0, Content.Rules.ArmyMaximumSquads - squads.Count).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, 1))];
+        squads.AddRange(extra);
+        Refuse("refusal.army-full");
+        squads.RemoveAll(extra.Contains);
+        Recruit(campaign);
+        Refuse("refusal.no-recruits");
+        campaign.Execute(new EndTurn());
+        Refuse("refusal.not-your-place");
+
+        void Refuse(string reason, string unit = Cheapest)
+        {
+            ulong before = campaign.State.Hash();
+            Assert.Equal(reason, campaign.Execute(new RecruitSquad("temple", unit)).Refusal);
+            Assert.Equal(before, campaign.State.Hash());
+        }
+    }
+
+    [Fact]
+    public void A_garrison_gathers_for_the_owner_of_a_place_and_costs_nothing()
+    {
+        Campaign campaign = WithTemple("base:captain");
+        List<Squad> guards = campaign.State.Sites[0].Guards;
+        for (int turn = 1; turn <= Temple.Garrison.Count + 1; turn++)
+        {
+            Assert.Equal(Math.Min(turn - 1, Temple.Garrison.Count), guards.Count);
+            PlayRound(campaign);
+        }
+
+        Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
+        Assert.Equal(0, campaign.UpkeepOf(0));
+
+        guards.RemoveAt(0);
+        PlayRound(campaign);
+        Assert.Equal(Temple.Garrison.Select(squad => squad.Unit).Order(), guards.Select(squad => squad.Unit).Order());
+    }
+
+    [Fact]
+    public void An_army_shields_its_place_and_then_the_garrison_still_holds_it()
+    {
+        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 6)], [new SquadSpec("base:warlord")], distance: 12);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:archer"))] });
+        Site temple = campaign.State.Sites[0];
+        temple.Owner = 1;
+        Army army = campaign.State.Armies[0];
+        Army shield = CampaignTests.Reinforcement(campaign, temple.Position, squads: 1);
+        campaign.State.Armies.Remove(shield);
+        campaign.State.Armies.Add(new Army { Id = shield.Id, Owner = 1, Position = shield.Position, Squads = shield.Squads });
+
+        Attack();
+        Assert.Equal((1, 1), (temple.Owner, temple.Guards.Count));
+        Assert.Null(campaign.ArmyAt(temple.Position));
+        Attack();
+        Assert.Equal((0, 0), (temple.Owner, temple.Guards.Count));
+        Assert.Equal(temple.Position, army.Position);
+
+        void Attack()
+        {
+            Assert.True(campaign.Execute(new MoveArmy(army.Id, temple.Position)).IsDone);
+            Assert.Equal(BattleOutcome.AttackerWins, Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>()).Outcome);
+        }
+    }
+
+    [Fact]
+    public void A_player_falls_with_their_lord()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:warlord")], [.. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 6)], distance: 3);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:archer"))] });
+        Site temple = campaign.State.Sites[0];
+        temple.Owner = 0;
+        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 3);
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        IReadOnlyList<CampaignEvent> events = campaign.Execute(new FightAutomatically()).Events;
+        Assert.Contains(new PlayerDefeated(0), events);
+        Assert.Contains(new ArmyDestroyed(others.Id), events);
+        Assert.Contains(new CampaignEnded(1), events);
+        Assert.All(campaign.State.Armies, army => Assert.Equal(1, army.Owner));
+
+        // Those who guard a home stay there.
+        Assert.Equal((Player.Nobody, 1), (temple.Owner, temple.Guards.Count));
+    }
+
+    [Fact]
+    public void A_champion_who_falls_on_the_winning_side_is_carried_off_the_field()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel(
+            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 3));
+        Army army = campaign.State.Armies[0];
+        Squad lord = army.Squads[0];
+        lord.FigureHealth[0] = 1;
+        campaign.Execute(new MoveArmy(army.Id, campaign.State.Armies[1].Position));
+
+        // He goes ahead alone, until it is too late.
+        Battle battle = campaign.CreatePendingBattle();
+        BattleSquad leading = battle.Squads[0];
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == Battle.Attacker))
+        {
+            battle.Give(new BattleCommand(Battle.Attacker, squad.Index, squad == leading ? SquadOrder.AttackSquad(battle.Squads[^1].Index) : SquadOrder.Hold));
+        }
+
+        while (leading.IsActive && !battle.IsOver)
+        {
+            battle.Step();
+        }
+
+        BattleAi.PlayOut(battle);
+        Assert.Equal(BattleOutcome.AttackerWins, battle.Outcome);
+        Assert.DoesNotContain(leading.Figures, figure => figure.IsAlive);
+        CommandResult result = campaign.FinishPendingBattle(battle);
+        Assert.Same(lord, army.Squads[0]);
+        Assert.Single(lord.FigureHealth);
+        Assert.DoesNotContain(new PlayerDefeated(0), result.Events);
+    }
+
+    [Fact]
+    public void The_computer_frees_a_temple_before_it_robs_a_lair()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 14) with
+        {
+            Sites =
+            [
+                new MapSite("den", "base:wolf-den", "Den", 18, 2, 500, [new SquadSpec("base:wolf")]),
+                new MapSite("temple", "base:temple", "Temple", 12, 2, 0, [new SquadSpec("base:wolf")]),
+            ],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.Execute(new EndTurn());
+        BattleResolved first = CampaignAi.PlayUntilHumanIsNeeded(campaign).OfType<BattleResolved>().First();
+        Assert.Equal(new GridPoint(12, 2), first.Target);
+    }
+
+    [Fact]
+    public void The_computer_recruits_and_brings_its_troops_to_the_lord()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), new SquadSpec("base:wolf-rider")], distance: 14) with
+        {
+            Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, []), new MapSite("village", "base:village", "Village", 18, 8, 0, [])],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));
+        for (int turn = 0; turn < 20; turn++)
+        {
+            campaign.Execute(new EndTurn());
+            CampaignAi.PlayUntilHumanIsNeeded(campaign);
+            Assert.True(campaign.State.Players[1].Gold >= 0);
+        }
+
+        Assert.All(campaign.State.Sites, site => Assert.Equal(1, site.Owner));
+        Assert.InRange(campaign.ArmyOfLord(1)!.Squads.Count, 5, Content.Rules.ArmyMaximumSquads);
+        Assert.InRange(campaign.State.Armies.Count(army => army.Owner == 1), 1, 2);
+    }
+
+    private static MapSite TempleWith(params SquadSpec[] guards) => new("temple", "base:temple", "Temple", TemplePosition.X, TemplePosition.Y, 0, guards);
+
+    /// <summary>A game in which the first player already stands at a temple of their own.</summary>
+    private static Campaign WithTemple(params string[] squads)
+    {
+        MapFile map = CampaignTests.Duel([.. squads.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 14);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, TemplePosition)).IsDone);
+        Assert.Equal(0, campaign.State.Sites[0].Owner);
+        return campaign;
+    }
+
+    private static SquadRecruited Recruit(Campaign campaign) =>
+        Assert.IsType<SquadRecruited>(Assert.Single(campaign.Execute(new RecruitSquad("temple", Cheapest)).Events));
+
+    /// <summary>Ends the turn of both players.</summary>
+    private static List<CampaignEvent> PlayRound(Campaign campaign) => [.. campaign.Execute(new EndTurn()).Events, .. campaign.Execute(new EndTurn()).Events];
+}

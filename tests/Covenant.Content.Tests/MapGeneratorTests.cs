@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -23,13 +24,35 @@ public class MapGeneratorTests
             // Sites come in pairs, one for each start: the same guards and loot, at a similar distance.
             foreach (MapSite[] pair in map.Sites.Chunk(2))
             {
+                Assert.Equal(pair[0].Place, pair[1].Place);
                 Assert.Equal(pair[0].Loot, pair[1].Loot);
                 Assert.Equal(pair[0].Guards, pair[1].Guards);
                 int first = costs[0][world.Grid.IndexOf(new GridPoint(pair[0].X, pair[0].Y))];
                 int second = costs[1][world.Grid.IndexOf(new GridPoint(pair[1].X, pair[1].Y))];
                 Assert.InRange(first * 100 / second, 79, 126);
             }
+
+            AssertEveryoneCanFreeATemple(map);
         });
+    }
+
+    [Fact]
+    public void Every_game_starts_outside_a_temple_that_can_be_freed_at_once()
+    {
+        Assert.All(MapFile.LoadAll(Folders.BaseContent, Content), AssertEveryoneCanFreeATemple);
+    }
+
+    /// <summary>A march of one turn away, and held by so few that even the computer dares it.</summary>
+    private static void AssertEveryoneCanFreeATemple(MapFile map)
+    {
+        Campaign campaign = map.StartCampaign(Content, 1, humanStart: null);
+        foreach (Army army in campaign.State.Armies)
+        {
+            int[] costs = Pathfinder.CostsFrom(campaign.Map, army.Position);
+            Site temple = campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Temple).MinBy(site => costs[campaign.Map.Grid.IndexOf(site.Position)])!;
+            Assert.InRange(costs[campaign.Map.Grid.IndexOf(temple.Position)], 1, campaign.FullMovement(army));
+            Assert.True(campaign.StrengthOf(army.Squads) * 10_000L >= campaign.StrengthOf(temple.Guards) * (long)Content.Rules.Opponent.SiteOdds);
+        }
     }
 
     /// <summary>CI compares this on Windows and Linux. Replace the number when a change to the generator is intended.</summary>
@@ -38,7 +61,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(11387425189852985691UL, hash.Value);
+        Assert.Equal(277332442492360899UL, hash.Value);
     }
 
     [Fact]

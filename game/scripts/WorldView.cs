@@ -17,16 +17,23 @@ public partial class WorldView : Node2D
     private const float FastestZoom = 2.5f;
     private const float ArmyRadius = 18;
 
+    /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
+    private const float SmallestDrag = 6;
+
+    private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
+
     private Vector2 _camera;
     private float _zoom = 1;
+    private float _dragged;
     private Army? _selected;
     private TravelPlan? _plan;
 
     // What the map still shows while the moves of the others are replayed, one after the other.
     private (List<Army> Armies, List<Site> Sites)? _past;
 
+    /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
-    public delegate void TileClickedEventHandler(Vector2I tile);
+    public delegate void TileClickedEventHandler(Vector2I tile, bool isOrder);
 
     public GameSession Session { get; set; } = null!;
 
@@ -65,7 +72,10 @@ public partial class WorldView : Node2D
         CampaignState state = Session.Campaign.State;
         _past = (
             [.. state.Armies.Select(army => new Army { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [.. army.Squads] })],
-            [.. state.Sites.Select(site => new Site { Id = site.Id, Name = site.Name, Position = site.Position, Owner = site.Owner, Guards = [.. site.Guards] })]);
+            [.. state.Sites.Select(site => new Site
+            {
+                Id = site.Id, Place = site.Place, Name = site.Name, Position = site.Position, Owner = site.Owner, Guards = [.. site.Guards],
+            })]);
     }
 
     /// <summary>Brings the map one event further and follows it with the camera.</summary>
@@ -87,7 +97,22 @@ public partial class WorldView : Node2D
                 armies.RemoveAll(army => army.Id == destroyed.Army);
                 return false;
             case ArmiesMerged merged:
-                armies.RemoveAll(army => army.Id == merged.Army);
+                if (armies.Find(army => army.Id == merged.Army) is { } joining)
+                {
+                    armies.Remove(joining);
+                    armies.Find(army => army.Id == merged.Into)?.Squads.AddRange(joining.Squads);
+                }
+
+                return false;
+            case SquadRecruited recruited:
+                if (armies.Find(army => army.Id == recruited.Army) is not { } host)
+                {
+                    GridPoint place = Session.Campaign.State.Sites.Single(site => site.Id == recruited.Site).Position;
+                    host = new Army { Id = recruited.Army, Owner = recruited.Player, Position = place, Squads = [] };
+                    armies.Add(host);
+                }
+
+                host.Squads.Add(Squad.Fresh(Session.Content, recruited.Squad, recruited.Unit, level: 1));
                 return false;
             default:
                 return false;
@@ -129,10 +154,16 @@ public partial class WorldView : Node2D
                 ZoomBy(1 / 1.1f);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
-                GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(button.Position)));
-                EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y));
+                Click(button.Position, isOrder: false);
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
+                _dragged = 0;
+                break;
+            case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } button when _dragged < SmallestDrag:
+                Click(button.Position, isOrder: true);
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & (MouseButtonMask.Middle | MouseButtonMask.Right)) != 0:
+                _dragged += motion.Relative.Length();
                 _camera -= motion.Relative / _zoom;
                 QueueRedraw();
                 break;
@@ -185,6 +216,12 @@ public partial class WorldView : Node2D
                 DrawArmy(CentreOf(cell), army);
             }
         }
+    }
+
+    private void Click(Vector2 at, bool isOrder)
+    {
+        GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(at)));
+        EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y), isOrder);
     }
 
     private static Vector2 CentreOf(Vector2I cell) => new((cell.X - cell.Y) * TileWidth / 2f, (cell.X + cell.Y) * TileHeight / 2f);
@@ -296,8 +333,20 @@ public partial class WorldView : Node2D
     private void DrawSite(Vector2 centre, Site site)
     {
         Rect2 box = SiteBox(centre);
-        DrawRect(box, Session.ColorOf(site.Owner));
-        DrawRect(box, site.Guards.Count > 0 ? Colors.Crimson : Colors.Black, filled: false, width: 2);
+        Color fill = Session.ColorOf(site.Owner);
+        bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
+        Color edge = isDangerous ? Colors.Crimson : Colors.Black;
+        if (Session.Campaign.PlaceOf(site).Kind is PlaceKind.Village or PlaceKind.Temple)
+        {
+            // A roof tells places that are worth owning from lairs. That of a temple is the higher one.
+            float height = Session.Campaign.PlaceOf(site).Kind == PlaceKind.Temple ? 24 : 12;
+            Vector2[] roof = [box.Position + new Vector2(-4, 0), box.Position + new Vector2(box.Size.X / 2, -height), box.Position + new Vector2(box.Size.X + 4, 0)];
+            DrawColoredPolygon(roof, fill.Darkened(0.35f));
+            DrawPolyline([.. roof, roof[0]], edge, 2);
+        }
+
+        DrawRect(box, fill);
+        DrawRect(box, edge, filled: false, width: 2);
         Label(centre + new Vector2(0, 18), site.Name, 13);
     }
 
@@ -311,6 +360,15 @@ public partial class WorldView : Node2D
         Vector2 body = ArmyCentre(centre);
         DrawCircle(body, ArmyRadius, Colors.Black);
         DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
+        if (army.Squads.Exists(squad => squad.Id == Session.Campaign.State.Players[army.Owner].Lord))
+        {
+            // A crown for the one who must not fall.
+            Vector2 brow = body - new Vector2(0, ArmyRadius - 3);
+            Vector2[] crown = [.. Crown.Select(point => brow + point)];
+            DrawColoredPolygon(crown, Colors.Gold);
+            DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
+        }
+
         Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17);
     }
 
