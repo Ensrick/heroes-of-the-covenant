@@ -16,6 +16,8 @@ const string Usage = """
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [content folder]  Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
+    covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
+                                                 ones. A change is like patience=20 or patience=20,rested=8000.
     """;
 
 try
@@ -28,6 +30,7 @@ try
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
         ["campaigns", .. string[] rest] => PlayMany(rest),
+        ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         _ => Fail(Usage),
     };
 }
@@ -197,5 +200,11 @@ static int Play(string file, string[] options)
 static int PlayMany(string[] options)
 {
     new CampaignReport(options.Length > 1 ? options[1] : "content/base", options.Length > 0 ? int.Parse(options[0]) : 100).Print();
+    return 0;
+}
+
+static int PlayOpponents(int games, string[] changes)
+{
+    new CampaignReport("content/base", games).PrintOpponents(changes);
     return 0;
 }
