@@ -66,7 +66,8 @@
     "payback": 8,
     "buildingOdds": 7000,
     "patience": 25,
-    "dangerOdds": 11000
+    "dangerOdds": 11000,
+    "chase": 1
   },
   "difficulties": [
     {

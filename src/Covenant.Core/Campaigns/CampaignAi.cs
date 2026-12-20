@@ -221,7 +221,7 @@ public static class CampaignAi
         int[] costs = campaign.TravelCosts(army);
         ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner)
             .Where(target => strength >= target.Needed && CostOf(target.Position) < Pathfinder.Unreachable)
-            .OrderBy(target => CostOf(target.Position)).ToLookup(IsFirstChoice, target => target.Position);
+            .OrderBy(CanGetAway).ThenBy(target => CostOf(target.Position)).ToLookup(IsFirstChoice, target => target.Position);
         IEnumerable<GridPoint> lookouts = campaign.State.Armies.Exists(IsCatchingUp) ? [] : Scout.Lookouts(campaign, costs);
         foreach (GridPoint goal in targets[true].Concat(isHunting ? lookouts.Concat(targets[false]) : targets[false].Concat(lookouts)))
         {
@@ -229,6 +229,10 @@ public static class CampaignAi
         }
 
         int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
+
+        // Whoever is further away than today's march will be somewhere else tomorrow. Places stay where they are.
+        bool CanGetAway(Target target) => rules.Opponent.Chase > (target.Owner == Player.Nobody ? 1 : 0) && campaign.SiteAt(target.Position) is null
+            && CostOf(target.Position) > CampaignView.MovementLeft(army.Squads);
 
         // Those who follow their lord would never reach them if the lord only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
