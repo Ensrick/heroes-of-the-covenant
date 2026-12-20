@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -86,6 +86,17 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         if (Enumerable.Range(0, state.Players.Count).Any(index => !state.Players[index].IsDefeated && campaign.ArmyOfLord(index) is null))
         {
             yield return "a player has no lord, but is not defeated.";
+        }
+
+        foreach (string problem in ContentChecks.CheckEvents(state.Events, campaign.Content)
+            .Concat(ContentChecks.CheckCauses(state.Events, state.Players.Count, [.. state.Sites.Select(site => site.Id)])))
+        {
+            yield return problem;
+        }
+
+        if (state.Events.Exists(planned => !IsPlace(planned.Position) && planned.Then is { Troops.Count: > 0 } or { Creatures.Count: > 0 }))
+        {
+            yield return "an event brings an army where nobody can go.";
         }
 
         // What the players remember is drawn on their maps, so it has to be as sound as the world itself.

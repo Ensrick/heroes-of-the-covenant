@@ -49,5 +49,7 @@ and maps carry their own format versions.
 - Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player.
 - A map editor: paint the land, place temples, villages, lairs and starts, choose their guards, gold and armies, and play
   the map at once. Every change is saved, and maps are plain files that can be shared.
+- Events on maps: when an army comes close, a turn begins, a place is taken or a lord falls, something happens. It can be
+  a message, gold, troops, creatures, new land on the map, or the end of the game. A journal keeps what happened to you.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

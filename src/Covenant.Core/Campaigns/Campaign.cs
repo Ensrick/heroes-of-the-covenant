@@ -29,6 +29,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         LookAround();
+        FollowPlan();
     }
 
     /// <summary>The campaign as a player knows it right now. Ask again after every command.</summary>
@@ -54,6 +55,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (refusal is null)
         {
             LookAround();
+            FollowPlan();
         }
 
         return new CommandResult(refusal, [.. _events]);
@@ -81,6 +83,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Clear();
         Finish(battle, State.Pending);
         LookAround();
+        FollowPlan();
         return new CommandResult(null, [.. _events]);
     }
 
@@ -225,15 +228,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
 
             bool isNew = LookAround(army.Owner);
+            bool isInterrupted = FollowPlan();
             if (FindSurprise(army.Owner, plan.Path.Destination, known) is { } surprise)
             {
                 _events.Add(new ArmyHalted(army.Id, surprise));
                 return false;
             }
 
-            if (isNew)
+            if (isNew || isInterrupted)
             {
-                return true;
+                return !isInterrupted;
             }
         }
 
@@ -548,24 +552,39 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private void CheckDefeats()
     {
-        for (int index = 0; index < State.Players.Count; index++)
+        for (int player = 0; player < State.Players.Count; player++)
         {
-            Player player = State.Players[index];
-            if (!player.IsDefeated && ArmyOfLord(index) is null)
+            if (!State.Players[player].IsDefeated && ArmyOfLord(player) is null)
             {
-                player.IsDefeated = true;
-                _events.Add(new PlayerDefeated(index));
-                Disband(index);
+                Defeat(player);
             }
         }
 
+        EndWithoutRivals();
+    }
+
+    private void Defeat(int player)
+    {
+        State.Players[player].IsDefeated = true;
+        _events.Add(new PlayerDefeated(player));
+        Disband(player);
+    }
+
+    /// <summary>Ends the game when fewer than two players are left.</summary>
+    private void EndWithoutRivals()
+    {
         int[] standing = [.. Enumerable.Range(0, State.Players.Count).Where(index => !State.Players[index].IsDefeated)];
         if (standing.Length < 2)
         {
             // All hits of a tick land together, so the last two armies can destroy each other.
-            State.Winner = standing.Length == 1 ? standing[0] : Player.Nobody;
-            _events.Add(new CampaignEnded(State.Winner.Value));
+            End(standing.Length == 1 ? standing[0] : Player.Nobody);
         }
+    }
+
+    private void End(int winner)
+    {
+        State.Winner = winner;
+        _events.Add(new CampaignEnded(winner));
     }
 
     /// <summary>Nobody follows a player without a lord. Their places still have guards, but no owner.</summary>

@@ -183,18 +183,23 @@ public abstract partial class TileView : Node2D
     /// <param name="hasLord">Gives it a crown, for the one who must not fall.</param>
     protected void DrawArmy(Vector2 centre, int squads, Color fill, Color edge, bool hasLord)
     {
-        Vector2 body = ArmyCentre(centre);
-        DrawCircle(body, ArmyRadius, edge);
-        DrawCircle(body, ArmyRadius - 2, fill);
+        DrawSign(centre, squads.ToString(System.Globalization.CultureInfo.InvariantCulture), fill, edge);
         if (hasLord)
         {
-            Vector2 brow = body - new Vector2(0, ArmyRadius - 3);
+            Vector2 brow = ArmyCentre(centre) - new Vector2(0, ArmyRadius - 3);
             Vector2[] crown = [.. Crown.Select(point => brow + point)];
             DrawColoredPolygon(crown, Colors.Gold);
             DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
         }
+    }
 
-        DrawLabel(body + new Vector2(0, 6), squads.ToString(System.Globalization.CultureInfo.InvariantCulture), 17, Colors.White);
+    /// <summary>A round sign, where an army would stand.</summary>
+    protected void DrawSign(Vector2 centre, string text, Color fill, Color edge)
+    {
+        Vector2 body = ArmyCentre(centre);
+        DrawCircle(body, ArmyRadius, edge);
+        DrawCircle(body, ArmyRadius - 2, fill);
+        DrawLabel(body + new Vector2(0, 6), text, 17, Colors.White);
     }
 
     protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color)

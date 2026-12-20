@@ -11,7 +11,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class EditorScreen : Node
 {
-    public const string Instructions = "The left mouse button paints or places what is chosen below. Right-click a place or a start to change it or take it away. "
+    public const string Instructions = "The left mouse button paints or places what is chosen below. Right-click what stands there to change it or take it away. "
         + "Hold the right button to move the map, and turn the wheel to zoom.";
 
     /// <summary>Painting changes the map many times a second. The file and the search for problems can wait that long.</summary>
@@ -60,6 +60,11 @@ internal sealed partial class EditorScreen : Node
         _view = new EditorView(content, map);
         _view.Touched += Use;
         _view.Opened += Open;
+        if (map.Starts is [MapStart first, ..])
+        {
+            _view.Focus(new GridPoint(first.X, first.Y));
+        }
+
         AddChild(_view);
         AddChild(_interface);
 
@@ -238,7 +243,8 @@ internal sealed partial class EditorScreen : Node
                 _content.Places[site.Place].Name,
                 "Whoever beats the guards finds the gold.",
                 Widgets.Form(("Name", name), ("Gold", gold), ("Guards", guards)),
-                () => _editor.Set(site with { Name = NameIn(name, site.Name), Loot = Widgets.NumberIn(gold), Guards = guards.Squads }));
+                () => _editor.Set(site with { Name = NameIn(name, site.Name), Loot = Widgets.NumberIn(gold), Guards = guards.Squads }),
+                tile);
         }
         else if (_editor.StartAt(tile) is { } start)
         {
@@ -249,17 +255,14 @@ internal sealed partial class EditorScreen : Node
                 "Start",
                 "The first champion of the army is the lord.",
                 Widgets.Form(("Name", name), ("Army", army), ("Players", kind)),
-                () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }));
+                () => _editor.Set(start with { Faction = start.Faction with { Name = NameIn(name, start.Faction.Name) }, Squads = army.Squads, Kind = (StartKind)kind.Selected }),
+                tile);
         }
-
-        void Ask(string title, string text, Control form, Action change) => _dialog.Ask(
-            title,
-            text,
-            Nothing,
-            Widgets.Scroll(form),
-            ("Done", () => Change(change)),
-            ("Take it away", () => Change(() => _editor.Clear(tile))),
-            ("Cancel", Nothing));
+        else if (_editor.EventAt(tile) is { } planned)
+        {
+            EventForm form = new(_content, _editor.Map, planned);
+            Ask("Event", string.Empty, form, () => _editor.Set(form.Event), tile);
+        }
 
         static string NameIn(LineEdit field, string before) => field.Text.Trim() is { Length: > 0 } name ? name : before;
     }
@@ -325,8 +328,35 @@ internal sealed partial class EditorScreen : Node
         Tool another = null!;
         another = AddTool(starts, "Another faction", "Make a faction of your own, and let it start here too.", color: null, isBrush: false, _ => { });
         another.Button.Pressed += () => AskWhoStarts(another);
+        starts.AddChild(new VSeparator());
+        AddTool(starts, "Event", "When this happens, do that. Players cannot see where it is.", color: null, isBrush: false, PlanEvent);
         return rows;
     }
+
+    /// <summary>The map gets a new event only when its maker has said what happens. Where something stands already, that opens instead.</summary>
+    private void PlanEvent(GridPoint tile)
+    {
+        if (!_editor.IsFree(tile))
+        {
+            Open(tile);
+            return;
+        }
+
+        EventForm form = new(_content, _editor.Map, _editor.NewEventAt(tile));
+        Ask("New event", string.Empty, form, () => _editor.Set(form.Event), taken: null);
+    }
+
+    /// <param name="taken">Where it stands and can be taken away. Null for something new.</param>
+    private void Ask(string title, string text, Control form, Action change, GridPoint? taken) => _dialog.Ask(
+        title,
+        text,
+        Nothing,
+        Widgets.Scroll(form),
+        [
+            ("Done", () => Change(change)),
+            .. taken is { } tile ? [("Take it away", () => Change(() => _editor.Clear(tile)))] : ((string, Action)[])[],
+            ("Cancel", Nothing),
+        ]);
 
     private static HFlowContainer AddRow(VBoxContainer rows, string name)
     {

@@ -17,9 +17,10 @@ Each step ends with a test that can fail. Open work is tracked in
 | 10. Own factions | Choose elements, culture, races and rivals. First blends, first Elves and Dwarves | At equal price, no mix of races always wins |
 | 11. Scenario editor | Paint, place, test, then events without programming | The designer builds and plays a map without touching JSON |
 
-Steps 1 to 3 and 5 to 7 are done. Steps 4 and 8 are built and wait for the designer. Magic comes from a building, so
+Steps 1 to 3 and 5 to 7 are done. Steps 4, 8 and 11 are built and wait for the designer. Magic comes from a building, so
 there is no separate research. Of step 9, the fog, hidden rangers, difficulty levels and a computer player that explores
 are built. Still missing: the computer does not plan the defence of its own places. Of step 10, you can put together any
 faction and choose a rival. Blends have no spells, creatures or troops of their own yet, because the designer decides
-about them. Of step 11, maps can be painted, filled, checked, tried and shared. Events are missing.
+about them.
+
 Later: more factions, sieges, diplomacy, final art, sound and music.

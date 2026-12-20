@@ -138,6 +138,51 @@ public sealed class MapEditorTests : IDisposable
     }
 
     [Fact]
+    public void Events_know_their_starts_even_when_others_go()
+    {
+        FactionDef order = Content.Factions["base:order"];
+        MapEditor editor = new(Content, MapEditor.Blank("Story", 32));
+        GridPoint[] camps = [new(4, 4), new(12, 4), new(20, 4)];
+        GridPoint tile = new(8, 20);
+        editor.PutStart(camps[0], order);
+        editor.PutStart(camps[1], Content.Factions["base:chaos"]);
+        editor.PutStart(camps[2], order with { Culture = "base:celtic" });
+        editor.Set(editor.NewEventAt(tile) with { Name = "Revenge", When = new EventCause(Player: 2, Fallen: 1) });
+
+        editor.PutStart(new GridPoint(4, 12), order);
+        Assert.Equal(new EventCause(Player: 2, Fallen: 1), editor.EventAt(tile)!.When);
+        Assert.Empty(editor.Map.Check(Content));
+
+        editor.Clear(new GridPoint(4, 12));
+        Assert.Equal(new EventCause(Player: 1, Fallen: 0), editor.EventAt(tile)!.When);
+        Assert.Empty(editor.Map.Check(Content));
+
+        editor.PutStart(new GridPoint(28, 28), order);
+        editor.Clear(camps[1]);
+        Assert.Contains("'Revenge' speaks of a faction", Assert.Single(editor.Map.Check(Content)), StringComparison.Ordinal);
+        editor.Undo();
+        Assert.Empty(editor.Map.Check(Content));
+    }
+
+    [Fact]
+    public void A_new_place_or_event_never_takes_over_what_was_meant_for_another()
+    {
+        GridPoint one = new(5, 5);
+        GridPoint other = new(9, 5);
+        MapEditor editor = new(Content, MapEditor.Blank("Story", 32));
+        editor.PutPlace(one, Content.Places["base:village"]);
+        editor.Set(editor.NewEventAt(other) with { When = new EventCause(Holds: "village-1", After: "event-2") });
+        editor.Clear(one);
+        editor.PutPlace(one, Content.Places["base:village"]);
+        editor.Set(editor.NewEventAt(new GridPoint(13, 5)));
+        Assert.Equal("village-2", editor.SiteAt(one)!.Id);
+        Assert.Equal("event-3", editor.Map.Events[1].Id);
+
+        editor.Clear(other);
+        Assert.Equal("event-3", Assert.Single(editor.Map.Events).Id);
+    }
+
+    [Fact]
     public void A_map_can_keep_starts_for_the_computer_but_not_all()
     {
         MapFile map = MapFile.LoadAll(Folders.BaseContent, Content)[0];

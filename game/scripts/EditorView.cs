@@ -12,6 +12,7 @@ internal sealed partial class EditorView : TileView
     private readonly Dictionary<char, Color> _colors = [];
     private readonly Dictionary<GridPoint, MapSite> _sites = [];
     private readonly Dictionary<GridPoint, MapStart> _starts = [];
+    private readonly Dictionary<GridPoint, MapEvent> _events = [];
     private readonly HashSet<GridPoint> _brush = [];
     private MapFile _map = null!;
     private Torus _grid = null!;
@@ -40,6 +41,7 @@ internal sealed partial class EditorView : TileView
             _colors.Clear();
             _sites.Clear();
             _starts.Clear();
+            _events.Clear();
             foreach ((string sign, string terrain) in value.Legend)
             {
                 _colors[sign[0]] = new Color(_content.Terrains[terrain].Color);
@@ -53,6 +55,11 @@ internal sealed partial class EditorView : TileView
             foreach (MapStart start in value.Starts)
             {
                 _starts[new GridPoint(start.X, start.Y)] = start;
+            }
+
+            foreach (MapEvent planned in value.Events)
+            {
+                _events[planned.Position] = planned;
             }
 
             QueueRedraw();
@@ -91,10 +98,16 @@ internal sealed partial class EditorView : TileView
             DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, hasLord: true);
             DrawLabel(centre + new Vector2(0, 18), start.Faction.Name, 13, Colors.White);
         }
+
+        if (_events.TryGetValue(tile, out MapEvent? planned))
+        {
+            DrawSign(centre, "!", Colors.RebeccaPurple, Colors.White);
+            DrawLabel(centre + new Vector2(0, 18), planned.Name, 13, Colors.White);
+        }
     }
 
     protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        (_starts.ContainsKey(tile) && IsOnArmy(centre, point))
+        ((_starts.ContainsKey(tile) || _events.ContainsKey(tile)) && IsOnArmy(centre, point))
             || (_sites.TryGetValue(tile, out MapSite? site) && IsOnPlace(centre, _content.Places[site.Place].Kind, point));
 
     protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);

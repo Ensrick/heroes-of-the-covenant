@@ -60,9 +60,8 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// <summary>Puts a place on a tile, with its usual guards and loot. Whatever was there goes.</summary>
     public void PutPlace(GridPoint point, PlaceDef place)
     {
-        string name = place.Id[(place.Id.IndexOf(':') + 1)..];
-        int number = Enumerable.Range(1, Map.Sites.Count + 1).First(number => Map.Sites.All(site => site.Id != $"{name}-{number}"));
-        MapSite site = new($"{name}-{number}", place.Id, place.Name, point.X, point.Y, place.UsualLoot, place.Guards);
+        string id = NewId(place.Id[(place.Id.IndexOf(':') + 1)..], [.. Map.Sites.Select(site => site.Id), .. Map.Events.Select(planned => planned.When.Holds)]);
+        MapSite site = new(id, place.Id, place.Name, point.X, point.Y, place.UsualLoot, place.Guards);
         MapFile others = Without(point);
         BeginStep();
         Change(others with { Sites = [.. others.Sites, site] });
@@ -71,13 +70,44 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// <summary>Lets a people start on a tile. They start only once, so this moves them if they are on the map already.</summary>
     public void PutStart(GridPoint point, FactionDef faction)
     {
-        IReadOnlyList<SquadSpec> squads = Map.Starts.FirstOrDefault(IsTheirs)?.Squads ?? content.StartingArmyOf(faction);
+        if (StartAt(point) is { } there && IsTheirs(there))
+        {
+            return;
+        }
+
         MapFile others = Without(point);
         BeginStep();
-        Change(others with { Starts = [.. others.Starts.Where(start => !IsTheirs(start)), new MapStart(faction, point.X, point.Y, squads)] });
+
+        // Those who move keep their number, because events speak of it.
+        Change(others with
+        {
+            Starts = others.Starts.Any(IsTheirs)
+                ? [.. others.Starts.Select(start => IsTheirs(start) ? start with { X = point.X, Y = point.Y } : start)]
+                : [.. others.Starts, new MapStart(faction, point.X, point.Y, content.StartingArmyOf(faction))],
+        });
 
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }
+
+    /// <summary>Something to plan, which happens when an army comes next to a tile. The map does not have it before it is <see cref="Set(MapEvent)">set</see>.</summary>
+    public MapEvent NewEventAt(GridPoint point)
+    {
+        string id = NewId("event", [.. Map.Events.Select(planned => planned.Id), .. Map.Events.Select(planned => planned.When.After)]);
+        return new MapEvent(id, "Event", point.X, point.Y, new EventCause(Within: 1), new EventEffect());
+    }
+
+    public MapEvent? EventAt(GridPoint point) => Map.Events.FirstOrDefault(planned => planned.Position == point);
+
+    /// <summary>Changes the event that has the same id, or adds a new one. Nothing else may stand on its tile.</summary>
+    public void Set(MapEvent planned)
+    {
+        bool isNew = Map.Events.All(other => other.Id != planned.Id);
+        BeginStep();
+        Change(Map with { Events = isNew ? [.. Map.Events, planned] : [.. Map.Events.Select(other => other.Id == planned.Id ? planned : other)] });
+    }
+
+    /// <summary>Whether nothing stands on a tile.</summary>
+    public bool IsFree(GridPoint point) => SiteAt(point) is null && StartAt(point) is null && EventAt(point) is null;
 
     public MapSite? SiteAt(GridPoint point) => Map.Sites.FirstOrDefault(site => new GridPoint(site.X, site.Y) == point);
 
@@ -97,14 +127,13 @@ public sealed class MapEditor(GameContent content, MapFile map)
         Change(Map with { Starts = [.. Map.Starts.Select(other => (other.X, other.Y) == (start.X, start.Y) ? start : other)] });
     }
 
-    /// <summary>Takes away the place or the start on a tile, if there is one.</summary>
+    /// <summary>Takes away the place, the start or the event on a tile, if there is one.</summary>
     public void Clear(GridPoint point)
     {
-        MapFile others = Without(point);
-        if (others.Sites.Count + others.Starts.Count < Map.Sites.Count + Map.Starts.Count)
+        if (!IsFree(point))
         {
             BeginStep();
-            Change(others);
+            Change(Without(point));
         }
     }
 
@@ -137,11 +166,25 @@ public sealed class MapEditor(GameContent content, MapFile map)
         _undone.Clear();
     }
 
-    private MapFile Without(GridPoint point) => Map with
+    private MapFile Without(GridPoint point)
     {
-        Starts = [.. Map.Starts.Where(start => new GridPoint(start.X, start.Y) != point)],
-        Sites = [.. Map.Sites.Where(site => new GridPoint(site.X, site.Y) != point)],
-    };
+        MapStart? gone = StartAt(point);
+        int number = Map.Starts.TakeWhile(start => start != gone).Count();
+        return Map with
+        {
+            Starts = [.. Map.Starts.Where(start => start != gone)],
+            Sites = [.. Map.Sites.Where(site => new GridPoint(site.X, site.Y) != point)],
+            Events = [.. Map.Events.Where(planned => planned.Position != point)
+                .Select(planned => planned with { When = planned.When with { Player = Renumber(planned.When.Player), Fallen = Renumber(planned.When.Fallen) } })],
+        };
+
+        // Events speak of starts by their number. An event that loses its start waits for the maker to choose another one.
+        int? Renumber(int? start) => start == number ? -1 : start > number ? start - 1 : start;
+    }
+
+    /// <summary>The first id with this name that nothing on the map has or speaks of.</summary>
+    private static string NewId(string name, IReadOnlyCollection<string?> taken) =>
+        Enumerable.Range(1, taken.Count + 1).Select(number => $"{name}-{number}").First(id => !taken.Contains(id));
 
     /// <summary>The character that stands for a terrain. A map gets a new one for a terrain that it does not have yet.</summary>
     private (IReadOnlyDictionary<string, string> Legend, char Sign) SignFor(string terrain)

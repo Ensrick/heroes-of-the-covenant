@@ -30,7 +30,7 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 | `World` | Wrapped grid, terrain, pathfinding |
 | `Definitions` | Records that content files fill in |
 | `Battles` | Arena, squads, the simulation, the battle AI |
-| `Campaigns` | World state, commands, rules, what each player knows, the world AI |
+| `Campaigns` | World state, commands, rules, events of the map, what each player knows, the world AI |
 | `Balance` | Combat formulas, unit prices, simulated duels |
 
 ## How figures find their way

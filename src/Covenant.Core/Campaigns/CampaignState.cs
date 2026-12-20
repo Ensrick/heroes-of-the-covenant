@@ -22,6 +22,9 @@ public sealed class CampaignState
 
     public List<Artifact> Artifacts { get; init; } = [];
 
+    /// <summary>Everything that the maker of the map has planned. Players only know what has happened to them.</summary>
+    public List<MapEvent> Events { get; init; } = [];
+
     public int Turn { get; set; } = 1;
 
     public int ActivePlayer { get; set; }
@@ -34,7 +37,10 @@ public sealed class CampaignState
     /// <summary>Set while an attack waits to be fought. Nothing else can happen until then.</summary>
     public PendingBattle? Pending { get; set; }
 
-    /// <summary>Set when the game is over: the last player standing, or <see cref="Player.Nobody"/> when the last rivals fell together.</summary>
+    /// <summary>
+    /// Set when the game is over: the last player standing, the first one who reached the goal of the map, or
+    /// <see cref="Player.Nobody"/> when the last rivals fell together.
+    /// </summary>
     public int? Winner { get; set; }
 
     public int TakeId() => NextId++;
@@ -64,6 +70,12 @@ public sealed class CampaignState
             hash.Add(player.Gold);
             hash.Add(player.Lord);
             hash.Add(player.IsDefeated ? 1 : 0);
+            foreach (JournalEntry entry in player.Journal)
+            {
+                hash.Add(entry.Turn);
+                hash.Add(entry.Event);
+            }
+
             hash.Add(Convert.ToHexString(player.Knowledge.Seen));
             foreach (SeenSite seen in player.Knowledge.Sites)
             {
@@ -89,6 +101,8 @@ public sealed class CampaignState
             hash.Add(artifact.Bearer ?? -1);
             hash.Add(artifact.Site ?? string.Empty);
         }
+
+        Events.ForEach(planned => hash.Add(planned.Id));
 
         return hash.Value;
     }
@@ -150,7 +164,13 @@ public sealed class Player
     public int Gold { get; set; }
 
     public bool IsDefeated { get; set; }
+
+    /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
+    public List<JournalEntry> Journal { get; init; } = [];
 }
+
+/// <param name="Event">Id of a <see cref="MapEvent"/>.</param>
+public sealed record JournalEntry(int Turn, string Event);
 
 /// <summary>What a player has learned about the world.</summary>
 public sealed class Knowledge
