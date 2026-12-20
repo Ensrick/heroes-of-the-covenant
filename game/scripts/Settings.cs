@@ -26,6 +26,13 @@ public static class Settings
         set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
     }
 
+    /// <summary>Whether the game fills the whole screen. F11 and Alt+Enter switch it.</summary>
+    public static bool IsFullScreen
+    {
+        get => File.GetValue("video", "full_screen", false).AsBool();
+        set => Set("video", "full_screen", value);
+    }
+
     /// <summary>The faction that the player put together last, as <see cref="FactionForm.Remember"/> wrote it.</summary>
     public static string Faction
     {
