@@ -156,17 +156,20 @@ how many it is as strong as:
 
 | Level | 1 | 2 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|---|
-| A champion, against light infantry | 2.0 | 2.3 | 3.1 | 4.5 | 7.9 | 11 |
-| A rogue | 1.5 | 1.5 | 2.1 | 3.2 | 6.1 | 9.3 |
-| A mage | 1.3 | 1.4 | 1.7 | 2.5 | 4.4 | 6.3 |
+| A champion, against light infantry | 2.3 | 2.5 | 3.4 | 5.2 | 8.9 | 12 |
+| A rogue | 1.6 | 1.7 | 2.6 | 3.8 | 7.8 | 12 |
+| A mage | 1.4 | 1.5 | 1.9 | 2.7 | 4.6 | 6.7 |
 | Troops, against their own kind | 1 | 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.9 | 4.2 to 5.5 |
 
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
 
-The warrior of the warriors' guild fights like the champions of today. The rogue and the mage cost 250 instead of 300:
-what they lack in a fight is worth about 50 gold for the rogue, whose bow and stealth do not count here, and for the
-mage about 70, of which the 60 more mana give back about 15 (see [Spells](#spells)). The designer will want to look at
+Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
+that, but the numbers of a single row move by a tenth from run to run.
+
+The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
+300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for the
+mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). The designer will want to look at
 that again when heroes learn skills.
 
 ## Known gaps

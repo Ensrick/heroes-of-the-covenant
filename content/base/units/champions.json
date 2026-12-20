@@ -109,7 +109,7 @@
     "role": "champion",
     "district": "base:mages-guild",
     "follows": [{}],
-    "price": 250,
+    "price": 225,
     "needs": { "crystal": 5 },
     "figures": 1,
     "health": 4600,
