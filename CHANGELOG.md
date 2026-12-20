@@ -50,6 +50,8 @@ and maps carry their own format versions.
   recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
   the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
   smaller town has no room for tiers 4 and 5. Villages and temples recruit what the towns of their owner unlock.
+- Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
+  join, and a hero who stays in a town gives the recruits of their guild one more level.
 - A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
   It stands in for the pictures of the towns.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and

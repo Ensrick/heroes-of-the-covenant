@@ -546,7 +546,8 @@ public partial class Main : Node
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
             string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs);
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {_session.Content.Buildings[unit.Building!].Name}", null, hint)
+            string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint);
@@ -601,7 +602,10 @@ public partial class Main : Node
         PlayerView campaign = _session.View;
         FactionDef people = campaign.PeopleOf(town);
         string change = Change(campaign.NetIncomeOf(town, building));
-        string[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == people.LeadingRace)).Select(unit => unit.Name)];
+        // The first building of a guild also brings its hero.
+        bool isFirst = !town.Buildings.Exists(id => _session.Content.Buildings[id].District == building.District);
+        string[] troops = [.. campaign.TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District))
+            && (unit.Race is null || unit.Race == people.LeadingRace)).Select(unit => unit.Name)];
         string[] spells = [.. _session.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
         (bool IsPresent, string Text)[] effects =
         [

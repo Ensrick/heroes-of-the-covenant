@@ -107,8 +107,7 @@ diagonal step 141.
 - If a lord who still lives can be replaced, and if a promotion costs something or takes time.
 - If a faction without a lord has any other disadvantage. None is agreed.
 
-**Not built yet**: nobody can recruit a hero before there are [guilds](settlements.md#guilds). Until then only a second
-champion can follow a lord, and only some maps have one.
+Heroes join through the [guilds](settlements.md#guilds) of a town.
 
 The numbers are in `lord` of `content/base/rules.json`.
 

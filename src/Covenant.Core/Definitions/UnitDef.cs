@@ -51,6 +51,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Mana">Strength for spells. Whoever has any knows those of their faith.</param>
 /// <param name="Stealthy">Whether others do not notice the squad in an army. An army of nobody else is only seen from the next tile.</param>
 /// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
+/// <param name="District">For heroes only: any building of this district lets them join, the way a guild unlocks its hero.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -73,7 +74,8 @@ public sealed record UnitDef(
     string? Building = null,
     int Mana = 0,
     bool Stealthy = false,
-    Goods Needs = default)
+    Goods Needs = default,
+    string? District = null)
 {
     public const int MaximumFigures = 8;
 
