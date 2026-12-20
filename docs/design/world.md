@@ -86,7 +86,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 | Barracks | one more squad that this temple recruits per turn, and 15% less upkeep for all squads |
 | Training ground | one level for all new squads |
 | Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops) and teaches [spells](factions.md#spells) |
+| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 40 mana |
 
 - Upkeep, training and magic follow the best temple of a player. A second barracks does not lower the upkeep again.
 - The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without

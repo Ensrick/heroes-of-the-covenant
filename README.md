@@ -15,8 +15,9 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Computer opponent | Basic: expands, recruits, builds, attacks what it expects to beat, sees the whole map |
 | Random maps | Works for both playable factions, with a fairness check |
 | Factions from two elements, a culture and three races | The rules are in, with 2 ready-made factions |
-| Content | 22 units, 5 buildings, 1 hand-made map |
-| Magic, fog | Planned next ([roadmap](docs/ROADMAP.md)) |
+| Content | 22 units, 12 spells, 5 buildings, 1 hand-made map |
+| Magic | Champions cast the spells of their faith, 6 for each of the 2 |
+| Fog, difficulty levels, artifacts | Planned next ([roadmap](docs/ROADMAP.md)) |
 | Scenario editor | Planned |
 | Art, sound, music | Planned |
 

@@ -439,7 +439,7 @@ public partial class Main : Node
         }
     }
 
-    private static string EffectsOf(BuildingLevel level)
+    private string EffectsOf(BuildingLevel level)
     {
         (int Amount, string Text)[] effects =
         [
@@ -448,7 +448,7 @@ public partial class Main : Node
             (level.Relief, $"-{level.Relief / 100}% upkeep"),
             (level.Training, $"+{level.Training} level for recruits"),
             (level.Garrison?.Count ?? 0, $"+{level.Garrison?.Count} guards"),
-            (level.Magic, $"+{level.Magic} magic"),
+            (level.Magic, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
         ];
         return string.Join('\n', effects.Where(effect => effect.Amount > 0).Select(effect => effect.Text));
     }

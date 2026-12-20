@@ -56,10 +56,19 @@ equal price. CI prints it for every pull request and fails unless
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
+## Spells
+
+The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
+the champion of one side has the mana for one spell. The margin says what that is worth. CI fails unless
+
+- every spell is worth its mana, give or take 20%,
+- all that the faiths know at the same level of magic is worth the same, give or take 20%.
+
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which.
+computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
+about mana: a champion with all of it fights like a third of another squad more.
 
 ## Whole campaigns
 
