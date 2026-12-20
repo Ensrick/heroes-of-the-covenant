@@ -55,6 +55,9 @@ and maps carry their own format versions.
   lord recruits a hero and promotes them.
 - A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
   It stands in for the pictures of the towns.
+- Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
+  against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
+  lasts. Armour no longer helps against spells.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
 - Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and

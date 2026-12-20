@@ -72,16 +72,19 @@ public class SpellTests
         Assert.InRange(distance, near.Range - 500, near.Range + Priest.Radius + Crowd.Radius);
     }
 
+    /// <summary>Armour helps against weapons. Against spells only resistance to their element does, and below 0 it hurts.</summary>
     [Theory]
-    [InlineData(0, 2500)]
-    [InlineData(25, 2000)]
-    public void Damage_goes_from_one_figure_to_the_next_and_armour_helps_against_it(int armour, int damage)
+    [InlineData(0, 0, 2500)]
+    [InlineData(25, 0, 2500)]
+    [InlineData(0, 2000, 2000)]
+    [InlineData(0, -2000, 3000)]
+    public void Damage_goes_from_one_figure_to_the_next_and_only_resistance_helps_against_it(int armour, int resistance, int damage)
     {
-        Battle battle = Start(Bolt, Crowd with { Armour = armour });
+        Battle battle = Start([Bolt], Crowd with { Armour = armour }, Crowd, resistance: new Dictionary<string, int> { [Bolt.Element] = resistance, ["test:other"] = 8000 });
         Cast(battle, Foe);
         Run(battle, Bolt.CastMs);
         Assert.Equal((4 * 1000) - damage, HealthOf(battle, Foe));
-        Assert.Equal(2, battle.Squads[Foe].Figures.Count(figure => figure.IsAlive));
+        Assert.Equal(4 - (damage / 1000), battle.Squads[Foe].Figures.Count(figure => figure.IsAlive));
         Assert.Equal(4 * 1000, HealthOf(battle, OtherFoe));
     }
 
@@ -138,6 +141,21 @@ public class SpellTests
     {
         Battle battle = new(Rules, BattleTests.Open(), [new SquadSetup(0, Crowd with { Armour = armour }, 1, [1000], Changes: [new SquadChange(Armour: change)])], BattleTests.Setups([Crowd]), new Rng(1));
         Assert.Equal(expected, battle.Squads[0].Armour);
+    }
+
+    [Fact]
+    public void What_weakens_ends_the_sooner_the_more_its_victim_resists()
+    {
+        Battle battle = Start([Curse], Crowd, Crowd, resistance: new Dictionary<string, int> { [Curse.Element] = 5000 });
+        BattleSquad foe = battle.Squads[Foe];
+        int normal = foe.Speed;
+        Cast(battle, Foe);
+        Run(battle, Curse.CastMs);
+        Assert.NotEqual(normal, foe.Speed);
+        Run(battle, (Curse.DurationMs / 2) - Battle.TickMs);
+        Assert.NotEqual(normal, foe.Speed);
+        Run(battle, Battle.TickMs);
+        Assert.Equal(normal, foe.Speed);
     }
 
     [Fact]
@@ -230,18 +248,19 @@ public class SpellTests
         Assert.Equal(expected, cast.AtSquad);
     }
 
-    private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
+    private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", "test:element", 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
 
     private static SquadSetup Setup(UnitDef unit, IReadOnlyList<int> health, params IReadOnlyList<SpellDef> spells) => new(0, unit, 1, health, unit.Mana, spells);
 
     private static Battle Start(SpellDef spell, UnitDef? foe = null, IReadOnlyList<int>? wounds = null) => Start([spell], foe ?? Crowd, Crowd, wounds);
 
     /// <summary>A caster with one friend against two squads. All but the caster keep to their places until somebody comes or shoots.</summary>
-    private static Battle Start(IReadOnlyList<SpellDef> spells, UnitDef foe, UnitDef otherFoe, IReadOnlyList<int>? wounds = null) => new(
+    /// <param name="resistance">What both foes resist.</param>
+    private static Battle Start(IReadOnlyList<SpellDef> spells, UnitDef foe, UnitDef otherFoe, IReadOnlyList<int>? wounds = null, IReadOnlyDictionary<string, int>? resistance = null) => new(
         Rules,
         BattleTests.Open(),
         [Setup(Priest, [5000], spells), Setup(Crowd, wounds ?? [1000, 1000, 1000, 1000])],
-        BattleTests.Setups([foe, otherFoe]),
+        [.. BattleTests.Setups([foe, otherFoe]).Select(setup => setup with { Resistance = resistance })],
         new Rng(1));
 
     private static bool Cast(Battle battle, int target) => battle.Give(new BattleCommand(Battle.Attacker, Caster, SquadOrder.Cast(0, target)));
