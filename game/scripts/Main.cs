@@ -172,6 +172,8 @@ public partial class Main : Node
 
     internal Dialog Dialog => _dialog;
 
+    internal string Message => _message.Text;
+
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
