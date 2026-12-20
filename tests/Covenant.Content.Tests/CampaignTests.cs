@@ -203,11 +203,11 @@ public class CampaignTests
         {
             for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
             {
-                squad.FigureHealth[figure] /= 2;
+                squad.FigureHealth[figure] = squad.FigureHealth[figure] * 2 / 5;
             }
         }
 
-        // With half of its health it needs three nights to get back above 85%.
+        // Every night brings back 15%, so 40% become 85% after three of them and 100% after four.
         int nights = 0;
         while (campaign.State.Pending is null && nights < 10)
         {
@@ -216,7 +216,7 @@ public class CampaignTests
             nights++;
         }
 
-        Assert.Equal(3, nights);
+        Assert.Equal(4, nights);
     }
 
     [Fact]

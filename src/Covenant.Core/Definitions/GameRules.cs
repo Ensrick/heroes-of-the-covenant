@@ -37,6 +37,8 @@ public sealed record GameRules
     public required ChargeRules Charge { get; init; }
 
     public required PricingRules Pricing { get; init; }
+
+    public required OpponentRules Opponent { get; init; }
 }
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
@@ -59,3 +61,9 @@ public sealed record ChargeRules(
 /// <param name="ClosingSpeed">How fast the enemy of a shooter comes closer, in milli-tiles per second.</param>
 /// <param name="Collisions">Collisions at full momentum that one rider has.</param>
 public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions);
+
+/// <summary>How a computer player weighs a fight on the world map.</summary>
+/// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
+/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of a site's guards.</param>
+/// <param name="RivalOdds">The same against the army of another player.</param>
+public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds);
