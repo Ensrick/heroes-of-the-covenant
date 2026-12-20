@@ -1,7 +1,8 @@
 # Settlements, followers and travellers
 
-What stands in the world today is told under [World](world.md#temples-villages-and-gold): temples, where everything is
-built and recruited, and villages. This page is about what comes next. **Nothing of it is built yet.**
+Towns stand in the world already. What they, temples and villages pay and do is told under
+[World](world.md#towns-temples-villages-and-gold). Followers and travellers come next, and **nothing of them is built
+yet**.
 
 ## Towns
 
@@ -17,12 +18,24 @@ built and recruited, and villages. This page is about what comes next. **Nothing
   come from are places of their own on the map.
 - Villages work up the goods of their land, too.
 
+**Provisional**
+
+- Everyone starts in their capital. It is theirs from the beginning, with its whole garrison. Whoever loses it can go on,
+  and can take it back.
+- Every building can reach its third level in a capital, and its second one in a smaller town.
+- In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
+  first army.
+- Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
+  the temple, drink and armaments from the capital, and each of them pays half of the gold.
+
+**Not built yet**: the picture of each town. Until then a list shows what can be built.
+
 **Open**
 
 - If the game still begins with freeing a temple. Until that is decided, it does.
 - If you can build and recruit from afar, as you can today, or only during a visit.
-- How far smaller towns grow, what can be built in a village, and what a Great Temple is good for when the buildings have
-  moved to the town.
+- How far smaller towns grow in the end, and what can be built in a village.
+- What else a Great Temple is good for, now that the buildings have moved to the town.
 
 ## Districts
 

@@ -17,7 +17,7 @@ internal sealed class Threats
         _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight).Select(army => new Enemy(campaign, army))];
     }
 
-    /// <summary>The temples and villages of the player.</summary>
+    /// <summary>All places of the player that are worth defending.</summary>
     public IReadOnlyList<GridPoint> Places { get; }
 
     /// <summary>Whether someone could attack an army here who is too strong for all that would defend the tile with it.</summary>

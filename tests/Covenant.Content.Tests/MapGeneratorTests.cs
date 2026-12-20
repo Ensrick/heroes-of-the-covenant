@@ -21,8 +21,9 @@ public class MapGeneratorTests
             WorldMap world = map.BuildWorld(Content);
             List<int[]> costs = [.. map.Starts.Select(start => Pathfinder.CostsFrom(world, new GridPoint(start.X, start.Y)))];
 
-            // Sites come in pairs, one for each start: the same guards and loot, at a similar distance.
-            foreach (MapSite[] pair in map.Sites.Chunk(2))
+            // Sites come in pairs, one for each start: the same guards and loot, at a similar distance. The capitals are first.
+            Assert.Equal(map.Starts.Select(start => (start.X, start.Y)), map.Sites.Take(map.Starts.Count).Select(capital => (capital.X, capital.Y)));
+            foreach (MapSite[] pair in map.Sites.Chunk(2).Skip(1))
             {
                 Assert.Equal(pair[0].Place, pair[1].Place);
                 Assert.Equal(pair[0].Loot, pair[1].Loot);
@@ -94,9 +95,20 @@ public class MapGeneratorTests
     }
 
     [Fact]
-    public void Every_game_starts_outside_a_temple_that_can_be_freed_at_once()
+    public void Every_game_starts_in_a_capital_and_close_to_a_temple_that_can_be_freed_at_once()
     {
-        Assert.All(MapFile.LoadAll(Content, Folders.BaseContent), AssertEveryoneCanFreeATemple);
+        foreach (MapFile map in MapFile.LoadAll(Content, Folders.BaseContent).Append(MapGenerator.Generate(Content, Settings, 1)))
+        {
+            AssertEveryoneCanFreeATemple(map);
+            Campaign campaign = map.StartCampaign(Content, 1, humanStart: null);
+            for (int player = 0; player < map.Starts.Count; player++)
+            {
+                Site capital = Assert.Single(campaign.State.Sites, site => site.Owner == player);
+                Assert.Equal((campaign.ArmyOfLord(player)!.Position, PlaceKind.Town), (capital.Position, campaign.PlaceOf(capital).Kind));
+                Assert.Equal(campaign.PlaceOf(capital).Garrison.Count, capital.Guards.Count);
+                Assert.Contains(campaign.State.Sites, site => campaign.PlaceOf(site) is { Kind: PlaceKind.Town, Ceiling: > 0 } town && town.Ceiling < campaign.PlaceOf(capital).Ceiling);
+            }
+        }
     }
 
     /// <summary>A march of one turn away, and held by so few that even the computer dares it.</summary>
@@ -118,7 +130,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(8179711132385532080UL, hash.Value);
+        Assert.Equal(3982991145219304075UL, hash.Value);
     }
 
     [Fact]

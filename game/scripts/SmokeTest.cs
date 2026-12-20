@@ -196,7 +196,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
-    /// <summary>The temple is free by now. It recruits wherever the armies are.</summary>
+    /// <summary>The temple is free by now. Places can be used wherever the armies are.</summary>
     private async Task RecruitAndJoin()
     {
         GameSession session = main.Session!;
@@ -206,7 +206,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         UnitDef cheapest = campaign.RecruitableTroops(session.HumanPlayer)[0];
         int squads = army.Squads.Count;
         int gold = player.Gold;
-        await Press(Key.P);
+        (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
+        await LookAt(temple);
+        Check(!ButtonsNamed("Build").Any(), "nothing can be built at a temple");
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("recruit");
@@ -218,7 +220,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         player.Gold += 1000;
         gold = player.Gold;
-        await Press(Key.P);
+        await LookAt(capital);
         string[] stores = [.. main.Stores.Select(store => store.Text)];
         Check(stores[0].StartsWith($"Gold 1,{gold - 1000:000} (", StringComparison.Ordinal) && stores[1].StartsWith("Drink ", StringComparison.Ordinal),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
@@ -228,13 +230,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("build");
         await Choose("Mages' tower 1");
         Check(player.Gold < gold && campaign.MagicOf(session.HumanPlayer) == 1, "a building is paid for and stands at once");
-        Check(ButtonNamed("Build").Disabled, "the temple builds only once per turn");
+        Check(ButtonNamed("Build").Disabled, "a town builds only once per turn");
 
         GridPoint outside = StepsFrom(campaign, army.Position).First();
         await ClickOn(outside);
         await ClickOn(outside);
         await EndTurn();
-        await Press(Key.P);
+        await LookAt(temple);
         await Choose("Recruit");
         await Choose(cheapest.Name);
         Army second = session.HumanArmies.Single(other => other != army);
@@ -282,7 +284,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint beside = StepsFrom(session.Truth, session.HumanArmies.Single().Position).First();
-        Squad[] trolls = [.. Enumerable.Range(0, 4).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
+        Squad[] trolls = [.. Enumerable.Range(0, 8).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
         Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] }));
         await Photograph("creatures");
         await Press(Key.Enter);
@@ -388,7 +390,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Y, withCtrl: true);
         Check(SeaTiles() == 27, "one step forward brings it back");
 
-        await Choose("Temple");
+        await Choose("Great Temple");
         await ClickOn(new GridPoint(8, 10));
         await Pick("Order");
         await ClickOn(new GridPoint(8, 12));
@@ -401,7 +403,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(new GridPoint(12, 14));
         await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
         await Choose("Take it away");
-        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Brewing village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
+        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Great Temple", "Brewing village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Photograph("editor");
         await ChangeAPlace(editor);
@@ -458,6 +460,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(mill.Name == "Old Mill" && mill.Loot == 250, $"the place has the name and the gold that were written, not '{mill.Name}' and {mill.Loot}");
         Check(mill.Guards.Count == guards + 1 && mill.Guards[^1].Unit == "base:unicorn", "the new guards are there");
 
+        await Choose("Capital");
+        await ClickOn(new GridPoint(8, 12));
+        await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
+        await Choose("Change Capital");
+        await WriteInto(Find<LineEdit>(main.Dialog).First(), "Home");
+        await Choose("Done");
+        Check(editor.Map.Sites[^1].Name == "Home" && editor.Map.Starts.Count == 2, "a people can start in a town");
         await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
         Select(Find<OptionButton>(main.Dialog).Last(), "can lead them");
         await Photograph("change-start");
@@ -587,8 +596,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
-        Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
-        await Press(Key.P);
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
         await Choose("Elven troops");
@@ -688,7 +695,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Leave the editor");
         GameSession session = NewGame("Order");
         main.StartSession(session);
-        Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
         {
@@ -734,7 +740,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = NewGame("Order");
         main.StartSession(session);
         CampaignState state = session.Truth.State;
-        GridPoint target = session.View.State.Sites.MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
+        GridPoint target = session.View.State.Sites.Where(site => site.Owner != session.HumanPlayer)
+            .MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
         await ClickOn(target, above: 28);
         Check(main.World.Plan?.Path.Destination == target, "a click on the top of a site means the site, not the tile behind it");
         await Photograph(picture);
@@ -824,7 +831,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         strong.Squads.Clear();
         strong.Squads.AddRange(rested);
         strong.Position = StepsFrom(session.Truth, weak.Position).First();
+        session.Truth.SiteAt(weak.Position)?.Guards.Clear();
     });
+
+    /// <summary>Goes through the places of the player until this one is open.</summary>
+    private async Task LookAt(Site place)
+    {
+        do
+        {
+            await Press(Key.P);
+        }
+        while (main.Place?.Id != place.Id);
+    }
 
     /// <summary>Changes the world by hand, and then shows everyone the land around their armies.</summary>
     private static void Arrange(GameSession session, Action change)

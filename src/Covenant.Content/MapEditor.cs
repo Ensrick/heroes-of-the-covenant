@@ -57,17 +57,20 @@ public sealed class MapEditor(GameContent content, MapFile map)
         }
     }
 
-    /// <summary>Puts a place on a tile, with its usual guards and loot. Whatever was there goes.</summary>
+    /// <summary>Puts a place on a tile, with its usual guards and loot. Whatever was there goes, except for those who can start at such a place.</summary>
     public void PutPlace(GridPoint point, PlaceDef place)
     {
         string id = NewId(place.Id[(place.Id.IndexOf(':') + 1)..], [.. Map.Sites.Select(site => site.Id), .. Map.Events.Select(planned => planned.When.Holds)]);
         MapSite site = new(id, place.Id, place.Name, point.X, point.Y, place.UsualLoot, place.Guards);
-        MapFile others = Without(point);
+        MapFile others = Without(point, start: place.Kind == PlaceKind.Lair);
         BeginStep();
         Change(others with { Sites = [.. others.Sites, site] });
     }
 
-    /// <summary>Lets a people start on a tile. They start only once, so this moves them if they are on the map already.</summary>
+    /// <summary>
+    /// Lets a people start on a tile. They start only once, so this moves them if they are on the map already. A town, a
+    /// village or a temple on this tile will be theirs.
+    /// </summary>
     public void PutStart(GridPoint point, FactionDef faction)
     {
         if (StartAt(point) is { } there && IsTheirs(there))
@@ -75,7 +78,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
             return;
         }
 
-        MapFile others = Without(point);
+        MapFile others = Without(point, place: SiteAt(point) is { } site && content.Places[site.Place].Kind == PlaceKind.Lair);
         BeginStep();
 
         // Those who move keep their number, because events speak of it.
@@ -127,13 +130,13 @@ public sealed class MapEditor(GameContent content, MapFile map)
         Change(Map with { Starts = [.. Map.Starts.Select(other => (other.X, other.Y) == (start.X, start.Y) ? start : other)] });
     }
 
-    /// <summary>Takes away the place, the start or the event on a tile, if there is one.</summary>
+    /// <summary>Takes away the start, the place or the event on a tile, if there is one. Whoever starts in a town goes before the town does.</summary>
     public void Clear(GridPoint point)
     {
         if (!IsFree(point))
         {
             BeginStep();
-            Change(Without(point));
+            Change(Without(point, place: StartAt(point) is null));
         }
     }
 
@@ -166,20 +169,22 @@ public sealed class MapEditor(GameContent content, MapFile map)
         _undone.Clear();
     }
 
-    private MapFile Without(GridPoint point)
+    /// <param name="start">Whether a start goes, too.</param>
+    /// <param name="place">Whether a place goes, too.</param>
+    private MapFile Without(GridPoint point, bool start = true, bool place = true)
     {
-        MapStart? gone = StartAt(point);
-        int number = Map.Starts.TakeWhile(start => start != gone).Count();
+        MapStart? gone = start ? StartAt(point) : null;
+        int number = Map.Starts.TakeWhile(other => other != gone).Count();
         return Map with
         {
-            Starts = [.. Map.Starts.Where(start => start != gone)],
-            Sites = [.. Map.Sites.Where(site => new GridPoint(site.X, site.Y) != point)],
+            Starts = [.. Map.Starts.Where(other => other != gone)],
+            Sites = [.. Map.Sites.Where(site => !place || new GridPoint(site.X, site.Y) != point)],
             Events = [.. Map.Events.Where(planned => planned.Position != point)
                 .Select(planned => planned with { When = planned.When with { Player = Renumber(planned.When.Player), Fallen = Renumber(planned.When.Fallen) } })],
         };
 
         // Events speak of starts by their number. An event that loses its start waits for the maker to choose another one.
-        int? Renumber(int? start) => start == number ? -1 : start > number ? start - 1 : start;
+        int? Renumber(int? other) => other == number ? -1 : other > number ? other - 1 : other;
     }
 
     /// <summary>The first id with this name that nothing on the map has or speaks of.</summary>

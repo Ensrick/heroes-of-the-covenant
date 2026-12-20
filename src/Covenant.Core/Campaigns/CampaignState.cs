@@ -190,7 +190,7 @@ public sealed class Knowledge
     /// <summary>The turn in which the player last saw each tile, or 0: two bytes for every tile, by tile index.</summary>
     public required byte[] Seen { get; init; }
 
-    /// <summary>Temples, villages and lairs of others, as the player last saw them.</summary>
+    /// <summary>The places of others, as the player last saw them.</summary>
     public List<SeenSite> Sites { get; init; } = [];
 
     /// <summary>Armies of others that the player has seen since their last turn began, where they last saw them.</summary>

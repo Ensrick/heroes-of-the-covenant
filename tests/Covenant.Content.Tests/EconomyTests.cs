@@ -59,23 +59,23 @@ public class EconomyTests
     [Fact]
     public void What_the_game_foresees_comes_true()
     {
-        Campaign campaign = WithTemple(Content);
-        Site temple = campaign.State.Sites[0];
+        Campaign campaign = WithCapital(Content);
+        Site capital = campaign.State.Sites[0];
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
-        foreach (BuildingDef building in campaign.BuildingsFor(temple))
+        foreach (BuildingDef building in campaign.BuildingsFor(capital))
         {
             int foreseen;
-            while (CampaignView.NextLevelOf(temple, building) is { } level)
+            while (campaign.NextLevelOf(capital, building) is { } level)
             {
-                foreseen = campaign.NetIncomeOf(temple, level);
-                Assert.True(campaign.Execute(new ConstructBuilding(temple.Id, building.Id)).IsDone);
+                foreseen = campaign.NetIncomeOf(capital, level);
+                Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, building.Id)).IsDone);
                 Assert.Equal(foreseen, campaign.NetIncomeOf(0));
                 CampaignTests.PlayRound(campaign);
             }
 
             UnitDef recruit = campaign.RecruitableTroops(0)[^1];
             foreseen = campaign.NetIncomeOf(0, recruit);
-            Assert.True(campaign.Execute(new RecruitSquad(temple.Id, recruit.Id)).IsDone);
+            Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
             Assert.Equal(foreseen, campaign.NetIncomeOf(0));
         }
     }
@@ -109,7 +109,7 @@ public class EconomyTests
     public void The_computer_makes_no_more_of_what_it_has_enough_of(int squads, bool builds)
     {
         const string Brewery = "base:brewery";
-        Campaign campaign = WithTemple(Content with
+        Campaign campaign = WithCapital(Content with
         {
             Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } },
         });
@@ -118,11 +118,11 @@ public class EconomyTests
         Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
     }
 
-    /// <summary>The first player has 10,000 gold and a temple.</summary>
-    private static Campaign WithTemple(GameContent content)
+    /// <summary>The first player has 10,000 gold and a capital.</summary>
+    private static Campaign WithCapital(GameContent content)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = (map with { Sites = [new MapSite("temple", "base:temple", "Temple", 4, 8, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
+        Campaign campaign = (map with { Sites = [new MapSite("capital", "base:capital", "Capital", 4, 8, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
         campaign.State.Players[0].Gold = 10_000;
         return campaign;

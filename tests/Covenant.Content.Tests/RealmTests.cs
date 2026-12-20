@@ -332,7 +332,12 @@ public class RealmTests
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), new SquadSpec("base:wolf-rider")], distance: 14) with
         {
-            Sites = [new MapSite("temple", "base:temple", "Temple", 14, 2, 0, []), new MapSite("village", "base:village", "Village", 14, 8, 0, [])],
+            Sites =
+            [
+                new MapSite("capital", "base:capital", "Capital", 14, 2, 0, []),
+                new MapSite("temple", "base:temple", "Temple", 17, 5, 0, []),
+                new MapSite("village", "base:village", "Village", 14, 8, 0, []),
+            ],
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));

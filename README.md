@@ -14,7 +14,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Wrapped world map, path preview, movement, fog, small armies that are hard to see | Works |
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
-| Temples, villages, recruiting, buildings | Works |
+| Towns, temples, villages, recruiting, buildings | Works. Each town will get a picture in which you build |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works. Fame and followers are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
@@ -24,7 +24,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
-| Map editor | Paint land, place temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
+| Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
 | Art, sound, music | Planned for the finished game, not for this repository |
 
 ## Run it

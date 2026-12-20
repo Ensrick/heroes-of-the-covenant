@@ -24,9 +24,9 @@ and maps carry their own format versions.
 - Experience, levels without an upper limit, loot, saving, and healing for armies and the guards of sites alike.
 - Lairs all over the world, some of them empty at first. Creatures are stronger the farther out they live and the later
   they come, and guard more gold then. Their bands trouble all players alike.
-- Fog: you only see what is close to your armies, villages and temples, and remember the rest as you last saw it. An army
-  stops when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to
-  see it, and rangers hide from everyone who is not right beside them.
+- Fog: you only see what is close to your armies and places, and remember the rest as you last saw it. An army stops
+  when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to see
+  it, and rangers hide from everyone who is not right beside them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
   and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
   would in its place.
@@ -39,13 +39,14 @@ and maps carry their own format versions.
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
-- Temples and villages that pay gold and goods, recruit troops, heal them faster and gather a garrison for whoever owns
-  them. The garrison fights beside an army that stands there. Every game starts outside an occupied temple.
+- Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit
+  troops, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army that stands
+  there. Every game starts close to an occupied temple.
 - Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
   over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
-- Buildings at temples, with three levels each: markets, breweries, smithies and crystal mines pay gold and goods,
-  barracks raise more squads who need less, training grounds teach new squads, walls hold a larger garrison. Whoever
-  takes the temple gets them.
+- Buildings in towns, with three levels each: markets, breweries, smithies and crystal mines pay gold and goods, barracks
+  raise more squads who need less, training grounds teach new squads, walls hold a larger garrison. Whoever takes the
+  town gets them. A smaller town has no room for the third levels.
 - Creatures to recruit. A mages' tower calls them level by level, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos without one.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six
@@ -55,13 +56,13 @@ and maps carry their own format versions.
   their side loses the battle.
 - Armies can flee from a battle, but only once between two turns of their own.
 - Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
-  when their army marches. P opens the next temple or village, wherever the armies are.
+  when their army marches. P opens the next place of your own, wherever the armies are.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
-- Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player. Up to seven
-  rivals can be there, and the world grows with them.
-- A map editor: paint the land, place temples, villages, lairs and starts, choose their guards, gold and armies, and play
-  the map at once. Every change is saved, and maps are plain files that can be shared.
+- Random worlds from a seed, with the same towns, temples, villages and lairs at similar distances for everyone. Up to
+  seven rivals can be there, and the world grows with them.
+- A map editor: paint the land, place towns, temples, villages, lairs and starts, choose their guards and armies, and
+  play the map at once. Every change is saved, and maps are plain files that can be shared.
 - Events on maps: when an army comes close, a turn begins, a place is taken or a lord falls, something happens. It can be
   a message, gold, troops, creatures, new land on the map, or the end of the game. A journal keeps what happened to you.
 - Content packs: the game loads every pack in its folder `content`. A pack adds units, factions, spells, places and maps,

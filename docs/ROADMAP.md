@@ -28,7 +28,8 @@ Each step ends with a test that can fail. Open work is tracked in
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from a building,
 so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
-spells, creatures or troops of their own yet, because the designer decides about them. What is decided about steps 14 to
-19 is told under [Settlements](design/settlements.md) and [Economy](design/economy.md#local-economies).
+spells, creatures or troops of their own yet, because the designer decides about them. Steps 12 and 13 are built, and the
+towns of step 14 are there without their pictures. What is decided about steps 14 to 19 is told under
+[Settlements](design/settlements.md) and [Economy](design/economy.md#local-economies).
 
 Later: more factions, sieges with walls to fight on, diplomacy, final art, sound and music.

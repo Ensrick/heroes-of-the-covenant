@@ -94,6 +94,30 @@ public sealed class MapEditorTests : IDisposable
     }
 
     [Fact]
+    public void A_people_can_start_at_a_place_of_their_own_but_not_in_a_lair()
+    {
+        (GridPoint home, GridPoint far) = (new(8, 8), new(20, 20));
+        MapEditor editor = new(Content, MapEditor.Blank("Homes", 32));
+        editor.PutPlace(home, Content.Places["base:capital"]);
+        editor.PutStart(home, Content.Factions["base:order"]);
+        editor.PutStart(far, Content.Factions["base:chaos"]);
+        editor.PutPlace(far, Content.Places["base:village"]);
+        Assert.Empty(editor.Map.Check(Content));
+        Assert.Equal([0, 1], editor.Map.StartCampaign(Content, 1, humanStart: 0).State.Sites.Select(site => site.Owner));
+
+        editor.PutPlace(far, Content.Places["base:wolf-den"]);
+        Assert.Null(editor.StartAt(far));
+        editor.PutStart(far, Content.Factions["base:chaos"]);
+        Assert.Null(editor.SiteAt(far));
+
+        // Whoever starts there goes first.
+        editor.Clear(home);
+        Assert.Equal((null, "Capital"), (editor.StartAt(home), editor.SiteAt(home)?.Name));
+        editor.Clear(home);
+        Assert.True(editor.IsFree(home));
+    }
+
+    [Fact]
     public void Places_and_starts_can_be_changed_where_they_are()
     {
         GridPoint tile = new(5, 5);

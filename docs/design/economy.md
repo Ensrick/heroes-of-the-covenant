@@ -44,12 +44,14 @@ The numbers are in `trade` of `content/base/rules.json`.
 
 | Place | Gold | Drink | Armaments | Crystal |
 |---|---|---|---|---|
-| Temple | 30 | 15 | 15 | 5 |
+| Capital | 15 | 15 | 15 | |
+| Smaller town | 10 | 5 | 5 | |
+| Great Temple | 15 | | | 5 |
 | Brewing village | 5 | 15 | | |
 | Smithing village | 5 | | 15 | |
 | Crystal village | 5 | | | 15 |
 
-- A brewery, a smithy or a crystal mine at a temple makes 10, 15 and 20 more with its three levels. A market does the
+- A brewery, a smithy or a crystal mine in a town makes 10, 15 and 20 more with its three levels. A market does the
   same for gold. See [Buildings](world.md#buildings). They pay for themselves within 8 to 12 turns, so that villages stay
   worth fighting for.
 - In random worlds every player finds one village of each kind.

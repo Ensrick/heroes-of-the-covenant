@@ -22,7 +22,7 @@ public sealed record FightAutomatically : CampaignCommand;
 /// </summary>
 public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 
-/// <summary>Pays for the next level of a building at a temple of one's own. It stands at once.</summary>
+/// <summary>Pays for the next level of a building in a town of one's own. It stands at once.</summary>
 public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
 
 public sealed record EndTurn : CampaignCommand;
