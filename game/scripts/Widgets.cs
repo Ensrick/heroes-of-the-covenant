@@ -51,6 +51,43 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>One line to write in.</summary>
+    public static LineEdit TextField(string text) => new() { Text = text, MaxLength = 40, SelectAllOnFocus = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+
+    /// <summary>A whole number that can be written, or changed with two arrows. Read it with <see cref="NumberIn"/>.</summary>
+    public static SpinBox NumberField(int number, int minimum, int maximum, int step = 1) =>
+        new() { MinValue = minimum, MaxValue = maximum, CustomArrowStep = step, Rounded = true, Value = number, SelectAllOnFocus = true };
+
+    public static int NumberIn(SpinBox field)
+    {
+        // What was written counts even when the player has not left the field yet.
+        field.Apply();
+        return (int)field.Value;
+    }
+
+    /// <summary>Names on the left, and on the right what belongs to them.</summary>
+    public static GridContainer Form(params (string Name, Control Field)[] rows)
+    {
+        GridContainer form = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach ((string name, Control field) in rows)
+        {
+            form.AddChild(new Label { Text = name, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin });
+            field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            form.AddChild(field);
+        }
+
+        return form;
+    }
+
+    /// <summary>Shows a part of something that is too high for the screen.</summary>
+    public static ScrollContainer Scroll(Control content)
+    {
+        ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        content.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(content);
+        return scroll;
+    }
+
     /// <summary>One line with a box to tick. It has no border, so that many of them fit below each other.</summary>
     public static CheckBox CheckBox(Action<bool> toggled)
     {

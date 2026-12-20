@@ -12,6 +12,9 @@ public static class Combat
         return FixedMath.ApplyBasisPoints(value, FixedMath.Whole + (growth * (level - 1)));
     }
 
+    /// <summary>Price of a healthy squad of this level.</summary>
+    public static int WorthOf(GameRules rules, UnitDef unit, int level) => AtLevel(rules, unit, unit.Price, level);
+
     /// <summary>Mana of a rested squad in a realm with this much magic.</summary>
     public static int ManaOf(GameRules rules, UnitDef unit, int level, int magic) =>
         unit.Mana == 0 ? 0 : AtLevel(rules, unit, unit.Mana + (magic * rules.ManaPerMagic), level);

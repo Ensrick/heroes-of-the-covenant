@@ -170,8 +170,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
             : Sees(player, army.Position));
 
     /// <summary>Price of a healthy squad of this level.</summary>
-    public int WorthOf(Squad squad) =>
-        Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Price, squad.Level);
+    public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);
 
     /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
     public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad =>
