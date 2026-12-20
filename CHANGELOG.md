@@ -19,6 +19,8 @@ and maps carry their own format versions.
 - A first computer opponent, whose moves the camera follows. It rests when it is worn out.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
-- Units for Order and Chaos, neutral guards, and one hand-made map.
+- Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
+  heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
+- Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same sites at similar distances for every player.
 - Clear messages for content, maps and saves that are damaged or do not fit together.

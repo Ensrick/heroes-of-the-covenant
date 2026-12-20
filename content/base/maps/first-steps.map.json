@@ -80,23 +80,23 @@
       "y": 12,
       "squads": [
         {
-          "unit": "base:order-captain",
+          "unit": "base:captain",
           "level": 1
         },
         {
-          "unit": "base:order-spearman",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:order-spearman",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:order-knight",
+          "unit": "base:armoured-archer",
           "level": 1
         },
         {
-          "unit": "base:order-crossbowman",
+          "unit": "base:light-cavalry",
           "level": 1
         }
       ]
@@ -118,23 +118,23 @@
       "y": 36,
       "squads": [
         {
-          "unit": "base:chaos-warlord",
+          "unit": "base:warlord",
           "level": 1
         },
         {
-          "unit": "base:chaos-goblin",
+          "unit": "base:goblin",
           "level": 1
         },
         {
-          "unit": "base:chaos-marauder",
+          "unit": "base:skirmisher",
           "level": 1
         },
         {
-          "unit": "base:chaos-wolf-rider",
+          "unit": "base:archer",
           "level": 1
         },
         {
-          "unit": "base:chaos-axe-thrower",
+          "unit": "base:wolf-rider",
           "level": 1
         }
       ]

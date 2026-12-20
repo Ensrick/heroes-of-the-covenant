@@ -1,4 +1,5 @@
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Battles;
 
@@ -6,6 +7,10 @@ namespace Covenant.Core.Battles;
 public sealed class BattleAi(int side)
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
+
+    /// <summary>Fast shooters let nobody come closer than this, and get this much farther away at once.</summary>
+    private const int Danger = 4 * BattlePoint.Tile;
+    private const int Flight = 7 * BattlePoint.Tile;
 
     public void Act(Battle battle)
     {
@@ -21,9 +26,7 @@ public sealed class BattleAi(int side)
                 continue;
             }
 
-            // Spears can only stop a charge while their squad waits for it.
-            int target = squad.Unit.Braces && battle.IsCharged(squad) ? -1 : BestTarget(battle, squad);
-            SquadOrder order = target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+            SquadOrder order = Decide(battle, squad);
             if (squad.Order != order)
             {
                 battle.Give(new BattleCommand(side, squad.Index, order));
@@ -42,6 +45,56 @@ public sealed class BattleAi(int side)
             defender.Act(battle);
             battle.Step();
         }
+    }
+
+    private static SquadOrder Decide(Battle battle, BattleSquad squad)
+    {
+        // Spears can only stop a charge while their squad waits for it.
+        if (squad.Unit.Braces && battle.IsCharged(squad))
+        {
+            return SquadOrder.Guard;
+        }
+
+        if (squad.Order.Kind == OrderKind.Move)
+        {
+            return squad.Order;
+        }
+
+        if (Escape(battle, squad) is { } refuge)
+        {
+            return SquadOrder.MoveTo(refuge);
+        }
+
+        int target = BestTarget(battle, squad);
+        return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+    }
+
+    /// <summary>
+    /// Where shooters go when someone slower comes too close: the open side of the field from which they can
+    /// shoot again. Null when there is no need, or no room.
+    /// </summary>
+    private static BattlePoint? Escape(Battle battle, BattleSquad squad)
+    {
+        if (!squad.Figures.Any(figure => figure.IsAlive && figure.ShotsLeft > 0))
+        {
+            return null;
+        }
+
+        BattlePoint centre = squad.Centre;
+        List<BattleSquad> enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive)];
+        BattleSquad nearest = enemies.MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre))!;
+        bool canBeCaught = nearest.Unit.Speed * 5 / 4 > squad.Unit.Speed;
+        if (canBeCaught || centre.SquaredDistanceTo(nearest.Centre) > (long)Danger * Danger)
+        {
+            return null;
+        }
+
+        BattlePoint refuge = Torus.Directions
+            .Select(direction => battle.Arena.Clamp(new BattlePoint(centre.X + (direction.X * Flight), centre.Y + (direction.Y * Flight))))
+            .MaxBy(Distance);
+        return Distance(refuge) > 4L * Danger * Danger ? refuge : null;
+
+        long Distance(BattlePoint point) => enemies.Min(enemy => point.SquaredDistanceTo(enemy.Centre));
     }
 
     /// <summary>Near enemies first, with a pull towards favourable fights and the current target.</summary>

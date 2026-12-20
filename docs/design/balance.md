@@ -2,7 +2,7 @@
 
 Balance should be calculated first, then measured, then judged by people. This page covers the first two.
 
-## What a squad is worth
+## First estimate
 
 For a figure with damage per second `d` and effective health `E = health x (100 + armour) / 100`, a squad of `N` figures
 is worth
@@ -32,21 +32,34 @@ Worked examples, which are also unit tests:
 | `d`, `E` | 120, 600 | 160, 1375 | 450, 9000 | 63, 700 | 160, 2500 |
 | Value | 1469 | 1729 | 2012 | 774 | 1766 |
 
-## What the formula does not know
+## Measured prices
 
-It assumes that everyone can reach an enemy. Swarms, range, speed and terrain break that. So we also measure:
+The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
+is wrong by up to 60%. So the price of a unit is not the formula but what simulated battles say it is worth:
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- balance
 ```
 
-prints a table of simulated battles between all units, three squads against three, half with the sides swapped. It
-shows the **margin**, the share of health the winner keeps, because win rate hides how close a fight was: an edge of 5%
-already wins nine battles in ten.
+- Two armies of the same price fight. Two thirds of their squads are the same, drawn at random from the nine
+  conventional types. The rest is the unit in question on one side, and other types on the other side.
+- The result is the **margin**, the share of health the winner keeps. Win rate would hide how close a fight was: an edge
+  of 5% already wins nine battles in ten.
+- An army whose figures are all 10% better shows what a margin means in gold. From that follows the **worth** of the
+  unit, the price at which it would be neither too cheap nor too expensive.
 
-Read it like this: units of similar value should have small margins. A unit that loses to everything of its value is
-too expensive, one that beats everything of its value is too cheap. Large margins against a role a unit is strong
-against are intended.
+The table shows the estimate, the price and the worth of every unit, and the margin of every unit against every other at
+equal price. CI prints it for every pull request and fails unless, for the nine conventional types,
+
+- the worth is within 10% of the price,
+- nobody beats all the others, and nobody loses to all of them.
+
+Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
+
+## Strength
+
+The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
+computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which.
 
 ## Whole campaigns
 
@@ -66,11 +79,8 @@ but not in the first turns. CI prints this table for every pull request.
 
 ## Known gaps
 
-- Armies are limited by slots, so a cheap squad is worth less than its price in a full army. Keep the values of one tier
-  close together.
-- The price counts the first free shots of an archer, but not that archers behind a line can all shoot while only the
-  first rank of the infantry fights. It also ignores that spears stop riders.
+- Twelve squads are the most an army can have. A full army of expensive squads is far stronger than one of cheap squads,
+  and only upkeep can answer that. It comes with recruiting.
+- A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.
-
-Next steps: compare whole armies at equal gold instead of single units, and find units that are never worth choosing.

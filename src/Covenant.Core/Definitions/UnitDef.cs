@@ -25,6 +25,7 @@ public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots,
 public sealed record ChargeDef(int RunUp, int Impact);
 
 /// <summary>One kind of unit at level 1. Nothing in the code refers to a particular unit.</summary>
+/// <param name="Price">Gold for a full squad.</param>
 /// <param name="Figures">Squad size at full strength.</param>
 /// <param name="Health">Health of one figure.</param>
 /// <param name="Armour">Each point adds 1% effective health.</param>
@@ -35,10 +36,12 @@ public sealed record ChargeDef(int RunUp, int Impact);
 /// <param name="Glyph">Placeholder letter, used until the unit has art.</param>
 /// <param name="Charge">Null for everyone who cannot ride others down.</param>
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
+/// <param name="Conventional">Whether every faction can recruit it from the start.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
     UnitRole Role,
+    int Price,
     int Figures,
     int Health,
     int Armour,
@@ -50,7 +53,8 @@ public sealed record UnitDef(
     IReadOnlyList<UnitRole> StrongAgainst,
     string Glyph,
     ChargeDef? Charge = null,
-    bool Braces = false)
+    bool Braces = false,
+    bool Conventional = false)
 {
     public const int MaximumFigures = 8;
 }

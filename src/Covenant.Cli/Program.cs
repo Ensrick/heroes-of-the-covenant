@@ -2,13 +2,13 @@ using System.Diagnostics;
 using Covenant.Cli;
 using Covenant.Content;
 using Covenant.Core.Balance;
-using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
 const string Usage = """
     covenant validate [content folder]           Check every content file and map.
-    covenant balance [content folder]            Print prices and one-on-one results for all units.
+    covenant balance [content folder]            Print what each unit is worth, and which unit beats which. Fails when a
+                                                 troop type is far from its price, beats all others or none of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
@@ -49,32 +49,50 @@ static int Validate(string folder)
 
 static int Balance(string folder)
 {
-    const int Battles = 40;
-    const int Squads = 3;
+    const int MixedBattles = 400;
+    const int PairBattles = 40;
+    const int Tolerance = 10;
     GameContent content = ContentLoader.Load(folder);
-    List<UnitDef> units = [.. content.Units.Values.OrderBy(unit => PointValue.Of(content.Rules, unit)).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
-    Console.WriteLine($"Value, and average margin in percent of {Battles} battles of {Squads} squads each. Positive: the row wins.");
-    Console.WriteLine($"{"unit",-26}{"value",7} |" + string.Concat(units.Select(unit => $"{unit.Glyph,5}")));
+    List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion)
+        .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    List<UnitDef> troops = [.. units.Where(unit => unit.Conventional)];
     Stopwatch watch = Stopwatch.StartNew();
-    long ticks = 0;
-    string[] lines = new string[units.Count];
+    int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, MixedBattles, seed: 1);
+    Console.WriteLine($"Worth: from {MixedBattles} battles between mixed armies of equal price. In those, 10% more army gives a margin of {edge / 100}%.");
+    Console.WriteLine($"Pairs: average margin in percent of {PairBattles} battles at equal price, one unit on each side. Positive: the row wins.");
+    Console.WriteLine($"{"unit",-26}{"value",7}{"price",7}{"worth",7} |" + string.Concat(units.Select(unit => $"{unit.Glyph,5}")));
+    int[] worth = new int[units.Count];
+    int[][] margins = new int[units.Count][];
     Parallel.For(0, units.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
     {
-        string cells = string.Empty;
-        foreach (UnitDef opponent in units)
+        worth[row] = Appraiser.WorthOf(content.Rules, units[row], troops, MixedBattles, edge, seed: 1);
+        margins[row] = [.. units.Select(other => Appraiser.MarginAtEqualPrice(content.Rules, units[row], other, PairBattles, seed: 1) / 100)];
+    });
+
+    List<string> problems = [];
+    for (int row = 0; row < units.Count; row++)
+    {
+        UnitDef unit = units[row];
+        Console.WriteLine($"{unit.Id,-26}{PointValue.Of(content.Rules, unit),7}{unit.Price,7}{worth[row],7} |{string.Concat(margins[row].Select(margin => $"{margin,5}"))}");
+        if (!unit.Conventional)
         {
-            DuelResult result = Duels.Play(
-                content.Rules, [.. Enumerable.Repeat(units[row], Squads)], [.. Enumerable.Repeat(opponent, Squads)], Battles, seed: 1);
-            Interlocked.Add(ref ticks, (long)result.AverageTicks * Battles);
-            cells += $"{result.Margin / 100,5}";
+            continue;
         }
 
-        lines[row] = $"{units[row].Id,-26}{PointValue.Of(content.Rules, units[row]),7} |{cells}";
-    });
-    Array.ForEach(lines, Console.WriteLine);
-    int battles = units.Count * units.Count * Battles;
-    Console.WriteLine($"{battles} battles, average {ticks / battles / Battle.TicksPerSecond} s long, simulated in {watch.Elapsed.TotalSeconds:F1} s.");
-    return 0;
+        if (Math.Abs(worth[row] - unit.Price) * 100 > unit.Price * Tolerance)
+        {
+            problems.Add($"{unit.Id} costs {unit.Price} but is worth {worth[row]}.");
+        }
+
+        int[] against = [.. margins[row].Where((_, other) => other != row && units[other].Conventional)];
+        if (against.All(margin => margin > 0) || against.All(margin => margin < 0))
+        {
+            problems.Add($"{unit.Id} {(against[0] > 0 ? "beats" : "loses to")} every other troop type.");
+        }
+    }
+
+    Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 
 static int Generate(ulong seed, string[] options)

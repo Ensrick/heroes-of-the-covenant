@@ -173,6 +173,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckUnit(UnitDef unit) =>
     [
+        .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, 300),

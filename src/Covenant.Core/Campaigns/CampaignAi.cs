@@ -1,4 +1,3 @@
-using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -66,7 +65,7 @@ public static class CampaignAi
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
         int strength = campaign.StrengthOf(army.Squads);
-        int full = army.Squads.Sum(squad => PointValue.Of(campaign.Content.Rules, campaign.Content.Units[squad.Unit], squad.Level));
+        int full = army.Squads.Sum(campaign.WorthOf);
         if ((long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested)
         {
             return null;

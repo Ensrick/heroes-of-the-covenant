@@ -87,7 +87,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(16137571392828169617UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(12014147127524961288UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData(false)]
@@ -404,7 +404,7 @@ public class BattleTests
     }
 
     internal static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(
-        $"test:{id}", id, UnitRole.Infantry, figures, health, armour, new MeleeDef(attack, interval, 400),
+        $"test:{id}", id, UnitRole.Infantry, 100, figures, health, armour, new MeleeDef(attack, interval, 400),
         null, 2000, 350, 600, [], "X");
 
     internal static Arena Open() => new(40, 26);

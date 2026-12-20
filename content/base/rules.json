@@ -7,15 +7,15 @@
   "troopGrowth": 1000,
   "championGrowth": 1200,
   "levelThresholds": [
-    1500,
-    4000,
-    7500,
-    12000,
-    18000,
-    25500,
-    34500,
-    45000,
-    57000
+    150,
+    400,
+    750,
+    1200,
+    1800,
+    2550,
+    3450,
+    4500,
+    5700
   ],
   "experienceByRaces": [
     10000,
@@ -36,7 +36,7 @@
     "downMs": 1500,
     "steadyMs": 4000,
     "braceMs": 500,
-    "braceDamage": 40000
+    "braceDamage": 100000
   },
   "pricing": {
     "squads": 4,
@@ -46,7 +46,7 @@
   },
   "opponent": {
     "rested": 9500,
-    "siteOdds": 13000,
-    "rivalOdds": 10000
+    "siteOdds": 20000,
+    "rivalOdds": 9000
   }
 }
