@@ -133,10 +133,10 @@ public class ArtifactTests
         return campaign;
     }
 
-    /// <summary>The first player stands before a cave that holds the banner and nobody guards, the second one not far behind it.</summary>
+    /// <summary>The first player stands before a cave that holds the banner and nobody guards, the second one right behind it.</summary>
     private static Campaign Start(IReadOnlyList<SquadSpec> squads)
     {
-        MapFile map = CampaignTests.Duel(squads, [new SquadSpec("base:warlord")], distance: 5);
+        MapFile map = CampaignTests.Duel(squads, [new SquadSpec("base:warlord")], distance: 3);
         MapStart third = new(map.Starts[1].Faction with { Culture = map.Starts[0].Faction.Culture }, 14, 14, map.Starts[1].Squads);
         Campaign campaign = CampaignTests.Start(map with
         {

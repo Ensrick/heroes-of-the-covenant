@@ -287,7 +287,7 @@ public class CampaignTests
     [Fact]
     public void A_human_answers_an_attack_before_the_computer_goes_on()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 6));
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 3));
         Army attacked = campaign.State.Armies[0];
         campaign.Execute(new EndTurn());
         PlayOthers(campaign);

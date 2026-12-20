@@ -45,7 +45,8 @@ public class DefenceTests
     public void An_enemy_close_to_a_village_comes_first(int x, int y, bool isClose)
     {
         (GridPoint enemy, GridPoint den) = (new(x, y), new(5, 3));
-        Campaign campaign = Start(Strong, new GridPoint(2, 2), Weak, enemy, new MapSite("village", "base:village", "Village", 14, 4, 0, []), Den(den));
+        SquadSpec[] raiders = [.. Weak, .. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 3)];
+        Campaign campaign = Start(Strong, new GridPoint(2, 2), raiders, enemy, new MapSite("village", "base:village", "Village", 14, 4, 0, []), Den(den));
         Assert.Contains(campaign.ViewOf(0).State.Armies, army => army.Position == enemy);
         Assert.Equal(isClose ? enemy : den, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
     }
