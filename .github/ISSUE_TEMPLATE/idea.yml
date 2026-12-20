@@ -1,0 +1,11 @@
+name: Idea or balance feedback
+description: Something that could play better
+labels: [design]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What bothers you or is missing }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: Your idea }
