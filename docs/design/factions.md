@@ -53,7 +53,7 @@ changes who somebody is, and never takes troops away.
 
 ## Troops
 
-**Decided**, not built yet
+**Decided**
 
 - Every faction can recruit nine conventional types from the start, the most expensive ones included. Price and upkeep
   decide between a few strong squads and many cheap ones that cover more ground.
@@ -67,10 +67,18 @@ changes who somebody is, and never takes troops away.
   and centaurs can join too. They use up no race pick and do not slow down learning.
 - A mages' tower unlocks magical creatures level by level.
 
-**Open**: prices, upkeep, which creatures join whom, and what outsiders ask for.
+**Provisional**
+
+- Prices come from simulated battles, see [Balance](balance.md).
+- Light infantry carries the spears that stop a charge.
+
+**Not built yet**: recruiting, upkeep, the stealth of rangers, and what races change.
+
+**Open**: which creatures join whom, and what outsiders ask for.
 
 ## In the prototype
 
 - Order and Chaos are pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
-- Each faith still has its own units and starting army. The nine conventional types replace them with recruiting.
+- Both start with a champion and four squads, at the same total price. Goblins and wolf riders are outsiders who join
+  Chaos.
 - Maps refuse the same faith, culture and races twice in one game.

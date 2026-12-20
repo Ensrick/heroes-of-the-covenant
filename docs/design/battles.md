@@ -43,8 +43,18 @@
   They lie there for 1.5 seconds and cannot be knocked down again for another 4.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
-  spear. The rider takes up to four times a normal blow. The spearman is then busy with this rider, so every spear stops
+  spear. The rider takes up to ten times a normal blow. The spearman is then busy with this rider, so every spear stops
   only one.
 - Spearmen without orders, or led by the computer, stand still while riders charge at them.
 - An order to move also rides through enemies on the way.
 - Mounted archers shoot as long as they can. They charge only when they have no shots left.
+
+## How the computer leads squads
+
+**Provisional**. It plays its own side, and both sides of an automatic battle.
+
+- At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
+  wings. The same goes for the squads of a player.
+- It attacks whoever is near and easy to beat, and stays with a target once chosen.
+- Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
+  when there is no room, or when riders as fast as they are come after them.

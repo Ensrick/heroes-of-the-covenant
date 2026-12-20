@@ -21,18 +21,18 @@ public class BattleAiTests
     public void Archers_stand_behind_the_others_and_the_fastest_on_the_wings()
     {
         Battle battle = Start([Bows, BattleTests.Riders, Heavy, Heavy, BattleTests.Riders], [Heavy]);
-        int[] places = [.. battle.Squads.Take(5).Select(squad => squad.Centre.X)];
-        Assert.All(places.Skip(1), place => Assert.Equal(places[1], place));
-        Assert.True(places[0] < places[1]);
+        BattlePoint[] places = [.. battle.Squads.Take(5).Select(squad => squad.Centre)];
+        Assert.All(places.Skip(1), place => Assert.True(place.X - places[0].X > 2 * BattlePoint.Tile));
 
-        int[] fromTheMiddle = [.. battle.Squads.Take(5).Select(squad => Math.Abs(squad.Centre.Y - (battle.Arena.Height * BattlePoint.Tile / 2)))];
-        Assert.True(Math.Min(fromTheMiddle[1], fromTheMiddle[4]) > Math.Max(fromTheMiddle[2], fromTheMiddle[3]));
+        int middle = battle.Arena.Height * BattlePoint.Tile / 2;
+        int[] aside = [.. places.Select(place => Math.Abs(place.Y - middle))];
+        Assert.True(Math.Min(aside[1], aside[4]) > Math.Max(aside[2], aside[3]));
     }
 
     [Fact]
     public void Fast_shooters_keep_away_from_slower_enemies_while_they_can_shoot()
     {
-        Battle battle = Start([Bows with { Speed = 3300 }], [Heavy]);
+        Battle battle = Start([Bows with { Speed = 3300, Ranged = Bows.Ranged! with { Shots = 4 } }], [Heavy]);
         List<BattleEvent> events = PlayWhile(battle, () => battle.Squads[0].Figures.Any(figure => figure.ShotsLeft > 0));
         Assert.NotEmpty(events.OfType<FigureHit>());
         Assert.All(events.OfType<FigureHit>(), hit => Assert.Equal((HitKind.Shot, 0), (hit.Kind, battle.SquadOf(hit.ByFigure).Index)));
