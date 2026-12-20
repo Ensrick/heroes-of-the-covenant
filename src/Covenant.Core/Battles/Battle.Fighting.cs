@@ -129,7 +129,7 @@ public sealed partial class Battle
                 continue;
             }
 
-            int expected = Combat.ExpectedDamage(_rules, hit.Attack, _squadOfFigure[hit.By].Unit, target.Unit);
+            int expected = Combat.ExpectedDamage(_rules, hit.Attack, _squadOfFigure[hit.By].Unit, target.Unit, target.Armour);
             int damage = Combat.RollDamage(_rules, expected, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make

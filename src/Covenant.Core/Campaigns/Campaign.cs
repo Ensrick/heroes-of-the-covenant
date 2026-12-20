@@ -80,6 +80,13 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     /// <summary>Magic that the buildings of a player give.</summary>
     public int MagicOf(int player) => BestOfTemples(player, level => level.Magic);
 
+    /// <summary>All spells of a player's faith. Those that need less magic come first, then the cheaper ones.</summary>
+    public IReadOnlyList<SpellDef> SpellsOf(int player) =>
+        [.. Content.Spells.Values.Where(spell => spell.Faith == State.Players[player].Faction.Faith)
+            .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
+
+    public int FullMana(Squad squad) => Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Mana, squad.Level);
+
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
     public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits + SumOfLevels(site, level => level.Recruits) - site.Recruited);
 
@@ -168,7 +175,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         List<Squad> defenders = DefendersAt(pending.Target);
         Arena arena = ArenaFactory.Create(Rng.ForPurpose(State.Seed, "arena", State.BattleCount));
         Rng dice = Rng.ForPurpose(State.Seed, "battle", State.BattleCount);
-        return new Battle(Content.Rules, arena, Setups(attacker.Squads), Setups(defenders), dice);
+        return new Battle(Content.Rules, arena, Setups(attacker.Squads, attacker.Owner), Setups(defenders, OwnerAt(pending.Target)), dice);
     }
 
     /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
@@ -522,8 +529,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return best;
     }
 
-    private List<SquadSetup> Setups(List<Squad> squads) =>
-        [.. squads.Select(squad => new SquadSetup(squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth]))];
+    private List<SquadSetup> Setups(List<Squad> squads, int owner)
+    {
+        IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : [.. SpellsOf(owner).Where(spell => spell.Magic <= MagicOf(owner))];
+        return [.. squads.Select(squad => new SquadSetup(
+            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : []))];
+    }
 
     private static void WriteBack(Battle battle, int side, List<Squad> squads)
     {
@@ -533,6 +544,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (BattleSquad fought in ours)
         {
             Squad squad = squads.Single(candidate => candidate.Id == fought.SquadId);
+            squad.Mana = fought.Mana;
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
             if (canCarry && squad.FigureHealth.Count == 0 && fought.Unit.Role == UnitRole.Champion)
@@ -661,7 +673,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
             army.HasFled = false;
-            army.Squads.ForEach(squad => squad.Movement = Content.Units[squad.Unit].March);
+            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March, FullMana(squad)));
         }
     }
 

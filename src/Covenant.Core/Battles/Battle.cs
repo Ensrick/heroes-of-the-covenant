@@ -82,10 +82,16 @@ public sealed partial class Battle
             return false;
         }
 
-        if (order.Kind == OrderKind.Attack)
+        if (order.Kind == OrderKind.Cast)
         {
-            if (order.TargetSquad < 0 || order.TargetSquad >= _squads.Count
-                || _squads[order.TargetSquad].Side == squad.Side || !_squads[order.TargetSquad].IsActive)
+            if (!CanCast(squad, order.Spell, order.TargetSquad))
+            {
+                return false;
+            }
+        }
+        else if (order.Kind == OrderKind.Attack)
+        {
+            if (!IsActive(order.TargetSquad) || _squads[order.TargetSquad].Side == squad.Side)
             {
                 return false;
             }
@@ -100,6 +106,7 @@ public sealed partial class Battle
         }
 
         squad.Order = order;
+        squad.CastingMs = 0;
         foreach (BattleFigure figure in squad.FigureList)
         {
             figure.HasArrived = false;
@@ -132,6 +139,7 @@ public sealed partial class Battle
             figure.IsBraced = IsReadyForCharge(figure);
         }
 
+        EndSpells();
         int[] quarries = [.. _squads.Select(squad => squad.IsActive ? FindQuarry(squad) : -1)];
         BattlePoint[] after = [.. before];
         foreach (BattleSquad squad in _squads)
@@ -144,6 +152,7 @@ public sealed partial class Battle
 
         FlyProjectiles();
         ApplyHits();
+        ApplySpells();
         for (int id = 0; id < _figures.Count; id++)
         {
             _figures[id].Position = after[id];
@@ -175,6 +184,14 @@ public sealed partial class Battle
             hash.Add(squad.HasEscaped ? 1 : 0);
             hash.Add(squad.LastShooter);
             hash.Add(squad.LastShotTick);
+            hash.Add(squad.Order.Spell);
+            hash.Add(squad.Mana);
+            hash.Add(squad.CastingMs);
+            foreach ((SpellDef spell, int endsAt) in squad.Changes)
+            {
+                hash.Add(spell.Id);
+                hash.Add(endsAt);
+            }
         }
 
         foreach (BattleFigure figure in _figures)
@@ -253,9 +270,9 @@ public sealed partial class Battle
         BattleSquad squad = new(_squads.Count, side, setup)
         {
             MaximumHealth = Combat.AtLevel(_rules, unit, unit.Health, setup.Level),
-            MeleeAttack = Combat.AtLevel(_rules, unit, unit.Melee.Attack, setup.Level),
-            RangedAttack = Combat.AtLevel(_rules, unit, unit.Ranged?.Attack ?? 0, setup.Level),
-            Impact = Combat.AtLevel(_rules, unit, unit.Charge?.Impact ?? 0, setup.Level),
+            BaseMeleeAttack = Combat.AtLevel(_rules, unit, unit.Melee.Attack, setup.Level),
+            BaseRangedAttack = Combat.AtLevel(_rules, unit, unit.Ranged?.Attack ?? 0, setup.Level),
+            BaseImpact = Combat.AtLevel(_rules, unit, unit.Charge?.Impact ?? 0, setup.Level),
         };
         _squads.Add(squad);
         for (int slot = 0; slot < setup.FigureHealth.Count; slot++)
@@ -322,6 +339,11 @@ public sealed partial class Battle
             return WalkingGoal(squad, figure, before[figure.Id]);
         }
 
+        if (squad.Order.Kind == OrderKind.Cast)
+        {
+            return CastOrGo(squad, figure, before);
+        }
+
         // Whoever can still shoot has no reason to ride into the enemy.
         if (quarry >= 0 && figure.ShotsLeft == 0 && RideDown(squad, figure, before) && ChargeGoal(figure, quarry, before) is { } next)
         {
@@ -334,9 +356,10 @@ public sealed partial class Battle
     /// <summary>The enemy squad that a squad goes for, or -1.</summary>
     private int FindQuarry(BattleSquad squad)
     {
-        if (squad.Order.Kind == OrderKind.Attack && !_squads[squad.Order.TargetSquad].IsActive)
+        if (squad.Order.Kind is OrderKind.Attack or OrderKind.Cast && !IsActive(squad.Order.TargetSquad))
         {
             squad.Order = SquadOrder.Guard;
+            squad.CastingMs = 0;
         }
 
         return squad.Order.Kind switch
@@ -382,6 +405,8 @@ public sealed partial class Battle
 
         return found;
     }
+
+    private bool IsActive(int squad) => squad >= 0 && squad < _squads.Count && _squads[squad].IsActive;
 
     private void LetSquadsEscape()
     {

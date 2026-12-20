@@ -13,13 +13,14 @@ public static class Combat
     }
 
     /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
-    public static long EffectiveHealth(int health, UnitDef unit) => health * (100L + unit.Armour) / 100;
+    public static long EffectiveHealth(int health, int armour) => health * (100L + armour) / 100;
 
     /// <summary>Damage after armour, before the random roll. Armour never blocks a hit completely.</summary>
-    public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender)
+    /// <param name="armour">That of the defender, with all that spells do to it.</param>
+    public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender, int armour)
     {
         int advantage = attacker.StrongAgainst.Contains(defender.Role) ? rules.AdvantageDamage : FixedMath.Whole;
-        return Math.Max(1, FixedMath.MulDiv(attack, 100L * advantage, (100L + defender.Armour) * FixedMath.Whole));
+        return Math.Max(1, FixedMath.MulDiv(attack, 100L * advantage, (100L + armour) * FixedMath.Whole));
     }
 
     public static int RollDamage(GameRules rules, int expected, Rng rng)

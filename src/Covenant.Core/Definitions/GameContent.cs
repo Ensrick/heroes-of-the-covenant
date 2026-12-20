@@ -29,6 +29,8 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, BuildingDef> Buildings { get; init; }
 
+    public required FrozenDictionary<string, SpellDef> Spells { get; init; }
+
     /// <summary>Ready-made factions that can be played, sorted by id.</summary>
     public IReadOnlyList<FactionDef> PlayableFactions() =>
         [.. Factions.Values.Where(faction => Faiths[faction.Faith].StartingArmy.Count > 0).OrderBy(faction => faction.Id, StringComparer.Ordinal)];

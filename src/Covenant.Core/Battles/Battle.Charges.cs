@@ -182,6 +182,7 @@ public sealed partial class Battle
         if (hit.Momentum >= rules.Knockdown && others.Unit.Radius <= rules.KnockdownRadius && victim.SteadyMs == 0)
         {
             victim.DownMs = rules.DownMs;
+            others.CastingMs = 0;
             victim.SteadyMs = rules.DownMs + rules.SteadyMs;
             _events.Add(new FigureKnockedDown(victim.Id, hit.By));
         }

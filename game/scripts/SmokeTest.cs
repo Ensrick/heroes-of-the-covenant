@@ -149,6 +149,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
+        await CastASpell(view);
         await Choose("Automatic");
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
@@ -413,6 +414,33 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         return session;
+    }
+
+    private async Task CastASpell(BattleView view)
+    {
+        BattleSquad caster = view.Caster!;
+        BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side);
+        (int mana, SquadOrder before) = (caster.Mana, caster.Order);
+        await Press(Key.Key1);
+        Check(view.AimedSpell == 0, "a digit picks a spell");
+        await MoveMouse(view.ToScreen(target.Figures[0].Position), Vector2.Zero, 0);
+        await Photograph("aim");
+        await Press(Key.Escape);
+        await Press(Key.Key1);
+        await Click(view.ToScreen(target.Figures[0].Position), MouseButton.Right);
+        Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before, "Esc and a right-click put the spell away");
+
+        await Press(Key.Key1);
+        await Click(view.ToScreen(target.Figures[0].Position));
+        Check(caster.Order == SquadOrder.Cast(0, target.Index), "a click on an enemy casts the spell on them");
+        await Press(Key.Space);
+        await WaitUntil(() => caster.Mana < mana);
+        if (!view.IsPaused)
+        {
+            await Press(Key.Space);
+        }
+
+        await Photograph("spell");
     }
 
     /// <summary>Squads stand mixed in a fight. A click has to find the one it points at.</summary>

@@ -7,9 +7,9 @@ using Covenant.Core.Definitions;
 
 const string Usage = """
     covenant validate [content folder]           Check every content file and map.
-    covenant balance [content folder]            Print what each unit is worth, and which unit beats which. Fails when
-                                                 someone who can be recruited is far from their price, or when a
-                                                 conventional troop type beats all others or none of them.
+    covenant balance [content folder]            Print what each unit and each spell is worth, and which unit beats
+                                                 which. Fails when someone who can be recruited is far from their
+                                                 price, or when a conventional troop type beats all others or none.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
@@ -93,8 +93,32 @@ static int Balance(string folder)
         }
     }
 
+    PrintSpells(content, troops, MixedBattles, edge);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+static void PrintSpells(GameContent content, IReadOnlyList<UnitDef> troops, int battles, int edge)
+{
+    List<(string Title, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
+    foreach (FactionDef faction in content.PlayableFactions())
+    {
+        UnitDef caster = content.Faiths[faction.Faith].StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+        List<SpellDef> spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith)
+            .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
+        rows.AddRange(spells.Select(spell => ($"{spell.Id}, magic {spell.Magic}", caster, (IReadOnlyList<SpellDef>)[spell])));
+        rows.AddRange(spells.Select(spell => spell.Magic).Distinct()
+            .Select(magic => ($"{faction.Name} with magic {magic}", caster, (IReadOnlyList<SpellDef>)[.. spells.Where(spell => spell.Magic <= magic)])));
+    }
+
+    int[] worth = new int[rows.Count];
+    Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
+        worth[row] = Appraiser.WorthOfMana(content.Rules, rows[row].Caster, rows[row].Spells, troops, battles, edge, seed: 1));
+    Console.WriteLine($"Spells: gold that all the mana of a champion is worth with nothing else to cast, from {battles} battles.");
+    for (int row = 0; row < rows.Count; row++)
+    {
+        Console.WriteLine($"{rows[row].Title,-30}{worth[row],5}");
+    }
 }
 
 static int Generate(ulong seed, string[] options)

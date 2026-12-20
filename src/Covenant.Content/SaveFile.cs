@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -135,7 +135,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {
-        if (squad.Level < 1 || squad.Level > rules.LevelThresholds.Count + 1 || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures)
+        if (squad.Level < 1 || squad.Level > rules.LevelThresholds.Count + 1 || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana < 0)
         {
             return false;
         }

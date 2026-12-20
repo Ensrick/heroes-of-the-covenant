@@ -85,6 +85,23 @@ changes who somebody is, and never takes troops away.
 | 2 | Marble Guardians | | Ogres | |
 | 3 | | Unicorns | | Cave Trolls |
 
+## Spells
+
+**Provisional**
+
+- Every faith has spells of its own, as many as the others at each level of magic. Faiths differ in what their spells do.
+  How [casters](battles.md#spells) use them is the same for all.
+- One spell needs no magic at all. Each level of a mages' tower teaches more to every caster of the realm.
+
+**Open**: the spells of each faith. Until they are decided, these stand in:
+
+| Magic | Order protects and judges | Chaos rages and breaks |
+|---|---|---|
+| none | Smite: damage | Wild Bolt: damage |
+| 1 | Mend: healing. Shield: more armour | Frenzy: more damage, less armour. Rust: less armour for an enemy |
+| 2 | Bind: an enemy is slow and weak. Rally: damage and speed for everyone nearby | Panic: all enemies nearby are slow and weak. Rush: speed for everyone nearby |
+| 3 | Judgement: damage to all enemies nearby | Ruin: damage to all enemies nearby |
+
 ## In the prototype
 
 - Order and Chaos are pure faiths, medieval European and Norse, with humans only. Both learn at full speed.

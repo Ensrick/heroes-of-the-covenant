@@ -103,6 +103,7 @@ public sealed class CampaignState
             hash.Add(squad.Level);
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
+            hash.Add(squad.Mana);
             foreach (int health in squad.FigureHealth)
             {
                 hash.Add(health);
@@ -141,6 +142,9 @@ public sealed class Squad
     /// <summary>What is left of this turn's march. Each squad has its own, so changing armies never gives any back.</summary>
     public int Movement { get; set; }
 
+    /// <summary>What a caster has left for spells. It returns every turn.</summary>
+    public int Mana { get; set; }
+
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
 
@@ -156,6 +160,7 @@ public sealed class Squad
             Level = level,
             Experience = level == 1 ? 0 : content.Rules.LevelThresholds[level - 2],
             Movement = unit.March,
+            Mana = Combat.AtLevel(content.Rules, unit, unit.Mana, level),
             FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
         };
     }

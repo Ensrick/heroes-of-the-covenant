@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
@@ -11,6 +12,15 @@ public sealed class BattleAi(int side)
     /// <summary>Fast shooters let nobody come closer than this, and get this much farther away at once.</summary>
     private const int Danger = 4 * BattlePoint.Tile;
     private const int Flight = 7 * BattlePoint.Tile;
+
+    /// <summary>How far a caster walks for a spell.</summary>
+    private const int Detour = 3 * BattlePoint.Tile;
+
+    /// <summary>Gold that 100 mana have to be worth. The mana of a spell is measured so that its full effect is worth about 150.</summary>
+    private const int LeastWorth = 90;
+
+    /// <summary>For this long a squad goes on fighting, so what lasts longer is worth no more.</summary>
+    private const int TypicalFightMs = 25_000;
 
     public void Act(Battle battle)
     {
@@ -49,6 +59,16 @@ public sealed class BattleAi(int side)
 
     private static SquadOrder Decide(Battle battle, BattleSquad squad)
     {
+        if (squad.CastingMs > 0)
+        {
+            return squad.Order;
+        }
+
+        if (BestSpell(battle, squad) is { } spell)
+        {
+            return spell;
+        }
+
         // Spears can only stop a charge while their squad waits for it.
         if (squad.Unit.Braces && battle.IsCharged(squad))
         {
@@ -67,6 +87,50 @@ public sealed class BattleAi(int side)
 
         int target = BestTarget(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+    }
+
+    /// <summary>The spell that does most for its mana. Null when nothing is worth it, or while the battle is still far away.</summary>
+    private static SquadOrder? BestSpell(Battle battle, BattleSquad caster)
+    {
+        BattlePoint centre = caster.Centre;
+        long best = LeastWorth;
+        SquadOrder? found = null;
+        for (int number = 0; number < caster.Spells.Count; number++)
+        {
+            SpellDef spell = caster.Spells[number];
+            long reach = spell.Range + Detour;
+            foreach (BattleSquad target in battle.Squads.Where(target => battle.CanCast(caster, number, target.Index)))
+            {
+                SquadOrder order = SquadOrder.Cast(number, target.Index);
+                long worth = centre.SquaredDistanceTo(target.Centre) > reach * reach ? 0
+                    : battle.AffectedBy(spell, target).Sum(squad => WorthOf(battle, caster, spell, squad)) * 100 / spell.Mana;
+                worth = caster.Order == order ? worth * 4 / 3 : worth;
+                if (worth > best)
+                {
+                    (best, found) = (worth, order);
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Gold that the effect of a spell on one squad is worth to its caster. Only what really happens counts.</summary>
+    private static long WorthOf(Battle battle, BattleSquad caster, SpellDef spell, BattleSquad squad)
+    {
+        long full = (long)squad.MaximumHealth * squad.Unit.Figures;
+        long left = squad.Figures.Sum(figure => Math.Max(0, figure.Health));
+        long damage = Math.Min(left, battle.StrengthOf(caster, spell.Damage) * 100L / (100 + squad.Armour));
+        long healing = Math.Min(battle.StrengthOf(caster, spell.Healing), squad.Figures.Sum(figure => figure.IsAlive ? squad.MaximumHealth - figure.Health : 0));
+        long worth = (damage + healing) * squad.Unit.Price / full;
+        if (spell.Change is { } change && squad.Figures.Any(figure => figure.Victim >= 0) && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
+        {
+            long share = change.Attack + (change.Speed / 4) + (change.Armour * (long)FixedMath.Whole / (100 + squad.Armour));
+            long lasting = Math.Min(change.DurationMs, TypicalFightMs);
+            worth += (spell.Target == SpellTarget.Friend ? share : -share) * squad.Unit.Price * left / full * lasting / TypicalFightMs / FixedMath.Whole;
+        }
+
+        return worth;
     }
 
     /// <summary>

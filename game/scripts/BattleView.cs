@@ -1,5 +1,6 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
@@ -15,6 +16,7 @@ public partial class BattleView : Node2D
     private const float Tile = 40;
     private const int MostTicksPerFrame = 40;
     private const float DragThreshold = 8;
+    private const double FlashSeconds = 0.6;
 
     private readonly HashSet<int> _selected = [];
     private readonly List<(Vector2 From, Vector2 To, double Age, double Life)> _shots = [];
@@ -27,6 +29,9 @@ public partial class BattleView : Node2D
     private Vector2? _dragStart;
     private Vector2 _dragEnd;
     private bool _hasMetEnemy;
+
+    /// <summary>Places where a spell has just worked.</summary>
+    private readonly List<(Vector2 At, float Radius, Color Color, double Age)> _flashes = [];
 
     [Signal]
     public delegate void FinishedEventHandler();
@@ -45,6 +50,13 @@ public partial class BattleView : Node2D
     public bool IsAutomatic { get; set; }
 
     public IReadOnlyCollection<int> SelectedSquads => _selected;
+
+    /// <summary>Who casts the player's spells: a selected squad before the others. Null when nobody is left who can.</summary>
+    public BattleSquad? Caster =>
+        Battle.Squads.Where(squad => squad.Side == Side && squad.IsActive && squad.Spells.Count > 0).MaxBy(squad => _selected.Contains(squad.Index));
+
+    /// <summary>Number of the spell whose target the player is choosing.</summary>
+    public int? AimedSpell { get; private set; }
 
     public GameSession Session { get; set; } = null!;
 
@@ -82,6 +94,14 @@ public partial class BattleView : Node2D
         _selected.UnionWith(Battle.Squads.Where(squad => squad.Side == Side && squad.IsActive).Select(squad => squad.Index));
     }
 
+    /// <summary>The next click on a squad casts this spell on it. Null stops that.</summary>
+    /// <returns>The spell, if the caster can cast it now.</returns>
+    public SpellDef? Aim(int? spell)
+    {
+        AimedSpell = spell is { } number && Caster is { } caster && number < caster.Spells.Count && caster.Mana >= caster.Spells[number].Mana ? number : null;
+        return AimedSpell is { } aimed ? Caster!.Spells[aimed] : null;
+    }
+
     public void Order(SquadOrder order)
     {
         foreach (int squad in _selected)
@@ -107,6 +127,18 @@ public partial class BattleView : Node2D
             }
 
             _shots.RemoveAll(shot => shot.Age >= shot.Life);
+            for (int index = 0; index < _flashes.Count; index++)
+            {
+                _flashes[index] = _flashes[index] with { Age = _flashes[index].Age + (delta * Settings.BattleSpeed) };
+            }
+
+            _flashes.RemoveAll(flash => flash.Age >= FlashSeconds);
+        }
+
+        if (AimedSpell is { } aimed)
+        {
+            // The caster may have fallen, or used up the mana.
+            Aim(aimed);
         }
 
         _selected.RemoveWhere(index => !Battle.Squads[index].IsActive);
@@ -117,6 +149,12 @@ public partial class BattleView : Node2D
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } button when AimedSpell is not null:
+                CastAt(button.Position);
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when AimedSpell is not null:
+                Aim(null);
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button when button.Pressed:
                 _dragStart = _dragEnd = button.Position;
                 break;
@@ -162,10 +200,38 @@ public partial class BattleView : Node2D
             DrawLine(at, at - ((to - from).Normalized() * 14), Colors.Black, 2);
         }
 
+        foreach ((Vector2 at, float radius, Color color, double age) in _flashes)
+        {
+            DrawCircle(at, radius, new Color(color, 0.6f * (float)(1 - (age / FlashSeconds))));
+        }
+
+        if (AimedSpell is { } spell && TargetAt(GetLocalMousePosition(), spell) is { } target)
+        {
+            foreach (BattleSquad affected in Battle.AffectedBy(Caster!.Spells[spell], target))
+            {
+                DrawArc(ToField(affected.Centre), Tile * 1.2f, 0, Mathf.Tau, 32, Colors.White, 3);
+            }
+        }
+
         if (_dragStart is { } start)
         {
             DrawSetTransform(Vector2.Zero);
             DrawRect(new Rect2(start, _dragEnd - start).Abs(), Colors.White, filled: false, width: 2);
+        }
+    }
+
+    private BattleSquad? TargetAt(Vector2 screen, int spell)
+    {
+        (float scale, Vector2 offset) = Layout();
+        return SquadNear((screen - offset) / scale, isOurs: Caster!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
+    }
+
+    private void CastAt(Vector2 screen)
+    {
+        if (AimedSpell is { } spell && TargetAt(screen, spell) is { } target)
+        {
+            Battle.Give(new BattleCommand(Side, Caster!.Index, SquadOrder.Cast(spell, target.Index)));
+            Aim(null);
         }
     }
 
@@ -193,6 +259,14 @@ public partial class BattleView : Node2D
                     Vector2 to = ToField(Battle.Figures[shot.AtFigure].Position);
                     Vector2 aside = (to - from).Normalized().Orthogonal() * Tile * (shot.ByFigure % 2 == 0 ? 1 : -1);
                     _shots.Add((from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
+                    break;
+                case SpellCast cast:
+                    Color color = cast.Spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple;
+                    foreach (BattleSquad affected in Battle.AffectedBy(cast.Spell, Battle.Squads[cast.AtSquad]))
+                    {
+                        _flashes.Add((ToField(affected.Centre), Tile * 1.5f, color, 0));
+                    }
+
                     break;
                 case FigureHit when !_hasMetEnemy:
                     // Fast speeds would otherwise skip the moment where orders matter most.
@@ -321,6 +395,21 @@ public partial class BattleView : Node2D
             Vector2 bar = at - new Vector2(radius, radius + 7);
             DrawRect(new Rect2(bar, new Vector2(radius * 2, 3)), Colors.Black);
             DrawRect(new Rect2(bar, new Vector2(radius * 2 * health, 3)), health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red);
+            if (squad.Order.Kind == OrderKind.Cast)
+            {
+                float done = (float)squad.CastingMs / Math.Max(1, squad.Spells[squad.Order.Spell].CastMs);
+                DrawArc(at, radius + 5, -Mathf.Pi / 2, (-Mathf.Pi / 2) + (Mathf.Tau * done), 32, Colors.White, 3);
+            }
+        }
+
+        if (squad.Changes.Count > 0)
+        {
+            Font small = ThemeDB.FallbackFont;
+            string names = string.Join(", ", squad.Changes.Select(change => change.Spell.Name));
+            Vector2 size = small.GetStringSize(names, fontSize: 12);
+            Vector2 at = ToField(squad.Centre) + new Vector2(-size.X / 2, Tile * 1.2f);
+            DrawStringOutline(small, at, names, fontSize: 12, size: 4, modulate: Colors.Black);
+            DrawString(small, at, names, fontSize: 12, modulate: Colors.Gold);
         }
     }
 }

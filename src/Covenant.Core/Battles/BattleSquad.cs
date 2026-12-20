@@ -1,5 +1,6 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Battles;
 
@@ -19,9 +20,13 @@ public enum OrderKind
 
     /// <summary>Leave the battlefield on the own side.</summary>
     Retreat,
+
+    /// <summary>Go close enough to a squad, stand, and cast a spell on it.</summary>
+    Cast,
 }
 
-public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, BattlePoint Destination = default)
+/// <param name="Spell">Place in <see cref="BattleSquad.Spells"/>, or -1.</param>
+public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, BattlePoint Destination = default, int Spell = -1)
 {
     public static SquadOrder Guard => new(OrderKind.Guard);
 
@@ -32,6 +37,8 @@ public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, B
     public static SquadOrder MoveTo(BattlePoint point) => new(OrderKind.Move, Destination: point);
 
     public static SquadOrder AttackSquad(int squad) => new(OrderKind.Attack, TargetSquad: squad);
+
+    public static SquadOrder Cast(int spell, int squad) => new(OrderKind.Cast, TargetSquad: squad, Spell: spell);
 }
 
 /// <summary>An instruction from a player or an AI. Both go through the same door.</summary>
@@ -39,10 +46,17 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 
 /// <param name="SquadId">Id in the campaign, so that the result can be written back.</param>
 /// <param name="FigureHealth">Current health of each living figure.</param>
-public sealed record SquadSetup(int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth);
+/// <param name="Mana">What the caster still has.</param>
+/// <param name="Spells">What the caster knows, or null.</param>
+public sealed record SquadSetup(
+    int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null);
 
 public sealed class BattleSquad
 {
+    /// <summary>However many spells work together, this much of the speed and of the damage is left.</summary>
+    private const int LeastShare = 2000;
+    private const int LeastArmour = -50;
+
     internal BattleSquad(int index, int side, SquadSetup setup)
     {
         Index = index;
@@ -50,6 +64,8 @@ public sealed class BattleSquad
         SquadId = setup.SquadId;
         Unit = setup.Unit;
         Level = setup.Level;
+        Mana = setup.Mana;
+        Spells = setup.Spells ?? [];
     }
 
     public int Index { get; }
@@ -64,14 +80,29 @@ public sealed class BattleSquad
 
     public required int MaximumHealth { get; init; }
 
-    public required int MeleeAttack { get; init; }
+    public int MeleeAttack => WithSpells(BaseMeleeAttack, change => change.Attack);
 
-    public required int RangedAttack { get; init; }
+    public int RangedAttack => WithSpells(BaseRangedAttack, change => change.Attack);
 
-    public required int Impact { get; init; }
+    public int Impact => WithSpells(BaseImpact, change => change.Attack);
+
+    public int Speed => WithSpells(Unit.Speed, change => change.Speed);
+
+    public int Armour => Math.Max(LeastArmour, Unit.Armour + SumOfChanges(change => change.Armour));
 
     /// <summary>How much one unhurt figure withstands. It decides who rides down whom.</summary>
-    public long Toughness => Combat.EffectiveHealth(MaximumHealth, Unit);
+    public long Toughness => Combat.EffectiveHealth(MaximumHealth, Armour);
+
+    /// <summary>What the squad can cast, weaker spells first.</summary>
+    public IReadOnlyList<SpellDef> Spells { get; }
+
+    public int Mana { get; internal set; }
+
+    /// <summary>How long the caster has been at the present spell.</summary>
+    public int CastingMs { get; internal set; }
+
+    /// <summary>Spells that still change something about the squad, and the tick on which each of them ends.</summary>
+    public IReadOnlyList<(SpellDef Spell, int EndsAt)> Changes => ChangeList;
 
     public IReadOnlyList<BattleFigure> Figures => FigureList;
 
@@ -80,6 +111,14 @@ public sealed class BattleSquad
     public bool HasEscaped { get; internal set; }
 
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
+
+    internal required int BaseMeleeAttack { get; init; }
+
+    internal required int BaseRangedAttack { get; init; }
+
+    internal required int BaseImpact { get; init; }
+
+    internal List<(SpellDef Spell, int EndsAt)> ChangeList { get; } = [];
 
     internal List<BattleFigure> FigureList { get; } = [];
 
@@ -111,6 +150,20 @@ public sealed class BattleSquad
 
             return count == 0 ? default : new BattlePoint((int)(x / count), (int)(y / count));
         }
+    }
+
+    private int WithSpells(int value, Func<SpellChange, int> part) =>
+        ChangeList.Count == 0 ? value : FixedMath.ApplyBasisPoints(value, Math.Max(LeastShare, FixedMath.Whole + SumOfChanges(part)));
+
+    private int SumOfChanges(Func<SpellChange, int> part)
+    {
+        int sum = 0;
+        foreach ((SpellDef spell, _) in ChangeList)
+        {
+            sum += part(spell.Change!);
+        }
+
+        return sum;
     }
 }
 
