@@ -54,8 +54,9 @@ and maps carry their own format versions.
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.
 - A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
-- Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
   It stands in for the pictures of the towns.
+- Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
+- Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six

@@ -20,6 +20,7 @@ public class BattleTests
         Levels = new LevelRules(1000, 1000),
         ExperienceByRaces = [10000, 9000, 8000],
         HealingPerTurn = 1500,
+        MostAvoidance = 6000,
         ArmyMaximumSquads = 12,
         HeroTraining = 1,
         StartingGold = 0,
@@ -344,6 +345,28 @@ public class BattleTests
         int hits = events.OfType<ShotFired>().Count(shot => shot.WillHit);
         Assert.InRange(hits, 800 * 20 / 100, 800 * 30 / 100);
         Assert.Equal(hits, events.OfType<FigureHit>().Count(hit => hit.Kind == HitKind.Shot));
+    }
+
+    /// <summary>Of the shots that would land, the target dodges as many as it can, but never more than the most.</summary>
+    [Theory]
+    [InlineData(4000, 40)]
+    [InlineData(9000, 60)]
+    public void Blows_and_shots_that_would_land_are_parried_or_dodged_as_often_as_the_target_can(int avoidance, int percent)
+    {
+        UnitDef wall = Ogre with { Health = 100_000, Melee = new MeleeDef(10, 10_000, 400), Avoidance = avoidance };
+        Battle battle = new(Rules, Open(), Setups([Archers with { Ranged = new RangedDef(10, 200, 8000, 200, 14000, FixedMath.Whole) }]), Setups([wall]), new Rng(1));
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1)));
+        battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.Hold));
+        List<BattleEvent> events = [];
+        for (int tick = 0; tick < 60 * Battle.TicksPerSecond; tick++)
+        {
+            events.AddRange(battle.Step());
+        }
+
+        int dodged = events.OfType<FigureAvoided>().Count(avoided => avoided.Kind == HitKind.Shot);
+        int landed = events.OfType<FigureHit>().Count(hit => hit.Kind == HitKind.Shot);
+        Assert.Equal(events.OfType<ShotFired>().Count(), dodged + landed);
+        Assert.InRange(dodged * 100 / (dodged + landed), percent - 5, percent + 5);
     }
 
     [Fact]

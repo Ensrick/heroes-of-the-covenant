@@ -19,6 +19,7 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Ca",
+    "avoidance": 2000,
     "mana": 120
   },
   {
@@ -41,6 +42,7 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Wa",
+    "avoidance": 2000,
     "mana": 120
   },
   {
@@ -65,6 +67,7 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Wr",
+    "avoidance": 2000,
     "mana": 120
   },
   {
@@ -96,6 +99,7 @@
     "march": 850,
     "strongAgainst": [],
     "glyph": "Ro",
+    "avoidance": 3000,
     "mana": 120,
     "stealthy": true
   },
@@ -121,6 +125,7 @@
     "march": 800,
     "strongAgainst": [],
     "glyph": "Mg",
+    "avoidance": 1000,
     "mana": 180
   }
 ]

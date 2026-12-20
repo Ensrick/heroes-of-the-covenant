@@ -29,7 +29,7 @@
 
 ## Blows and shots
 
-**Decided, not built yet**
+**Decided**
 
 - Every attack goes through three steps:
   1. Accuracy decides if it lands.
@@ -38,11 +38,15 @@
      attack.
 - These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
+- Ordinary troops only hurt with their weapons. Their faith adds no damage.
+
+**Decided, not built yet**
+
+- Blows can miss as well. So far only shots do.
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it.
 - Troops of human size all have the same reach. A longer reach, blows that hit several at once, and the force to throw
   somebody back belong to single attacks.
-- Ordinary troops only hurt with their weapons. Their faith adds no damage.
 
 **Provisional**, and how it works until then
 
@@ -52,6 +56,9 @@
   and artifacts.
 - Only shots can miss. How often depends on the shooter, and it is the same at every distance. A shot that misses does
   nothing.
+- Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
+  10%. Troops do not yet. Charges and spells can be neither parried nor dodged. The most is `mostAvoidance` in
+  `content/base/rules.json`, and `avoidance` of each unit says how much it has.
 - Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
 
 **Open**
@@ -59,7 +66,8 @@
 - How defence and offence work together, and all their numbers.
 - If armour is still counted in points. For now it is, and 100 is the most that helps. No unit has more than 60, but
   spells and artifacts can get there.
-- If shots and charges can be dodged too.
+- If shots and charges can be dodged too. For now shots can and charges cannot.
+- Who parries and dodges how well. Only champions and heroes do for now.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
 
 ### Force and poise

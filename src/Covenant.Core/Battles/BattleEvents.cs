@@ -20,6 +20,9 @@ public enum HitKind
 
 public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind) : BattleEvent;
 
+/// <summary>A blow or a shot that would have landed was parried or dodged.</summary>
+public sealed record FigureAvoided(int Figure, int ByFigure, HitKind Kind) : BattleEvent;
+
 public sealed record FigureKnockedDown(int Figure, int ByFigure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;

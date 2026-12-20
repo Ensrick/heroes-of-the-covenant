@@ -114,7 +114,7 @@ public sealed partial class Battle
             ? DamageOf(squad.RangedAttack) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
             : DamageOf(squad.MeleeAttack) * 1000 / squad.Unit.Melee.IntervalMs;
 
-        long DamageOf(int attack) => Combat.ExpectedDamage(_rules, attack, squad.Unit, others.Unit, others.Armour);
+        long DamageOf(int attack) => (long)Combat.ExpectedDamage(_rules, attack, squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     private void FlyProjectiles()
@@ -145,6 +145,14 @@ public sealed partial class Battle
             BattleSquad target = _squadOfFigure[hit.At];
             if (target.HasEscaped)
             {
+                continue;
+            }
+
+            // Blows and shots can be parried or dodged, charges and spells not. Nobody rolls who never avoids anything.
+            int landing = Combat.Landing(_rules, target.Unit);
+            if (hit.Kind is HitKind.Blow or HitKind.Shot && landing < FixedMath.Whole && !_rng.Chance(landing))
+            {
+                _events.Add(new FigureAvoided(hit.At, hit.By, hit.Kind));
                 continue;
             }
 

@@ -16,6 +16,7 @@
     8000
   ],
   "healingPerTurn": 1500,
+  "mostAvoidance": 6000,
   "armyMaximumSquads": 12,
   "heroTraining": 1,
   "lord": { "experience": 2500, "relief": 1500 },
