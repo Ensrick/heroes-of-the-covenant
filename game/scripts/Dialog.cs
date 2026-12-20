@@ -2,6 +2,10 @@ using Godot;
 
 namespace Covenant.Game;
 
+/// <param name="Pressed">Null for something that is not possible now.</param>
+/// <param name="Hint">Shown while the mouse rests on it.</param>
+public readonly record struct Choice(string Text, Action? Pressed, string Hint = "");
+
 /// <summary>
 /// A question in front of the game. While it is open it takes every click and every key press except saving
 /// and loading, so nothing can happen behind it. Only the arrow keys still move the camera, for a look around.
@@ -32,9 +36,8 @@ public partial class Dialog : Control
     public void Ask(string title, string text, Action? onEscape, params (string Text, Action Pressed)[] choices) =>
         Ask(title, text, onEscape, [], choices);
 
-    /// <param name="columns">More choices, side by side above the others. Null marks one that is not possible now.</param>
-    public void Ask(
-        string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<(string Text, Action? Pressed)>> columns, params (string Text, Action Pressed)[] choices)
+    /// <param name="columns">More choices, side by side above the others.</param>
+    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, params (string Text, Action Pressed)[] choices)
     {
         foreach (Node child in _content.GetChildren())
         {
@@ -49,7 +52,7 @@ public partial class Dialog : Control
         GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
         for (int row = 0; row < columns.Select(column => column.Count).DefaultIfEmpty().Max(); row++)
         {
-            foreach (IReadOnlyList<(string Text, Action? Pressed)> column in columns)
+            foreach (IReadOnlyList<Choice> column in columns)
             {
                 if (row >= column.Count)
                 {
@@ -57,9 +60,10 @@ public partial class Dialog : Control
                     continue;
                 }
 
-                (string choice, Action? pressed) = column[row];
+                (string choice, Action? pressed, string hint) = column[row];
                 Button button = Widgets.Button(choice, () => Answer(pressed!));
                 button.Disabled = pressed is null;
+                button.TooltipText = hint;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 grid.AddChild(button);
             }
