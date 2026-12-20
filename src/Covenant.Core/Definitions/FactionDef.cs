@@ -9,8 +9,8 @@ namespace Covenant.Core.Definitions;
 public sealed record ElementDef(string Id, string Name, string Opposes, string Color);
 
 /// <summary>What two elements mean together, in either order. The same element twice is a pure faith.</summary>
-/// <param name="StartingArmy">Empty for a faith that cannot be played yet.</param>
-public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elements, IReadOnlyList<SquadSpec> StartingArmy)
+/// <param name="StartingArmy">Null for a faith that starts like most others, see <see cref="GameRules.StartingArmy"/>.</param>
+public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elements, IReadOnlyList<SquadSpec>? StartingArmy = null)
 {
     public bool Joins(string one, string other) =>
         (Elements[0] == one && Elements[1] == other) || (Elements[0] == other && Elements[1] == one);

@@ -85,10 +85,6 @@ public class MapGeneratorTests
     {
         Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 50 }, 1));
         Assert.Throws<ContentException>(() => MapGenerator.Generate(Content, Settings with { Factions = [Settings.Factions[0]] }, 1));
-
-        FaithDef unfinished = Content.Faiths["base:order"] with { StartingArmy = [] };
-        GameContent content = Content with { Faiths = Content.Faiths.Values.Select(faith => faith.Id == unfinished.Id ? unfinished : faith).ToFrozenDictionary(faith => faith.Id) };
-        Assert.Throws<ContentException>(() => MapGenerator.Generate(content, Settings, 1));
     }
 
     /// <summary>A pack may close or drop any terrain. The answer is a world or a reason, never a crash.</summary>

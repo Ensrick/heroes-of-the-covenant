@@ -48,7 +48,7 @@ internal sealed class CampaignReport(string folder, int games)
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
         }
 
-        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         PrintWorld("Random", factions, RandomWorld);
         PrintHandicaps();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
@@ -88,8 +88,21 @@ internal sealed class CampaignReport(string folder, int games)
 
     private MapFile RandomWorld(int game)
     {
-        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
+    }
+
+    /// <summary>Random worlds for two peoples who differ only in their races. One is of the race without traits, the other of these.</summary>
+    private Func<int, MapFile> WorldsFor(IReadOnlyList<RaceDef> races)
+    {
+        string standard = _content.Races.Values.Single(race => race.Traits is null).Id;
+        IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
+        return game =>
+        {
+            FactionDef others = factions[game % factions.Count] with { Races = [.. Enumerable.Repeat(standard, FactionDef.RacePicks)] };
+            FactionDef people = others with { Races = [.. races.Select(race => race.Id)] };
+            return MapGenerator.Generate(_content, new MapSettings(64, game / 2 % 2 == 0 ? [people, others] : [others, people]), (ulong)game);
+        };
     }
 
     private void PrintHandicaps()
@@ -107,6 +120,13 @@ internal sealed class CampaignReport(string folder, int games)
         foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
         {
             PrintDuels($"without {building.Name}", RandomWorld, new Handicap(Builds: other => other != building));
+        }
+
+        Console.WriteLine("Other races than the rival, who has the one without traits. Everything else is the same. No mix should win or lose most games.");
+        RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
+        foreach (RaceDef[] mix in (RaceDef[][])[.. races.Where(race => race.Traits is not null).Select(race => (RaceDef[])[race, race, race]), races[..FactionDef.RacePicks]])
+        {
+            PrintDuels(string.Join(", ", mix.Select(race => race.Name)), WorldsFor(mix), new Handicap());
         }
     }
 

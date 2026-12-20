@@ -26,6 +26,7 @@ public class BattleTests
         StartingGold = 0,
         Upkeep = 0,
         ManaPerMagic = 0,
+        StartingArmy = [],
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),
         Opponent = new OpponentRules(13000, 10000, 10, 3000, 15),

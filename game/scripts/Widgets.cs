@@ -36,6 +36,21 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>A button that stays down, for a choice between a few that are all in sight.</summary>
+    public static Button Toggle(string text, Action pressed)
+    {
+        Button button = Button(text, pressed);
+        button.ToggleMode = true;
+        StyleBoxFlat chosen = new() { BgColor = new Color(0.25f, 0.33f, 0.45f), BorderColor = Colors.LightSteelBlue };
+        chosen.SetBorderWidthAll(1);
+        chosen.SetCornerRadiusAll(3);
+        chosen.SetContentMarginAll(4);
+        button.AddThemeStyleboxOverride("pressed", chosen);
+        button.AddThemeStyleboxOverride("hover_pressed", chosen);
+        button.AddThemeColorOverride("font_pressed_color", Colors.White);
+        return button;
+    }
+
     /// <summary>One line with a box to tick. It has no border, so that many of them fit below each other.</summary>
     public static CheckBox CheckBox(Action<bool> toggled)
     {

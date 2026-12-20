@@ -18,6 +18,8 @@ changes who somebody is, and never takes troops away.
 **Provisional**
 
 - Heroes serve the god of their own faction. Spells come from the faith.
+- Every faith can be played. Those without spells, creatures or a starting army of their own do without spells, get the
+  creatures that their culture brings, and start like most others.
 
 ## Culture
 
@@ -119,6 +121,11 @@ changes who somebody is, and never takes troops away.
 
 ## In the prototype
 
-- Order and Chaos are pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
-- Both start with a champion and four squads, at the same total price.
+- Order and Chaos are ready-made: pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
+- Before a game you can also put together a faction of your own from any two elements, a culture and three races. It meets
+  one of the ready-made factions in a random world. The screen says what your choice brings, and what is still missing.
+- Only Order and Chaos have spells and creatures of their own so far. Nothing is made up for the others.
+- A faction of your own is named after its faith and wears the mixed colours of its elements. If the rival looks too much
+  like it, it is paler.
+- Everyone starts with a champion and four squads, at the same total price.
 - Maps refuse the same faith, culture and races twice in one game.

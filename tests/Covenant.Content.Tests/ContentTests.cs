@@ -40,12 +40,12 @@ public sealed class ContentTests : IDisposable
                "races": ["mod:giant", "base:elf", "mod:giant"] }]
             """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
-        FactionDef faction = content.PlayableFactions()[^1];
+        FactionDef faction = content.ReadyMadeFactions()[^1];
         Assert.Equal("Tide Folk", faction.Name);
         Assert.Equal("Giant Archer", content.Units["mod:giant-archer"].Name);
 
-        MapFile map = MapGenerator.Generate(content, new MapSettings(64, content.PlayableFactions()), 1);
-        Assert.Equal(content.PlayableFactions(), map.Starts.Select(start => start.Faction));
+        MapFile map = MapGenerator.Generate(content, new MapSettings(64, content.ReadyMadeFactions()), 1);
+        Assert.Equal(content.ReadyMadeFactions(), map.Starts.Select(start => start.Faction));
     }
 
     [Theory]
@@ -58,17 +58,18 @@ public sealed class ContentTests : IDisposable
     [InlineData("artifacts.json", """[{ "id": "mod:stone", "name": "Stone" }]""", "mod:stone: does nothing")]
     [InlineData("artifacts.json", """[{ "id": "mod:plate", "name": "Plate", "bearer": { "armour": 900 } }]""", "bearer.armour is 900, outside")]
     [InlineData("elements.json", "[null]", "$[0] must not be null")]
-    [InlineData("faiths.json", """[{ "id": "mod:one", "name": "One", "elements": ["base:life"], "startingArmy": [] }]""", "joins two elements, not 1")]
-    [InlineData("faiths.json", """[{ "id": "mod:moon", "name": "Moon", "elements": ["mod:moon", "mod:moon"], "startingArmy": [] }]""", "unknown element 'mod:moon'")]
+    [InlineData("faiths.json", """[{ "id": "mod:one", "name": "One", "elements": ["base:life"] }]""", "joins two elements, not 1")]
+    [InlineData("faiths.json", """[{ "id": "mod:moon", "name": "Moon", "elements": ["mod:moon", "mod:moon"] }]""", "unknown element 'mod:moon'")]
     [InlineData(
         "faiths.json",
         """
         [
-          { "id": "mod:one", "name": "One", "elements": ["base:life", "base:death"], "startingArmy": [] },
-          { "id": "mod:two", "name": "Two", "elements": ["base:death", "base:life"], "startingArmy": [] }
+          { "id": "mod:one", "name": "One", "elements": ["base:life", "base:death"] },
+          { "id": "mod:two", "name": "Two", "elements": ["base:death", "base:life"] }
         ]
         """,
         "another faith joins the same two elements")]
+    [InlineData("faiths.json", """[{ "id": "base:order", "name": "Order", "elements": ["base:order", "base:order"], "startingArmy": [] }]""", "base:order: startingArmy is 0, outside")]
     [InlineData("races.json", """[{ "id": "base:elf", "name": "Elf" }]""", "exactly one race has no traits")]
     [InlineData(
         "races.json",
@@ -166,7 +167,7 @@ public sealed class ContentTests : IDisposable
         GameContent content = ContentLoader.Load(Folders.BaseContent);
         IEnumerable<IReadOnlyList<SquadSpec>[]> games = MapFile.LoadAll(Folders.BaseContent, content)
             .Select(map => map.Starts.Select(start => start.Squads).ToArray())
-            .Append([.. content.PlayableFactions().Select(faction => content.Faiths[faction.Faith].StartingArmy)]);
+            .Append([.. content.Faiths.Values.Select(faith => faith.StartingArmy ?? content.Rules.StartingArmy)]);
         foreach (IReadOnlyList<SquadSpec>[] armies in games)
         {
             int[] prices = [.. armies.Select(army => army.Sum(squad => content.Units[squad.Unit].Price))];

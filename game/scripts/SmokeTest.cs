@@ -54,6 +54,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
         await ChooseNothingYet();
+        await LeadAFactionOfTheirOwn();
         await WatchTheRival();
         await AttackAndWin();
         await RecruitAndJoin();
@@ -345,6 +346,57 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("won");
     }
 
+    private async Task LeadAFactionOfTheirOwn()
+    {
+        await Choose("Your own faction");
+        await Photograph("own-faction-start");
+        await Pick("Fire");
+        await Pick("Life", nth: 1);
+        await Pick("Norse");
+        await Pick("Dwarf");
+        await Pick("Elf", nth: 1);
+        await Pick("Elf", nth: 2);
+        await Pick("Chaos", nth: 2);
+        await Photograph("own-faction");
+        await Choose("Next");
+        await Choose("Back");
+        Check(ButtonsNamed("Fire").First().ButtonPressed && ButtonsNamed("Elf").Last().ButtonPressed, "the faction is still there after a look at the next question");
+
+        // The ready-made people of Order cannot fight themselves.
+        await Pick("Order");
+        await Pick("Order", nth: 1);
+        await Pick("Medieval European");
+        await Pick("Order", nth: 2);
+        Check(ButtonsNamed("Order").Last().ButtonPressed, "two peoples can share a faith");
+        for (int race = 0; race < FactionDef.RacePicks; race++)
+        {
+            await Pick("Human", race);
+        }
+
+        Check(ButtonsNamed("Order").Last().Disabled && ButtonsNamed("Chaos").Last().ButtonPressed, "nobody fights their own people");
+        await Choose("Back");
+        await Choose("Your own faction");
+        Check(ButtonsNamed("Dwarf").First().ButtonPressed, "only a faction that was chosen is remembered");
+        await Choose("Next");
+        await Choose("Normal");
+        await WaitUntil(() => main.IsPlayersTurn);
+
+        GameSession session = main.Session!;
+        Player player = session.Truth.State.Players[session.HumanPlayer];
+        Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
+        Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
+        Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
+        Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
+        await Press(Key.P);
+        await Choose("Recruit");
+        await Photograph("recruit-dwarves");
+        await Choose("Elven troops");
+        await Photograph("recruit-elves");
+        await Choose("Elven Archer");
+        Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
+        await SaveAndLoad();
+    }
+
     private async Task StartEveryGame()
     {
         foreach (string game in GameSession.Offers().Select(offer => offer.Name).Reverse())
@@ -392,6 +444,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         Check(before > 1.5f, "the text can grow");
         await Photograph("large-menu");
+        await Choose("New game");
+        await Photograph("large-new-game");
+        await Choose("Your own faction");
+        await Photograph("large-own-faction");
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
         Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
@@ -555,8 +611,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <param name="text">The first line on the button.</param>
-    private Button ButtonNamed(string text) =>
-        main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Single(button => button.Text.Split('\n')[0] == text && button.IsVisibleInTree());
+    private Button ButtonNamed(string text) => ButtonsNamed(text).Single();
+
+    /// <summary>From top to bottom and from left to right.</summary>
+    private IEnumerable<Button> ButtonsNamed(string text) =>
+        main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Where(button => button.Text.Split('\n')[0] == text && button.IsVisibleInTree());
+
+    /// <summary>Clicks one of several buttons with the same name.</summary>
+    private async Task Pick(string button, int nth = 0)
+    {
+        await NextFrames();
+        await Click(ButtonsNamed(button).ElementAt(nth).GetGlobalRect().GetCenter());
+    }
 
     /// <summary>The box in front of a squad of the selected army.</summary>
     private CheckBox SquadRow(int row) =>

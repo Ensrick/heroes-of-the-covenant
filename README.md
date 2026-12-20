@@ -13,13 +13,12 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Temples, villages, gold, upkeep, recruiting, buildings | Works |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat. Three levels of difficulty change only its income |
-| Random maps | Works for both playable factions, with a fairness check |
-| Factions from two elements, a culture and three races | The rules are in, with 2 ready-made factions |
+| Random maps | Work for all factions, with a fairness check |
+| Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
 | Content | 22 units, 12 spells, 5 buildings, 6 artifacts, 1 hand-made map |
-| Magic | Champions cast the spells of their faith, 6 for each of the 2 |
+| Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
 | Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
-| Factions of your own | Planned next ([roadmap](docs/ROADMAP.md)) |
-| Scenario editor | Planned |
+| Scenario editor | Planned next ([roadmap](docs/ROADMAP.md)) |
 | Art, sound, music | Planned |
 
 ## Run it

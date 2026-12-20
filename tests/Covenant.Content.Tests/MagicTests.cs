@@ -38,7 +38,7 @@ public class MagicTests
     public void All_playable_faiths_have_the_same_number_of_spells_for_every_level_of_magic()
     {
         int most = Content.Buildings[Tower].Levels.Sum(level => level.Magic);
-        string[] counts = [.. Content.PlayableFactions().Select(faction => string.Join(
+        string[] counts = [.. Content.ReadyMadeFactions().Select(faction => string.Join(
             ' ', Enumerable.Range(0, most + 1).Select(magic => Content.Spells.Values.Count(spell => spell.Faith == faction.Faith && spell.Magic == magic))))];
         Assert.Single(counts.Distinct());
         Assert.DoesNotContain("0", counts[0].Split(' '));

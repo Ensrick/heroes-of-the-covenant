@@ -29,6 +29,24 @@ internal static class EffectText
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
     }
 
+    /// <summary>What a player gets who leads this faction.</summary>
+    public static string Describe(GameContent content, FactionDef faction)
+    {
+        string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
+        string[] creatures =
+        [
+            .. content.Units.Values.Where(unit => !unit.Conventional && unit.MagicFor(faction) is not null)
+                .OrderBy(unit => unit.MagicFor(faction)).ThenBy(unit => unit.Name, StringComparer.Ordinal).Select(unit => unit.Name),
+        ];
+        string[] spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith).OrderBy(spell => spell.Magic).ThenBy(spell => spell.Name, StringComparer.Ordinal).Select(spell => spell.Name)];
+        return string.Join(
+            '\n',
+            $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            $"The first race leads: your first army and all garrisons are {races[0]}.",
+            creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
+            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.");
+    }
+
     private static string Name(UnitRole role) => role switch
     {
         UnitRole.Infantry => "infantry",

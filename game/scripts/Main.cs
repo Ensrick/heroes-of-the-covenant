@@ -64,6 +64,9 @@ public partial class Main : Node
     /// <summary>Squads of the selected army that stay behind when it marches.</summary>
     private readonly HashSet<int> _staying = [];
 
+    /// <summary>The race whose troops the player recruited last.</summary>
+    private string? _race;
+
     // Id of the place that the player looks at, and whether their gold covered the last upkeep.
     private string? _place;
     private bool _isPaid = true;
@@ -199,6 +202,7 @@ public partial class Main : Node
     internal void StartSession(GameSession session)
     {
         _session = session;
+        _race = null;
         _place = null;
         _isPaid = true;
         _news.Clear();
@@ -391,14 +395,27 @@ public partial class Main : Node
 
         PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-
+        FactionDef faction = campaign.State.Players[_session.HumanPlayer].Faction;
+        string shown = _race ?? faction.LeadingRace;
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
                 + "Rest the mouse on someone to see what they can do.",
             Nothing,
-            [.. campaign.FollowersOf(place.Owner).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
-            ("Back", Nothing));
+            [
+                .. campaign.FollowersOf(place.Owner).Where(unit => unit.Race is null || unit.Race == shown)
+                    .GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList()),
+            ],
+            [
+                .. faction.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
+                ("Back", Nothing),
+            ]);
+
+        void Show(string race)
+        {
+            _race = race;
+            AskWhomToRecruit();
+        }
 
         Choice Offer(UnitDef unit)
         {
@@ -662,13 +679,30 @@ public partial class Main : Node
         GameSession.Offers,
         offers => _dialog.Ask(
             title,
-            "Choose a faction and a world. Random worlds are different every time, and fair to everyone.",
+            "Choose a faction and a world, or make a faction of your own. Random worlds are different every time, and fair to everyone.",
             onEscape,
             [
                 .. offers.Select(offer => (offer.Name, (Action)(() => ChooseDifficulty(offer, () => ChooseGame(title, onEscape, others))))),
+                ("Your own faction", () => CreateFaction(() => ChooseGame(title, onEscape, others))),
                 .. others,
             ]),
         onEscape);
+
+    private void CreateFaction(Action back) => Try(
+        CannotStart,
+        GameSession.LoadContent,
+        content =>
+        {
+            FactionForm form = new(content, Settings.Faction);
+            _dialog.Ask("Your own faction", "Choose who you are and whom you fight, in a random world.", back, form, ("Next", Next), ("Back", back));
+
+            void Next()
+            {
+                Settings.Faction = form.Remember();
+                ChooseDifficulty(GameSession.RandomWorld(content, [form.FactionForGame(), form.Rival], start: 0), () => CreateFaction(back));
+            }
+        },
+        back);
 
     private void ChooseDifficulty(GameOffer offer, Action back) => _dialog.Ask(
         offer.Name,

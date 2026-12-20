@@ -7,10 +7,10 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>Who a player is. The base game only has pure faiths and one race per faction so far, so the rest is made up here.</summary>
+/// <summary>Who a player is: a faith, a culture and three picks of a race.</summary>
 public sealed class FactionTests : IDisposable
 {
-    private static readonly GameContent Content = WithMoreFaiths(ContentLoader.Load(Folders.BaseContent));
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly FactionDef Order = Content.Factions["base:order"];
 
     private readonly string _file = Path.GetTempFileName();
@@ -30,6 +30,18 @@ public sealed class FactionTests : IDisposable
         Assert.Equal(isSame, first.IsSamePeopleAs(second));
         Assert.Equal(isSame, second.IsSamePeopleAs(first));
         Assert.Equal("base:" + one.Split(' ')[0], first.LeadingRace);
+    }
+
+    /// <summary>Opposites too, and it does not matter which element is named first.</summary>
+    [Fact]
+    public void Any_two_elements_are_a_faith_of_their_own()
+    {
+        FaithDef?[] faiths = [.. Content.Elements.Keys.SelectMany(one => Content.Elements.Keys.Select(other => Content.FaithOf(one, other)))];
+        Assert.Equal(64, faiths.Length);
+        Assert.All(faiths, Assert.NotNull);
+        Assert.Equal(36, faiths.Distinct().Count());
+        Assert.Equal(Content.Faiths.Count, faiths.Distinct().Count());
+        Assert.Equal(Content.FaithOf("base:fire", "base:water"), Content.FaithOf("base:water", "base:fire"));
     }
 
     [Fact]
@@ -141,7 +153,7 @@ public sealed class FactionTests : IDisposable
     {
         int most = Content.Buildings.Values.Sum(building => building.Levels.Sum(level => level.Magic));
         Assert.True(most > 0);
-        foreach (FactionDef faction in Content.PlayableFactions())
+        foreach (FactionDef faction in Content.ReadyMadeFactions())
         {
             Assert.Equal(Enumerable.Range(0, most + 1), Content.Units.Values.Select(unit => unit.MagicFor(faction)).OfType<int>().Distinct().Order());
         }
@@ -152,9 +164,9 @@ public sealed class FactionTests : IDisposable
     {
         FactionDef[] factions =
         [
-            Order with { Id = "test:graves", Name = "Graves", Faith = "test:graves", Races = Races("elf dwarf dwarf") },
-            Order with { Id = "test:hills", Name = "Hills", Faith = "test:earth", Culture = "base:celtic", Races = Races("dwarf elf human") },
-            Order with { Id = "test:fjords", Name = "Fjords", Faith = "test:earth", Culture = "base:norse", Races = Races("dwarf elf human") },
+            Order with { Id = "test:graves", Name = "Graves", Faith = "base:death-order", Races = Races("elf dwarf dwarf") },
+            Order with { Id = "test:hills", Name = "Hills", Faith = "base:earth", Culture = "base:celtic", Races = Races("dwarf elf human") },
+            Order with { Id = "test:fjords", Name = "Fjords", Faith = "base:earth", Culture = "base:norse", Races = Races("dwarf elf human") },
         ];
         for (ulong seed = 0; seed < 3; seed++)
         {
@@ -190,12 +202,4 @@ public sealed class FactionTests : IDisposable
     }
 
     private static string[] Races(string picks) => [.. picks.Split(' ').Select(race => "base:" + race)];
-
-    private static GameContent WithMoreFaiths(GameContent content)
-    {
-        FaithDef order = content.Faiths["base:order"];
-        FaithDef graves = order with { Id = "test:graves", Elements = ["base:order", "base:death"] };
-        FaithDef earth = order with { Id = "test:earth", Elements = ["base:earth", "base:earth"] };
-        return content with { Faiths = content.Faiths.Values.Append(graves).Append(earth).ToFrozenDictionary(faith => faith.Id) };
-    }
 }

@@ -36,6 +36,9 @@ public sealed record GameRules
 
     public required int ArmyMaximumSquads { get; init; }
 
+    /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
+    public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
+
     public required int StartingGold { get; init; }
 
     /// <summary>Gold that a squad costs every turn, as a share of its price. Champions cost none.</summary>

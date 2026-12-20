@@ -39,16 +39,6 @@ public partial class Dialog : Control
     /// <param name="columns">More choices, side by side above the others.</param>
     public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, params (string Text, Action Pressed)[] choices)
     {
-        foreach (Node child in _content.GetChildren())
-        {
-            _content.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        Label heading = new() { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
-        heading.AddThemeFontSizeOverride("font_size", 26);
-        _content.AddChild(heading);
-        _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
         for (int row = 0; row < columns.Select(column => column.Count).DefaultIfEmpty().Max(); row++)
         {
@@ -69,7 +59,23 @@ public partial class Dialog : Control
             }
         }
 
-        _content.AddChild(grid);
+        Ask(title, text, onEscape, grid, choices);
+    }
+
+    /// <param name="body">Goes between the text and the choices. The dialog frees it when it asks the next question.</param>
+    public void Ask(string title, string text, Action? onEscape, Control body, params (string Text, Action Pressed)[] choices)
+    {
+        foreach (Node child in _content.GetChildren())
+        {
+            _content.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        Label heading = new() { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
+        heading.AddThemeFontSizeOverride("font_size", 26);
+        _content.AddChild(heading);
+        _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        _content.AddChild(body);
         foreach ((string choice, Action pressed) in choices)
         {
             _content.AddChild(Widgets.Button(choice, () => Answer(pressed)));

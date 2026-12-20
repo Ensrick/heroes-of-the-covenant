@@ -27,7 +27,7 @@ public class SightTests
     [Fact]
     public void Everyone_knows_a_temple_from_the_start_in_every_random_world()
     {
-        MapSettings settings = new(64, Content.PlayableFactions());
+        MapSettings settings = new(64, Content.ReadyMadeFactions());
         for (ulong seed = 0; seed < 20; seed++)
         {
             Campaign campaign = MapGenerator.Generate(Content, settings, seed).StartCampaign(Content, seed, humanStart: 0);
@@ -162,7 +162,7 @@ public class SightTests
     [Fact]
     public void A_view_gives_nothing_away_that_its_player_cannot_see()
     {
-        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
         while (campaign.State.Turn < 12 || campaign.State.ActivePlayer != 0)
         {
             CampaignAi.Step(campaign);
@@ -223,7 +223,7 @@ public class SightTests
     [Fact]
     public void A_scouting_army_never_walks_in_circles_on_the_same_day()
     {
-        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
         campaign.State.Sites.Clear();
         campaign.State.Armies.RemoveAll(army => army.Owner != 0);
         Army army = campaign.State.Armies.Single();

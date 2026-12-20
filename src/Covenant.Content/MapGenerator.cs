@@ -47,9 +47,9 @@ public static class MapGenerator
         }
 
         string[] missing = [.. MapLegend.Default.Values.Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"Random worlds need the terrain '{terrain}'.")];
-        if (settings.Factions.Count < 2 || settings.Factions.Any(faction => content.Faiths[faction.Faith].StartingArmy.Count == 0))
+        if (settings.Factions.Count < 2)
         {
-            missing = [.. missing, "Random worlds need at least two factions whose faith has a starting army."];
+            missing = [.. missing, "Random worlds need at least two factions."];
         }
 
         if (missing.Length > 0)
@@ -96,7 +96,7 @@ public static class MapGenerator
                 MapLegend.Default,
                 [.. Enumerable.Range(0, grid.Height).Select(y => new string(tiles, y * grid.Width, grid.Width))],
                 [.. starts.Zip(settings.Factions, (start, faction) => new MapStart(
-                    faction, start.X, start.Y, content.Faiths[faction.Faith].StartingArmy))],
+                    faction, start.X, start.Y, content.StartingArmyOf(faction)))],
                 sites);
     }
 

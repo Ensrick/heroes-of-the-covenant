@@ -26,6 +26,13 @@ public static class Settings
         set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
     }
 
+    /// <summary>The faction that the player put together last, as <see cref="FactionForm.Remember"/> wrote it.</summary>
+    public static string Faction
+    {
+        get => File.GetValue("game", "faction", string.Empty).AsString();
+        set => Set("game", "faction", value);
+    }
+
     /// <summary>Forgets and never writes the player's options, so a test is the same everywhere and leaves them alone.</summary>
     public static void UseForTest()
     {
@@ -46,7 +53,7 @@ public static class Settings
         return file;
     }
 
-    private static void Set(string section, string key, double value)
+    private static void Set(string section, string key, Variant value)
     {
         File.SetValue(section, key, value);
         Error error = _isTest ? Error.Ok : File.Save(FilePath);

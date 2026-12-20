@@ -12,6 +12,7 @@ internal static class ContentChecks
     {
         IEnumerable<string> problems = CheckRules(content.Rules)
             .Concat(content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal).SelectMany(element => CheckElement(element, content)))
+            .Concat(CheckStartingArmy("rules", content.Rules.StartingArmy, content))
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
@@ -174,10 +175,15 @@ internal static class ContentChecks
             .. content.Faiths.Values.Any(other => other != faith && other.Elements.Count == 2 && other.Joins(faith.Elements[0], faith.Elements[1]))
                 ? (string[])[$"{faith.Id}: another faith joins the same two elements."]
                 : [],
-            .. InRange(faith.Id, "startingArmy", faith.StartingArmy.Count, 0, content.Rules.ArmyMaximumSquads),
-            .. CheckSquads(faith.Id, faith.StartingArmy, content),
+            .. faith.StartingArmy is { } army ? CheckStartingArmy(faith.Id, army, content) : [],
         ];
     }
+
+    private static IEnumerable<string> CheckStartingArmy(string id, IReadOnlyList<SquadSpec> army, GameContent content) =>
+    [
+        .. InRange(id, "startingArmy", army.Count, 1, content.Rules.ArmyMaximumSquads),
+        .. CheckSquads(id, army, content),
+    ];
 
     private static IEnumerable<string> CheckCulture(CultureDef culture, GameContent content) =>
     [

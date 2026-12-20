@@ -20,7 +20,7 @@ public class ArtifactTests
         HashSet<string> finds = [];
         for (ulong seed = 1; seed <= 5; seed++)
         {
-            Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed).StartCampaign(Content, seed, humanStart: 0);
+            Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed).StartCampaign(Content, seed, humanStart: 0);
             Artifact[] artifacts = [.. campaign.State.Artifacts.OrderBy(artifact => artifact.Id, StringComparer.Ordinal)];
             Assert.Equal(Content.Artifacts.Keys.Order(StringComparer.Ordinal), artifacts.Select(artifact => artifact.Id));
             Assert.Equal(artifacts.Length, artifacts.Select(artifact => artifact.Site).Distinct().Count());

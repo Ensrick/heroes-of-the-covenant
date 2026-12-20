@@ -36,7 +36,12 @@ public sealed record GameContent
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 
-    /// <summary>Ready-made factions that can be played, sorted by id.</summary>
-    public IReadOnlyList<FactionDef> PlayableFactions() =>
-        [.. Factions.Values.Where(faction => Faiths[faction.Faith].StartingArmy.Count > 0).OrderBy(faction => faction.Id, StringComparer.Ordinal)];
+    /// <summary>The faith that joins these two elements, in any order. Null if there is none.</summary>
+    public FaithDef? FaithOf(string one, string other) => Faiths.Values.FirstOrDefault(faith => faith.Joins(one, other));
+
+    /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
+    public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;
+
+    /// <summary>Sorted by id.</summary>
+    public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
 }
