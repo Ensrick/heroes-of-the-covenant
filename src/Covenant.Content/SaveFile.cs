@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public static void Write(string file, MapFile map, CampaignState state)
     {
@@ -51,6 +51,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     {
         CampaignState state = campaign.State;
         bool IsPlayer(int index) => index >= 0 && index < state.Players.Count;
+        bool IsOwner(int index) => index == Player.Nobody || IsPlayer(index);
         bool IsPlace(GridPoint point) => campaign.Map.Grid.Wrap(point) == point && campaign.Map.TerrainAt(point).IsPassable;
 
         foreach (string problem in state.Players.SelectMany(player => ContentChecks.CheckFaction(player.Faction, campaign.Content)))
@@ -58,17 +59,17 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return problem;
         }
 
-        if (!IsPlayer(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))
+        if (!IsOwner(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))
         {
             yield return "it has no human player, or it is nobody's turn.";
         }
 
-        if (state.Winner is { } winner ? winner != Player.Nobody && !IsPlayer(winner) : state.Players.TrueForAll(player => player.IsDefeated))
+        if (state.Winner is { } winner ? !IsOwner(winner) : state.Players.TrueForAll(player => player.IsDefeated))
         {
             yield return "nobody is left to play, but the game has no end.";
         }
 
-        if (state.Armies.Exists(army => !IsPlayer(army.Owner)) || state.Sites.Exists(site => site.Owner != Player.Nobody && !IsPlayer(site.Owner)))
+        if (state.Armies.Exists(army => !IsOwner(army.Owner)) || state.Sites.Exists(site => !IsOwner(site.Owner)))
         {
             yield return "something belongs to a player who does not exist.";
         }

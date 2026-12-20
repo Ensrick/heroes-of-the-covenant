@@ -6,7 +6,8 @@ namespace Covenant.Core.Campaigns;
 
 /// <summary>
 /// A first computer opponent. It recruits all the troops that it can pay for and sends them to the army of its lord,
-/// which goes for the closest fight it expects to win, and rests when it is worn out.
+/// which goes for the closest fight it expects to win, and rests when it is worn out. It also moves the creatures that
+/// roam the world.
 /// </summary>
 public static class CampaignAi
 {
@@ -19,7 +20,7 @@ public static class CampaignAi
         List<CampaignEvent> events = [];
         CampaignState state = campaign.State;
         while (state is { Winner: null, Pending: null }
-            && !state.Players[state.ActivePlayer].IsHuman
+            && !campaign.IsHumanTurn
             && state.Players.Exists(player => player is { IsHuman: true, IsDefeated: false }))
         {
             events.AddRange(PlayTurn(campaign));
@@ -29,17 +30,22 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// Plays the active player's turn and ends it. When it attacks a human player it stops with that battle
-    /// pending, because they may want to lead the defence. Call it again afterwards to go on with the turn.
+    /// Plays the turn of the active player, or of the roaming creatures, and ends it. When it attacks a human player it
+    /// stops with that battle pending, because they may want to lead the defence. Call it again afterwards to go on.
     /// </summary>
     public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
-        RecruitTroops(campaign, player, events);
+        int? leading = null;
+        if (player != Player.Nobody)
+        {
+            RecruitTroops(campaign, player, events);
 
-        // The lord goes first, so that the others know where to follow.
-        int? leading = campaign.ArmyOfLord(player)?.Id;
+            // The lord goes first, so that the others know where to follow.
+            leading = campaign.ArmyOfLord(player)?.Id;
+        }
+
         foreach (int id in campaign.State.Armies.Where(army => army.Owner == player).Select(army => army.Id).OrderByDescending(id => id == leading).ToList())
         {
             // Every move either spends movement or ends in a battle, so this stops by itself.
@@ -98,6 +104,11 @@ public static class CampaignAi
 
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
+        if (army.Owner == Player.Nobody)
+        {
+            return Wild.ChooseTarget(campaign, army);
+        }
+
         if (campaign.ArmyOfLord(army.Owner) is { } lead && lead != army
             && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads
             && campaign.PlanTravel(army, lead.Position) is { ReachableSteps: > 0 })
@@ -107,13 +118,18 @@ public static class CampaignAi
 
         int strength = campaign.StrengthOf(army.Squads);
         int full = army.Squads.Sum(campaign.WorthOf);
-        if ((long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested)
+        int perTurn = campaign.IncomeOf(army.Owner) - campaign.UpkeepOf(army.Owner);
+        bool isWorn = (long)strength * FixedMath.Whole < (long)full * campaign.Content.Rules.Opponent.Rested;
+        if (isWorn && campaign.State.Players[army.Owner].Gold + perTurn >= 0)
         {
+            // Without the gold for it nobody would heal, so waiting would only make things worse.
             return null;
         }
 
-        // Whoever spends more than they earn looks for temples and villages first.
-        bool isShort = campaign.IncomeOf(army.Owner) < campaign.UpkeepOf(army.Owner);
+        // Whoever spends more than they earn looks for temples and villages first. A full army has nothing left to wait
+        // for, so it goes for its rivals.
+        bool isShort = perTurn < 0;
+        bool isFull = army.Squads.Count >= campaign.Content.Rules.ArmyMaximumSquads;
         (bool IsSecondChoice, int Cost) best = (true, int.MaxValue);
         GridPoint? found = null;
         foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))
@@ -123,8 +139,9 @@ public static class CampaignAi
                 continue;
             }
 
-            bool helps = isShort && campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0;
-            (bool, int) candidate = (!helps, plan.Path.TotalCost);
+            bool isFirstChoice = isShort ? campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0
+                : isFull && campaign.OwnerAt(position) != Player.Nobody;
+            (bool, int) candidate = (!isFirstChoice, plan.Path.TotalCost);
             if (candidate.CompareTo(best) < 0)
             {
                 best = candidate;
@@ -141,7 +158,7 @@ public static class CampaignAi
         OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)rules.RivalOdds);
+            yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
         }
 
         // A lair that was emptied by someone else is not worth the way.

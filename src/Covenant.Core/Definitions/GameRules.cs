@@ -44,6 +44,8 @@ public sealed record GameRules
     public required PricingRules Pricing { get; init; }
 
     public required OpponentRules Opponent { get; init; }
+
+    public required WildRules Wild { get; init; }
 }
 
 /// <summary>What the momentum of riders does. Momentum is a share of a full charge, in basis points.</summary>
@@ -69,7 +71,19 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
 /// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
-/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of a site's guards.</param>
+/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a site.</param>
 /// <param name="RivalOdds">The same against the army of another player.</param>
 /// <param name="PlannedTurns">It recruits a squad only when its gold lasts for this many turns afterwards.</param>
 public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds, int PlannedTurns);
+
+/// <summary>What the creatures of the world do by themselves.</summary>
+/// <param name="RefillTurns">The longest time until new creatures move into a cleared lair. The shortest is one turn.</param>
+/// <param name="BandOdds">Chance per turn that a guarded lair sends out a band, in basis points.</param>
+/// <param name="BandsPerPlayer">No more bands set out while there are this many for every player in the world.</param>
+/// <param name="TurnsPerTier">A lair sends out bands only after this many turns for each tier of danger it has.</param>
+/// <param name="TurnsPerLevel">After each of these, new creatures have one more level.</param>
+/// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
+/// <param name="Range">The longest way to a prey, in movement points.</param>
+/// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
+public sealed record WildRules(
+    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int FightOdds, int Range, int Roam);

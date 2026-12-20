@@ -19,7 +19,7 @@ public class RealmTests
     public void Places_pay_and_squads_cost_gold_every_turn()
     {
         Campaign campaign = WithTemple("base:captain", "base:light-infantry", "base:heavy-cavalry");
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         int upkeep = campaign.UpkeepOf(Content.Units["base:light-infantry"]) + campaign.UpkeepOf(Content.Units["base:heavy-cavalry"]);
         Assert.True(upkeep > 0);
         Assert.Equal(0, campaign.UpkeepOf(Content.Units["base:captain"]));
@@ -43,11 +43,11 @@ public class RealmTests
         List<int> health = campaign.State.Armies[0].Squads[0].FigureHealth;
         health[0] = 1;
         campaign.State.Players[0].Gold = 1;
-        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), PlayRound(campaign));
+        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), CampaignTests.PlayRound(campaign));
         Assert.Equal((0, 1), (campaign.State.Players[0].Gold, health[0]));
 
         campaign.State.Players[0].Gold = 1000;
-        Assert.Contains(new TurnBegan(3, 0, IsPaid: true), PlayRound(campaign));
+        Assert.Contains(new TurnBegan(3, 0, IsPaid: true), CampaignTests.PlayRound(campaign));
         Assert.True(health[0] > 1);
     }
 
@@ -66,7 +66,7 @@ public class RealmTests
             int full = squad.FigureHealth.Sum();
             squad.FigureHealth.RemoveRange(1, squad.FigureHealth.Count - 1);
             int before = squad.FigureHealth[0] = 1;
-            PlayRound(campaign);
+            CampaignTests.PlayRound(campaign);
             return FixedMath.MulDiv(squad.FigureHealth.Sum() - before, FixedMath.Whole, full);
         }
     }
@@ -80,7 +80,7 @@ public class RealmTests
         Assert.Equal((army.Id, 2), (first.Army, army.Squads.Count));
         Assert.Equal(Content.Rules.StartingGold - Content.Units[Cheapest].Price, campaign.State.Players[0].Gold);
 
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 2)));
         Army second = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.NotSame(army, second);
@@ -129,14 +129,14 @@ public class RealmTests
         for (int turn = 1; turn <= Temple.Garrison.Count + 1; turn++)
         {
             Assert.Equal(Math.Min(turn - 1, Temple.Garrison.Count), guards.Count);
-            PlayRound(campaign);
+            CampaignTests.PlayRound(campaign);
         }
 
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
         Assert.Equal(0, campaign.UpkeepOf(0));
 
         guards.RemoveAt(0);
-        PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
         Assert.Equal(Temple.Garrison.Select(squad => squad.Unit).Order(), guards.Select(squad => squad.Unit).Order());
     }
 
@@ -234,6 +234,22 @@ public class RealmTests
         Assert.Equal(new GridPoint(12, 2), first.Target);
     }
 
+    /// <summary>Without gold nobody heals. Computer players used to wait for that for the rest of the game.</summary>
+    [Fact]
+    public void A_worn_out_computer_army_without_gold_looks_for_a_village_instead_of_resting()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 14) with
+        {
+            Sites = [new MapSite("village", "base:village", "Village", 18, 2, 0, [new SquadSpec("base:wolf")])],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Players[1].Gold = 0;
+        campaign.State.Armies[1].Squads[1].FigureHealth[0] = 1;
+        campaign.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        Assert.Equal(1, campaign.State.Sites[0].Owner);
+    }
+
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
     {
@@ -269,7 +285,4 @@ public class RealmTests
 
     private static SquadRecruited Recruit(Campaign campaign) =>
         Assert.IsType<SquadRecruited>(Assert.Single(campaign.Execute(new RecruitSquad("temple", Cheapest)).Events));
-
-    /// <summary>Ends the turn of both players.</summary>
-    private static List<CampaignEvent> PlayRound(Campaign campaign) => [.. campaign.Execute(new EndTurn()).Events, .. campaign.Execute(new EndTurn()).Events];
 }

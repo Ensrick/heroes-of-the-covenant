@@ -53,6 +53,9 @@ public partial class Main : Node
     private Site? _place;
     private bool _isPaid = true;
 
+    /// <summary>What the player has to know about the turns of the others.</summary>
+    private readonly List<string> _news = [];
+
     public override void _Ready()
     {
         bool isTest = OS.GetCmdlineUserArgs().Contains("--smoke-test");
@@ -143,7 +146,7 @@ public partial class Main : Node
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
 
-    internal bool IsPlayersTurn => _session.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
+    internal bool IsPlayersTurn => _session.Campaign.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
 
     private Army? Selected
     {
@@ -163,6 +166,7 @@ public partial class Main : Node
         _session = session;
         _place = null;
         _isPaid = true;
+        _news.Clear();
         _computerEvents.Clear();
         _world?.QueueFree();
         _battleView?.QueueFree();
@@ -203,7 +207,7 @@ public partial class Main : Node
             _world.Focus(battle.Target);
             OfferBattle(battle);
         }
-        else if (_session.IsHumanTurn)
+        else if (_session.Campaign.IsHumanTurn)
         {
             if (Selected is { } army)
             {
@@ -211,8 +215,7 @@ public partial class Main : Node
             }
 
             Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}"
-                : _isPaid ? $"Turn {state.Turn}."
-                : $"Turn {state.Turn}. Your gold did not cover the upkeep, so nobody healed.");
+                : string.Join(' ', [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news]));
         }
         else
         {
@@ -446,7 +449,7 @@ public partial class Main : Node
         List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
         _dialog.Ask(
-            isOurAttack ? "Battle!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
+            isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
             (isOurAttack ? CompareStrength(attacker.Squads, defenders) : CompareStrength(defenders, attacker.Squads))
                 + "\nLead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.",
             null,
@@ -597,9 +600,10 @@ public partial class Main : Node
 
     private void EndTurn()
     {
-        if (_computerEvents.Count == 0 && _session.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
+        if (_computerEvents.Count == 0 && _session.Campaign.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
+            _news.Clear();
             GoOn();
         }
     }
@@ -607,18 +611,29 @@ public partial class Main : Node
     /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
     private void ShowComputerEvent(CampaignEvent happened)
     {
-        _untilNextEvent = _world.Replay(happened) ? ComputerMoveSeconds : 0;
-        if (happened is TurnBegan began)
+        bool isSeen = _world.Replay(happened);
+        _untilNextEvent = isSeen ? ComputerMoveSeconds : 0;
+        switch (happened)
         {
-            // The last one that comes in is always that of the player.
-            _isPaid = began.IsPaid;
+            case TurnBegan began:
+                // The last one that comes in is always that of the player.
+                _isPaid = began.IsPaid;
+                break;
+            case BattleResolved resolved when isSeen:
+                _untilNextEvent = BattleReportSeconds;
+                Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
+                break;
+            case SiteTaken taken when taken.From == _session.HumanPlayer:
+                _news.Add($"Lost: {NameOfSite(taken.Site)}.");
+                break;
+            case LairFilled filled:
+                _news.Add($"New creatures: {NameOfSite(filled.Site)}.");
+                break;
+            default:
+                break;
         }
 
-        if (happened is BattleResolved resolved)
-        {
-            _untilNextEvent = BattleReportSeconds;
-            Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
-        }
+        string NameOfSite(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id).Name;
     }
 
     private void Save()
@@ -781,7 +796,8 @@ public partial class Main : Node
 
         IEnumerable<string> guards = site.Guards.GroupBy(squad => squad.Unit)
             .Select(group => _session.Content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty));
-        lines.Add(site.Guards.Count == 0 ? "No guards." : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
+        lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day new creatures move in." : "No guards."
+            : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
         _recruit.Visible = isOurs && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         if (_recruit is { Visible: true, Disabled: true })

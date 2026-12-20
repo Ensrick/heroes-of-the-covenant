@@ -58,6 +58,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
+        await BeRaided();
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
@@ -224,6 +225,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(home, above: 30, MouseButton.Right);
         Check(session.HumanArmies.Single().Squads.Count == squads && SquadRow(squads - 1).ButtonPressed, "they can come back, and then everyone has a tick");
         await SaveAndLoad();
+    }
+
+    private async Task BeRaided()
+    {
+        GameSession session = NewGame("Order, First Steps");
+        main.StartSession(session);
+        CampaignState state = session.Campaign.State;
+        GridPoint beside = StepsFrom(session.Campaign, session.HumanArmies.Single().Position).First();
+        Squad[] trolls = [.. Enumerable.Range(0, 4).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
+        state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] });
+        await Photograph("creatures");
+        await Press(Key.Enter);
+        await WaitUntil(() => main.Dialog.Visible);
+        await Photograph("raid");
+        Check(state.ActivePlayer == Player.Nobody && state.Pending is not null, "roaming creatures attack in a turn of their own");
+        await SaveAndLoad();
+        await Choose("Automatic");
+        Check(main.Session!.Campaign.State.BattleCount > 0, "the raid is fought after loading too");
     }
 
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>

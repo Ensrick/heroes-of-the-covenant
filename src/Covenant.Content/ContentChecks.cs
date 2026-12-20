@@ -95,6 +95,14 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
+        .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
+        .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
+        .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),
+        .. InRange("rules", "wild.turnsPerTier", rules.Wild.TurnsPerTier, 0, 1000),
+        .. InRange("rules", "wild.turnsPerLevel", rules.Wild.TurnsPerLevel, 1, 1000),
+        .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
+        .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
             .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)

@@ -29,8 +29,6 @@ public sealed class GameSession
 
     public int HumanPlayer => Campaign.State.Players.FindIndex(player => player.IsHuman);
 
-    public bool IsHumanTurn => Campaign.State.Players[Campaign.State.ActivePlayer].IsHuman;
-
     public IEnumerable<Army> HumanArmies => Campaign.State.Armies.Where(army => army.Owner == HumanPlayer);
 
     /// <summary>Temples and villages of the human. An empty lair is not worth a look.</summary>
