@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -76,38 +77,12 @@ internal sealed partial class FactionForm : VBoxContainer
     /// <summary>Whom the player fights, if the form asks for that.</summary>
     public FactionDef Rival => _content.Factions[_rival!.Chosen];
 
-    /// <summary>Who the player will be. The elements decide about the colour.</summary>
-    public FactionDef Faction
-    {
-        get
-        {
-            FaithDef faith = _content.FaithOf(_element.Chosen, _otherElement.Chosen)!;
-            CultureDef culture = _content.Cultures[_culture.Chosen];
-            Color color = ColorOf(_element).Lerp(ColorOf(_otherElement), 0.5f);
-            return new FactionDef("own:faction", faith.Name, color.ToHtml(includeAlpha: false), faith.Id, culture.Id, [.. _races.Select(race => race.Chosen)]);
-
-            Color ColorOf(Pick element) => new(_content.Elements[element.Chosen].Color);
-        }
-    }
+    /// <summary>Who the player will be.</summary>
+    public FactionDef Faction => Factions.Create(
+        _content, "own:faction", _content.FaithOf(_element.Chosen, _otherElement.Chosen)!, _content.Cultures[_culture.Chosen], [.. _races.Select(race => race.Chosen)]);
 
     /// <summary>All that is chosen in one line, for the next time.</summary>
     public string Remember() => string.Join(' ', _picks.Select(pick => pick.Chosen));
-
-    /// <summary>The faction as it goes into a game with others. Its name and its colour must not be mistaken for theirs.</summary>
-    public FactionDef FactionAgainst(IEnumerable<FactionDef> others)
-    {
-        const float LeastDistance = 0.35f;
-        FactionDef faction = Faction;
-        FactionDef[] rivals = [.. others.Where(other => !other.IsSamePeopleAs(faction))];
-        Color color = new(faction.Color);
-        return faction with
-        {
-            Name = Array.Exists(rivals, rival => rival.Name == faction.Name) ? $"{_content.Cultures[faction.Culture].Name} {faction.Name}" : faction.Name,
-            Color = (Array.Exists(rivals, rival => LooksAlike(new Color(rival.Color))) ? color.Lightened(0.6f) : color).ToHtml(includeAlpha: false),
-        };
-
-        bool LooksAlike(Color rival) => new Vector3(color.R - rival.R, color.G - rival.G, color.B - rival.B).Length() < LeastDistance;
-    }
 
     private void Choose(Pick pick, string id)
     {

@@ -90,7 +90,7 @@ internal sealed partial class EditorView : TileView
 
         if (_sites.TryGetValue(tile, out MapSite? site))
         {
-            DrawPlace(centre, _content.Places[site.Place].Kind, site.Name, Colors.DimGray, site.Guards.Count > 0 ? Colors.Crimson : Colors.Black);
+            DrawPlace(centre, _content.Places[site.Place].Kind, site.Name, new Color(Factions.ColorOfNobody), site.Guards.Count > 0 ? Colors.Crimson : Colors.Black);
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))

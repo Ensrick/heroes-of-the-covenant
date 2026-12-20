@@ -391,7 +391,7 @@ internal sealed partial class EditorScreen : Node
         _dialog.Ask("Another faction", "Choose who starts here, and then click on the map.", Nothing, form, ("Choose", () =>
         {
             Settings.Faction = form.Remember();
-            FactionDef faction = form.FactionAgainst(_editor.Map.Starts.Select(start => start.Faction));
+            FactionDef faction = Factions.Distinguish(_content, form.Faction, _editor.Map.Starts.Select(start => start.Faction));
             Choose(tool with { Use = tile => _editor.PutStart(tile, faction) });
         }));
     }
