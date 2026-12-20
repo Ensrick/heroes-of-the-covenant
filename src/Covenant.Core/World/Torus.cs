@@ -12,11 +12,16 @@ public sealed class Torus
     public const int StraightStep = 100;
     public const int DiagonalStep = 141;
 
+    /// <summary>The straight ones of the <see cref="Directions"/> come first. After them follow, in the same order, the diagonals between each of them and the next.</summary>
+    public const int StraightDirections = 4;
+
     /// <summary>Neighbour offsets in a fixed order, which breaks ties the same way everywhere.</summary>
     public static readonly ImmutableArray<GridPoint> Directions =
     [
         new(0, -1), new(1, 0), new(0, 1), new(-1, 0), new(1, -1), new(1, 1), new(-1, 1), new(-1, -1),
     ];
+
+    private readonly int[] _neighbours;
 
     public Torus(int width, int height)
     {
@@ -24,6 +29,7 @@ public sealed class Torus
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 3);
         Width = width;
         Height = height;
+        _neighbours = [.. Enumerable.Range(0, Count).SelectMany(_ => Directions, (tile, direction) => IndexOf(Offset(PointAt(tile), direction)))];
     }
 
     public int Width { get; }
@@ -45,6 +51,9 @@ public sealed class Torus
     }
 
     public GridPoint PointAt(int index) => new(index % Width, index / Width);
+
+    /// <summary>The indices of all tiles around one, in the order of the <see cref="Directions"/>.</summary>
+    public ReadOnlySpan<int> NeighboursOf(int index) => _neighbours.AsSpan(index * Directions.Length, Directions.Length);
 
     /// <summary>Shortest signed offset. Points exactly half a map apart resolve to the positive direction.</summary>
     public GridPoint Delta(GridPoint from, GridPoint to) =>

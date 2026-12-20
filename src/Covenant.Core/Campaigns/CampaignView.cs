@@ -167,7 +167,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>What it costs an army to get to every tile, by tile index. Nobody can pass through others.</summary>
     /// <param name="limit">Tiles that cost more than this count as unreachable.</param>
-    public int[] TravelCosts(Army army, int limit = Pathfinder.Unreachable) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner).Contains, limit);
+    public int[] TravelCosts(Army army, int limit = Pathfinder.Unreachable) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner), limit);
 
     /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
     public bool CanFlee(int side) => State.Pending is { } pending
