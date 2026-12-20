@@ -156,7 +156,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {
-        if (squad.Level < 1 || squad.Level > rules.LevelThresholds.Count + 1 || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana < 0)
+        if (squad.Level is < 1 or > Combat.MaximumLevel || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana < 0)
         {
             return false;
         }

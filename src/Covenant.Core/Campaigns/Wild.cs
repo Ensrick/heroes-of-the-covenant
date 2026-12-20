@@ -89,6 +89,6 @@ internal static class Wild
         GameRules rules = campaign.Content.Rules;
         int growth = campaign.State.Turn / rules.Wild.TurnsPerLevel;
         return [.. lair.Guards.Select(squad =>
-            Squad.Fresh(campaign.Content, campaign.State.TakeId(), squad.Unit, Math.Max(squad.Level, Math.Min(squad.Level + growth, rules.TroopMaximumLevel))))];
+            Squad.Fresh(campaign.Content, campaign.State.TakeId(), squad.Unit, Math.Max(squad.Level, Math.Min(squad.Level + growth, rules.Wild.HighestLevel))))];
     }
 }

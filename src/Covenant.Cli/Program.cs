@@ -97,10 +97,29 @@ static int Balance(string folder)
         }
     }
 
+    CompareLevels(content, troops);
     CompareRaces(content, troops, edge, problems);
     CompareSpells(content, troops, edge, problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+/// <summary>How far levels reach. Champions fight the cheapest infantry, and everyone else basic squads of their own kind.</summary>
+static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
+{
+    const int Battles = 40;
+    int[] levels = [1, 2, 5, 10, 20, 30];
+    UnitDef infantry = troops.First(unit => unit.Role == UnitRole.Infantry);
+    UnitDef[] units = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal), .. troops];
+    int[][] squads = new int[units.Length][];
+    Parallel.For(0, units.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row => squads[row] = [.. levels.Select(level => Appraiser.SquadsMatchedBy(
+        content.Rules, units[row], level, units[row].Role == UnitRole.Champion ? infantry : units[row], content.Rules.ArmyMaximumSquads, Battles, seed: 1))]);
+    Console.WriteLine($"Levels: how many squads of level 1 a single squad is as strong as, from {Battles} battles each. An army has {content.Rules.ArmyMaximumSquads}.");
+    Console.WriteLine($"{"unit",-26}" + string.Concat(levels.Select(level => $"{$"level {level}",10}")));
+    for (int row = 0; row < units.Length; row++)
+    {
+        Console.WriteLine($"{units[row].Id,-26}" + string.Concat(squads[row].Select(hundredths => $"{hundredths / 100m,10:F1}")));
+    }
 }
 
 /// <summary>At the same price the version of every race has to be about as strong.</summary>

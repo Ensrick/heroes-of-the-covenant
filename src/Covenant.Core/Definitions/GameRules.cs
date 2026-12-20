@@ -21,15 +21,10 @@ public sealed record GameRules
 
     public required int ChampionGrowth { get; init; }
 
-    /// <summary>Total experience needed for level 2, 3 and so on.</summary>
-    public required IReadOnlyList<int> LevelThresholds { get; init; }
+    public required LevelRules Levels { get; init; }
 
     /// <summary>Share of their experience that ordinary squads keep, for factions of one, two and three races. Champions keep all of it.</summary>
     public required IReadOnlyList<int> ExperienceByRaces { get; init; }
-
-    public required int TroopMaximumLevel { get; init; }
-
-    public required int ChampionMaximumLevel { get; init; }
 
     /// <summary>Share of lost health regained per turn on the world map.</summary>
     public required int HealingPerTurn { get; init; }
@@ -59,6 +54,11 @@ public sealed record GameRules
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
+
+/// <summary>How much experience a level takes. There is always a next one, but it takes longer and longer.</summary>
+/// <param name="First">Experience for level 2.</param>
+/// <param name="Step">Every further level takes this much more than the one before it.</param>
+public sealed record LevelRules(int First, int Step);
 
 /// <summary>What goods are worth. The first units trade one for one. Shares are in basis points of a gold piece.</summary>
 /// <param name="SurplusStep">After each of these many units that are left over, the next ones bring less.</param>
@@ -111,12 +111,13 @@ public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns
 /// <param name="BandsPerPlayer">No more bands set out while there are this many for every player in the world.</param>
 /// <param name="TurnsPerTier">A lair sends out bands only after this many turns for each tier of danger it has.</param>
 /// <param name="TurnsPerLevel">After each of these, new creatures have one more level.</param>
+/// <param name="HighestLevel">They do not get beyond this level by themselves.</param>
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
 public sealed record WildRules(
-    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int FightOdds, int Range, int Roam, int ArtifactTier);
+    int RefillTurns, int BandOdds, int BandsPerPlayer, int TurnsPerTier, int TurnsPerLevel, int HighestLevel, int FightOdds, int Range, int Roam, int ArtifactTier);
 
 /// <summary>How far everyone sees on the world map, in movement points over open ground.</summary>
 /// <param name="Army">What an army sees. Places have their own sight.</param>

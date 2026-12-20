@@ -108,7 +108,7 @@ public class BuildingTests
         campaign.State.Sites[0].Buildings[School] = 1;
         Assert.Equal(3, LevelOfRecruitAt("second"));
         campaign.State.Sites[0].Buildings[School] = 2;
-        Assert.Equal(Content.Rules.TroopMaximumLevel, LevelOfRecruitAt("first"));
+        Assert.Equal(13, LevelOfRecruitAt("first"));
 
         int LevelOfRecruitAt(string site)
         {

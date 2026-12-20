@@ -43,11 +43,11 @@ internal static class ContentChecks
     {
         foreach (SquadSpec squad in squads)
         {
-            if (!content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
+            if (!content.Units.ContainsKey(squad.Unit))
             {
                 yield return $"{id}: unknown unit '{squad.Unit}'.";
             }
-            else if (squad.Level < 1 || squad.Level > Combat.MaximumLevel(content.Rules, unit))
+            else if (squad.Level is < 1 or > Combat.MaximumLevel)
             {
                 yield return $"{id}: '{squad.Unit}' cannot be level {squad.Level}.";
             }
@@ -183,17 +183,15 @@ internal static class ContentChecks
         .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),
         .. InRange("rules", "wild.turnsPerTier", rules.Wild.TurnsPerTier, 0, 1000),
         .. InRange("rules", "wild.turnsPerLevel", rules.Wild.TurnsPerLevel, 1, 1000),
+        .. InRange("rules", "wild.highestLevel", rules.Wild.HighestLevel, 1, Combat.MaximumLevel),
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "sight.army", rules.Sight.Army, 2 * Torus.StraightStep, 30 * Torus.StraightStep),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
-        .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
-            .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
-        .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
-            ? (string[])["rules: there are too few level thresholds for the highest level."]
-            : [],
+        .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
+        .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
         .. rules.ExperienceByRaces.SelectMany(share => InRange("rules", "experienceByRaces", share, 0, FixedMath.Whole)),
         .. InRange("rules", "charge.speed", rules.Charge.Speed, 0, 2 * FixedMath.Whole),

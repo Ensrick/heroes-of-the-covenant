@@ -37,14 +37,10 @@ internal sealed partial class SquadList : VBoxContainer
     private void Add(SquadSpec squad)
     {
         OptionButton unit = Widgets.Choice(_units.Select(other => other.Name), Array.FindIndex(_units, other => other.Id == squad.Unit));
-        SpinBox level = Widgets.NumberField(squad.Level, 1, Combat.MaximumLevel(_content.Rules, _content.Units[squad.Unit]));
+        SpinBox level = Widgets.NumberField(squad.Level, 1, Combat.MaximumLevel);
         level.TooltipText = "Level";
         (OptionButton, SpinBox) row = (unit, level);
-        unit.ItemSelected += chosen =>
-        {
-            level.MaxValue = Combat.MaximumLevel(_content.Rules, _units[chosen]);
-            Refresh();
-        };
+        unit.ItemSelected += _ => Refresh();
         level.ValueChanged += _ => Refresh();
 
         HBoxContainer line = new();
