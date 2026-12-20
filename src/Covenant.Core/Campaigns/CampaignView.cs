@@ -348,7 +348,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     private Goods ShareOf(int player, Goods goods) => goods.Each(amount => FixedMath.ApplyBasisPoints(amount, State.Players[player].Income));
 
     /// <summary>Ids of everything that stands in any town of a player. What helps the whole realm does so once, however many towns have it.</summary>
-    private IReadOnlyCollection<string> BuildingsOf(int player) => State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings).ToHashSet();
+    private HashSet<string> BuildingsOf(int player) => [.. State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];
 
     /// <summary>Ids of everything that counts for the recruits of a place. A town has to do with its own buildings, and all other places with those of the realm.</summary>
     private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).Ceiling > 0 ? site.Buildings : BuildingsOf(site.Owner);
