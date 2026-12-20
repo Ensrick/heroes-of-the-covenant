@@ -43,5 +43,10 @@
     "seconds": 20,
     "closingSpeed": 2000,
     "collisions": 2
+  },
+  "opponent": {
+    "rested": 9500,
+    "siteOdds": 13000,
+    "rivalOdds": 10000
   }
 }

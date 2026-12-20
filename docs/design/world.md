@@ -13,8 +13,8 @@
 - Armies join by moving onto each other, up to that limit.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.
-- A computer army rests until it has at least 85% of its strength. Then it goes for the closest fight it expects to win:
-  guards when it is 30% stronger, a rival when it is at least as strong.
+- A computer army rests until it has at least 95% of its strength. Then it goes for the closest fight it expects to win:
+  guards when it is 30% stronger, a rival when it is at least as strong. The numbers are in `content/base/rules.json`.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.

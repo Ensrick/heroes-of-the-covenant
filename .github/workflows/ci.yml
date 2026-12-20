@@ -44,8 +44,8 @@ jobs:
           if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
           ./verify.ps1
 
-  balance:
-    name: Balance report
+  reports:
+    name: Reports
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -60,6 +60,11 @@ jobs:
           set -o pipefail
           dotnet run --project src/Covenant.Cli -c Release -- balance | tee balance.txt
           { echo '```'; cat balance.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Let the computer play many campaigns
+        run: |
+          set -o pipefail
+          dotnet run --project src/Covenant.Cli -c Release -- campaigns | tee campaigns.txt
+          { echo '```'; cat campaigns.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   licences:
     name: Licences
