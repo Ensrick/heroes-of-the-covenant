@@ -77,7 +77,7 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 
 - Only temples have buildings. A temple builds one level per turn, for gold, and it stands at once. Nothing destroys it:
   whoever takes the temple gets its buildings too.
-- There are four buildings with three levels each, for 150, 250 and 350 gold.
+- There are four buildings with three levels each, for 100, 200 and 300 gold.
 
 | Building | What every level adds |
 |---|---|

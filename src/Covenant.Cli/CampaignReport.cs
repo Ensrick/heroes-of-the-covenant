@@ -27,30 +27,37 @@ internal sealed class CampaignReport(string folder, int games)
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
-    /// <param name="Winner">Null while nobody has won by the last turn.</param>
+    /// <param name="Winner">Number of the player, in the order in which they move. Null while nobody has won by the last turn.</param>
+    /// <param name="Faction">Faction of the winner, if there is one.</param>
     /// <param name="Raids">Attacks of roaming creatures on a player.</param>
     /// <param name="Recruits">Squads that all players recruited.</param>
     /// <param name="End">The turn on which the game ended, or the last one that was played.</param>
-    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, int Battles, int Raids, int Recruits, int End);
+    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End);
 
     public void Print()
     {
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap.");
+        Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap. Who moves first changes with every game.");
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
         Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
         foreach (MapFile map in MapFile.LoadAll(folder, _content))
         {
-            PrintWorld(map.Name, map.Starts, _ => map);
+            PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], game => game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] });
         }
 
-        MapSettings settings = new(64, _content.PlayableFactions());
-        PrintWorld("Random", MapGenerator.Generate(_content, settings, 0).Starts, seed => MapGenerator.Generate(_content, settings, seed));
-        PrintBuildings(settings);
+        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        PrintWorld("Random", factions, RandomWorld);
+        PrintBuildings();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    private void PrintBuildings(MapSettings settings)
+    private MapFile RandomWorld(int game)
+    {
+        IReadOnlyList<FactionDef> factions = _content.PlayableFactions();
+        return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
+    }
+
+    private void PrintBuildings()
     {
         Console.WriteLine($"{games} random worlds for every row, in which one player never builds something. They take turns in that.");
         Console.WriteLine("If they win about half of the games, it is worth its price, but nobody has to have it.");
@@ -62,41 +69,48 @@ internal sealed class CampaignReport(string folder, int games)
 
         void PrintGames(string name, Predicate<BuildingDef> builds)
         {
-            int[] outcomes = new int[games];
-            Parallel.For(0, games, Threads, game =>
-            {
-                int without = game % settings.Factions.Count;
-                int? winner = Play(MapGenerator.Generate(_content, settings, (ulong)game), (ulong)game, Handicap.None, without, builds).Winner;
-                outcomes[game] = winner is null ? 0 : winner == without ? 1 : -1;
-            });
-            Console.WriteLine($"without {name,-18}{outcomes.Count(outcome => outcome == 1),4} won,{outcomes.Count(outcome => outcome == -1),4} lost,{outcomes.Count(outcome => outcome == 0),4} open");
+            Result[] results = Play(RandomWorld, Handicap.None, (_, game) => game / 2 % 2, builds);
+            int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
+            int open = results.Count(result => result.Winner is null);
+            Console.WriteLine($"without {name,-18}{won,4} won,{games - won - open,4} lost,{open,4} open");
         }
     }
 
-    private void PrintWorld(string name, IReadOnlyList<MapStart> starts, Func<ulong, MapFile> mapOf)
+    private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
     {
-        PrintGames("none", Handicap.None, Player.Nobody);
-        for (int player = 0; player < starts.Count; player++)
+        PrintGames("none", Handicap.None, null);
+        foreach (FactionDef faction in factions)
         {
-            PrintGames($"{starts[player].Faction.Name} is idle", Handicap.Idle, player);
-            PrintGames($"{starts[player].Faction.Name} has poor villages", Handicap.PoorVillages, player);
+            PrintGames($"{faction.Name} is idle", Handicap.Idle, faction);
+            PrintGames($"{faction.Name} has poor villages", Handicap.PoorVillages, faction);
         }
 
-        void PrintGames(string title, Handicap handicap, int player)
+        void PrintGames(string title, Handicap handicap, FactionDef? handicapped)
         {
-            Result[] results = new Result[games];
-            Parallel.For(0, games, Threads, game => results[game] = Play(mapOf((ulong)game), (ulong)game, handicap, player));
+            Result[] results = Play(worldOf, handicap, (map, _) => map.Starts.ToList().FindIndex(start => start.Faction == handicapped), builds: null);
             Result[] met = [.. results.Where(result => result.FirstBattle > 0)];
-            string winners = string.Join(", ", starts.Select((start, index) => $"{start.Faction.Name} {results.Count(result => result.Winner == index)}"));
+            string winners = string.Join(", ", factions.Select(faction => $"{faction.Name} {results.Count(result => result.Faction == faction.Name)}"));
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
-                + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}");
+                + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }
 
-    /// <param name="builds">What the player with the handicap is willing to build.</param>
-    private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped, Predicate<BuildingDef>? builds = null)
+    /// <param name="handicapped">Tells the number of the player with the handicap for the world of every game, or -1.</param>
+    /// <param name="builds">What that player is willing to build, or null for everything.</param>
+    private Result[] Play(Func<int, MapFile> worldOf, Handicap handicap, Func<MapFile, int, int> handicapped, Predicate<BuildingDef>? builds)
+    {
+        Result[] results = new Result[games];
+        Parallel.For(0, games, Threads, game =>
+        {
+            MapFile map = worldOf(game);
+            results[game] = Play(map, (ulong)game, handicap, handicapped(map, game), builds);
+        });
+        return results;
+    }
+
+    private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped, Predicate<BuildingDef>? builds)
     {
         Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
         CampaignState state = campaign.State;
@@ -131,7 +145,8 @@ internal sealed class CampaignReport(string folder, int games)
             }
         }
 
-        return result with { Winner = state.Winner, Battles = state.BattleCount, End = state.Turn };
+        string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn };
     }
 
     private static string Spread(IEnumerable<int> values, string unit)
