@@ -58,6 +58,9 @@ equal price. CI prints it for every pull request and fails unless
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
+Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
+each, three picks of dwarves win 52 of 100 games against three of humans, three of elves 51, and one of each race 52.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
@@ -88,16 +91,15 @@ but not in the first turns.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
 the start. Both should decide most of the games between equals, but not all of them. Measured in 400 games, a player with
-the income of the easy level wins 13 of 100, with that of the hard level 82, and with all artifacts 89.
+the income of the easy level wins 29 of 100, with that of the hard level 64, and with all artifacts 83.
 
 After that it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever
 does without all of them should win between 40 and 50 of 100 games: buildings pay off, but an army can make up for them.
 A single one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of
-gold. Most of these games end around turn 20. Buildings pay back over time, so they are worth more in a longer game.
+gold. Most of these games end around turn 25. Buildings pay back over time, so they are worth more in a longer game.
 
-Measured in 400 games: 52 of 100 without any building, 49 without mages' towers, 48 without barracks or training grounds,
-and 46 without markets or walls. So each of them is worth its gold, but all of them together pay off a little less than
-they should.
+Measured in 400 games: 45 of 100 without any building, 53 without barracks, 49 without walls, 47 without mages' towers or
+training grounds, and 46 without markets. So buildings are worth their gold, and nobody has to have any single one.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
@@ -113,14 +115,15 @@ every map and in random worlds. This is how the numbers were found, one after th
 
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
-| hunts for rivals after turn 10, not 25 | 23 | 27 |
-| buys a building in 3 of 10 cases, not in 5 | 50 | 41 |
-| rests until it has 80% of its strength | 51 | 43 |
+| hunts for rivals after turn 10, not 25 | 40 | 32 |
+| buys a building in 3 of 10 cases, not in 5 | 49 | 48 |
 
-So building up first beats rushing. Waiting for wounds to heal was a rule once, and the longer an army waited, the more
-games it lost, so the rule is gone. Even more patience changes nothing any more. Neither do the odds against guards or
-the turns that the gold should last, within reason. Going for rivals against worse odds, or only with better ones, loses
-a few games.
+So building up first beats rushing, but even more patience changes nothing any more. Neither does it matter much, within
+reason, how often a building is bought, how strong an army wants to be against guards, or for how many turns the gold
+should last. Waiting for better odds against rivals loses games.
+
+There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
+10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
 
 ## How far levels reach
 
