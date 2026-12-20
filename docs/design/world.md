@@ -24,6 +24,8 @@
 - What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
   beaten attacker stays where it was.
+- An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
+  a battle at once costs nothing, so without this rule a lord could run for ever.
 
 ## Lords
 

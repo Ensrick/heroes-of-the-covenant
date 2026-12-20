@@ -66,7 +66,8 @@ public sealed class GameSession
     public Color ColorOf(int owner) =>
         owner < 0 ? Colors.DimGray : new Color(Campaign.State.Players[owner].Faction.Color);
 
-    public string NameOf(int owner) => owner < 0 ? "Nobody" : Campaign.State.Players[owner].Faction.Name;
+    /// <summary>Whatever belongs to nobody is led by creatures.</summary>
+    public string NameOf(int owner) => owner < 0 ? "Creatures" : Campaign.State.Players[owner].Faction.Name;
 
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()

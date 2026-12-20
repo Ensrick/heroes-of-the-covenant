@@ -147,6 +147,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return new Battle(Content.Rules, arena, Setups(attacker.Squads), Setups(defenders), dice);
     }
 
+    /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
+    public bool CanFlee(int side) => State.Pending is { } pending
+        && (side == Battle.Attacker || (ArmyAt(pending.Target) is { } army && RefugeOf(army, FindArmy(pending.AttackingArmy)!) is not null));
+
     /// <summary>Writes the result of a finished battle back to the world.</summary>
     public CommandResult FinishPendingBattle(Battle battle)
     {
@@ -405,10 +409,11 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         site?.Guards.Clear();
         if (defendingArmy is { Squads.Count: > 0 })
         {
-            if (FreeTileBeside(target, attacker.Position) is { } refuge)
+            if (RefugeOf(defendingArmy, attacker) is { } refuge)
             {
                 _events.Add(new ArmyMoved(defendingArmy.Id, target, refuge));
                 defendingArmy.Position = refuge;
+                defendingArmy.HasFled = true;
             }
             else
             {
@@ -428,7 +433,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         return Occupy(attacker);
     }
 
-    /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible. Beaten armies flee there.</summary>
+    /// <summary>Where a beaten army flees to. Leaving a battle at once costs nothing, so nobody gets away twice between two turns of their own.</summary>
+    private GridPoint? RefugeOf(Army army, Army winner) => army.HasFled ? null : FreeTileBeside(army.Position, winner.Position);
+
+    /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible.</summary>
     internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
     {
         GridPoint? best = null;
@@ -571,7 +579,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     /// <summary>Guards and bands rest, then the lairs stir.</summary>
     private void BeginWildTurn()
     {
-        RestoreMovement(Player.Nobody);
+        Refresh(Player.Nobody);
         foreach (Squad squad in State.Sites.SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
@@ -580,17 +588,19 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         Wild.StirLairs(this, _events);
     }
 
-    private void RestoreMovement(int owner)
+    /// <summary>The armies of a player can march again, and flee again.</summary>
+    private void Refresh(int owner)
     {
-        foreach (Squad squad in State.Armies.Where(army => army.Owner == owner).SelectMany(army => army.Squads))
+        foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
-            squad.Movement = Content.Units[squad.Unit].March;
+            army.HasFled = false;
+            army.Squads.ForEach(squad => squad.Movement = Content.Units[squad.Unit].March);
         }
     }
 
     private void BeginTurn(int active)
     {
-        RestoreMovement(active);
+        Refresh(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.
         bool isPaid = State.Turn == 1 || PayAndRest(active);
