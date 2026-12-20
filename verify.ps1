@@ -14,6 +14,8 @@ try {
         dotnet build game/Covenant.Game.csproj
         # Piping makes PowerShell wait, which it does not do by itself for a program with a window.
         & $env:GODOT --headless --path game --import | Out-Host
+        # Show the output before judging it.
+        $PSNativeCommandUseErrorActionPreference = $false
         $output = & $env:GODOT --headless --path game '--' --smoke-test 2>&1 | Out-String
         Write-Host $output
         if ($output -notmatch 'SMOKE TEST PASSED' -or $output -match '(?m)^(SCRIPT )?ERROR:') {

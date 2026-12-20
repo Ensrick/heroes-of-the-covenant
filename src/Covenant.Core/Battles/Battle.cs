@@ -22,7 +22,12 @@ public sealed class Battle
     private const int FieldRefreshTicks = 10;
     private const int GuardRadius = 6 * BattlePoint.Tile;
     private const int FormationSpacing = 900;
-    private const int ArrivalDistance = 150;
+
+    /// <summary>For this long after being shot at, a guarding squad goes for the shooters.</summary>
+    private const int UnderFireTicks = 5 * TicksPerSecond;
+
+    /// <summary>Way left at which a moving figure starts to look for its own place in the formation.</summary>
+    private const int FormingDistance = 3 * Torus.StraightStep;
 
     private readonly GameRules _rules;
     private readonly Rng _rng;
@@ -95,6 +100,13 @@ public sealed class Battle
         }
 
         squad.Order = order;
+        foreach (BattleFigure figure in squad.FigureList)
+        {
+            figure.HasArrived = false;
+            figure.Place = null;
+            figure.IsCutOff = false;
+        }
+
         return true;
     }
 
@@ -151,6 +163,7 @@ public sealed class Battle
     {
         StateHash hash = new();
         hash.Add(Tick);
+        hash.Add(_lastDamageTick);
         foreach (BattleSquad squad in _squads)
         {
             hash.Add((long)squad.Order.Kind);
@@ -158,6 +171,8 @@ public sealed class Battle
             hash.Add(squad.Order.Destination.X);
             hash.Add(squad.Order.Destination.Y);
             hash.Add(squad.HasEscaped ? 1 : 0);
+            hash.Add(squad.LastShooter);
+            hash.Add(squad.LastShotTick);
         }
 
         foreach (BattleFigure figure in _figures)
@@ -167,10 +182,15 @@ public sealed class Battle
             hash.Add(figure.Health);
             hash.Add(figure.Cooldown);
             hash.Add(figure.ShotsLeft);
+            hash.Add(figure.HasArrived ? 1 : 0);
+            hash.Add(figure.Place?.X ?? -1);
+            hash.Add(figure.Place?.Y ?? -1);
+            hash.Add(figure.IsCutOff ? 1 : 0);
         }
 
         foreach (Projectile projectile in _projectiles)
         {
+            hash.Add(projectile.By);
             hash.Add(projectile.At);
             hash.Add(projectile.Attack);
             hash.Add(projectile.LandsAt);
@@ -248,10 +268,9 @@ public sealed class Battle
         int quarry = squad.Order.Kind switch
         {
             OrderKind.Attack => squad.Order.TargetSquad,
-            OrderKind.Guard => NearestEnemySquad(squad, GuardRadius),
+            OrderKind.Guard => GuardQuarry(squad),
             _ => -1,
         };
-        bool everyoneArrived = true;
         foreach (BattleFigure figure in squad.FigureList)
         {
             if (!figure.IsAlive)
@@ -261,11 +280,10 @@ public sealed class Battle
 
             figure.Cooldown = Math.Max(1 - TickMs, figure.Cooldown - TickMs);
             BattlePoint? goal = null;
-            if (isWalking)
+            if (isWalking && !figure.HasArrived)
             {
                 figure.Victim = -1;
                 goal = WalkingGoal(squad, figure, before[figure.Id]);
-                everyoneArrived &= goal is null;
             }
             else if (!TryFight(squad, figure, quarry, before) && quarry >= 0)
             {
@@ -275,10 +293,29 @@ public sealed class Battle
             after[figure.Id] = Walk(squad, figure, before, goal);
         }
 
-        if (squad.Order.Kind == OrderKind.Move && everyoneArrived)
+        if (squad.Order.Kind == OrderKind.Move && squad.HasArrived)
         {
+            // Whoever was led out of a rain of arrows does not run back into it.
             squad.Order = SquadOrder.Guard;
+            squad.LastShooter = -1;
         }
+    }
+
+    /// <summary>Whom a guarding squad goes for: whoever comes close, otherwise whoever shoots at it from afar.</summary>
+    private int GuardQuarry(BattleSquad squad)
+    {
+        int near = NearestEnemySquad(squad, GuardRadius);
+        return near < 0 && IsUnderFire(squad) ? squad.LastShooter : near;
+    }
+
+    private bool IsUnderFire(BattleSquad squad) =>
+        squad.LastShooter >= 0 && Tick - squad.LastShotTick < UnderFireTicks && _squads[squad.LastShooter].IsActive;
+
+    /// <summary>A squad under fire from several sides keeps to the first shooter instead of running back and forth.</summary>
+    private void NoticeShot(BattleSquad squad, int shooter)
+    {
+        squad.LastShooter = IsUnderFire(squad) ? squad.LastShooter : shooter;
+        squad.LastShotTick = squad.LastShooter == shooter ? Tick : squad.LastShotTick;
     }
 
     private int NearestEnemySquad(BattleSquad squad, int within)
@@ -388,33 +425,58 @@ public sealed class Battle
         return best;
     }
 
-    /// <summary>Where a moving or retreating figure heads next, or null when it has arrived.</summary>
+    /// <summary>
+    /// Where a moving or retreating figure heads next. It follows the distance field until it can walk
+    /// straight to its place in the formation, and from then on only goes there.
+    /// </summary>
     private BattlePoint? WalkingGoal(BattleSquad squad, BattleFigure figure, BattlePoint from)
     {
         if (squad.Order.Kind == OrderKind.Retreat)
         {
-            return NextCell(_fieldsToEdges[squad.Side], from);
+            BattlePoint? next = NextCell(_fieldsToEdges[squad.Side], from);
+            figure.HasArrived = next is null;
+            return next;
         }
 
         int[] field = _fieldsToPoints[squad.Index];
-        if (field[Arena.IndexOf(from.Cell)] > 3 * Torus.StraightStep)
+        if (field[Arena.IndexOf(from.Cell)] == int.MaxValue)
+        {
+            // Walled in. It cannot come any closer.
+            figure.HasArrived = true;
+            return null;
+        }
+
+        figure.Place ??= FindPlace(squad, figure, from, field);
+        if (figure.Place is not { } place)
         {
             return NextCell(field, from);
         }
 
+        long stride = Stride(squad);
+        figure.HasArrived = from.SquaredDistanceTo(place) <= stride * stride;
+        return place;
+    }
+
+    /// <summary>The figure's own place at the destination, or null while there is no straight way to it yet.</summary>
+    private BattlePoint? FindPlace(BattleSquad squad, BattleFigure figure, BattlePoint from, int[] field)
+    {
         BattlePoint destination = squad.Order.Destination;
         int inward = squad.Side == Attacker ? 1 : -1;
         BattlePoint place = Arena.Clamp(FormationPlace(destination, figure.Slot, squad.FigureList.Count, squad.Unit.Radius, inward));
-        BattlePoint goal = IsClearLine(from, place) ? place : destination;
-        bool hasArrived = from.SquaredDistanceTo(goal) <= (long)ArrivalDistance * ArrivalDistance;
-        return hasArrived || !IsClearLine(from, goal) ? null : goal;
+        if (!figure.IsCutOff && field[Arena.IndexOf(from.Cell)] <= FormingDistance && Arena.IsClearLine(from, place))
+        {
+            return place;
+        }
+
+        // At the end of the field without a way to the own place, the destination itself has to do.
+        return NextCell(field, from) is null ? destination : null;
     }
 
     private BattlePoint? ChaseGoal(BattleFigure figure, int quarry, BattlePoint[] before)
     {
         BattlePoint from = before[figure.Id];
         int nearest = ClosestIn(_squads[quarry], from, (Arena.Width + Arena.Height) * BattlePoint.Tile, before).Figure;
-        if (IsClearLine(from, before[nearest]))
+        if (Arena.IsClearLine(from, before[nearest]))
         {
             return before[nearest];
         }
@@ -431,33 +493,23 @@ public sealed class Battle
     private BattlePoint? NextCell(int[] field, BattlePoint from) =>
         Arena.Downhill(field, from.Cell) is { } next ? BattlePoint.CentreOf(next) : null;
 
-    /// <summary>Samples the straight line every quarter tile.</summary>
-    private bool IsClearLine(BattlePoint from, BattlePoint to)
-    {
-        int samples = (int)(FixedMath.Sqrt(from.SquaredDistanceTo(to)) / (BattlePoint.Tile / 4)) + 1;
-        for (int sample = 1; sample <= samples; sample++)
-        {
-            BattlePoint point = new(
-                from.X + (int)((long)(to.X - from.X) * sample / samples),
-                from.Y + (int)((long)(to.Y - from.Y) * sample / samples));
-            if (!Arena.IsOpen(point))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>Distance a figure covers in one tick.</summary>
+    private static int Stride(BattleSquad squad) => squad.Unit.Speed / TicksPerSecond;
 
     private BattlePoint Walk(BattleSquad squad, BattleFigure figure, BattlePoint[] before, BattlePoint? goal)
     {
         BattlePoint from = before[figure.Id];
+        if (squad.Order.Kind == OrderKind.Hold)
+        {
+            return from;
+        }
+
         int stepX = 0;
         int stepY = 0;
         if (goal is { } target)
         {
             long distance = FixedMath.Sqrt(from.SquaredDistanceTo(target));
-            long stride = Math.Min(distance, squad.Unit.Speed / TicksPerSecond);
+            long stride = Math.Min(distance, Stride(squad));
             if (distance > 0)
             {
                 stepX = (int)((target.X - from.X) * stride / distance);
@@ -467,7 +519,38 @@ public sealed class Battle
 
         // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
         (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
-        return FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY), (stepX + pushX, 0), (0, stepY + pushY));
+        return goal is not null && squad.Order.Kind is OrderKind.Move or OrderKind.Retreat
+            ? March(figure, from, (stepX, stepY), (pushX, pushY))
+            : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY), (stepX + pushX, 0), (0, stepY + pushY));
+    }
+
+    /// <summary>
+    /// One step of a figure that was sent somewhere. Pushes are weaker than steps and never take it off its way:
+    /// tile by tile it comes closer to the destination, and a clear line to its place stays clear. So every
+    /// figure arrives, however closely they crowd.
+    /// </summary>
+    private BattlePoint March(BattleFigure figure, BattlePoint from, (int X, int Y) step, (int X, int Y) push)
+    {
+        BattlePoint own = new(from.X + step.X, from.Y + step.Y);
+        BattlePoint pushed = Arena.Clamp(new BattlePoint(own.X + push.X, own.Y + push.Y));
+        if (IsOnWay(pushed))
+        {
+            return pushed;
+        }
+
+        if (IsOnWay(own))
+        {
+            return own;
+        }
+
+        // The line was clear by less than a rounded step, right at the corner of a rock.
+        figure.Place = null;
+        figure.IsCutOff = true;
+        return from;
+
+        bool IsOnWay(BattlePoint to) => figure is { Place: { } place, IsCutOff: false }
+            ? Arena.IsOpen(to) && Arena.IsClearLine(to, place)
+            : to.Cell == own.Cell;
     }
 
     private BattlePoint FirstOpen(BattlePoint from, params ReadOnlySpan<(int X, int Y)> steps)
@@ -517,7 +600,8 @@ public sealed class Battle
             }
         }
 
-        int limit = Math.Max(20, squad.Unit.Speed / TicksPerSecond / 2);
+        // Weaker than a step even when it pushes along both axes, so it slows a figure but never stops it.
+        int limit = Stride(squad) / 2;
         return ((int)Math.Clamp(x, -limit, limit), (int)Math.Clamp(y, -limit, limit));
     }
 
@@ -543,6 +627,11 @@ public sealed class Battle
             if (target.HasEscaped)
             {
                 continue;
+            }
+
+            if (hit.WasShot)
+            {
+                NoticeShot(target, _squadOfFigure[hit.By].Index);
             }
 
             int expected = Combat.ExpectedDamage(_rules, hit.Attack, _squadOfFigure[hit.By].Unit, target.Unit);
@@ -573,9 +662,7 @@ public sealed class Battle
     {
         foreach (BattleSquad squad in _squads)
         {
-            int edge = squad.Side == Attacker ? 0 : Arena.Width - 1;
-            if (squad.Order.Kind == OrderKind.Retreat && squad.IsActive
-                && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.Position.Cell.X == edge))
+            if (squad.Order.Kind == OrderKind.Retreat && squad.IsActive && squad.HasArrived)
             {
                 squad.HasEscaped = true;
                 _events.Add(new SquadEscaped(squad.Index));

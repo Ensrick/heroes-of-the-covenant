@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
@@ -26,7 +27,37 @@ internal static class ContentChecks
             problems = problems.Concat(CheckUnit(unit, content));
         }
 
+        foreach (LairDef lair in content.Lairs.Values.OrderBy(lair => lair.Id, StringComparer.Ordinal))
+        {
+            problems = problems
+                .Concat(InRange(lair.Id, "tier", lair.Tier, 1, LairDef.HighestTier))
+                .Concat(InRange(lair.Id, "lootMinimum", lair.LootMinimum, 0, lair.LootMaximum))
+                .Concat(InRange(lair.Id, "guards", lair.Guards.Count, 1, content.Rules.ArmyMaximumSquads))
+                .Concat(CheckSquads(lair.Id, lair.Guards, content));
+        }
+
+        for (int tier = 1; tier <= LairDef.HighestTier; tier++)
+        {
+            int wanted = tier;
+            problems = content.Lairs.Values.Any(lair => lair.Tier == wanted) ? problems : problems.Append($"There is no lair of tier {wanted}.");
+        }
+
         return problems;
+    }
+
+    public static IEnumerable<string> CheckSquads(string id, IEnumerable<SquadSpec> squads, GameContent content)
+    {
+        foreach (SquadSpec squad in squads)
+        {
+            if (!content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
+            {
+                yield return $"{id}: unknown unit '{squad.Unit}'.";
+            }
+            else if (squad.Level < 1 || squad.Level > Combat.MaximumLevel(content.Rules, unit))
+            {
+                yield return $"{id}: '{squad.Unit}' cannot be level {squad.Level}.";
+            }
+        }
     }
 
     private static IEnumerable<string> CheckRules(GameRules rules) =>
@@ -59,7 +90,10 @@ internal static class ContentChecks
             yield return $"{faith.Id}: opposes {opposite.Id}, but {opposite.Id} opposes {opposite.Opposes}.";
         }
 
-        foreach (string problem in IsColor(faith.Id, faith.Color))
+        IEnumerable<string> others = IsColor(faith.Id, faith.Color)
+            .Concat(InRange(faith.Id, "startingArmy", faith.StartingArmy.Count, 0, content.Rules.ArmyMaximumSquads))
+            .Concat(CheckSquads(faith.Id, faith.StartingArmy, content));
+        foreach (string problem in others)
         {
             yield return problem;
         }
@@ -70,7 +104,7 @@ internal static class ContentChecks
         .. content.Faiths.ContainsKey(unit.Faith) || unit.Faith == UnitDef.Neutral
             ? (string[])[]
             : [$"{unit.Id}: unknown faith '{unit.Faith}'."],
-        .. InRange(unit.Id, "figures", unit.Figures, 1, 8),
+        .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, 300),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),

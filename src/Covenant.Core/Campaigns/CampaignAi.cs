@@ -1,14 +1,42 @@
+using Covenant.Core.Balance;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>A first computer opponent: each army goes for the closest fight it expects to win.</summary>
+/// <summary>A first computer opponent: each army goes for the closest fight it expects to win, and rests when it is worn out.</summary>
 public static class CampaignAi
 {
-    /// <summary>Attack only when at least this many percent as strong as the target.</summary>
-    private const int ConfidencePercent = 130;
+    /// <summary>An army with less than this share of its full strength rests.</summary>
+    private const int RestedPercent = 85;
 
-    /// <summary>Plays the active player's whole turn, including ending it.</summary>
+    /// <summary>Attack a site only when at least this many percent as strong as its guards.</summary>
+    private const int SitePercent = 130;
+
+    /// <summary>Rivals grow while one waits, so an even fight is good enough.</summary>
+    private const int RivalPercent = 100;
+
+    /// <summary>
+    /// Lets computer players take their turns until a human has something to do: a turn of their own, an
+    /// attack to answer, or the end of the game. Their own defeat counts, as the others could go on for ever.
+    /// </summary>
+    public static IReadOnlyList<CampaignEvent> PlayUntilHumanIsNeeded(Campaign campaign)
+    {
+        List<CampaignEvent> events = [];
+        CampaignState state = campaign.State;
+        while (state is { Winner: null, Pending: null }
+            && !state.Players[state.ActivePlayer].IsHuman
+            && state.Players.Exists(player => player is { IsHuman: true, IsDefeated: false }))
+        {
+            events.AddRange(PlayTurn(campaign));
+        }
+
+        return events;
+    }
+
+    /// <summary>
+    /// Plays the active player's turn and ends it. When it attacks a human player it stops with that battle
+    /// pending, because they may want to lead the defence. Call it again afterwards to go on with the turn.
+    /// </summary>
     public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign)
     {
         List<CampaignEvent> events = [];
@@ -18,16 +46,19 @@ public static class CampaignAi
             // Every move either spends movement or ends in a battle, so this stops by itself.
             while (campaign.State.Winner is null && campaign.FindArmy(id) is { } army && ChooseTarget(campaign, army) is { } target)
             {
-                CommandResult result = campaign.Execute(new MoveArmy(id, target));
-                events.AddRange(result.Events);
-                if (campaign.State.Pending is not null)
-                {
-                    events.AddRange(campaign.Execute(new FightAutomatically()).Events);
-                }
-                else
+                events.AddRange(campaign.Execute(new MoveArmy(id, target)).Events);
+                if (campaign.State.Pending is not { } battle)
                 {
                     break;
                 }
+
+                int defender = campaign.OwnerAt(battle.Target);
+                if (defender != Player.Nobody && campaign.State.Players[defender].IsHuman)
+                {
+                    return events;
+                }
+
+                events.AddRange(campaign.Execute(new FightAutomatically()).Events);
             }
         }
 
@@ -42,11 +73,17 @@ public static class CampaignAi
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
         int strength = campaign.StrengthOf(army.Squads);
+        int full = army.Squads.Sum(squad => PointValue.Of(campaign.Content.Rules, campaign.Content.Units[squad.Unit], squad.Level));
+        if ((long)strength * 100 < (long)full * RestedPercent)
+        {
+            return null;
+        }
+
         int closest = int.MaxValue;
         GridPoint? found = null;
-        foreach ((GridPoint position, int resistance) in Targets(campaign, army.Owner))
+        foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))
         {
-            if ((long)strength * 100 < (long)resistance * ConfidencePercent || campaign.PlanTravel(army, position) is not { } plan)
+            if (strength < needed || campaign.PlanTravel(army, position) is not { } plan)
             {
                 continue;
             }
@@ -61,16 +98,17 @@ public static class CampaignAi
         return found;
     }
 
-    private static IEnumerable<(GridPoint Position, int Resistance)> Targets(Campaign campaign, int owner)
+    /// <summary>Everything that could be attacked, and the strength an army should have for it.</summary>
+    private static IEnumerable<(GridPoint Position, long Needed)> Targets(Campaign campaign, int owner)
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return (army.Position, campaign.StrengthOf(army.Squads));
+            yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)RivalPercent / 100);
         }
 
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null))
         {
-            yield return (site.Position, campaign.StrengthOf(site.Guards));
+            yield return (site.Position, campaign.StrengthOf(site.Guards) * (long)SitePercent / 100);
         }
     }
 }

@@ -31,6 +31,7 @@ public sealed class CampaignState
     /// <summary>Set while an attack waits to be fought. Nothing else can happen until then.</summary>
     public PendingBattle? Pending { get; set; }
 
+    /// <summary>Set when the game is over: the last player standing, or <see cref="Player.Nobody"/> when the last rivals fell together.</summary>
     public int? Winner { get; set; }
 
     public int TakeId() => NextId++;
@@ -43,12 +44,13 @@ public sealed class CampaignState
         hash.Add(ActivePlayer);
         hash.Add(NextId);
         hash.Add(BattleCount);
-        hash.Add(Winner ?? -1);
+        hash.Add(Winner ?? -2);
         hash.Add(Pending?.AttackingArmy ?? -1);
         hash.Add(Pending is { } pending ? (pending.Target.X * 100_000L) + pending.Target.Y : -1);
         foreach (Player player in Players)
         {
             hash.Add(player.Faith);
+            hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Gold);
             hash.Add(player.IsDefeated ? 1 : 0);
         }

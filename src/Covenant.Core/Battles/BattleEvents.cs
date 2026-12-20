@@ -21,6 +21,6 @@ public enum BattleOutcome
     AttackerWins,
     DefenderWins,
 
-    /// <summary>Neither side could make progress. The attacker withdraws.</summary>
+    /// <summary>Neither side could make progress, or nobody is left on the field. The attacker withdraws.</summary>
     Stalemate,
 }

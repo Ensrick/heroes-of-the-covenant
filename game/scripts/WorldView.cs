@@ -15,13 +15,15 @@ public partial class WorldView : Node2D
     private const int TileHeight = 48;
     private const float ScrollSpeed = 900;
     private const float FastestZoom = 2.5f;
+    private const float ArmyRadius = 18;
 
     private Vector2 _camera;
     private float _zoom = 1;
-    private bool _isDragging;
-    private GridPoint _hovered;
     private Army? _selected;
     private TravelPlan? _plan;
+
+    // What the map still shows while the moves of the others are replayed, one after the other.
+    private (List<Army> Armies, List<Site> Sites)? _past;
 
     [Signal]
     public delegate void TileClickedEventHandler(Vector2I tile);
@@ -49,18 +51,62 @@ public partial class WorldView : Node2D
         }
     }
 
-    public GridPoint Hovered => _hovered;
-
     private Torus Grid => Session.Campaign.Map.Grid;
 
-    /// <summary>Moves the camera the short way round, so nothing jumps when it crosses a seam.</summary>
     public void Focus(GridPoint point)
     {
-        GridPoint current = CellAt(_camera);
-        GridPoint delta = Grid.Delta(Grid.Wrap(current), point);
-        _camera = CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
+        _camera = NearestCentreOf(point);
         QueueRedraw();
     }
+
+    /// <summary>The rules play a whole turn at once. From here on the map shows what has been replayed of it.</summary>
+    public void BeginReplay()
+    {
+        CampaignState state = Session.Campaign.State;
+        _past = (
+            [.. state.Armies.Select(army => new Army { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [.. army.Squads] })],
+            [.. state.Sites.Select(site => new Site { Id = site.Id, Name = site.Name, Position = site.Position, Owner = site.Owner, Guards = [.. site.Guards] })]);
+    }
+
+    /// <summary>Brings the map one event further and follows it with the camera.</summary>
+    /// <returns>Whether there was something to see.</returns>
+    public bool Replay(CampaignEvent happened)
+    {
+        (List<Army> armies, List<Site> sites) = _past ?? ([], []);
+        switch (happened)
+        {
+            case ArmyMoved moved:
+                armies.Find(army => army.Id == moved.Army)?.Position = moved.To;
+                sites.RemoveAll(site => site.Position == moved.To);
+                Focus(moved.To);
+                return true;
+            case BattleResolved battle:
+                Focus(battle.Target);
+                return true;
+            case ArmyDestroyed destroyed:
+                armies.RemoveAll(army => army.Id == destroyed.Army);
+                return false;
+            case ArmiesMerged merged:
+                armies.RemoveAll(army => army.Id == merged.Army);
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    public void EndReplay()
+    {
+        _past = null;
+        QueueRedraw();
+    }
+
+    /// <summary>The army that the map shows on a tile.</summary>
+    public Army? ArmyOnShow(GridPoint point) =>
+        _past is { } past ? past.Armies.Find(army => army.Position == point) : Session.Campaign.ArmyAt(point);
+
+    /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
+    public Vector2 ToScreen(GridPoint point, float above = 0) =>
+        ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
 
     public override void _Process(double delta)
     {
@@ -82,21 +128,13 @@ public partial class WorldView : Node2D
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
                 ZoomBy(1 / 1.1f);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Middle or MouseButton.Right } button:
-                _isDragging = button.Pressed;
-                break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
-                GridPoint clicked = Grid.Wrap(CellAt(ToWorld(button.Position)));
+                GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(button.Position)));
                 EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y));
                 break;
-            case InputEventMouseMotion motion:
-                if (_isDragging)
-                {
-                    _camera -= motion.Relative / _zoom;
-                    QueueRedraw();
-                }
-
-                _hovered = Grid.Wrap(CellAt(ToWorld(motion.Position)));
+            case InputEventMouseMotion motion when (motion.ButtonMask & (MouseButtonMask.Middle | MouseButtonMask.Right)) != 0:
+                _camera -= motion.Relative / _zoom;
+                QueueRedraw();
                 break;
             default:
                 return;
@@ -137,12 +175,12 @@ public partial class WorldView : Node2D
                 DrawStep(cell, point, isThisTurn);
             }
 
-            if (Session.Campaign.SiteAt(point) is { } site)
+            if ((_past?.Sites.Find(site => site.Position == point) ?? Session.Campaign.SiteAt(point)) is { } site)
             {
                 DrawSite(CentreOf(cell), site);
             }
 
-            if (Session.Campaign.ArmyAt(point) is { } army)
+            if (ArmyOnShow(point) is { } army)
             {
                 DrawArmy(CentreOf(cell), army);
             }
@@ -158,6 +196,39 @@ public partial class WorldView : Node2D
         float y = point.Y / TileHeight;
         return new GridPoint(Mathf.RoundToInt(x + y), Mathf.RoundToInt(y - x));
     }
+
+    /// <summary>Of all copies of a tile, the one nearest to the camera. Nothing jumps when a seam is crossed.</summary>
+    private Vector2 NearestCentreOf(GridPoint point)
+    {
+        GridPoint current = CellAt(_camera);
+        GridPoint delta = Grid.Delta(Grid.Wrap(current), point);
+        return CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
+    }
+
+    /// <summary>
+    /// The cell that a click means. Armies and sites are drawn taller than their tile, so they cover a part
+    /// of the three tiles behind them.
+    /// </summary>
+    private GridPoint CellUnder(Vector2 point)
+    {
+        GridPoint ground = CellAt(point);
+        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1)])
+        {
+            GridPoint front = new(ground.X + x, ground.Y + y);
+            Vector2 centre = CentreOf(new Vector2I(front.X, front.Y));
+            if ((Session.Campaign.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
+                || (Session.Campaign.SiteAt(Grid.Wrap(front)) is not null && SiteBox(centre).HasPoint(point)))
+            {
+                return front;
+            }
+        }
+
+        return ground;
+    }
+
+    private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
+
+    private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {
@@ -224,7 +295,7 @@ public partial class WorldView : Node2D
 
     private void DrawSite(Vector2 centre, Site site)
     {
-        Rect2 box = new(centre - new Vector2(17, 30), new Vector2(34, 32));
+        Rect2 box = SiteBox(centre);
         DrawRect(box, Session.ColorOf(site.Owner));
         DrawRect(box, site.Guards.Count > 0 ? Colors.Crimson : Colors.Black, filled: false, width: 2);
         Label(centre + new Vector2(0, 18), site.Name, 13);
@@ -232,14 +303,14 @@ public partial class WorldView : Node2D
 
     private void DrawArmy(Vector2 centre, Army army)
     {
-        if (army == Selected)
+        if (army.Id == Selected?.Id)
         {
             DrawPolyline([.. Diamond(centre, 0.95f), Diamond(centre, 0.95f)[0]], Colors.White, 3);
         }
 
-        Vector2 body = centre - new Vector2(0, 16);
-        DrawCircle(body, 18, Colors.Black);
-        DrawCircle(body, 16, Session.ColorOf(army.Owner));
+        Vector2 body = ArmyCentre(centre);
+        DrawCircle(body, ArmyRadius, Colors.Black);
+        DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
         Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17);
     }
 

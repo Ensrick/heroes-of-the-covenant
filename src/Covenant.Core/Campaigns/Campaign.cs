@@ -41,6 +41,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
 
+    /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
+    public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
+
+    /// <summary>The army on a tile, or else the guards of the site there. Empty when nobody would defend it.</summary>
+    public List<Squad> DefendersAt(GridPoint point) => ArmyAt(point)?.Squads ?? SiteAt(point)?.Guards ?? [];
+
     /// <summary>The slowest squad sets the pace.</summary>
     public int FullMovement(Army army) => army.Squads.Min(squad => Content.Units[squad.Unit].March);
 
@@ -217,8 +223,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         WriteBack(battle, Battle.Defender, defenders);
         int attackerLosses = attackerStrength - StrengthOf(attacker.Squads);
         int defenderLosses = defenderStrength - StrengthOf(defenders);
-        int experience = Reward(attacker.Squads, defenderLosses);
-        Reward(defenders, attackerLosses);
+        int attackerExperience = Reward(attacker.Squads, defenderLosses);
+        int defenderExperience = Reward(defenders, attackerLosses);
+        int defender = OwnerAt(pending.Target);
 
         State.Pending = null;
         State.BattleCount++;
@@ -232,7 +239,8 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             attacker.Movement = 0;
         }
 
-        _events.Add(new BattleResolved(battle.Outcome, pending.Target, experience, loot));
+        _events.Add(new BattleResolved(
+            attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot));
         RemoveIfEmpty(attacker);
         if (defendingArmy is not null)
         {
@@ -279,7 +287,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         {
             GridPoint candidate = Map.Grid.Offset(point, direction);
             int distance = Map.Grid.Distance(candidate, awayFrom);
-            if (distance > bestDistance && Map.TerrainAt(candidate).IsPassable && ArmyAt(candidate) is null && SiteAt(candidate) is null)
+            if (distance > bestDistance && Map.CanStep(point, direction) && ArmyAt(candidate) is null && SiteAt(candidate) is null)
             {
                 best = candidate;
                 bestDistance = distance;
@@ -288,9 +296,6 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
         return best;
     }
-
-    private List<Squad> DefendersAt(GridPoint target) =>
-        ArmyAt(target)?.Squads ?? SiteAt(target)?.Guards ?? throw new InvalidOperationException($"Nobody defends {target}.");
 
     private List<SquadSetup> Setups(List<Squad> squads) =>
         [.. squads.Select(squad => new SquadSetup(squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth]))];
@@ -359,11 +364,12 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             }
         }
 
-        List<int> standing = [.. Enumerable.Range(0, State.Players.Count).Where(index => !State.Players[index].IsDefeated)];
-        if (standing.Count == 1 && State.Players.Count > 1)
+        int[] standing = [.. Enumerable.Range(0, State.Players.Count).Where(index => !State.Players[index].IsDefeated)];
+        if (standing.Length < 2)
         {
-            State.Winner = standing[0];
-            _events.Add(new CampaignWon(standing[0]));
+            // All hits of a tick land together, so the last two armies can destroy each other.
+            State.Winner = standing.Length == 1 ? standing[0] : Player.Nobody;
+            _events.Add(new CampaignEnded(State.Winner.Value));
         }
     }
 
@@ -376,6 +382,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             {
                 State.ActivePlayer = 0;
                 State.Turn++;
+                State.Sites.ForEach(site => site.Guards.ForEach(Heal));
             }
         }
         while (State.Players[State.ActivePlayer].IsDefeated);

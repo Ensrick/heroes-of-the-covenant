@@ -138,6 +138,50 @@ public sealed class Arena
     public GridPoint NearestOpen(GridPoint wish) =>
         NearestCell(wish, index => !_blocked[index]) ?? throw new InvalidOperationException("The arena has no open cell.");
 
+    /// <summary>
+    /// Whether a straight walk stays on open cells and cuts no corner. This is exact, so a figure that
+    /// sets out on a clear line also finds the rest of it clear.
+    /// </summary>
+    public bool IsClearLine(BattlePoint from, BattlePoint to)
+    {
+        GridPoint cell = from.Cell;
+        GridPoint last = to.Cell;
+        int stepX = Math.Sign(to.X - from.X);
+        int stepY = Math.Sign(to.Y - from.Y);
+        long lengthX = Math.Abs(to.X - from.X);
+        long lengthY = Math.Abs(to.Y - from.Y);
+        long toColumn = stepX > 0 ? BattlePoint.Tile - (from.X % BattlePoint.Tile) : from.X % BattlePoint.Tile;
+        long toRow = stepY > 0 ? BattlePoint.Tile - (from.Y % BattlePoint.Tile) : from.Y % BattlePoint.Tile;
+        while (cell != last)
+        {
+            // Which border comes first? Comparing shares of the line this way needs no division. Zero is a corner.
+            int order = cell.X == last.X ? 1 : cell.Y == last.Y ? -1 : (toColumn * lengthY).CompareTo(toRow * lengthX);
+            if (order == 0 && !CanStep(cell, new GridPoint(stepX, stepY)))
+            {
+                return false;
+            }
+
+            if (order <= 0)
+            {
+                cell = cell with { X = cell.X + stepX };
+                toColumn += BattlePoint.Tile;
+            }
+
+            if (order >= 0)
+            {
+                cell = cell with { Y = cell.Y + stepY };
+                toRow += BattlePoint.Tile;
+            }
+
+            if (!IsOpen(cell))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private GridPoint? NearestCell(GridPoint wish, Func<int, bool> isAllowed)
     {
         GridPoint? best = null;

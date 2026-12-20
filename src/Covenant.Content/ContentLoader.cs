@@ -26,19 +26,22 @@ public static partial class ContentLoader
         Dictionary<string, FaithDef> faiths = [];
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
+        Dictionary<string, LairDef> lairs = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
             string rulesFile = Path.Combine(folder, "rules.json");
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;
-            Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, problems);
-            Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, problems);
+            Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, [], problems);
+            Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
+            Collect(Path.Combine(folder, "lairs.json"), lairs, lair => lair.Id, [], problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
+                HashSet<string> seen = [];
                 foreach (string file in Directory.EnumerateFiles(unitFolder, "*.json").Order(StringComparer.Ordinal))
                 {
-                    Collect(file, units, unit => unit.Id, problems);
+                    Collect(file, units, unit => unit.Id, seen, problems);
                 }
             }
         }
@@ -49,18 +52,27 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
-        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values);
+        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values, lairs.Values);
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }
 
-    internal static T? Read<T>(string file, List<string> problems)
+    /// <param name="version">Format version that the file must have, if it has one. Looked at first, because an old file rarely fits a new record.</param>
+    internal static T? Read<T>(string file, List<string> problems, int? version = null)
         where T : class
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), ContentJson.Options)
-                ?? throw new JsonException("The file is empty.");
+            string json = File.ReadAllText(file);
+            using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
+            if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
+            {
+                throw new JsonException($"This comes from another version of the game. It has format {found}, this one reads {version}.");
+            }
+
+            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
+            string[] empty = [.. NullEntries(document.RootElement, "$")];
+            return empty.Length == 0 ? record : throw new JsonException($"{string.Join(", ", empty)} must not be null.");
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -69,19 +81,34 @@ public static partial class ContentLoader
         }
     }
 
+    private static int? FormatVersion(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("formatVersion", out JsonElement version)
+            && version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out int number)
+            ? number
+            : null;
+
+    /// <summary>The serializer checks the members of a record for null, but not the entries of a list.</summary>
+    private static IEnumerable<string> NullEntries(JsonElement element, string path) => element.ValueKind switch
+    {
+        JsonValueKind.Null when path.EndsWith(']') => [path],
+        JsonValueKind.Array => element.EnumerateArray().SelectMany((entry, index) => NullEntries(entry, $"{path}[{index}]")),
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member => NullEntries(member.Value, $"{path}.{member.Name}")),
+        _ => [],
+    };
+
     internal static bool IsValidId(string id) => IdPattern().IsMatch(id);
 
     [GeneratedRegex("^[a-z0-9-]+:[a-z0-9-]+$")]
     private static partial Regex IdPattern();
 
-    private static void Collect<T>(string file, Dictionary<string, T> into, Func<T, string> idOf, List<string> problems)
+    /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>
+    private static void Collect<T>(string file, Dictionary<string, T> into, Func<T, string> idOf, HashSet<string> seen, List<string> problems)
     {
         if (!File.Exists(file))
         {
             return;
         }
 
-        HashSet<string> seen = [];
         foreach (T record in Read<List<T>>(file, problems) ?? [])
         {
             string id = idOf(record);
@@ -92,7 +119,7 @@ public static partial class ContentLoader
 
             if (!seen.Add(id))
             {
-                problems.Add($"{Path.GetFileName(file)}: id '{id}' appears twice.");
+                problems.Add($"{Path.GetFileName(file)}: id '{id}' appears twice in this pack.");
             }
 
             into[id] = record;

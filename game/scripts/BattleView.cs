@@ -49,6 +49,16 @@ public partial class BattleView : Node2D
 
     public (int Attacker, int Defender) Owners { get; set; }
 
+    /// <summary>The part of the screen that no bar covers.</summary>
+    public Func<Rect2> FreeArea { get; set; } = null!;
+
+    /// <summary>Where a point of the battlefield is on the screen.</summary>
+    public Vector2 ToScreen(BattlePoint point)
+    {
+        (float scale, Vector2 offset) = Layout();
+        return (ToField(point) * scale) + offset;
+    }
+
     public void Begin(Battle battle, int side)
     {
         Battle = battle;
@@ -184,10 +194,10 @@ public partial class BattleView : Node2D
                         0,
                         (double)shot.FlightTicks / Battle.TicksPerSecond));
                     break;
-                case FigureHit when !_hasMetEnemy && !IsAutomatic:
+                case FigureHit when !_hasMetEnemy:
                     // Fast speeds would otherwise skip the moment where orders matter most.
                     _hasMetEnemy = true;
-                    if (Settings.BattleSpeed > 2)
+                    if (!IsAutomatic && Settings.BattleSpeed > 2)
                     {
                         SetPaused(true);
                     }
@@ -204,45 +214,51 @@ public partial class BattleView : Node2D
 
     private (float Scale, Vector2 Offset) Layout()
     {
-        // Leaves room for the bars at the top and bottom.
-        const float Margin = 70;
-        Vector2 screen = GetViewportRect().Size;
+        Rect2 area = FreeArea();
         Vector2 field = new(Battle.Arena.Width * Tile, Battle.Arena.Height * Tile);
-        float scale = Math.Min(screen.X / field.X, (screen.Y - (2 * Margin)) / field.Y);
-        return (scale, (screen - (field * scale)) / 2);
+        float scale = Math.Min(area.Size.X / field.X, area.Size.Y / field.Y);
+        return (scale, area.GetCenter() - (field * scale / 2));
     }
 
     private void Select(Vector2 from, Vector2 to, bool isAdding)
     {
         (float scale, Vector2 offset) = Layout();
-        bool isClick = from.DistanceTo(to) < DragThreshold;
-        Rect2 box = new Rect2((from - offset) / scale, (to - from) / scale).Abs().Grow(isClick ? Tile * 0.6f : 0);
-        IEnumerable<int> caught = Battle.Squads
-            .Where(squad => squad.Side == Side && squad.IsActive)
-            .Where(squad => squad.Figures.Any(figure => figure.IsAlive && box.HasPoint(ToField(figure.Position))))
-            .Select(squad => squad.Index);
-        List<int> found = [.. isClick ? caught.Take(1) : caught];
         if (!isAdding)
         {
             _selected.Clear();
         }
 
-        _selected.UnionWith(found);
+        if (from.DistanceTo(to) < DragThreshold)
+        {
+            if (SquadNear((to - offset) / scale, isOurs: true) is { } clicked)
+            {
+                _selected.Add(clicked);
+            }
+
+            return;
+        }
+
+        Rect2 box = new Rect2((from - offset) / scale, (to - from) / scale).Abs();
+        _selected.UnionWith(Battle.Squads
+            .Where(squad => squad.Side == Side && squad.IsActive)
+            .Where(squad => squad.Figures.Any(figure => figure.IsAlive && box.HasPoint(ToField(figure.Position))))
+            .Select(squad => squad.Index));
     }
+
+    /// <summary>The squad of the nearest living figure within one tile, or null.</summary>
+    private int? SquadNear(Vector2 at, bool isOurs) => Battle.Squads
+        .Where(squad => (squad.Side == Side) == isOurs && squad.IsActive)
+        .SelectMany(squad => squad.Figures.Where(figure => figure.IsAlive).Select(figure => (squad.Index, Distance: at.DistanceTo(ToField(figure.Position)))))
+        .Where(candidate => candidate.Distance < Tile)
+        .OrderBy(candidate => candidate.Distance)
+        .Select(candidate => (int?)candidate.Index)
+        .FirstOrDefault();
 
     private void OrderAt(Vector2 screen)
     {
         (float scale, Vector2 offset) = Layout();
         Vector2 at = (screen - offset) / scale;
-        int target = Battle.Squads
-            .Where(squad => squad.Side != Side && squad.IsActive)
-            .SelectMany(squad => squad.Figures.Where(figure => figure.IsAlive).Select(figure => (squad.Index, Distance: at.DistanceTo(ToField(figure.Position)))))
-            .Where(candidate => candidate.Distance < Tile)
-            .OrderBy(candidate => candidate.Distance)
-            .Select(candidate => candidate.Index)
-            .DefaultIfEmpty(-1)
-            .First();
-        if (target >= 0)
+        if (SquadNear(at, isOurs: false) is { } target)
         {
             Order(SquadOrder.AttackSquad(target));
             return;

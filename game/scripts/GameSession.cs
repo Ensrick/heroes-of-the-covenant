@@ -17,7 +17,7 @@ public sealed class GameSession
 
     public static string ContentFolder { get; } = FindContentFolder();
 
-    public static string QuickSave { get; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
+    public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
 
     public GameContent Content { get; }
 
@@ -29,10 +29,23 @@ public sealed class GameSession
 
     public bool IsHumanTurn => Campaign.State.Players[Campaign.State.ActivePlayer].IsHuman;
 
+    public IEnumerable<Army> HumanArmies => Campaign.State.Armies.Where(army => army.Owner == HumanPlayer);
+
+    /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
+    public bool IsOver => Campaign.State.Winner is not null || Campaign.State.Players[HumanPlayer].IsDefeated;
+
     public static GameSession StartNew(string mapName, string faith, ulong seed)
     {
         GameContent content = ContentLoader.Load(ContentFolder);
         MapFile map = MapFile.Load(Path.Combine(ContentFolder, "maps", mapName + ".map.json"), content);
+        return new GameSession(content, map, map.StartCampaign(content, seed, faith));
+    }
+
+    public static GameSession StartRandom(int size, string faith, ulong seed)
+    {
+        GameContent content = ContentLoader.Load(ContentFolder);
+        IEnumerable<string> playable = content.Faiths.Values.Where(other => other.StartingArmy.Count > 0).Select(other => other.Id);
+        MapFile map = MapGenerator.Generate(content, new MapSettings(size, [.. playable.Order(StringComparer.Ordinal)]), seed);
         return new GameSession(content, map, map.StartCampaign(content, seed, faith));
     }
 

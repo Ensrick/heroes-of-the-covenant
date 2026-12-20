@@ -43,6 +43,8 @@ public sealed record UnitDef(
     IReadOnlyList<UnitRole> StrongAgainst,
     string Glyph)
 {
+    public const int MaximumFigures = 8;
+
     /// <summary>Faith of units that serve nobody.</summary>
     public const string Neutral = "neutral";
 }

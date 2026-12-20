@@ -10,44 +10,56 @@ namespace Covenant.Game;
 public partial class Main : Node
 {
     private const string FirstMap = "first-steps";
-    private const string PlayerFaith = "base:order";
+    private const string Introduction = "Click a tile to see the path, click it again to go. A red tile means a fight.";
+    private const int RandomMapSize = 64;
     private const double ComputerMoveSeconds = 0.35;
+    private const double BattleReportSeconds = 1.5;
+    private const int MostProblemsShown = 6;
+
+    /// <summary>The interface is made for at least this much room. Larger text never leaves it less.</summary>
+    private static readonly Vector2 SmallestLayout = new(800, 450);
 
     private readonly Queue<CampaignEvent> _computerEvents = new();
+    private readonly Dialog _dialog = new();
+
+    // Null on the start screen, before the first game.
     private GameSession _session = null!;
     private WorldView _world = null!;
     private BattleView? _battleView;
     private CanvasLayer _interface = null!;
+    private Control _topBar = null!;
     private Label _status = null!;
     private Label _details = null!;
     private Label _message = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
-    private HBoxContainer _battleBar = null!;
+    private Control _battleBar = null!;
+    private CheckButton _automatic = null!;
     private Button _pause = null!;
     private Label _speed = null!;
-    private PanelContainer _dialog = null!;
-    private VBoxContainer _dialogContent = null!;
     private double _untilNextEvent;
 
     public override void _Ready()
     {
-        GetTree().Root.ContentScaleFactor = (float)Settings.InterfaceScale;
-        BuildInterface();
-        string[] arguments = OS.GetCmdlineUserArgs();
-        if (arguments.Contains("--smoke-test"))
+        bool isTest = OS.GetCmdlineUserArgs().Contains("--smoke-test");
+        if (isTest)
         {
-            SmokeTest.Run(this);
-            return;
+            Settings.UseForTest();
         }
 
-        StartSession(GameSession.StartNew(FirstMap, PlayerFaith, Time.GetTicksUsec()));
-        Say("Click a tile to see the path, click it again to go. Red tiles mean a fight.");
+        BuildInterface();
+        FitToWindow();
+        GetTree().Root.SizeChanged += FitToWindow;
+        GoOn();
+        if (isTest)
+        {
+            SmokeTest.Run(this);
+        }
     }
 
     public override void _Process(double delta)
     {
-        if (_battleView is not null || _computerEvents.Count == 0)
+        if (_battleView is not null || _dialog.Visible || _computerEvents.Count == 0)
         {
             return;
         }
@@ -56,18 +68,16 @@ public partial class Main : Node
         if (_untilNextEvent <= 0)
         {
             ShowComputerEvent(_computerEvents.Dequeue());
-            if (_computerEvents.Count == 0)
-            {
-                FinishComputerTurns();
-            }
+            GoOn();
         }
     }
 
+    /// <summary>An open dialog sees keys first and lets only saving and loading through.</summary>
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
-            ToggleMenu();
+            OpenMenu();
         }
         else if (_battleView is { } battle)
         {
@@ -80,7 +90,7 @@ public partial class Main : Node
                 battle.SelectAll();
             }
         }
-        else if (@event.IsActionPressed("end_turn"))
+        else if (@event.IsActionPressed("end_turn", exactMatch: true))
         {
             EndTurn();
         }
@@ -100,9 +110,18 @@ public partial class Main : Node
         GetViewport().SetInputAsHandled();
     }
 
+    internal GameSession? Session => _session;
+
+    internal WorldView World => _world;
+
     internal BattleView? CurrentBattle => _battleView;
 
-    internal bool IsShowingComputerTurn => _computerEvents.Count > 0;
+    internal Dialog Dialog => _dialog;
+
+    /// <summary>Everything that has to fit on the screen.</summary>
+    internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
+
+    internal bool IsPlayersTurn => _session.IsHumanTurn && _computerEvents.Count == 0 && _battleView is null && !_dialog.Visible;
 
     internal void StartSession(GameSession session)
     {
@@ -115,36 +134,78 @@ public partial class Main : Node
         _world.TileClicked += tile => ClickTile(new GridPoint(tile.X, tile.Y));
         AddChild(_world);
         _dialog.Hide();
-        Army? army = session.Campaign.State.Armies.Find(army => army.Owner == session.HumanPlayer);
-        _world.Selected = army;
-        if (army is not null)
+        _topBar.Show();
+        ShowWorld();
+        GoOn();
+    }
+
+    /// <summary>Leads to whatever comes next: the end, a battle, the moves of the others, or the player's turn.</summary>
+    private void GoOn()
+    {
+        if (_session is null)
         {
-            _world.Focus(army.Position);
+            ChooseGame("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
+            return;
         }
 
-        ShowWorld();
-        if (session.Campaign.State.Pending is not null)
+        if (_computerEvents.Count > 0)
         {
-            OfferBattle();
+            return;
+        }
+
+        _world.EndReplay();
+        SelectLivingArmy();
+        RefreshStatus();
+        CampaignState state = _session.Campaign.State;
+        if (_session.IsOver)
+        {
+            ShowEnd();
+        }
+        else if (state.Pending is { } battle)
+        {
+            _world.Focus(battle.Target);
+            OfferBattle(battle);
+        }
+        else if (_session.IsHumanTurn)
+        {
+            if (_world.Selected is { } army)
+            {
+                _world.Focus(army.Position);
+            }
+
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : $"Turn {state.Turn}.");
+        }
+        else
+        {
+            Say("The others are moving.");
+            _world.BeginReplay();
+            foreach (CampaignEvent happened in CampaignAi.PlayUntilHumanIsNeeded(_session.Campaign))
+            {
+                _computerEvents.Enqueue(happened);
+            }
+
+            _untilNextEvent = 0;
         }
     }
 
-    internal void ClickTile(GridPoint tile)
+    private void ClickTile(GridPoint tile)
     {
-        if (_computerEvents.Count > 0 || _dialog.Visible)
+        if (_computerEvents.Count > 0)
         {
             return;
         }
 
         Campaign campaign = _session.Campaign;
-        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && army != _world.Selected && _world.Plan?.Path.Destination != tile)
+        bool isConfirmed = _world.Plan?.Path.Destination == tile;
+        if (!isConfirmed && campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer)
         {
-            // The first click on another army of ours selects it. With a path on show, the second click merges.
+            // This also puts away the path on show, so a click on the selected army itself is never pointless.
             _world.Selected = army;
+            Say(string.Empty);
         }
         else if (_world.Selected is { } selected)
         {
-            if (_world.Plan?.Path.Destination == tile)
+            if (isConfirmed)
             {
                 Travel(selected, tile);
             }
@@ -158,6 +219,14 @@ public partial class Main : Node
         RefreshStatus();
     }
 
+    private void SelectLivingArmy()
+    {
+        if (_world.Selected is not { } army || _session.Campaign.FindArmy(army.Id) is null)
+        {
+            _world.Selected = _session.HumanArmies.FirstOrDefault();
+        }
+    }
+
     private string DescribePlan(Campaign campaign, GridPoint tile)
     {
         if (_world.Plan is not { } plan)
@@ -166,15 +235,11 @@ public partial class Main : Node
         }
 
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
-        if (!plan.EndsInBattle)
-        {
-            return time;
-        }
-
-        int ours = campaign.StrengthOf(_world.Selected!.Squads);
-        int theirs = campaign.StrengthOf(campaign.ArmyAt(tile)?.Squads ?? campaign.SiteAt(tile)!.Guards);
-        return $"{time} Your strength {ours}, theirs {theirs}.";
+        return plan.EndsInBattle ? $"{time} {CompareStrength(_world.Selected!.Squads, campaign.DefendersAt(tile))}" : time;
     }
+
+    private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
+        $"Your strength {_session.Campaign.StrengthOf(ours)}, theirs {_session.Campaign.StrengthOf(theirs)}.";
 
     private void Travel(Army army, GridPoint tile)
     {
@@ -191,30 +256,33 @@ public partial class Main : Node
             _world.Selected = _session.Campaign.FindArmy(merged.Into);
         }
 
+        Say(string.Empty);
         _world.Focus(army.Position);
-        if (_session.Campaign.State.Pending is not null)
+        if (_session.Campaign.State.Pending is { } battle)
         {
-            OfferBattle();
+            OfferBattle(battle);
         }
     }
 
-    private void OfferBattle() => ShowDialog(
-        "Battle!",
-        "Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.",
-        ("Fight", BeginBattle),
-        ("Automatic", () =>
-        {
-            CommandResult result = _session.Campaign.Execute(new FightAutomatically());
-            ShowResult(result);
-        }));
-
-    internal void BeginBattle()
+    private void OfferBattle(PendingBattle battle)
     {
-        PendingBattle pending = _session.Campaign.State.Pending!;
-        int attacker = _session.Campaign.FindArmy(pending.AttackingArmy)!.Owner;
-        int defender = _session.Campaign.ArmyAt(pending.Target)?.Owner ?? Player.Nobody;
-        _battleView = new BattleView { Session = _session, Owners = (attacker, defender) };
-        _battleView.Begin(_session.Campaign.CreatePendingBattle(), attacker == _session.HumanPlayer ? Battle.Attacker : Battle.Defender);
+        Campaign campaign = _session.Campaign;
+        Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
+        List<Squad> defenders = campaign.DefendersAt(battle.Target);
+        bool isOurAttack = attacker.Owner == _session.HumanPlayer;
+        _dialog.Ask(
+            isOurAttack ? "Battle!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
+            (isOurAttack ? CompareStrength(attacker.Squads, defenders) : CompareStrength(defenders, attacker.Squads))
+                + "\nLead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.",
+            null,
+            ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
+            ("Automatic", () => ShowResult(campaign.Execute(new FightAutomatically()))));
+    }
+
+    private void BeginBattle(int side, (int Attacker, int Defender) owners)
+    {
+        _battleView = new BattleView { Session = _session, Owners = owners, FreeArea = AreaBetweenBars };
+        _battleView.Begin(_session.Campaign.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
         AddChild(_battleView);
@@ -222,8 +290,15 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Disabled;
         _worldBar.Hide();
         _battleBar.Show();
+        _automatic.ButtonPressed = false;
         RefreshBattleBar();
         Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
+    }
+
+    private Rect2 AreaBetweenBars()
+    {
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y);
     }
 
     private void EndBattle()
@@ -232,116 +307,130 @@ public partial class Main : Node
         _battleView.QueueFree();
         _battleView = null;
         ShowWorld();
+        Say(string.Empty);
         ShowResult(result);
     }
 
     private void ShowResult(CommandResult result)
     {
-        BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
-        if (_world.Selected is { } army && _session.Campaign.FindArmy(army.Id) is null)
-        {
-            _world.Selected = _session.Campaign.State.Armies.Find(other => other.Owner == _session.HumanPlayer);
-        }
-
+        SelectLivingArmy();
         RefreshStatus();
         _world.QueueRedraw();
-        if (_session.Campaign.State.Winner is { } winner)
+        if (_session.IsOver)
         {
-            ShowEnd(winner);
+            ShowEnd();
             return;
         }
 
-        string title = battle.Outcome switch
-        {
-            BattleOutcome.AttackerWins => "Victory",
-            BattleOutcome.Stalemate => "No decision",
-            _ => "Defeat",
-        };
-        int levels = result.Events.OfType<SquadLevelled>().Count(level => _world.Selected?.Squads.Exists(squad => squad.Id == level.Squad) == true);
-        string text = $"Each surviving squad gains {battle.ExperienceEach} experience."
-            + (battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
+        BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
+        bool wasOurAttack = battle.Attacker == _session.HumanPlayer;
+        string title = battle.Outcome == BattleOutcome.Stalemate ? "No decision"
+            : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
+            : "Defeat";
+        int levels = result.Events.OfType<SquadLevelled>()
+            .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
+        string text = $"Each surviving squad gains {(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)} experience."
+            + (wasOurAttack && battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
             + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
-        ShowDialog(title, text, ("Continue", _dialog.Hide));
+        _dialog.Ask(title, text, GoOn, ("Continue", GoOn));
     }
 
-    private void ShowEnd(int winner) => ShowDialog(
-        winner == _session.HumanPlayer ? "You have won" : "You have lost",
-        $"{_session.NameOf(winner)} rules on turn {_session.Campaign.State.Turn}.",
-        ("New game", NewGame),
-        ("Quit", () => GetTree().Quit()));
-
-    private void NewGame() => StartSession(GameSession.StartNew(FirstMap, PlayerFaith, Time.GetTicksUsec()));
-
-    internal void EndTurn()
+    private void ShowEnd()
     {
-        if (!_session.IsHumanTurn || _computerEvents.Count > 0 || !_session.Campaign.Execute(new EndTurn()).IsDone)
+        (string title, string text) = _session.Campaign.State.Winner switch
         {
+            null => ("You have lost", "Your last army has fallen, while your rivals fight on."),
+            Player.Nobody => ("Nobody has won", "The last armies destroyed each other."),
+            { } winner when winner == _session.HumanPlayer => ("You have won", "No rival is left standing."),
+            { } winner => ("You have lost", $"{_session.NameOf(winner)} rules."),
+        };
+        _dialog.Ask(
+            title,
+            $"{text} The game ended on turn {_session.Campaign.State.Turn}.",
+            null,
+            ("New game", () => NewGame(GoOn)),
+            ("Load (F9)", Load),
+            ("Quit", Quit));
+    }
+
+    private void NewGame(Action back) => ChooseGame("New game", back, ("Back", back));
+
+    private void ChooseGame(string title, Action? onEscape, params (string Text, Action Pressed)[] others) => _dialog.Ask(
+        title,
+        "Choose a faith and a world. Random worlds are different every time, and fair to both sides.",
+        onEscape,
+        [
+            ("Order, random world", () => StartRandom("base:order")),
+            ("Chaos, random world", () => StartRandom("base:chaos")),
+            ("Order, First Steps", () => StartFirstSteps("base:order")),
+            ("Chaos, First Steps", () => StartFirstSteps("base:chaos")),
+            .. others,
+        ]);
+
+    private void StartFirstSteps(string faith) => Start("The game could not start", () => GameSession.StartNew(FirstMap, faith, NewSeed()));
+
+    private void StartRandom(string faith) => Start("The game could not start", () => GameSession.StartRandom(RandomMapSize, faith, NewSeed()));
+
+    private void Load()
+    {
+        if (File.Exists(GameSession.QuickSave))
+        {
+            Start("Loading failed", () => GameSession.Load(GameSession.QuickSave));
+        }
+        else
+        {
+            _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
+        }
+    }
+
+    /// <summary>Content, maps and saves can be broken. That is told on the screen, and the player is back where they were.</summary>
+    private void Start(string failure, Func<GameSession> create)
+    {
+        GameSession session;
+        try
+        {
+            session = create();
+        }
+        catch (Exception error) when (error is ContentException or InvalidOperationException)
+        {
+            GD.PushWarning(error.ToString());
+            string[] problems = error.Message.Split(System.Environment.NewLine);
+            string more = problems.Length > MostProblemsShown ? $"\nand {problems.Length - MostProblemsShown} more, all listed in the log." : string.Empty;
+            _dialog.Ask(failure, string.Join('\n', problems.Take(MostProblemsShown)) + more, GoOn, ("Try again", () => Start(failure, create)), ("Back", GoOn));
             return;
         }
 
-        _world.Plan = null;
-        while (_session.Campaign.State.Winner is null && !_session.IsHumanTurn)
-        {
-            foreach (CampaignEvent happened in CampaignAi.PlayTurn(_session.Campaign))
-            {
-                _computerEvents.Enqueue(happened);
-            }
-        }
+        StartSession(session);
+    }
 
-        _untilNextEvent = 0;
-        RefreshStatus();
+    /// <summary>Short enough to tell a friend.</summary>
+    private static ulong NewSeed() => GD.Randi() % 1_000_000;
+
+    private void EndTurn()
+    {
+        if (_computerEvents.Count == 0 && _session.IsHumanTurn && _session.Campaign.Execute(new EndTurn()).IsDone)
+        {
+            _world.Plan = null;
+            GoOn();
+        }
     }
 
     /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
     private void ShowComputerEvent(CampaignEvent happened)
     {
-        _untilNextEvent = 0;
-        GridPoint? place = happened switch
-        {
-            ArmyMoved moved => moved.To,
-            BattleResolved battle => battle.Target,
-            _ => null,
-        };
-        if (place is { } point)
-        {
-            _world.Focus(point);
-            _untilNextEvent = ComputerMoveSeconds;
-        }
-
+        _untilNextEvent = _world.Replay(happened) ? ComputerMoveSeconds : 0;
         if (happened is BattleResolved resolved)
         {
+            _untilNextEvent = BattleReportSeconds;
             Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
         }
     }
 
-    private void FinishComputerTurns()
-    {
-        if (_session.Campaign.State.Winner is { } winner)
-        {
-            ShowEnd(winner);
-            return;
-        }
-
-        Army? army = _session.Campaign.State.Armies.Find(army => army.Owner == _session.HumanPlayer);
-        if (_world.Selected is null || _session.Campaign.FindArmy(_world.Selected.Id) is null)
-        {
-            _world.Selected = army;
-        }
-
-        if (_world.Selected is { } selected)
-        {
-            _world.Focus(selected.Position);
-        }
-
-        Say($"Turn {_session.Campaign.State.Turn}.");
-        RefreshStatus();
-    }
-
     private void Save()
     {
-        if (!_session.IsHumanTurn || _computerEvents.Count > 0 || _battleView is not null)
+        if (_session is null or { IsOver: true } || _computerEvents.Count > 0)
         {
-            Say("You can save on your own turn, outside a battle.");
+            Say("You can save on your own turn and before a battle.");
             return;
         }
 
@@ -357,60 +446,48 @@ public partial class Main : Node
         }
     }
 
-    private void Load()
+    private void OpenMenu()
     {
-        try
+        if (_battleView is { } battle)
         {
-            StartSession(GameSession.Load(GameSession.QuickSave));
-            Say("Loaded.");
-        }
-        catch (ContentException error)
-        {
-            Say($"Loading failed: {error.Message}");
-        }
-    }
-
-    private void ToggleMenu()
-    {
-        if (_session.Campaign.State.Pending is not null && _battleView is null)
-        {
+            battle.SetPaused(true);
+            _dialog.Ask(
+                "Menu",
+                "The battle is paused.",
+                Nothing,
+                ("Back to the battle", Nothing),
+                ("Larger text", () => ScaleInterface(0.25)),
+                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Quit", Quit));
             return;
         }
 
-        if (_dialog.Visible)
-        {
-            _dialog.Hide();
-            return;
-        }
-
-        _battleView?.SetPaused(true);
-        if (_battleView is not null)
-        {
-            ShowDialog("Menu", "The battle is paused.", ("Back to the battle", _dialog.Hide), ("Quit", () => GetTree().Quit()));
-            return;
-        }
-
-        ShowDialog(
+        _dialog.Ask(
             "Menu",
             "Text and button size is saved as soon as you change it.",
-            ("Back", _dialog.Hide),
-            ("Save (F5)", () =>
-            {
-                _dialog.Hide();
-                Save();
-            }),
+            Nothing,
+            ("Back", Nothing),
+            ("Save (F5)", Save),
             ("Load (F9)", Load),
-            ("New game", NewGame),
+            ("New game", () => NewGame(Nothing)),
             ("Larger text", () => ScaleInterface(0.25)),
             ("Smaller text", () => ScaleInterface(-0.25)),
-            ("Quit", () => GetTree().Quit()));
+            ("Quit", Quit));
     }
 
     private void ScaleInterface(double by)
     {
-        Settings.InterfaceScale += by;
-        GetTree().Root.ContentScaleFactor = (float)Settings.InterfaceScale;
-        _world.QueueRedraw();
+        // Starts from the size on the screen, so that every press shows an effect when the window limits it.
+        Settings.InterfaceScale = GetTree().Root.ContentScaleFactor + by;
+        FitToWindow();
+        OpenMenu();
+    }
+
+    private void FitToWindow()
+    {
+        Window window = GetTree().Root;
+        float most = Math.Min(window.Size.X / SmallestLayout.X, window.Size.Y / SmallestLayout.Y);
+        window.ContentScaleFactor = Math.Min((float)Settings.InterfaceScale, most);
     }
 
     private void ChangeSpeed(double by)
@@ -431,7 +508,6 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Inherit;
         _worldBar.Show();
         _battleBar.Hide();
-        RefreshStatus();
     }
 
     private void RefreshStatus()
@@ -439,7 +515,7 @@ public partial class Main : Node
         CampaignState state = _session.Campaign.State;
         Player human = state.Players[_session.HumanPlayer];
         _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}    Gold {human.Gold}";
-        if (_world.Selected is not { Squads.Count: > 0 } army)
+        if (_world.Selected is not { } army)
         {
             _details.Text = "No army selected.";
             _movement.Value = 0;
@@ -462,6 +538,10 @@ public partial class Main : Node
     {
         "refusal.no-movement" => "This army has no movement left this turn.",
         "refusal.no-path" => "There is no way to get there.",
+        "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
+        "refusal.battle-pending" => "A battle has to be fought first.",
+        "refusal.no-battle" => "There is no battle to fight.",
+        "refusal.game-over" => "This game is over.",
         _ => key,
     };
 
@@ -470,98 +550,78 @@ public partial class Main : Node
         _interface = new CanvasLayer();
         AddChild(_interface);
 
-        PanelContainer top = Panel(Control.LayoutPreset.TopWide);
+        _topBar = AddBar(Control.LayoutPreset.TopWide);
         HBoxContainer topRow = new();
-        _status = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _message = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
+        _status = new Label();
+        _message = new Label
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
         topRow.AddChild(_status);
         topRow.AddChild(_message);
-        top.AddChild(topRow);
+        _topBar.AddChild(topRow);
 
-        PanelContainer side = Panel(Control.LayoutPreset.BottomLeft);
-        side.GrowVertical = Control.GrowDirection.Begin;
+        _worldBar = AddBar(Control.LayoutPreset.BottomLeft);
         HBoxContainer sideRow = new();
         _movement = new ProgressBar
         {
             FillMode = (int)ProgressBar.FillModeEnum.BottomToTop,
             ShowPercentage = false,
             CustomMinimumSize = new Vector2(16, 0),
+            SizeFlagsVertical = Control.SizeFlags.Fill,
         };
+        _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
+        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
         _details = new Label { CustomMinimumSize = new Vector2(330, 0) };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
-        sideColumn.AddChild(Button("End turn (Enter)", EndTurn));
+        sideColumn.AddChild(Widgets.Button("End turn (Enter)", EndTurn));
         sideRow.AddChild(_movement);
         sideRow.AddChild(sideColumn);
-        side.AddChild(sideRow);
-        _worldBar = side;
+        _worldBar.AddChild(sideRow);
 
-        PanelContainer bottom = Panel(Control.LayoutPreset.BottomWide);
-        bottom.GrowVertical = Control.GrowDirection.Begin;
-        _battleBar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        bottom.AddChild(_battleBar);
-        _battleBar.VisibilityChanged += () => bottom.Visible = _battleBar.Visible;
-        _pause = Button("Start (Space)", () => _battleView?.SetPaused(!_battleView.IsPaused));
+        _battleBar = AddBar(Control.LayoutPreset.BottomWide);
+        HBoxContainer orders = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        _pause = Widgets.Button("Start (Space)", () => _battleView?.SetPaused(!_battleView.IsPaused));
         _speed = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Center };
-        _battleBar.AddChild(_pause);
-        _battleBar.AddChild(Button("Slower", () => ChangeSpeed(-Settings.SpeedStep)));
-        _battleBar.AddChild(_speed);
-        _battleBar.AddChild(Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
-        _battleBar.AddChild(Button("Select all (A)", () => _battleView?.SelectAll()));
-        _battleBar.AddChild(Button("Hold", () => _battleView?.Order(SquadOrder.Guard)));
-        _battleBar.AddChild(Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat)));
-        CheckButton automatic = new() { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
-        automatic.Toggled += isOn =>
+        orders.AddChild(_pause);
+        orders.AddChild(Widgets.Button("Slower", () => ChangeSpeed(-Settings.SpeedStep)));
+        orders.AddChild(_speed);
+        orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
+        orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
+        orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
+        orders.AddChild(Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat)));
+        _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
+        _automatic.Toggled += isOn =>
         {
             if (_battleView is not null)
             {
                 _battleView.IsAutomatic = isOn;
             }
         };
-        _battleBar.VisibilityChanged += () => automatic.ButtonPressed = false;
-        _battleBar.AddChild(automatic);
-        _battleBar.Hide();
+        orders.AddChild(_automatic);
+        _battleBar.AddChild(orders);
 
-        _dialog = Panel(Control.LayoutPreset.Center);
-        _dialog.GrowHorizontal = Control.GrowDirection.Both;
-        _dialog.GrowVertical = Control.GrowDirection.Both;
-        _dialogContent = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
-        _dialog.AddChild(_dialogContent);
-        _dialog.Hide();
+        // Last, so that it lies in front of everything else.
+        _interface.AddChild(_dialog);
     }
 
-    private PanelContainer Panel(Control.LayoutPreset place)
+    /// <summary>A bar along an edge of the screen. Hidden until it is needed, and it grows away from its edge.</summary>
+    private PanelContainer AddBar(Control.LayoutPreset edge)
     {
-        PanelContainer panel = new();
-        _interface.AddChild(panel);
-        panel.SetAnchorsPreset(place);
-        return panel;
+        PanelContainer bar = Widgets.Panel();
+        bar.GrowVertical = edge == Control.LayoutPreset.TopWide ? Control.GrowDirection.End : Control.GrowDirection.Begin;
+        _interface.AddChild(bar);
+        bar.SetAnchorsAndOffsetsPreset(edge);
+        bar.Hide();
+        return bar;
     }
 
-    private static Button Button(string text, Action pressed)
+    private void Quit() => GetTree().Quit();
+
+    private static void Nothing()
     {
-        // Without focus, Space and Enter always reach the game instead of the last button used.
-        Button button = new() { Text = text, FocusMode = Control.FocusModeEnum.None };
-        button.Pressed += pressed;
-        return button;
-    }
-
-    private void ShowDialog(string title, string text, params (string Text, Action Pressed)[] choices)
-    {
-        foreach (Node child in _dialogContent.GetChildren())
-        {
-            child.QueueFree();
-        }
-
-        Label heading = new() { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
-        heading.AddThemeFontSizeOverride("font_size", 26);
-        _dialogContent.AddChild(heading);
-        _dialogContent.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        foreach ((string choice, Action pressed) in choices)
-        {
-            _dialogContent.AddChild(Button(choice, pressed));
-        }
-
-        _dialog.Show();
     }
 }

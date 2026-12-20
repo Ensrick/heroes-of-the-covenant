@@ -8,6 +8,8 @@ using Covenant.Core.Definitions;
 const string Usage = """
     covenant validate [content folder]           Check every content file and map.
     covenant balance [content folder]            Print prices and one-on-one results for all units.
+    covenant mapgen <seed> [size]                Write a random map to standard output.
+    covenant mapcheck [count] [size]             Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     """;
 
@@ -17,6 +19,8 @@ try
     {
         ["validate", .. string[] rest] => Validate(rest.FirstOrDefault() ?? "content/base"),
         ["balance", .. string[] rest] => Balance(rest.FirstOrDefault() ?? "content/base"),
+        ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
+        ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
         _ => Fail(Usage),
     };
@@ -76,6 +80,39 @@ static int Balance(string folder)
     return 0;
 }
 
+static MapSettings RandomMap(GameContent content, int size) =>
+    new(size, [.. content.Faiths.Values.Where(faith => faith.StartingArmy.Count > 0).Select(faith => faith.Id).Order(StringComparer.Ordinal)]);
+
+static int Generate(ulong seed, string[] options)
+{
+    GameContent content = ContentLoader.Load("content/base");
+    Console.Write(MapGenerator.Generate(content, RandomMap(content, options.Length > 0 ? int.Parse(options[0]) : 64), seed).ToJson());
+    return 0;
+}
+
+static int CheckMaps(string[] options)
+{
+    int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
+    GameContent content = ContentLoader.Load("content/base");
+    MapSettings settings = RandomMap(content, options.Length > 1 ? int.Parse(options[1]) : 64);
+    int failed = 0;
+    Stopwatch watch = Stopwatch.StartNew();
+    Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+    {
+        try
+        {
+            MapGenerator.Generate(content, settings, (ulong)seed);
+        }
+        catch (InvalidOperationException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            Interlocked.Increment(ref failed);
+        }
+    });
+    Console.WriteLine($"{count - failed} of {count} seeds gave a valid map of {settings.Size} tiles, in {watch.Elapsed.TotalSeconds:F1} s.");
+    return failed == 0 ? 0 : 1;
+}
+
 static int Play(string file, string[] options)
 {
     ulong seed = options.Length > 0 ? ulong.Parse(options[0]) : 1;
@@ -88,7 +125,7 @@ static int Play(string file, string[] options)
         int turn = campaign.State.Turn;
         foreach (CampaignEvent happened in CampaignAi.PlayTurn(campaign))
         {
-            if (happened is BattleResolved or PlayerDefeated or CampaignWon or ArmyDestroyed)
+            if (happened is BattleResolved or PlayerDefeated or CampaignEnded or ArmyDestroyed)
             {
                 Console.WriteLine($"turn {turn}: {happened}");
             }

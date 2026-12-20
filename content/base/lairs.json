@@ -1,0 +1,153 @@
+[
+  {
+    "id": "base:bandit-camp",
+    "name": "Bandit camp",
+    "tier": 1,
+    "lootMinimum": 100,
+    "lootMaximum": 160,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      },
+      {
+        "unit": "base:bandit",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:wolf-den",
+    "name": "Wolf den",
+    "tier": 1,
+    "lootMinimum": 80,
+    "lootMaximum": 140,
+    "guards": [
+      {
+        "unit": "base:wolf",
+        "level": 1
+      },
+      {
+        "unit": "base:wolf",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:outlaw-post",
+    "name": "Outlaw post",
+    "tier": 2,
+    "lootMinimum": 180,
+    "lootMaximum": 260,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:old-barrow",
+    "name": "Old barrow",
+    "tier": 2,
+    "lootMinimum": 200,
+    "lootMaximum": 280,
+    "guards": [
+      {
+        "unit": "base:restless-dead",
+        "level": 1
+      },
+      {
+        "unit": "base:restless-dead",
+        "level": 1
+      },
+      {
+        "unit": "base:restless-dead",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:raider-fort",
+    "name": "Raider fort",
+    "tier": 3,
+    "lootMinimum": 320,
+    "lootMaximum": 440,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 2
+      },
+      {
+        "unit": "base:bandit",
+        "level": 2
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:troll-cave",
+    "name": "Troll cave",
+    "tier": 3,
+    "lootMinimum": 340,
+    "lootMaximum": 460,
+    "guards": [
+      {
+        "unit": "base:cave-troll",
+        "level": 1
+      },
+      {
+        "unit": "base:cave-troll",
+        "level": 1
+      },
+      {
+        "unit": "base:wolf",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "id": "base:sunken-crypt",
+    "name": "Sunken crypt",
+    "tier": 4,
+    "lootMinimum": 560,
+    "lootMaximum": 760,
+    "guards": [
+      {
+        "unit": "base:restless-dead",
+        "level": 3
+      },
+      {
+        "unit": "base:restless-dead",
+        "level": 3
+      },
+      {
+        "unit": "base:restless-dead",
+        "level": 2
+      },
+      {
+        "unit": "base:cave-troll",
+        "level": 2
+      },
+      {
+        "unit": "base:cave-troll",
+        "level": 2
+      }
+    ]
+  }
+]

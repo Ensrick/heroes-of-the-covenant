@@ -4,8 +4,11 @@ namespace Covenant.Core.Battles;
 
 public enum OrderKind
 {
-    /// <summary>Stand, and fight enemies that come close.</summary>
+    /// <summary>Wait, and go for enemies that come close or that shoot at the squad.</summary>
     Guard,
+
+    /// <summary>Stand, and fight only what is in reach.</summary>
+    Hold,
 
     /// <summary>Walk to a point without stopping to fight.</summary>
     Move,
@@ -20,6 +23,8 @@ public enum OrderKind
 public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, BattlePoint Destination = default)
 {
     public static SquadOrder Guard => new(OrderKind.Guard);
+
+    public static SquadOrder Hold => new(OrderKind.Hold);
 
     public static SquadOrder Retreat => new(OrderKind.Retreat);
 
@@ -71,6 +76,14 @@ public sealed class BattleSquad
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
 
     internal List<BattleFigure> FigureList { get; } = [];
+
+    /// <summary>Squad that last shot at this one, or -1.</summary>
+    internal int LastShooter { get; set; } = -1;
+
+    internal int LastShotTick { get; set; }
+
+    /// <summary>Whether a move or retreat order has been carried out.</summary>
+    internal bool HasArrived => FigureList.TrueForAll(figure => !figure.IsAlive || figure.HasArrived);
 
     /// <summary>Middle of the living figures.</summary>
     public BattlePoint Centre
@@ -127,4 +140,13 @@ public sealed class BattleFigure
     public int Victim { get; internal set; } = -1;
 
     public bool IsAlive => Health > 0;
+
+    /// <summary>Set once a moving or retreating figure is where it was sent. It stays set when others push it away.</summary>
+    internal bool HasArrived { get; set; }
+
+    /// <summary>Where a move order ends for this figure. Null while it is still on the way there.</summary>
+    internal BattlePoint? Place { get; set; }
+
+    /// <summary>Set when a rock got between the figure and its place. From then on it goes to the destination itself.</summary>
+    internal bool IsCutOff { get; set; }
 }

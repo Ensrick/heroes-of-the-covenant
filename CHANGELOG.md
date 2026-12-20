@@ -8,8 +8,12 @@ and maps carry their own format versions.
 ### Added
 
 - A world map that wraps around in both directions, with a path preview and a second click to go.
-- Battles in real time with pause, from 0.5x to 10x speed, with box selection, retreat and limited shots.
+- Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
+  shots.
 - Automatic battles that follow exactly the same rules and give the same experience.
-- Experience, levels, healing, loot, and saving.
-- A first computer opponent, whose moves the camera follows.
-- Units for Order and Chaos, neutral guards, and one map.
+- The choice to lead your own defence when a computer player attacks you.
+- Experience, levels, loot, saving, and healing for armies and the guards of sites alike.
+- A first computer opponent, whose moves the camera follows. It rests when it is worn out.
+- Units for Order and Chaos, neutral guards, and one hand-made map.
+- Random worlds from a seed, with the same sites at similar distances for every player.
+- Clear messages for content, maps and saves that are damaged or do not fit together.

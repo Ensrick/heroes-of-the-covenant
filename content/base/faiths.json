@@ -3,48 +3,98 @@
     "id": "base:life",
     "name": "Life",
     "opposes": "base:death",
-    "color": "8fd18a"
+    "color": "8fd18a",
+    "startingArmy": []
   },
   {
     "id": "base:death",
     "name": "Death",
     "opposes": "base:life",
-    "color": "7a6a8f"
+    "color": "7a6a8f",
+    "startingArmy": []
   },
   {
     "id": "base:order",
     "name": "Order",
     "opposes": "base:chaos",
-    "color": "e3c35b"
+    "color": "e3c35b",
+    "startingArmy": [
+      {
+        "unit": "base:order-captain",
+        "level": 1
+      },
+      {
+        "unit": "base:order-spearman",
+        "level": 1
+      },
+      {
+        "unit": "base:order-spearman",
+        "level": 1
+      },
+      {
+        "unit": "base:order-knight",
+        "level": 1
+      },
+      {
+        "unit": "base:order-crossbowman",
+        "level": 1
+      }
+    ]
   },
   {
     "id": "base:chaos",
     "name": "Chaos",
     "opposes": "base:order",
-    "color": "c8503c"
+    "color": "c8503c",
+    "startingArmy": [
+      {
+        "unit": "base:chaos-warlord",
+        "level": 1
+      },
+      {
+        "unit": "base:chaos-goblin",
+        "level": 1
+      },
+      {
+        "unit": "base:chaos-marauder",
+        "level": 1
+      },
+      {
+        "unit": "base:chaos-wolf-rider",
+        "level": 1
+      },
+      {
+        "unit": "base:chaos-axe-thrower",
+        "level": 1
+      }
+    ]
   },
   {
     "id": "base:air",
     "name": "Air",
     "opposes": "base:earth",
-    "color": "a9d6ee"
+    "color": "a9d6ee",
+    "startingArmy": []
   },
   {
     "id": "base:earth",
     "name": "Earth",
     "opposes": "base:air",
-    "color": "9a7448"
+    "color": "9a7448",
+    "startingArmy": []
   },
   {
     "id": "base:fire",
     "name": "Fire",
     "opposes": "base:water",
-    "color": "ee8434"
+    "color": "ee8434",
+    "startingArmy": []
   },
   {
     "id": "base:water",
     "name": "Water",
     "opposes": "base:fire",
-    "color": "4179c4"
+    "color": "4179c4",
+    "startingArmy": []
   }
 ]
