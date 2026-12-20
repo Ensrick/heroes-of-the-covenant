@@ -17,6 +17,32 @@ public sealed class FactionTests : IDisposable
 
     public void Dispose() => File.Delete(_file);
 
+    /// <summary>Each element of a faith counts for itself and against its opposite, so that opposites cancel out.</summary>
+    [Fact]
+    public void A_faith_resists_its_elements_and_suffers_from_their_opposites()
+    {
+        Assert.Equal([("base:chaos", -2000), ("base:order", 2000)], Resists(Order));
+        Assert.Equal([("base:chaos", -1000), ("base:death", -1000), ("base:life", 1000), ("base:order", 1000)], Resists(Order with { Faith = "base:life-order" }));
+        Assert.All(Resists(Order with { Faith = "base:life-death" }), pair => Assert.Equal(0, pair.Value));
+
+        static (string Element, int Value)[] Resists(FactionDef faction) =>
+            [.. Content.ResistanceOf(faction).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => (pair.Key, pair.Value))];
+    }
+
+    /// <summary>Everyone in a battle resists what the faction that they fight for resists. Creatures resist nothing.</summary>
+    [Fact]
+    public void Squads_in_a_battle_resist_what_their_faction_resists()
+    {
+        Campaign campaign = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 1).StartCampaign(Content, seed: 1, humanStart: null);
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        Battle battle = campaign.CreatePendingBattle();
+        BattleSquad order = battle.Squads.Single(squad => squad.Side == Battle.Attacker);
+        BattleSquad chaos = battle.Squads.Single(squad => squad.Side == Battle.Defender);
+        Assert.Equal((2000, -2000), (order.ResistanceTo("base:order"), order.ResistanceTo("base:chaos")));
+        Assert.Equal((-2000, 2000), (chaos.ResistanceTo("base:order"), chaos.ResistanceTo("base:chaos")));
+        Assert.Equal(0, order.ResistanceTo("base:fire"));
+    }
+
     [Theory]
     [InlineData("elf dwarf dwarf", "elf dwarf dwarf", true)]
     [InlineData("elf dwarf human", "elf human dwarf", true)]

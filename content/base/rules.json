@@ -104,5 +104,9 @@
     "homeland": 1000,
     "smallest": 200,
     "perSquad": 100
+  },
+  "resistance": {
+    "perElement": 1000,
+    "most": 8000
   }
 }

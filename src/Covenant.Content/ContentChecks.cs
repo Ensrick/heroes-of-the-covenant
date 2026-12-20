@@ -197,6 +197,8 @@ internal static class ContentChecks
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, Torus.DiagonalStep, 30 * Torus.StraightStep),
         .. InRange("rules", "sight.perSquad", rules.Sight.PerSquad, 0, 30 * Torus.StraightStep),
+        .. InRange("rules", "resistance.perElement", rules.Resistance.PerElement, 0, FixedMath.Whole),
+        .. InRange("rules", "resistance.most", rules.Resistance.Most, 0, FixedMath.Whole),
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
@@ -360,7 +362,7 @@ internal static class ContentChecks
         .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
-        .. InRange(unit.Id, "armour", unit.Armour, 0, 300),
+        .. InRange(unit.Id, "armour", unit.Armour, 0, Combat.MostArmour),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),
         .. InRange(unit.Id, "radius", unit.Radius, 200, 1500),
         .. InRange(unit.Id, "march", unit.March, 100, 3000),
@@ -376,7 +378,8 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
     [
-        .. content.Faiths.ContainsKey(spell.Faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
+        .. content.Faiths.TryGetValue(spell.Faith, out FaithDef? faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
+        .. faith is null || faith.Elements.Contains(spell.Element) ? (string[])[] : [$"{spell.Id}: belongs to '{spell.Element}', which is not an element of its faith."],
         .. CheckSource(spell.Id, spell.Building, content),
         .. InRange(spell.Id, "mana", spell.Mana, 1, 10_000),
         .. InRange(spell.Id, "castMs", spell.CastMs, 0, 20_000),

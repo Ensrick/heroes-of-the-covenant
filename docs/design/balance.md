@@ -70,9 +70,13 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 95 gold without
-any library, and 120, 140 and 155 gold with the library, the larger and the great one. Both faiths are within 8% of each
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
+any library, and 120, 140 and 155 gold with the library, the larger and the great one. Both faiths are within 6% of each
 other.
+
+The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
+than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
+between them a spell that hurts does a fifth more than the report counts.
 
 ## Strength
 
@@ -163,7 +167,7 @@ three of those, and a whole army of them beats even a champion of level 30.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue and the mage cost 250 instead of 300:
 what they lack in a fight is worth about 50 gold for the rogue, whose bow and stealth do not count here, and for the
-mage about 70, of which the 60 more mana give back about 25 (see [Spells](#spells)). The designer will want to look at
+mage about 70, of which the 60 more mana give back about 15 (see [Spells](#spells)). The designer will want to look at
 that again when heroes learn skills.
 
 ## Known gaps

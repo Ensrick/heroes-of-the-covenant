@@ -49,9 +49,10 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 /// <param name="Mana">What the caster still has.</param>
 /// <param name="Spells">What the caster knows, or null.</param>
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
+/// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf"/>. Null for nobody who resists anything.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
-    IReadOnlyList<SquadChange>? Changes = null);
+    IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null);
 
 public sealed class BattleSquad
 {
@@ -63,6 +64,7 @@ public sealed class BattleSquad
     private readonly int _rangedAttack;
     private readonly int _impact;
     private readonly IReadOnlyList<SquadChange> _lasting;
+    private readonly IReadOnlyDictionary<string, int> _resistance;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
@@ -74,6 +76,7 @@ public sealed class BattleSquad
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
         _lasting = setup.Changes ?? [];
+        _resistance = setup.Resistance ?? new Dictionary<string, int>();
         MaximumHealth = AtLevel(Unit.Health);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
@@ -96,13 +99,16 @@ public sealed class BattleSquad
 
     public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack);
 
+    /// <summary>How much of what is harmful about a spell of this element the squad is spared, in basis points. Below 0 it suffers more.</summary>
+    public int ResistanceTo(string element) => _resistance.GetValueOrDefault(element);
+
     public int RangedAttack => WithChanges(_rangedAttack, change => change.Attack);
 
     public int Impact => WithChanges(_impact, change => change.Attack);
 
     public int Speed => WithChanges(Unit.Speed, change => change.Speed);
 
-    public int Armour => Math.Max(LeastArmour, Unit.Armour + SumOfChanges(change => change.Armour));
+    public int Armour => Math.Clamp(Unit.Armour + SumOfChanges(change => change.Armour), LeastArmour, Combat.MostArmour);
 
     /// <summary>How much one unhurt figure withstands. It decides who rides down whom.</summary>
     public long Toughness => Combat.EffectiveHealth(MaximumHealth, Armour);
