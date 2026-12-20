@@ -17,6 +17,7 @@
   ],
   "healingPerTurn": 1500,
   "armyMaximumSquads": 12,
+  "heroTraining": 1,
   "lord": { "experience": 2500, "relief": 1500 },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },

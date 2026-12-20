@@ -160,6 +160,7 @@ internal static class ContentChecks
         .. InRange("rules", "troopGrowth", rules.TroopGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "championGrowth", rules.ChampionGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
+        .. InRange("rules", "heroTraining", rules.HeroTraining, 0, 10),
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
         .. InRange("rules", "trade.surplusStep", rules.Trade.SurplusStep, 1, 1000),
@@ -336,6 +337,11 @@ internal static class ContentChecks
         .. CheckSquads(building.Id, building.Garrison ?? [], content),
     ];
 
+    private static IEnumerable<string> CheckGuild(UnitDef unit, GameContent content) =>
+        unit.District is not { } district ? []
+        : unit.Role != UnitRole.Champion || unit.Building is not null ? [$"{unit.Id}: only a hero can come with a whole district, and then without a building."]
+        : content.Districts.ContainsKey(district) ? [] : [$"{unit.Id}: unknown district '{district}'."];
+
     private static IEnumerable<string> CheckSource(string id, string? building, GameContent content) =>
         building is null || content.Buildings.ContainsKey(building) ? [] : [$"{id}: unknown building '{building}'."];
 
@@ -350,6 +356,7 @@ internal static class ContentChecks
     [
         .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
         .. CheckSource(unit.Id, unit.Building, content),
+        .. CheckGuild(unit, content),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),

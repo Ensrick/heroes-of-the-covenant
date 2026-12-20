@@ -139,7 +139,10 @@ public static class CampaignAi
         {
             // Wherever it costs the least, and there as close to the leading army as possible.
             IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(place);
-            UnitDef unit = troops[dice.Next(troops.Count)];
+
+            // Without a lord it wants a hero, who can become one.
+            UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
+            UnitDef unit = heroes.Length > 0 ? heroes[dice.Next(heroes.Length)] : troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOf(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);

@@ -31,6 +31,9 @@ public sealed record GameRules
 
     public required int ArmyMaximumSquads { get; init; }
 
+    /// <summary>Levels that a hero who stays in a town, in an army that stands there, gives to the recruits of their guild.</summary>
+    public required int HeroTraining { get; init; }
+
     public required LordRules Lord { get; init; }
 
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>

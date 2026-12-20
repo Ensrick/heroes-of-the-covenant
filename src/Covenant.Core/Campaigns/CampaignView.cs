@@ -90,16 +90,31 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.FollowersOf"/> for the order.</summary>
     public IReadOnlyList<UnitDef> FollowersAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.FollowersOf(PeopleOf(site));
 
-    /// <summary>Those among them for whom the right building stands already.</summary>
+    /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>
     public IReadOnlyList<UnitDef> RecruitableTroops(Site site)
     {
         IReadOnlyCollection<string> standing = BuildingsForRecruitsAt(site);
-        return [.. FollowersAt(site).Where(unit => unit.Building is not { } building || standing.Contains(building))];
+        return [.. FollowersAt(site).Where(unit => unit.Building is { } building ? standing.Contains(building)
+            : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))];
     }
 
-    /// <summary>Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there.</summary>
-    public int LevelOfRecruits(Site site, UnitDef unit) => 1 + (unit.Building is not { } own ? 0
-        : BuildingsForRecruitsAt(site).Select(id => Content.Buildings[id]).Where(building => building.District == Content.Buildings[own].District).Sum(building => building.Training));
+    /// <summary>
+    /// Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there, and so
+    /// does a hero of its guild who stays there, in an army of the owner.
+    /// </summary>
+    public int LevelOfRecruits(Site site, UnitDef unit)
+    {
+        if (unit.Building is not { } own)
+        {
+            return 1;
+        }
+
+        string district = Content.Buildings[own].District;
+        int training = BuildingsForRecruitsAt(site).Select(id => Content.Buildings[id]).Where(building => building.District == district).Sum(building => building.Training);
+        bool isTaught = State.Armies.Exists(army => army.Owner == site.Owner && army.Position == site.Position
+            && army.Squads.Exists(squad => Content.Units[squad.Unit].District == district));
+        return 1 + training + (isTaught ? Content.Rules.HeroTraining : 0);
+    }
 
     /// <summary>Gold that the owner of a place pays there for a squad.</summary>
     public int PriceAt(Site site, UnitDef unit) => WithSurcharge(unit.Price, AttitudeAt(site, site.Owner));

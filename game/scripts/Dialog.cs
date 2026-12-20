@@ -40,29 +40,45 @@ public partial class Dialog : Control
         Ask(title, text, onEscape, [], choices);
 
     /// <param name="columns">More choices, side by side above the others. They can be scrolled when there are too many for the screen.</param>
-    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, params (string Text, Action Pressed)[] choices)
+    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, params (string Text, Action Pressed)[] choices) =>
+        Ask(title, text, onEscape, columns, [], choices);
+
+    /// <param name="columns">More choices, side by side above the others. They can be scrolled when there are too many for the screen.</param>
+    /// <param name="row">Even more, in one row below the columns.</param>
+    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, IReadOnlyList<Choice> row, params (string Text, Action Pressed)[] choices)
     {
         GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
-        for (int row = 0; row < columns.Select(column => column.Count).DefaultIfEmpty().Max(); row++)
+        for (int line = 0; line < columns.Select(column => column.Count).DefaultIfEmpty().Max(); line++)
         {
             foreach (IReadOnlyList<Choice> column in columns)
             {
-                if (row >= column.Count)
-                {
-                    grid.AddChild(new Control());
-                    continue;
-                }
-
-                (string choice, Action? pressed, string hint) = column[row];
-                Button button = Widgets.Button(choice, () => Answer(pressed!));
-                button.Disabled = pressed is null;
-                button.TooltipText = hint;
-                button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                grid.AddChild(button);
+                grid.AddChild(line < column.Count ? ButtonFor(column[line]) : new Control());
             }
         }
 
-        Ask(title, text, onEscape, Widgets.Scroll(grid), choices);
+        VBoxContainer both = new();
+        both.AddChild(grid);
+        if (row.Count > 0)
+        {
+            GridContainer below = new() { Columns = row.Count };
+            foreach (Choice choice in row)
+            {
+                below.AddChild(ButtonFor(choice));
+            }
+
+            both.AddChild(below);
+        }
+
+        Ask(title, text, onEscape, Widgets.Scroll(both), choices);
+
+        Button ButtonFor(Choice choice)
+        {
+            Button button = Widgets.Button(choice.Text, () => Answer(choice.Pressed!));
+            button.Disabled = choice.Pressed is null;
+            button.TooltipText = choice.Hint;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            return button;
+        }
     }
 
     /// <param name="body">

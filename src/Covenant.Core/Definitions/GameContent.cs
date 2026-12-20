@@ -60,7 +60,7 @@ public sealed record GameContent
     /// <summary>Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones.</summary>
     public IReadOnlyList<UnitDef> FollowersOf(FactionDef faction) =>
         [.. Units.Values.Where(unit => unit.IsFor(faction))
-            .OrderBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+            .OrderBy(unit => unit.District is not null).ThenBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
 
     /// <summary>All spells of a faith, in the same order.</summary>
     public IReadOnlyList<SpellDef> SpellsOf(string faith) =>

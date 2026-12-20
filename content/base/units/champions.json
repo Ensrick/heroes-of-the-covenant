@@ -42,5 +42,85 @@
     "strongAgainst": [],
     "glyph": "Wa",
     "mana": 120
+  },
+  {
+    "id": "base:warrior",
+    "name": "Warrior",
+    "role": "champion",
+    "district": "base:warriors-guild",
+    "follows": [{}],
+    "price": 300,
+    "needs": { "crystal": 5 },
+    "figures": 1,
+    "health": 6080,
+    "armour": 40,
+    "melee": {
+      "attack": 580,
+      "intervalMs": 1250,
+      "reach": 500
+    },
+    "ranged": null,
+    "speed": 2000,
+    "radius": 400,
+    "march": 800,
+    "strongAgainst": [],
+    "glyph": "Wr",
+    "mana": 120
+  },
+  {
+    "id": "base:rogue",
+    "name": "Rogue",
+    "role": "champion",
+    "district": "base:thieves-guild",
+    "follows": [{}],
+    "price": 250,
+    "needs": { "crystal": 5 },
+    "figures": 1,
+    "health": 5200,
+    "armour": 20,
+    "melee": {
+      "attack": 420,
+      "intervalMs": 1000,
+      "reach": 450
+    },
+    "ranged": {
+      "attack": 300,
+      "intervalMs": 1800,
+      "range": 9000,
+      "shots": 40,
+      "projectileSpeed": 14000,
+      "accuracy": 8500
+    },
+    "speed": 2300,
+    "radius": 400,
+    "march": 850,
+    "strongAgainst": [],
+    "glyph": "Ro",
+    "mana": 120,
+    "stealthy": true
+  },
+  {
+    "id": "base:mage",
+    "name": "Mage",
+    "role": "champion",
+    "district": "base:mages-guild",
+    "follows": [{}],
+    "price": 250,
+    "needs": { "crystal": 5 },
+    "figures": 1,
+    "health": 4600,
+    "armour": 10,
+    "melee": {
+      "attack": 380,
+      "intervalMs": 1250,
+      "reach": 450
+    },
+    "ranged": null,
+    "speed": 1900,
+    "radius": 400,
+    "march": 800,
+    "strongAgainst": [],
+    "glyph": "Mg",
+    "mana": 180
   }
 ]

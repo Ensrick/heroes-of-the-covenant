@@ -107,8 +107,7 @@ diagonal step 141.
 - If a lord who still lives can be replaced, and if a promotion costs something or takes time.
 - If a faction without a lord has any other disadvantage. None is agreed.
 
-**Not built yet**: nobody can recruit a hero before there are [guilds](settlements.md#guilds). Until then only a second
-champion can follow a lord, and only some maps have one.
+Heroes join through the [guilds](settlements.md#guilds) of a town.
 
 The numbers are in `lord` of `content/base/rules.json`.
 
@@ -239,7 +238,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
-  without any army it buys nothing but a new one.
+  without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
+  one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
   armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
   with creatures cost more squads than they bring.

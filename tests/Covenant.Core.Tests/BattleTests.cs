@@ -21,6 +21,7 @@ public class BattleTests
         ExperienceByRaces = [10000, 9000, 8000],
         HealingPerTurn = 1500,
         ArmyMaximumSquads = 12,
+        HeroTraining = 1,
         StartingGold = 0,
         Trade = new TradeRules(10, 2000, 5, 4000),
         Surcharges = new SurchargeRules(Wary: 2500, Distant: 5000),

@@ -105,6 +105,46 @@ public class BuildingTests
         Assert.Empty(campaign.RecruitableTroops(village));
     }
 
+    /// <summary>Any building of a guild lets its hero join, in the town that has it and at the villages of the realm.</summary>
+    [Fact]
+    public void Any_building_of_a_guild_lets_its_hero_join()
+    {
+        Campaign campaign = WithTowns();
+        (Site first, Site second, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        first.Buildings.Remove("base:barracks");
+        first.Buildings.Add("base:stables");
+        second.Buildings.Add("base:mages-tower");
+        Assert.Equal(["base:rogue", "base:warrior"], Heroes(first));
+        Assert.Equal(["base:mage", "base:rogue", "base:warrior"], Heroes(second));
+        Assert.Equal(["base:mage", "base:rogue", "base:warrior"], Heroes(village));
+        Assert.Equal("refusal.no-building", campaign.Execute(new RecruitSquad(first.Id, "base:mage")).Refusal);
+        Assert.True(campaign.Execute(new RecruitSquad(second.Id, "base:mage")).IsDone);
+
+        // They come after the troops.
+        Assert.All(campaign.RecruitableTroops(second).TakeLast(3), unit => Assert.NotNull(unit.District));
+
+        string[] Heroes(Site site) => [.. campaign.RecruitableTroops(site).Where(unit => unit.District is not null).Select(unit => unit.Id).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>A hero who stays in a town trains the recruits of their guild there, and nobody else.</summary>
+    [Fact]
+    public void A_hero_who_stays_in_a_town_trains_the_recruits_of_their_guild()
+    {
+        Campaign campaign = WithTowns();
+        (Site first, Site second) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        (UnitDef infantry, UnitDef archer) = (Content.Units["base:light-infantry"], Content.Units["base:archer"]);
+        Army army = campaign.State.Armies.First(army => army.Owner == 0);
+        army.Position = first.Position;
+        Assert.Equal(1, campaign.LevelOfRecruits(first, infantry));
+
+        army.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:warrior", level: 1));
+        Assert.Equal((1 + Content.Rules.HeroTraining, 1), (campaign.LevelOfRecruits(first, infantry), campaign.LevelOfRecruits(first, archer)));
+        Assert.Equal(1, campaign.LevelOfRecruits(second, infantry));
+
+        army.Position = second.Position;
+        Assert.Equal((1, 1 + Content.Rules.HeroTraining), (campaign.LevelOfRecruits(first, infantry), campaign.LevelOfRecruits(second, infantry)));
+    }
+
     [Fact]
     public void Training_raises_the_level_of_recruits_from_the_same_district()
     {

@@ -143,6 +143,14 @@ public sealed class ContentTests : IDisposable
         "mod:pit: yields.drink is -1, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
     [InlineData(
+        "units/heroes.json",
+        """
+        [{ "id": "mod:squire", "name": "Squire", "role": "infantry", "district": "base:warriors-guild", "follows": [{}], "price": 100, "figures": 4,
+           "health": 800, "armour": 0, "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350,
+           "march": 650, "strongAgainst": [], "glyph": "Sq" }]
+        """,
+        "mod:squire: only a hero can come with a whole district, and then without a building.")]
+    [InlineData(
         "spells.json",
         """[{ "id": "mod:spark", "name": "Spark", "faith": "base:order", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
         "mod:spark: belongs to 'base:fire', which is not an element of its faith.")]
@@ -487,7 +495,12 @@ public sealed class ContentTests : IDisposable
 
     private void WritePack() => Write("pack.json", """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
 
-    private void Write(string file, string json) => File.WriteAllText(Path.Combine(_folder, file), json);
+    private void Write(string file, string json)
+    {
+        string path = Path.Combine(_folder, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, json);
+    }
 }
 
 internal static class Folders
