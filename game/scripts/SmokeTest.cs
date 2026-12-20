@@ -98,17 +98,19 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter, withAlt: true);
         Check(session.Campaign.State.Turn == 1 && main.IsPlayersTurn, "Alt+Enter does not end the turn");
 
+        // The army of the player is in view. The rival is half a world away, where the shortest way flips over.
+        GridPoint inView = session.Campaign.State.Armies.Single(army => army.Owner == session.HumanPlayer).Position;
+        Vector2 middle = main.GetViewport().GetVisibleRect().GetCenter();
+        Vector2 before = main.World.ToScreen(inView);
+        await MoveMouse(middle, new Vector2(40, 20), MouseButtonMask.Right);
+        Check(main.World.ToScreen(inView).DistanceTo(before + new Vector2(40, 20)) < 0.1f, "the map follows the mouse while the right button is down");
+        await Click(middle, MouseButton.Right, release: false);
+        await MoveMouse(middle, new Vector2(40, 20), 0);
+        Check(main.World.ToScreen(inView).DistanceTo(before + new Vector2(40, 20)) < 0.1f, "the map lets go of the mouse even if it never saw the release");
+
         Torus grid = session.Campaign.Map.Grid;
         int rival = RivalOf(session).Id;
         GridPoint place = RivalOf(session).Position;
-        Vector2 middle = main.GetViewport().GetVisibleRect().GetCenter();
-        Vector2 before = main.World.ToScreen(place);
-        await MoveMouse(middle, new Vector2(40, 20), MouseButtonMask.Right);
-        Check(main.World.ToScreen(place).IsEqualApprox(before + new Vector2(40, 20)), "the map follows the mouse while the right button is down");
-        await Click(middle, MouseButton.Right, release: false);
-        await MoveMouse(middle, new Vector2(40, 20), 0);
-        Check(main.World.ToScreen(place).IsEqualApprox(before + new Vector2(40, 20)), "the map lets go of the mouse even if it never saw the release");
-
         int steps = 0;
         await Press(Key.Enter);
         await WaitUntil(
