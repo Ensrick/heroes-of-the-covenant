@@ -64,8 +64,9 @@ the champion of one side has the mana for one spell. The margin says what that i
 - every spell is worth its mana, give or take 20%,
 - all that the faiths know at the same level of magic is worth the same, give or take 20%.
 
-The second spell of a battle is worth about two thirds of the first, and it goes on like that, because the fight is half
-decided by then. So all the mana of a champion is worth less than the spells that it pays for.
+The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 95 gold without
+any magic, and 120, 140 and 155 gold with the three levels of a mages' tower. Both faiths are within 8% of each other.
 
 ## Strength
 

@@ -192,6 +192,33 @@ public class SpellTests
         Assert.Equal(SquadOrder.Cast(0, OtherFoe), battle.Squads[Caster].Order);
     }
 
+    /// <summary>Archers shoot from behind while the crowd before them is being hit. The caster is too slow to get into the fight.</summary>
+    [Theory]
+    [InlineData(0, 100, 2)]
+    [InlineData(10_000, 0, 1)]
+    public void The_computer_shields_whoever_is_being_hit_and_strengthens_whoever_hits(int attack, int armour, int expected)
+    {
+        SpellDef blessing = Spell("blessing") with { Target = SpellTarget.Friend, Change = new SpellChange(20_000, Attack: attack, Armour: armour) };
+        Battle battle = new(
+            Rules,
+            BattleTests.Open(),
+            [Setup(Priest with { Speed = 100 }, [5000], blessing), Setup(BattleTests.Archers, [700, 700, 700, 700]), Setup(Crowd, [1000, 1000, 1000, 1000])],
+            BattleTests.Setups([Crowd, Crowd]),
+            new Rng(1));
+        BattleAi ours = new(Battle.Attacker);
+        BattleAi theirs = new(Battle.Defender);
+        SpellCast? cast = null;
+        while (cast is null)
+        {
+            Assert.False(battle.IsOver);
+            ours.Act(battle);
+            theirs.Act(battle);
+            cast = battle.Step().OfType<SpellCast>().FirstOrDefault();
+        }
+
+        Assert.Equal(expected, cast.AtSquad);
+    }
+
     private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", 0, 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
 
     private static SquadSetup Setup(UnitDef unit, IReadOnlyList<int> health, params IReadOnlyList<SpellDef> spells) => new(0, unit, 1, health, unit.Mana, spells);
