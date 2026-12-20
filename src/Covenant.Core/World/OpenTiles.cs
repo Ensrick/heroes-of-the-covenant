@@ -4,52 +4,72 @@ namespace Covenant.Core.World;
 
 /// <summary>
 /// The tiles that a search has yet to look at, the cheapest first. Whoever comes in never costs more than the last one that
-/// went out and the most expensive step together. So there is one list for every cost up to that, and nothing to be sorted.
+/// went out and the most expensive step together. So there is a list for every cost up to that, and nothing to be sorted.
 /// </summary>
 internal sealed class OpenTiles
 {
-    /// <summary>Every tile that came in, with the number of the one before it that cost as much.</summary>
-    private readonly List<(int Tile, int Before)> _tiles = [];
+    private const int None = -1;
 
-    /// <summary>For every cost the number of the tile that came in last, or -1. They are used in turns, like the hours of a clock.</summary>
-    private readonly int[] _newest;
+    /// <summary>For every cost the first tile of its list. They are used in turns, like the hours of a clock.</summary>
+    private readonly int[] _first;
 
+    private readonly int[] _next;
+    private readonly int[] _previous;
     private int _cost;
-    private int _left;
+    private int _count;
 
-    public OpenTiles(int mostExpensiveStep)
+    /// <param name="tiles">How many tiles the map has.</param>
+    public OpenTiles(int tiles, int mostExpensiveStep)
     {
-        _newest = new int[BitOperations.RoundUpToPowerOf2((uint)mostExpensiveStep + 1)];
-        Array.Fill(_newest, -1);
+        _first = new int[BitOperations.RoundUpToPowerOf2((uint)mostExpensiveStep + 1)];
+        Array.Fill(_first, None);
+        _next = new int[tiles];
+        _previous = new int[tiles];
     }
 
     public void Add(int tile, int cost)
     {
-        ref int newest = ref NewestAt(cost);
-        _tiles.Add((tile, newest));
-        newest = _tiles.Count - 1;
-        _left++;
+        ref int first = ref FirstAt(cost);
+        (_next[tile], _previous[tile]) = (first, None);
+        if (first != None)
+        {
+            _previous[first] = tile;
+        }
+
+        first = tile;
+        _count++;
     }
 
-    public bool TryTake(out int tile, out int cost)
+    /// <param name="cost">The one with which the tile came in.</param>
+    public void Remove(int tile, int cost)
     {
-        while (_left > 0 && NewestAt(_cost) < 0)
+        (int next, int previous) = (_next[tile], _previous[tile]);
+        if (next != None)
+        {
+            _previous[next] = previous;
+        }
+
+        (previous == None ? ref FirstAt(cost) : ref _next[previous]) = next;
+        _count--;
+    }
+
+    public bool TryTake(out int tile)
+    {
+        tile = None;
+        if (_count == 0)
+        {
+            return false;
+        }
+
+        while (FirstAt(_cost) == None)
         {
             _cost++;
         }
 
-        cost = _cost;
-        if (_left == 0)
-        {
-            tile = -1;
-            return false;
-        }
-
-        ref int newest = ref NewestAt(_cost);
-        (tile, newest) = _tiles[newest];
-        _left--;
+        tile = FirstAt(_cost);
+        Remove(tile, _cost);
         return true;
     }
 
-    private ref int NewestAt(int cost) => ref _newest[cost & (_newest.Length - 1)];
+    private ref int FirstAt(int cost) => ref _first[cost & (_first.Length - 1)];
 }

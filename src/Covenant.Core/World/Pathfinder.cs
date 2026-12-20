@@ -32,12 +32,11 @@ public static class Pathfinder
         int[] costs = new int[grid.Count];
         Array.Fill(costs, Unreachable);
         costs[origin] = 0;
-        OpenTiles open = new(map.MostExpensiveStep);
+        OpenTiles open = new(grid.Count, map.MostExpensiveStep);
         open.Add(origin, 0);
-        while (open.TryTake(out int tile, out int cost))
+        while (open.TryTake(out int tile))
         {
-            // Maybe there was a cheaper way to it in the meantime.
-            if (cost > costs[tile] || isObstacle[tile])
+            if (isObstacle[tile])
             {
                 continue;
             }
@@ -46,12 +45,19 @@ public static class Pathfinder
             for (int direction = 0; direction < around.Length; direction++)
             {
                 int next = around[direction];
-                int total = cost + map.StepCost(next, direction);
-                if (total < costs[next] && map.CanStep(around, direction))
+                int cost = costs[tile] + map.StepCost(next, direction);
+                if (cost >= costs[next] || !map.CanStep(around, direction))
                 {
-                    costs[next] = total;
-                    open.Add(next, total);
+                    continue;
                 }
+
+                if (costs[next] != Unreachable)
+                {
+                    open.Remove(next, costs[next]);
+                }
+
+                costs[next] = cost;
+                open.Add(next, cost);
             }
         }
 
