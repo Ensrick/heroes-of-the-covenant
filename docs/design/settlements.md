@@ -8,12 +8,15 @@ yet**.
 
 **Decided**
 
-- Every player has a capital. There are other towns to conquer, but none of them can grow as far as a capital.
+- Every player has a capital, which can grow farther than any other town. Other towns can be conquered, but do not grow
+  as far.
 - You build in towns, and it takes time. Each town has a picture of its own, in which you build and see what stands
-  there.
-- Library, mages' tower, barracks and thieves' guild stand inside the town. One visit gives access to all that is
-  finished.
-- Great Temples are the only buildings outside of a town. Towns, villages and lairs are places of their own on the map.
+  there. Every [district](#districts) has its place in the picture and fills with houses once it is built. Whatever is
+  bought there can be seen. Culture, faith and what the land yields change how a town looks.
+- One visit gives access to all that is finished.
+- Great Temples are the only such buildings outside of a town. Towns, villages, lairs and the places where raw goods
+  come from are places of their own on the map.
+- Villages work up the goods of their land, too.
 
 **Provisional**
 
@@ -31,10 +34,86 @@ yet**.
 
 - If the game still begins with freeing a temple. Until that is decided, it does.
 - If you can build and recruit from afar, as you can today, or only during a visit.
+- How far smaller towns grow in the end, and what can be built in a village.
 - What else a Great Temple is good for, now that the buildings have moved to the town.
-- What a library and a thieves' guild do. Without a rule for them they cannot be built.
 
-All nine types of troops stay open to everyone. A building does not unlock them, unless the designer decides otherwise.
+## Districts
+
+**Decided**
+
+| District | What stands there | What it is good for |
+|---|---|---|
+| Temple | the temple of the town, shrines, workshops for magic | crystal, and healing armies with it. It is neither the Great Temple nor the mages' guild |
+| Smithing | smiths who make weapons and armour | armaments |
+| Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
+| Provisions | market, baker, butcher, fishmonger, granary | food |
+| Brewing | brewery, winery or meadery, depending on the land | drink |
+| Treasury | mint, vaults, counting houses | gold |
+| Garrison | quarters of the guards | more guards |
+| Castle | walls, gates and towers, which grow in the picture | troops can stand on walls and towers, and parts of them can be destroyed |
+| Guilds of the warriors, thieves and mages | see [Guilds](#guilds) | heroes and troops |
+
+- There are five tiers of development, above all in the three guilds.
+- What you buy first is up to you. Something may ask for what it extends, like better horses for the stables that house
+  them. Nothing asks for what it has nothing to do with.
+
+**Open**: how a tier is reached, and which of them a smaller town can reach. How sieges work, with walls to fight on.
+
+## Guilds
+
+**Decided**
+
+- Guilds unlock the troops that a town can recruit. This replaces the earlier rule that all nine types are open to
+  everyone from the start.
+- The warriors' guild unlocks a hero, the warrior of the faction that the town belongs to. Barracks and stables are two
+  branches that do not need each other, so it is fine to begin with cavalry:
+
+  | Bought | Asks for | Unlocks |
+  |---|---|---|
+  | Barracks | | light infantry |
+  | Light armoury | barracks | skirmishers |
+  | Heavy armoury | barracks | heavy infantry |
+  | Stables | | light cavalry |
+  | Coursers, which are fast horses | stables | mounted archers |
+  | Destriers, which are war horses | stables | heavy cavalry |
+
+- The thieves' guild is for rogues, with a range for archers and everyone else who shoots. The mages' guild is for mages,
+  with a tower that suits the faction, a library, and magical troops. Both branch in the same way.
+- Each guild can be improved twice to train its troops better. If a hero of its kind stays in the town, its troops learn
+  more and start at a higher level.
+
+**Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
+to what level. What a place without guilds can recruit.
+
+## Captured towns
+
+**Decided**
+
+- A town stays what it is, whoever rules it: its troops are those of the faction that it belonged to first.
+- What they ask for depends on the elements in the faith of their ruler and in that of the town. The order does not
+  matter, and an element that is there twice counts only once.
+
+  | The elements of both faiths | Recruits and their upkeep |
+  |---|---|
+  | one in common, none opposed | cost as much as at home |
+  | one in common, one opposed | cost more |
+  | none in common, none opposed | cost even more |
+  | none in common and one opposed, or both opposed | nobody joins |
+
+- This is only about recruits. Whatever else a town has to offer can be used.
+
+A few examples:
+
+| Ruler | As at home | More | Even more | Nobody joins |
+|---|---|---|---|---|
+| Life | Life and Earth, Life and Order | Life and Death | Earth and Order, Chaos and Fire | Death and Earth, Death and Chaos, Death |
+| Life and Fire | Life and Earth | Death and Fire, Life and Water | | Death and Water |
+
+**Open**
+
+- How much more they cost.
+- What holds for a faith that joins opposites, like Life and Death, in a town of the same faith.
+- If the rule is also meant for heroes, for magical creatures, and for troops who have joined already.
 
 ## Followers
 
@@ -43,6 +122,7 @@ All nine types of troops stay open to everyone. A building does not unlock them,
 - Villages are places in the world around a town. Fame attracts followers there, who travel to the town on foot. They do
   not simply appear in it.
 - They can be seen on their way by the same rules as everyone else.
+- Followers can work in the districts of a town.
 
 **Open**
 

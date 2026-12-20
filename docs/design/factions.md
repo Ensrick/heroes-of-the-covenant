@@ -73,8 +73,9 @@ changes who somebody is, and never takes troops away.
 
 **Decided**
 
-- Every faction can recruit nine conventional types from the start, the most expensive ones included. What they cost
-  and need decides between a few strong squads and many cheap ones that cover more ground.
+- There are nine conventional types for every faction. [Guilds](settlements.md#guilds) in its towns unlock them one by
+  one. That is not built yet, so today everyone can recruit all of them from the start. What they cost and need decides
+  between a few strong squads and many cheap ones that cover more ground.
   - Infantry: fast, cheap light infantry; skirmishers with a few shots; very strong and very expensive heavy infantry.
   - Cavalry: fast light riders, fast mounted archers, and fast heavy shock cavalry. Generally stronger and more
     expensive than infantry.
@@ -83,7 +84,9 @@ changes who somebody is, and never takes troops away.
 - Races improve these nine types. They never lock one.
 - Faith and culture together decide which mythological creatures a faction can recruit. Outsiders such as goblins, orcs
   and centaurs can join too. They use up no race pick and do not slow down learning.
-- A mages' tower unlocks magical creatures level by level.
+- The mages' guild unlocks magical creatures. Today a mages' tower does so, level by level.
+- A captured town still recruits the troops of the faction that it belonged to first. See
+  [Captured towns](settlements.md#captured-towns).
 
 **Provisional**
 

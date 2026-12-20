@@ -83,29 +83,65 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 So an army with nothing but heavy cavalry costs more and more to keep, until the realm has the smithies for it. The
 numbers are in the files of the units.
 
-## Local trade
+## Local economies
 
-**Decided, for later.** Every place has a treasury and balances of its own. Caravans and ships carry goods and gold
-between them, all by themselves, and cross the world map on their way. Others can see them there and rob them. Goods
-remain a flow: they are on the road for a while, but nobody can store them.
+Today there is one treasury and one balance of each good for a whole realm, and places make drink, armaments and crystal
+out of nothing. **Nothing of what follows is built yet.**
 
-Today there is one treasury and one balance of each good for a whole realm.
+**Decided**
+
+- Every settlement has an economy and gold of its own.
+- Raw goods come from places that everyone can see on the map. Climate and land decide what there is. Now and then,
+  workers bring it to the nearest friendly village or town, which turns it into goods:
+
+| From | Raw goods | District | Goods |
+|---|---|---|---|
+| Mines, in most regions | ore | treasury, smithing and temple, which share it | gold, armaments and crystal |
+| Logging camps in forests | timber | architects | wood |
+| Quarries | raw stone | architects | stone |
+| Fields, herds, orchards, fishing grounds | wheat, meat, milk, fruit, fish | provisions | food |
+| Vineyards, hop gardens, beehives | grapes, hops, honey | brewing | drink |
+
+- There is only one kind of mine. Nobody needs a mine of their own for gold, armaments or crystal.
+- Wood and stone are for building.
+- Food is one good, and drink is one good. You see what a region grows, but you never have to count it apart.
+- Followers can work in the districts. Those in the temple make crystal, and the temple uses crystal to heal armies.
+- Caravans and ships bring what is left over to settlements that need it, and gold too, all by themselves. Others can see
+  them on the map by the same rules as everyone else, and rob them. Every delivery is spread over several journeys, so
+  that one loss does not ruin a region.
 
 **Open**
 
-- If a longer way means fewer goods, and if each delivery is split among several traders. Then a single loss hurts
-  little, but raids without an end or a blockade can cut off a region.
+- How much everything makes, and how you share out the ore. What a town has room for, and where its followers work, could
+  decide that.
+- Who needs food, and how much.
+- If ore, timber, wood and stone can be stored. Drink, armaments and crystal cannot: what is left over is sold.
+- If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
 - What roads, ships and trading towns add, when traders set out, and who can see them.
 
+## Plunder
+
+**Decided, not built yet**
+
+- Whoever takes a town can plunder it. You choose what to take from the trades that are there, even from one that uses up
+  more than it makes. The town loses workers for that, and makes less for a while. Larger towns have more to take.
+- The army carries its spoils to a town that is its own, a friend's or neutral. There they bring more gold or goods for a
+  while.
+- An army can tear down single buildings or a whole settlement. How long that takes depends on its troops and on what
+  stands there. Dragons and giants are faster.
+
+**Open**: how much an army can carry, and if others can carry it for them.
+
 ## Fame and followers
 
-**Decided, not built yet.** Fame, which was called renown before, is a rating that attracts followers. Followers are the
-people of a realm, who can work or be recruited. They drink too.
+**Decided, not built yet.** Fame, or renown, is a rating that attracts followers. Followers can work or be recruited, and
+they drink too.
 
 **Open**
 
+- Which of the two names stays.
 - What raises and lowers fame, and how many followers it attracts. How they get to the town is told under
   [Settlements](settlements.md#followers).
-- What followers do at work, and if a place makes less without them.
+- If followers are all the people of a realm, or only some of them, and if a place makes less without them.
 - What happens to whoever runs out of gold, and stays in debt.
