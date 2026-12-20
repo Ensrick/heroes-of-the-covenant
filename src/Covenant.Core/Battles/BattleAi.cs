@@ -21,10 +21,12 @@ public sealed class BattleAi(int side)
                 continue;
             }
 
-            int target = BestTarget(battle, squad);
-            if (target >= 0 && squad.Order != SquadOrder.AttackSquad(target))
+            // Spears can only stop a charge while their squad waits for it.
+            int target = squad.Unit.Braces && battle.IsCharged(squad) ? -1 : BestTarget(battle, squad);
+            SquadOrder order = target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+            if (squad.Order != order)
             {
-                battle.Give(new BattleCommand(side, squad.Index, SquadOrder.AttackSquad(target)));
+                battle.Give(new BattleCommand(side, squad.Index, order));
             }
         }
     }
@@ -57,6 +59,7 @@ public sealed class BattleAi(int side)
 
             long score = FixedMath.Sqrt(centre.SquaredDistanceTo(enemy.Centre));
             score = squad.Unit.StrongAgainst.Contains(enemy.Unit.Role) ? score * 2 / 3 : score;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces ? score * 2 : score;
             score = squad.Order == SquadOrder.AttackSquad(enemy.Index) ? score * 3 / 4 : score;
             if (score < best)
             {

@@ -12,6 +12,7 @@
       "reach": 400
     },
     "ranged": null,
+    "braces": true,
     "speed": 2000,
     "radius": 300,
     "march": 700,
@@ -52,6 +53,10 @@
       "reach": 400
     },
     "ranged": null,
+    "charge": {
+      "runUp": 4000,
+      "impact": 350
+    },
     "speed": 3300,
     "radius": 500,
     "march": 1000,
@@ -73,11 +78,12 @@
       "reach": 400
     },
     "ranged": {
-      "attack": 120,
+      "attack": 150,
       "intervalMs": 1750,
       "range": 5500,
       "shots": 40,
-      "projectileSpeed": 10000
+      "projectileSpeed": 10000,
+      "accuracy": 8000
     },
     "speed": 1900,
     "radius": 350,

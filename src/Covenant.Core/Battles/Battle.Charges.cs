@@ -1,0 +1,204 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Battles;
+
+/// <content>
+/// Riders gather momentum on a straight run. With enough of it they do not stop for a fight but ride through
+/// everyone in the way, until the collisions have used it up. A spear that stands ready ends a charge at once.
+/// </content>
+public sealed partial class Battle
+{
+    /// <summary>From this far away a guarding squad sees a charge coming.</summary>
+    private const int ChargeWarning = 9 * BattlePoint.Tile;
+
+    /// <summary>Momentum of a rider as a share of a full charge, in basis points. Zero for everyone on foot.</summary>
+    public int MomentumShare(BattleFigure figure) =>
+        _squadOfFigure[figure.Id].Unit.Charge is { } charge ? FixedMath.MulDiv(figure.Momentum, FixedMath.Whole, charge.RunUp) : 0;
+
+    public bool IsCharging(BattleFigure figure) => MomentumShare(figure) >= _rules.Charge.Least;
+
+    /// <summary>Whether enemy riders are charging towards a squad.</summary>
+    public bool IsCharged(BattleSquad squad)
+    {
+        BattlePoint centre = squad.Centre;
+        return _squads.Exists(riders => riders.Side != squad.Side && riders.IsActive && riders.FigureList.Exists(rider =>
+            rider.IsAlive && IsCharging(rider)
+                && rider.Position.SquaredDistanceTo(centre) <= (long)ChargeWarning * ChargeWarning
+                && IsAhead(rider, rider.Position, centre)));
+    }
+
+    /// <summary>A spearman who has kept his place for a moment and is not busy with anyone else.</summary>
+    private bool IsReadyForCharge(BattleFigure figure) =>
+        _squadOfFigure[figure.Id].Unit.Braces && figure.IsAlive && figure.Victim < 0 && figure.StandingMs >= _rules.Charge.BraceMs;
+
+    /// <summary>Within 45 degrees of the direction in which a rider is going.</summary>
+    private static bool IsAhead(BattleFigure rider, BattlePoint from, BattlePoint point)
+    {
+        long x = point.X - from.X;
+        long y = point.Y - from.Y;
+        long along = (x * rider.Heading.X) + (y * rider.Heading.Y);
+        long across = (x * rider.Heading.Y) - (y * rider.Heading.X);
+        return along > 0 && Math.Abs(across) <= along;
+    }
+
+    /// <summary>
+    /// Every step adds to the momentum. A turn keeps the part that points in the new direction, so a wide curve
+    /// costs little, and a sharp one almost everything. Without a step nothing is left.
+    /// </summary>
+    private void GatherMomentum(BattleSquad squad, BattleFigure rider, (int X, int Y) step)
+    {
+        if (squad.Unit.Charge is not { } charge)
+        {
+            return;
+        }
+
+        (int X, int Y) last = rider.Heading;
+        long squared = ((long)step.X * step.X) + ((long)step.Y * step.Y);
+        long lastSquared = ((long)last.X * last.X) + ((long)last.Y * last.Y);
+        long along = ((long)step.X * last.X) + ((long)step.Y * last.Y);
+        int kept = along > 0 ? FixedMath.MulDiv(rider.Momentum, along, FixedMath.Sqrt(squared * lastSquared)) : 0;
+        rider.Momentum = Math.Min(charge.RunUp, kept + (int)FixedMath.Sqrt(squared));
+        rider.Heading = step;
+        if (!IsCharging(rider))
+        {
+            rider.Trampled.Clear();
+        }
+    }
+
+    /// <summary>Hits everyone whom a charging rider touches, each of them once.</summary>
+    /// <returns>Whether the rider has enough momentum left to ride on.</returns>
+    private bool RideDown(BattleSquad squad, BattleFigure rider, BattlePoint[] before)
+    {
+        if (squad.Unit.Charge is not { } charge || !IsCharging(rider) || RunsIntoSpear(squad, rider, before))
+        {
+            return false;
+        }
+
+        foreach (BattleSquad others in _squads)
+        {
+            if (others.Side == squad.Side || !others.IsActive)
+            {
+                continue;
+            }
+
+            long touch = squad.Unit.Radius + others.Unit.Radius;
+            foreach (BattleFigure victim in others.FigureList)
+            {
+                if (!victim.IsAlive || rider.Trampled.Contains(victim.Id) || before[rider.Id].SquaredDistanceTo(before[victim.Id]) > touch * touch)
+                {
+                    continue;
+                }
+
+                int share = MomentumShare(rider);
+                _hits.Add(new PendingHit(rider.Id, victim.Id, FixedMath.ApplyBasisPoints(squad.Impact, share), HitKind.Impact, share));
+                rider.Trampled.Add(victim.Id);
+                int drained = FixedMath.MulDiv(_rules.Charge.Drain, others.Toughness, squad.Toughness);
+                rider.Momentum = Math.Max(0, rider.Momentum - FixedMath.ApplyBasisPoints(charge.RunUp, drained));
+                if (!IsCharging(rider))
+                {
+                    rider.Momentum = 0;
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The rider stops at the length of the spear and pays for its own momentum. The spearman is busy with
+    /// this rider from then on, so every spear stops only one.
+    /// </summary>
+    private bool RunsIntoSpear(BattleSquad squad, BattleFigure rider, BattlePoint[] before)
+    {
+        BattlePoint from = before[rider.Id];
+        foreach (BattleSquad others in _squads)
+        {
+            if (others.Side == squad.Side || !others.IsActive || !others.Unit.Braces)
+            {
+                continue;
+            }
+
+            long touch = squad.Unit.Radius + others.Unit.Radius + others.Unit.Melee.Reach;
+            foreach (BattleFigure spearman in others.FigureList)
+            {
+                BattlePoint at = before[spearman.Id];
+                if (spearman.IsBraced && from.SquaredDistanceTo(at) <= touch * touch && IsAhead(rider, from, at))
+                {
+                    int force = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, MomentumShare(rider));
+                    _hits.Add(new PendingHit(spearman.Id, rider.Id, FixedMath.ApplyBasisPoints(others.MeleeAttack, force), HitKind.Spear));
+                    spearman.IsBraced = false;
+                    rider.Momentum = 0;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whom a charge goes for: the closest of the quarry, but after the first collision only someone new who
+    /// is still ahead. Null when there is nobody left, which ends the charge.
+    /// </summary>
+    private BattlePoint? ChargeGoal(BattleFigure rider, int quarry, BattlePoint[] before)
+    {
+        if (rider.Trampled.Count == 0)
+        {
+            return ChaseGoal(rider, quarry, before);
+        }
+
+        BattlePoint from = before[rider.Id];
+        BattlePoint? found = null;
+        foreach (BattleFigure victim in _squads[quarry].FigureList)
+        {
+            BattlePoint at = before[victim.Id];
+            if (victim.IsAlive && !rider.Trampled.Contains(victim.Id) && IsAhead(rider, from, at)
+                && (found is not { } best || from.SquaredDistanceTo(at) < from.SquaredDistanceTo(best)))
+            {
+                found = at;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Throws the victim of a collision back, and off its feet when there was enough momentum.</summary>
+    private void Throw(PendingHit hit)
+    {
+        ChargeRules rules = _rules.Charge;
+        BattleFigure victim = _figures[hit.At];
+        BattleSquad riders = _squadOfFigure[hit.By];
+        BattleSquad others = _squadOfFigure[hit.At];
+        BattlePoint from = _figures[hit.By].Position;
+        long x = victim.Position.X - from.X;
+        long y = victim.Position.Y - from.Y;
+        long distance = Math.Max(1, FixedMath.Sqrt((x * x) + (y * y)));
+        long way = FixedMath.ApplyBasisPoints(rules.Shove, hit.Momentum) * Math.Min(riders.Toughness, others.Toughness) / others.Toughness;
+        victim.Thrown = (victim.Thrown.X + (int)(x * way / distance), victim.Thrown.Y + (int)(y * way / distance));
+        victim.StandingMs = 0;
+        victim.Place = null;
+        if (hit.Momentum >= rules.Knockdown && others.Unit.Radius <= rules.KnockdownRadius && victim.SteadyMs == 0)
+        {
+            victim.DownMs = rules.DownMs;
+            victim.SteadyMs = rules.DownMs + rules.SteadyMs;
+            _events.Add(new FigureKnockedDown(victim.Id, hit.By));
+        }
+    }
+
+    /// <summary>Moves a thrown figure on by half of the way that is left, unless something is in between.</summary>
+    private BattlePoint Fly(BattleFigure figure, BattlePoint from)
+    {
+        (int X, int Y) step = (figure.Thrown.X / 2, figure.Thrown.Y / 2);
+        if (step == default)
+        {
+            figure.Thrown = default;
+            return from;
+        }
+
+        figure.Thrown = (figure.Thrown.X - step.X, figure.Thrown.Y - step.Y);
+        BattlePoint to = Arena.Clamp(new BattlePoint(from.X + step.X, from.Y + step.Y));
+        return Arena.IsClearLine(from, to) ? to : from;
+    }
+}

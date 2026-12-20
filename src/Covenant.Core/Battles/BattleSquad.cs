@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Core.Battles;
@@ -66,6 +67,11 @@ public sealed class BattleSquad
     public required int MeleeAttack { get; init; }
 
     public required int RangedAttack { get; init; }
+
+    public required int Impact { get; init; }
+
+    /// <summary>How much one unhurt figure withstands. It decides who rides down whom.</summary>
+    public long Toughness => Combat.EffectiveHealth(MaximumHealth, Unit);
 
     public IReadOnlyList<BattleFigure> Figures => FigureList;
 
@@ -136,6 +142,15 @@ public sealed class BattleFigure
     /// </summary>
     public int Cooldown { get; internal set; }
 
+    /// <summary>The straight run that a rider has behind it, up to the run-up of a full charge.</summary>
+    public int Momentum { get; internal set; }
+
+    /// <summary>Time until the figure is back on its feet. Until then it neither moves nor fights.</summary>
+    public int DownMs { get; internal set; }
+
+    /// <summary>Whether it stands with its spear ready for a charge.</summary>
+    public bool IsBraced { get; internal set; }
+
     /// <summary>Figure being fought, or -1.</summary>
     public int Victim { get; internal set; } = -1;
 
@@ -149,4 +164,19 @@ public sealed class BattleFigure
 
     /// <summary>Set when a rock got between the figure and its place. From then on it goes to the destination itself.</summary>
     internal bool IsCutOff { get; set; }
+
+    /// <summary>The last step of a rider, without pushes from others.</summary>
+    internal (int X, int Y) Heading { get; set; }
+
+    /// <summary>Everyone whom a rider has hit in its present charge.</summary>
+    internal List<int> Trampled { get; } = [];
+
+    /// <summary>The rest of the way that a collision throws it. Half of it goes with every tick.</summary>
+    internal (int X, int Y) Thrown { get; set; }
+
+    /// <summary>Time until it can be knocked down again.</summary>
+    internal int SteadyMs { get; set; }
+
+    /// <summary>How long it has kept its place.</summary>
+    internal int StandingMs { get; set; }
 }

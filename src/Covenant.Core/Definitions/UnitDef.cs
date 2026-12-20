@@ -16,7 +16,13 @@ public sealed record MeleeDef(int Attack, int IntervalMs, int Reach);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>
-public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed);
+/// <param name="Accuracy">Chance of each shot to hit, in basis points.</param>
+public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy);
+
+/// <summary>What a rider does to everyone it runs into.</summary>
+/// <param name="RunUp">Straight run in milli-tiles that gives full momentum.</param>
+/// <param name="Impact">Damage of a collision at full momentum, before armour.</param>
+public sealed record ChargeDef(int RunUp, int Impact);
 
 /// <summary>One kind of unit at level 1. Nothing in the code refers to a particular unit.</summary>
 /// <param name="Figures">Squad size at full strength.</param>
@@ -27,6 +33,8 @@ public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots,
 /// <param name="March">Movement points per turn on the world map.</param>
 /// <param name="StrongAgainst">Roles this unit has an advantage over.</param>
 /// <param name="Glyph">Placeholder letter, used until the unit has art.</param>
+/// <param name="Charge">Null for everyone who cannot ride others down.</param>
+/// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -40,7 +48,9 @@ public sealed record UnitDef(
     int Radius,
     int March,
     IReadOnlyList<UnitRole> StrongAgainst,
-    string Glyph)
+    string Glyph,
+    ChargeDef? Charge = null,
+    bool Braces = false)
 {
     public const int MaximumFigures = 8;
 }
