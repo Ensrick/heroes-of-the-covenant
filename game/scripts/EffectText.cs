@@ -39,7 +39,7 @@ internal static class EffectText
         [
             .. content.FollowersOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
         ];
-        string[] spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith).OrderBy(spell => spell.Magic).ThenBy(spell => spell.Name, StringComparer.Ordinal).Select(spell => spell.Name)];
+        string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
         return string.Join(
             '\n',
             $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
@@ -63,7 +63,7 @@ internal static class EffectText
         [
             (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
             (place.Recruits > 0, "Raises new squads"),
-            (place.Ceiling > 0, $"Can be built up, every building to level {place.Ceiling}"),
+            (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
         ];

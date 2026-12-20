@@ -107,7 +107,7 @@ public sealed class FactionTests : IDisposable
     public void A_faction_recruits_every_type_in_the_versions_of_its_races(string races, int count)
     {
         FactionDef faction = Order with { Races = Races(races) };
-        string?[] versions = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.MagicFor(faction) == 0).Select(unit => unit.Race)];
+        string?[] versions = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.IsFor(faction)).Select(unit => unit.Race)];
         Assert.Equal(count, versions.Length);
         Assert.Equal(faction.Races.Distinct().Order(), versions.Distinct().Order());
     }
@@ -133,32 +133,23 @@ public sealed class FactionTests : IDisposable
 
     /// <summary>The same culture is not enough if the creature also asks for a faith, and races never matter.</summary>
     [Theory]
-    [InlineData("base:order", "base:celtic", 2)]
-    [InlineData("base:order", "base:norse", 1)]
-    [InlineData("base:chaos", "base:celtic", 3)]
-    [InlineData("base:chaos", "base:norse", null)]
-    public void Faith_and_culture_decide_together_who_follows_a_faction(string faith, string culture, int? magic)
+    [InlineData("base:order", "base:norse", true, true, false)]
+    [InlineData("base:order", "base:celtic", false, true, true)]
+    [InlineData("base:chaos", "base:celtic", false, false, true)]
+    [InlineData("base:chaos", "base:norse", false, false, false)]
+    public void Faith_and_culture_decide_together_who_follows_a_faction(string faith, string culture, bool both, bool faithAlone, bool cultureAlone)
     {
-        UnitDef creature = Content.Units["base:ogre"] with
-        {
-            Follows = [new AllegianceDef("base:order", "base:norse", 1), new AllegianceDef("base:order", null, 2), new AllegianceDef(null, "base:celtic", 3)],
-        };
         FactionDef faction = Order with { Faith = faith, Culture = culture };
-        Assert.Equal(magic, creature.MagicFor(faction));
-        Assert.Equal(magic, creature.MagicFor(faction with { Races = Races("dwarf elf elf") }));
-        Assert.Equal(0, Content.Units["base:archer"].MagicFor(faction));
-        Assert.Null((creature with { Follows = null }).MagicFor(faction));
-    }
-
-    [Fact]
-    public void Every_level_of_magic_calls_somebody_for_every_ready_made_faction()
-    {
-        int most = Content.Buildings.Values.Sum(building => building.Levels.Sum(level => level.Magic));
-        Assert.True(most > 0);
-        foreach (FactionDef faction in Content.ReadyMadeFactions())
+        foreach ((AllegianceDef allegiance, bool follows) in (ValueTuple<AllegianceDef, bool>[])[
+            (new AllegianceDef("base:order", "base:norse"), both), (new AllegianceDef("base:order"), faithAlone), (new AllegianceDef(Culture: "base:celtic"), cultureAlone)])
         {
-            Assert.Equal(Enumerable.Range(0, most + 1), Content.Units.Values.Select(unit => unit.MagicFor(faction)).OfType<int>().Distinct().Order());
+            UnitDef creature = Content.Units["base:ogre"] with { Follows = [allegiance] };
+            Assert.Equal(follows, creature.IsFor(faction));
+            Assert.Equal(follows, creature.IsFor(faction with { Races = Races("dwarf elf elf") }));
         }
+
+        Assert.True(Content.Units["base:archer"].IsFor(faction));
+        Assert.False((Content.Units["base:ogre"] with { Follows = null }).IsFor(faction));
     }
 
     [Fact]

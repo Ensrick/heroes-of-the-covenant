@@ -219,7 +219,7 @@ public class SpellTests
         Assert.Equal(expected, cast.AtSquad);
     }
 
-    private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", 0, 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
+    private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
 
     private static SquadSetup Setup(UnitDef unit, IReadOnlyList<int> health, params IReadOnlyList<SpellDef> spells) => new(0, unit, 1, health, unit.Mana, spells);
 

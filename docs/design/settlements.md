@@ -22,13 +22,13 @@ Towns stand in the world already. What they, temples and villages pay and do is 
 
 - Everyone starts in their capital. It is theirs from the beginning, with its whole garrison. Whoever loses it can go on,
   and can take it back.
-- Every building can reach its third level in a capital, and its second one in a smaller town.
+- A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
 - In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
   first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
-**Not built yet**: the picture of each town. Until then a list shows what can be built.
+**Not built yet**: the picture of each town. Until then a list of the districts shows what can be built.
 
 **Open**
 
@@ -73,7 +73,35 @@ Towns stand in the world already. What they, temples and villages pay and do is 
 - What you buy first is up to you. Something may ask for what it extends, like better horses for the stables that house
   them. Nothing asks for what it has nothing to do with.
 
-**Open**: how a tier is reached, and which of them a smaller town can reach. How sieges work, with walls to fight on.
+**Provisional**. The numbers are in `content/base/districts.json` and `content/base/buildings.json`.
+
+- Each building has a tier of its own. A town can buy anything up to the highest tier that it has room for, in any order,
+  unless the building extends another one. That one belongs to the same district and has a lower tier.
+- A town buys one building per turn, for gold, and it stands at once. Each one stands only once in a town. Nothing
+  destroys it: whoever takes the town gets its buildings too.
+- Capitals and smaller towns begin with barracks and an archery range. That stands in for the basic districts of the
+  [usual start](starts.md) until starts can be chosen.
+- What helps the whole realm counts once, however many towns have it: mana, spells, and what villages and temples
+  recruit.
+- A town offers nothing that its ruler cannot use. A faith without spells gets no libraries, and a people without
+  creatures no circles.
+- These districts can be built today. Each has three buildings, of tiers 1, 2 and 4:
+
+  | District | Buildings | Price in gold | What they add |
+  |---|---|---|---|
+  | Treasury | counting house, vaults, mint | 75, 150, 225 | 10, 15 and 20 gold per turn |
+  | Brewing | brewery, cellars, great brewery | 75, 150, 225 | 10, 15 and 20 drink per turn |
+  | Smithing | smithy, weaponsmiths, armourers | 75, 150, 225 | 10, 15 and 20 armaments per turn |
+  | Temple | town temple, shrines, magic workshops | 75, 150, 225 | 10, 15 and 20 crystal per turn |
+  | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | a squad of heavy infantry and one of armoured archers each |
+
+- Everyone should be able to do without one of the districts, but not without noticing. [Balance](balance.md) says how
+  that is measured.
+
+**Not built yet**: architects, provisions and the castle. They wait for food, wood and stone, and for sieges.
+
+**Open**: if a town has to grow before it has room for the higher tiers, and which of them a smaller town can reach in the
+end. How sieges work, with walls to fight on.
 
 ## Guilds
 
@@ -98,8 +126,43 @@ Towns stand in the world already. What they, temples and villages pay and do is 
 - Each guild can be improved twice to train its troops better. If a hero of its kind stays in the town, its troops learn
   more and start at a higher level.
 
+**Provisional**
+
+- A town recruits those whom its own guilds unlock. A village or a temple recruits the people of its owner, everyone for
+  whom any town of the owner has the guild. Without a town nobody joins there.
+- Every training building gives one level to the recruits of its guild, in its own town. At villages and temples the
+  training of all towns of the owner counts, but every building only once.
+
+  | Guild | Bought | Tier | Gold | Asks for | Unlocks or adds |
+  |---|---|---|---|---|---|
+  | Warriors | Barracks | 1 | 75 | | light infantry, and goblins for Chaos |
+  | | Light armoury | 2 | 75 | barracks | skirmishers |
+  | | Heavy armoury | 3 | 150 | barracks | heavy infantry |
+  | | Stables | 1 | 75 | | light cavalry, and wolf riders for Chaos |
+  | | Coursers | 2 | 75 | stables | mounted archers |
+  | | Destriers | 3 | 150 | stables | heavy cavalry |
+  | | Drill ground | 2 | 100 | | one level |
+  | | Weapon masters | 4 | 200 | drill ground | one more level |
+  | Thieves | Archery range | 1 | 75 | | archers |
+  | | Archers' armoury | 2 | 75 | archery range | armoured archers |
+  | | Rangers' lodge | 3 | 100 | archery range | rangers |
+  | | Practice yard | 2 | 75 | | one level |
+  | | Master archers | 4 | 150 | practice yard | one more level |
+  | Mages | Mages' tower | 1 | 75 | | 60 mana for every caster of the realm, for 5 crystal per turn |
+  | | Library | 2 | 75 | mages' tower | the first [spells](factions.md#spells) |
+  | | Larger library | 3 | 125 | library | more spells, 60 more mana, for 5 more crystal |
+  | | Great library | 5 | 200 | larger library | the last spells, 60 more mana, for 5 more crystal |
+  | | Summoning circle | 2 | 75 | mages' tower | the first [creatures](factions.md#troops) |
+  | | Larger circle | 3 | 125 | summoning circle | stronger creatures |
+  | | Great circle | 5 | 200 | larger circle | the strongest creatures |
+  | | Tamers | 3 | 75 | summoning circle | one level |
+  | | Master tamers | 4 | 150 | tamers | one more level |
+
+**Not built yet**: the heroes of the guilds, and what a hero who stays in a town teaches. Until then nobody can recruit a
+hero.
+
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
-to what level. What a place without guilds can recruit.
+to what level.
 
 ## Captured towns
 

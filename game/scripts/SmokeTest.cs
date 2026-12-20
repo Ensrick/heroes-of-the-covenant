@@ -230,8 +230,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("goods");
         await Choose("Build");
         await Photograph("build");
-        await Choose("Mages' tower 1");
-        Check(player.Gold < gold && campaign.MagicOf(session.HumanPlayer) == 1, "a building is paid for and stands at once");
+        await Choose("Mages' guild");
+        Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
+        await RestMouseOn(ButtonNamed("Mages' tower"));
+        await Photograph("district");
+        await Choose("Mages' tower");
+        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower"), "a building is paid for and stands at once");
         Check(ButtonNamed("Build").Disabled, "a town builds only once per turn");
 
         GridPoint outside = StepsFrom(campaign, army.Position).First();
@@ -299,6 +303,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             People = new FactionDef("test:neighbours", "The Neighbours", "8fd18a", "base:order-chaos", "base:norse", ["base:dwarf", "base:elf", "base:elf"]),
             Owner = session.HumanPlayer,
             Guards = [],
+            Buildings = ["base:barracks"],
         };
         Arrange(session, () =>
         {
@@ -789,6 +794,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Build");
         await Photograph("large-build");
+        await Choose("Warriors' guild");
+        await Photograph("large-district");
+        await Press(Key.Escape);
+        Check(main.Dialog.Visible, "Esc goes back from a district to all of them");
         await Press(Key.Escape);
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");

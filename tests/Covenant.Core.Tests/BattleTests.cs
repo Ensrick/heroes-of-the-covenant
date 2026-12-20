@@ -25,7 +25,6 @@ public class BattleTests
         Trade = new TradeRules(10, 2000, 5, 4000),
         Surcharges = new SurchargeRules(Wary: 2500, Distant: 5000),
         Lord = new LordRules(Experience: 2500, Relief: 1500),
-        ManaPerMagic = 0,
         StartingArmy = [],
         Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
         Pricing = new PricingRules(4, 20, 2000, 2),

@@ -8,7 +8,7 @@ public enum SpellTarget
 
 /// <summary>What casters ask of their god in a battle. Its numbers say all that it does.</summary>
 /// <param name="Faith">Whose casters know it.</param>
-/// <param name="Magic">Magic that the realm needs for it.</param>
+/// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of the faith knows it.</param>
 /// <param name="Mana">What it costs the caster, once it is done.</param>
 /// <param name="CastMs">For this long the caster stands and does nothing else.</param>
 /// <param name="Range">Gap to the target in milli-tiles.</param>
@@ -24,7 +24,6 @@ public sealed record SpellDef(
     string Id,
     string Name,
     string Faith,
-    int Magic,
     int Mana,
     int CastMs,
     int Range,
@@ -33,7 +32,8 @@ public sealed record SpellDef(
     int Damage = 0,
     int Healing = 0,
     SquadChange? Change = null,
-    int DurationMs = 0);
+    int DurationMs = 0,
+    string? Building = null);
 
 /// <summary>What a spell or an artifact makes different about a squad in battle.</summary>
 /// <param name="Speed">Added to the speed, in basis points of it.</param>

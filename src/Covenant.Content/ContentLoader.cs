@@ -38,6 +38,7 @@ public static partial class ContentLoader
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
         Dictionary<string, PlaceDef> places = [];
+        Dictionary<string, DistrictDef> districts = [];
         Dictionary<string, BuildingDef> buildings = [];
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
@@ -53,6 +54,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
             Collect(Path.Combine(folder, "places.json"), places, place => place.Id, [], problems);
+            Collect(Path.Combine(folder, "districts.json"), districts, district => district.Id, [], problems);
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
             Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
@@ -97,6 +99,7 @@ public static partial class ContentLoader
             Terrains = terrains.ToFrozenDictionary(),
             Units = units.ToFrozenDictionary(),
             Places = places.ToFrozenDictionary(),
+            Districts = districts.ToFrozenDictionary(),
             Buildings = buildings.ToFrozenDictionary(),
             Spells = spells.ToFrozenDictionary(),
             Artifacts = artifacts.ToFrozenDictionary(),

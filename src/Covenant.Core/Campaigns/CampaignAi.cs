@@ -92,8 +92,8 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
-    /// then a level of a building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has
-    /// no army left only wants a new one.
+    /// then a building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left
+    /// only wants a new one, and whoever can recruit nobody needs a building for that.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -102,26 +102,36 @@ public static class CampaignAi
         OpponentRules rules = campaign.Content.Rules.Opponent;
         Army? leading = LeadingArmyOf(campaign, player);
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => leading is null ? 0 : campaign.Map.Grid.Distance(leading.Position, site.Position))];
-        ILookup<bool, Project> projects = places.Where(site => !site.HasBuilt && leading is not null)
-            .SelectMany(site => campaign.BuildingsFor(site), (site, building) => (Town: site, Building: building, Level: campaign.NextLevelOf(site, building)))
-            .Where(next => next.Level is not null && builds?.Invoke(next.Building) != false)
-            .Select(next => new Project(next.Town, next.Building, next.Level!)).ToLookup(project => project.Level.OnlyPays);
-        if (ChooseInvestment(campaign, player, projects[true]) is { } investment)
+        Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
+        bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
+        Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
+            .Where(project => builds?.Invoke(project.Building) != false)];
+        Project[] guilds = hasTroops ? [] : [.. projects.Where(BringsTroops)];
+        if (leading is null || guilds.Length > 0)
+        {
+            projects = guilds;
+        }
+        else if (ChooseInvestment(campaign, player, projects.Where(project => project.Building.Pays)) is { } investment)
         {
             return investment;
         }
+        else
+        {
+            // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
+            Site? home = towns.OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
+            projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
+        }
 
-        Project[] others = [.. projects[false]];
-        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Values.Sum());
+        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (others.Length > 0 && dice.Chance(rules.BuildingOdds))
+        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops))
         {
-            Project project = others[dice.Next(others.Length)];
-            price = project.Level.Price;
-            perTurn = campaign.NetIncomeOf(project.Town, project.Level);
+            Project project = projects[dice.Next(projects.Length)];
+            price = project.Building.Price;
+            perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
         else if (places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0)
@@ -141,21 +151,27 @@ public static class CampaignAi
 
         int left = state.Players[player].Gold - price;
         return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
+
+        bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
+
+        // Nobody needs training for troops that do not come yet.
+        bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
+            .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District);
     }
 
     /// <summary>The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.</summary>
     private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
     {
-        Project[] offers = [.. projects.Where(project => project.Level.Price <= campaign.State.Players[player].Gold)];
+        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
         if (offers.Length == 0)
         {
             return null;
         }
 
         int before = campaign.NetIncomeOf(player);
-        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Town, offer.Level) - before))
-            .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Level.Price)
-            .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Level.Price)
+        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Town, offer.Building) - before))
+            .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Building.Price)
+            .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Building.Price)
             .Select(choice => new ConstructBuilding(choice.Offer.Town.Id, choice.Offer.Building.Id))
             .FirstOrDefault();
     }
@@ -276,8 +292,7 @@ public static class CampaignAi
         }
     }
 
-    /// <param name="Level">The level that comes next.</param>
-    private readonly record struct Project(Site Town, BuildingDef Building, BuildingLevel Level);
+    private readonly record struct Project(Site Town, BuildingDef Building);
 
     /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
     /// <param name="Needed">How strong an army should be for it, in basis points of strength.</param>

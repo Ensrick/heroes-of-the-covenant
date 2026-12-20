@@ -157,18 +157,22 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
 {
     const int Battles = 800;
     const int Tolerance = 20;
-    List<(string Title, int? Magic, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
+    List<(string Title, string? Library, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
     foreach (FactionDef faction in content.ReadyMadeFactions())
     {
         UnitDef caster = content.StartingArmyOf(faction).Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
-        List<SpellDef> spells = [.. content.Spells.Values.Where(spell => spell.Faith == faction.Faith)
-            .OrderBy(spell => spell.Magic).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
-        rows.AddRange(spells.Select(spell => (spell.Id, (int?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
-        rows.AddRange(spells.Select(spell => spell.Magic).Distinct().Select(magic => (
-            $"{faction.Name} with magic {magic}",
-            (int?)magic,
-            caster with { Mana = Combat.ManaOf(content.Rules, caster, 1, magic) },
-            (IReadOnlyList<SpellDef>)[.. spells.Where(spell => spell.Magic <= magic)])));
+        IReadOnlyList<SpellDef> spells = content.SpellsOf(faction.Faith);
+        rows.AddRange(spells.Select(spell => (spell.Id, (string?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
+        foreach (string? library in spells.Select(spell => spell.Building).Distinct())
+        {
+            IReadOnlyList<BuildingDef> standing = library is null ? [] : content.WayTo(content.Buildings[library]);
+            string title = library is null ? "No library" : content.Buildings[library].Name;
+            rows.Add((
+                $"{title}, {faction.Name}",
+                title,
+                caster with { Mana = Combat.ManaOf(content.Rules, caster, 1, standing.Sum(building => building.Mana)) },
+                [.. spells.Where(spell => spell.Building is not { } building || standing.Contains(content.Buildings[building]))]));
+        }
     }
 
     int[] worth = new int[rows.Count];
@@ -179,17 +183,17 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
     {
         int mana = rows[row].Caster.Mana;
         Console.WriteLine($"{rows[row].Title,-26}{mana,7} mana{worth[row],7} gold");
-        if (rows[row].Magic is null && Math.Abs(worth[row] - mana) * 100 > mana * Tolerance)
+        if (rows[row].Library is null && Math.Abs(worth[row] - mana) * 100 > mana * Tolerance)
         {
             problems.Add($"{rows[row].Title} costs {mana} mana but is worth {worth[row]} gold.");
         }
     }
 
-    foreach (IGrouping<int?, int> books in Enumerable.Range(0, rows.Count).Where(row => rows[row].Magic is not null).GroupBy(row => rows[row].Magic, row => worth[row]))
+    foreach (IGrouping<string?, int> books in Enumerable.Range(0, rows.Count).Where(row => rows[row].Library is not null).GroupBy(row => rows[row].Library, row => worth[row]))
     {
         if ((books.Max() - books.Min()) * 100 > books.Max() * Tolerance)
         {
-            problems.Add($"With magic {books.Key} one faith gets {books.Min()} gold out of its mana, and another one {books.Max()}.");
+            problems.Add($"{books.Key}: one faith gets {books.Min()} gold out of its mana, and another one {books.Max()}.");
         }
     }
 }

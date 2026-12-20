@@ -27,6 +27,8 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, PlaceDef> Places { get; init; }
 
+    public required FrozenDictionary<string, DistrictDef> Districts { get; init; }
+
     public required FrozenDictionary<string, BuildingDef> Buildings { get; init; }
 
     public required FrozenDictionary<string, SpellDef> Spells { get; init; }
@@ -55,14 +57,24 @@ public sealed record GameContent
             : Attitude.Distant;
     }
 
-    /// <summary>Everyone who follows a faction, at once or with more magic. Those who ask for less come first, then the cheaper ones.</summary>
+    /// <summary>Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones.</summary>
     public IReadOnlyList<UnitDef> FollowersOf(FactionDef faction) =>
-        [.. Units.Values.Where(unit => unit.MagicFor(faction) is not null)
-            .OrderBy(unit => unit.MagicFor(faction)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        [.. Units.Values.Where(unit => unit.IsFor(faction))
+            .OrderBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+
+    /// <summary>All spells of a faith, in the same order.</summary>
+    public IReadOnlyList<SpellDef> SpellsOf(string faith) =>
+        [.. Spells.Values.Where(spell => spell.Faith == faith)
+            .OrderBy(spell => TierOf(spell.Building)).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
+
+    /// <summary>A building and everything that has to stand before it, the first one first.</summary>
+    public IReadOnlyList<BuildingDef> WayTo(BuildingDef building) => building.After is { } before ? [.. WayTo(Buildings[before]), building] : [building];
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;
 
     /// <summary>Sorted by id.</summary>
     public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
+
+    private int TierOf(string? building) => building is null ? 0 : Buildings[building].Tier;
 }

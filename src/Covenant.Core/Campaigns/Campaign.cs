@@ -339,14 +339,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         FactionDef people = PeopleOf(site);
-        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || unit.MagicFor(people) is not { } magic)
+        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || !unit.IsFor(people))
         {
             return "refusal.not-for-hire";
         }
 
-        if (magic > MagicOf(site.Owner))
+        if (!RecruitableTroops(site).Contains(unit))
         {
-            return "refusal.no-magic";
+            return "refusal.no-building";
         }
 
         if (RecruitsLeftAt(site) == 0)
@@ -371,7 +371,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         player.Gold -= price;
         site.Recruited++;
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site.Owner), people.Faith == player.Faction.Faith ? null : people.Faith);
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
         if (army is null)
         {
             army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
@@ -390,7 +390,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.not-your-place";
         }
 
-        if (BuildingsFor(site).FirstOrDefault(building => building.Id == order.Building) is not { } building || NextLevelOf(site, building) is not { } next)
+        if (OffersAt(site).FirstOrDefault(offer => offer.Id == order.Building) is not { } building)
         {
             return "refusal.nothing-to-build";
         }
@@ -401,15 +401,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         Player player = State.Players[site.Owner];
-        if (player.Gold < next.Price)
+        if (player.Gold < building.Price)
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= next.Price;
+        player.Gold -= building.Price;
         site.HasBuilt = true;
-        site.Buildings[building.Id] = site.Buildings.GetValueOrDefault(building.Id) + 1;
-        _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id, site.Buildings[building.Id]));
+        site.Buildings.Add(building.Id);
+        _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id));
         return null;
     }
 
@@ -524,7 +524,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private List<SquadSetup> Setups(List<Squad> squads, int owner)
     {
-        IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : [.. SpellsOf(owner).Where(spell => spell.Magic <= MagicOf(owner))];
+        IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : SpellsOf(owner);
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
             [.. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>()]))];
@@ -742,9 +742,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private void GatherGarrison(Site site)
     {
         List<Squad> present = [.. site.Guards];
-        IEnumerable<SquadSpec> behindWalls = site.Buildings.OrderBy(building => building.Key, StringComparer.Ordinal)
-            .SelectMany(building => Content.Buildings[building.Key].Levels.Take(building.Value)).SelectMany(level => level.Garrison ?? []);
-        foreach (SquadSpec wanted in PlaceOf(site).Garrison.Concat(behindWalls))
+        foreach (SquadSpec wanted in PlaceOf(site).Garrison.Concat(BuildingsAt(site).SelectMany(building => building.Garrison ?? [])))
         {
             string unit = Content.VersionFor(State.Players[site.Owner].Faction, wanted.Unit);
             if (present.Find(squad => squad.Unit == unit) is { } found)

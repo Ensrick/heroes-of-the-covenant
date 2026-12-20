@@ -76,7 +76,7 @@ public class CapturedTownTests
         // It is the same kind of place as the one that belongs to Order anyway.
         PlaceDef place = campaign.PlaceOf(town);
         Assert.Equal((2 * place.Income, place.Yields + place.Yields), (campaign.IncomeOf(0), campaign.YieldsOf(0)));
-        Assert.True(campaign.Execute(new ConstructBuilding(town.Id, campaign.BuildingsFor(town)[0].Id)).IsDone);
+        Assert.True(campaign.Execute(new ConstructBuilding(town.Id, campaign.OffersAt(town)[0].Id)).IsDone);
         CampaignTests.PlayRound(campaign);
         Assert.Single(town.Guards);
     }
@@ -124,7 +124,7 @@ public class CapturedTownTests
 
     private static Campaign OrderRules(string faith) => OrderRules(Of(faith));
 
-    /// <summary>Order has plenty of gold, a town of other people right beside its army, and one of its own farther away.</summary>
+    /// <summary>Order has plenty of gold, a town of other people right beside its army, and one of its own farther away. Both have stables for knights.</summary>
     private static Campaign OrderRules(FactionDef others, GameContent? content = null)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 12);
@@ -133,7 +133,12 @@ public class CapturedTownTests
             Starts = [map.Starts[0], map.Starts[1] with { Faction = others }],
             Sites = [new MapSite("town", "base:town", "Town", 14, 8, 0, []), new MapSite("home", "base:town", "Home", 2, 8, 0, [])],
         }).StartCampaign(content ?? Content, seed: 1, humanStart: null);
-        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        foreach (Site site in campaign.State.Sites)
+        {
+            site.Owner = 0;
+            site.Buildings.AddRange(["base:stables", "base:destriers"]);
+        }
+
         campaign.State.Armies[0].Position = new GridPoint(14, 10);
         campaign.State.Players[0].Gold = 10_000;
         return campaign;

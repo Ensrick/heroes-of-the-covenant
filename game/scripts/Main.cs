@@ -504,7 +504,7 @@ public partial class Main : Node
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one. "
+            $"You have {EffectText.Gold(gold)} gold. A new squad joins the army at this place if there is room, or forms a new one. "
                 + "Rest the mouse on someone to see what they can do.",
             Nothing,
             [
@@ -524,11 +524,11 @@ public partial class Main : Node
 
         Choice Offer(UnitDef unit)
         {
-            int magic = unit.MagicFor(people)!.Value;
-            (int price, Goods needs) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit));
-            string hint = EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(place.Owner), needs);
-            return magic > campaign.MagicOf(place.Owner) ? new Choice($"{unit.Name}\nneeds magic {magic}", null, hint)
-                : new Choice($"{unit.Name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
+            (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
+            string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs);
+            string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {_session.Content.Buildings[unit.Building!].Name}", null, hint)
+                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint);
         }
@@ -547,6 +547,7 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
+    /// <summary>First the districts of the town, then what can be built in one of them.</summary>
     private void AskWhatToBuild()
     {
         const int Columns = 3;
@@ -556,50 +557,60 @@ public partial class Main : Node
         }
 
         PlayerView campaign = _session.View;
-        int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-        Choice[] offers = [.. campaign.BuildingsFor(place).Select(Offer)];
+        Choice[] districts = [.. campaign.BuildingsFor(place).GroupBy(building => building.District)
+            .Select(district => (District: _session.Content.Districts[district.Key], Buildings: district.ToList()))
+            .OrderBy(district => district.District.Name, StringComparer.Ordinal)
+            .Select(district => new Choice(
+                $"{district.District.Name}\n{district.Buildings.Count(building => place.Buildings.Contains(building.Id))} of {district.Buildings.Count} built",
+                () => AskWhatToBuild(place, district.District)))];
         _dialog.Ask(
             $"Build: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. A town can build one thing per turn, and it stands at once. What helps your whole realm follows your best "
-                + "town. The numbers in brackets say how much more or less gold you will have every turn.",
+            $"You have {EffectText.Gold(campaign.State.Players[_session.HumanPlayer].Gold)} gold. A town can build one thing per turn, and it stands at once. "
+                + "Which district?",
             Nothing,
-            [.. Enumerable.Range(0, Columns).Select(column => offers.Where((_, index) => index % Columns == column).ToList())],
+            [.. Enumerable.Range(0, Columns).Select(column => districts.Where((_, index) => index % Columns == column).ToList())],
             ("Back", Nothing));
+    }
+
+    private void AskWhatToBuild(Site place, DistrictDef district)
+    {
+        PlayerView campaign = _session.View;
+        int gold = campaign.State.Players[_session.HumanPlayer].Gold;
+        IReadOnlyList<BuildingDef> offers = campaign.OffersAt(place);
+        _dialog.Ask(
+            $"{district.Name}: {place.Name}",
+            $"You have {EffectText.Gold(gold)} gold. What helps your whole realm counts once, however many towns have it. "
+                + "The numbers in brackets say how much more or less gold you will have every turn.",
+            AskWhatToBuild,
+            [[.. campaign.BuildingsFor(place).Where(building => building.District == district.Id).Select(Offer)]],
+            ("Back", AskWhatToBuild));
 
         Choice Offer(BuildingDef building)
         {
-            int level = place.Buildings.GetValueOrDefault(building.Id);
-            return campaign.NextLevelOf(place, building) is not { } next
-                ? new Choice($"{building.Name} {level}\n{(level < building.Levels.Count ? "no more room in this town" : "complete")}", null)
-                : new Choice($"{building.Name} {level + 1}\n{next.Price} gold\n{EffectsOf(place, next)}{NamesFor(building.Levels.Take(level).Sum(before => before.Magic), next.Magic)}",
-                    next.Price > gold ? null : () => Build(place, building));
-        }
-
-        // Everyone and everything that more magic gives.
-        string NamesFor(int magic, int more)
-        {
-            FactionDef faction = campaign.State.Players[place.Owner].Faction;
-            IEnumerable<string> names = _session.Content.FollowersOf(faction).Where(unit => IsNew(unit.MagicFor(faction)!.Value)).Select(unit => unit.Name)
-                .Concat(campaign.SpellsOf(place.Owner).Where(spell => IsNew(spell.Magic)).Select(spell => spell.Name));
-            return string.Concat(names.Select(name => $"\n{name}"));
-
-            bool IsNew(int needed) => needed > magic && needed <= magic + more;
+            string effects = EffectsOf(place, building);
+            return place.Buildings.Contains(building.Id) ? new Choice($"{building.Name}\nbuilt", null, effects)
+                : !offers.Contains(building) ? new Choice($"{building.Name}\nneeds {_session.Content.Buildings[building.After!].Name}", null, effects)
+                : new Choice($"{building.Name}\n{building.Price} gold", building.Price > gold || place.HasBuilt ? null : () => Build(place, building), effects);
         }
     }
 
-    private string EffectsOf(Site town, BuildingLevel level)
+    private string EffectsOf(Site town, BuildingDef building)
     {
-        string change = Change(_session.View.NetIncomeOf(town, level));
+        PlayerView campaign = _session.View;
+        FactionDef people = campaign.PeopleOf(town);
+        string change = Change(campaign.NetIncomeOf(town, building));
+        string[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == people.LeadingRace)).Select(unit => unit.Name)];
+        string[] spells = [.. _session.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
         (bool IsPresent, string Text)[] effects =
         [
-            (level.Income > 0, $"+{level.Income} gold per turn"),
-            (level.Yields != default, $"+{EffectText.Amounts(0, level.Yields)} per turn ({change})"),
-            (level.Recruits > 0, $"+{level.Recruits} recruit per turn"),
-            (level.Relief > 0, $"squads need {level.Relief / 100}% less ({change})"),
-            (level.Training > 0, $"+{level.Training} level for recruits"),
-            (level.Garrison?.Count > 0, $"+{level.Garrison?.Count} guards"),
-            (level.Magic > 0, $"+{level.Magic} magic, +{level.Magic * _session.Content.Rules.ManaPerMagic} mana"),
-            (level.Needs != default, $"-{EffectText.Amounts(0, level.Needs)} per turn ({change})"),
+            (building.Income > 0, $"+{building.Income} gold per turn"),
+            (building.Yields != default, $"+{EffectText.Amounts(0, building.Yields)} per turn ({change})"),
+            (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
+            (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
+            (building.Training > 0, $"Recruits of this district start {building.Training} level higher"),
+            (building.Garrison?.Count > 0, $"+{building.Garrison?.Count} guards"),
+            (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
+            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn ({change})"),
         ];
         return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
@@ -612,7 +623,7 @@ public partial class Main : Node
     private void Build(Site place, BuildingDef building)
     {
         CommandResult result = _session.Execute(new ConstructBuilding(place.Id, building.Id));
-        Say(result.IsDone ? $"New at {place.Name}: {building.Name}, level {place.Buildings[building.Id]}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"New at {place.Name}: {building.Name}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
@@ -760,19 +771,23 @@ public partial class Main : Node
             : "Defeat";
         int levels = result.Events.OfType<SquadLevelled>()
             .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
-        string text = DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience)
-            + (wasOurAttack && battle.Loot > 0 ? $"\nYou find {battle.Loot} gold." : string.Empty)
-            + string.Concat(DescribeFinds(result).Concat(result.Events.Select(Rumour).OfType<string>()).Select(line => $"\n{line}"))
-            + (levels > 0 ? $"\nSquads that gained a level: {levels}." : string.Empty);
-        _dialog.Ask(title, text, GoOn, ("Continue", GoOn));
+        string[] lines =
+        [
+            DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
+            wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
+            .. DescribeFinds(result),
+            .. result.Events.Select(Rumour).OfType<string>(),
+            levels > 0 ? $"Squads that gained a level: {levels}." : string.Empty,
+        ];
+        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, ("Continue", GoOn));
     }
 
-    /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster.</summary>
+    /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
     private string DescribeExperience(int each)
     {
         int ordinary = FixedMath.ApplyBasisPoints(each, _session.View.ExperienceShareOf(_session.HumanPlayer));
         int lord = each + FixedMath.ApplyBasisPoints(each, _session.Content.Rules.Lord.Experience);
-        return ordinary == each
+        return each == 0 ? string.Empty : ordinary == each
             ? $"Each surviving squad gains {each} experience, a lord {lord}."
             : $"Each surviving champion gains {each} experience, a lord {lord}, every other squad {ordinary}.";
     }
@@ -1167,7 +1182,7 @@ public partial class Main : Node
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
         ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
         ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
-        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and mages' towers.", yields.Crystal, needs.Crystal);
+        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal);
 
         void ShowGood(Label label, string name, string use, int made, int needed)
         {
@@ -1220,8 +1235,8 @@ public partial class Main : Node
 
         if (site.Buildings.Count > 0)
         {
-            lines.Add(string.Join(", ", campaign.BuildingsFor(site).Where(building => site.Buildings.ContainsKey(building.Id))
-                .Select(building => $"{building.Name} {site.Buildings[building.Id]}")) + ".");
+            lines.Add("Built: " + string.Join(", ", campaign.BuildingsAt(site).GroupBy(building => _session.Content.Districts[building.District].Name)
+                .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
         lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day creatures move in, unless an army is here." : "No guards."
@@ -1280,7 +1295,7 @@ public partial class Main : Node
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.hostile" => "Nobody in this town joins you.",
         "refusal.no-recruits" => "More recruits come next turn.",
-        "refusal.no-magic" => "Your realm needs more magic to call them.",
+        "refusal.no-building" => "Something has to be built for them first.",
         "refusal.no-gold" => "You do not have enough gold.",
         "refusal.nothing-to-build" => "This cannot be built here.",
         "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",

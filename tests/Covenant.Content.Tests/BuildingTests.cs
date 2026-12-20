@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -6,61 +5,53 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>What can be built in a town, and what it is good for. The numbers here belong to the test.</summary>
+/// <summary>What can be built in a town, and what it is good for. The rules are in docs/design/settlements.md.</summary>
 public class BuildingTests
 {
-    private const string Market = "test:market";
-    private const string Barracks = "test:barracks";
-    private const string School = "test:school";
-    private const string Walls = "test:walls";
-    private const string Tower = "test:tower";
-    private const string Beast = "test:beast";
+    private const string House = "base:counting-house";
+    private const string Vaults = "base:vaults";
+    private const string Knights = "base:heavy-cavalry";
 
-    private static readonly GameContent Content = WithBuildings(
-        new BuildingDef(Market, "Market", [new BuildingLevel(100, Income: 10), new BuildingLevel(200, Income: 20)]),
-        new BuildingDef(Barracks, "Barracks", [new BuildingLevel(100, Recruits: 1, Relief: 2000), new BuildingLevel(200, Recruits: 1, Relief: 3000)]),
-        new BuildingDef(School, "School", [new BuildingLevel(100, Training: 2), new BuildingLevel(200, Training: 10)]),
-        new BuildingDef(Walls, "Walls", [new BuildingLevel(100, Garrison: [new SquadSpec("base:ogre")]), new BuildingLevel(200, Garrison: [new SquadSpec("base:ogre")])]),
-        new BuildingDef(Tower, "Tower", [new BuildingLevel(100, Magic: 1), new BuildingLevel(200, Magic: 1)]));
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     [Fact]
-    public void A_town_builds_one_level_per_turn_and_it_stands_at_once()
+    public void A_town_builds_one_thing_per_turn_and_it_stands_at_once()
     {
         Campaign campaign = WithTowns();
         (Site site, Player player) = (campaign.State.Sites[0], campaign.State.Players[0]);
+        BuildingDef house = Content.Buildings[House];
         int income = campaign.IncomeOf(site);
-        Assert.Equal([new BuildingFinished(0, site.Id, Market, 1)], campaign.Execute(new ConstructBuilding(site.Id, Market)).Events);
-        Assert.Equal((1000 - 100, income + 10), (player.Gold, campaign.IncomeOf(site)));
-        Refuse(campaign, "refusal.has-built", Market);
-        Refuse(campaign, "refusal.has-built", Walls);
+        Assert.Equal([new BuildingFinished(0, site.Id, House)], campaign.Execute(new ConstructBuilding(site.Id, House)).Events);
+        Assert.Equal((1000 - house.Price, income + house.Income), (player.Gold, campaign.IncomeOf(site)));
+        Refuse(campaign, "refusal.has-built", Vaults);
+        Refuse(campaign, "refusal.has-built", "base:brewery");
 
         CampaignTests.PlayRound(campaign);
-        Assert.Equal([new BuildingFinished(0, site.Id, Market, 2)], campaign.Execute(new ConstructBuilding(site.Id, Market)).Events);
-        Assert.Equal(income + 10 + 20, campaign.IncomeOf(site));
-
-        CampaignTests.PlayRound(campaign);
-        Refuse(campaign, "refusal.nothing-to-build", Market);
+        Refuse(campaign, "refusal.nothing-to-build", House);
+        Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Vaults)).IsDone);
+        Assert.Equal([.. Content.Places["base:capital"].Buildings!, House, Vaults], site.Buildings);
     }
 
     [Fact]
-    public void A_smaller_town_cannot_grow_as_far_as_a_capital()
+    public void What_extends_another_building_waits_for_it()
     {
-        MapFile map = Map();
-        Campaign campaign = (map with { Sites = [map.Sites[0] with { Place = "base:town" }, .. map.Sites.Skip(1)] }).StartCampaign(Content, seed: 1, humanStart: 0);
-        (Site town, Site capital) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        BuildingDef tall = new("test:tall", "Tall", [.. Enumerable.Repeat(new BuildingLevel(1), 10)]);
-        Assert.True(LevelsOf(town) > 0 && LevelsOf(town) < LevelsOf(capital));
-        Assert.Equal(0, LevelsOf(campaign.State.Sites[2]));
+        Campaign campaign = WithTowns();
+        Site site = campaign.State.Sites[0];
+        Refuse(campaign, "refusal.nothing-to-build", Vaults);
+        Assert.DoesNotContain(Content.Buildings[Vaults], campaign.OffersAt(site));
+        Assert.Contains(Content.Buildings["base:light-armoury"], campaign.OffersAt(site));
+        Assert.All(campaign.OffersAt(site), building => Assert.True(building.After is not { } before || site.Buildings.Contains(before), building.Id));
+    }
 
-        int LevelsOf(Site site)
-        {
-            while (campaign.NextLevelOf(site, tall) is not null)
-            {
-                site.Buildings[tall.Id] = site.Buildings.GetValueOrDefault(tall.Id) + 1;
-            }
-
-            return site.Buildings.GetValueOrDefault(tall.Id);
-        }
+    [Fact]
+    public void A_smaller_town_has_no_room_for_the_highest_tiers()
+    {
+        Campaign campaign = WithTowns("base:town");
+        (Site town, Site capital, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        Assert.Equal(BuildingDef.HighestTier, campaign.BuildingsFor(capital).Max(building => building.Tier));
+        Assert.InRange(campaign.BuildingsFor(town).Count, 1, campaign.BuildingsFor(capital).Count - 1);
+        Assert.All(campaign.BuildingsFor(town), building => Assert.InRange(building.Tier, 1, campaign.PlaceOf(town).Ceiling));
+        Assert.Empty(campaign.BuildingsFor(village));
     }
 
     [Fact]
@@ -68,13 +59,13 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Refuse(campaign, "refusal.nothing-to-build", "test:nothing");
-        Refuse(campaign, "refusal.nothing-to-build", Market, site: "village");
-        Refuse(campaign, "refusal.not-your-place", Market, site: "nowhere");
-        campaign.State.Players[0].Gold = 99;
-        Refuse(campaign, "refusal.no-gold", Market);
-        campaign.State.Players[0].Gold = 100;
+        Refuse(campaign, "refusal.nothing-to-build", House, site: "village");
+        Refuse(campaign, "refusal.not-your-place", House, site: "nowhere");
+        campaign.State.Players[0].Gold = Content.Buildings[House].Price - 1;
+        Refuse(campaign, "refusal.no-gold", House);
+        campaign.State.Players[0].Gold = 1000;
         campaign.State.Sites[0].Owner = 1;
-        Refuse(campaign, "refusal.not-your-place", Market);
+        Refuse(campaign, "refusal.not-your-place", House);
     }
 
     [Fact]
@@ -82,7 +73,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
-        campaign.Execute(new ConstructBuilding(site.Id, Market));
+        campaign.Execute(new ConstructBuilding(site.Id, House));
         (int ours, int theirs) = (campaign.IncomeOf(0), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
         (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(2, 7));
@@ -90,104 +81,125 @@ public class BuildingTests
         Assert.Equal((ours - campaign.IncomeOf(site), theirs + campaign.IncomeOf(site)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
 
         // It can build there at once, even if the old owner already has this turn.
-        Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Market)).IsDone);
+        Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Vaults)).IsDone);
     }
 
-    /// <summary>Otherwise whoever has two towns could keep twice the army of the others for nothing.</summary>
+    /// <summary>A town has to do with its own guilds. Everywhere else the people of its owner come as soon as any town of theirs has the guild for them.</summary>
     [Fact]
-    public void The_best_town_decides_what_the_squads_of_the_whole_realm_need()
+    public void Guilds_unlock_troops_in_their_own_town_and_at_all_other_places_of_the_realm()
     {
         Campaign campaign = WithTowns();
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 10).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
-        Goods theirs = campaign.NeedsOf(1);
-        Goods full = campaign.NeedsOf(0);
-        Assert.True(full.Armaments >= 100);
-        campaign.State.Sites[0].Buildings[Barracks] = 1;
-        Assert.Equal(full.Armaments * 8 / 10, campaign.NeedsOf(0).Armaments);
-        campaign.State.Sites[1].Buildings[Barracks] = 1;
-        Assert.Equal(full.Armaments * 8 / 10, campaign.NeedsOf(0).Armaments);
-        campaign.State.Sites[1].Buildings[Barracks] = 2;
-        Assert.Equal(full.Armaments / 2, campaign.NeedsOf(0).Armaments);
-        Assert.Equal(theirs, campaign.NeedsOf(1));
+        (Site first, Site second, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        Assert.Equal("refusal.no-building", campaign.Execute(new RecruitSquad(first.Id, Knights)).Refusal);
+        Assert.Equal("refusal.no-building", campaign.Execute(new RecruitSquad(village.Id, Knights)).Refusal);
+
+        first.Buildings.AddRange(["base:stables", "base:destriers"]);
+        Assert.Contains(Content.Units[Knights], campaign.RecruitableTroops(first));
+        Assert.DoesNotContain(Content.Units[Knights], campaign.RecruitableTroops(second));
+        Assert.Equal("refusal.no-building", campaign.Execute(new RecruitSquad(second.Id, Knights)).Refusal);
+        Assert.True(campaign.Execute(new RecruitSquad(village.Id, Knights)).IsDone);
+        Assert.True(campaign.Execute(new RecruitSquad(first.Id, Knights)).IsDone);
+
+        // Without a town nobody comes, not even to a village.
+        first.Owner = second.Owner = 1;
+        Assert.Empty(campaign.RecruitableTroops(village));
     }
 
     [Fact]
-    public void Each_barracks_raises_more_squads_in_its_own_town()
+    public void Training_raises_the_level_of_recruits_from_the_same_district()
     {
         Campaign campaign = WithTowns();
-        int recruits = campaign.RecruitsLeftAt(campaign.State.Sites[0]);
-        campaign.State.Sites[0].Buildings[Barracks] = 2;
-        Assert.Equal(recruits + 2, campaign.RecruitsLeftAt(campaign.State.Sites[0]));
-        Assert.Equal(recruits, campaign.RecruitsLeftAt(campaign.State.Sites[1]));
+        (Site first, Site second, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        first.Buildings.AddRange(["base:drill-ground", "base:weapon-masters"]);
+        int level = 1 + Content.Buildings["base:drill-ground"].Training + Content.Buildings["base:weapon-masters"].Training;
+        UnitDef infantry = Content.Units["base:light-infantry"];
+        Assert.Equal((level, 1), (campaign.LevelOfRecruits(first, infantry), campaign.LevelOfRecruits(first, Content.Units["base:archer"])));
+        Assert.Equal((1, level), (campaign.LevelOfRecruits(second, infantry), campaign.LevelOfRecruits(village, infantry)));
+
+        SquadRecruited recruited = Assert.Single(campaign.Execute(new RecruitSquad(first.Id, infantry.Id)).Events.OfType<SquadRecruited>());
+        Assert.Equal(level, campaign.FindArmy(recruited.Army)!.Squads.Single(squad => squad.Id == recruited.Squad).Level);
     }
 
     [Fact]
-    public void Trained_recruits_start_at_a_higher_level_everywhere()
-    {
-        Campaign campaign = WithTowns();
-        Assert.Equal(1, LevelOfRecruitAt("village"));
-        campaign.State.Sites[0].Buildings[School] = 1;
-        Assert.Equal(3, LevelOfRecruitAt("second"));
-        campaign.State.Sites[0].Buildings[School] = 2;
-        Assert.Equal(13, LevelOfRecruitAt("first"));
-
-        int LevelOfRecruitAt(string site)
-        {
-            SquadRecruited recruited = Assert.Single(campaign.Execute(new RecruitSquad(site, "base:archer")).Events.OfType<SquadRecruited>());
-            return campaign.FindArmy(recruited.Army)!.Squads.Single(squad => squad.Id == recruited.Squad).Level;
-        }
-    }
-
-    [Fact]
-    public void Walls_make_room_for_a_larger_garrison()
+    public void A_garrison_district_makes_room_for_more_guards()
     {
         Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
-        site.Buildings[Walls] = 2;
-        int wanted = campaign.PlaceOf(site).Garrison.Count + 2;
+        string[] quarters = ["base:guardhouse", "base:guards-quarters"];
+        site.Buildings.AddRange(quarters);
+        int more = quarters.Sum(building => Content.Buildings[building].Garrison!.Count);
+        int wanted = campaign.PlaceOf(site).Garrison.Count + more;
         for (int turn = 0; turn <= wanted; turn++)
         {
             CampaignTests.PlayRound(campaign);
         }
 
-        Assert.Equal((wanted, 2), (site.Guards.Count, site.Guards.Count(squad => squad.Unit == "base:ogre")));
-        Assert.Equal(wanted - 2, campaign.State.Sites[1].Guards.Count);
+        Assert.Equal((wanted, wanted - more), (site.Guards.Count, campaign.State.Sites[1].Guards.Count));
+    }
+
+    /// <summary>Order and Chaos have spells and creatures for every step of the mages' guild.</summary>
+    [Fact]
+    public void A_ready_made_faction_has_a_use_for_every_building()
+    {
+        foreach (FactionDef faction in Content.ReadyMadeFactions())
+        {
+            Campaign campaign = WithTowns(people: faction);
+            Assert.Equal(Content.Buildings.Count, campaign.BuildingsFor(campaign.State.Sites[0]).Count);
+        }
+    }
+
+    /// <summary>Some faiths have no spells yet, and some peoples no creatures. Nobody pays for a building that does nothing.</summary>
+    [Fact]
+    public void A_town_offers_nothing_that_its_owner_cannot_use()
+    {
+        FactionDef celts = Content.Factions["base:order"] with { Id = "test:celts", Faith = "base:life-earth", Culture = "base:celtic" };
+        Campaign campaign = WithTowns(people: celts);
+        IReadOnlyList<BuildingDef> offered = campaign.BuildingsFor(campaign.State.Sites[0]);
+        Assert.DoesNotContain(offered, building => building.Mana > 0 || Content.Spells.Values.Any(spell => spell.Building == building.Id));
+        Assert.All(offered, building => Assert.True(building.District != Content.Buildings["base:mages-tower"].District, building.Id));
+        Assert.Contains(Content.Buildings[Vaults], offered);
+    }
+
+    /// <summary>Recruits come first for whoever has nobody to recruit. The computer saves for the guild if it has to.</summary>
+    [Fact]
+    public void The_computer_builds_a_guild_first_when_nobody_would_join_it()
+    {
+        Campaign campaign = WithTowns();
+        campaign.State.Sites.ForEach(site => site.Buildings.Clear());
+        BuildingFinished first = CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().First();
+        Assert.Contains(Content.Units.Values, unit => unit.Building == first.Building);
     }
 
     [Fact]
-    public void Magic_calls_creatures_to_every_place_of_the_realm()
+    public void The_computer_trains_only_troops_that_it_can_recruit()
     {
-        Campaign campaign = WithTowns();
-        Site village = campaign.State.Sites[2];
-        for (int level = 0; level < 2; level++)
-        {
-            campaign.State.Sites[0].Buildings[Tower] = level;
-            Assert.DoesNotContain(campaign.RecruitableTroops(village), unit => unit.Id == Beast);
-            Assert.Equal("refusal.no-magic", campaign.Execute(new RecruitSquad(village.Id, Beast)).Refusal);
-        }
-
-        campaign.State.Sites[0].Buildings[Tower] = 2;
-        Assert.Contains(campaign.RecruitableTroops(village), unit => unit.Id == Beast);
-        Assert.True(campaign.Execute(new RecruitSquad(village.Id, Beast)).IsDone);
+        Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
+        campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building != "base:barracks"));
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Training > 0);
+        Assert.Equal(["base:drill-ground"], events.OfType<BuildingFinished>().Select(built => built.Building));
     }
 
     [Fact]
     public void A_save_keeps_the_buildings()
     {
-        MapFile map = Map();
+        MapFile map = Map("base:capital");
         Campaign campaign = WithTowns();
-        campaign.Execute(new ConstructBuilding("first", Market));
+        campaign.Execute(new ConstructBuilding("first", House));
         string file = Path.Combine(Path.GetTempPath(), $"covenant-{Guid.NewGuid():N}.json");
         try
         {
             SaveFile.Write(file, map, campaign.State);
             Campaign loaded = SaveFile.Load(file, Content).Campaign;
             Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
-            Assert.Equal("refusal.has-built", loaded.Execute(new ConstructBuilding("first", Market)).Refusal);
+            Assert.Equal("refusal.has-built", loaded.Execute(new ConstructBuilding("first", Vaults)).Refusal);
 
-            campaign.State.Sites[0].Buildings[Market] = 3;
-            SaveFile.Write(file, map, campaign.State);
-            Assert.Contains("a building has a level", Assert.Throws<ContentException>(() => SaveFile.Load(file, Content)).Message, StringComparison.Ordinal);
+            foreach (string spoiled in (string[])[House, "test:nothing"])
+            {
+                campaign.State.Sites[0].Buildings.Add(spoiled);
+                SaveFile.Write(file, map, campaign.State);
+                Assert.Contains("the same building twice, or one that", Assert.Throws<ContentException>(() => SaveFile.Load(file, Content)).Message, StringComparison.Ordinal);
+                campaign.State.Sites[0].Buildings.RemoveAt(campaign.State.Sites[0].Buildings.Count - 1);
+            }
         }
         finally
         {
@@ -202,35 +214,27 @@ public class BuildingTests
         Assert.Equal(before, campaign.State.Hash());
     }
 
-    /// <summary>The first player has 1000 gold, two capitals and a village.</summary>
-    private static Campaign WithTowns()
+    /// <summary>The first player has 1000 gold, two towns and a village. Both towns begin with what a capital has.</summary>
+    /// <param name="first">The kind of the first town.</param>
+    /// <param name="people">Who the first player is, or Order.</param>
+    private static Campaign WithTowns(string first = "base:capital", FactionDef? people = null, GameContent? content = null)
     {
-        Campaign campaign = Map().StartCampaign(Content, seed: 1, humanStart: 0);
+        MapFile map = Map(first);
+        map = map with { Starts = [map.Starts[0] with { Faction = people ?? map.Starts[0].Faction }, map.Starts[1]] };
+        Campaign campaign = map.StartCampaign(content ?? Content, seed: 1, humanStart: 0);
         campaign.State.Sites.ForEach(site => site.Owner = 0);
         campaign.State.Players[0].Gold = 1000;
         return campaign;
     }
 
-    private static MapFile Map() =>
+    private static MapFile Map(string first) =>
         CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 12) with
         {
             Sites =
             [
-                new MapSite("first", "base:capital", "First town", 2, 6, 0, []),
+                new MapSite("first", first, "First town", 2, 6, 0, []),
                 new MapSite("second", "base:capital", "Second town", 8, 6, 0, []),
                 new MapSite("village", "base:village", "Village", 12, 6, 0, []),
             ],
         };
-
-    /// <summary>The base content with other buildings, and with a beast that follows everyone who has enough magic.</summary>
-    private static GameContent WithBuildings(params BuildingDef[] buildings)
-    {
-        GameContent content = ContentLoader.Load(Folders.BaseContent);
-        UnitDef beast = content.Units["base:ogre"] with { Id = Beast, Follows = [new AllegianceDef(Magic: 2)] };
-        return content with
-        {
-            Buildings = buildings.ToFrozenDictionary(building => building.Id),
-            Units = content.Units.Values.Append(beast).ToFrozenDictionary(unit => unit.Id),
-        };
-    }
 }

@@ -46,13 +46,15 @@ and maps carry their own format versions.
   joins.
 - Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
   over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
-- Buildings in towns, with three levels each: markets, breweries, smithies and crystal mines pay gold and goods, barracks
-  raise more squads who need less, training grounds teach new squads, walls hold a larger garrison. Whoever takes the
-  town gets them. A smaller town has no room for the third levels.
-- Creatures to recruit. A mages' tower calls them level by level, and faith and culture decide who comes. Goblins and
-  wolf riders serve Chaos without one.
+- Districts and guilds in towns: 37 buildings in eight districts, from tier 1 to 5. Guilds unlock the troops that a town
+  recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
+  the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
+  smaller town has no room for tiers 4 and 5. Villages and temples recruit what the towns of their owner unlock.
+- Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
+  wolf riders serve Chaos with the barracks and the stables.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six
-  spells. A mages' tower teaches all but the first, and gives more mana.
+  spells. The libraries of the mages' guild teach all but the first, and the tower and the larger libraries give more
+  mana.
 - Six artifacts, hidden in the most dangerous lairs. Champions carry them, and take them from champions they beat.
 - Lords, who learn faster, need nothing and lead squads who need less. When a lord falls, the game goes on and another
   champion can take their place. A champion who falls survives, unless their side loses the battle.

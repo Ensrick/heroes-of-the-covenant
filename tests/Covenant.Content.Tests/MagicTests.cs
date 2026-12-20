@@ -12,34 +12,38 @@ public class MagicTests
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
+    /// <summary>One spell needs no library at all. The others come with the libraries, wherever they stand in the realm.</summary>
     [Fact]
-    public void Every_level_of_a_tower_teaches_the_casters_of_a_realm_more_spells_of_their_faith()
+    public void Every_library_teaches_the_casters_of_a_realm_more_spells_of_their_faith()
     {
         Campaign campaign = AtTheGates();
-        Assert.All(campaign.SpellsOf(0), spell => Assert.Equal("base:order", spell.Faith));
+        Site town = campaign.State.Sites[2];
+        IReadOnlyList<BuildingDef> way = Content.WayTo(Content.Buildings["base:great-library"]);
+        IReadOnlyList<SpellDef> all = Content.SpellsOf("base:order");
         int known = 0;
-        for (int level = 0; level <= Content.Buildings[Tower].Levels.Count; level++)
+        for (int built = 0; built <= way.Count; built++)
         {
-            campaign.State.Sites[0].Buildings[Tower] = level;
+            town.Buildings.AddRange(built == 0 ? [] : [way[built - 1].Id]);
             Battle battle = campaign.CreatePendingBattle();
-            Assert.Equal(campaign.SpellsOf(0).Where(spell => spell.Magic <= level), battle.Squads[0].Spells);
-            Assert.True(battle.Squads[0].Spells.Count > known);
+            Assert.Equal(all.Where(spell => spell.Building is not { } library || town.Buildings.Contains(library)), battle.Squads[0].Spells);
+            Assert.True(battle.Squads[0].Spells.Count > known || Content.Spells.Values.All(spell => spell.Building != way[built - 1].Id));
             known = battle.Squads[0].Spells.Count;
 
             // Ordinary troops know nothing, and neither do creatures without a faith.
             Assert.All(battle.Squads.Skip(1), squad => Assert.Empty(squad.Spells));
         }
 
-        Assert.Equal(campaign.SpellsOf(0).Count, known);
+        Assert.Equal(all.Count, known);
+        Assert.All(campaign.SpellsOf(0), spell => Assert.Equal("base:order", spell.Faith));
     }
 
     /// <summary>Faiths differ in what their spells do, not in how many they have or when.</summary>
     [Fact]
-    public void All_playable_faiths_have_the_same_number_of_spells_for_every_level_of_magic()
+    public void All_playable_faiths_have_the_same_number_of_spells_from_every_library()
     {
-        int most = Content.Buildings[Tower].Levels.Sum(level => level.Magic);
+        string?[] libraries = [null, .. Content.Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct()];
         string[] counts = [.. Content.ReadyMadeFactions().Select(faction => string.Join(
-            ' ', Enumerable.Range(0, most + 1).Select(magic => Content.Spells.Values.Count(spell => spell.Faith == faction.Faith && spell.Magic == magic))))];
+            ' ', libraries.Select(library => Content.Spells.Values.Count(spell => spell.Faith == faction.Faith && spell.Building == library))))];
         Assert.Single(counts.Distinct());
         Assert.DoesNotContain("0", counts[0].Split(' '));
     }
@@ -66,15 +70,16 @@ public class MagicTests
         CampaignTests.PlayRound(campaign);
         Assert.Equal(campaign.FullMana(0, captain), captain.Mana);
 
-        // A tower does not only teach. It also lends strength to everyone who casts, and to nobody else.
+        // A tower lends strength to everyone who casts, and to nobody else. What helps the whole realm counts once, however many towns have it.
         Squad soldiers = campaign.State.Armies[0].Squads[1];
-        campaign.State.Sites[0].Buildings[Tower] = 2;
+        campaign.State.Sites[2].Buildings.Add(Tower);
+        campaign.State.Sites[3].Buildings.Add(Tower);
         CampaignTests.PlayRound(campaign);
-        Assert.Equal(Content.Units["base:captain"].Mana + (2 * Content.Rules.ManaPerMagic), captain.Mana);
+        Assert.Equal(Content.Units["base:captain"].Mana + Content.Buildings[Tower].Mana, captain.Mana);
         Assert.Equal(0, soldiers.Mana);
     }
 
-    /// <summary>The first player owns a temple and stands before the guards of a camp.</summary>
+    /// <summary>The first player owns a temple and two towns, and stands before the guards of a camp.</summary>
     private static Campaign AtTheGates()
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 12) with
@@ -83,10 +88,15 @@ public class MagicTests
             [
                 new MapSite("temple", "base:temple", "Temple", 8, 6, 0, []),
                 new MapSite("camp", "base:bandit-camp", "Camp", 3, 2, 0, [new SquadSpec("base:bandit")]),
+                new MapSite("first", "base:capital", "First town", 2, 20, 0, []),
+                new MapSite("second", "base:town", "Second town", 8, 20, 0, []),
             ],
         };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Sites[0].Owner = 0;
+        foreach (Site site in (Site[])[campaign.State.Sites[0], campaign.State.Sites[2], campaign.State.Sites[3]])
+        {
+            site.Owner = 0;
+        }
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(3, 2))).IsDone);
         Assert.NotNull(campaign.State.Pending);
         return campaign;

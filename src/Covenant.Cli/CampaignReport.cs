@@ -25,9 +25,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
     /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
+    /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
-        GameContent? Content = null);
+        GameContent? Content = null, IReadOnlyList<string>? Opening = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -116,11 +117,21 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
-        Console.WriteLine("Without a building: if they win about half of the games, it is worth its price, but nobody has to have it.");
-        PrintDuels("without any building", RandomWorld, new Handicap(Builds: _ => false));
-        foreach (BuildingDef building in _content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal))
+        Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
+        PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
+        foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
         {
-            PrintDuels($"without {building.Name}", RandomWorld, new Handicap(Builds: other => other != building));
+            PrintDuels($"not for {district.Name}", RandomWorld, new Handicap(Builds: building => building.District != district.Id));
+        }
+
+        Console.WriteLine("The capital begins with two buildings that belong together, and its troops only ever come from there. If such players win about half of the games, there is more than one good way to begin.");
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building.After is null).OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            if (_content.Buildings.Values.Where(building => building.After == first.Id && BringsTroops(building)).MinBy(building => building.Price) is { } second)
+            {
+                PrintDuels($"only {first.Name}", RandomWorld, new Handicap(
+                    Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
+            }
         }
 
         Console.WriteLine("Other races than the rival, who has the one without traits. Everything else is the same. No mix should win or lose most games.");
@@ -130,6 +141,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             PrintDuels(string.Join(", ", mix.Select(race => race.Name)), WorldsFor(mix), new Handicap());
         }
     }
+
+    private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
 
     private void PrintDuels(string name, Func<int, MapFile> worldOf, Handicap handicap)
     {
@@ -182,6 +195,13 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             if (handicap.HasArtifacts)
             {
                 state.Artifacts.ForEach(artifact => (artifact.Site, artifact.Bearer) = (null, state.Players[handicapped].Lord));
+            }
+
+            if (handicap.Opening is { } opening)
+            {
+                List<string> capital = state.Sites.Single(site => site.Owner == handicapped).Buildings;
+                capital.Clear();
+                capital.AddRange(opening);
             }
         }
 

@@ -67,11 +67,12 @@ The mana of a spell is the gold that one cast of it is worth. The same report me
 the champion of one side has the mana for one spell. The margin says what that is worth. CI fails unless
 
 - every spell is worth its mana, give or take 20%,
-- all that the faiths know at the same level of magic is worth the same, give or take 20%.
+- all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 95 gold without
-any magic, and 120, 140 and 155 gold with the three levels of a mages' tower. Both faiths are within 8% of each other.
+any library, and 120, 140 and 155 gold with the library, the larger and the great one. Both faiths are within 8% of each
+other.
 
 ## Strength
 
@@ -94,14 +95,16 @@ the start. Both should decide most of the games between equals, but not all of t
 the income of the easy level wins 20 of 100, with that of the hard level 65, and with all artifacts 85. A player whose
 villages pay nothing wins 29 of 100 against a rival whose villages do.
 
-After that it plays random worlds in which one of the two never builds anything, or never one of the buildings. Whoever
-does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up for them. A single
-one should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold. Most of
-these games end around turn 25. Buildings pay back over time, so they are worth more in a longer game.
+After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the
+districts. Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up
+for them. A single district should hardly be missed, because the gold goes into something else. At 60 of 100 it would
+be a waste of gold. Most of these games end around turn 25. Buildings pay back over time, so they are worth more in a
+longer game.
 
-Measured in 400 games: 38 of 100 without any building, 50 without walls, 51 without barracks, 46 without training
-grounds, 44 without mages' towers, 48 without markets, 51 without breweries, 50 without smithies, and 45 without crystal
-mines. So buildings are worth their gold, and nobody has to have any single one.
+Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
+and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers, from
+the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about half of
+the games, there is more than one good way to begin.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.

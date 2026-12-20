@@ -51,9 +51,9 @@ The numbers are in `trade` of `content/base/rules.json`.
 | Smithing village | 5 | | 15 | |
 | Crystal village | 5 | | | 15 |
 
-- A brewery, a smithy or a crystal mine in a town makes 10, 15 and 20 more with its three levels. A market does the
-  same for gold. See [Buildings](world.md#buildings). They pay for themselves within 8 to 12 turns, so that villages stay
-  worth fighting for.
+- The districts of brewing, smithing and the temple make 10, 15 and 20 more with their three buildings, and the
+  treasury does the same for gold. See [Districts](settlements.md#districts). They pay for themselves within 8 to 12
+  turns, so that villages stay worth fighting for.
 - In random worlds every player finds one village of each kind.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.
@@ -67,8 +67,8 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 - Levels change nothing, so veterans pay off. Garrisons need nothing.
 - A [lord](world.md#lords) needs nothing either, and the other squads in their army need 15% less.
 - Squads from a [captured town](settlements.md#captured-towns) can need more than others.
-- A champion needs 5 crystal for their spells, which is as much as a temple makes. Every level of a mages' tower needs 5
-  more.
+- A champion needs 5 crystal for their spells, which is as much as a temple makes. The mages' tower and the two larger
+  libraries need 5 more each.
 
 | | Drink | Armaments |
 |---|---|---|

@@ -95,8 +95,7 @@ diagonal step 141.
 
 **Provisional**
 
-- A lord gains a quarter more experience. Their troops are those who march with them in the same army. What barracks
-  save is taken from the rest.
+- A lord gains a quarter more experience. Their troops are those who march with them in the same army.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
@@ -143,8 +142,9 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
   capital or the temple hurts, but does not end the game.
 - Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
-  outsider that follows the faction. [Captured towns](settlements.md#captured-towns) have their own people. The squad
-  joins the army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
+  outsider that follows the faction, as far as the [guilds](settlements.md#guilds) unlock them.
+  [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms
+  a new one. If the army there is full, it forms the new one on the next tile.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry
   and two of archers in a capital and at a temple, one squad of archers less in a smaller town, and one of each at a
@@ -160,31 +160,10 @@ CI plays games in which the villages of one side pay nothing. That side wins cle
 **Decided**
 
 - Garrisons grow with the buildings.
-- What you buy will stand in the [districts](settlements.md#districts) of towns, and [guilds](settlements.md#guilds) will
-  unlock troops. Until that is built, all nine types are open to everyone from the start.
+- What you buy stands in the [districts](settlements.md#districts) of towns, and [guilds](settlements.md#guilds) unlock
+  troops.
 
-**Provisional**
-
-- Only towns have buildings. A town builds one level per turn, for gold, and it stands at once. Nothing destroys it:
-  whoever takes the town gets its buildings too.
-- There are eight buildings with three levels each, for 75, 150 and 225 gold. Walls cost 50, 100 and 150. A smaller town
-  has no room for the third levels.
-
-| Building | What every level adds |
-|---|---|
-| Market | 10, 15 and 20 gold per turn |
-| Brewery | 10, 15 and 20 drink per turn |
-| Smithy | 10, 15 and 20 armaments per turn |
-| Crystal mine | 10, 15 and 20 crystal per turn |
-| Barracks | one more squad that this town recruits per turn, and all squads need 15% less |
-| Training ground | one level for all new squads |
-| Walls | heavy infantry and armoured archers for the garrison, one squad of each |
-| Mages' tower | magic that calls stronger [creatures](factions.md#troops), teaches [spells](factions.md#spells) and gives every champion 60 mana. It needs 5 crystal per turn |
-
-- What squads save, their training and magic follow the best town of a player. A second barracks does not save anything
-  again.
-- The numbers are in `content/base/buildings.json`. Everyone should be able to do without one of them, but not without
-  noticing. [Balance](balance.md) says how that is measured.
+**Provisional**: only towns have buildings. All the rest is told under [Settlements](settlements.md#districts).
 
 ## Lairs and roaming creatures
 
@@ -252,10 +231,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 70%
   of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
   the menu both say so.
-- First it builds the markets, breweries, smithies and crystal mines that earn their price within eight turns, the best
-  bargain before the others. It leaves out those that would take longer. Then it draws lots: in seven of ten cases it
-  wants a level of another building and otherwise a squad, as long as its gold lasts for ten more turns. New squads
-  march to the army of their lord when the way is safe.
+- First it builds what earns its price within eight turns, in any town: counting houses, breweries, smithies, temples and
+  what extends them, the best bargain before the others. It leaves out those that would take longer. Then it draws lots:
+  in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts for ten more turns.
+  New squads march to the army of their lord when the way is safe.
+- What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
+  people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
+  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
