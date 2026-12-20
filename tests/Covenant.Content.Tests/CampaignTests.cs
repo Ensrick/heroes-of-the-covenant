@@ -210,11 +210,12 @@ public class CampaignTests
         Assert.Equal("refusal.game-over", campaign.Execute(new EndTurn()).Refusal);
     }
 
-    /// <summary>All blows of a moment land together, so this happens whenever both champions are nearly dead.</summary>
+    /// <summary>All blows of a moment land together, so this happens whenever both champions are nearly dead and neither parries.</summary>
     [Fact]
     public void When_the_last_two_armies_destroy_each_other_the_game_is_a_draw()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3));
+        GameContent nobodyParries = Content with { Rules = Content.Rules with { MostAvoidance = 0 } };
+        Campaign campaign = Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3).StartCampaign(nobodyParries, 1, humanStart: 0);
         campaign.State.Armies.ForEach(army => army.Squads[0].FigureHealth[0] = 1);
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
         CommandResult result = campaign.Execute(new FightAutomatically());
