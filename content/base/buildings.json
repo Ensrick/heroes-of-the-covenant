@@ -3,27 +3,27 @@
     "id": "base:market",
     "name": "Market",
     "levels": [
-      { "price": 100, "income": 15 },
-      { "price": 200, "income": 20 },
-      { "price": 300, "income": 25 }
+      { "price": 75, "income": 15 },
+      { "price": 150, "income": 20 },
+      { "price": 225, "income": 25 }
     ]
   },
   {
     "id": "base:barracks",
     "name": "Barracks",
     "levels": [
-      { "price": 100, "recruits": 1, "relief": 1500 },
-      { "price": 200, "recruits": 1, "relief": 1500 },
-      { "price": 300, "recruits": 1, "relief": 1500 }
+      { "price": 75, "recruits": 1, "relief": 1500 },
+      { "price": 150, "recruits": 1, "relief": 1500 },
+      { "price": 225, "recruits": 1, "relief": 1500 }
     ]
   },
   {
     "id": "base:training-ground",
     "name": "Training ground",
     "levels": [
-      { "price": 100, "training": 1 },
-      { "price": 200, "training": 1 },
-      { "price": 300, "training": 1 }
+      { "price": 75, "training": 1 },
+      { "price": 150, "training": 1 },
+      { "price": 225, "training": 1 }
     ]
   },
   {
@@ -31,15 +31,15 @@
     "name": "Walls",
     "levels": [
       {
+        "price": 50,
+        "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
+      },
+      {
         "price": 100,
         "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
       },
       {
-        "price": 200,
-        "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
-      },
-      {
-        "price": 300,
+        "price": 150,
         "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
       }
     ]
