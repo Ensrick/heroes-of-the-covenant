@@ -10,7 +10,8 @@ namespace Covenant.Game;
 public partial class Main : Node
 {
     private const string FirstMap = "first-steps";
-    private const string PlayerFaith = "base:order";
+    private const string Introduction = "Click a tile to see the path, click it again to go. A red tile means a fight.";
+    private const int RandomMapSize = 64;
     private const double ComputerMoveSeconds = 0.35;
 
     private readonly Queue<CampaignEvent> _computerEvents = new();
@@ -41,8 +42,8 @@ public partial class Main : Node
             return;
         }
 
-        StartSession(GameSession.StartNew(FirstMap, PlayerFaith, Time.GetTicksUsec()));
-        Say("Click a tile to see the path, click it again to go. Red tiles mean a fight.");
+        StartFirstSteps("base:order");
+        NewGame();
     }
 
     public override void _Process(double delta)
@@ -270,7 +271,29 @@ public partial class Main : Node
         ("New game", NewGame),
         ("Quit", () => GetTree().Quit()));
 
-    private void NewGame() => StartSession(GameSession.StartNew(FirstMap, PlayerFaith, Time.GetTicksUsec()));
+    private void NewGame() => ShowDialog(
+        "New game",
+        "Choose a faith and a world. Random worlds are different every time, and fair to both sides.",
+        ("Order, random world", () => StartRandom("base:order")),
+        ("Chaos, random world", () => StartRandom("base:chaos")),
+        ("Order, First Steps", () => StartFirstSteps("base:order")),
+        ("Chaos, First Steps", () => StartFirstSteps("base:chaos")));
+
+    private void StartFirstSteps(string faith)
+    {
+        StartSession(GameSession.StartNew(FirstMap, faith, NewSeed()));
+        Say(Introduction);
+    }
+
+    private void StartRandom(string faith)
+    {
+        ulong seed = NewSeed();
+        StartSession(GameSession.StartRandom(RandomMapSize, faith, seed));
+        Say($"World {seed}. {Introduction}");
+    }
+
+    /// <summary>Short enough to tell a friend.</summary>
+    private static ulong NewSeed() => GD.Randi() % 1_000_000;
 
     internal void EndTurn()
     {

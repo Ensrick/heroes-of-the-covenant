@@ -12,4 +12,5 @@ and maps carry their own format versions.
 - Automatic battles that follow exactly the same rules and give the same experience.
 - Experience, levels, healing, loot, and saving.
 - A first computer opponent, whose moves the camera follows.
-- Units for Order and Chaos, neutral guards, and one map.
+- Units for Order and Chaos, neutral guards, and one hand-made map.
+- Random worlds from a seed, with the same sites at similar distances for every player.

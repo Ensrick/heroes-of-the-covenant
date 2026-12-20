@@ -13,6 +13,41 @@ public sealed record TravelPath(IReadOnlyList<PathStep> Steps)
 /// <summary>A* across the wrapped map.</summary>
 public static class Pathfinder
 {
+    /// <summary>Value of tiles that <see cref="CostsFrom"/> cannot reach.</summary>
+    public const int Unreachable = int.MaxValue;
+
+    /// <summary>Cheapest travel cost from one tile to every tile, by tile index.</summary>
+    public static int[] CostsFrom(WorldMap map, GridPoint start)
+    {
+        Torus grid = map.Grid;
+        int[] costs = new int[grid.Count];
+        Array.Fill(costs, Unreachable);
+        costs[grid.IndexOf(start)] = 0;
+        PriorityQueue<int, (int Cost, int Index)> open = new();
+        open.Enqueue(grid.IndexOf(start), (0, grid.IndexOf(start)));
+        while (open.TryDequeue(out int current, out (int Cost, int Index) entry))
+        {
+            if (entry.Cost > costs[current])
+            {
+                continue;
+            }
+
+            GridPoint point = grid.PointAt(current);
+            foreach (GridPoint direction in Torus.Directions)
+            {
+                GridPoint next = grid.Offset(point, direction);
+                int index = grid.IndexOf(next);
+                if (map.CanStep(point, direction) && entry.Cost + StepCost(map, next, direction) < costs[index])
+                {
+                    costs[index] = entry.Cost + StepCost(map, next, direction);
+                    open.Enqueue(index, (costs[index], index));
+                }
+            }
+        }
+
+        return costs;
+    }
+
     /// <param name="isBlocked">Extra obstacles, such as tiles held by others. The destination is never tested.</param>
     /// <returns>The cheapest path, or null when there is none or it would be empty.</returns>
     public static TravelPath? Find(WorldMap map, GridPoint from, GridPoint to, Func<GridPoint, bool>? isBlocked = null)

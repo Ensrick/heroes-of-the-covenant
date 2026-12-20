@@ -1,0 +1,308 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content;
+
+/// <param name="Size">Width and height in tiles, a multiple of 16.</param>
+/// <param name="Faiths">One start per faith.</param>
+/// <param name="SeaPercent">Share of the world that is open sea.</param>
+public sealed record MapSettings(int Size, IReadOnlyList<string> Faiths, int SeaPercent = 18);
+
+/// <summary>
+/// Makes random worlds. The result is an ordinary <see cref="MapFile"/>, complete in itself. The same
+/// seed, settings and content always give the same map, on every machine.
+/// </summary>
+public static class MapGenerator
+{
+    private const int Attempts = 40;
+    private const int MaximumUnfairnessPercent = 25;
+    private const int SiteSpacing = 3;
+    private const int StartClearing = 2;
+
+    /// <summary>Sites each start receives: the danger tier, and how far away in movement points.</summary>
+    private static readonly (int Tier, int Nearest, int Farthest)[] SitePlan =
+    [
+        (1, 300, 700), (1, 400, 900), (2, 600, 1200), (2, 700, 1400), (3, 1000, 1900), (3, 1200, 2200), (4, 1500, 2800),
+    ];
+
+    public static MapFile Generate(GameContent content, MapSettings settings, ulong seed)
+    {
+        if (settings.Size is < 32 or > 256 || settings.Size % 16 != 0)
+        {
+            throw new ArgumentException($"A random map cannot be {settings.Size} tiles wide. Use a multiple of 16 from 32 to 256.", nameof(settings));
+        }
+
+        if (settings.Faiths.Count < 2 || settings.Faiths.Any(faith => !content.Faiths.TryGetValue(faith, out FaithDef? def) || def.StartingArmy.Count == 0))
+        {
+            throw new ArgumentException("A random map needs at least two faiths that have a starting army.", nameof(settings));
+        }
+
+        for (int attempt = 0; attempt < Attempts; attempt++)
+        {
+            MapFile? map = TryGenerate(content, settings, seed, Rng.ForPurpose(seed, "map", attempt));
+            if (map is not null && map.Check(content).Count == 0)
+            {
+                return map;
+            }
+        }
+
+        throw new InvalidOperationException($"No fair map was found for seed {seed} in {Attempts} attempts. Try a larger size or fewer players.");
+    }
+
+    private static MapFile? TryGenerate(GameContent content, MapSettings settings, ulong seed, Rng rng)
+    {
+        Torus grid = new(settings.Size, settings.Size);
+        char[] tiles = PaintTerrain(grid, settings, rng);
+        List<GridPoint> starts = PlaceStarts(grid, settings.Faiths.Count, rng);
+        foreach (GridPoint start in starts)
+        {
+            ClearAround(grid, tiles, start);
+        }
+
+        BuildRoads(content, grid, tiles, starts);
+        WorldMap world = Build(content, grid, tiles);
+        List<int[]> costs = [.. starts.Select(start => Pathfinder.CostsFrom(world, start))];
+        List<MapSite>? sites = PlaceSites(content, grid, starts, costs, rng);
+        return sites is null
+            ? null
+            : new MapFile(
+                MapFile.CurrentVersion,
+                $"random:{settings.Size}-{seed}",
+                $"Random world {seed}",
+                MapLegend.Default,
+                [.. Enumerable.Range(0, grid.Height).Select(y => new string(tiles, y * grid.Width, grid.Width))],
+                [.. starts.Select((start, index) => new MapStart(
+                    settings.Faiths[index], start.X, start.Y, content.Faiths[settings.Faiths[index]].StartingArmy))],
+                sites);
+    }
+
+    private static char[] PaintTerrain(Torus grid, MapSettings settings, Rng rng)
+    {
+        int[] height = Noise(grid, rng);
+        int[] moisture = Noise(grid, rng);
+        int sea = AtPercent(height, settings.SeaPercent);
+        int shallows = AtPercent(height, settings.SeaPercent + 5);
+        int lowland = AtPercent(height, settings.SeaPercent + 25);
+        int hills = AtPercent(height, 82);
+        int mountains = AtPercent(height, 93);
+        int wet = AtPercent(moisture, 68);
+        char[] tiles = new char[grid.Count];
+        for (int index = 0; index < tiles.Length; index++)
+        {
+            tiles[index] = height[index] switch
+            {
+                int value when value < sea => MapLegend.Sea,
+                int value when value < shallows => MapLegend.Shallows,
+                int value when value >= mountains => MapLegend.Mountain,
+                int value when value >= hills => MapLegend.Hills,
+                int value when moisture[index] >= wet => value < lowland ? MapLegend.Marsh : MapLegend.Forest,
+                _ => MapLegend.Grass,
+            };
+        }
+
+        return tiles;
+    }
+
+    /// <summary>Value noise on lattices that divide the map size, so it continues across both seams.</summary>
+    private static int[] Noise(Torus grid, Rng rng)
+    {
+        int[] total = new int[grid.Count];
+        foreach ((int cell, int weight) in ((int, int)[])[(16, 8), (8, 4), (4, 2), (2, 1)])
+        {
+            int columns = grid.Width / cell;
+            int rows = grid.Height / cell;
+            int[] lattice = [.. Enumerable.Range(0, columns * rows).Select(_ => rng.Next(1024))];
+            for (int index = 0; index < total.Length; index++)
+            {
+                GridPoint point = grid.PointAt(index);
+                int column = point.X / cell;
+                int row = point.Y / cell;
+                int x = Smooth(point.X % cell, cell);
+                int y = Smooth(point.Y % cell, cell);
+                int top = Mix(lattice[(row * columns) + column], lattice[(row * columns) + ((column + 1) % columns)], x);
+                int nextRow = (row + 1) % rows;
+                int bottom = Mix(lattice[(nextRow * columns) + column], lattice[(nextRow * columns) + ((column + 1) % columns)], x);
+                total[index] += weight * Mix(top, bottom, y);
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>The curve 3t² - 2t³, in 1024ths.</summary>
+    private static int Smooth(int step, int cell)
+    {
+        long t = step * 1024L / cell;
+        return (int)(t * t * (3072 - (2 * t)) / (1024 * 1024));
+    }
+
+    private static int Mix(int from, int to, int part) => from + ((to - from) * part / 1024);
+
+    private static int AtPercent(int[] values, int percent)
+    {
+        int[] sorted = [.. values];
+        Array.Sort(sorted);
+        return sorted[Math.Min(sorted.Length - 1, sorted.Length * percent / 100)];
+    }
+
+    /// <summary>Of many random layouts, the one whose closest pair of starts is furthest apart.</summary>
+    private static List<GridPoint> PlaceStarts(Torus grid, int count, Rng rng)
+    {
+        List<GridPoint> best = [];
+        int bestDistance = -1;
+        for (int attempt = 0; attempt < 200; attempt++)
+        {
+            List<GridPoint> layout = [.. Enumerable.Range(0, count).Select(_ => grid.PointAt(rng.Next(grid.Count)))];
+            int closest = int.MaxValue;
+            for (int first = 0; first < count; first++)
+            {
+                for (int second = first + 1; second < count; second++)
+                {
+                    closest = Math.Min(closest, grid.Distance(layout[first], layout[second]));
+                }
+            }
+
+            if (closest > bestDistance)
+            {
+                best = layout;
+                bestDistance = closest;
+            }
+        }
+
+        return best;
+    }
+
+    private static void ClearAround(Torus grid, char[] tiles, GridPoint centre)
+    {
+        for (int y = -StartClearing; y <= StartClearing; y++)
+        {
+            for (int x = -StartClearing; x <= StartClearing; x++)
+            {
+                tiles[grid.IndexOf(new GridPoint(centre.X + x, centre.Y + y))] = MapLegend.Grass;
+            }
+        }
+    }
+
+    /// <summary>Joins all starts by road. Where a road must cross open sea it becomes a ford, so everyone can be reached.</summary>
+    private static void BuildRoads(GameContent content, Torus grid, char[] tiles, List<GridPoint> starts)
+    {
+        // Sea is possible here, but so expensive that roads cross it only where nothing else leads on.
+        WorldMap world = new(grid, [.. tiles.Select(tile => tile == MapLegend.Sea
+            ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 3000 }
+            : content.Terrains[MapLegend.Default[tile.ToString()]])]);
+        for (int index = 1; index < starts.Count; index++)
+        {
+            GridPoint nearest = starts.Take(index).MinBy(start => grid.Distance(start, starts[index]));
+            GridPoint previous = starts[index];
+            foreach (PathStep step in Pathfinder.Find(world, starts[index], nearest)!.Steps)
+            {
+                // A diagonal step needs both corners dry too.
+                Pave(step.Point, isRoad: true);
+                Pave(previous with { X = step.Point.X }, isRoad: false);
+                Pave(previous with { Y = step.Point.Y }, isRoad: false);
+                previous = step.Point;
+            }
+        }
+
+        void Pave(GridPoint point, bool isRoad)
+        {
+            int tile = grid.IndexOf(point);
+            if (tiles[tile] == MapLegend.Sea)
+            {
+                tiles[tile] = MapLegend.Shallows;
+            }
+            else if (isRoad && tiles[tile] != MapLegend.Shallows)
+            {
+                tiles[tile] = MapLegend.Road;
+            }
+        }
+    }
+
+    private static WorldMap Build(GameContent content, Torus grid, char[] tiles) =>
+        new(grid, [.. tiles.Select(tile => content.Terrains[MapLegend.Default[tile.ToString()]])]);
+
+    /// <summary>Gives every start the same kinds of sites at similar travel costs, or null when the land does not allow it.</summary>
+    private static List<MapSite>? PlaceSites(GameContent content, Torus grid, List<GridPoint> starts, List<int[]> costs, Rng rng)
+    {
+        List<MapSite> sites = [];
+        List<GridPoint> taken = [.. starts];
+        foreach ((int tier, int nearest, int farthest) in SitePlan)
+        {
+            List<LairDef> choices = [.. content.Lairs.Values.Where(lair => lair.Tier == tier).OrderBy(lair => lair.Id, StringComparer.Ordinal)];
+            LairDef lair = choices[rng.Next(choices.Count)];
+            int loot = rng.Between(lair.LootMinimum, lair.LootMaximum);
+
+            // The first start draws freely within the band. The others then look for the same distance.
+            int wanted = rng.Between(nearest, farthest);
+            List<int> found = [];
+            for (int owner = 0; owner < starts.Count; owner++)
+            {
+                GridPoint? place = FindPlace(grid, costs, owner, wanted, taken, rng);
+                if (place is not { } point)
+                {
+                    return null;
+                }
+
+                found.Add(costs[owner][grid.IndexOf(point)]);
+                taken.Add(point);
+                sites.Add(new MapSite($"{lair.Id.Split(':')[1]}-{sites.Count + 1}", lair.Name, point.X, point.Y, loot, lair.Guards));
+            }
+
+            if ((found.Max() - found.Min()) * 100 > found.Min() * MaximumUnfairnessPercent)
+            {
+                return null;
+            }
+        }
+
+        return sites;
+    }
+
+    /// <summary>A free tile close to the wanted cost that this start reaches before any other.</summary>
+    private static GridPoint? FindPlace(Torus grid, List<int[]> costs, int owner, int wanted, List<GridPoint> taken, Rng rng)
+    {
+        List<GridPoint> candidates = [];
+        for (int index = 0; index < grid.Count; index++)
+        {
+            int cost = costs[owner][index];
+            if (cost == Pathfinder.Unreachable || Math.Abs(cost - wanted) > wanted / 10)
+            {
+                continue;
+            }
+
+            GridPoint point = grid.PointAt(index);
+            bool isOurs = costs.Select((field, other) => (field, other)).All(rival => rival.other == owner || rival.field[index] > cost);
+            if (isOurs && taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))
+            {
+                candidates.Add(point);
+            }
+        }
+
+        return candidates.Count == 0 ? null : candidates[rng.Next(candidates.Count)];
+    }
+}
+
+/// <summary>Characters used for the base terrains in generated maps.</summary>
+public static class MapLegend
+{
+    public const char Road = '=';
+    public const char Grass = '.';
+    public const char Forest = 'f';
+    public const char Hills = 'h';
+    public const char Marsh = 'w';
+    public const char Shallows = 's';
+    public const char Mountain = 'm';
+    public const char Sea = '~';
+
+    public static IReadOnlyDictionary<string, string> Default { get; } = new SortedDictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Road.ToString()] = "base:road",
+        [Grass.ToString()] = "base:grass",
+        [Forest.ToString()] = "base:forest",
+        [Hills.ToString()] = "base:hills",
+        [Marsh.ToString()] = "base:marsh",
+        [Shallows.ToString()] = "base:shallows",
+        [Mountain.ToString()] = "base:mountain",
+        [Sea.ToString()] = "base:sea",
+    };
+}

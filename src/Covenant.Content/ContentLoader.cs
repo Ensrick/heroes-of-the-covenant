@@ -26,6 +26,7 @@ public static partial class ContentLoader
         Dictionary<string, FaithDef> faiths = [];
         Dictionary<string, TerrainDef> terrains = [];
         Dictionary<string, UnitDef> units = [];
+        Dictionary<string, LairDef> lairs = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -33,6 +34,7 @@ public static partial class ContentLoader
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;
             Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, problems);
+            Collect(Path.Combine(folder, "lairs.json"), lairs, lair => lair.Id, problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -49,7 +51,7 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
-        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values);
+        GameContent content = new(rules, faiths.Values, terrains.Values, units.Values, lairs.Values);
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }

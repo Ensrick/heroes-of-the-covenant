@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -68,19 +67,8 @@ public sealed record MapFile(
         problems.AddRange(Starts.Where(start => !content.Faiths.ContainsKey(start.Faith)).Select(start => $"unknown faith '{start.Faith}'."));
         problems.AddRange(Starts.GroupBy(start => start.Faith).Where(group => group.Count() > 1).Select(group => $"faith '{group.Key}' starts twice."));
         problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
-        IEnumerable<MapSquad> squads = Starts.SelectMany(start => start.Squads).Concat(Sites.SelectMany(site => site.Guards));
-        foreach (MapSquad squad in squads)
-        {
-            if (!content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
-            {
-                problems.Add($"unknown unit '{squad.Unit}'.");
-            }
-            else if (squad.Level < 1 || squad.Level > Combat.MaximumLevel(content.Rules, unit))
-            {
-                problems.Add($"'{squad.Unit}' cannot be level {squad.Level}.");
-            }
-        }
-
+        problems.AddRange(Starts.SelectMany(start => ContentChecks.CheckSquads($"start of '{start.Faith}'", start.Squads, content)));
+        problems.AddRange(Sites.SelectMany(site => ContentChecks.CheckSquads($"site '{site.Id}'", site.Guards, content)));
         if (Starts.Count < 2)
         {
             problems.Add("a map needs at least two starts.");
@@ -149,7 +137,7 @@ public sealed record MapFile(
         return campaign;
     }
 
-    private static List<Squad> CreateSquads(GameContent content, CampaignState state, IReadOnlyList<MapSquad> squads) =>
+    private static List<Squad> CreateSquads(GameContent content, CampaignState state, IReadOnlyList<SquadSpec> squads) =>
         [.. squads.Select(squad => Squad.Fresh(content, state.TakeId(), squad.Unit, squad.Level))];
 
     /// <summary>Every start and site must be on its own dry tile and reachable from the first start.</summary>
@@ -181,8 +169,6 @@ public sealed record MapFile(
     }
 }
 
-public sealed record MapStart(string Faith, int X, int Y, IReadOnlyList<MapSquad> Squads);
+public sealed record MapStart(string Faith, int X, int Y, IReadOnlyList<SquadSpec> Squads);
 
-public sealed record MapSite(string Id, string Name, int X, int Y, int Loot, IReadOnlyList<MapSquad> Guards);
-
-public sealed record MapSquad(string Unit, int Level = 1);
+public sealed record MapSite(string Id, string Name, int X, int Y, int Loot, IReadOnlyList<SquadSpec> Guards);

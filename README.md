@@ -11,9 +11,9 @@ every direction, turn by turn, and fight battles in real time with pause. Built 
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
 | Experience, levels, healing, loot, save and load | Works |
 | Computer opponent | Basic: attacks what it expects to beat, sees the whole map |
-| Content | 2 of 8 faiths have units, 1 map |
-| Random maps | Planned next ([roadmap](docs/ROADMAP.md)) |
-| Towns, recruiting, economy, magic, fog | Planned |
+| Random maps | Works for the 2 playable faiths, with a fairness check |
+| Content | 2 of 8 faiths have units, 1 hand-made map |
+| Towns, recruiting, economy, magic, fog | Planned next ([roadmap](docs/ROADMAP.md)) |
 | Scenario editor | Planned |
 | Art, sound, music | Planned |
 

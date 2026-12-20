@@ -24,8 +24,8 @@ public sealed class ContentTests : IDisposable
     {
         WritePack("""
             [
-              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff" },
-              { "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffff00" }
+              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff", "startingArmy": [] },
+              { "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffff00", "startingArmy": [] }
             ]
             """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
@@ -34,9 +34,9 @@ public sealed class ContentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff" }]""", "unknown faith 'mod:sun'")]
-    [InlineData("""[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff" }]""", "must look like 'pack:name'")]
-    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff" }]""", "colour")]
+    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff", "startingArmy": [] }]""", "unknown faith 'mod:sun'")]
+    [InlineData("""[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff", "startingArmy": [] }]""", "must look like 'pack:name'")]
+    [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff", "startingArmy": [] }]""", "colour")]
     [InlineData("[{", "faiths.json")]
     public void Broken_content_says_what_is_wrong(string faiths, string expected)
     {
@@ -73,7 +73,7 @@ public sealed class ContentTests : IDisposable
     public void A_loaded_game_continues_exactly_like_the_original()
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
-        MapFile map = CampaignTests.Map(new MapSite("camp", "Camp", 4, 2, 150, [new MapSquad("base:wolf")]));
+        MapFile map = CampaignTests.Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
         Campaign original = CampaignTests.Start(map);
         original.Execute(new MoveArmy(original.State.Armies[0].Id, new GridPoint(4, 2)));
         Assert.NotNull(original.State.Pending);

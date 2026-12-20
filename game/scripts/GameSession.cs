@@ -36,6 +36,14 @@ public sealed class GameSession
         return new GameSession(content, map, map.StartCampaign(content, seed, faith));
     }
 
+    public static GameSession StartRandom(int size, string faith, ulong seed)
+    {
+        GameContent content = ContentLoader.Load(ContentFolder);
+        IEnumerable<string> playable = content.Faiths.Values.Where(other => other.StartingArmy.Count > 0).Select(other => other.Id);
+        MapFile map = MapGenerator.Generate(content, new MapSettings(size, [.. playable.Order(StringComparer.Ordinal)]), seed);
+        return new GameSession(content, map, map.StartCampaign(content, seed, faith));
+    }
+
     public static GameSession Load(string file)
     {
         GameContent content = ContentLoader.Load(ContentFolder);

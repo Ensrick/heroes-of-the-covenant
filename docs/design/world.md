@@ -16,5 +16,14 @@
 - A beaten army that escaped flees to a free tile next to the battle. A beaten attacker stays where it was.
 - A player without armies is defeated. This changes once there are towns.
 
+## Random worlds
+
+- **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
+- **Provisional.** Every player gets the same kinds of sites with the same guards and loot, at travel costs that differ
+  by at most 25%. Danger and loot grow with distance.
+- **Provisional.** Roads join all starts, so every world can be crossed on foot.
+
+`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.
+
 **Wanted, not built yet** (decided): villages worth owning, garrisons that grow with their buildings, guards at captured
 sites, lairs that fill again, legendary creatures that can join an army.

@@ -14,5 +14,5 @@ Each step ends with a test that can fail. Open work is tracked in
 | 7. Opponent | Fog, goals, difficulty without cheating | 100 full games without a crash or an illegal move |
 | 8. Scenario editor | Paint, place, test, then events without programming | The designer builds and plays a map without touching JSON |
 
-Steps 1 to 3 are done. Step 4 is built and waits for the designer. Step 7 completes the prototype.
+Steps 1 to 3 and 5 are done. Step 4 is built and waits for the designer. Step 7 completes the prototype.
 Later: the other six faiths, sieges, stealth, diplomacy, final art, sound and music.

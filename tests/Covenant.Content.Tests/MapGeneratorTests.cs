@@ -1,0 +1,66 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+public class MapGeneratorTests
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly MapSettings Settings = new(64, ["base:order", "base:chaos"]);
+
+    [Fact]
+    public void Every_seed_gives_a_valid_and_fair_map()
+    {
+        Parallel.For(0, 200, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            MapFile map = MapGenerator.Generate(Content, Settings, (ulong)seed);
+            Assert.Empty(map.Check(Content));
+            WorldMap world = map.BuildWorld(Content);
+            List<int[]> costs = [.. map.Starts.Select(start => Pathfinder.CostsFrom(world, new GridPoint(start.X, start.Y)))];
+
+            // Sites come in pairs, one for each start: the same guards and loot, at a similar distance.
+            foreach (MapSite[] pair in map.Sites.Chunk(2))
+            {
+                Assert.Equal(pair[0].Loot, pair[1].Loot);
+                Assert.Equal(pair[0].Guards, pair[1].Guards);
+                int first = costs[0][world.Grid.IndexOf(new GridPoint(pair[0].X, pair[0].Y))];
+                int second = costs[1][world.Grid.IndexOf(new GridPoint(pair[1].X, pair[1].Y))];
+                Assert.InRange(first * 100 / second, 79, 126);
+            }
+        });
+    }
+
+    /// <summary>CI compares this on Windows and Linux. Replace the number when a change to the generator is intended.</summary>
+    [Fact]
+    public void A_seed_gives_the_same_map_on_every_machine()
+    {
+        StateHash hash = new();
+        hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
+        Assert.Equal(4470143111278104403UL, hash.Value);
+    }
+
+    [Fact]
+    public void Sea_and_land_continue_across_the_seams()
+    {
+        // Neighbours across a seam must differ no more often than neighbours elsewhere.
+        int seam = 0;
+        int inside = 0;
+        for (ulong seed = 0; seed < 20; seed++)
+        {
+            MapFile map = MapGenerator.Generate(Content, Settings, seed);
+            seam += map.Rows.Count(row => (row[0] == MapLegend.Sea) != (row[^1] == MapLegend.Sea));
+            inside += map.Rows.Count(row => (row[31] == MapLegend.Sea) != (row[32] == MapLegend.Sea));
+        }
+
+        Assert.InRange(seam, 0, (inside * 2) + 20);
+    }
+
+    [Fact]
+    public void Impossible_wishes_are_refused()
+    {
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 50 }, 1));
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Faiths = ["base:order"] }, 1));
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Faiths = ["base:order", "base:life"] }, 1));
+    }
+}

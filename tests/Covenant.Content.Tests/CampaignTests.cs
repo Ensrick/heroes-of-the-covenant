@@ -28,7 +28,7 @@ public class CampaignTests
     {
         MapFile map = Map() with { Legend = new Dictionary<string, string> { ["."] = "base:mountain" } };
         GameContent slow = new(
-            Content.Rules, Content.Faiths.Values, Content.Terrains.Values.Select(terrain => terrain with { MoveCost = 1000 }), Content.Units.Values);
+            Content.Rules, Content.Faiths.Values, Content.Terrains.Values.Select(terrain => terrain with { MoveCost = 1000 }), Content.Units.Values, Content.Lairs.Values);
         Campaign campaign = map.StartCampaign(slow, 1, "base:order");
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(3, 2))).IsDone);
         Assert.Equal(new GridPoint(3, 2), campaign.State.Armies[0].Position);
@@ -37,7 +37,7 @@ public class CampaignTests
     [Fact]
     public void Winning_at_a_site_gives_experience_loot_and_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new MapSquad("base:bandit")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:bandit")])));
         Army army = campaign.State.Armies[0];
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2))).IsDone);
         Assert.NotNull(campaign.State.Pending);
@@ -55,7 +55,7 @@ public class CampaignTests
     [Fact]
     public void A_fought_battle_and_an_automatic_one_give_the_same_result()
     {
-        MapFile map = Map(new MapSite("camp", "Camp", 4, 2, 150, [new MapSquad("base:cave-troll"), new MapSquad("base:wolf")]));
+        MapFile map = Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")]));
         Campaign automatic = Start(map);
         Campaign watched = Start(map);
         foreach (Campaign campaign in (Campaign[])[automatic, watched])
@@ -73,7 +73,7 @@ public class CampaignTests
     [Fact]
     public void Retreating_keeps_the_army_but_not_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new MapSquad("base:cave-troll")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll")])));
         Army army = campaign.State.Armies[0];
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2)));
         GridPoint beside = army.Position;
@@ -132,7 +132,7 @@ public class CampaignTests
     public void Losing_the_last_army_loses_the_game()
     {
         MapFile map = Map();
-        map = map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new MapSquad("base:order-knight", 5), 6)] }, map.Starts[1] with { X = 5, Y = 2 }] };
+        map = map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:order-knight", 5), 6)] }, map.Starts[1] with { X = 5, Y = 2 }] };
         Campaign campaign = Start(map);
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 2)));
         CommandResult result = campaign.Execute(new FightAutomatically());
@@ -164,8 +164,8 @@ public class CampaignTests
         new Dictionary<string, string> { ["."] = "base:grass" },
         [.. Enumerable.Repeat(new string('.', 24), 24)],
         [
-            new MapStart("base:order", 2, 2, [new MapSquad("base:order-spearman")]),
-            new MapStart("base:chaos", 14, 14, [new MapSquad("base:chaos-goblin")]),
+            new MapStart("base:order", 2, 2, [new SquadSpec("base:order-spearman")]),
+            new MapStart("base:chaos", 14, 14, [new SquadSpec("base:chaos-goblin")]),
         ],
         sites);
 
