@@ -30,6 +30,12 @@ public sealed partial class Battle
     /// <summary>Damage or healing of a spell, which grows with the level of the caster.</summary>
     public int StrengthOf(BattleSquad caster, int value) => Combat.AtLevel(_rules, caster.Unit, value, caster.Level);
 
+    /// <summary>What is left of something harmful about a spell, after the resistance of the squad that it affects.</summary>
+    public static int Resisted(int value, SpellDef spell, BattleSquad squad) => FixedMath.ApplyBasisPoints(value, FixedMath.Whole - squad.ResistanceTo(spell.Element));
+
+    /// <summary>For how long a spell changes a squad. What weakens it ends the sooner, the more it resists.</summary>
+    public static int DurationOf(SpellDef spell, BattleSquad squad) => spell.Target == SpellTarget.Foe ? Resisted(spell.DurationMs, spell, squad) : spell.DurationMs;
+
     private BattlePoint? CastOrGo(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
     {
         SpellDef spell = squad.Spells[squad.Order.Spell];
@@ -50,7 +56,7 @@ public sealed partial class Battle
             foreach (BattleSquad affected in spell.Damage > 0 ? AffectedBy(spell, target) : [])
             {
                 int victim = ClosestIn(affected, before[figure.Id], int.MaxValue / 2, before).Figure;
-                _hits.Add(new PendingHit(figure.Id, victim, StrengthOf(squad, spell.Damage), HitKind.Spell));
+                _hits.Add(new PendingHit(figure.Id, victim, Resisted(StrengthOf(squad, spell.Damage), spell, affected), HitKind.Spell));
                 NoticeShot(affected, squad.Index);
             }
         }
@@ -69,7 +75,7 @@ public sealed partial class Battle
                 {
                     // Casting it again only makes it last longer.
                     squad.ChangeList.RemoveAll(entry => entry.Spell.Id == spell.Id);
-                    squad.ChangeList.Add((spell, Tick + (spell.DurationMs / TickMs)));
+                    squad.ChangeList.Add((spell, Tick + (DurationOf(spell, squad) / TickMs)));
                 }
             }
         }

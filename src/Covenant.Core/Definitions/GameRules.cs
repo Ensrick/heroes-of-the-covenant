@@ -55,6 +55,8 @@ public sealed record GameRules
 
     public required SightRules Sight { get; init; }
 
+    public required ResistanceRules Resistance { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -151,3 +153,8 @@ public sealed record LevelRange(int Distance, int Lowest, int Highest);
 /// <param name="PerSquad">How much farther away an army is seen for every squad in it, but never from beyond the sight of whoever looks.</param>
 /// <param name="Smallest">From where an army would be seen that has no squads.</param>
 public sealed record SightRules(int Army, int Homeland, int Smallest, int PerSquad);
+
+/// <summary>How much of what is harmful about a spell somebody is spared, in basis points.</summary>
+/// <param name="PerElement">Each element of a faith gives its people this much against itself, and takes as much away against its opposite.</param>
+/// <param name="Most">No sum is higher.</param>
+public sealed record ResistanceRules(int PerElement, int Most);
