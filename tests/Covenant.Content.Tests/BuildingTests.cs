@@ -207,7 +207,32 @@ public class BuildingTests
         Campaign campaign = WithTowns();
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
         BuildingFinished first = CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().First();
-        Assert.Contains(Content.Units.Values, unit => unit.Building == first.Building);
+        Assert.Contains(Content.Units.Values, unit => unit.Building is { } own && Content.WayTo(Content.Buildings[own]).Any(step => step.Id == first.Building));
+    }
+
+    /// <summary>For a whole campaign the computer buys buildings for troops in a single branch, whichever it is.</summary>
+    [Fact]
+    public void The_computer_buys_buildings_for_troops_in_only_one_branch()
+    {
+        Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole } } });
+        campaign.State.Sites.ForEach(site => site.Buildings.Clear());
+        HashSet<string> roots = [];
+        int built = 0;
+        while (campaign.State.Turn <= 12 && campaign.State.Winner is null)
+        {
+            campaign.State.Players[0].Gold = 10_000;
+            foreach (BuildingFinished finished in CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().Where(finished => finished.Player == 0))
+            {
+                built++;
+                if (Content.Units.Values.Any(unit => unit.Building == finished.Building))
+                {
+                    roots.Add(Content.WayTo(Content.Buildings[finished.Building])[0].Id);
+                }
+            }
+        }
+
+        Assert.True(built > 12, $"only {built} buildings");
+        Assert.Single(roots);
     }
 
     [Fact]

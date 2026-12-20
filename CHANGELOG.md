@@ -54,6 +54,7 @@ and maps carry their own format versions.
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.
 - A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
+- The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
   It stands in for the pictures of the towns.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

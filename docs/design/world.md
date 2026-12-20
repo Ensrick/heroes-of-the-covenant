@@ -234,6 +234,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   what extends them, the best bargain before the others. It leaves out those that would take longer. Then it draws lots:
   in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts for ten more turns.
   New squads march to the army of their lord when the way is safe.
+- It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
+  the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.
