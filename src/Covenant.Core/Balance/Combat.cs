@@ -25,6 +25,9 @@ public static class Combat
     /// <summary>Armour never takes away more than half of the damage. With <see cref="ExpectedDamage"/> that is this many points.</summary>
     public const int MostArmour = 100;
 
+    /// <summary>Share of blows and shots that would land on the unit and do, in basis points.</summary>
+    public static int Landing(GameRules rules, UnitDef unit) => FixedMath.Whole - Math.Min(unit.Avoidance, rules.MostAvoidance);
+
     /// <summary>Damage that a figure can take before it falls, counting its armour.</summary>
     public static long EffectiveHealth(int health, int armour) => health * (100L + armour) / 100;
 

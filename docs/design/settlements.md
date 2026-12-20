@@ -60,7 +60,7 @@ and a house for each building that can stand there: filled once it is built, fra
 
 | District | What stands there | What it is good for |
 |---|---|---|
-| Temple | the temple of the town, shrines, workshops for magic | crystal, and healing armies with it. It is neither the Great Temple nor the mages' guild |
+| Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and consecrating weapons and armour (not built yet, see [Equipment](equipment.md)). It is neither the Great Temple nor the mages' guild |
 | Smithing | smiths who make weapons and armour | armaments |
 | Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
 | Provisions | market, baker, butcher, fishmonger, granary | food |
@@ -162,8 +162,8 @@ end. How sieges work, with walls to fight on.
 - Every guild lets one hero join, with any of its buildings: the warrior, the rogue and the mage, as working titles. All
   factions have the same three until the designer gives each its own. Like every champion they cast the spells of their
   faith. The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much
-  mana. The warrior costs 300 gold like the champions who begin a campaign, the rogue and the mage 250, because they
-  fight less well. See [How far levels reach](balance.md#how-far-levels-reach).
+  mana. The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because
+  they fight less well. See [How far levels reach](balance.md#how-far-levels-reach).
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 

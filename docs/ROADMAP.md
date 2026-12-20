@@ -27,13 +27,14 @@ Each step ends with a test that can fail. Open work is tracked in
 | 20. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
 | 21. Starting conditions | Four tiers from a lone lord to a city, points to spend, land that suits every start | In simulated games outcasts win a first settlement, and equal starts win equally often |
 | 22. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
+| 23. Equipment | Starting kits, weapons that each race can use, craftsmanship, loot that fits every race, consecration in the temple | Armies that differ only in their weapon families win equally often |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from the
 mages' guild, so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends
 have no spells, creatures or troops of their own yet, because the designer decides about them. Steps 12 and 13 are
 built, the towns of step 14 are there without their pictures, and step 15 with three heroes that all factions share.
-What is decided about steps 14 to 21 is told under [Settlements](design/settlements.md),
-[Battles](design/battles.md#blows-and-shots), [Economy](design/economy.md#local-economies) and
-[Starting conditions](design/starts.md).
+What is decided about steps 14 to 23 is told under [Settlements](design/settlements.md),
+[Battles](design/battles.md#blows-and-shots), [Economy](design/economy.md#local-economies),
+[Starting conditions](design/starts.md) and [Equipment](design/equipment.md).
 
 Later: more factions, sieges with walls to fight on, diplomacy, final art, sound and music.

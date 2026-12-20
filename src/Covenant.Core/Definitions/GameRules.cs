@@ -29,6 +29,9 @@ public sealed record GameRules
     /// <summary>Share of lost health regained per turn on the world map.</summary>
     public required int HealingPerTurn { get; init; }
 
+    /// <summary>Nobody parries or dodges more often than this, in basis points.</summary>
+    public required int MostAvoidance { get; init; }
+
     public required int ArmyMaximumSquads { get; init; }
 
     /// <summary>Levels that a hero who stays in a town, in an army that stands there, gives to the recruits of their guild.</summary>

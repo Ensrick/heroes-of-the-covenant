@@ -8,8 +8,12 @@
 - No unavoidable instant kills.
 - An automatic battle is the same simulation with the computer on both sides, with the same experience.
 - Riders gather momentum, trample through a formation, hurt what they hit, and knock fighters of human size back or
-  down. Resistance uses up the momentum, until they fight on from the saddle. Infantry with spears can brace against a
-  charge.
+  down. Resistance uses up the momentum, until they fight on from the saddle.
+
+**Decided, not built yet**
+
+- Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand.
+- What squads carry decides little of their strength, see [Equipment](equipment.md).
 
 **Provisional**
 
@@ -29,7 +33,7 @@
 
 ## Blows and shots
 
-**Decided, not built yet**
+**Decided**
 
 - Every attack goes through three steps:
   1. Accuracy decides if it lands.
@@ -38,11 +42,15 @@
      attack.
 - These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
+- Ordinary troops only hurt with their weapons. Their faith adds no damage.
+
+**Decided, not built yet**
+
+- Blows can miss as well. So far only shots do.
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it.
 - Troops of human size all have the same reach. A longer reach, blows that hit several at once, and the force to throw
   somebody back belong to single attacks.
-- Ordinary troops only hurt with their weapons. Their faith adds no damage.
 
 **Provisional**, and how it works until then
 
@@ -52,6 +60,9 @@
   and artifacts.
 - Only shots can miss. How often depends on the shooter, and it is the same at every distance. A shot that misses does
   nothing.
+- Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
+  10%. Troops do not yet. Charges and spells can be neither parried nor dodged. The most is `mostAvoidance` in
+  `content/base/rules.json`, and `avoidance` of each unit says how much it has.
 - Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
 
 **Open**
@@ -59,7 +70,8 @@
 - How defence and offence work together, and all their numbers.
 - If armour is still counted in points. For now it is, and 100 is the most that helps. No unit has more than 60, but
   spells and artifacts can get there.
-- If shots and charges can be dodged too.
+- If shots and charges can be dodged too. For now shots can and charges cannot.
+- Who parries and dodges how well. Only champions and heroes do for now.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
 
 ### Force and poise
@@ -139,6 +151,9 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - An order to move also rides through enemies on the way.
 - Mounted archers shoot as long as they can. They charge only when they have no shots left.
 
+**Open**: if infantry with spears can brace against a charge. The designer has not decided that, and it works as above
+until they do.
+
 ## Spells
 
 **Decided**
@@ -197,15 +212,15 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Resistance takes its share away from the damage of a spell, and from the time that a spell which weakens lasts. A
   squad with 20% against Order takes 80% of the damage of a spell of Order, and one with -20% takes 120%. Healing and
   what helps the own side are never resisted.
-- Everyone resists what the faction that they fight for resists, whoever they are: also squads from a captured town and
-  creatures that joined. Wild creatures resist nothing.
+- Everyone resists what the faction that they fight for resists, whoever they are: also creatures that joined. Wild
+  creatures resist nothing. For recruits of another people, such as those of a captured town, that is decided: they take
+  the faith of the faction that they serve, see [Equipment](equipment.md).
 - So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
 
 **Open**
 
 - If somebody who resists half of a spell that weakens them has half the time of it, or half the chance to avoid it.
-- Whose elements count for squads from a captured town, for creatures and for mercenaries: their own, or those of the
-  faction that they fight for.
+- Whose elements count for creatures and for mercenaries: their own, or those of the faction that they fight for.
 - Which spells people with two different elements in their faith know.
 
 ## How the computer leads squads
