@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -22,6 +23,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         const string Option = "--screenshots=";
         string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
         GameSession.QuickSave = Path.GetTempFileName();
+        GameSession.OwnMaps = Path.Combine(Path.GetTempPath(), $"covenant-maps-{Guid.NewGuid()}");
 
         // An exception in an async void method would end the program without a useful exit code.
 #pragma warning disable CA1031
@@ -39,6 +41,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         finally
         {
             File.Delete(GameSession.QuickSave);
+            if (Directory.Exists(GameSession.OwnMaps))
+            {
+                Directory.Delete(GameSession.OwnMaps, recursive: true);
+            }
         }
 #pragma warning restore CA1031
     }
@@ -54,6 +60,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
         await ChooseNothingYet();
+        await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await WatchTheRival();
         await AttackAndWin();
@@ -84,7 +91,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.F9);
         await Photograph("no-save");
         await Choose("Back");
-        Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
 
         // The same for the content, which people are invited to change.
         (string content, GameSession.ContentFolder) = (GameSession.ContentFolder, Path.Combine(Path.GetTempPath(), "covenant-no-content"));
@@ -94,12 +101,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Try again");
         GameSession.ContentFolder = content;
         await Choose("Try again");
-        Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "repaired content leads to the choice");
+        Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "repaired content leads to the choice");
     }
 
     private async Task WatchTheRival()
     {
-        GameSession session = NewGame("Order, First Steps");
+        GameSession session = NewGame("Order");
         CampaignState state = session.Truth.State;
         main.StartSession(session);
         await Press(Key.Enter, withAlt: true);
@@ -266,7 +273,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task BeRaided()
     {
-        GameSession session = NewGame("Order, First Steps");
+        GameSession session = NewGame("Order");
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint beside = StepsFrom(session.Truth, session.HumanArmies.Single().Position).First();
@@ -284,7 +291,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task FindAnArtifact()
     {
-        GameSession session = NewGame("Order, First Steps");
+        GameSession session = NewGame("Order");
         main.StartSession(session);
         Campaign campaign = session.Truth;
         Army army = session.HumanArmies.Single();
@@ -302,7 +309,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>
     private async Task BeAttackedAndLose()
     {
-        GameSession session = NewGame("Chaos, First Steps");
+        GameSession session = NewGame("Chaos");
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
         Army ours = session.HumanArmies.Single();
@@ -334,7 +341,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task WinTheGame()
     {
-        GameSession session = NewGame("Order, First Steps");
+        GameSession session = NewGame("Order");
         main.StartSession(session);
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
@@ -346,8 +353,91 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("won");
     }
 
+    private async Task MakeAMap()
+    {
+        const char Sea = '~';
+        await Choose("Your own maps");
+        await Photograph("no-maps");
+        await Choose("New map");
+        await Photograph("new-map");
+        await Choose("Random world, 32");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+        Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
+        await Choose("Your own maps");
+        await Choose("New map");
+        await Choose("Open grass, 32");
+        EditorScreen editor = main.Editor!;
+        Check(editor.IsOpen && ButtonNamed("Play").Disabled && !Directory.Exists(GameSession.OwnMaps), "a new map cannot be played, and leaves no file before it changes");
+
+        // One stroke, with a quick move of the mouse that jumps over tiles.
+        await Choose("Sea");
+        await ClickOn(new GridPoint(16, 16), release: false);
+        Check(SeaTiles() == 9, "the brush is three tiles wide");
+        Vector2 from = Shown.ToScreen(new GridPoint(16, 16));
+        Vector2 to = Shown.ToScreen(new GridPoint(22, 16));
+        await MoveMouse(to, to - from, MouseButtonMask.Left);
+        Check(SeaTiles() == 27 && editor.Map.Rows[16][15..24] == new string(Sea, 9), "a stroke has no gaps");
+        await Press(Key.Z, withCtrl: true);
+        Check(SeaTiles() == 0, "one step back takes the whole stroke away");
+        await Press(Key.Y, withCtrl: true);
+        Check(SeaTiles() == 27, "one step forward brings it back");
+
+        await Choose("Temple");
+        await ClickOn(new GridPoint(8, 10));
+        await Pick("Order");
+        await ClickOn(new GridPoint(8, 12));
+        await Choose("Another faction");
+        await Photograph("another-faction");
+        await Choose("Choose");
+        await ClickOn(new GridPoint(24, 24));
+        await Choose("Village");
+        await ClickOn(new GridPoint(10, 14));
+        await ClickOn(new GridPoint(12, 14));
+        await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
+        Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Temple", "Village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until a right click takes them away");
+        await WaitUntil(() => !ButtonNamed("Play").Disabled);
+        await Photograph("editor");
+
+        await Click(main.FindChildren("*", nameof(LineEdit), recursive: true, owned: false).OfType<LineEdit>().Single().GetGlobalRect().GetCenter());
+        await Press(Key.A, withCtrl: true);
+        await Write("My own map");
+        await Press(Key.Enter);
+        Check(editor.Map.Name == "My own map", $"the map has the name that was written, not '{editor.Map.Name}'");
+        Check(Directory.GetFiles(GameSession.OwnMaps).Select(Path.GetFileName).SequenceEqual(["own-my-own-map.map.json"]), "its file has the same name, and the old one is gone");
+
+        await Choose("Play");
+        await Pick("Order");
+        await Choose("Normal");
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(!editor.IsOpen && main.Session!.Map.Name == "My own map", "the map can be tried at once");
+        await Photograph("own-map-played");
+        await Press(Key.Escape);
+        await Choose("Back to the editor");
+        Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
+        await Press(Key.Escape);
+        await Photograph("editor-menu");
+        await Choose("Leave the editor");
+        Check(main.Editor is null && main.IsPlayersTurn, "behind the editor waits the game");
+
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Your own maps");
+        await Photograph("own-maps");
+        await Choose("Change");
+        Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows), "the map is as it was left");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+        main.StartSession(NewGame("Order"));
+        await Press(Key.Escape);
+        await Choose("New game");
+
+        int SeaTiles() => editor.Map.Rows.Sum(row => row.Count(tile => tile == Sea));
+    }
+
     private async Task LeadAFactionOfTheirOwn()
     {
+        await Choose("Random world");
         await Choose("Your own faction");
         await Photograph("own-faction-start");
         await Pick("Fire");
@@ -399,7 +489,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task StartEveryGame()
     {
-        foreach (string game in GameSession.Offers().Select(offer => offer.Name).Reverse())
+        foreach ((string world, string leader) in ((string, string)[])[("First Steps", "Chaos"), ("First Steps", "Order"), ("Random world", "Order"), ("Random world", "Chaos")])
         {
             if (!main.Dialog.Visible)
             {
@@ -409,13 +499,17 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
             await Choose("New game");
             await Photograph("new-game");
-            await Choose(game);
+            await Choose(world);
+            await Photograph("leader");
+            await Choose("Back");
+            await Choose(world);
+            await Choose(leader);
             await Photograph("difficulty");
             await Choose("Back");
-            await Choose(game);
+            await Choose(leader);
             await Choose("Hard");
             await WaitUntil(() => main.IsPlayersTurn);
-            Check(main.Session!.Truth.State.Turn == 1, $"'{game}' gives the player a first turn");
+            Check(main.Session!.Truth.State.Turn == 1 && main.Session.NameOf(main.Session.HumanPlayer) == leader, $"{leader} gets a first turn in the world '{world}'");
             Check(main.Session.IncomeOfRivals > 100 && main.Session.Truth.State.Players[main.Session.HumanPlayer].Income == 10_000, "only the rivals earn more on a hard level");
         }
 
@@ -446,9 +540,28 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-menu");
         await Choose("New game");
         await Photograph("large-new-game");
+        await Choose("Random world");
+        await Photograph("large-leader");
         await Choose("Your own faction");
         await Photograph("large-own-faction");
-        GameSession session = NewGame("Order, First Steps");
+        await Choose("Back");
+        await Choose("Back");
+        MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
+        for (int number = 1; number <= 12; number++)
+        {
+            folder.WriteAs(MapEditor.Blank($"Many maps {number}", 32), before: null);
+        }
+
+        await Choose("Your own maps");
+        await Photograph("large-own-maps");
+        await Choose("New map");
+        await Photograph("large-new-map");
+        await Choose("Copy of First Steps");
+        await Photograph("large-editor");
+        await Press(Key.Escape);
+        await Photograph("large-editor-menu");
+        await Choose("Leave the editor");
+        GameSession session = NewGame("Order");
         main.StartSession(session);
         Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
         List<Squad> squads = session.HumanArmies.Single().Squads;
@@ -490,7 +603,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
     private async Task<GameSession> WalkIntoBattle(string picture)
     {
-        GameSession session = NewGame("Order, First Steps");
+        GameSession session = NewGame("Order");
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint target = session.View.State.Sites.MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
@@ -563,9 +676,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
     }
 
-    private static GameSession NewGame(string name)
+    /// <summary>A fair game on the first map.</summary>
+    private static GameSession NewGame(string leader)
     {
-        GameOffer chosen = GameSession.Offers().Single(offer => offer.Name == name);
+        GameContent content = GameSession.LoadContent();
+        MapFile map = MapFile.LoadAll(GameSession.ContentFolder, content)[0];
+        GameOffer chosen = map.Starts.Select((_, start) => GameSession.OnMap(content, map, start)).Single(offer => offer.Leader == leader);
         return chosen.Start(1, chosen.Difficulties.First(level => level.IsFair));
     }
 
@@ -634,11 +750,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
     }
 
-    private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left)
+    /// <summary>What lies behind the panels: the world, or the map in the editor.</summary>
+    private TileView Shown => main.Editor is { IsOpen: true } editor ? editor.View : main.World;
+
+    private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left, bool release = true)
     {
         await NextFrames();
-        main.World.Focus(tile);
-        await Click(main.World.ToScreen(tile, above), with);
+        Shown.Focus(tile);
+        await Click(Shown.ToScreen(tile, above), with, release);
+    }
+
+    private async Task Write(string text)
+    {
+        foreach (char letter in text)
+        {
+            main.GetTree().Root.PushInput(new InputEventKey { Unicode = letter, Pressed = true });
+        }
+
+        await NextFrames();
     }
 
     private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)
@@ -665,11 +794,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await NextFrames();
     }
 
-    private async Task Press(Key key, bool withAlt = false)
+    private async Task Press(Key key, bool withAlt = false, bool withCtrl = false)
     {
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, Pressed = isDown });
+            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
         }
 
         await NextFrames();

@@ -1,33 +1,17 @@
 using Covenant.Core.Campaigns;
-using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>
-/// Draws the wrapped world as a 2:1 diamond grid. The camera moves over an endless plane of cells;
-/// each visible cell looks up the one map tile it stands for. That makes both seams invisible.
-/// </summary>
-public partial class WorldView : Node2D
+/// <summary>Shows the world as the player knows it, and the path that they plan.</summary>
+public partial class WorldView : TileView
 {
-    private const int TileWidth = 96;
-    private const int TileHeight = 48;
-    private const float ScrollSpeed = 900;
-    private const float FastestZoom = 2.5f;
-    private const float ArmyRadius = 18;
-
     /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
     private const float Fog = 0.5f;
 
-    /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
-    private const float SmallestDrag = 6;
-
-    private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
-
-    private Vector2 _camera;
-    private float _zoom = 1;
-    private float _dragged;
+    /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
+    private readonly Dictionary<GridPoint, bool> _steps = [];
     private Army? _selected;
     private TravelPlan? _plan;
 
@@ -54,277 +38,68 @@ public partial class WorldView : Node2D
         set
         {
             _plan = value;
+            _steps.Clear();
+            for (int index = 0; index < value?.Path.Steps.Count; index++)
+            {
+                _steps[value.Path.Steps[index].Point] = index < value.ReachableSteps;
+            }
+
             QueueRedraw();
         }
     }
 
-    private Torus Grid => Session.View.Map.Grid;
+    protected override Torus Grid => Session.View.Map.Grid;
 
-    public void Focus(GridPoint point)
+    protected override Color ColorOf(GridPoint tile)
     {
-        _camera = NearestCentreOf(point);
-        QueueRedraw();
+        Color color = new(Session.View.Map.TerrainAt(tile).Color);
+        return Session.View.IsInSight(tile) ? color : color.Darkened(Fog);
     }
 
-    /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
-    public Vector2 ToScreen(GridPoint point, float above = 0) =>
-        ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
-
-    public override void _Process(double delta)
+    protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
-        Vector2 direction = Input.GetVector("camera_left", "camera_right", "camera_up", "camera_down");
-        if (direction != Vector2.Zero)
-        {
-            _camera += direction * ScrollSpeed * (float)delta / _zoom;
-            QueueRedraw();
-        }
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        switch (@event)
-        {
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
-                ZoomBy(1.1f);
-                break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
-                ZoomBy(1 / 1.1f);
-                break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
-                Click(button.Position, isOrder: false);
-                break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
-                _dragged = 0;
-                break;
-            case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } button when _dragged < SmallestDrag:
-                Click(button.Position, isOrder: true);
-                break;
-            case InputEventMouseMotion motion when (motion.ButtonMask & (MouseButtonMask.Middle | MouseButtonMask.Right)) != 0:
-                _dragged += motion.Relative.Length();
-                _camera -= motion.Relative / _zoom;
-                QueueRedraw();
-                break;
-            default:
-                return;
-        }
-
-        GetViewport().SetInputAsHandled();
-    }
-
-    public override void _Draw()
-    {
-        _zoom = Math.Max(_zoom, SmallestZoom());
-        Vector2 size = GetViewportRect().Size;
-        DrawSetTransform((size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
-        List<Vector2I> cells = VisibleCells(size);
         PlayerView view = Session.View;
-        foreach (Vector2I cell in cells)
+        if (_steps.TryGetValue(tile, out bool isThisTurn))
         {
-            GridPoint point = Grid.Wrap(cell.X, cell.Y);
-            Color color = new(view.Map.TerrainAt(point).Color);
-
-            // A slight checker pattern makes single tiles readable without grid lines.
-            color = ((cell.X + cell.Y) & 1) == 0 ? color : color.Darkened(0.05f);
-            DrawColoredPolygon(Diamond(CentreOf(cell), 1), view.IsInSight(point) ? color : color.Darkened(Fog));
+            bool isLast = tile == Plan!.Path.Destination;
+            Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
+            DrawDiamond(centre, isLast ? 0.6f : 0.3f, color with { A = 0.85f });
         }
 
-        Dictionary<GridPoint, bool> steps = [];
-        if (Plan is { } plan)
+        if (view.SiteAt(tile) is { } site)
         {
-            for (int index = 0; index < plan.Path.Steps.Count; index++)
-            {
-                steps[plan.Path.Steps[index].Point] = index < plan.ReachableSteps;
-            }
+            // What is out of sight may not look like this any more.
+            bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
+            DrawPlace(
+                centre, view.PlaceOf(site).Kind, site.Name, Session.ColorOf(site.Owner), isDangerous ? Colors.Crimson : Colors.Black,
+                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
         }
 
-        foreach (Vector2I cell in cells)
+        if (view.ArmyAt(tile) is { } army)
         {
-            GridPoint point = Grid.Wrap(cell.X, cell.Y);
-            if (steps.TryGetValue(point, out bool isThisTurn))
+            if (army.Id == Selected?.Id)
             {
-                DrawStep(cell, point, isThisTurn);
+                DrawFrame(centre, Colors.White);
             }
 
-            if (view.SiteAt(point) is { } site)
-            {
-                DrawSite(CentreOf(cell), site, view.IsInSight(point) || site.Owner == view.Viewer ? 0 : Fog);
-            }
-
-            if (view.ArmyAt(point) is { } army)
-            {
-                DrawArmy(CentreOf(cell), army);
-            }
+            bool isWild = army.Owner == Player.Nobody;
+            DrawArmy(
+                centre, army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black,
+                hasLord: !isWild && army.Squads.Exists(squad => squad.Id == view.State.Players[army.Owner].Lord));
         }
     }
+
+    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
+        (Session.View.ArmyAt(tile) is not null && IsOnArmy(centre, point))
+            || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point));
+
+    protected override void OnLeftClick(Vector2 at) => Click(at, isOrder: false);
+
+    protected override void OnRightClick(Vector2 at) => Click(at, isOrder: true);
 
     private void Click(Vector2 at, bool isOrder)
     {
-        GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(at)));
+        GridPoint clicked = TileAt(at);
         EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y), isOrder);
-    }
-
-    private static Vector2 CentreOf(Vector2I cell) => new((cell.X - cell.Y) * TileWidth / 2f, (cell.X + cell.Y) * TileHeight / 2f);
-
-    /// <summary>The unwrapped cell under a point, which may lie outside the map.</summary>
-    private static GridPoint CellAt(Vector2 point)
-    {
-        float x = point.X / TileWidth;
-        float y = point.Y / TileHeight;
-        return new GridPoint(Mathf.RoundToInt(x + y), Mathf.RoundToInt(y - x));
-    }
-
-    /// <summary>Of all copies of a tile, the one nearest to the camera. Nothing jumps when a seam is crossed.</summary>
-    private Vector2 NearestCentreOf(GridPoint point)
-    {
-        GridPoint current = CellAt(_camera);
-        GridPoint delta = Grid.Delta(Grid.Wrap(current), point);
-        return CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
-    }
-
-    /// <summary>
-    /// The cell that a click means. Armies and sites are drawn taller than their tile, so they cover a part
-    /// of the three tiles behind them.
-    /// </summary>
-    private GridPoint CellUnder(Vector2 point)
-    {
-        GridPoint ground = CellAt(point);
-        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1)])
-        {
-            GridPoint front = new(ground.X + x, ground.Y + y);
-            Vector2 centre = CentreOf(new Vector2I(front.X, front.Y));
-            if ((Session.View.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
-                || (Session.View.SiteAt(Grid.Wrap(front)) is { } site && (SiteBox(centre).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(centre, site)))))
-            {
-                return front;
-            }
-        }
-
-        return ground;
-    }
-
-    private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
-
-    private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
-
-    /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is the higher one.</summary>
-    private Vector2[] Roof(Vector2 tile, Site site)
-    {
-        PlaceKind kind = Session.View.PlaceOf(site).Kind;
-        Rect2 box = SiteBox(tile);
-        float height = kind == PlaceKind.Temple ? 24 : 12;
-        return kind is PlaceKind.Village or PlaceKind.Temple
-            ? [box.Position + new Vector2(-4, 0), box.Position + new Vector2(box.Size.X / 2, -height), box.Position + new Vector2(box.Size.X + 4, 0)]
-            : [];
-    }
-
-    private static Vector2[] Diamond(Vector2 centre, float scale)
-    {
-        // Half a pixel of overlap hides hairline gaps between neighbours.
-        float x = (TileWidth * scale / 2) + 0.5f;
-        float y = (TileHeight * scale / 2) + 0.5f;
-        return [centre + new Vector2(0, -y), centre + new Vector2(x, 0), centre + new Vector2(0, y), centre + new Vector2(-x, 0)];
-    }
-
-    private Vector2 ToWorld(Vector2 screen) => ((screen - (GetViewportRect().Size / 2)) / _zoom) + _camera;
-
-    private void ZoomBy(float factor)
-    {
-        _zoom = Mathf.Clamp(_zoom * factor, SmallestZoom(), FastestZoom);
-        QueueRedraw();
-    }
-
-    /// <summary>
-    /// Furthest zoom out at which no tile can be on screen twice. Copies of a tile are one map width or
-    /// height apart along the diagonals, so the screen must be narrower or lower than those offsets.
-    /// </summary>
-    private float SmallestZoom()
-    {
-        Vector2 size = GetViewportRect().Size;
-        int shortSide = Math.Min(Grid.Width, Grid.Height);
-        float copyX = shortSide * TileWidth / 2f;
-        float copyY = shortSide * TileHeight / 2f;
-
-        // The diagonal copies need one axis clear. Copies straight across are twice as far away.
-        float diagonal = Math.Min(size.X / copyX, size.Y / copyY);
-        float straight = Math.Max(size.X / (2 * copyX), size.Y / (2 * copyY));
-        return Math.Max(diagonal, straight) * 1.05f;
-    }
-
-    private List<Vector2I> VisibleCells(Vector2 size)
-    {
-        // One extra ring, so that tall things just off screen still show.
-        Vector2 half = (size / 2 / _zoom) + new Vector2(TileWidth, TileHeight * 2);
-        int top = Mathf.FloorToInt((_camera.Y - half.Y) * 2 / TileHeight);
-        int bottom = Mathf.CeilToInt((_camera.Y + half.Y) * 2 / TileHeight);
-        int left = Mathf.FloorToInt((_camera.X - half.X) * 2 / TileWidth);
-        int right = Mathf.CeilToInt((_camera.X + half.X) * 2 / TileWidth);
-        List<Vector2I> cells = [];
-        for (int sum = top; sum <= bottom; sum++)
-        {
-            for (int difference = left; difference <= right; difference++)
-            {
-                if (((sum + difference) & 1) == 0)
-                {
-                    cells.Add(new Vector2I((sum + difference) / 2, (sum - difference) / 2));
-                }
-            }
-        }
-
-        return cells;
-    }
-
-    private void DrawStep(Vector2I cell, GridPoint point, bool isThisTurn)
-    {
-        bool isLast = point == Plan!.Path.Destination;
-        Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
-        DrawColoredPolygon(Diamond(CentreOf(cell), isLast ? 0.6f : 0.3f), color with { A = 0.85f });
-    }
-
-    /// <param name="fog">How much darker it is drawn, because it may not look like this any more.</param>
-    private void DrawSite(Vector2 centre, Site site, float fog)
-    {
-        Rect2 box = SiteBox(centre);
-        Color fill = Session.ColorOf(site.Owner).Darkened(fog);
-        bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
-        Color edge = (isDangerous ? Colors.Crimson : Colors.Black).Darkened(fog);
-        if (Roof(centre, site) is { Length: > 0 } roof)
-        {
-            DrawColoredPolygon(roof, fill.Darkened(0.35f));
-            DrawPolyline([.. roof, roof[0]], edge, 2);
-        }
-
-        DrawRect(box, fill);
-        DrawRect(box, edge, filled: false, width: 2);
-        Label(centre + new Vector2(0, 18), site.Name, 13, Colors.White.Darkened(fog / 2));
-    }
-
-    private void DrawArmy(Vector2 centre, Army army)
-    {
-        if (army.Id == Selected?.Id)
-        {
-            DrawPolyline([.. Diamond(centre, 0.95f), Diamond(centre, 0.95f)[0]], Colors.White, 3);
-        }
-
-        Vector2 body = ArmyCentre(centre);
-        DrawCircle(body, ArmyRadius, army.Owner == Player.Nobody ? Colors.Crimson : Colors.Black);
-        DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
-        if (army.Owner != Player.Nobody && army.Squads.Exists(squad => squad.Id == Session.View.State.Players[army.Owner].Lord))
-        {
-            // A crown for the one who must not fall.
-            Vector2 brow = body - new Vector2(0, ArmyRadius - 3);
-            Vector2[] crown = [.. Crown.Select(point => brow + point)];
-            DrawColoredPolygon(crown, Colors.Gold);
-            DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
-        }
-
-        Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17, Colors.White);
-    }
-
-    private void Label(Vector2 bottomCentre, string text, int size, Color color)
-    {
-        Font font = ThemeDB.FallbackFont;
-        Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
-        DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
-        DrawString(font, at, text, fontSize: size, modulate: color);
     }
 }

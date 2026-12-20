@@ -12,12 +12,10 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string CannotStart = "The game could not start";
     private const string Introduction = "Click a tile to see the path, again to go. Free your temple first, then recruit there.";
     private const string NoWayOut = "Your troops cannot get away this time.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
-    private const int MostProblemsShown = 6;
 
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
@@ -26,11 +24,15 @@ public partial class Main : Node
     private static readonly Vector2 SmallestLayout = new(800, 450);
 
     private readonly Dialog _dialog = new();
+    private readonly GameMenu _menu;
 
     // Null on the start screen, before the first game.
     private GameSession _session = null!;
     private WorldView _world = null!;
     private BattleView? _battleView;
+
+    /// <summary>Stays here, out of sight, while the player tries the map in a game.</summary>
+    private EditorScreen? _editor;
     private CanvasLayer _interface = null!;
     private Control _topBar = null!;
     private Label _status = null!;
@@ -74,6 +76,8 @@ public partial class Main : Node
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<string> _news = [];
 
+    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit);
+
     public override void _Ready()
     {
         bool isTest = OS.GetCmdlineUserArgs().Contains("--smoke-test");
@@ -101,7 +105,7 @@ public partial class Main : Node
             return;
         }
 
-        if (_isWatching && !_dialog.Visible)
+        if (_isWatching && !_dialog.Visible && !IsEditing)
         {
             _untilNextMove -= delta;
             if (_untilNextMove <= 0)
@@ -123,6 +127,13 @@ public partial class Main : Node
             else
             {
                 _battleView.Aim(null);
+            }
+        }
+        else if (IsEditing)
+        {
+            if (!_editor!.Press(@event))
+            {
+                return;
             }
         }
         else if (_battleView is { } battle)
@@ -174,14 +185,19 @@ public partial class Main : Node
 
     internal BattleView? CurrentBattle => _battleView;
 
+    internal EditorScreen? Editor => _editor;
+
     internal Dialog Dialog => _dialog;
 
     internal string Message => _message.Text;
 
     /// <summary>Everything that has to fit on the screen.</summary>
-    internal IEnumerable<Control> Panels => new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Where(panel => panel.IsVisibleInTree());
+    internal IEnumerable<Control> Panels =>
+        new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
+
+    private bool IsEditing => _editor is { IsOpen: true };
 
     private Army? Selected
     {
@@ -207,6 +223,11 @@ public partial class Main : Node
         _isPaid = true;
         _news.Clear();
         _isWatching = false;
+        if (_editor is not null)
+        {
+            _editor.IsOpen = false;
+        }
+
         _world?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
@@ -224,7 +245,7 @@ public partial class Main : Node
     {
         if (_session is null)
         {
-            ChooseGame("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
+            _menu.ChooseWorld("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
             return;
         }
 
@@ -591,10 +612,7 @@ public partial class Main : Node
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
         AddChild(_battleView);
-        _world.Hide();
-        _world.ProcessMode = ProcessModeEnum.Disabled;
-        _worldBar.Hide();
-        _placeBar.Hide();
+        HideWorld();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
@@ -667,94 +685,71 @@ public partial class Main : Node
             title,
             $"{text} The game ended on turn {_session.View.State.Turn}.",
             null,
-            ("New game", () => NewGame(GoOn)),
-            ("Load (F9)", Load),
-            ("Quit", Quit));
+            [
+                .. BackToTheEditor,
+                ("New game", () => NewGame(GoOn)),
+                ("Load (F9)", Load),
+                ("Quit", Quit),
+            ]);
     }
 
-    private void NewGame(Action back) => ChooseGame("New game", back, ("Back", back));
+    private void NewGame(Action back) => _menu.ChooseWorld("New game", back, ("Back", back));
 
-    private void ChooseGame(string title, Action? onEscape, params (string Text, Action Pressed)[] others) => Try(
-        CannotStart,
-        GameSession.Offers,
-        offers => _dialog.Ask(
-            title,
-            "Choose a faction and a world, or make a faction of your own. Random worlds are different every time, and fair to everyone.",
-            onEscape,
-            [
-                .. offers.Select(offer => (offer.Name, (Action)(() => ChooseDifficulty(offer, () => ChooseGame(title, onEscape, others))))),
-                ("Your own faction", () => CreateFaction(() => ChooseGame(title, onEscape, others))),
-                .. others,
-            ]),
-        onEscape);
+    /// <summary>The way back for someone who only tries their map.</summary>
+    private (string Text, Action Pressed)[] BackToTheEditor => _editor is null ? [] : [("Back to the editor", ShowEditor)];
 
-    private void CreateFaction(Action back) => Try(
-        CannotStart,
-        GameSession.LoadContent,
-        content =>
+    private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
+    {
+        CloseEditor();
+        _editor = new EditorScreen(content, folder, map, file, _dialog, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
+        AddChild(_editor);
+        ShowEditor();
+    }
+
+    private void ShowEditor()
+    {
+        if (_session is not null)
         {
-            FactionForm form = new(content, Settings.Faction);
-            _dialog.Ask("Your own faction", "Choose who you are and whom you fight, in a random world.", back, form, ("Next", Next), ("Back", back));
+            HideWorld();
+            _topBar.Hide();
+        }
 
-            void Next()
-            {
-                Settings.Faction = form.Remember();
-                ChooseDifficulty(GameSession.RandomWorld(content, [form.FactionForGame(), form.Rival], start: 0), () => CreateFaction(back));
-            }
-        },
-        back);
+        _editor!.IsOpen = true;
+    }
 
-    private void ChooseDifficulty(GameOffer offer, Action back) => _dialog.Ask(
-        offer.Name,
-        "How hard shall it be? On every level your rivals follow the same rules as you and know only what they have seen. But the same places pay them "
-            + string.Join(", ", offer.Difficulties.Select(level => level.IsFair ? $"as much as you on {level.Name}" : $"{level.Income / 100}% on {level.Name}")) + ".",
-        back,
-        [
-            .. offer.Difficulties.Select(level =>
-                (level.Name, (Action)(() => Try(CannotStart, () => offer.Start(NewSeed(), level), StartSession, () => ChooseDifficulty(offer, back))))),
-            ("Back", back),
-        ]);
+    private void LeaveEditor()
+    {
+        CloseEditor();
+        if (_session is not null)
+        {
+            ShowWorld();
+            _topBar.Show();
+        }
+
+        GoOn();
+    }
+
+    private void CloseEditor()
+    {
+        if (_editor is not null)
+        {
+            _editor.IsOpen = false;
+            _editor.QueueFree();
+            _editor = null;
+        }
+    }
 
     private void Load()
     {
         if (File.Exists(GameSession.QuickSave))
         {
-            Try("Loading failed", () => GameSession.Load(GameSession.QuickSave), StartSession, GoOn);
+            _dialog.Try("Loading failed", () => GameSession.Load(GameSession.QuickSave), StartSession, GoOn);
         }
         else
         {
             _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
         }
     }
-
-    /// <summary>Content, maps and saves can be broken. That is told on the screen, and can be tried again once the file is repaired.</summary>
-    /// <param name="back">Null on the start screen, which has nothing behind it.</param>
-    private void Try<T>(string failure, Func<T> create, Action<T> goOn, Action? back)
-    {
-        T created;
-        try
-        {
-            created = create();
-        }
-        catch (Exception error) when (error is ContentException or InvalidOperationException)
-        {
-            GD.PushWarning(error.ToString());
-            string[] problems = error.Message.Split(System.Environment.NewLine);
-            string more = problems.Length > MostProblemsShown ? $"\nand {problems.Length - MostProblemsShown} more, all listed in the log." : string.Empty;
-            _dialog.Ask(
-                failure,
-                string.Join('\n', problems.Take(MostProblemsShown)) + more,
-                back,
-                ("Try again", () => Try(failure, create, goOn, back)),
-                back is null ? ("Quit", Quit) : ("Back", back));
-            return;
-        }
-
-        goOn(created);
-    }
-
-    /// <summary>Short enough to tell a friend.</summary>
-    private static ulong NewSeed() => GD.Randi() % 1_000_000;
 
     private void EndTurn()
     {
@@ -870,19 +865,38 @@ public partial class Main : Node
             return;
         }
 
+        if (IsEditing)
+        {
+            _editor!.Write();
+            _dialog.Ask(
+                "Map editor",
+                $"{EditorScreen.Instructions} Every change is saved at once.",
+                Nothing,
+                ("Back to the map", Nothing),
+                ("Your own maps", () => _menu.ChooseMap(Nothing)),
+                ("Larger text", () => ScaleInterface(0.25)),
+                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Leave the editor", LeaveEditor),
+                ("Quit", Quit));
+            return;
+        }
+
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
                 : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.")
             + "\nText and button size is saved as soon as you change it.",
             Nothing,
-            ("Back", Nothing),
-            ("Save (F5)", Save),
-            ("Load (F9)", Load),
-            ("New game", () => NewGame(Nothing)),
-            ("Larger text", () => ScaleInterface(0.25)),
-            ("Smaller text", () => ScaleInterface(-0.25)),
-            ("Quit", Quit));
+            [
+                ("Back", Nothing),
+                .. BackToTheEditor,
+                ("Save (F5)", Save),
+                ("Load (F9)", Load),
+                ("New game", () => NewGame(Nothing)),
+                ("Larger text", () => ScaleInterface(0.25)),
+                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Quit", Quit),
+            ]);
     }
 
     private void ScaleInterface(double by)
@@ -958,6 +972,14 @@ public partial class Main : Node
     {
         _pause.Text = _battleView?.IsPaused == true ? "Start (Space)" : "Pause (Space)";
         _speed.Text = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Settings.BattleSpeed:0.0}x");
+    }
+
+    private void HideWorld()
+    {
+        _world.Hide();
+        _world.ProcessMode = ProcessModeEnum.Disabled;
+        _worldBar.Hide();
+        _placeBar.Hide();
     }
 
     private void ShowWorld()
@@ -1049,10 +1071,8 @@ public partial class Main : Node
                 .Select(building => $"{building.Name} {site.Buildings[building.Id]}")) + ".");
         }
 
-        IEnumerable<string> guards = site.Guards.GroupBy(squad => squad.Unit)
-            .Select(group => _session.Content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty));
         lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day new creatures move in." : "No guards."
-            : $"Guards: {string.Join(", ", guards)}. Strength {campaign.StrengthOf(site.Guards)}.");
+            : $"Guards: {EffectText.Squads(_session.Content, site.Guards.Select(squad => squad.Unit))}. Strength {campaign.StrengthOf(site.Guards)}.");
         if (campaign.CanHoldArtifact(site))
         {
             string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => _session.Content.Artifacts[artifact.Id].Name)];
@@ -1112,7 +1132,8 @@ public partial class Main : Node
 
     private void BuildInterface()
     {
-        _interface = new CanvasLayer();
+        // In front of the panels of the map editor, because the questions are in here.
+        _interface = new CanvasLayer { Layer = 2 };
         AddChild(_interface);
 
         _topBar = AddBar(Control.LayoutPreset.TopWide);

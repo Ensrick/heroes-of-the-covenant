@@ -33,4 +33,6 @@ public sealed record PlaceDef(
     int Sight = 0)
 {
     public const int HighestTier = 4;
+
+    public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }
