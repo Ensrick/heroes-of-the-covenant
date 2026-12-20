@@ -36,4 +36,12 @@ public sealed record GameRules
 
     /// <summary>Squads per side assumed when pricing a unit.</summary>
     public required int PricingSquads { get; init; }
+
+    public required OpponentRules Opponent { get; init; }
 }
+
+/// <summary>How a computer player weighs a fight on the world map.</summary>
+/// <param name="Rested">Share of its full strength that an army needs before it looks for one.</param>
+/// <param name="SiteOdds">How strong it wants to be, as a share of the strength of a site's guards.</param>
+/// <param name="RivalOdds">The same against the army of another player.</param>
+public sealed record OpponentRules(int Rested, int SiteOdds, int RivalOdds);

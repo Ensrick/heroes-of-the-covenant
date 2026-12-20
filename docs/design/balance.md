@@ -40,6 +40,16 @@ Read it like this: units of similar value should have small margins. A unit that
 too expensive, one that beats everything of its value is too cheap. Large margins against a role a unit is strong
 against are intended.
 
+## Whole campaigns
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- campaigns
+```
+
+lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
+who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
+but not in the first turns. CI prints this table for every pull request.
+
 ## How far levels reach
 
 - **Decided.** Levels have no upper limit. **Not built yet:** the prototype stops at 5 for troops and 10 for champions.

@@ -101,6 +101,9 @@ internal static class ContentChecks
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
         .. InRange("rules", "pricingSquads", rules.PricingSquads, 1, 20),
+        .. InRange("rules", "opponent.rested", rules.Opponent.Rested, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
             .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
