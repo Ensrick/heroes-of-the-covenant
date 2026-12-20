@@ -9,6 +9,7 @@ else is made for the finished game do not belong here. See [what is open and wha
 - [Vision](vision.md)
 - [Factions](factions.md)
 - [World](world.md)
+- [Settlements, followers and travellers](settlements.md)
 - [Economy](economy.md)
 - [Events](events.md)
 - [Battles](battles.md)
