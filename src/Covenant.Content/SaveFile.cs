@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 namespace Covenant.Content;
 
@@ -32,18 +34,98 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             problems.Add($"This save has format {save.FormatVersion}, this game reads {CurrentVersion}.");
         }
 
+        if (save is not null && problems.Count == 0)
+        {
+            problems.AddRange(save.Map.Check(content));
+        }
+
         if (save is null || problems.Count > 0)
         {
             throw new ContentException(problems);
         }
 
-        problems.AddRange(save.Map.Check(content));
-        IEnumerable<Squad> squads = save.State.Armies.SelectMany(army => army.Squads)
-            .Concat(save.State.Sites.SelectMany(site => site.Guards));
-        problems.AddRange(squads.Where(squad => !content.Units.ContainsKey(squad.Unit))
-            .Select(squad => $"The save needs unit '{squad.Unit}', which no loaded pack provides."));
-        return problems.Count == 0
-            ? (save.Map, new Campaign(content, save.Map.BuildWorld(content), save.State))
-            : throw new ContentException(problems);
+        Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
+        problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
+        return problems.Count == 0 ? (save.Map, campaign) : throw new ContentException(problems);
+    }
+
+    /// <summary>
+    /// Finds everything that would crash the game or leave it stuck, because saves may come from strangers.
+    /// Numbers that only look odd are fine: a save may be older than the last change to the balance.
+    /// </summary>
+    private static IEnumerable<string> Check(Campaign campaign)
+    {
+        CampaignState state = campaign.State;
+        bool IsPlayer(int index) => index >= 0 && index < state.Players.Count;
+        bool IsPlace(GridPoint point) => campaign.Map.Grid.Wrap(point) == point && campaign.Map.TerrainAt(point).IsPassable;
+
+        foreach (Player player in state.Players.Where(player => !campaign.Content.Faiths.ContainsKey(player.Faith)))
+        {
+            yield return $"no loaded pack provides the faith '{player.Faith}'.";
+        }
+
+        if (!IsPlayer(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))
+        {
+            yield return "it has no human player, or it is nobody's turn.";
+        }
+
+        if (state.Winner is { } winner ? winner != Player.Nobody && !IsPlayer(winner) : state.Players.TrueForAll(player => player.IsDefeated))
+        {
+            yield return "nobody is left to play, but the game has no end.";
+        }
+
+        if (state.Armies.Exists(army => !IsPlayer(army.Owner)) || state.Sites.Exists(site => site.Owner != Player.Nobody && !IsPlayer(site.Owner)))
+        {
+            yield return "something belongs to a player who does not exist.";
+        }
+
+        if (!state.Armies.TrueForAll(army => IsPlace(army.Position)) || !state.Sites.TrueForAll(site => IsPlace(site.Position))
+            || state.Armies.DistinctBy(army => army.Position).Count() < state.Armies.Count
+            || state.Sites.DistinctBy(site => site.Position).Count() < state.Sites.Count)
+        {
+            yield return "an army or a site is where it cannot be.";
+        }
+
+        if (state.Armies.Exists(army => army.Squads.Count == 0))
+        {
+            yield return "an army has no squads.";
+        }
+
+        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];
+        foreach (Squad squad in squads)
+        {
+            if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
+            {
+                yield return $"no loaded pack provides the unit '{squad.Unit}'.";
+            }
+            else if (!IsAlive(squad, unit, campaign.Content.Rules))
+            {
+                yield return $"squad {squad.Id} has an impossible level, size or health.";
+            }
+        }
+
+        int[] ids = [.. state.Armies.Select(army => army.Id), .. squads.Select(squad => squad.Id)];
+        if (ids.Distinct().Count() < ids.Length || ids.Any(id => id >= state.NextId))
+        {
+            yield return "two squads or armies have the same id, or will have.";
+        }
+
+        if (state.Pending is { } battle
+            && !(campaign.FindArmy(battle.AttackingArmy) is { } attacker && attacker.Owner == state.ActivePlayer && campaign.IsHostile(attacker.Owner, battle.Target)))
+        {
+            yield return "the battle that is waiting has no attacker or no defender.";
+        }
+    }
+
+    private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
+    {
+        if (squad.Level < 1 || squad.Level > rules.LevelThresholds.Count + 1 || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures)
+        {
+            return false;
+        }
+
+        // Generous, so that a unit can become weaker in a later version without making old saves unreadable.
+        int most = 10 * Combat.AtLevel(rules, unit, unit.Health, squad.Level);
+        return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most);
     }
 }

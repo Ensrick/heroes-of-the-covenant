@@ -13,8 +13,14 @@
 - Armies join by moving onto each other, up to that limit.
 - Squads heal 15% of their full health per turn. Living figures recover first, then fallen ones return. A squad that
   loses its last figure is gone.
-- A beaten army that escaped flees to a free tile next to the battle. A beaten attacker stays where it was.
+- When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
+  attacks.
+- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
+- A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
+  beaten attacker stays where it was.
 - A player without armies is defeated. This changes once there are towns.
+- The last player standing wins. If the last two armies destroy each other, nobody does. The game ends with your own
+  defeat, even if several rivals are left.
 
 ## Random worlds
 

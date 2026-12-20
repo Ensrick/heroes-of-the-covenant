@@ -104,7 +104,7 @@ internal static class ContentChecks
         .. content.Faiths.ContainsKey(unit.Faith) || unit.Faith == UnitDef.Neutral
             ? (string[])[]
             : [$"{unit.Id}: unknown faith '{unit.Faith}'."],
-        .. InRange(unit.Id, "figures", unit.Figures, 1, 8),
+        .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, 300),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),

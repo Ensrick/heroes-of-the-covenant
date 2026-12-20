@@ -1,5 +1,7 @@
+using System.Text.Json.Nodes;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
@@ -38,6 +40,7 @@ public sealed class ContentTests : IDisposable
     [InlineData("""[{ "id": "Moon", "name": "Moon", "opposes": "Moon", "color": "ffffff", "startingArmy": [] }]""", "must look like 'pack:name'")]
     [InlineData("""[{ "id": "mod:moon", "name": "Moon", "opposes": "mod:moon", "colour": "ffffff", "startingArmy": [] }]""", "colour")]
     [InlineData("[{", "faiths.json")]
+    [InlineData("[null]", "$[0] must not be null")]
     public void Broken_content_says_what_is_wrong(string faiths, string expected)
     {
         WritePack(faiths);
@@ -46,10 +49,28 @@ public sealed class ContentTests : IDisposable
     }
 
     [Fact]
+    public void One_pack_cannot_contain_the_same_unit_twice()
+    {
+        string units = Path.Combine(Folders.BaseContent, "units");
+        WritePack("[]");
+        Directory.CreateDirectory(Path.Combine(_folder, "units"));
+        File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "first.json"));
+        Assert.Equal(16, ContentLoader.Load(Folders.BaseContent, _folder).Units.Count);
+
+        File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "second.json"));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("second.json: id 'base:order-knight' appears twice in this pack.", error.Problems);
+    }
+
+    [Fact]
     public void Broken_maps_say_what_is_wrong()
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
         MapFile map = CampaignTests.Map();
+        string[] sea = [.. map.Rows.Select((row, y) => y == 2 ? "." + new string('~', 3) + row[4..] : row)];
+        MapFile coast = map with { Rows = sea, Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } };
+        Assert.Contains("start of 'base:order' at (2, 2) is on ground that nobody can enter", Problem(coast), StringComparison.Ordinal);
+        Assert.Contains("unknown terrain ''", Problem(map with { Legend = new Dictionary<string, string> { ["."] = null! } }), StringComparison.Ordinal);
         Assert.Contains("outside the map", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 99 }] }), StringComparison.Ordinal);
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
         Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
@@ -72,26 +93,159 @@ public sealed class ContentTests : IDisposable
     [Fact]
     public void A_loaded_game_continues_exactly_like_the_original()
     {
-        GameContent content = ContentLoader.Load(Folders.BaseContent);
-        MapFile map = CampaignTests.Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
-        Campaign original = CampaignTests.Start(map);
+        (string file, MapFile map, Campaign original) = NewGame();
         original.Execute(new MoveArmy(original.State.Armies[0].Id, new GridPoint(4, 2)));
         Assert.NotNull(original.State.Pending);
 
-        string file = Path.Combine(_folder, "game.save.json");
         SaveFile.Write(file, map, original.State);
-        Campaign loaded = SaveFile.Load(file, content).Campaign;
+        Campaign loaded = SaveFile.Load(file, original.Content).Campaign;
         Assert.Equal(original.State.Hash(), loaded.State.Hash());
         foreach (Campaign campaign in (Campaign[])[original, loaded])
         {
-            campaign.Execute(new FightAutomatically());
             for (int turn = 0; turn < 10 && campaign.State.Winner is null; turn++)
             {
+                campaign.Execute(new FightAutomatically());
                 CampaignAi.PlayTurn(campaign);
             }
         }
 
         Assert.Equal(original.State.Hash(), loaded.State.Hash());
+    }
+
+    /// <summary>Each of these once crashed the game or left it stuck.</summary>
+    [Fact]
+    public void Broken_saves_say_what_is_wrong()
+    {
+        Assert.Contains("nobody's turn", Problem(state => state.ActivePlayer = 2), StringComparison.Ordinal);
+        Assert.Contains("no human player", Problem(state => state.Players[0] = new Player { Faith = "base:order", IsHuman = false }), StringComparison.Ordinal);
+        Assert.Contains("no end", Problem(state => state.Players.ForEach(player => player.IsDefeated = true)), StringComparison.Ordinal);
+        Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
+        Assert.Contains("who does not exist", Problem(state => state.Sites[0].Owner = 2), StringComparison.Ordinal);
+        Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
+        Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = state.Armies[1].Position), StringComparison.Ordinal);
+        Assert.Contains("no squads", Problem(state => state.Armies[0].Squads.Clear()), StringComparison.Ordinal);
+        Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Level = int.MaxValue), StringComparison.Ordinal);
+        Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth.Clear()), StringComparison.Ordinal);
+        Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth[0] = int.MaxValue), StringComparison.Ordinal);
+        Assert.Contains("same id", Problem(state => state.NextId = 1), StringComparison.Ordinal);
+        Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);
+        Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(9, 9))), StringComparison.Ordinal);
+        Assert.Contains("$.state.armies[2] must not be null", Problem(state => state.Armies.Add(null!)), StringComparison.Ordinal);
+
+        string Problem(Action<CampaignState> spoil)
+        {
+            (string file, MapFile map, Campaign campaign) = NewGame();
+            spoil(campaign.State);
+            SaveFile.Write(file, map, campaign.State);
+            return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
+        }
+    }
+
+    /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>
+    [Fact]
+    public void A_damaged_save_never_crashes_the_game()
+    {
+        (string file, MapFile map, Campaign campaign) = NewGame();
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Sites[0].Position));
+        Assert.NotNull(campaign.State.Pending);
+        SaveFile.Write(file, map, campaign.State);
+        string json = File.ReadAllText(file);
+        int played = 0;
+        const int Files = 800;
+        for (int seed = 0; seed < Files; seed++)
+        {
+            Rng rng = new((ulong)seed);
+            JsonNode save = JsonNode.Parse(json)!;
+            for (int change = rng.Between(1, 2); change > 0; change--)
+            {
+                Damage(save, rng);
+            }
+
+            File.WriteAllText(file, save.ToJsonString());
+            try
+            {
+                Campaign loaded = SaveFile.Load(file, campaign.Content).Campaign;
+                for (int turn = 0; turn < 6; turn++)
+                {
+                    loaded.Execute(new FightAutomatically());
+                    CampaignAi.PlayUntilHumanIsNeeded(loaded);
+                    loaded.Execute(new EndTurn());
+                }
+
+                played++;
+            }
+            catch (ContentException)
+            {
+                // Refused, which is as good as playable.
+            }
+            catch (Exception error)
+            {
+                Assert.Fail($"seed {seed}: {error}\n{save["state"]}");
+            }
+        }
+
+        // Neither outcome may be so rare that the test proves nothing.
+        Assert.InRange(played, Files / 20, Files * 19 / 20);
+    }
+
+    /// <summary>Replaces or repeats one value somewhere in the state.</summary>
+    private static void Damage(JsonNode save, Rng rng)
+    {
+        List<(JsonNode Parent, string Name, int Index)> places = [];
+        Collect(save["state"]);
+        (JsonNode parent, string name, int index) = places[rng.Next(places.Count)];
+        JsonNode? old = parent is JsonArray list ? list[index] : parent[name];
+        JsonNode? value = rng.Next(10) switch
+        {
+            0 => null,
+            1 => int.MaxValue,
+            2 => int.MinValue,
+            3 => -1,
+            4 => 0,
+            5 => "x",
+            6 => new JsonArray(),
+            7 => old?.DeepClone(),
+            8 => rng.Next(2) == 0,
+            _ => rng.Next(40),
+        };
+        if (parent is not JsonArray entries)
+        {
+            parent[name] = value;
+        }
+        else if (rng.Next(3) == 0)
+        {
+            entries.Add(value);
+        }
+        else
+        {
+            entries[index] = value;
+        }
+
+        void Collect(JsonNode? node)
+        {
+            if (node is JsonObject record)
+            {
+                foreach ((string name, JsonNode? member) in record)
+                {
+                    places.Add((record, name, 0));
+                    Collect(member);
+                }
+            }
+            else if (node is JsonArray list)
+            {
+                for (int index = 0; index < list.Count; index++)
+                {
+                    places.Add((list, string.Empty, index));
+                    Collect(list[index]);
+                }
+            }
+        }
+    }
+
+    private (string File, MapFile Map, Campaign Campaign) NewGame()
+    {
+        MapFile map = CampaignTests.Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
+        return (Path.Combine(_folder, "game.save.json"), map, CampaignTests.Start(map));
     }
 
     private void WritePack(string faiths)

@@ -1,24 +1,32 @@
+using System.Runtime.CompilerServices;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
 
 /// <summary>
-/// Runs the real interface without a player: <c>godot --headless --path game -- --smoke-test</c>.
-/// It walks to the nearest site, fights there on screen, saves and loads. The exit code says if it worked.
-/// With <c>--screenshots=folder</c>, and without <c>--headless</c>, it also saves pictures on the way.
+/// Plays the real interface with real clicks and keys, but without a player:
+/// <c>godot --headless --path game -- --smoke-test</c>. The exit code says if it worked. With
+/// <c>--screenshots=folder</c>, and without <c>--headless</c>, it also saves pictures on the way. It has its
+/// own options and its own save file, so it leaves those of the player alone.
 /// </summary>
-internal static class SmokeTest
+internal sealed class SmokeTest(Main main, string? pictures)
 {
     private const double TimeLimitSeconds = 60;
 
     public static async void Run(Main main)
     {
+        const string Option = "--screenshots=";
+        string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
+        GameSession.QuickSave = Path.GetTempFileName();
+
         // An exception in an async void method would end the program without a useful exit code.
 #pragma warning disable CA1031
         try
         {
-            await Play(main);
+            await new SmokeTest(main, pictures).Play();
             GD.Print("SMOKE TEST PASSED");
             main.GetTree().Quit(0);
         }
@@ -27,94 +35,320 @@ internal static class SmokeTest
             GD.PrintErr($"SMOKE TEST FAILED: {error}");
             main.GetTree().Quit(1);
         }
+        finally
+        {
+            File.Delete(GameSession.QuickSave);
+        }
 #pragma warning restore CA1031
     }
 
-    private static async Task Play(Main main)
+    private async Task Play()
     {
-        const string Option = "--screenshots=";
         if (DisplayServer.GetName() == "headless")
         {
             // Without a window the screen is tiny. Use the size of a small laptop to check the layout.
             main.GetTree().Root.Size = new Vector2I(1366, 768);
         }
 
-        string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
+        GD.Seed(1);
+        Settings.BattleSpeed = Settings.FastestSpeed;
+        await ChooseNothingYet();
+        await AttackAndWin();
+        await BeAttackedAndLose();
+        await WinTheGame();
+        await StartEveryGame();
+        await PlayWithLargerText();
+    }
+
+    private async Task ChooseNothingYet()
+    {
+        await Photograph("start");
+        await Press(Key.Enter);
+        await Press(Key.F5);
+        await Press(Key.Escape);
+        Check(main.Dialog.Visible && main.Session is null, "nothing happens before a game is chosen");
+
+        // The save file is still empty, which is as broken as a file can be.
+        await Press(Key.F9);
+        await Photograph("broken-save");
+        await Choose("Back");
+        File.Delete(GameSession.QuickSave);
+        await Press(Key.F9);
+        await Photograph("no-save");
+        await Choose("Back");
+        Check(main.Session is null && ButtonNamed("Order, First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+    }
+
+    private async Task AttackAndWin()
+    {
+        GameSession session = await WalkIntoBattle("world");
+        CampaignState state = session.Campaign.State;
+        await Photograph("offer");
+
+        int turn = state.Turn;
+        await Press(Key.Enter);
+        await Press(Key.Escape);
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Pending is not null, "a question with two answers waits for one of them");
+        await SaveAndLoad();
+
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        await Choose("Automatic");
+        await Press(Key.Space);
+        await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        await Press(Key.Space);
+        await Photograph("battle");
+        await CommandEverySquad(view);
+        await Press(Key.Space);
+        await WaitUntil(() => main.Dialog.Visible);
+        await Photograph("result");
+        await Choose("End turn (Enter)");
+        state = main.Session!.Campaign.State;
+        Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
+        await Press(Key.Enter);
+        Check(main.IsPlayersTurn && state.Turn == turn, "Enter closes the message without ending the turn");
+        Check(state.Pending is null && state.BattleCount > 0, "the battle was written back");
+        await SaveAndLoad();
+    }
+
+    /// <summary>The player comes second here, so the computer also has to open the game.</summary>
+    private async Task BeAttackedAndLose()
+    {
+        GameSession session = GameSession.StartNew("first-steps", "base:chaos", seed: 1);
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Army ours = session.HumanArmies.Single();
+        Meet(session, strong: RivalOf(session), weak: ours);
+        await Press(Key.Enter);
+        await WaitUntil(() => main.Dialog.Visible);
+        await Photograph("attacked");
+
+        await Choose("Fight");
+        Check(main.CurrentBattle!.Side == Battle.Defender, "the player leads the defence");
+        await Choose("Retreat");
+        await Press(Key.Space);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(session.HumanArmies.Contains(ours), "an army that retreats survives");
+
+        while (!session.IsOver)
+        {
+            await WaitUntil(() => main.Dialog.Visible || main.IsPlayersTurn);
+            await Choose(!main.Dialog.Visible ? "End turn (Enter)" : session.Campaign.State.Pending is null ? "Continue" : "Automatic");
+        }
+
+        await Photograph("lost");
+        await Press(Key.Enter);
+        await Press(Key.Escape);
+        File.Delete(GameSession.QuickSave);
+        await Press(Key.F5);
+        Check(main.Dialog.Visible && !File.Exists(GameSession.QuickSave), "the end of a game is neither closed by accident nor saved");
+    }
+
+    private async Task WinTheGame()
+    {
+        GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
+        main.StartSession(session);
+        Army rival = RivalOf(session);
+        Meet(session, strong: session.HumanArmies.Single(), weak: rival);
+        await ClickOn(rival.Position, above: 30);
+        await ClickOn(rival.Position, above: 30);
+        Check(main.Dialog.Visible, "two clicks on the top of an army attack it");
+        await Choose("Automatic");
+        Check(session.Campaign.State.Winner == session.HumanPlayer, "beating the last rival wins the game");
+        await Photograph("won");
+    }
+
+    private async Task StartEveryGame()
+    {
+        foreach (string game in (string[])["Chaos, First Steps", "Order, First Steps", "Chaos, random world", "Order, random world"])
+        {
+            if (!main.Dialog.Visible)
+            {
+                await Press(Key.Escape);
+                await Photograph("menu");
+            }
+
+            await Choose("New game");
+            await Photograph("new-game");
+            await Choose(game);
+            await WaitUntil(() => main.IsPlayersTurn);
+            Check(main.Session!.Campaign.State.Turn == 1, $"'{game}' gives the player a first turn");
+        }
+
+        Window window = main.GetTree().Root;
+        Vector2I size = window.Size;
+        window.Size = size * 2 / 3;
+        await NextFrames();
+        bool isDrawn = false;
+        main.World.Draw += () => isDrawn = true;
+        window.Size = size;
+        await Photograph("random-world");
+        Check(isDrawn, "the map fills the window again after its size changes");
+    }
+
+    private async Task PlayWithLargerText()
+    {
+        Window window = main.GetTree().Root;
+        float before;
+        await Press(Key.Escape);
+        do
+        {
+            before = window.ContentScaleFactor;
+            await Choose("Larger text");
+        }
+        while (window.ContentScaleFactor > before);
+
+        Check(before > 1.5f, "the text can grow");
+        await Photograph("large-menu");
+        await WalkIntoBattle("large-world");
+        await Photograph("large-offer");
+        await Choose("Fight");
+        await Photograph("large-battle");
+    }
+
+    /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
+    private async Task<GameSession> WalkIntoBattle(string picture)
+    {
         GameSession session = GameSession.StartNew("first-steps", "base:order", seed: 1);
         main.StartSession(session);
         Campaign campaign = session.Campaign;
-        Army army = campaign.State.Armies[0];
-        Site target = campaign.State.Sites.MinBy(site => campaign.PlanTravel(army, site.Position)!.Path.TotalCost)!;
-        main.ClickTile(target.Position);
-        await Photograph(main, pictures, "world");
-        main.StartSession(session);
+        GridPoint target = campaign.State.Sites.MinBy(site => campaign.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
+        await ClickOn(target, above: 28);
+        Check(main.World.Plan?.Path.Destination == target, "a click on the roof of a site means the site, not the tile behind it");
+        await Photograph(picture);
         while (campaign.State.Pending is null)
         {
-            main.ClickTile(target.Position);
-            main.ClickTile(target.Position);
+            if (main.World.Plan is null)
+            {
+                await ClickOn(target, above: 28);
+            }
+
+            await ClickOn(target, above: 28);
             if (campaign.State.Pending is null)
             {
-                main.EndTurn();
-                await WaitUntil(main, () => session.IsHumanTurn && !main.IsShowingComputerTurn);
+                await Choose("End turn (Enter)");
+                await WaitUntil(() => main.IsPlayersTurn);
             }
         }
 
-        await Photograph(main, pictures, "offer");
-        main.Choose("Fight");
-        Check(!main.IsDialogOpen, "choosing to fight closes the dialog");
-        BattleView view = main.CurrentBattle!;
-        view.IsAutomatic = true;
-        view.SetPaused(false);
-        await WaitUntil(main, () => view.Battle.IsOver || view.Battle.Tick > 8 * Covenant.Core.Battles.Battle.TicksPerSecond);
-        await Photograph(main, pictures, "battle");
-        await WaitUntil(main, () => main.CurrentBattle is null);
-        await Photograph(main, pictures, "result");
-        main.Choose("Continue");
-        Check(campaign.State.Pending is null, "the battle was written back");
-        Check(campaign.State.BattleCount >= 1, "a battle was counted");
-
-        ulong before = campaign.State.Hash();
-        string save = ProjectSettings.GlobalizePath("user://saves/smoke-test.save.json");
-        session.Save(save);
-        Check(GameSession.Load(save).Campaign.State.Hash() == before, "a loaded game equals the saved one");
-
-        main.NewGame();
-        await Photograph(main, pictures, "new-game");
-        main.Choose("Chaos, random world");
-        await Photograph(main, pictures, "random-world");
+        return session;
     }
 
-    /// <summary>Checks that everything fits the screen, and takes a picture if there is a folder for it.</summary>
-    private static async Task Photograph(Main main, string? folder, string name)
+    /// <summary>Squads stand mixed in a fight. A click has to find the one it points at.</summary>
+    private async Task CommandEverySquad(BattleView view)
     {
-        // The first frames after a change may still show the old layout.
-        for (int frame = 0; frame < 3; frame++)
+        foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.IsActive))
+        {
+            bool isOurs = squad.Side == view.Side;
+            foreach (BattleFigure figure in squad.Figures.Where(figure => figure.IsAlive))
+            {
+                await Press(Key.A);
+                await Click(view.ToScreen(figure.Position), isOurs ? MouseButton.Left : MouseButton.Right);
+                Check(
+                    isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
+                    $"a click on {squad.Unit.Name} means that squad");
+            }
+        }
+
+        await Choose("Hold");
+        Check(Ours().All(ours => ours.Order == SquadOrder.Hold), "all selected squads hold their place");
+
+        IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
+    }
+
+    private static Army RivalOf(GameSession session) => session.Campaign.State.Armies.Single(army => army.Owner != session.HumanPlayer);
+
+    /// <summary>Puts two armies side by side, the weak one with a single figure left.</summary>
+    private static void Meet(GameSession session, Army strong, Army weak)
+    {
+        weak.Squads.RemoveRange(1, weak.Squads.Count - 1);
+        weak.Squads[0].FigureHealth.RemoveRange(1, weak.Squads[0].FigureHealth.Count - 1);
+        Campaign campaign = session.Campaign;
+        strong.Position = Torus.Directions.Where(direction => campaign.Map.CanStep(weak.Position, direction))
+            .Select(direction => campaign.Map.Grid.Offset(weak.Position, direction))
+            .First(point => campaign.SiteAt(point) is null);
+    }
+
+    private async Task SaveAndLoad()
+    {
+        GameSession saved = main.Session!;
+        await Press(Key.F5);
+        await Press(Key.F9);
+        Check(main.Session != saved && main.Session!.Campaign.State.Hash() == saved.Campaign.State.Hash(), "a loaded game equals the saved one");
+    }
+
+    private Button ButtonNamed(string text) =>
+        main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Single(button => button.Text == text && button.IsVisibleInTree());
+
+    private async Task Choose(string button)
+    {
+        await NextFrames();
+        await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
+    }
+
+    private async Task ClickOn(GridPoint tile, float above)
+    {
+        await NextFrames();
+        main.World.Focus(tile);
+        await Click(main.World.ToScreen(tile, above));
+    }
+
+    private async Task Click(Vector2 at, MouseButton with = MouseButton.Left)
+    {
+        foreach (bool isDown in (bool[])[true, false])
+        {
+            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        }
+
+        await NextFrames();
+    }
+
+    private async Task Press(Key key)
+    {
+        foreach (bool isDown in (bool[])[true, false])
+        {
+            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = isDown });
+        }
+
+        await NextFrames();
+    }
+
+    /// <summary>Right after a change the layout is still the old one.</summary>
+    private async Task NextFrames()
+    {
+        for (int frame = 0; frame < 2; frame++)
         {
             await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
+    }
 
+    /// <summary>Checks that everything fits the screen, and takes a picture if there is a folder for it.</summary>
+    private async Task Photograph(string name)
+    {
+        await NextFrames();
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {
             Check(panel.Size.Y > 10 && screen.Encloses(panel.GetGlobalRect()), $"{name}: the panel at {panel.GetGlobalRect()} fits the screen {screen}");
         }
 
-        if (folder is null)
+        if (pictures is null)
         {
             return;
         }
 
         await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, name + ".png"));
+        Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(pictures, name + ".png"));
         Check(error == Error.Ok, $"picture '{name}' could be saved");
     }
 
-    private static async Task WaitUntil(Main main, Func<bool> isDone)
+    private async Task WaitUntil(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "")
     {
         ulong start = Time.GetTicksMsec();
         while (!isDone())
         {
-            Check(Time.GetTicksMsec() - start < TimeLimitSeconds * 1000, "the game kept going");
+            Check(Time.GetTicksMsec() - start < TimeLimitSeconds * 1000, $"this comes true within {TimeLimitSeconds} seconds: {condition}");
             await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }

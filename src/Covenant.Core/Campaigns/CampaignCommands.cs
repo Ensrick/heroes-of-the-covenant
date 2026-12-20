@@ -22,7 +22,12 @@ public sealed record ArmiesMerged(int Army, int Into) : CampaignEvent;
 
 public sealed record BattleBegan(int Army, GridPoint Target) : CampaignEvent;
 
-public sealed record BattleResolved(BattleOutcome Outcome, GridPoint Target, int ExperienceEach, int Loot) : CampaignEvent;
+/// <param name="Attacker">Player who attacked.</param>
+/// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
+/// <param name="AttackerExperience">Experience for each surviving squad of the attacker.</param>
+/// <param name="Loot">Gold found by the attacker.</param>
+public sealed record BattleResolved(
+    int Attacker, int Defender, GridPoint Target, BattleOutcome Outcome, int AttackerExperience, int DefenderExperience, int Loot) : CampaignEvent;
 
 public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
@@ -32,7 +37,8 @@ public sealed record TurnBegan(int Turn, int Player) : CampaignEvent;
 
 public sealed record PlayerDefeated(int Player) : CampaignEvent;
 
-public sealed record CampaignWon(int Player) : CampaignEvent;
+/// <param name="Winner">The last player standing, or <see cref="Player.Nobody"/> when the last rivals fell together.</param>
+public sealed record CampaignEnded(int Winner) : CampaignEvent;
 
 /// <param name="Refusal">Why nothing happened, as a text key, or null when the command was carried out.</param>
 public sealed record CommandResult(string? Refusal, IReadOnlyList<CampaignEvent> Events)

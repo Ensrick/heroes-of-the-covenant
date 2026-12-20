@@ -66,7 +66,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(5990493940883746298UL, Fight(Ground("posts"), [Goblins, Archers, Ogre], [Troopers, Archers, Ogre], 42).Hash());
+        Assert.Equal(4032085489023524488UL, Fight(Ground("posts"), [Goblins, Archers, Ogre], [Troopers, Archers, Ogre], 42).Hash());
 
     [Fact]
     public void Neither_side_has_an_advantage()
@@ -107,6 +107,70 @@ public class BattleTests
 
         Assert.Equal(OrderKind.Guard, battle.Squads[0].Order.Kind);
         Assert.InRange(battle.Squads[0].Centre.X, 16_000, 24_000);
+    }
+
+    /// <summary>
+    /// Figures push each other, and crowds arrive at the edges and in the corners of the field. While a squad
+    /// walks it does not fight back, so an order that never ends would be deadly.
+    /// </summary>
+    [Fact]
+    public void Every_move_and_every_retreat_comes_to_an_end()
+    {
+        UnitDef giants = Ogre with { Figures = 6, Radius = 1200 };
+        UnitDef wall = Ogre with { Health = 100_000, Melee = new MeleeDef(10, 10_000, 100) };
+        for (int seed = 0; seed < 150; seed++)
+        {
+            Rng rng = new((ulong)seed);
+            List<UnitDef> crowd = [.. Enumerable.Range(0, rng.Between(1, 12)).Select(_ => rng.Next(5) switch
+            {
+                0 => giants,
+                1 => Ogre,
+                2 => Troopers with { Speed = 1700 },
+                3 => Archers,
+                _ => Goblins,
+            })];
+            Battle battle = new(Rules, ArenaFactory.Create(rng), Setups(crowd), Setups([wall]), rng);
+            battle.Give(new BattleCommand(Battle.Defender, crowd.Count, SquadOrder.Hold));
+            BattlePoint goal = new(rng.Next(30_000), rng.Next(3) switch { 0 => 0, 1 => 25_999, _ => rng.Next(26_000) });
+            OrderAll(SquadOrder.MoveTo(goal));
+            RunWhile(() => battle.Squads.Any(squad => squad.Order.Kind == OrderKind.Move), 40);
+            OrderAll(SquadOrder.Retreat);
+            RunWhile(() => !battle.IsOver, 40);
+            Assert.Equal(BattleOutcome.DefenderWins, battle.Outcome);
+
+            void OrderAll(SquadOrder order)
+            {
+                for (int squad = 0; squad < crowd.Count; squad++)
+                {
+                    Assert.True(battle.Give(new BattleCommand(Battle.Attacker, squad, order)));
+                }
+            }
+
+            void RunWhile(Func<bool> isBusy, int seconds)
+            {
+                int end = battle.Tick + (seconds * Battle.TicksPerSecond);
+                while (isBusy())
+                {
+                    Assert.True(battle.Tick < end, $"seed {seed}, {crowd.Count} squads to {goal}: not done after {seconds} s");
+                    battle.Step();
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void A_waiting_squad_goes_for_archers_that_shoot_at_it_from_afar()
+    {
+        Battle battle = ShootFromAfar(SquadOrder.Guard);
+        Assert.Equal(BattleOutcome.AttackerWins, battle.Outcome);
+    }
+
+    [Fact]
+    public void A_squad_told_to_hold_does_not_leave_its_place()
+    {
+        Battle battle = ShootFromAfar(SquadOrder.Hold);
+        Assert.Equal(BattleOutcome.DefenderWins, battle.Outcome);
+        Assert.All(battle.Squads[0].Figures, figure => Assert.InRange(figure.Position.X, 4_000, 8_000));
     }
 
     [Fact]
@@ -169,6 +233,20 @@ public class BattleTests
         Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 1, SquadOrder.Retreat)));
         Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(0))));
         Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 7, SquadOrder.Guard)));
+    }
+
+    /// <summary>Archers with the order to attack one squad of troopers, who do nothing but follow theirs.</summary>
+    private static Battle ShootFromAfar(SquadOrder order)
+    {
+        Battle battle = new(Rules, Open(), Setups([Troopers]), Setups([Archers with { Ranged = new RangedDef(150, 2000, 8000, 60, 14000) }]), new Rng(1));
+        battle.Give(new BattleCommand(Battle.Attacker, 0, order));
+        battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.AttackSquad(0)));
+        while (!battle.IsOver)
+        {
+            battle.Step();
+        }
+
+        return battle;
     }
 
     private static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(

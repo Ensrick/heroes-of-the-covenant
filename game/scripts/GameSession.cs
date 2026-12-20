@@ -17,7 +17,7 @@ public sealed class GameSession
 
     public static string ContentFolder { get; } = FindContentFolder();
 
-    public static string QuickSave { get; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
+    public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
 
     public GameContent Content { get; }
 
@@ -28,6 +28,11 @@ public sealed class GameSession
     public int HumanPlayer => Campaign.State.Players.FindIndex(player => player.IsHuman);
 
     public bool IsHumanTurn => Campaign.State.Players[Campaign.State.ActivePlayer].IsHuman;
+
+    public IEnumerable<Army> HumanArmies => Campaign.State.Armies.Where(army => army.Owner == HumanPlayer);
+
+    /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
+    public bool IsOver => Campaign.State.Winner is not null || Campaign.State.Players[HumanPlayer].IsDefeated;
 
     public static GameSession StartNew(string mapName, string faith, ulong seed)
     {

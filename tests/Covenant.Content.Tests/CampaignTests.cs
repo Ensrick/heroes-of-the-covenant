@@ -48,8 +48,8 @@ public class CampaignTests
         Assert.Equal(150, campaign.State.Players[0].Gold);
         Assert.Equal(new GridPoint(4, 2), army.Position);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
-        Assert.All(army.Squads, squad => Assert.Equal(result.ExperienceEach, squad.Experience));
-        Assert.True(result.ExperienceEach > 0);
+        Assert.All(army.Squads, squad => Assert.Equal(result.AttackerExperience, squad.Experience));
+        Assert.True(result.AttackerExperience > 0);
     }
 
     [Fact]
@@ -77,21 +77,36 @@ public class CampaignTests
         Army army = campaign.State.Armies[0];
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2)));
         GridPoint beside = army.Position;
-        Battle battle = campaign.CreatePendingBattle();
-        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == Battle.Attacker))
-        {
-            battle.Give(new BattleCommand(Battle.Attacker, squad.Index, SquadOrder.Retreat));
-        }
-
-        while (!battle.IsOver)
-        {
-            battle.Step();
-        }
-
-        campaign.FinishPendingBattle(battle);
+        FightWithRetreat(campaign, Battle.Attacker);
         Assert.Equal(beside, army.Position);
         Assert.Equal(0, army.Movement);
         Assert.Equal(Player.Nobody, campaign.State.Sites[0].Owner);
+    }
+
+    [Fact]
+    public void Defenders_learn_from_the_losses_of_the_attacker()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 3)], distance: 3));
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
+        Assert.Equal((0, 1, BattleOutcome.DefenderWins), (result.Attacker, result.Defender, result.Outcome));
+        Assert.True(result.DefenderExperience > 0);
+        Assert.All(Assert.Single(campaign.State.Armies).Squads, squad => Assert.Equal(result.DefenderExperience, squad.Experience));
+    }
+
+    /// <summary>It used to be possible to flee onto an island that nobody can leave again.</summary>
+    [Fact]
+    public void A_beaten_army_does_not_flee_across_a_closed_corner()
+    {
+        MapFile map = Duel([new SquadSpec("base:order-knight")], [new SquadSpec("base:chaos-wolf-rider")], distance: 3);
+        char[][] rows = [.. map.Rows.Select(row => row.ToCharArray())];
+        rows[1][5] = rows[2][6] = '~';
+        Campaign campaign = Start(map with { Rows = [.. rows.Select(row => new string(row))], Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } });
+        Army fleeing = campaign.State.Armies[1];
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, fleeing.Position));
+        FightWithRetreat(campaign, Battle.Defender);
+        Assert.Contains(fleeing, campaign.State.Armies);
+        Assert.Equal(new GridPoint(5, 3), fleeing.Position);
     }
 
     [Fact]
@@ -131,13 +146,64 @@ public class CampaignTests
     [Fact]
     public void Losing_the_last_army_loses_the_game()
     {
-        MapFile map = Map();
-        map = map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:order-knight", 5), 6)] }, map.Starts[1] with { X = 5, Y = 2 }] };
-        Campaign campaign = Start(map);
+        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:order-knight", 5), 6)], [new SquadSpec("base:chaos-goblin")], distance: 3));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 2)));
         CommandResult result = campaign.Execute(new FightAutomatically());
-        Assert.Contains(new CampaignWon(0), result.Events);
+        Assert.Contains(new CampaignEnded(0), result.Events);
         Assert.Equal("refusal.game-over", campaign.Execute(new EndTurn()).Refusal);
+    }
+
+    /// <summary>All blows of a moment land together, so this happens whenever both champions are nearly dead.</summary>
+    [Fact]
+    public void When_the_last_two_armies_destroy_each_other_the_game_is_a_draw()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:order-captain")], [new SquadSpec("base:chaos-warlord")], distance: 3));
+        campaign.State.Armies.ForEach(army => army.Squads[0].FigureHealth[0] = 1);
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        CommandResult result = campaign.Execute(new FightAutomatically());
+        Assert.Contains(new CampaignEnded(Player.Nobody), result.Events);
+        Assert.Empty(campaign.State.Armies);
+        Assert.Equal("refusal.game-over", campaign.Execute(new EndTurn()).Refusal);
+    }
+
+    [Fact]
+    public void Computer_players_open_the_game_when_the_human_comes_later()
+    {
+        Campaign campaign = Map().StartCampaign(Content, 1, "base:chaos");
+        Assert.NotEmpty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+        Assert.Equal(1, campaign.State.ActivePlayer);
+        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+    }
+
+    [Fact]
+    public void A_human_answers_an_attack_before_the_computer_goes_on()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6));
+        Army attacked = campaign.State.Armies[0];
+        campaign.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        Assert.Equal(attacked.Position, campaign.State.Pending?.Target);
+        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+
+        GridPoint before = attacked.Position;
+        FightWithRetreat(campaign, Battle.Defender);
+        Assert.NotEqual(before, attacked.Position);
+        Assert.Equal(1, campaign.State.ActivePlayer);
+        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        Assert.Equal(0, campaign.State.ActivePlayer);
+    }
+
+    /// <summary>Two computer players can hold each other off for ever. Nobody should have to watch that.</summary>
+    [Fact]
+    public void Computer_players_stop_when_the_last_human_is_defeated()
+    {
+        MapFile map = Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 6);
+        Campaign campaign = (map with { Starts = [.. map.Starts, new MapStart("base:life", 20, 20, [new SquadSpec("base:wolf")])] }).StartCampaign(Content, 1, "base:order");
+        campaign.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(campaign);
+        Assert.Contains(new PlayerDefeated(0), campaign.Execute(new FightAutomatically()).Events);
+        Assert.Null(campaign.State.Winner);
+        Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
     }
 
     [Fact]
@@ -169,10 +235,30 @@ public class CampaignTests
         ],
         sites);
 
+    /// <summary>Two armies on one row, Order in the west.</summary>
+    private static MapFile Duel(IReadOnlyList<SquadSpec> order, IReadOnlyList<SquadSpec> chaos, int distance) =>
+        Map() with { Starts = [new MapStart("base:order", 2, 2, order), new MapStart("base:chaos", 2 + distance, 2, chaos)] };
+
     internal static Campaign Start(MapFile map)
     {
         Assert.Empty(map.Check(Content));
         return map.StartCampaign(Content, 1, "base:order");
+    }
+
+    private static void FightWithRetreat(Campaign campaign, int retreating)
+    {
+        Battle battle = campaign.CreatePendingBattle();
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == retreating))
+        {
+            battle.Give(new BattleCommand(retreating, squad.Index, SquadOrder.Retreat));
+        }
+
+        while (!battle.IsOver)
+        {
+            battle.Step();
+        }
+
+        campaign.FinishPendingBattle(battle);
     }
 
     private static Army Reinforcement(Campaign campaign, GridPoint position, int squads)

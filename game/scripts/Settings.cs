@@ -10,6 +10,7 @@ public static class Settings
     public const double SpeedStep = 0.5;
     private const string FilePath = "user://settings.cfg";
     private static readonly ConfigFile File = Open();
+    private static bool _isTest;
 
     /// <summary>Battle speed, where 1.0 is real time.</summary>
     public static double BattleSpeed
@@ -18,11 +19,19 @@ public static class Settings
         set => Set("game", "battle_speed", Math.Clamp(Math.Round(value / SpeedStep) * SpeedStep, SlowestSpeed, FastestSpeed));
     }
 
-    /// <summary>Size of text and buttons, for high-resolution screens.</summary>
+    /// <summary>Size of text and buttons. It follows the screen until the player chooses.</summary>
     public static double InterfaceScale
     {
-        get => Math.Clamp(File.GetValue("video", "interface_scale", 1.0).AsDouble(), 0.75, 2.5);
+        get => Math.Clamp(File.GetValue("video", "interface_scale", Math.Max(1, DisplayServer.ScreenGetDpi() / 96.0)).AsDouble(), 0.75, 2.5);
         set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
+    }
+
+    /// <summary>Forgets and never writes the player's options, so a test is the same everywhere and leaves them alone.</summary>
+    public static void UseForTest()
+    {
+        _isTest = true;
+        File.Clear();
+        InterfaceScale = 1;
     }
 
     private static ConfigFile Open()
@@ -40,7 +49,7 @@ public static class Settings
     private static void Set(string section, string key, double value)
     {
         File.SetValue(section, key, value);
-        Error error = File.Save(FilePath);
+        Error error = _isTest ? Error.Ok : File.Save(FilePath);
         if (error != Error.Ok)
         {
             GD.PushError($"Options could not be saved: {error}");

@@ -8,7 +8,28 @@ public static class CampaignAi
     /// <summary>Attack only when at least this many percent as strong as the target.</summary>
     private const int ConfidencePercent = 130;
 
-    /// <summary>Plays the active player's whole turn, including ending it.</summary>
+    /// <summary>
+    /// Lets computer players take their turns until a human has something to do: a turn of their own, an
+    /// attack to answer, or the end of the game. Their own defeat counts, as the others could go on for ever.
+    /// </summary>
+    public static IReadOnlyList<CampaignEvent> PlayUntilHumanIsNeeded(Campaign campaign)
+    {
+        List<CampaignEvent> events = [];
+        CampaignState state = campaign.State;
+        while (state is { Winner: null, Pending: null }
+            && !state.Players[state.ActivePlayer].IsHuman
+            && state.Players.Exists(player => player is { IsHuman: true, IsDefeated: false }))
+        {
+            events.AddRange(PlayTurn(campaign));
+        }
+
+        return events;
+    }
+
+    /// <summary>
+    /// Plays the active player's turn and ends it. When it attacks a human player it stops with that battle
+    /// pending, because they may want to lead the defence. Call it again afterwards to go on with the turn.
+    /// </summary>
     public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign)
     {
         List<CampaignEvent> events = [];
@@ -18,16 +39,19 @@ public static class CampaignAi
             // Every move either spends movement or ends in a battle, so this stops by itself.
             while (campaign.State.Winner is null && campaign.FindArmy(id) is { } army && ChooseTarget(campaign, army) is { } target)
             {
-                CommandResult result = campaign.Execute(new MoveArmy(id, target));
-                events.AddRange(result.Events);
-                if (campaign.State.Pending is not null)
-                {
-                    events.AddRange(campaign.Execute(new FightAutomatically()).Events);
-                }
-                else
+                events.AddRange(campaign.Execute(new MoveArmy(id, target)).Events);
+                if (campaign.State.Pending is not { } battle)
                 {
                     break;
                 }
+
+                int defender = campaign.OwnerAt(battle.Target);
+                if (defender != Player.Nobody && campaign.State.Players[defender].IsHuman)
+                {
+                    return events;
+                }
+
+                events.AddRange(campaign.Execute(new FightAutomatically()).Events);
             }
         }
 

@@ -63,7 +63,7 @@ public sealed record MapFile(
             }
         }
 
-        problems.AddRange(Legend.Values.Where(id => !content.Terrains.ContainsKey(id)).Select(id => $"unknown terrain '{id}'."));
+        problems.AddRange(Legend.Values.Where(id => id is null || !content.Terrains.ContainsKey(id)).Select(id => $"unknown terrain '{id}'."));
         problems.AddRange(Starts.Where(start => !content.Faiths.ContainsKey(start.Faith)).Select(start => $"unknown faith '{start.Faith}'."));
         problems.AddRange(Starts.GroupBy(start => start.Faith).Where(group => group.Count() > 1).Select(group => $"faith '{group.Key}' starts twice."));
         problems.AddRange(Sites.GroupBy(site => site.Id).Where(group => group.Count() > 1).Select(group => $"site id '{group.Key}' is used twice."));
@@ -141,8 +141,9 @@ public sealed record MapFile(
         [.. squads.Select(squad => Squad.Fresh(content, state.TakeId(), squad.Unit, squad.Level))];
 
     /// <summary>Every start and site must be on its own dry tile and reachable from the first start.</summary>
-    private IEnumerable<string> CheckPlaces(GameContent content)
+    private List<string> CheckPlaces(GameContent content)
     {
+        List<string> problems = [];
         WorldMap world = BuildWorld(content);
         List<(string Name, GridPoint Point)> places =
         [
@@ -150,22 +151,31 @@ public sealed record MapFile(
             .. Sites.Select(site => ($"site '{site.Id}'", new GridPoint(site.X, site.Y))),
         ];
         HashSet<GridPoint> taken = [];
-        HashSet<GridPoint> reachable = world.ReachableFrom(world.Grid.Wrap(places[0].Point));
         foreach ((string name, GridPoint point) in places)
         {
             if (world.Grid.Wrap(point) != point)
             {
-                yield return $"{name} is outside the map.";
+                problems.Add($"{name} is outside the map.");
             }
             else if (!taken.Add(point))
             {
-                yield return $"{name} shares its tile with something else.";
+                problems.Add($"{name} shares its tile with something else.");
             }
-            else if (!reachable.Contains(point))
+            else if (!world.TerrainAt(point).IsPassable)
             {
-                yield return $"{name} at {point} cannot be reached.";
+                problems.Add($"{name} at {point} is on ground that nobody can enter.");
             }
         }
+
+        // Routes say nothing while a place itself is wrong, least of all the one they start from.
+        if (problems.Count == 0)
+        {
+            HashSet<GridPoint> reachable = world.ReachableFrom(places[0].Point);
+            problems.AddRange(places.Where(place => !reachable.Contains(place.Point))
+                .Select(place => $"{place.Name} at {place.Point} cannot be reached from the {places[0].Name}."));
+        }
+
+        return problems;
     }
 }
 

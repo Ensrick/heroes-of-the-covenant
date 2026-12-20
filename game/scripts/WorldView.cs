@@ -15,11 +15,11 @@ public partial class WorldView : Node2D
     private const int TileHeight = 48;
     private const float ScrollSpeed = 900;
     private const float FastestZoom = 2.5f;
+    private const float ArmyRadius = 18;
 
     private Vector2 _camera;
     private float _zoom = 1;
     private bool _isDragging;
-    private GridPoint _hovered;
     private Army? _selected;
     private TravelPlan? _plan;
 
@@ -49,18 +49,17 @@ public partial class WorldView : Node2D
         }
     }
 
-    public GridPoint Hovered => _hovered;
-
     private Torus Grid => Session.Campaign.Map.Grid;
 
-    /// <summary>Moves the camera the short way round, so nothing jumps when it crosses a seam.</summary>
     public void Focus(GridPoint point)
     {
-        GridPoint current = CellAt(_camera);
-        GridPoint delta = Grid.Delta(Grid.Wrap(current), point);
-        _camera = CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
+        _camera = NearestCentreOf(point);
         QueueRedraw();
     }
+
+    /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
+    public Vector2 ToScreen(GridPoint point, float above = 0) =>
+        ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
 
     public override void _Process(double delta)
     {
@@ -86,7 +85,7 @@ public partial class WorldView : Node2D
                 _isDragging = button.Pressed;
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
-                GridPoint clicked = Grid.Wrap(CellAt(ToWorld(button.Position)));
+                GridPoint clicked = Grid.Wrap(CellUnder(ToWorld(button.Position)));
                 EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y));
                 break;
             case InputEventMouseMotion motion:
@@ -96,7 +95,6 @@ public partial class WorldView : Node2D
                     QueueRedraw();
                 }
 
-                _hovered = Grid.Wrap(CellAt(ToWorld(motion.Position)));
                 break;
             default:
                 return;
@@ -158,6 +156,39 @@ public partial class WorldView : Node2D
         float y = point.Y / TileHeight;
         return new GridPoint(Mathf.RoundToInt(x + y), Mathf.RoundToInt(y - x));
     }
+
+    /// <summary>Of all copies of a tile, the one nearest to the camera. Nothing jumps when a seam is crossed.</summary>
+    private Vector2 NearestCentreOf(GridPoint point)
+    {
+        GridPoint current = CellAt(_camera);
+        GridPoint delta = Grid.Delta(Grid.Wrap(current), point);
+        return CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
+    }
+
+    /// <summary>
+    /// The cell that a click means. Armies and sites are drawn taller than their tile, so they cover a part
+    /// of the three tiles behind them.
+    /// </summary>
+    private GridPoint CellUnder(Vector2 point)
+    {
+        GridPoint ground = CellAt(point);
+        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1)])
+        {
+            GridPoint front = new(ground.X + x, ground.Y + y);
+            Vector2 centre = CentreOf(new Vector2I(front.X, front.Y));
+            if ((Session.Campaign.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
+                || (Session.Campaign.SiteAt(Grid.Wrap(front)) is not null && SiteBox(centre).HasPoint(point)))
+            {
+                return front;
+            }
+        }
+
+        return ground;
+    }
+
+    private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
+
+    private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {
@@ -224,7 +255,7 @@ public partial class WorldView : Node2D
 
     private void DrawSite(Vector2 centre, Site site)
     {
-        Rect2 box = new(centre - new Vector2(17, 30), new Vector2(34, 32));
+        Rect2 box = SiteBox(centre);
         DrawRect(box, Session.ColorOf(site.Owner));
         DrawRect(box, site.Guards.Count > 0 ? Colors.Crimson : Colors.Black, filled: false, width: 2);
         Label(centre + new Vector2(0, 18), site.Name, 13);
@@ -237,9 +268,9 @@ public partial class WorldView : Node2D
             DrawPolyline([.. Diamond(centre, 0.95f), Diamond(centre, 0.95f)[0]], Colors.White, 3);
         }
 
-        Vector2 body = centre - new Vector2(0, 16);
-        DrawCircle(body, 18, Colors.Black);
-        DrawCircle(body, 16, Session.ColorOf(army.Owner));
+        Vector2 body = ArmyCentre(centre);
+        DrawCircle(body, ArmyRadius, Colors.Black);
+        DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
         Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17);
     }
 

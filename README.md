@@ -32,8 +32,8 @@ godot --path game
 Windows builds of each change are attached to the [CI runs](https://github.com/Ensrick/heroes-of-the-covenant/actions).
 
 **Controls.** World: click a tile to see the path, click it again to go. Right-drag or arrow keys move the camera, the
-wheel zooms, Enter ends the turn, F5 saves, F9 loads. Battle: drag a box to select, right-click to move or attack,
-Space pauses. Esc opens the menu everywhere.
+wheel zooms, Enter ends the turn, F5 saves, F9 loads. Battle: click a squad or drag a box to select, right-click to
+move or attack, Space pauses. Esc opens the menu everywhere, with the size of text and buttons.
 
 ## How it is built
 

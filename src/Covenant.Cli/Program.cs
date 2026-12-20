@@ -125,7 +125,7 @@ static int Play(string file, string[] options)
         int turn = campaign.State.Turn;
         foreach (CampaignEvent happened in CampaignAi.PlayTurn(campaign))
         {
-            if (happened is BattleResolved or PlayerDefeated or CampaignWon or ArmyDestroyed)
+            if (happened is BattleResolved or PlayerDefeated or CampaignEnded or ArmyDestroyed)
             {
                 Console.WriteLine($"turn {turn}: {happened}");
             }
