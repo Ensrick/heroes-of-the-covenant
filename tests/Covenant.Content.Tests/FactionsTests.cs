@@ -42,7 +42,7 @@ public class FactionsTests
         if (count <= 8)
         {
             string[] colors = [Factions.ColorOfNobody, .. factions.Select(faction => faction.Color)];
-            Assert.All(colors.Index(), color => Assert.All(colors.Take(color.Index), earlier => Assert.True(DistanceOf(earlier, color.Item) > 60, $"{earlier} {color.Item}")));
+            Assert.All(colors.Index(), color => Assert.All(colors.Take(color.Index), earlier => Assert.True(DistanceOf(earlier, color.Item) >= 90, $"{earlier} {color.Item}")));
         }
     }
 
@@ -62,7 +62,7 @@ public class FactionsTests
         FactionDef order = Content.Factions["base:order"];
         FactionDef norse = Factions.Distinguish(Content, Create("base:order", "base:order", "base:norse"), [order]);
         Assert.Equal("Norse Order", norse.Name);
-        Assert.True(DistanceOf(order.Color, norse.Color) > 60);
+        Assert.True(DistanceOf(order.Color, norse.Color) >= 90);
         FactionDef elves = Factions.Distinguish(Content, Create("base:order", "base:order", "base:norse", "base:elf"), [order, norse]);
         Assert.Equal("Elven Order", elves.Name);
     }

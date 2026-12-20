@@ -10,18 +10,19 @@ public static class Factions
     /// <summary>The colour of whatever belongs to nobody. No faction should look like that.</summary>
     public const string ColorOfNobody = "696969";
 
-    private const string Black = "000000";
-    private const string White = "FFFFFF";
-
     /// <summary>Two colours that differ by less than this, from 0 to 255 in each of their three parts, are hard to tell apart.</summary>
     private const int LeastDistance = 90;
 
-    /// <summary>Other shades of a colour that somebody else has: what to add, and how many percent of it.</summary>
-    private static readonly (string Color, int Percent)[] Shades = [(Black, 0), (White, 60), (Black, 45), (White, 35), (Black, 65)];
+    /// <summary>For whoever has a colour that is too much like that of somebody else. They are enough for eight players.</summary>
+    private static readonly string[] Banners =
+    [
+        "d42a2a", "2456d6", "18b8a6", "8230c4", "f2e23a", "f28a1c", "2fb52f", "e85ab4", "86c8f5",
+        "0e5a3c", "5c3210", "f4f4ec", "7c0f3c", "14185c", "b8f04a", "141414", "c9a9f0", "b98a5a",
+    ];
 
     /// <summary>A faction that is called after its faith. The two elements decide about its colour.</summary>
     public static FactionDef Create(GameContent content, string id, FaithDef faith, CultureDef culture, IReadOnlyList<string> races) =>
-        new(id, faith.Name, Mix(content.Elements[faith.Elements[0]].Color, content.Elements[faith.Elements[1]].Color, 50), faith.Id, culture.Id, races);
+        new(id, faith.Name, Mix(content.Elements[faith.Elements[0]].Color, content.Elements[faith.Elements[1]].Color), faith.Id, culture.Id, races);
 
     /// <summary>
     /// Everyone who takes part in a game. If the chosen factions are too few, the ready-made ones join them, and then random
@@ -71,14 +72,16 @@ public static class Factions
             .. Enumerable.Range(2, strangers.Length + 1).Select(number => $"{faction.Name} {number}"),
         ];
         string[] colors = [ColorOfNobody, .. strangers.Select(other => other.Color)];
-        string[] shades = [.. Shades.Select(shade => Mix(faction.Color, shade.Color, shade.Percent))];
         return faction with
         {
             Name = names.First(name => !Array.Exists(strangers, other => other.Name == name)),
-            Color = Array.Find(shades, shade => Distinctness(shade) >= LeastDistance * LeastDistance) ?? shades.MaxBy(Distinctness)!,
+
+            // The one most like their own that nobody could mistake for another, or else the one that differs most.
+            Color = Banners.Prepend(faction.Color).OrderBy(color => DistanceOf(color, faction.Color)).FirstOrDefault(color => Distinctness(color) >= LeastDistance)
+                ?? Banners.MaxBy(Distinctness)!,
         };
 
-        int Distinctness(string color) => colors.Min(other => Parse(color).Zip(Parse(other), (one, two) => (one - two) * (one - two)).Sum());
+        double Distinctness(string color) => colors.Min(other => DistanceOf(color, other));
     }
 
     private static FactionDef CreateRandom(GameContent content, List<FactionDef> others, Rng rng)
@@ -95,8 +98,10 @@ public static class Factions
         }
     }
 
-    private static string Mix(string color, string other, int percent) =>
-        string.Concat(Parse(color).Zip(Parse(other), (from, to) => (from + ((to - from) * percent / 100)).ToString("x2", CultureInfo.InvariantCulture)));
+    private static double DistanceOf(string color, string other) => Math.Sqrt(Parse(color).Zip(Parse(other), (one, two) => (one - two) * (one - two)).Sum());
+
+    private static string Mix(string color, string other) =>
+        string.Concat(Parse(color).Zip(Parse(other), (one, two) => ((one + two) / 2).ToString("x2", CultureInfo.InvariantCulture)));
 
     /// <summary>Red, green and blue.</summary>
     private static int[] Parse(string color) =>
