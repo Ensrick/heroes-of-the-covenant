@@ -74,7 +74,7 @@ changes who somebody is, and never takes troops away.
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Every place of the
   realm can recruit it as soon as there is enough magic, and each of the three levels of a mages' tower gives one more.
 
-**Not built yet**: the stealth of rangers, and what races change.
+**Not built yet**: what races change.
 
 **Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
 

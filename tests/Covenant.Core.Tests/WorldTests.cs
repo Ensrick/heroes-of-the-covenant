@@ -21,6 +21,14 @@ public class WorldTests
         Grid.Distance(new GridPoint(ax, ay), new GridPoint(bx, by))
         == Grid.Distance(Grid.Wrap(ax + dx, ay + dy), Grid.Wrap(bx + dx, by + dy));
 
+    [Property(MaxTest = 60)]
+    public bool The_tiles_within_a_distance_are_all_that_are_so_close(byte x, byte y, byte distance)
+    {
+        GridPoint centre = Grid.Wrap(x, y);
+        return Grid.TilesWithin(centre, 5 * distance).ToHashSet()
+            .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 5 * distance));
+    }
+
     [Property]
     public bool Delta_leads_to_the_target(short ax, short ay, short bx, short by)
     {

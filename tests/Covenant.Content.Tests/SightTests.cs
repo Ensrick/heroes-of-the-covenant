@@ -1,0 +1,268 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>What players know of the world, and what they do not.</summary>
+public class SightTests
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly int Sight = Content.Rules.Sight.Army / Torus.StraightStep;
+
+    [Fact]
+    public void Players_begin_with_their_homeland_and_know_nothing_else()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map());
+        PlayerView view = campaign.ViewOf(0);
+        Torus grid = campaign.Map.Grid;
+        GridPoint home = campaign.State.Armies[0].Position;
+        Assert.All(
+            Enumerable.Range(0, grid.Count).Select(grid.PointAt),
+            tile => Assert.Equal(grid.Distance(home, tile) <= Content.Rules.Sight.Homeland, view.IsExplored(tile)));
+        Assert.Same(campaign.State.Armies[0], Assert.Single(view.State.Armies));
+    }
+
+    /// <summary>Nobody should have to search for the place that their game begins with.</summary>
+    [Fact]
+    public void Everyone_knows_a_temple_from_the_start_in_every_random_world()
+    {
+        MapSettings settings = new(64, Content.PlayableFactions());
+        for (ulong seed = 0; seed < 20; seed++)
+        {
+            Campaign campaign = MapGenerator.Generate(Content, settings, seed).StartCampaign(Content, seed, humanStart: 0);
+            Assert.All(
+                Enumerable.Range(0, campaign.State.Players.Count).Select(campaign.ViewOf),
+                view => Assert.Contains(view.State.Sites, site => view.PlaceOf(site).Kind == PlaceKind.Temple));
+        }
+    }
+
+    [Fact]
+    public void Armies_are_only_seen_from_close_by()
+    {
+        (Campaign campaign, Army other) = Facing(Sight, "base:goblin");
+        Assert.Contains(other, campaign.ViewOf(0).State.Armies);
+        (campaign, other) = Facing(Sight + 1, "base:goblin");
+        Assert.DoesNotContain(other, campaign.ViewOf(0).State.Armies);
+    }
+
+    [Fact]
+    public void Rangers_among_themselves_are_only_seen_from_the_next_tile()
+    {
+        (Campaign campaign, Army rangers) = Facing(2, "base:ranger", "base:ranger");
+        Assert.DoesNotContain(rangers, campaign.ViewOf(0).State.Armies);
+        (campaign, rangers) = Facing(1, "base:ranger", "base:ranger");
+        Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
+
+        // A single squad that cannot hide gives them all away.
+        (campaign, rangers) = Facing(2, "base:ranger", "base:goblin");
+        Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
+    }
+
+    [Fact]
+    public void An_army_stops_when_it_sees_another_one_for_the_first_time()
+    {
+        (Campaign campaign, Army other) = Facing(Sight + 4, "base:goblin");
+        Army army = campaign.State.Armies[0];
+        army.Squads[0].Movement = 10_000;
+        GridPoint goal = new(2 + Sight, 2);
+        CommandResult result = campaign.Execute(new MoveArmy(army.Id, goal));
+        Assert.Contains(new ArmyHalted(army.Id, other.Position), result.Events);
+        Assert.Equal(Sight * Torus.StraightStep, campaign.Map.Grid.Distance(army.Position, other.Position));
+
+        // Now its player knows, so the same order again means it.
+        Assert.DoesNotContain(campaign.Execute(new MoveArmy(army.Id, goal)).Events, happened => happened is ArmyHalted);
+        Assert.Equal(goal, army.Position);
+    }
+
+    [Fact]
+    public void An_army_stops_when_its_goal_is_better_guarded_than_its_player_knew()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 4 + Sight, 2, 100, [new SquadSpec("base:wolf")])));
+        (Army army, Site den) = (campaign.State.Armies[0], campaign.State.Sites[0]);
+        army.Squads[0].Movement = 10_000;
+        den.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:ogre", level: 1));
+        Assert.Single(campaign.ViewOf(0).DefendersAt(den.Position));
+        Assert.Contains(new ArmyHalted(army.Id, den.Position), campaign.Execute(new MoveArmy(army.Id, den.Position)).Events);
+        Assert.Equal((2, null), (campaign.ViewOf(0).DefendersAt(den.Position).Count, campaign.State.Pending));
+        Assert.Equal(Sight * Torus.StraightStep, campaign.Map.Grid.Distance(army.Position, den.Position));
+
+        campaign.Execute(new MoveArmy(army.Id, den.Position));
+        Assert.Equal(new PendingBattle(army.Id, den.Position), campaign.State.Pending);
+    }
+
+    [Fact]
+    public void An_army_finds_its_way_around_what_it_discovers()
+    {
+        // A wall of water beyond the known land. The only gap is five tiles to the south.
+        Campaign campaign = WithWater(tile => tile.X == 4 + Sight && tile.Y != 7);
+        Army army = campaign.State.Armies[0];
+        GridPoint goal = new(5 + Sight, 2);
+        TravelPlan guess = campaign.ViewOf(0).PlanTravel(army, goal)!;
+        Assert.Equal(3 + Sight, guess.Path.Steps.Count);
+
+        ArmyMoved[] steps = [.. campaign.Execute(new MoveArmy(army.Id, goal)).Events.OfType<ArmyMoved>()];
+        Assert.Equal(goal, army.Position);
+        Assert.True(steps.Length > guess.Path.Steps.Count);
+        Assert.All(steps, step => Assert.True(campaign.Map.TerrainAt(step.To).IsPassable));
+    }
+
+    [Fact]
+    public void An_order_into_the_unknown_ends_where_the_land_does()
+    {
+        Campaign campaign = WithWater(tile => tile.X >= 4 + Sight && tile.X < 20);
+        Army army = campaign.State.Armies[0];
+        GridPoint goal = new(8 + Sight, 2);
+        Assert.False(campaign.ViewOf(0).IsExplored(goal));
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, goal)).IsDone);
+        Assert.True(campaign.ViewOf(0).IsExplored(goal) && army.Position.X > 2);
+        Assert.Equal("refusal.no-path", campaign.Execute(new MoveArmy(army.Id, goal)).Refusal);
+    }
+
+    [Fact]
+    public void Players_remember_places_as_they_last_saw_them()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 3 + Sight, 2, 100, [new SquadSpec("base:wolf")])));
+        (Army army, Site den) = (campaign.State.Armies[0], campaign.State.Sites[0]);
+        campaign.State.Turn = 5;
+        (den.Owner, den.EmptyUntil) = (1, 9);
+        den.Guards.Clear();
+        PlayerView view = campaign.ViewOf(0);
+        Site remembered = view.SiteAt(den.Position)!;
+        Assert.Equal((Player.Nobody, 1, 1), (remembered.Owner, remembered.Guards.Count, view.SeenOn(remembered)));
+
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(3, 2)));
+        view = campaign.ViewOf(0);
+        remembered = view.SiteAt(den.Position)!;
+        Assert.Equal((1, 0, 5), (remembered.Owner, remembered.Guards.Count, view.SeenOn(remembered)));
+
+        // That it is empty can be seen. How long it will stay so cannot.
+        Assert.NotNull(remembered.EmptyUntil);
+        Assert.NotEqual(den.EmptyUntil, remembered.EmptyUntil);
+    }
+
+    [Fact]
+    public void Word_of_a_loss_reaches_the_last_owner_wherever_they_are()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 14, 10, 0, [])));
+        (Army thief, Site village) = (campaign.State.Armies[1], campaign.State.Sites[0]);
+        village.Owner = 0;
+        thief.Position = new GridPoint(14, 11);
+        campaign.Execute(new EndTurn());
+        Assert.Contains(thief, campaign.ViewOf(0).State.Armies);
+
+        Assert.Contains(new SiteTaken(village.Id, 0, 1), campaign.Execute(new MoveArmy(thief.Id, village.Position)).Events);
+        PlayerView view = campaign.ViewOf(0);
+        Assert.False(view.IsInSight(village.Position));
+        Assert.Equal(1, view.SiteAt(village.Position)!.Owner);
+        Assert.DoesNotContain(thief, view.State.Armies);
+    }
+
+    /// <summary>The computer decides by this view alone, so this is also why it cannot cheat.</summary>
+    [Fact]
+    public void A_view_gives_nothing_away_that_its_player_cannot_see()
+    {
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
+        while (campaign.State.Turn < 12 || campaign.State.ActivePlayer != 0)
+        {
+            CampaignAi.Step(campaign);
+        }
+
+        PlayerView view = campaign.ViewOf(0);
+        ulong known = view.State.Hash();
+        CampaignCommand decision = CampaignAi.Decide(view);
+        CampaignState state = campaign.State;
+        Assert.NotEqual(state.Seed, view.State.Seed);
+
+        state.NextId += 100;
+        state.BattleCount += 7;
+        state.Players[1].Gold += 1000;
+        Army[] hidden = [.. state.Armies.Except(view.State.Armies)];
+        Assert.NotEmpty(hidden);
+        Assert.All(hidden, army => army.Squads[0].Level++);
+        foreach (Site site in state.Sites.Where(site => site.Owner != 0))
+        {
+            site.Loot += 100;
+            site.Recruited++;
+            site.HasBuilt = true;
+            if (!view.IsInSight(site.Position))
+            {
+                (site.Owner, site.EmptyUntil) = (1, 99);
+                site.Guards.Clear();
+            }
+        }
+
+        Assert.Equal(known, campaign.ViewOf(0).State.Hash());
+        Assert.Equal(decision, CampaignAi.Decide(campaign.ViewOf(0)));
+        Torus grid = campaign.Map.Grid;
+        Assert.Single(Enumerable.Range(0, grid.Count).Select(grid.PointAt).Where(tile => !view.IsExplored(tile)).Select(view.Map.TerrainAt).Distinct());
+    }
+
+    /// <summary>First nobody has ever seen the land out there. Then the computer knows it all, but the rival came there later.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_computer_looks_for_a_rival_until_it_finds_them(bool hasSeenEverything)
+    {
+        Campaign campaign = WithWater(_ => false);
+        byte[] seen = campaign.State.Players[0].Knowledge.Seen;
+        for (int tile = 0; hasSeenEverything && tile < seen.Length; tile += sizeof(ushort))
+        {
+            seen[tile] = 1;
+        }
+
+        Assert.Single(campaign.ViewOf(0).State.Armies);
+        while (campaign.State.Pending is null)
+        {
+            Assert.InRange(campaign.State.Turn, 1, 12);
+            campaign.Execute(campaign.State.ActivePlayer == 0 ? CampaignAi.Decide(campaign.ViewOf(0)) : new EndTurn());
+        }
+    }
+
+    /// <summary>Whoever only looks at the closest unknown tile, or counts what cannot be seen from there, paces up and down.</summary>
+    [Fact]
+    public void A_scouting_army_never_walks_in_circles_on_the_same_day()
+    {
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.PlayableFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
+        campaign.State.Sites.Clear();
+        campaign.State.Armies.RemoveAll(army => army.Owner != 0);
+        Army army = campaign.State.Armies.Single();
+        HashSet<GridPoint> today = [];
+        int known = 0;
+        while (campaign.State.Turn <= 15)
+        {
+            CampaignCommand command = campaign.State.ActivePlayer == 0 ? CampaignAi.Decide(campaign.ViewOf(0)) : new EndTurn();
+            campaign.Execute(command);
+            Assert.True(command is EndTurn || today.Add(army.Position));
+            if (command is EndTurn)
+            {
+                today = [army.Position];
+            }
+        }
+
+        known = Enumerable.Range(0, campaign.Map.Grid.Count).Count(tile => campaign.State.Players[0].Knowledge.IsExplored(tile));
+        Assert.InRange(known, campaign.Map.Grid.Count / 3, campaign.Map.Grid.Count);
+    }
+
+    /// <summary>The first player faces an army of the second one, this many tiles away.</summary>
+    private static (Campaign Campaign, Army Other) Facing(int distance, params string[] units)
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([new SquadSpec("base:light-cavalry")], [.. units.Select(unit => new SquadSpec(unit))], distance));
+        return (campaign, campaign.State.Armies[1]);
+    }
+
+    /// <summary>A world in which the first player knows no more than what they see from where they start. Their army is in no hurry.</summary>
+    private static Campaign WithWater(Func<GridPoint, bool> isWater)
+    {
+        MapFile map = CampaignTests.Map();
+        map = map with
+        {
+            Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" },
+            Rows = [.. map.Rows.Select((row, y) => new string([.. row.Select((tile, x) => isWater(new GridPoint(x, y)) ? '~' : tile)]))],
+        };
+        GameContent content = Content with { Rules = Content.Rules with { Sight = Content.Rules.Sight with { Homeland = 0 } } };
+        Campaign campaign = map.StartCampaign(content, 1, humanStart: 0);
+        campaign.State.Armies[0].Squads[0].Movement = 10_000;
+        return campaign;
+    }
+}

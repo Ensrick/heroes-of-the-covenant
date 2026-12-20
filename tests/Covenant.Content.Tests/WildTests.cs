@@ -130,9 +130,9 @@ public class WildTests
     public void A_full_computer_army_passes_a_lair_on_its_way_to_a_rival()
     {
         MapFile map = CampaignTests.Duel(
-            [new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), Content.Rules.ArmyMaximumSquads - 1)], distance: 12) with
+            [new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), Content.Rules.ArmyMaximumSquads - 1)], distance: 6) with
         {
-            Sites = [new MapSite("den", Den.Id, "Den", 14, 5, 500, [new SquadSpec("base:wolf")])],
+            Sites = [new MapSite("den", Den.Id, "Den", 8, 5, 500, [new SquadSpec("base:wolf")])],
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Players[1].Gold = 10_000;

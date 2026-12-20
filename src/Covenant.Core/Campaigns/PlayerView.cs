@@ -1,0 +1,72 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Core.Campaigns;
+
+/// <summary>
+/// A campaign as one player knows it. The interface and the computer decide by this, so neither of them can cheat: whatever
+/// the player cannot know is not in it.
+/// </summary>
+public sealed class PlayerView : CampaignView
+{
+    /// <summary>Land that nobody has seen might be open ground. So there is always a way into the unknown.</summary>
+    private static readonly TerrainDef Unexplored = new("unexplored", "Unexplored", Torus.StraightStep, "000000");
+
+    private readonly Knowledge _knowledge;
+    private readonly Lazy<HashSet<GridPoint>> _inSight;
+
+    internal PlayerView(Campaign truth, int player)
+        : base(truth.Content, DrawMap(truth, player), Recall(truth, player))
+    {
+        Viewer = player;
+        _knowledge = State.Players[player].Knowledge;
+        _inSight = new Lazy<HashSet<GridPoint>>(() => [.. Watchers(player).SelectMany(watcher => Map.Grid.TilesWithin(watcher.Position, watcher.Sight))]);
+    }
+
+    /// <summary>Number of the player whose view it is.</summary>
+    public int Viewer { get; }
+
+    public override int SeenOn(GridPoint point) => _knowledge.SeenOn(Map.Grid.IndexOf(point));
+
+    /// <summary>Whether the player would see an army here right now, unless it hides.</summary>
+    public bool IsInSight(GridPoint point) => _inSight.Value.Contains(point);
+
+    /// <summary>The turn in which a place looked like this.</summary>
+    public int SeenOn(Site site) => site.Owner == Viewer ? State.Turn : _knowledge.Sites.Find(seen => seen.Site == site)?.Turn ?? State.Turn;
+
+    private static WorldMap DrawMap(Campaign truth, int player)
+    {
+        Torus grid = truth.Map.Grid;
+        Knowledge knowledge = truth.State.Players[player].Knowledge;
+        return new WorldMap(grid, [.. Enumerable.Range(0, grid.Count).Select(tile => knowledge.IsExplored(tile) ? truth.Map.TerrainAt(grid.PointAt(tile)) : Unexplored)]);
+    }
+
+    /// <summary>Everything of the player's own as it is, and of the others what is in sight, or what their places were like when they last were.</summary>
+    private static CampaignState Recall(Campaign truth, int player)
+    {
+        CampaignState state = truth.State;
+        Knowledge knowledge = state.Players[player].Knowledge;
+        PendingBattle? battle = state.Pending;
+        bool isInBattle = battle is not null && (truth.FindArmy(battle.AttackingArmy)!.Owner == player || truth.OwnerAt(battle.Target) == player);
+        return new CampaignState
+        {
+            // With the real seed the dice of every battle could be known beforehand.
+            Seed = Rng.ForPurpose(state.Seed, "view", player).NextUInt(),
+            Turn = state.Turn,
+            ActivePlayer = state.ActivePlayer,
+            Winner = state.Winner,
+            Pending = isInBattle ? battle : null,
+            Players = [.. state.Players.Select((other, number) => number == player ? other : new Player
+            {
+                Faction = other.Faction,
+                IsHuman = other.IsHuman,
+                IsDefeated = other.IsDefeated,
+                Lord = other.Lord,
+                Knowledge = Knowledge.None(truth.Map.Grid.Count),
+            })],
+            Armies = [.. state.Armies.Where(army => truth.Sees(player, army))],
+            Sites = [.. state.Sites.Select(site => site.Owner == player ? site : knowledge.Sites.Find(seen => seen.Site.Id == site.Id)?.Site).OfType<Site>()],
+        };
+    }
+}

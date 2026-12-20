@@ -271,7 +271,7 @@ public class CampaignTests
         Army army = campaign.State.Armies[0];
         army.Squads.ForEach(squad => squad.Movement = movement);
         CampaignCommand expected = marches ? new MoveArmy(army.Id, new GridPoint(3, 3)) : new EndTurn();
-        Assert.Equal(expected, CampaignAi.Decide(campaign));
+        Assert.Equal(expected, CampaignAi.Decide(campaign.ViewOf(0)));
     }
 
     [Fact]
@@ -331,7 +331,8 @@ public class CampaignTests
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: null);
             while (campaign.State.Winner is null && campaign.State.Turn < 60)
             {
-                Assert.True(campaign.Execute(CampaignAi.Decide(campaign)).IsDone);
+                int player = campaign.State.ActivePlayer;
+                Assert.True(campaign.Execute(CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player))).IsDone);
                 if (campaign.State.Pending is not null)
                 {
                     continue;

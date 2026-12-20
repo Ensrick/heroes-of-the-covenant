@@ -69,6 +69,23 @@ public sealed class Torus
 
     public bool AreAdjacent(GridPoint a, GridPoint b) => StepsBetween(a, b) == 1;
 
+    /// <summary>Every tile that is no further away than this, as <see cref="Distance"/> measures it.</summary>
+    public IEnumerable<GridPoint> TilesWithin(GridPoint centre, int distance)
+    {
+        int reach = distance / StraightStep;
+        for (int y = -reach; y <= reach; y++)
+        {
+            for (int x = -reach; x <= reach; x++)
+            {
+                GridPoint tile = Offset(centre, new GridPoint(x, y));
+                if (Distance(centre, tile) <= distance)
+                {
+                    yield return tile;
+                }
+            }
+        }
+    }
+
     private static int Modulo(int value, int size)
     {
         // Nearly always true, and much faster than a division. The path searches do little else.

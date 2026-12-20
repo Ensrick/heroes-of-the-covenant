@@ -4,7 +4,7 @@
 
 - One click shows the path and how far this turn reaches. A second click on the same tile goes.
 - Nobody is ever locked in: a rested army can always take one step, however rough the ground.
-- The camera follows what computer players do.
+- The camera follows what computer players do, as far as you can see it.
 - Rough ground and shallow water are slow, not impassable. Only open sea is closed, until there are ships.
 
 **Provisional**
@@ -22,10 +22,37 @@
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
+- An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
+  you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
   beaten attacker stays where it was.
 - An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
   a battle at once costs nothing, so without this rule a lord could run for ever.
+
+## What you know
+
+**Decided**
+
+- Nobody sees what they should not, not even a computer player, however hard it is to beat.
+- Villages give sight.
+- Rangers are hard to see on the world map.
+
+**Provisional**
+
+- An army sees six tiles far, a village seven and a temple nine. Lairs of your own have nobody who looks out for you.
+- Everyone knows the land within ten tiles of where they start, and so their first temple. All other land is unknown
+  until you have seen it. From then on it stays on your map.
+- You remember temples, villages and lairs as you last saw them, and the game tells you when that was. Armies are only
+  on your map while you see them.
+- Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
+- An army of nobody but rangers is only seen from the next tile. Any other squad among them gives them away.
+- You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
+  that turn.
+- Nobody can tell from outside how much loot a lair holds, or when it fills again.
+- In a battle everyone sees everything.
+
+The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 100 of them, and a
+diagonal step 141.
 
 ## Lords
 
@@ -44,7 +71,7 @@
 **Decided**
 
 - Every player starts outside an occupied temple and has to free it.
-- Villages are worth owning. They give gold, healing, recruits and, once there is fog, sight.
+- Villages are worth owning. They give gold, healing, recruits and sight.
 - You can use your own places wherever your armies are. Nobody is locked out of a temple because an army has no
   movement left.
 - Places that were taken have defenders.
@@ -115,15 +142,18 @@ So clearing lairs also keeps your villages safe, for a while.
 
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
-- It follows the same rules as a human player.
+- It follows the same rules as a human player, and knows only what its armies and places have seen.
 - It buys types of troops drawn by lot, and now and then a level of a building, as long as its gold lasts for ten more
   turns. New squads march to their lord.
 - An army rests until it has at least 95% of its strength, unless there is no gold left to heal it. Then it goes for the
   closest fight worth taking: guards and roaming creatures when it is twice as strong, a rival when it has at least 90%
   of their strength. Closer fights with creatures cost more squads than they bring.
-- While its upkeep is higher than its income, it looks for temples and villages first. A full army looks for its rivals
-  first.
+- When its gold would not last for ten more turns, it looks for temples and villages first. A full army looks for its
+  rivals first, and after turn 10 every army does.
 - It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
+- Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
+  land where nobody has looked for long. So the computer also finds a rival who hides. A lord only goes when none of
+  their own troops is less than two days behind.
 
 ## Random worlds
 

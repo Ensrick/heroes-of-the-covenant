@@ -1,6 +1,7 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Content;
 
@@ -99,6 +100,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.patience", rules.Opponent.Patience, 0, 1000),
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerPlayer", rules.Wild.BandsPerPlayer, 0, 20),
@@ -107,6 +109,8 @@ internal static class ContentChecks
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
+        .. InRange("rules", "sight.army", rules.Sight.Army, 2 * Torus.StraightStep, 30 * Torus.StraightStep),
+        .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
         .. rules.LevelThresholds.Zip(rules.LevelThresholds.Skip(1)).Where(pair => pair.First >= pair.Second)
             .Select(pair => $"rules: level threshold {pair.Second} must be above {pair.First}."),
         .. rules.LevelThresholds.Count + 1 < Math.Max(rules.TroopMaximumLevel, rules.ChampionMaximumLevel)
@@ -184,6 +188,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
+        .. InRange(place.Id, "sight", place.Sight, 0, 30 * Torus.StraightStep),
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
     ];

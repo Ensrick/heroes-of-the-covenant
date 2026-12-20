@@ -98,12 +98,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task WatchTheRival()
     {
         GameSession session = NewGame("Order, First Steps");
+        CampaignState state = session.Truth.State;
         main.StartSession(session);
         await Press(Key.Enter, withAlt: true);
-        Check(session.Campaign.State.Turn == 1 && main.IsPlayersTurn, "Alt+Enter does not end the turn");
+        Check(state.Turn == 1 && main.IsPlayersTurn, "Alt+Enter does not end the turn");
 
-        // The army of the player is in view. The rival is half a world away, where the shortest way flips over.
-        GridPoint inView = session.Campaign.State.Armies.Single(army => army.Owner == session.HumanPlayer).Position;
+        GridPoint inView = session.HumanArmies.Single().Position;
         Vector2 middle = main.GetViewport().GetVisibleRect().GetCenter();
         Vector2 before = main.World.ToScreen(inView);
         await MoveMouse(middle, new Vector2(40, 20), MouseButtonMask.Right);
@@ -112,8 +112,27 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MoveMouse(middle, new Vector2(40, 20), 0);
         Check(main.World.ToScreen(inView).DistanceTo(before + new Vector2(40, 20)) < 0.1f, "the map lets go of the mouse even if it never saw the release");
 
-        Torus grid = session.Campaign.Map.Grid;
+        // The army of the player stays in the middle of the screen while the rival moves out of sight.
+        Check(session.View.FindArmy(RivalOf(session).Id) is null, "the rival is out of sight");
+        main.World.Focus(inView);
+        before = main.World.ToScreen(inView);
+        await Press(Key.Enter);
+        await WaitUntil(
+            () =>
+            {
+                Check(main.World.ToScreen(inView).IsEqualApprox(before), "the camera does not give away what the rival does out of sight");
+                return main.IsPlayersTurn;
+            },
+            "the rival has finished its first turn");
+        Check(state.Turn == 2, "the first round is over");
+
+        // A scout who is too strong to be attacked. The rival is half a world away, where the shortest way flips over.
+        Torus grid = session.Truth.Map.Grid;
         GridPoint place = RivalOf(session).Position;
+        Squad[] strong = [.. Enumerable.Range(0, 12).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", level: 5))];
+        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = session.HumanPlayer, Position = grid.Offset(place, new GridPoint(2, 2)), Squads = [.. strong] }));
+        await ClickOn(place);
+        await Photograph("scout");
         int steps = 0;
         await Press(Key.Enter);
         await WaitUntil(
@@ -132,7 +151,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task AttackAndWin()
     {
         GameSession session = await WalkIntoBattle("world");
-        CampaignState state = session.Campaign.State;
+        CampaignState state = session.Truth.State;
         await Photograph("offer");
 
         int turn = state.Turn;
@@ -159,7 +178,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("result");
         await Choose("End turn (Enter)");
-        state = main.Session!.Campaign.State;
+        state = main.Session!.Truth.State;
         Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
         await Press(Key.Enter);
         Check(main.IsPlayersTurn && state.Turn == turn, "Enter closes the message without ending the turn");
@@ -171,7 +190,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task RecruitAndJoin()
     {
         GameSession session = main.Session!;
-        Campaign campaign = session.Campaign;
+        Campaign campaign = session.Truth;
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
         UnitDef cheapest = campaign.RecruitableTroops(session.HumanPlayer)[0];
@@ -197,8 +216,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GridPoint outside = StepsFrom(campaign, army.Position).First();
         await ClickOn(outside);
         await ClickOn(outside);
-        await Press(Key.Enter);
-        await WaitUntil(() => main.IsPlayersTurn);
+        await EndTurn();
         await Press(Key.P);
         await Choose("Recruit");
         await Choose(cheapest.Name);
@@ -225,9 +243,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Army army = session.HumanArmies.Single();
         GridPoint home = army.Position;
-        GridPoint next = StepsFrom(session.Campaign, home).First();
+        GridPoint next = StepsFrom(session.Truth, home).First();
         int squads = army.Squads.Count;
-        int lord = session.Campaign.State.Players[session.HumanPlayer].Lord;
+        int lord = session.Truth.State.Players[session.HumanPlayer].Lord;
         await ClickOn(next);
         await Click(SquadRow(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
         await Photograph("split");
@@ -245,10 +263,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
-        CampaignState state = session.Campaign.State;
-        GridPoint beside = StepsFrom(session.Campaign, session.HumanArmies.Single().Position).First();
+        CampaignState state = session.Truth.State;
+        GridPoint beside = StepsFrom(session.Truth, session.HumanArmies.Single().Position).First();
         Squad[] trolls = [.. Enumerable.Range(0, 4).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
-        state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] });
+        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] }));
         await Photograph("creatures");
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
@@ -256,7 +274,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(state.ActivePlayer == Player.Nobody && state.Pending is not null, "roaming creatures attack in a turn of their own");
         await SaveAndLoad();
         await Choose("Automatic");
-        Check(main.Session!.Campaign.State.BattleCount > 0, "the raid is fought after loading too");
+        Check(main.Session!.Truth.State.BattleCount > 0, "the raid is fought after loading too");
     }
 
     /// <summary>The player comes second here, so the computer also has to open the game.</summary>
@@ -281,7 +299,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         while (!session.IsOver)
         {
             await WaitUntil(() => main.Dialog.Visible || main.IsPlayersTurn);
-            await Choose(!main.Dialog.Visible ? "End turn (Enter)" : session.Campaign.State.Pending is null ? "Continue" : "Automatic");
+            await Choose(!main.Dialog.Visible ? "End turn (Enter)" : session.Truth.State.Pending is null ? "Continue" : "Automatic");
         }
 
         await Photograph("lost");
@@ -302,7 +320,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(rival.Position, above: 30);
         Check(main.Dialog.Visible, "two clicks on the top of an army attack it");
         await Choose("Automatic");
-        Check(session.Campaign.State.Winner == session.HumanPlayer, "beating the last rival wins the game");
+        Check(session.Truth.State.Winner == session.HumanPlayer, "beating the last rival wins the game");
         await Photograph("won");
     }
 
@@ -320,7 +338,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             await Photograph("new-game");
             await Choose(game);
             await WaitUntil(() => main.IsPlayersTurn);
-            Check(main.Session!.Campaign.State.Turn == 1, $"'{game}' gives the player a first turn");
+            Check(main.Session!.Truth.State.Turn == 1, $"'{game}' gives the player a first turn");
         }
 
         Window window = main.GetTree().Root;
@@ -350,11 +368,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-menu");
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
-        session.Campaign.State.Sites[0].Owner = session.HumanPlayer;
+        Arrange(session, () => session.Truth.State.Sites[0].Owner = session.HumanPlayer);
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
         {
-            squads.Add(Squad.Fresh(session.Content, session.Campaign.State.TakeId(), squads[^1].Unit, level: 1));
+            squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), squads[^1].Unit, level: 1));
         }
 
         await Press(Key.P);
@@ -392,12 +410,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameSession session = NewGame("Order, First Steps");
         main.StartSession(session);
-        Campaign campaign = session.Campaign;
-        GridPoint target = campaign.State.Sites.MinBy(site => campaign.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
+        CampaignState state = session.Truth.State;
+        GridPoint target = session.View.State.Sites.MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
         await ClickOn(target, above: 28);
         Check(main.World.Plan?.Path.Destination == target, "a click on the top of a site means the site, not the tile behind it");
         await Photograph(picture);
-        while (campaign.State.Pending is null)
+        while (state.Pending is null)
         {
             if (main.World.Plan is null)
             {
@@ -405,10 +423,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
             }
 
             await ClickOn(target, above: 28);
-            if (campaign.State.Pending is null)
+            if (state.Pending is null)
             {
-                await Choose("End turn (Enter)");
-                await WaitUntil(() => main.IsPlayersTurn);
+                await EndTurn();
             }
         }
 
@@ -467,16 +484,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private static GameSession NewGame(string name) => GameSession.Offers().Single(offer => offer.Name == name).Start(1);
 
     /// <summary>The army of the other lord, in a game for two.</summary>
-    private static Army RivalOf(GameSession session) => session.Campaign.ArmyOfLord(1 - session.HumanPlayer)!;
+    private static Army RivalOf(GameSession session) => session.Truth.ArmyOfLord(1 - session.HumanPlayer)!;
 
     /// <summary>Puts two armies side by side, the strong one rested and the weak one with nobody but its lord.</summary>
-    private static void Meet(GameSession session, Army strong, Army weak)
+    private static void Meet(GameSession session, Army strong, Army weak) => Arrange(session, () =>
     {
         weak.Squads.RemoveRange(1, weak.Squads.Count - 1);
         Squad[] rested = [.. strong.Squads.Select(squad => Squad.Fresh(session.Content, squad.Id, squad.Unit, squad.Level))];
         strong.Squads.Clear();
         strong.Squads.AddRange(rested);
-        strong.Position = StepsFrom(session.Campaign, weak.Position).First();
+        strong.Position = StepsFrom(session.Truth, weak.Position).First();
+    });
+
+    /// <summary>Changes the world by hand, and then shows everyone the land around their armies.</summary>
+    private static void Arrange(GameSession session, Action change)
+    {
+        change();
+        session.Truth.Begin();
+        session.RenewView();
     }
 
     /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
@@ -490,7 +515,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession saved = main.Session!;
         await Press(Key.F5);
         await Press(Key.F9);
-        Check(main.Session != saved && main.Session!.Campaign.State.Hash() == saved.Campaign.State.Hash(), "a loaded game equals the saved one");
+        Check(main.Session != saved && main.Session!.Truth.State.Hash() == saved.Truth.State.Hash(), "a loaded game equals the saved one");
+    }
+
+    private async Task EndTurn()
+    {
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
     }
 
     /// <param name="text">The first line on the button.</param>

@@ -6,7 +6,10 @@ namespace Covenant.Core.Campaigns;
 /// <summary>The only way to change a campaign. Players, computer opponents and roaming creatures use the same commands.</summary>
 public abstract record CampaignCommand;
 
-/// <summary>Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle.</summary>
+/// <summary>
+/// Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle. The army stops on
+/// the way when it sees something that its player did not know: an army of others, or stronger guards at its goal.
+/// </summary>
 /// <param name="Squads">Ids of those who march. The others stay behind. Null when everyone marches.</param>
 public sealed record MoveArmy(int Army, GridPoint To, IReadOnlyList<int>? Squads = null) : CampaignCommand;
 
@@ -27,6 +30,9 @@ public sealed record EndTurn : CampaignCommand;
 public abstract record CampaignEvent;
 
 public sealed record ArmyMoved(int Army, GridPoint From, GridPoint To) : CampaignEvent;
+
+/// <summary>An army has stopped before its goal, because its player did not know what is on this tile.</summary>
+public sealed record ArmyHalted(int Army, GridPoint Sighted) : CampaignEvent;
 
 /// <param name="Part">The new army that marches off. Those who stay keep the old one.</param>
 public sealed record ArmySplit(int Army, int Part) : CampaignEvent;

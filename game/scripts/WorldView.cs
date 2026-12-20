@@ -17,6 +17,9 @@ public partial class WorldView : Node2D
     private const float FastestZoom = 2.5f;
     private const float ArmyRadius = 18;
 
+    /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
+    private const float Fog = 0.5f;
+
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
@@ -55,7 +58,7 @@ public partial class WorldView : Node2D
         }
     }
 
-    private Torus Grid => Session.Campaign.Map.Grid;
+    private Torus Grid => Session.View.Map.Grid;
 
     public void Focus(GridPoint point)
     {
@@ -114,13 +117,15 @@ public partial class WorldView : Node2D
         Vector2 size = GetViewportRect().Size;
         DrawSetTransform((size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
         List<Vector2I> cells = VisibleCells(size);
+        PlayerView view = Session.View;
         foreach (Vector2I cell in cells)
         {
-            TerrainDef terrain = Session.Campaign.Map.TerrainAt(Grid.Wrap(cell.X, cell.Y));
-            Color color = new(terrain.Color);
+            GridPoint point = Grid.Wrap(cell.X, cell.Y);
+            Color color = new(view.Map.TerrainAt(point).Color);
 
             // A slight checker pattern makes single tiles readable without grid lines.
-            DrawColoredPolygon(Diamond(CentreOf(cell), 1), ((cell.X + cell.Y) & 1) == 0 ? color : color.Darkened(0.05f));
+            color = ((cell.X + cell.Y) & 1) == 0 ? color : color.Darkened(0.05f);
+            DrawColoredPolygon(Diamond(CentreOf(cell), 1), view.IsInSight(point) ? color : color.Darkened(Fog));
         }
 
         Dictionary<GridPoint, bool> steps = [];
@@ -140,12 +145,12 @@ public partial class WorldView : Node2D
                 DrawStep(cell, point, isThisTurn);
             }
 
-            if (Session.Campaign.SiteAt(point) is { } site)
+            if (view.SiteAt(point) is { } site)
             {
-                DrawSite(CentreOf(cell), site);
+                DrawSite(CentreOf(cell), site, view.IsInSight(point) || site.Owner == view.Viewer ? 0 : Fog);
             }
 
-            if (Session.Campaign.ArmyAt(point) is { } army)
+            if (view.ArmyAt(point) is { } army)
             {
                 DrawArmy(CentreOf(cell), army);
             }
@@ -187,8 +192,8 @@ public partial class WorldView : Node2D
         {
             GridPoint front = new(ground.X + x, ground.Y + y);
             Vector2 centre = CentreOf(new Vector2I(front.X, front.Y));
-            if ((Session.Campaign.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
-                || (Session.Campaign.SiteAt(Grid.Wrap(front)) is { } site && (SiteBox(centre).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(centre, site)))))
+            if ((Session.View.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
+                || (Session.View.SiteAt(Grid.Wrap(front)) is { } site && (SiteBox(centre).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(centre, site)))))
             {
                 return front;
             }
@@ -204,7 +209,7 @@ public partial class WorldView : Node2D
     /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is the higher one.</summary>
     private Vector2[] Roof(Vector2 tile, Site site)
     {
-        PlaceKind kind = Session.Campaign.PlaceOf(site).Kind;
+        PlaceKind kind = Session.View.PlaceOf(site).Kind;
         Rect2 box = SiteBox(tile);
         float height = kind == PlaceKind.Temple ? 24 : 12;
         return kind is PlaceKind.Village or PlaceKind.Temple
@@ -275,12 +280,13 @@ public partial class WorldView : Node2D
         DrawColoredPolygon(Diamond(CentreOf(cell), isLast ? 0.6f : 0.3f), color with { A = 0.85f });
     }
 
-    private void DrawSite(Vector2 centre, Site site)
+    /// <param name="fog">How much darker it is drawn, because it may not look like this any more.</param>
+    private void DrawSite(Vector2 centre, Site site, float fog)
     {
         Rect2 box = SiteBox(centre);
-        Color fill = Session.ColorOf(site.Owner);
+        Color fill = Session.ColorOf(site.Owner).Darkened(fog);
         bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
-        Color edge = isDangerous ? Colors.Crimson : Colors.Black;
+        Color edge = (isDangerous ? Colors.Crimson : Colors.Black).Darkened(fog);
         if (Roof(centre, site) is { Length: > 0 } roof)
         {
             DrawColoredPolygon(roof, fill.Darkened(0.35f));
@@ -289,7 +295,7 @@ public partial class WorldView : Node2D
 
         DrawRect(box, fill);
         DrawRect(box, edge, filled: false, width: 2);
-        Label(centre + new Vector2(0, 18), site.Name, 13);
+        Label(centre + new Vector2(0, 18), site.Name, 13, Colors.White.Darkened(fog / 2));
     }
 
     private void DrawArmy(Vector2 centre, Army army)
@@ -302,7 +308,7 @@ public partial class WorldView : Node2D
         Vector2 body = ArmyCentre(centre);
         DrawCircle(body, ArmyRadius, army.Owner == Player.Nobody ? Colors.Crimson : Colors.Black);
         DrawCircle(body, ArmyRadius - 2, Session.ColorOf(army.Owner));
-        if (army.Owner != Player.Nobody && army.Squads.Exists(squad => squad.Id == Session.Campaign.State.Players[army.Owner].Lord))
+        if (army.Owner != Player.Nobody && army.Squads.Exists(squad => squad.Id == Session.View.State.Players[army.Owner].Lord))
         {
             // A crown for the one who must not fall.
             Vector2 brow = body - new Vector2(0, ArmyRadius - 3);
@@ -311,14 +317,14 @@ public partial class WorldView : Node2D
             DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
         }
 
-        Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17);
+        Label(body + new Vector2(0, 6), army.Squads.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), 17, Colors.White);
     }
 
-    private void Label(Vector2 bottomCentre, string text, int size)
+    private void Label(Vector2 bottomCentre, string text, int size, Color color)
     {
         Font font = ThemeDB.FallbackFont;
         Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
         DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
-        DrawString(font, at, text, fontSize: size);
+        DrawString(font, at, text, fontSize: size, modulate: color);
     }
 }
