@@ -1,12 +1,19 @@
+using Covenant.Core.Balance;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>A first computer opponent: each army goes for the closest fight it expects to win.</summary>
+/// <summary>A first computer opponent: each army goes for the closest fight it expects to win, and rests when it is worn out.</summary>
 public static class CampaignAi
 {
-    /// <summary>Attack only when at least this many percent as strong as the target.</summary>
-    private const int ConfidencePercent = 130;
+    /// <summary>An army with less than this share of its full strength rests.</summary>
+    private const int RestedPercent = 85;
+
+    /// <summary>Attack a site only when at least this many percent as strong as its guards.</summary>
+    private const int SitePercent = 130;
+
+    /// <summary>Rivals grow while one waits, so an even fight is good enough.</summary>
+    private const int RivalPercent = 100;
 
     /// <summary>
     /// Lets computer players take their turns until a human has something to do: a turn of their own, an
@@ -66,11 +73,17 @@ public static class CampaignAi
     private static GridPoint? ChooseTarget(Campaign campaign, Army army)
     {
         int strength = campaign.StrengthOf(army.Squads);
+        int full = army.Squads.Sum(squad => PointValue.Of(campaign.Content.Rules, campaign.Content.Units[squad.Unit], squad.Level));
+        if ((long)strength * 100 < (long)full * RestedPercent)
+        {
+            return null;
+        }
+
         int closest = int.MaxValue;
         GridPoint? found = null;
-        foreach ((GridPoint position, int resistance) in Targets(campaign, army.Owner))
+        foreach ((GridPoint position, long needed) in Targets(campaign, army.Owner))
         {
-            if ((long)strength * 100 < (long)resistance * ConfidencePercent || campaign.PlanTravel(army, position) is not { } plan)
+            if (strength < needed || campaign.PlanTravel(army, position) is not { } plan)
             {
                 continue;
             }
@@ -85,16 +98,17 @@ public static class CampaignAi
         return found;
     }
 
-    private static IEnumerable<(GridPoint Position, int Resistance)> Targets(Campaign campaign, int owner)
+    /// <summary>Everything that could be attacked, and the strength an army should have for it.</summary>
+    private static IEnumerable<(GridPoint Position, long Needed)> Targets(Campaign campaign, int owner)
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return (army.Position, campaign.StrengthOf(army.Squads));
+            yield return (army.Position, campaign.StrengthOf(army.Squads) * (long)RivalPercent / 100);
         }
 
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null))
         {
-            yield return (site.Position, campaign.StrengthOf(site.Guards));
+            yield return (site.Position, campaign.StrengthOf(site.Guards) * (long)SitePercent / 100);
         }
     }
 }

@@ -110,6 +110,50 @@ public class BattleTests
         Assert.InRange(battle.Squads[0].Centre.X, 16_000, 24_000);
     }
 
+    /// <summary>Whoever is pushed behind a rock on the last steps has to walk around it.</summary>
+    [Fact]
+    public void Nobody_is_left_behind_on_rocky_ground()
+    {
+        for (int seed = 0; seed < 300; seed++)
+        {
+            Rng rng = new((ulong)seed);
+            Arena arena = ArenaFactory.Create(rng);
+            Battle battle = new(Rules, arena, Setups([Troopers, Troopers, Troopers]), Setups([Ogre]), rng);
+            battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.Hold));
+            GridPoint cell = arena.NearestReachable(battle.Figures[0].Position.Cell, new GridPoint(rng.Between(10, 24), rng.Next(26)));
+            BattlePoint goal = BattlePoint.CentreOf(cell);
+            for (int squad = 0; squad < 3; squad++)
+            {
+                battle.Give(new BattleCommand(Battle.Attacker, squad, SquadOrder.MoveTo(goal)));
+            }
+
+            for (int tick = 0; tick < 40 * Battle.TicksPerSecond; tick++)
+            {
+                int[] walking = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Move).Select(squad => squad.Index)];
+                battle.Step();
+                foreach (BattleSquad squad in walking.Select(index => battle.Squads[index]).Where(squad => squad.Order.Kind == OrderKind.Guard))
+                {
+                    Assert.All(squad.Figures, figure => Assert.True(figure.Position.SquaredDistanceTo(goal) < 2500L * 2500, $"seed {seed}: {figure.Position} to {goal}"));
+                }
+            }
+
+            Assert.All(battle.Squads.Take(3), squad => Assert.NotEqual(OrderKind.Move, squad.Order.Kind));
+        }
+    }
+
+    /// <summary>The line is clear, but the first whole step along it is rounded into the rock.</summary>
+    [Fact]
+    public void A_move_ends_even_when_rounding_leads_into_a_rock()
+    {
+        Battle battle = new(Rules, new Arena(40, 26, [new GridPoint(10, 5)]), Setups([Ogre with { Speed = 2000 }]), Setups([Troopers]), new Rng(1));
+        foreach (BattlePoint goal in (BattlePoint[])[new(9100, 5000), new(11_900, 4990)])
+        {
+            battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(goal)));
+            Run(battle, 10);
+            Assert.Equal(OrderKind.Guard, battle.Squads[0].Order.Kind);
+        }
+    }
+
     /// <summary>
     /// Figures push each other, and crowds arrive at the edges and in the corners of the field. While a squad
     /// walks it does not fight back, so an order that never ends would be deadly.
@@ -119,7 +163,7 @@ public class BattleTests
     {
         UnitDef giants = Ogre with { Figures = 6, Radius = 1200 };
         UnitDef wall = Ogre with { Health = 100_000, Melee = new MeleeDef(10, 10_000, 100) };
-        for (int seed = 0; seed < 150; seed++)
+        for (int seed = 0; seed < 200; seed++)
         {
             Rng rng = new((ulong)seed);
             List<UnitDef> crowd = [.. Enumerable.Range(0, rng.Between(1, 12)).Select(_ => rng.Next(5) switch
@@ -134,6 +178,13 @@ public class BattleTests
             battle.Give(new BattleCommand(Battle.Defender, crowd.Count, SquadOrder.Hold));
             BattlePoint goal = new(rng.Next(30_000), rng.Next(3) switch { 0 => 0, 1 => 25_999, _ => rng.Next(26_000) });
             OrderAll(SquadOrder.MoveTo(goal));
+
+            // In every second battle some stay and give way to nobody, right where the others have to pass.
+            for (int squad = 0; seed % 2 == 1 && squad < crowd.Count; squad += 3)
+            {
+                battle.Give(new BattleCommand(Battle.Attacker, squad, SquadOrder.Hold));
+            }
+
             RunWhile(() => battle.Squads.Any(squad => squad.Order.Kind == OrderKind.Move), 40);
             OrderAll(SquadOrder.Retreat);
             RunWhile(() => !battle.IsOver, 40);
@@ -172,6 +223,53 @@ public class BattleTests
         Battle battle = ShootFromAfar(SquadOrder.Hold);
         Assert.Equal(BattleOutcome.DefenderWins, battle.Outcome);
         Assert.All(battle.Squads[0].Figures, figure => Assert.InRange(figure.Position.X, 4_000, 8_000));
+    }
+
+    [Fact]
+    public void Holding_squads_are_not_pushed_out_of_the_way()
+    {
+        Battle battle = new(Rules, Open(), Setups([Goblins, Goblins, Goblins, Ogre]), Setups([Ogre with { Health = 100_000 }]), new Rng(1));
+        BattlePoint place = battle.Squads[4].Centre;
+        battle.Give(new BattleCommand(Battle.Defender, 4, SquadOrder.Hold));
+        for (int squad = 0; squad < 4; squad++)
+        {
+            battle.Give(new BattleCommand(Battle.Attacker, squad, SquadOrder.AttackSquad(4)));
+        }
+
+        Assert.NotEmpty(Run(battle, 30).OfType<FigureHit>());
+        Assert.Equal(place, battle.Squads[4].Centre);
+    }
+
+    /// <summary>The player leads it away from the archers. Only a new shot may send it back.</summary>
+    [Fact]
+    public void A_squad_led_out_of_range_waits_there()
+    {
+        UnitDef bows = Archers with { Speed = 500, Ranged = new RangedDef(50, 1000, 8000, 60, 14000) };
+        Battle battle = new(Rules, Open(), Setups([Troopers with { Speed = 4000 }]), Setups([bows]), new Rng(1));
+        battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.Hold));
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(new BattlePoint(27_000, 13_000))));
+        Assert.Contains(Run(battle, 6), happened => happened is FigureHit { WasShot: true });
+
+        BattlePoint refuge = new(20_000, 13_000);
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(refuge)));
+        Run(battle, 4);
+        Assert.Equal(OrderKind.Guard, battle.Squads[0].Order.Kind);
+        Assert.All(battle.Squads[0].Figures, figure => Assert.InRange(figure.Position.X, 18_500, 21_500));
+    }
+
+    [Fact]
+    public void A_waiting_squad_under_fire_from_two_sides_goes_for_one_of_them()
+    {
+        UnitDef bows = Archers with { Ranged = new RangedDef(20, 1000, 9000, 60, 14000) };
+        Battle battle = new(Rules, Open(), Setups([Troopers]), Setups([bows, bows]), new Rng(1));
+        foreach ((int squad, int y) in new[] { (0, 13_000), (1, 5_000), (2, 21_000) })
+        {
+            battle.Give(new BattleCommand(battle.Squads[squad].Side, squad, SquadOrder.MoveTo(new BattlePoint(20_000, y))));
+        }
+
+        // From 8 tiles away on both sides. The way to one of them takes 4 seconds.
+        Run(battle, 11);
+        Assert.Contains(Run(battle, 6), happened => happened is FigureHit { WasShot: false });
     }
 
     [Fact]
@@ -248,6 +346,17 @@ public class BattleTests
         }
 
         return battle;
+    }
+
+    private static List<BattleEvent> Run(Battle battle, int seconds)
+    {
+        List<BattleEvent> events = [];
+        for (int tick = 0; tick < seconds * Battle.TicksPerSecond; tick++)
+        {
+            events.AddRange(battle.Step());
+        }
+
+        return events;
     }
 
     private static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(

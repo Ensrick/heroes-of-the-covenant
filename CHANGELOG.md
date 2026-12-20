@@ -12,8 +12,8 @@ and maps carry their own format versions.
   shots.
 - Automatic battles that follow exactly the same rules and give the same experience.
 - The choice to lead your own defence when a computer player attacks you.
-- Experience, levels, healing, loot, and saving.
-- A first computer opponent, whose moves the camera follows.
+- Experience, levels, loot, saving, and healing for armies and the guards of sites alike.
+- A first computer opponent, whose moves the camera follows. It rests when it is worn out.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
 - Units for Order and Chaos, neutral guards, and one hand-made map.
