@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Covenant.Core/Covenant.Core.csproj" />
+    <Project Path="src/Covenant.Content/Covenant.Content.csproj" />
+    <Project Path="src/Covenant.Cli/Covenant.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Covenant.Core.Tests/Covenant.Core.Tests.csproj" />
+    <Project Path="tests/Covenant.Content.Tests/Covenant.Content.Tests.csproj" />
+  </Folder>
+</Solution>

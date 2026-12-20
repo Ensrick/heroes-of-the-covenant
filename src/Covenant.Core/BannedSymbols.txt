@@ -1,0 +1,10 @@
+T:System.Random;Use Rng: its sequence is fixed by us and saved with the game.
+P:System.DateTime.Now;The simulation may not read the clock.
+P:System.DateTime.UtcNow;The simulation may not read the clock.
+P:System.DateTimeOffset.Now;The simulation may not read the clock.
+P:System.DateTimeOffset.UtcNow;The simulation may not read the clock.
+T:System.Diagnostics.Stopwatch;The simulation may not read the clock.
+M:System.Guid.NewGuid;Use sequential ids owned by the game state.
+T:System.HashCode;Seeded per process. Use StateHash.
+T:System.IO.File;Core does no file access. Load through Covenant.Content.
+T:System.IO.Directory;Core does no file access. Load through Covenant.Content.

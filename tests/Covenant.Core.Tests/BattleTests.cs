@@ -1,0 +1,199 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Core.Tests;
+
+public class BattleTests
+{
+    private static readonly GameRules Rules = new()
+    {
+        RollMinimum = 8000,
+        RollMaximum = 12000,
+        CriticalChance = 500,
+        CriticalDamage = 17500,
+        AdvantageDamage = 12500,
+        TroopGrowth = 1000,
+        ChampionGrowth = 1200,
+        LevelThresholds = [1000, 3000, 6000, 10000],
+        TroopMaximumLevel = 5,
+        ChampionMaximumLevel = 5,
+        HealingPerTurn = 1500,
+        ArmyMaximumSquads = 12,
+        PricingSquads = 4,
+    };
+
+    private static readonly UnitDef Goblins = Unit("goblins", 6, 600, 0, 120, 1000);
+    private static readonly UnitDef Troopers = Unit("troopers", 4, 1100, 25, 200, 1250);
+    private static readonly UnitDef Ogre = Unit("ogre", 1, 6000, 50, 900, 2000) with { Radius = 700 };
+    private static readonly UnitDef Archers = Unit("archers", 4, 700, 0, 60, 1250) with
+    {
+        Role = UnitRole.Missile,
+        Ranged = new RangedDef(150, 2000, 8000, 5, 14000),
+    };
+
+    /// <summary>The worked examples in docs/design/balance.md.</summary>
+    [Fact]
+    public void Point_values_match_the_worked_examples()
+    {
+        Assert.Equal(1469, PointValue.Of(Rules, Goblins));
+        Assert.Equal(1729, PointValue.Of(Rules, Troopers));
+        Assert.Equal(2012, PointValue.Of(Rules, Ogre));
+    }
+
+    [Fact]
+    public void Armour_always_lets_some_damage_through()
+    {
+        UnitDef wall = Ogre with { Armour = 300 };
+        Assert.Equal(50, Combat.ExpectedDamage(Rules, 200, Troopers, wall));
+        Assert.Equal(1, Combat.ExpectedDamage(Rules, 1, Troopers, wall));
+    }
+
+    [Fact]
+    public void The_same_seed_gives_the_same_battle()
+    {
+        Battle first = Fight(Open(), [Goblins, Archers], [Troopers, Ogre], 5);
+        Battle second = Fight(Open(), [Goblins, Archers], [Troopers, Ogre], 5);
+        Assert.Equal(first.Hash(), second.Hash());
+        Assert.NotEqual(first.Hash(), Fight(Open(), [Goblins, Archers], [Troopers, Ogre], 6).Hash());
+    }
+
+    [Fact]
+    public void Neither_side_has_an_advantage()
+    {
+        const int Battles = 400;
+        int attackerWins = Enumerable.Range(0, Battles)
+            .Count(seed => Fight(Open(), [Troopers, Goblins], [Troopers, Goblins], seed).Outcome == BattleOutcome.AttackerWins);
+
+        // Four standard deviations of a fair coin. The seeds are fixed, so this cannot fail by chance later.
+        Assert.InRange(attackerWins, (Battles / 2) - 40, (Battles / 2) + 40);
+    }
+
+    /// <summary>Lords of old strategy games got stuck on bridges and posts. Here every battle must reach a decision.</summary>
+    [Theory]
+    [InlineData("bridge")]
+    [InlineData("posts")]
+    [InlineData("pocket")]
+    public void Nobody_gets_stuck_on_difficult_ground(string ground)
+    {
+        for (int seed = 0; seed < 60; seed++)
+        {
+            Battle battle = Fight(Ground(ground), [Goblins, Goblins, Ogre, Archers], [Troopers, Ogre, Goblins, Archers], seed);
+            Assert.NotEqual(BattleOutcome.Stalemate, battle.Outcome);
+            Assert.True(battle.Tick < 180 * Battle.TicksPerSecond, $"{ground}, seed {seed}: {battle.Tick} ticks");
+        }
+    }
+
+    [Fact]
+    public void A_move_order_to_unreachable_ground_goes_as_near_as_possible()
+    {
+        List<GridPoint> ring = [.. Torus.Directions.Select(direction => new GridPoint(20 + direction.X, 13 + direction.Y))];
+        Battle battle = new(Rules, new Arena(40, 26, ring), Setups([Troopers]), Setups([Ogre]), new Rng(1));
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(BattlePoint.CentreOf(new GridPoint(20, 13))))));
+        for (int tick = 0; tick < 12 * Battle.TicksPerSecond && battle.Squads[0].Order.Kind == OrderKind.Move; tick++)
+        {
+            battle.Step();
+        }
+
+        Assert.Equal(OrderKind.Guard, battle.Squads[0].Order.Kind);
+        Assert.InRange(battle.Squads[0].Centre.X, 16_000, 24_000);
+    }
+
+    [Fact]
+    public void A_squad_can_retreat_and_keeps_its_survivors()
+    {
+        Battle battle = new(Rules, Open(), Setups([Goblins]), Setups([Ogre]), new Rng(1));
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Retreat)));
+        while (!battle.IsOver)
+        {
+            battle.Step();
+        }
+
+        Assert.Equal(BattleOutcome.DefenderWins, battle.Outcome);
+        Assert.True(battle.Squads[0].HasEscaped);
+        Assert.All(battle.Squads[0].Figures, figure => Assert.True(figure.IsAlive));
+    }
+
+    [Fact]
+    public void Archers_run_out_of_shots_and_then_fight_hand_to_hand()
+    {
+        Battle battle = Fight(Open(), [Archers], [Ogre with { Health = 50_000, Melee = new MeleeDef(10, 5000, 400) }], 1);
+        Assert.Equal(BattleOutcome.AttackerWins, battle.Outcome);
+        Assert.All(battle.Squads[0].Figures.Where(figure => figure.IsAlive), figure => Assert.Equal(0, figure.ShotsLeft));
+    }
+
+    [Fact]
+    public void Two_sides_that_will_not_fight_end_in_a_stalemate()
+    {
+        Battle battle = new(Rules, Open(), Setups([Troopers]), Setups([Troopers]), new Rng(1));
+        while (!battle.IsOver)
+        {
+            battle.Step();
+        }
+
+        Assert.Equal(BattleOutcome.Stalemate, battle.Outcome);
+        Assert.Equal(Battle.StalemateTicks, battle.Tick);
+    }
+
+    [Fact]
+    public void Attack_intervals_keep_their_exact_average()
+    {
+        // 1,030 ms is not a whole number of ticks. Rounding it up would cost 2% of all damage.
+        UnitDef slow = Troopers with { Figures = 1, Melee = new MeleeDef(10, 1030, 400) };
+        UnitDef wall = slow with { Health = 100_000 };
+        Battle battle = new(Rules, Open(), Setups([wall]), Setups([wall]), new Rng(1));
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1)));
+        List<int> hits = [];
+        while (hits.Count < 101)
+        {
+            hits.AddRange(battle.Step().OfType<FigureHit>().Where(hit => hit.ByFigure == 0).Select(_ => battle.Tick));
+        }
+
+        Assert.InRange((hits[^1] - hits[0]) * Battle.TickMs, 102_900, 103_100);
+    }
+
+    [Fact]
+    public void Orders_for_the_other_side_are_refused()
+    {
+        Battle battle = new(Rules, Open(), Setups([Troopers]), Setups([Ogre]), new Rng(1));
+        Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 1, SquadOrder.Retreat)));
+        Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(0))));
+        Assert.False(battle.Give(new BattleCommand(Battle.Attacker, 7, SquadOrder.Guard)));
+    }
+
+    private static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(
+        $"test:{id}", id, UnitDef.Neutral, UnitRole.Infantry, figures, health, armour, new MeleeDef(attack, interval, 400),
+        null, 2000, 350, 600, [], "X");
+
+    private static Arena Open() => new(40, 26);
+
+    private static Arena Ground(string name)
+    {
+        IEnumerable<GridPoint> column = Enumerable.Range(0, 26).Select(y => new GridPoint(20, y));
+        return new Arena(40, 26, name switch
+        {
+            // One open tile in a wall across the whole field.
+            "bridge" => column.Where(cell => cell.Y != 13),
+
+            // Every second tile closed.
+            "posts" => column.Where(cell => cell.Y % 2 == 0),
+
+            // A pocket that opens away from the defenders, right in the way of the attackers.
+            "pocket" => column.Where(cell => cell.Y is > 4 and < 22)
+                .Concat(Enumerable.Range(13, 8).SelectMany(x => new[] { new GridPoint(x, 4), new GridPoint(x, 22) })),
+            _ => throw new ArgumentException(name),
+        });
+    }
+
+    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units) =>
+        [.. units.Select((unit, index) => new SquadSetup(index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)]))];
+
+    private static Battle Fight(Arena arena, IReadOnlyList<UnitDef> attackers, IReadOnlyList<UnitDef> defenders, int seed)
+    {
+        Battle battle = new(Rules, arena, Setups(attackers), Setups(defenders), new Rng((ulong)seed));
+        BattleAi.PlayOut(battle);
+        return battle;
+    }
+}

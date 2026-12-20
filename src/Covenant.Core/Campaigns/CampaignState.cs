@@ -1,0 +1,167 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Core.Campaigns;
+
+/// <summary>
+/// Everything that changes during a campaign, and nothing else. This is what a save file contains.
+/// Only <see cref="Campaign"/> may change it.
+/// </summary>
+public sealed class CampaignState
+{
+    public required ulong Seed { get; init; }
+
+    public required List<Player> Players { get; init; }
+
+    public required List<Army> Armies { get; init; }
+
+    public required List<Site> Sites { get; init; }
+
+    public int Turn { get; set; } = 1;
+
+    public int ActivePlayer { get; set; }
+
+    public int NextId { get; set; } = 1;
+
+    /// <summary>Battles fought so far. Each battle's randomness depends only on the seed and this number.</summary>
+    public int BattleCount { get; set; }
+
+    /// <summary>Set while an attack waits to be fought. Nothing else can happen until then.</summary>
+    public PendingBattle? Pending { get; set; }
+
+    public int? Winner { get; set; }
+
+    public int TakeId() => NextId++;
+
+    public ulong Hash()
+    {
+        StateHash hash = new();
+        hash.Add(unchecked((long)Seed));
+        hash.Add(Turn);
+        hash.Add(ActivePlayer);
+        hash.Add(NextId);
+        hash.Add(BattleCount);
+        hash.Add(Winner ?? -1);
+        hash.Add(Pending?.AttackingArmy ?? -1);
+        hash.Add(Pending is { } pending ? (pending.Target.X * 100_000L) + pending.Target.Y : -1);
+        foreach (Player player in Players)
+        {
+            hash.Add(player.Faith);
+            hash.Add(player.Gold);
+            hash.Add(player.IsDefeated ? 1 : 0);
+        }
+
+        foreach (Army army in Armies)
+        {
+            hash.Add(army.Id);
+            hash.Add(army.Owner);
+            hash.Add(army.Position.X);
+            hash.Add(army.Position.Y);
+            hash.Add(army.Movement);
+            AddSquads(hash, army.Squads);
+        }
+
+        foreach (Site site in Sites)
+        {
+            hash.Add(site.Id);
+            hash.Add(site.Owner);
+            hash.Add(site.Loot);
+            AddSquads(hash, site.Guards);
+        }
+
+        return hash.Value;
+    }
+
+    private static void AddSquads(StateHash hash, List<Squad> squads)
+    {
+        hash.Add(squads.Count);
+        foreach (Squad squad in squads)
+        {
+            hash.Add(squad.Id);
+            hash.Add(squad.Unit);
+            hash.Add(squad.Level);
+            hash.Add(squad.Experience);
+            foreach (int health in squad.FigureHealth)
+            {
+                hash.Add(health);
+            }
+        }
+    }
+}
+
+public sealed class Player
+{
+    /// <summary>Owner number of things that belong to nobody.</summary>
+    public const int Nobody = -1;
+
+    public required string Faith { get; init; }
+
+    public required bool IsHuman { get; init; }
+
+    public int Gold { get; set; }
+
+    public bool IsDefeated { get; set; }
+}
+
+public sealed class Squad
+{
+    public required int Id { get; init; }
+
+    public required string Unit { get; init; }
+
+    public int Level { get; set; } = 1;
+
+    public int Experience { get; set; }
+
+    /// <summary>Health of each living figure.</summary>
+    public required List<int> FigureHealth { get; init; }
+
+    /// <summary>A squad at full strength.</summary>
+    public static Squad Fresh(GameContent content, int id, string unitId, int level)
+    {
+        UnitDef unit = content.Units[unitId];
+        int health = Combat.AtLevel(content.Rules, unit, unit.Health, level);
+        return new Squad
+        {
+            Id = id,
+            Unit = unitId,
+            Level = level,
+            Experience = level == 1 ? 0 : content.Rules.LevelThresholds[level - 2],
+            FigureHealth = [.. Enumerable.Repeat(health, unit.Figures)],
+        };
+    }
+}
+
+public sealed class Army
+{
+    public required int Id { get; init; }
+
+    public required int Owner { get; init; }
+
+    public required GridPoint Position { get; set; }
+
+    public int Movement { get; set; }
+
+    public required List<Squad> Squads { get; init; }
+}
+
+public sealed class Site
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required GridPoint Position { get; init; }
+
+    public int Owner { get; set; } = Player.Nobody;
+
+    /// <summary>Gold found by whoever first takes the site.</summary>
+    public int Loot { get; set; }
+
+    public required List<Squad> Guards { get; init; }
+}
+
+/// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>
+public sealed record PendingBattle(int AttackingArmy, GridPoint Target);

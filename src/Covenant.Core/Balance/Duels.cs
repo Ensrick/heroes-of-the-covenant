@@ -1,0 +1,58 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Balance;
+
+/// <param name="Margin">
+/// Average share of health kept by the winner, in basis points: positive when the first army wins.
+/// Win rate alone hides by how much, because small edges already win almost always.
+/// </param>
+public sealed record DuelResult(int Wins, int Losses, int Draws, int Margin, int AverageTicks);
+
+/// <summary>Plays the same match-up many times, half of them with the sides swapped.</summary>
+public static class Duels
+{
+    public static DuelResult Play(GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed)
+    {
+        int wins = 0;
+        int losses = 0;
+        long margin = 0;
+        long ticks = 0;
+        for (int number = 0; number < battles; number++)
+        {
+            bool isSwapped = number % 2 == 1;
+            int side = isSwapped ? Battle.Defender : Battle.Attacker;
+
+            // Each pair of swapped battles shares a field and dice.
+            Arena arena = ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number / 2));
+            Rng dice = Rng.ForPurpose(seed, "battle", number / 2);
+            Battle battle = new(rules, arena, Setups(isSwapped ? second : first), Setups(isSwapped ? first : second), dice);
+            BattleAi.PlayOut(battle);
+            int kept = HealthShare(battle, side);
+            int lost = HealthShare(battle, 1 - side);
+            margin += kept - lost;
+            ticks += battle.Tick;
+            wins += battle.Outcome != BattleOutcome.Stalemate && kept > 0 && lost == 0 ? 1 : 0;
+            losses += battle.Outcome != BattleOutcome.Stalemate && lost > 0 && kept == 0 ? 1 : 0;
+        }
+
+        return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles));
+    }
+
+    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units) =>
+        [.. units.Select((unit, index) => new SquadSetup(index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)]))];
+
+    private static int HealthShare(Battle battle, int side)
+    {
+        long left = 0;
+        long full = 0;
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side))
+        {
+            left += squad.Figures.Sum(figure => Math.Max(0, figure.Health));
+            full += (long)squad.MaximumHealth * squad.Figures.Count;
+        }
+
+        return FixedMath.MulDiv(left, FixedMath.Whole, full);
+    }
+}

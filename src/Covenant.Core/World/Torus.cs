@@ -1,0 +1,81 @@
+namespace Covenant.Core.World;
+
+/// <summary>
+/// The only place that knows the world wraps. A map that leaves the east edge returns on the west,
+/// and one that leaves the north returns on the south. Never subtract two map coordinates directly:
+/// use <see cref="Delta"/>.
+/// </summary>
+public sealed class Torus
+{
+    public const int StraightStep = 100;
+    public const int DiagonalStep = 141;
+
+    /// <summary>Neighbour offsets in a fixed order, which breaks ties the same way everywhere.</summary>
+    public static readonly IReadOnlyList<GridPoint> Directions =
+    [
+        new(0, -1), new(1, 0), new(0, 1), new(-1, 0), new(1, -1), new(1, 1), new(-1, 1), new(-1, -1),
+    ];
+
+    public Torus(int width, int height)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(width, 3);
+        ArgumentOutOfRangeException.ThrowIfLessThan(height, 3);
+        Width = width;
+        Height = height;
+    }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    public int Count => Width * Height;
+
+    public GridPoint Wrap(int x, int y) => new(Modulo(x, Width), Modulo(y, Height));
+
+    public GridPoint Wrap(GridPoint point) => Wrap(point.X, point.Y);
+
+    public GridPoint Offset(GridPoint from, GridPoint by) => Wrap(from.X + by.X, from.Y + by.Y);
+
+    public int IndexOf(GridPoint point)
+    {
+        GridPoint wrapped = Wrap(point);
+        return (wrapped.Y * Width) + wrapped.X;
+    }
+
+    public GridPoint PointAt(int index) => new(index % Width, index / Width);
+
+    /// <summary>Shortest signed offset. Points exactly half a map apart resolve to the positive direction.</summary>
+    public GridPoint Delta(GridPoint from, GridPoint to) =>
+        new(ShortestOffset(to.X - from.X, Width), ShortestOffset(to.Y - from.Y, Height));
+
+    /// <summary>Steps needed when diagonals count as one step.</summary>
+    public int StepsBetween(GridPoint a, GridPoint b)
+    {
+        GridPoint delta = Delta(a, b);
+        return Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
+    }
+
+    /// <summary>Travel distance over open ground, where a straight step is 100 and a diagonal 141.</summary>
+    public int Distance(GridPoint a, GridPoint b)
+    {
+        GridPoint delta = Delta(a, b);
+        int x = Math.Abs(delta.X);
+        int y = Math.Abs(delta.Y);
+        int diagonal = Math.Min(x, y);
+        return (diagonal * DiagonalStep) + ((Math.Max(x, y) - diagonal) * StraightStep);
+    }
+
+    public bool AreAdjacent(GridPoint a, GridPoint b) => StepsBetween(a, b) == 1;
+
+    private static int Modulo(int value, int size)
+    {
+        int remainder = value % size;
+        return remainder < 0 ? remainder + size : remainder;
+    }
+
+    private static int ShortestOffset(int difference, int size)
+    {
+        int forward = Modulo(difference, size);
+        return forward > size / 2 ? forward - size : forward;
+    }
+}

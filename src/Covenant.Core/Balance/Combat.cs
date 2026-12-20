@@ -1,0 +1,44 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Balance;
+
+/// <summary>The combat formulas. Battles, prices and tooltips all use these.</summary>
+public static class Combat
+{
+    public static int AtLevel(GameRules rules, UnitDef unit, int value, int level)
+    {
+        int growth = unit.Role == UnitRole.Champion ? rules.ChampionGrowth : rules.TroopGrowth;
+        return FixedMath.ApplyBasisPoints(value, FixedMath.Whole + (growth * (level - 1)));
+    }
+
+    /// <summary>Damage after armour, before the random roll. Armour never blocks a hit completely.</summary>
+    public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender)
+    {
+        int advantage = attacker.StrongAgainst.Contains(defender.Role) ? rules.AdvantageDamage : FixedMath.Whole;
+        return Math.Max(1, FixedMath.MulDiv(attack, 100L * advantage, (100L + defender.Armour) * FixedMath.Whole));
+    }
+
+    public static int RollDamage(GameRules rules, int expected, Rng rng)
+    {
+        int roll = rng.Chance(rules.CriticalChance)
+            ? rules.CriticalDamage
+            : rng.Between(rules.RollMinimum, rules.RollMaximum);
+        return Math.Max(1, FixedMath.ApplyBasisPoints(expected, roll));
+    }
+
+    public static int MaximumLevel(GameRules rules, UnitDef unit) =>
+        unit.Role == UnitRole.Champion ? rules.ChampionMaximumLevel : rules.TroopMaximumLevel;
+
+    public static int LevelFor(GameRules rules, UnitDef unit, int experience)
+    {
+        int maximum = MaximumLevel(rules, unit);
+        int level = 1;
+        while (level < maximum && level <= rules.LevelThresholds.Count && experience >= rules.LevelThresholds[level - 1])
+        {
+            level++;
+        }
+
+        return level;
+    }
+}
