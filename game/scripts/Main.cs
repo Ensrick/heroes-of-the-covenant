@@ -64,6 +64,9 @@ public partial class Main : Node
     /// <summary>Squads of the selected army that stay behind when it marches.</summary>
     private readonly HashSet<int> _staying = [];
 
+    /// <summary>The race whose troops the player recruited last.</summary>
+    private string? _race;
+
     // Id of the place that the player looks at, and whether their gold covered the last upkeep.
     private string? _place;
     private bool _isPaid = true;
@@ -198,6 +201,7 @@ public partial class Main : Node
     internal void StartSession(GameSession session)
     {
         _session = session;
+        _race = null;
         _place = null;
         _isPaid = true;
         _news.Clear();
@@ -390,13 +394,26 @@ public partial class Main : Node
 
         PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
-
+        FactionDef faction = campaign.State.Players[_session.HumanPlayer].Faction;
+        string shown = _race ?? faction.LeadingRace;
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {gold} gold. The squad starts at level {campaign.LevelOfRecruits(place.Owner)}. It joins the army at this place if there is room, or forms a new one.",
             Nothing,
-            [.. campaign.FollowersOf(place.Owner).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
-            ("Back", Nothing));
+            [
+                .. campaign.FollowersOf(place.Owner).Where(unit => unit.Race is null || unit.Race == shown)
+                    .GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList()),
+            ],
+            [
+                .. faction.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
+                ("Back", Nothing),
+            ]);
+
+        void Show(string race)
+        {
+            _race = race;
+            AskWhomToRecruit();
+        }
 
         (string Text, Action? Pressed) Offer(UnitDef unit)
         {
