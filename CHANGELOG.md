@@ -58,7 +58,8 @@ and maps carry their own format versions.
   when their army marches. P opens the next temple or village, wherever the armies are.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
-- Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player.
+- Random worlds from a seed, with the same temples, villages and lairs at similar distances for every player. Up to seven
+  rivals can be there, and the world grows with them.
 - A map editor: paint the land, place temples, villages, lairs and starts, choose their guards, gold and armies, and play
   the map at once. Every change is saved, and maps are plain files that can be shared.
 - Events on maps: when an army comes close, a turn begins, a place is taken or a lord falls, something happens. It can be

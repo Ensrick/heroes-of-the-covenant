@@ -227,9 +227,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - **Decided.** The same seed gives the same world. Random and hand-made maps use one format.
 - **Decided.** Random worlds and scenarios come first, for any number of players and any choice of factions. A world with
-  all factions at once could become a mode of its own one day. Today the game offers a duel.
+  all factions at once could become a mode of its own one day.
 - **Decided.** There is no limit to the size of a world or the number of players without a good reason. What the game can
   do is measured before anybody promises it.
+- **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
+  everyone has as much land as in a duel, which takes 64 tiles in both directions. Who you did not choose yourself joins
+  by chance: first the ready-made factions, then others, each of another faith.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets one temple, a village of each kind and seven lairs, with the same guards and loot,
@@ -240,6 +243,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
-`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds.
+`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, and
+`mapcheck 100 8` a hundred worlds for eight players.
 
 **Wanted, not built yet** (decided): legendary creatures that can join an army.

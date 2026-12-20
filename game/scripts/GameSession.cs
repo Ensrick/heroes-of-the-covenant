@@ -11,8 +11,6 @@ namespace Covenant.Game;
 /// </summary>
 public sealed class GameSession
 {
-    private const int RandomMapSize = 64;
-
     /// <summary>How many entries of their journal the player has been told.</summary>
     private int _told;
 
@@ -80,10 +78,15 @@ public sealed class GameSession
     public static GameOffer OnMap(GameContent content, MapFile map, int start) =>
         Offer(content, map.Starts[start].Faction, map.Name, start, _ => map);
 
-    /// <summary>A random world for these factions.</summary>
-    /// <param name="start">Number of the one that the player leads.</param>
-    public static GameOffer RandomWorld(GameContent content, IReadOnlyList<FactionDef> factions, int start) =>
-        Offer(content, factions[start], "random world", start, seed => MapGenerator.Generate(content, new MapSettings(RandomMapSize, factions), seed));
+    /// <summary>A random world that is large enough for everyone.</summary>
+    /// <param name="chosen">The faction that the player leads, and then those whom they want to fight.</param>
+    /// <param name="rivals">How many there are. Others join until it is enough.</param>
+    public static GameOffer RandomWorld(GameContent content, IReadOnlyList<FactionDef> chosen, int rivals) => Offer(
+        content,
+        chosen[0],
+        "random world",
+        start: 0,
+        seed => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(rivals + 1), Factions.ForGame(content, chosen, rivals + 1, seed)), seed));
 
     /// <summary>Short enough to tell a friend.</summary>
     public static ulong NewSeed() => GD.Randi() % 1_000_000;
@@ -144,7 +147,7 @@ public sealed class GameSession
     internal void RenewView() => View = Truth.ViewOf(HumanPlayer);
 
     public Color ColorOf(int owner) =>
-        owner < 0 ? Colors.DimGray : new Color(View.State.Players[owner].Faction.Color);
+        new(owner < 0 ? Factions.ColorOfNobody : View.State.Players[owner].Faction.Color);
 
     /// <summary>Whatever belongs to nobody is led by creatures.</summary>
     public string NameOf(int owner) => owner < 0 ? "Creatures" : View.State.Players[owner].Faction.Name;

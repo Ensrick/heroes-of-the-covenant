@@ -12,12 +12,13 @@ const string Usage = """
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith has better spells than another.
     covenant mapgen <seed> [size]                Write a random map to standard output.
-    covenant mapcheck [count] [size]             Generate many maps and report how it went.
+    covenant mapcheck [count] [players]          Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+    covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
     pack in the folder "content", the open set first.
@@ -34,6 +35,7 @@ try
         ["play", string map, .. string[] rest] => Play(map, rest),
         ["campaigns", .. string[] rest] => PlayMany(rest),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
+        ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
 }
@@ -203,14 +205,15 @@ static int CheckMaps(string[] options)
 {
     int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
     GameContent content = ContentLoader.Load(OrAll());
-    MapSettings settings = new(options.Length > 1 ? int.Parse(options[1]) : 64, content.ReadyMadeFactions());
+    int players = options.Length > 1 ? int.Parse(options[1]) : 2;
+    int size = MapSettings.SizeFor(players);
     int failed = 0;
     Stopwatch watch = Stopwatch.StartNew();
     Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
     {
         try
         {
-            MapGenerator.Generate(content, settings, (ulong)seed);
+            MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, [], players, (ulong)seed)), (ulong)seed);
         }
         catch (InvalidOperationException error)
         {
@@ -218,7 +221,7 @@ static int CheckMaps(string[] options)
             Interlocked.Increment(ref failed);
         }
     });
-    Console.WriteLine($"{count - failed} of {count} seeds gave a valid map of {settings.Size} tiles, in {watch.Elapsed.TotalSeconds:F1} s.");
+    Console.WriteLine($"{count - failed} of {count} seeds gave a valid map of {size} tiles for {players} players, in {watch.Elapsed.TotalSeconds:F1} s.");
     return failed == 0 ? 0 : 1;
 }
 
@@ -253,5 +256,12 @@ static int PlayMany(string[] options)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    return 0;
+}
+
+static int Scale(string[] options)
+{
+    new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
+        .Print(options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [2, 4, 8, 16, 32]);
     return 0;
 }

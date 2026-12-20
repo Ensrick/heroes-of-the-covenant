@@ -56,6 +56,28 @@ public class MapGeneratorTests
         });
     }
 
+    /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
+    [Theory]
+    [InlineData(3, 80)]
+    [InlineData(5, 112)]
+    [InlineData(8, 128)]
+    public void There_are_fair_worlds_for_any_number_of_players(int players, int size)
+    {
+        Assert.Equal(size, MapSettings.SizeFor(players));
+        Parallel.For(0, 20, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            MapFile map = MapGenerator.Generate(Content, new MapSettings(size, Factions.ForGame(Content, [], players, (ulong)seed)), (ulong)seed);
+            Assert.Empty(map.Check(Content));
+            Assert.Equal(players, map.Starts.Count);
+            Assert.All(map.Sites.Chunk(players), sites => Assert.Single(sites.Select(site => (site.Place, site.Loot, site.Guards.Count)).Distinct()));
+            AssertEveryoneCanFreeATemple(map);
+
+            Torus grid = new(size, size);
+            GridPoint[] starts = [.. map.Starts.Select(start => new GridPoint(start.X, start.Y))];
+            Assert.All(starts.Index(), start => Assert.All(starts.Take(start.Index), other => Assert.True(grid.Distance(start.Item, other) > 25 * Torus.StraightStep)));
+        });
+    }
+
     /// <summary>The editor offers a random world in every size.</summary>
     [Fact]
     public void Every_size_of_a_new_map_can_be_generated()
@@ -96,7 +118,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(733193120570191648UL, hash.Value);
+        Assert.Equal(8179711132385532080UL, hash.Value);
     }
 
     [Fact]

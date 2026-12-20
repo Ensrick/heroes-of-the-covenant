@@ -14,6 +14,10 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
 {
     private const string CannotStart = "The game could not start";
     private const string CannotRead = "The maps could not be opened";
+    private const string WhomToLead = "Whom do you lead? The computer plays everyone else.";
+
+    /// <summary>How many others can be in a random world.</summary>
+    private static readonly int[] Rivals = [1, 2, 3, 5, 7];
 
     /// <summary>Asks for a world to play in.</summary>
     /// <param name="onEscape">What to do when the player wants none, or null when they have to choose.</param>
@@ -50,12 +54,16 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     /// <summary>Asks whom the player leads on a map.</summary>
     public void ChooseStart(GameContent content, MapFile map, Action back)
     {
-        ChooseLeader(
+        (string, Action)[] others = map.Starts.Any(start => start.Kind == StartKind.Open) ? [("Your own faction", () => BringFaction(content, map, Again))] : [];
+        dialog.Ask(
             map.Name,
-            map.StartsForPlayers().Select(number => GameSession.OnMap(content, map, number)),
-            Again,
+            WhomToLead,
             back,
-            map.Starts.Any(start => start.Kind == StartKind.Open) ? [("Your own faction", () => BringFaction(content, map, Again))] : []);
+            [
+                .. map.StartsForPlayers().Select(number => GameSession.OnMap(content, map, number)).Select(offer => (offer.Leader, (Action)(() => ChooseDifficulty(offer, Again)))),
+                .. others,
+                ("Back", back),
+            ]);
 
         void Again() => ChooseStart(content, map, back);
     }
@@ -82,30 +90,25 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
 
         GameOffer OfferAt(int start)
         {
-            FactionDef faction = form.FactionAgainst(map.Starts.Where((_, number) => number != start).Select(other => other.Faction));
+            FactionDef faction = Factions.Distinguish(content, form.Faction, map.Starts.Where((_, number) => number != start).Select(other => other.Faction));
             return GameSession.OnMap(content, map.WithFaction(content, start, faction), start);
         }
     }
 
     private void ChooseFaction(GameContent content, Action back)
     {
-        IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
-        ChooseLeader(
+        dialog.Ask(
             "Random world",
-            factions.Select((_, number) => GameSession.RandomWorld(content, factions, number)),
-            Again,
+            WhomToLead,
             back,
-            ("Your own faction", () => CreateFaction(content, Again)));
+            [
+                .. content.ReadyMadeFactions().Select(faction => (faction.Name, (Action)(() => ChooseRivals(content, [faction], Again)))),
+                ("Your own faction", () => CreateFaction(content, Again)),
+                ("Back", back),
+            ]);
 
         void Again() => ChooseFaction(content, back);
     }
-
-    /// <param name="again">Asks the same question once more, for someone who comes back from the next one.</param>
-    private void ChooseLeader(string world, IEnumerable<GameOffer> offers, Action again, Action back, params (string Text, Action Pressed)[] others) => dialog.Ask(
-        world,
-        "Whom do you lead? The computer plays everyone else.",
-        back,
-        [.. offers.Select(offer => (offer.Leader, (Action)(() => ChooseDifficulty(offer, again)))), .. others, ("Back", back)]);
 
     private void CreateFaction(GameContent content, Action back)
     {
@@ -115,8 +118,24 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
         void Next()
         {
             Settings.Faction = form.Remember();
-            ChooseDifficulty(GameSession.RandomWorld(content, [form.FactionAgainst([form.Rival]), form.Rival], start: 0), () => CreateFaction(content, back));
+            ChooseRivals(content, [form.Faction, form.Rival], () => CreateFaction(content, back));
         }
+    }
+
+    /// <param name="chosen">The player's faction first, and then whom they want to fight.</param>
+    private void ChooseRivals(GameContent content, IReadOnlyList<FactionDef> chosen, Action back)
+    {
+        dialog.Ask(
+            $"{chosen[0].Name}, random world",
+            "How many rivals do you want? The world grows with their number, and they fight each other, too.",
+            back,
+            [
+                .. Rivals.Select(rivals => (
+                    rivals == 1 ? "One rival" : $"{rivals} rivals", (Action)(() => ChooseDifficulty(GameSession.RandomWorld(content, chosen, rivals), Again)))),
+                ("Back", back),
+            ]);
+
+        void Again() => ChooseRivals(content, chosen, back);
     }
 
     private void ChooseDifficulty(GameOffer offer, Action back) => dialog.Ask(

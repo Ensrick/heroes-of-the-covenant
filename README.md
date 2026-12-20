@@ -18,7 +18,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works. Fame and followers are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
-| Random maps | Work for all factions, with a fairness check |
+| Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
 | Open set of content | 22 units, 12 spells, 8 buildings, 6 artifacts, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |

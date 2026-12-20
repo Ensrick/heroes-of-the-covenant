@@ -573,10 +573,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Your own faction");
         Check(ButtonsNamed("Dwarf").First().ButtonPressed, "only a faction that was chosen is remembered");
         await Choose("Next");
+        await Photograph("rivals");
+        await Choose("3 rivals");
+        await Choose("Back");
+        await Choose("3 rivals");
         await Choose("Normal");
         await WaitUntil(() => main.IsPlayersTurn);
 
         GameSession session = main.Session!;
+        FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
+        Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
@@ -609,9 +615,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
             await Choose("Back");
             await Choose(world);
             await Choose(leader);
+            bool isRandom = world == "Random world";
+            if (isRandom)
+            {
+                await Choose("One rival");
+            }
+
             await Photograph("difficulty");
             await Choose("Back");
-            await Choose(leader);
+            await Choose(isRandom ? "One rival" : leader);
             await Choose("Hard");
             await WaitUntil(() => main.IsPlayersTurn);
             Check(main.Session!.Truth.State.Turn == 1 && main.Session.NameOf(main.Session.HumanPlayer) == leader, $"{leader} gets a first turn in the world '{world}'");
@@ -649,6 +661,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-leader");
         await Choose("Your own faction");
         await Photograph("large-own-faction");
+        await Choose("Next");
+        await Photograph("large-rivals");
+        await Choose("Back");
         await Choose("Back");
         await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());

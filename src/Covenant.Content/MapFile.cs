@@ -23,6 +23,12 @@ public sealed record MapFile(
 {
     public const int CurrentVersion = 3;
 
+    /// <summary>How many tiles wide and high a map has to be.</summary>
+    public const int SmallestSize = 16;
+
+    /// <summary>How many tiles wide and high a map can be.</summary>
+    public const int LargestSize = 256;
+
     /// <summary>What the maker of the map has planned.</summary>
     public IReadOnlyList<MapEvent> Events { get; init; } = [];
 
@@ -128,9 +134,9 @@ public sealed record MapFile(
         }
 
         List<string> problems = [];
-        if (Rows.Count is < 16 or > 256 || Rows[0].Length is < 16 or > 256)
+        if (Rows.Count is < SmallestSize or > LargestSize || Rows[0].Length is < SmallestSize or > LargestSize)
         {
-            return ["a map must be 16 to 256 tiles wide and high."];
+            return [$"a map must be {SmallestSize} to {LargestSize} tiles wide and high."];
         }
 
         for (int y = 0; y < Rows.Count; y++)
