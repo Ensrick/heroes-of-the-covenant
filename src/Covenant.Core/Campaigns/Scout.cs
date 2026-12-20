@@ -39,11 +39,16 @@ internal static class Scout
             int[] sums = new int[from.Length];
             for (int tile = 0; tile < sums.Length; tile++)
             {
+                // From one tile of a line to the next, one value drops out on the one side and another comes in on the other.
                 GridPoint centre = grid.PointAt(tile);
-                for (int away = -reach; away <= reach; away++)
+                bool isFirst = (centre.X * step.X) + (centre.Y * step.Y) == 0;
+                sums[tile] = isFirst ? 0 : sums[tile - grid.IndexOf(step)] - ValueAt(-reach - 1);
+                for (int away = isFirst ? -reach : reach; away <= reach; away++)
                 {
-                    sums[tile] += from[grid.IndexOf(new GridPoint(centre.X + (away * step.X), centre.Y + (away * step.Y)))];
+                    sums[tile] += ValueAt(away);
                 }
+
+                int ValueAt(int away) => from[grid.IndexOf(new GridPoint(centre.X + (away * step.X), centre.Y + (away * step.Y)))];
             }
 
             return sums;
