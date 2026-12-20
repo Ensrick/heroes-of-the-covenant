@@ -104,6 +104,7 @@ public sealed partial class Battle
         {
             figure.HasArrived = false;
             figure.Place = null;
+            figure.IsCutOff = false;
         }
 
         return true;
@@ -186,6 +187,7 @@ public sealed partial class Battle
             hash.Add(figure.HasArrived ? 1 : 0);
             hash.Add(figure.Place?.X ?? -1);
             hash.Add(figure.Place?.Y ?? -1);
+            hash.Add(figure.IsCutOff ? 1 : 0);
             hash.Add(figure.Victim);
             hash.Add(figure.StandingMs);
             hash.Add(figure.DownMs);
@@ -201,6 +203,7 @@ public sealed partial class Battle
 
         foreach (Projectile projectile in _projectiles)
         {
+            hash.Add(projectile.By);
             hash.Add(projectile.At);
             hash.Add(projectile.WillHit ? projectile.Attack : 0);
             hash.Add(projectile.LandsAt);
@@ -289,7 +292,9 @@ public sealed partial class Battle
 
         if (squad.Order.Kind == OrderKind.Move && squad.HasArrived)
         {
+            // Whoever was led out of a rain of arrows does not run back into it.
             squad.Order = SquadOrder.Guard;
+            squad.LastShooter = -1;
         }
     }
 
@@ -333,10 +338,17 @@ public sealed partial class Battle
     private int GuardQuarry(BattleSquad squad)
     {
         int near = NearestEnemySquad(squad, GuardRadius);
-        bool isUnderFire = squad.LastShooter >= 0
-            && Tick - squad.LastShotTick < UnderFireTicks
-            && _squads[squad.LastShooter].IsActive;
-        return near < 0 && isUnderFire ? squad.LastShooter : near;
+        return near < 0 && IsUnderFire(squad) ? squad.LastShooter : near;
+    }
+
+    private bool IsUnderFire(BattleSquad squad) =>
+        squad.LastShooter >= 0 && Tick - squad.LastShotTick < UnderFireTicks && _squads[squad.LastShooter].IsActive;
+
+    /// <summary>A squad under fire from several sides keeps to the first shooter instead of running back and forth.</summary>
+    private void NoticeShot(BattleSquad squad, int shooter)
+    {
+        squad.LastShooter = IsUnderFire(squad) ? squad.LastShooter : shooter;
+        squad.LastShotTick = squad.LastShooter == shooter ? Tick : squad.LastShotTick;
     }
 
     private int NearestEnemySquad(BattleSquad squad, int within)

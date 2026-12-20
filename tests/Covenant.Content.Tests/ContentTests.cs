@@ -108,6 +108,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
         Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
         Assert.Contains("format version 9", Problem(map with { FormatVersion = 9 }), StringComparison.Ordinal);
+        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "Camp", 4, 2, -5, [])] }), StringComparison.Ordinal);
 
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
     }
@@ -154,6 +155,20 @@ public sealed class ContentTests : IDisposable
         }
 
         Assert.Equal(original.State.Hash(), loaded.State.Hash());
+    }
+
+    /// <summary>A save holds its own armies, so it can still be played after the numbers of the game have changed.</summary>
+    [Fact]
+    public void A_save_outlives_changes_to_the_rules()
+    {
+        MapFile map = CampaignTests.Map();
+        MapStart veterans = map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:order-spearman", 3), 4)] };
+        map = map with { Starts = [veterans, map.Starts[1]] };
+        Campaign campaign = CampaignTests.Start(map);
+        string file = Path.Combine(_folder, "game.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { TroopMaximumLevel = 2, ArmyMaximumSquads = 2 } };
+        Assert.Equal(campaign.State.Hash(), SaveFile.Load(file, after).Campaign.State.Hash());
     }
 
     /// <summary>Each of these once crashed the game or left it stuck.</summary>

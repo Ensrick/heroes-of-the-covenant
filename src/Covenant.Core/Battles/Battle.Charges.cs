@@ -178,6 +178,7 @@ public sealed partial class Battle
         long way = FixedMath.ApplyBasisPoints(rules.Shove, hit.Momentum) * Math.Min(riders.Toughness, others.Toughness) / others.Toughness;
         victim.Thrown = (victim.Thrown.X + (int)(x * way / distance), victim.Thrown.Y + (int)(y * way / distance));
         victim.StandingMs = 0;
+        victim.Place = null;
         if (hit.Momentum >= rules.Knockdown && others.Unit.Radius <= rules.KnockdownRadius && victim.SteadyMs == 0)
         {
             victim.DownMs = rules.DownMs;

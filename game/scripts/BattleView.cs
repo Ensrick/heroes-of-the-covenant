@@ -194,10 +194,10 @@ public partial class BattleView : Node2D
                     Vector2 aside = (to - from).Normalized().Orthogonal() * Tile * (shot.ByFigure % 2 == 0 ? 1 : -1);
                     _shots.Add((from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
                     break;
-                case FigureHit when !_hasMetEnemy && !IsAutomatic:
+                case FigureHit when !_hasMetEnemy:
                     // Fast speeds would otherwise skip the moment where orders matter most.
                     _hasMetEnemy = true;
-                    if (Settings.BattleSpeed > 2)
+                    if (!IsAutomatic && Settings.BattleSpeed > 2)
                     {
                         SetPaused(true);
                     }

@@ -108,8 +108,7 @@ public sealed partial class Battle
             }
 
             // Being missed is alarming enough to look for the shooter.
-            _squadOfFigure[projectile.At].LastShooter = _squadOfFigure[projectile.By].Index;
-            _squadOfFigure[projectile.At].LastShotTick = Tick;
+            NoticeShot(_squadOfFigure[projectile.At], _squadOfFigure[projectile.By].Index);
             if (projectile.WillHit)
             {
                 _hits.Add(new PendingHit(projectile.By, projectile.At, projectile.Attack, HitKind.Shot));

@@ -128,6 +128,24 @@ public class CampaignTests
         Assert.Equal([full, full, full, full], squad.FigureHealth);
     }
 
+    /// <summary>Otherwise any site could be worn down bit by bit, with a rest after every raid.</summary>
+    [Fact]
+    public void The_guards_of_a_site_heal_too()
+    {
+        Campaign campaign = Start(Map(new MapSite("camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
+        List<Squad> guards = campaign.State.Sites[0].Guards;
+        int[][] full = [.. guards.Select(squad => squad.FigureHealth.ToArray())];
+        guards.ForEach(squad => squad.FigureHealth[0] = 1);
+        guards[1].FigureHealth.RemoveRange(1, guards[1].FigureHealth.Count - 1);
+        for (int turn = 0; turn < 8; turn++)
+        {
+            campaign.Execute(new EndTurn());
+            campaign.Execute(new EndTurn());
+        }
+
+        Assert.Equal(full, guards.Select(squad => squad.FigureHealth.ToArray()));
+    }
+
     [Fact]
     public void Armies_merge_but_never_beyond_the_limit()
     {
@@ -175,6 +193,47 @@ public class CampaignTests
         Assert.NotEmpty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
         Assert.Equal(1, campaign.State.ActivePlayer);
         Assert.Empty(CampaignAi.PlayUntilHumanIsNeeded(campaign));
+    }
+
+    [Fact]
+    public void A_worn_out_computer_army_rests_before_its_next_fight()
+    {
+        Campaign campaign = Start(Duel([new SquadSpec("base:order-spearman")], [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 6)], distance: 3));
+        foreach (Squad squad in campaign.State.Armies[1].Squads)
+        {
+            for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
+            {
+                squad.FigureHealth[figure] /= 2;
+            }
+        }
+
+        // With half of its health it needs three nights to get back above 85%.
+        int nights = 0;
+        while (campaign.State.Pending is null && nights < 10)
+        {
+            campaign.Execute(new EndTurn());
+            CampaignAi.PlayUntilHumanIsNeeded(campaign);
+            nights++;
+        }
+
+        Assert.Equal(3, nights);
+    }
+
+    [Fact]
+    public void The_computer_dares_an_even_fight_with_a_rival_but_not_with_guards()
+    {
+        SquadSpec[] ogres = [.. Enumerable.Repeat(new SquadSpec("base:chaos-ogre"), 3)];
+        Campaign rivals = Start(Duel(ogres, ogres, distance: 3));
+        rivals.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(rivals);
+        Assert.NotNull(rivals.State.Pending);
+
+        MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 10) with { Sites = [new MapSite("camp", "Camp", 14, 2, 150, ogres)] };
+        Campaign guarded = Start(camp);
+        guarded.Execute(new EndTurn());
+        CampaignAi.PlayUntilHumanIsNeeded(guarded);
+        Assert.Null(guarded.State.Pending);
+        Assert.Equal((2, 0), (guarded.State.Turn, guarded.State.BattleCount));
     }
 
     [Fact]

@@ -19,6 +19,7 @@ public partial class Dialog : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseForcePassScrollEvents = false;
         _panel.GrowHorizontal = GrowDirection.Both;
         _panel.GrowVertical = GrowDirection.Both;
         _panel.AddChild(_content);
@@ -61,7 +62,7 @@ public partial class Dialog : Control
         }
 
         GetViewport().SetInputAsHandled();
-        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape : @event.IsActionPressed("end_turn") ? _onEnter : null;
+        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape : @event.IsActionPressed("end_turn", exactMatch: true) ? _onEnter : null;
         if (answer is not null)
         {
             Answer(answer);

@@ -13,6 +13,7 @@ public partial class Main : Node
     private const string CannotStart = "The game could not start";
     private const string Introduction = "Click a tile to see the path, click it again to go. A red tile means a fight.";
     private const double ComputerMoveSeconds = 0.35;
+    private const double BattleReportSeconds = 1.5;
     private const int MostProblemsShown = 6;
 
     /// <summary>The interface is made for at least this much room. Larger text never leaves it less.</summary>
@@ -89,7 +90,7 @@ public partial class Main : Node
                 battle.SelectAll();
             }
         }
-        else if (@event.IsActionPressed("end_turn"))
+        else if (@event.IsActionPressed("end_turn", exactMatch: true))
         {
             EndTurn();
         }
@@ -152,6 +153,7 @@ public partial class Main : Node
             return;
         }
 
+        _world.EndReplay();
         SelectLivingArmy();
         RefreshStatus();
         CampaignState state = _session.Campaign.State;
@@ -175,6 +177,8 @@ public partial class Main : Node
         }
         else
         {
+            Say("The others are moving.");
+            _world.BeginReplay();
             foreach (CampaignEvent happened in CampaignAi.PlayUntilHumanIsNeeded(_session.Campaign))
             {
                 _computerEvents.Enqueue(happened);
@@ -426,21 +430,10 @@ public partial class Main : Node
     /// <summary>The camera follows what the others do, so nothing happens behind the player's back.</summary>
     private void ShowComputerEvent(CampaignEvent happened)
     {
-        _untilNextEvent = 0;
-        GridPoint? place = happened switch
-        {
-            ArmyMoved moved => moved.To,
-            BattleResolved battle => battle.Target,
-            _ => null,
-        };
-        if (place is { } point)
-        {
-            _world.Focus(point);
-            _untilNextEvent = ComputerMoveSeconds;
-        }
-
+        _untilNextEvent = _world.Replay(happened) ? ComputerMoveSeconds : 0;
         if (happened is BattleResolved resolved)
         {
+            _untilNextEvent = BattleReportSeconds;
             Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
         }
     }
@@ -470,7 +463,14 @@ public partial class Main : Node
         if (_battleView is { } battle)
         {
             battle.SetPaused(true);
-            _dialog.Ask("Menu", "The battle is paused.", Nothing, ("Back to the battle", Nothing), ("Quit", Quit));
+            _dialog.Ask(
+                "Menu",
+                "The battle is paused.",
+                Nothing,
+                ("Back to the battle", Nothing),
+                ("Larger text", () => ScaleInterface(0.25)),
+                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Quit", Quit));
             return;
         }
 
