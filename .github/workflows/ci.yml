@@ -45,8 +45,13 @@ jobs:
           if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
           ./verify.ps1
 
+  # What the reports find out about the balance is for people to judge. They only fail on what the design rules out.
   reports:
-    name: Reports
+    name: Report (${{ matrix.report }})
+    strategy:
+      fail-fast: false
+      matrix:
+        report: [balance, campaigns]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,16 +61,13 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Measure every unit in simulated battles
+      - name: Simulate
+        env:
+          REPORT: ${{ matrix.report }}
         run: |
           set -o pipefail
-          dotnet run --project src/Covenant.Cli -c Release -- balance | tee balance.txt
-          { echo '```'; cat balance.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Let the computer play many campaigns
-        run: |
-          set -o pipefail
-          dotnet run --project src/Covenant.Cli -c Release -- campaigns | tee campaigns.txt
-          { echo '```'; cat campaigns.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          dotnet run --project src/Covenant.Cli -c Release -- "$REPORT" | tee report.txt
+          { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   licences:
     name: Licences
