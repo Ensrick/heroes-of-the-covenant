@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+.vs/
+.idea/
+.vscode/
+*.user
+TestResults/
+game/.godot/
+game/export_presets.local.cfg
+build/
+*.csproj.old

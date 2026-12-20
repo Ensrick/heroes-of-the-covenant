@@ -1,0 +1,9 @@
+version = 1
+
+# Code, documentation and game data. Art, music and sound never fall under this entry:
+# each asset pack brings its own REUSE.toml (see docs/procedures/add-an-asset.md).
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Ensrick and contributors"
+SPDX-License-Identifier = "MIT"
