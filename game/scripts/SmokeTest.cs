@@ -291,8 +291,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("dangerous-lair");
         Arrange(session, lair.Guards.Clear);
         await ClickOn(lair.Position);
-        await ClickOn(lair.Position);
-        Check(session.View.ArtifactsOf(army.Squads).Count == 1, "a champion picks up what the lair held");
+        Check(session.View.ArtifactsOf(army.Squads) is [{ } artifact] && main.Message.Contains(artifact.Name), "a champion picks up what the lair held, and the player hears of it");
         await Photograph("artifact");
     }
 
