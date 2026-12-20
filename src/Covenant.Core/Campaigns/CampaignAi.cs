@@ -10,7 +10,7 @@ namespace Covenant.Core.Campaigns;
 /// </summary>
 public static class CampaignAi
 {
-    /// <summary>An army that finds no safe way to any of this many goals stays where it is, or withdraws.</summary>
+    /// <summary>A lord who finds no safe way to any of this many goals stays where they are, or withdraws.</summary>
     private const int MostPlans = 8;
 
     /// <summary>
@@ -152,9 +152,10 @@ public static class CampaignAi
     /// <returns>Null when the army should stay where it is.</returns>
     private static TravelPlan? ChoosePlan(CampaignView campaign, Army army)
     {
+        // Whoever follows their lord waits until the way is safe, and does not look for something else meanwhile.
         Threats threats = new(campaign, army.Owner);
         IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats));
-        TravelPlan? best = plans.Take(MostPlans).FirstOrDefault(plan =>
+        TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
         if (best is not null || !threats.IsDangerous(army.Position, army))
         {
@@ -176,13 +177,17 @@ public static class CampaignAi
         return goals.Select(goal => campaign.PlanTravel(army, goal)).OfType<TravelPlan>().Where(plan => plan.ReachableSteps > 0 || !isRested);
     }
 
+    /// <summary>The army of the lord, if this is another one that could still join it.</summary>
+    private static Army? LeaderOf(CampaignView campaign, Army army) => campaign.ArmyOfLord(army.Owner) is { } lead && lead != army
+        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads ? lead : null;
+
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
     private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats)
     {
         GameRules rules = campaign.Content.Rules;
-        if (campaign.ArmyOfLord(army.Owner) is { } lead && lead != army && lead.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads)
+        if (LeaderOf(campaign, army) is { } leader)
         {
-            yield return lead.Position;
+            yield return leader.Position;
         }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
@@ -194,10 +199,9 @@ public static class CampaignAi
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > rules.Opponent.Patience;
         int[] costs = campaign.TravelCosts(army);
-        HashSet<GridPoint> trails = [.. campaign.OutOfSight.Where(seen => seen.Army.Owner != Player.Nobody && rules.Opponent.Pursuit > 0).Select(seen => seen.Army.Position)];
         ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner)
             .Where(target => strength >= target.Needed && CostOf(target.Position) < Pathfinder.Unreachable)
-            .Select(target => target.Position).OrderBy(CostOf).ToLookup(IsFirstChoice);
+            .OrderBy(target => CostOf(target.Position)).ToLookup(IsFirstChoice, target => target.Position);
         IEnumerable<GridPoint> lookouts = campaign.State.Armies.Exists(IsCatchingUp) ? [] : Scout.Lookouts(campaign, costs);
         foreach (GridPoint goal in targets[true].Concat(isHunting ? lookouts.Concat(targets[false]) : targets[false].Concat(lookouts)))
         {
@@ -207,33 +211,38 @@ public static class CampaignAi
         int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
 
         // Those who follow their lord would never reach them if the lord only looked around all the time.
-        bool IsCatchingUp(Army other) => other.Owner == army.Owner && other != army && army == campaign.ArmyOfLord(army.Owner)
-            && other.Squads.Count + army.Squads.Count <= rules.ArmyMaximumSquads && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
+        bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
+            && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
 
-        bool IsFirstChoice(GridPoint tile) =>
-            threats.IsAlarming(tile) || (isShort && campaign.SiteAt(tile) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)
-                || (isHunting && (campaign.OwnerAt(tile) != Player.Nobody || trails.Contains(tile)));
+        bool IsFirstChoice(Target target) =>
+            threats.IsAlarming(target.Position) || (isHunting && target.Owner != Player.Nobody)
+                || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair);
     }
 
-    /// <summary>Everything that could be attacked, and the strength an army should have for it, in basis points.</summary>
-    private static IEnumerable<(GridPoint Position, long Needed)> Targets(CampaignView campaign, int owner)
+    /// <summary>Everything that could be attacked.</summary>
+    private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
         OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return (army.Position, campaign.StrengthOf(campaign.DefendersAt(army.Position)) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
+            yield return new Target(army.Position, army.Owner, campaign.StrengthOf(campaign.DefendersAt(army.Position)) * (long)(army.Owner == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
         }
 
-        foreach (SeenArmy seen in campaign.OutOfSight.Where(seen => seen.Army.Owner != Player.Nobody && rules.Pursuit > 0))
+        // A rival who has just gone out of sight cannot be far from there.
+        foreach (Army army in campaign.OutOfSight.Select(seen => seen.Army).Where(army => army.Owner != Player.Nobody && rules.Pursuit > 0))
         {
-            yield return (seen.Army.Position, campaign.StrengthOf(seen.Army.Squads) * (long)rules.RivalOdds);
+            yield return new Target(army.Position, army.Owner, campaign.StrengthOf([.. army.Squads, .. campaign.DefendersAt(army.Position)]) * (long)rules.RivalOdds);
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return (site.Position, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
+            yield return new Target(site.Position, site.Owner, campaign.StrengthOf(site.Guards) * (long)rules.SiteOdds);
         }
     }
+
+    /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
+    /// <param name="Needed">How strong an army should be for it, in basis points of strength.</param>
+    private readonly record struct Target(GridPoint Position, int Owner, long Needed);
 }
