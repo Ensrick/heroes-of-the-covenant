@@ -104,8 +104,9 @@ public static class CampaignAi
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => leading is null ? 0 : campaign.Map.Grid.Distance(leading.Position, site.Position))];
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
         bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
+        string? focus = FocusOf(campaign, player);
         Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false)];
+            .Where(project => builds?.Invoke(project.Building) != false && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus))];
         Project[] guilds = hasTroops ? [] : [.. projects.Where(BringsTroops)];
         if (leading is null || guilds.Length > 0)
         {
@@ -160,6 +161,25 @@ public static class CampaignAi
         // Nobody needs training for troops that do not come yet.
         bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
             .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District);
+    }
+
+    /// <summary>The first building of the only branch in which a player buys buildings for troops, or null if it buys them in every branch.</summary>
+    private static string? FocusOf(CampaignView campaign, int player)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        Rng dice = Rng.ForPurpose(campaign.State.Seed, $"focus-{player}", 0);
+        if (rules.FocusOdds == 0 || !dice.Chance(rules.FocusOdds))
+        {
+            return null;
+        }
+
+        GameContent content = campaign.Content;
+        string[] roots = [.. content.FollowersOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
+            .Select(unit => content.WayTo(content.Buildings[unit.Building!])[0].Id).Distinct().Order(StringComparer.Ordinal)];
+        HashSet<string> standing = [.. campaign.State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];
+        string[] stand = [.. roots.Where(standing.Contains)];
+        string[] choice = stand.Length > 0 && rules.FocusOnStanding > 0 && dice.Chance(rules.FocusOnStanding) ? stand : roots;
+        return choice.Length == 0 ? null : choice[dice.Next(choice.Length)];
     }
 
     /// <summary>The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.</summary>
