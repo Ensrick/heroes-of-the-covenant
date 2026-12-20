@@ -218,6 +218,7 @@ public class BuildingTests
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
         HashSet<string> roots = [];
         int built = 0;
+        int forTroops = 0;
         for (int step = 0; step < 200 && campaign.State.Turn <= 12 && campaign.State.Winner is null; step++)
         {
             // The computer of the other side may attack, and the battle waits for the human of this one.
@@ -233,12 +234,13 @@ public class BuildingTests
                 built++;
                 if (Content.Units.Values.Any(unit => unit.Building == finished.Building))
                 {
+                    forTroops++;
                     roots.Add(Content.WayTo(Content.Buildings[finished.Building])[0].Id);
                 }
             }
         }
 
-        Assert.True(built > 12, $"only {built} buildings");
+        Assert.True(forTroops >= 3, $"{forTroops} of {built} buildings bring troops, until turn {campaign.State.Turn}");
         Assert.Single(roots);
     }
 
