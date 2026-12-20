@@ -24,12 +24,14 @@ Each step ends with a test that can fail. Open work is tracked in
 | 17. Local economies | Raw goods from the land, settlements with goods and gold of their own, caravans and ships, cities that draw trade | Losing one caravan does not ruin a region |
 | 18. Plunder | Spoils that armies carry home, buildings and settlements that can be torn down | Neither plundering nor keeping a town is always better |
 | 19. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
-| 20. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
+| 20. Starting conditions | Four tiers from a lone lord to a city, points to spend, land that suits every start | In simulated games outcasts win a first settlement, and equal starts win equally often |
+| 21. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from a building,
 so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
 spells, creatures or troops of their own yet, because the designer decides about them. Steps 12 and 13 are built, and the
-towns of step 14 are there without their pictures. What is decided about steps 14 to 19 is told under
-[Settlements](design/settlements.md) and [Economy](design/economy.md#local-economies).
+towns of step 14 are there without their pictures. What is decided about steps 14 to 20 is told under
+[Settlements](design/settlements.md), [Economy](design/economy.md#local-economies) and
+[Starting conditions](design/starts.md).
 
 Later: more factions, sieges with walls to fight on, diplomacy, final art, sound and music.

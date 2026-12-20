@@ -132,7 +132,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 - Every player has a capital, where they build. Other towns can be conquered, but do not grow as far. See
   [Towns](settlements.md#towns).
-- Every player starts close to an occupied temple and has to free it.
+- What everyone starts with can be [chosen](starts.md), and a temple can be part of it. Until that is built, every player
+  starts close to an occupied one and has to free it.
 - Villages are worth owning. They give gold, healing, recruits and sight.
 - You can use your own places wherever your armies are. Nobody is locked out of one because an army has no movement left.
 - Places that were taken can have defenders. [Followers](settlements.md#garrisons) will guard them.
