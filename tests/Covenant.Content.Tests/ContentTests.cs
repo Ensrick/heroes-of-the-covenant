@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -93,6 +94,20 @@ public sealed class ContentTests : IDisposable
         File.Copy(Path.Combine(units, "order.json"), Path.Combine(_folder, "units", "second.json"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains("second.json: id 'base:order-knight' appears twice in this pack.", error.Problems);
+    }
+
+    [Theory]
+    [InlineData("accuracy", 10_001, "base:order-crossbowman: ranged.accuracy is 10001, outside")]
+    [InlineData("runUp", 5, "base:order-knight: charge.runUp is 5, outside")]
+    [InlineData("impact", 0, "base:order-knight: charge.impact is 0, outside")]
+    public void Units_out_of_bounds_say_which_number_is_wrong(string field, int value, string expected)
+    {
+        string units = File.ReadAllText(Path.Combine(Folders.BaseContent, "units", "order.json"));
+        WritePack();
+        Directory.CreateDirectory(Path.Combine(_folder, "units"));
+        Write(Path.Combine("units", "order.json"), Regex.Replace(units, $"\"{field}\": \\d+", $"\"{field}\": {value}"));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
