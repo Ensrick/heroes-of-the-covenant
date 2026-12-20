@@ -218,8 +218,15 @@ public class BuildingTests
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
         HashSet<string> roots = [];
         int built = 0;
-        while (campaign.State.Turn <= 12 && campaign.State.Winner is null)
+        for (int step = 0; step < 200 && campaign.State.Turn <= 12 && campaign.State.Winner is null; step++)
         {
+            // The computer of the other side may attack, and the battle waits for the human of this one.
+            if (campaign.IsHumanAttacked)
+            {
+                campaign.Execute(new FightAutomatically());
+                continue;
+            }
+
             campaign.State.Players[0].Gold = 10_000;
             foreach (BuildingFinished finished in CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().Where(finished => finished.Player == 0))
             {
