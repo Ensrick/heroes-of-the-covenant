@@ -58,6 +58,8 @@ and maps carry their own format versions.
 - Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
   against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
   lasts. Armour no longer helps against spells.
+- Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%. The
+  mage costs 225 instead of 250.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
