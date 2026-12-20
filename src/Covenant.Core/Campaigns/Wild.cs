@@ -28,11 +28,11 @@ internal static class Wild
             Rng dice = Rng.ForPurpose(state.Seed, $"lair-{lair.Id}", state.Turn);
             if (lair.EmptyUntil <= state.Turn && campaign.ArmyAt(lair.Position) is null)
             {
+                events.Add(new LairFilled(lair.Id, lair.Owner));
                 lair.EmptyUntil = null;
                 lair.Owner = Player.Nobody;
                 lair.Loot = dice.Between(place.LootMinimum, place.LootMaximum);
                 lair.Guards.AddRange(NewCreatures(campaign, place));
-                events.Add(new LairFilled(lair.Id));
             }
             else if (lair.Guards.Count > 0
                 && place.Tier * rules.TurnsPerTier <= state.Turn

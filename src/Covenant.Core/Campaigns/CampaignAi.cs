@@ -139,8 +139,8 @@ public static class CampaignAi
                 continue;
             }
 
-            bool isFirstChoice = isShort ? campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0
-                : isFull && campaign.OwnerAt(position) != Player.Nobody;
+            bool isFirstChoice = (isShort && campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).Income > 0)
+                || (isFull && campaign.OwnerAt(position) != Player.Nobody);
             (bool, int) candidate = (!isFirstChoice, plan.Path.TotalCost);
             if (candidate.CompareTo(best) < 0)
             {

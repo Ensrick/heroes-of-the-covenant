@@ -87,12 +87,37 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
     {
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
-        TravelPath? path = Pathfinder.Find(Map, army.Position, destination, point => IsHostile(army.Owner, point));
-        if (path is null)
+        bool endsInBattle = IsHostile(army.Owner, destination);
+        if (Pathfinder.Find(Map, army.Position, destination, point => IsHostile(army.Owner, point)) is not { } path)
         {
             return null;
         }
 
+        int steps = StepsThisTurn(squads, path);
+        if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
+            && Pathfinder.Find(Map, army.Position, destination, point => ArmyAt(point) is not null || IsHostile(army.Owner, point)) is { } detour
+            && StepsThisTurn(squads, detour) == detour.Steps.Count)
+        {
+            return new TravelPlan(detour, detour.Steps.Count, endsInBattle);
+        }
+
+        while (steps > 0 && IsTaken(steps))
+        {
+            steps--;
+        }
+
+        return new TravelPlan(path, steps, endsInBattle);
+
+        // Nobody can stop where a friendly army stands, not even to attack the next tile. Only at the end they join it.
+        bool IsTaken(int count)
+        {
+            int last = endsInBattle && count == path.Steps.Count ? count - 2 : count - 1;
+            return last >= 0 && last < path.Steps.Count - 1 && ArmyAt(path.Steps[last].Point) is not null;
+        }
+    }
+
+    private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
+    {
         int movement = MovementLeft(squads);
         bool isRested = squads.All(squad => squad.Movement == Content.Units[squad.Unit].March);
         int steps = 0;
@@ -108,13 +133,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             steps++;
         }
 
-        // Stopping halfway on a friendly army's tile is not possible, except at the end, where they merge.
-        while (steps > 0 && steps < path.Steps.Count && ArmyAt(path.Steps[steps - 1].Point) is not null)
-        {
-            steps--;
-        }
-
-        return new TravelPlan(path, steps, IsHostile(army.Owner, destination));
+        return steps;
     }
 
     /// <summary>Sets up the battle that is waiting. The same campaign always produces the same battlefield and dice.</summary>
@@ -214,9 +233,14 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
+            Occupy(army);
+            if (FindArmy(army.Id) is null)
+            {
+                // Creatures have settled there.
+                return null;
+            }
         }
 
-        Occupy(army);
         return null;
     }
 
@@ -237,7 +261,7 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         _events.Add(new ArmiesMerged(army.Id, into.Id));
     }
 
-    /// <summary>Takes over an undefended site on the army's tile.</summary>
+    /// <summary>Takes over an undefended site on the army's tile, also in passing. So an army never stands at a place of others.</summary>
     private int Occupy(Army army)
     {
         if (SiteAt(army.Position) is not { } site || site.Owner == army.Owner)
@@ -254,9 +278,9 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
                 site.Guards.AddRange(army.Squads);
                 State.Armies.Remove(army);
                 _events.Add(new ArmyDestroyed(army.Id));
-                ChangeOwner(site, Player.Nobody);
             }
 
+            ChangeOwner(site, Player.Nobody);
             return 0;
         }
 
@@ -298,8 +322,10 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
             return "refusal.no-gold";
         }
 
+        // A full army does not close its place, even if it cannot move away. The recruits gather next to it.
         Army? army = ArmyAt(site.Position);
-        if (army?.Squads.Count >= Content.Rules.ArmyMaximumSquads)
+        GridPoint? position = army is null || army.Squads.Count < Content.Rules.ArmyMaximumSquads ? site.Position : FreeTileBeside(site.Position, site.Position);
+        if (position is null)
         {
             return "refusal.army-full";
         }
@@ -307,14 +333,14 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
         player.Gold -= unit.Price;
         site.Recruited++;
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, level: 1);
-        if (army is null)
+        if (army?.Position != position)
         {
-            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = site.Position, Squads = [] };
+            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
             State.Armies.Add(army);
         }
 
         army.Squads.Add(squad);
-        _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, squad.Id, unit.Id));
+        _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
     }
 
@@ -426,15 +452,17 @@ public sealed class Campaign(GameContent content, WorldMap map, CampaignState st
 
     private static void WriteBack(Battle battle, int side, List<Squad> squads)
     {
-        bool hasWon = battle.Outcome == (side == Battle.Attacker ? BattleOutcome.AttackerWins : BattleOutcome.DefenderWins);
-        foreach (BattleSquad fought in battle.Squads.Where(squad => squad.Side == side))
+        bool hasLost = battle.Outcome == (side == Battle.Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins);
+        List<BattleSquad> ours = [.. battle.Squads.Where(squad => squad.Side == side)];
+        bool canCarry = !hasLost && ours.Exists(squad => squad.Figures.Any(figure => figure.IsAlive));
+        foreach (BattleSquad fought in ours)
         {
             Squad squad = squads.Single(candidate => candidate.Id == fought.SquadId);
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
-            if (hasWon && squad.FigureHealth.Count == 0 && fought.Unit.Role == UnitRole.Champion)
+            if (canCarry && squad.FigureHealth.Count == 0 && fought.Unit.Role == UnitRole.Champion)
             {
-                // The winners hold the field, so they can carry their champion off it, barely alive.
+                // Only those who have to leave the field in a hurry leave their champion behind.
                 squad.FigureHealth.Add(1);
             }
         }

@@ -241,7 +241,7 @@ public partial class Main : Node
         Campaign campaign = _session.Campaign;
         _place = campaign.SiteAt(tile);
         bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (!isConfirmed && campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
+        if (campaign.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
             Select(army);
@@ -357,7 +357,7 @@ public partial class Main : Node
             .OrderBy(entry => entry.Row).Select(entry => entry.Unit);
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {gold} gold. The squad joins the army at this place, or forms a new one.",
+            $"You have {gold} gold. The squad joins the army at this place if there is room, or forms a new one.",
             Nothing,
             troops.Select(unit => (
                 $"{unit.Name}\n{unit.Price} gold, {campaign.UpkeepOf(unit)} per turn",
@@ -396,7 +396,7 @@ public partial class Main : Node
         string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
         return plan.EndsInBattle ? $"{time} {CompareStrength(marching, campaign.DefendersAt(tile))}"
             : campaign.ArmyAt(tile) is not { } host ? time
-            : host.Squads.Count + marching.Count <= _session.Content.Rules.ArmyMaximumSquads ? $"{time} The armies join."
+            : host.Squads.Count + marching.Count <= _session.Content.Rules.ArmyMaximumSquads ? $"{time} The armies join. Right-click again to go."
             : Text("refusal.army-full");
     }
 
@@ -623,17 +623,17 @@ public partial class Main : Node
                 _untilNextEvent = BattleReportSeconds;
                 Say($"A battle at {resolved.Target}: {(resolved.Outcome == BattleOutcome.AttackerWins ? "the attacker won" : "the defender held")}.");
                 break;
-            case SiteTaken taken when taken.From == _session.HumanPlayer:
-                _news.Add($"Lost: {NameOfSite(taken.Site)}.");
+            case SiteTaken taken when taken.From == _session.HumanPlayer && _session.Campaign.PlaceOf(SiteNamed(taken.Site)).Income > 0:
+                _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
                 break;
-            case LairFilled filled:
-                _news.Add($"New creatures: {NameOfSite(filled.Site)}.");
+            case LairFilled filled when filled.From == _session.HumanPlayer:
+                _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
                 break;
             default:
                 break;
         }
 
-        string NameOfSite(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id).Name;
+        Site SiteNamed(string id) => _session.Campaign.State.Sites.Single(site => site.Id == id);
     }
 
     private void Save()
@@ -804,12 +804,12 @@ public partial class Main : Node
 
     private static string Text(string key) => key switch
     {
-        "refusal.no-movement" => "This army has no movement left this turn.",
+        "refusal.no-movement" => "This army cannot get any closer this turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
-        "refusal.army-full" => "There is no room for them in the army there.",
+        "refusal.army-full" => "There is not enough room for everyone there.",
         "refusal.nobody-marches" => "Tick the squads that should march.",
         "refusal.not-your-place" => "You can only recruit at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",

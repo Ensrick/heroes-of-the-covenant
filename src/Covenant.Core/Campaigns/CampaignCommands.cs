@@ -44,13 +44,14 @@ public sealed record BattleResolved(
 public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
 /// <param name="Army">The army it belongs to, which may be new.</param>
-public sealed record SquadRecruited(int Player, string Site, int Army, int Squad, string Unit) : CampaignEvent;
+public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;
 
 /// <summary>New creatures have moved into a lair that had been cleared.</summary>
-public sealed record LairFilled(string Site) : CampaignEvent;
+/// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>
+public sealed record LairFilled(string Site, int From) : CampaignEvent;
 
 /// <param name="From">The last owner, or <see cref="Player.Nobody"/>.</param>
 /// <param name="To">The new one. Creatures that take a place stay there as its guards, and it belongs to nobody.</param>

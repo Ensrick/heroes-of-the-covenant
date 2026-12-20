@@ -118,8 +118,7 @@ public partial class WorldView : Node2D
             case SquadRecruited recruited:
                 if (armies.Find(army => army.Id == recruited.Army) is not { } host)
                 {
-                    GridPoint place = Session.Campaign.State.Sites.Single(site => site.Id == recruited.Site).Position;
-                    host = new Army { Id = recruited.Army, Owner = recruited.Player, Position = place, Squads = [] };
+                    host = new Army { Id = recruited.Army, Owner = recruited.Player, Position = recruited.Position, Squads = [] };
                     armies.Add(host);
                 }
 
@@ -275,7 +274,7 @@ public partial class WorldView : Node2D
             GridPoint front = new(ground.X + x, ground.Y + y);
             Vector2 centre = CentreOf(new Vector2I(front.X, front.Y));
             if ((Session.Campaign.ArmyAt(Grid.Wrap(front)) is not null && ArmyCentre(centre).DistanceTo(point) <= ArmyRadius)
-                || (Session.Campaign.SiteAt(Grid.Wrap(front)) is not null && SiteBox(centre).HasPoint(point)))
+                || (Session.Campaign.SiteAt(Grid.Wrap(front)) is { } site && (SiteBox(centre).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(centre, site)))))
             {
                 return front;
             }
@@ -287,6 +286,17 @@ public partial class WorldView : Node2D
     private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
 
     private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
+
+    /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is the higher one.</summary>
+    private Vector2[] Roof(Vector2 tile, Site site)
+    {
+        PlaceKind kind = Session.Campaign.PlaceOf(site).Kind;
+        Rect2 box = SiteBox(tile);
+        float height = kind == PlaceKind.Temple ? 24 : 12;
+        return kind is PlaceKind.Village or PlaceKind.Temple
+            ? [box.Position + new Vector2(-4, 0), box.Position + new Vector2(box.Size.X / 2, -height), box.Position + new Vector2(box.Size.X + 4, 0)]
+            : [];
+    }
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {
@@ -357,11 +367,8 @@ public partial class WorldView : Node2D
         Color fill = Session.ColorOf(site.Owner);
         bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
         Color edge = isDangerous ? Colors.Crimson : Colors.Black;
-        if (Session.Campaign.PlaceOf(site).Kind is PlaceKind.Village or PlaceKind.Temple)
+        if (Roof(centre, site) is { Length: > 0 } roof)
         {
-            // A roof tells places that are worth owning from lairs. That of a temple is the higher one.
-            float height = Session.Campaign.PlaceOf(site).Kind == PlaceKind.Temple ? 24 : 12;
-            Vector2[] roof = [box.Position + new Vector2(-4, 0), box.Position + new Vector2(box.Size.X / 2, -height), box.Position + new Vector2(box.Size.X + 4, 0)];
             DrawColoredPolygon(roof, fill.Darkened(0.35f));
             DrawPolyline([.. roof, roof[0]], edge, 2);
         }

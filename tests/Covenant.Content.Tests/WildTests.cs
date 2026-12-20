@@ -21,7 +21,7 @@ public class WildTests
         Assert.Empty(lair.Guards);
 
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
-        Assert.Contains(new LairFilled(lair.Id), CampaignTests.PlayRound(campaign));
+        Assert.Contains(new LairFilled(lair.Id, 0), CampaignTests.PlayRound(campaign));
         Assert.Equal((Player.Nobody, null), (lair.Owner, lair.EmptyUntil));
         Assert.Equal(Den.Guards.Select(squad => squad.Unit), lair.Guards.Select(squad => squad.Unit));
         Assert.InRange(lair.Loot, Den.LootMinimum, Den.LootMaximum);
@@ -76,6 +76,16 @@ public class WildTests
         Assert.Equal(Player.Nobody, village.Owner);
         Assert.Equal(band.Squads, village.Guards);
         Assert.Empty(Bands(campaign));
+    }
+
+    [Fact]
+    public void Creatures_that_win_at_an_empty_lair_take_it_back()
+    {
+        (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
+        Army band = AddBand(campaign, new GridPoint(6, 2), [.. Enumerable.Repeat("base:cave-troll", 6)]);
+        PlayTheWild(campaign);
+        campaign.Execute(new FightAutomatically());
+        Assert.Equal((lair.Position, Player.Nobody), (band.Position, lair.Owner));
     }
 
     [Fact]
