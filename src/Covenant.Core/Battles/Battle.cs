@@ -1,4 +1,3 @@
-using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -267,13 +266,7 @@ public sealed partial class Battle
     private void AddSquad(int side, SquadSetup setup, BattlePoint centre, int inward)
     {
         UnitDef unit = setup.Unit;
-        BattleSquad squad = new(_squads.Count, side, setup)
-        {
-            MaximumHealth = Combat.AtLevel(_rules, unit, unit.Health, setup.Level),
-            BaseMeleeAttack = Combat.AtLevel(_rules, unit, unit.Melee.Attack, setup.Level),
-            BaseRangedAttack = Combat.AtLevel(_rules, unit, unit.Ranged?.Attack ?? 0, setup.Level),
-            BaseImpact = Combat.AtLevel(_rules, unit, unit.Charge?.Impact ?? 0, setup.Level),
-        };
+        BattleSquad squad = new(_squads.Count, side, setup, _rules);
         _squads.Add(squad);
         for (int slot = 0; slot < setup.FigureHealth.Count; slot++)
         {

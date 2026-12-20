@@ -57,7 +57,11 @@ public sealed class BattleSquad
     private const int LeastShare = 2000;
     private const int LeastArmour = -50;
 
-    internal BattleSquad(int index, int side, SquadSetup setup)
+    private readonly int _meleeAttack;
+    private readonly int _rangedAttack;
+    private readonly int _impact;
+
+    internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
         Index = index;
         Side = side;
@@ -66,6 +70,12 @@ public sealed class BattleSquad
         Level = setup.Level;
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
+        MaximumHealth = AtLevel(Unit.Health);
+        _meleeAttack = AtLevel(Unit.Melee.Attack);
+        _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
+        _impact = AtLevel(Unit.Charge?.Impact ?? 0);
+
+        int AtLevel(int value) => Combat.AtLevel(rules, Unit, value, Level);
     }
 
     public int Index { get; }
@@ -78,13 +88,13 @@ public sealed class BattleSquad
 
     public int Level { get; }
 
-    public required int MaximumHealth { get; init; }
+    public int MaximumHealth { get; }
 
-    public int MeleeAttack => WithSpells(BaseMeleeAttack, change => change.Attack);
+    public int MeleeAttack => WithSpells(_meleeAttack, change => change.Attack);
 
-    public int RangedAttack => WithSpells(BaseRangedAttack, change => change.Attack);
+    public int RangedAttack => WithSpells(_rangedAttack, change => change.Attack);
 
-    public int Impact => WithSpells(BaseImpact, change => change.Attack);
+    public int Impact => WithSpells(_impact, change => change.Attack);
 
     public int Speed => WithSpells(Unit.Speed, change => change.Speed);
 
@@ -111,12 +121,6 @@ public sealed class BattleSquad
     public bool HasEscaped { get; internal set; }
 
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
-
-    internal required int BaseMeleeAttack { get; init; }
-
-    internal required int BaseRangedAttack { get; init; }
-
-    internal required int BaseImpact { get; init; }
 
     internal List<(SpellDef Spell, int EndsAt)> ChangeList { get; } = [];
 
