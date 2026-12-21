@@ -66,6 +66,7 @@ and maps carry their own format versions.
   new ones to the villages every turn, and from there they travel to the closest town. Every squad and hero that is
   recruited takes one, except the creatures of the circles. Some of the followers of a conquered place flee to their
   side. The top line shows fame.
+- F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six

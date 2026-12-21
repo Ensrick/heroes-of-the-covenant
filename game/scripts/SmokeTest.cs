@@ -112,7 +112,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         CampaignState state = session.Truth.State;
         main.StartSession(session);
         await Press(Key.Enter, withAlt: true);
-        Check(state.Turn == 1 && main.IsPlayersTurn, "Alt+Enter does not end the turn");
+        Check(state.Turn == 1 && main.IsPlayersTurn && Settings.IsFullScreen, "Alt+Enter fills the screen and does not end the turn");
+        await Press(Key.F11);
+        Check(!Settings.IsFullScreen, "F11 goes back to the window");
 
         GridPoint inView = session.HumanArmies.Single().Position;
         Vector2 middle = main.GetViewport().GetVisibleRect().GetCenter();
