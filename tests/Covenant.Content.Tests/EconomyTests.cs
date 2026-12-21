@@ -2,6 +2,7 @@ using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
@@ -58,35 +59,59 @@ public class EconomyTests
         }
     }
 
-    /// <summary>The game shows what a recruit or a building will change before anyone pays for it.</summary>
+    /// <summary>The game shows what a recruit, a guard who joins an army or a building will change before anyone pays for it, and that is paid.</summary>
     [Fact]
     public void What_the_game_foresees_comes_true()
     {
         Campaign campaign = WithCapital(Content);
         Site capital = campaign.State.Sites[0];
 
-        // The first recruits join their lord, and the others gather beside the town when there is no more room. Without
-        // villages no new followers come, so the town has enough for all of them from the start.
+        // The first recruits join their lord, who stays at the capital, and the others gather beside the town when there is
+        // no more room. Without villages no new followers come, so the town has enough for all of them from the start.
         capital.Followers = Content.Units.Count;
-        campaign.State.Armies[0].Position = capital.Position;
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Army led = campaign.State.Armies[0];
+        led.Position = capital.Position;
+        led.Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         while (campaign.OffersAt(capital) is [{ } building, ..])
         {
-            int foreseen = campaign.NetIncomeOf(capital, building);
-            Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, building.Id)).IsDone);
-            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
-
+            Foresee(() => campaign.NetIncomeOf(capital, building), new ConstructBuilding(capital.Id, building.Id));
             if (campaign.RecruitableTroops(capital).LastOrDefault(unit => unit.Building == building.Id) is { } recruit)
             {
-                foreseen = campaign.NetIncomeOf(capital, recruit);
-                Assert.True(campaign.Execute(new RecruitSquad(capital.Id, recruit.Id)).IsDone);
-                Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+                Foresee(() => campaign.NetIncomeOf(capital, recruit), new RecruitSquad(capital.Id, recruit.Id));
             }
 
-            CampaignTests.PlayRound(campaign);
+            Pay();
         }
 
         Assert.Equal(Content.Buildings.Count, capital.Buildings.Count);
+        Assert.Contains(campaign.State.Armies, army => army.Owner == 0 && !campaign.IsAtHome(army));
+
+        // Once the lord has gone, the next recruit forms an army that stays at the capital, and a guard joins it a turn later.
+        led.Position = new GridPoint(12, 12);
+        capital.Followers = Content.Units.Count;
+        UnitDef infantry = campaign.TroopsReadyAt(capital)[0];
+        Foresee(() => campaign.NetIncomeOf(capital, infantry), new RecruitSquad(capital.Id, infantry.Id));
+        Assert.True(campaign.IsAtHome(campaign.ArmyAt(capital.Position)!));
+        Pay();
+        Squad guard = capital.Guards[0];
+        Foresee(() => campaign.NetIncomeOf(capital, guard), new EnlistGuard(capital.Id, guard.Id));
+        Assert.Contains(guard, campaign.ArmyAt(capital.Position)!.Squads);
+        Pay();
+
+        void Foresee(Func<int> foresight, CampaignCommand command)
+        {
+            int foreseen = foresight();
+            Assert.True(campaign.Execute(command).IsDone);
+            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+        }
+
+        // The next turn of the player begins with what the game shows now.
+        void Pay()
+        {
+            int gold = campaign.State.Players[0].Gold + campaign.NetIncomeOf(0);
+            CampaignTests.PlayRound(campaign);
+            Assert.Equal(gold, campaign.State.Players[0].Gold);
+        }
     }
 
     /// <summary>Many figures drink more, and heavy armour has to be repaired. Creatures of magic live on crystal.</summary>
