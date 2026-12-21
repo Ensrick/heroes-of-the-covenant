@@ -131,5 +131,8 @@
     "march": 700,
     "fleeLeast": 2500,
     "fleeMost": 7500
+  },
+  "garrisons": {
+    "needs": 5000
   }
 }

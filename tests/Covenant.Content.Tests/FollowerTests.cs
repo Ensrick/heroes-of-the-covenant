@@ -85,19 +85,20 @@ public sealed class FollowerTests : IDisposable
         Assert.True(villages[1].Followers - first[1] < villages[0].Followers - first[0]);
     }
 
+    /// <summary>Followers who stand guard are still followers.</summary>
     [Fact]
     public void Without_a_village_nobody_new_comes()
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Town("town", 2, 12)));
         campaign.State.Sites[1].Owner = 0;
         Assert.True(campaign.FameOf(0) > Rules.Fame);
-        int[] before = [.. campaign.State.Sites.Select(site => site.Followers)];
+        int[] before = [.. campaign.State.Sites.Select(site => site.Followers + site.Guards.Count)];
         for (int round = 0; round < 5; round++)
         {
             CampaignTests.PlayRound(campaign);
         }
 
-        Assert.Equal(before, campaign.State.Sites.Select(site => site.Followers));
+        Assert.Equal(before, campaign.State.Sites.Select(site => site.Followers + site.Guards.Count));
         Assert.Empty(campaign.State.Journeys);
         Assert.Equal(0, campaign.State.Players[0].FameLeftOver);
     }
@@ -191,12 +192,15 @@ public sealed class FollowerTests : IDisposable
             MapFile map = CampaignTests.Map(Town("town", 8, 2), Village("village", 2, 8));
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: 0);
             (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-            (town.Owner, village.Owner, town.Followers) = (0, 0, 100);
+            (town.Owner, village.Owner) = (0, 0);
+
+            // Its own followers set out to guard it at the end of the turn, and those who would follow are not there yet.
             campaign.Execute(new EndTurn());
+            town.Followers = 100;
             Army conqueror = campaign.State.Armies[1];
             conqueror.Position = new GridPoint(9, 2);
             Assert.Contains(new SiteTaken(town.Id, 0, 1), campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).Events);
-            Journey flight = Assert.Single(campaign.State.Journeys);
+            Journey flight = Assert.Single(campaign.State.Journeys, journey => journey.Guard is null);
             Assert.Equal((0, town.Id, village.Id), (flight.Owner, flight.From, flight.To));
             Assert.Equal(100, town.Followers + flight.Followers);
             return flight.Followers;
@@ -245,7 +249,8 @@ public sealed class FollowerTests : IDisposable
 
     /// <summary>
     /// The first player owns a village, the capital ten tiles away and a town eleven tiles away. The village has followers to
-    /// spare, and the army is elsewhere, so that the capital can change hands.
+    /// spare, and the army is elsewhere, so that the capital can change hands. All three are guarded already, so that nobody
+    /// is needed as a guard.
     /// </summary>
     private static (Campaign Campaign, Site Capital, Site Village, Site Town) WithVillage()
     {
@@ -254,6 +259,14 @@ public sealed class FollowerTests : IDisposable
         (village.Owner, town.Owner) = (0, 0);
         village.Followers = Rules.VillageKeeps + 5;
         campaign.State.Armies[0].Position = new GridPoint(8, 6);
+        foreach (Site site in campaign.State.Sites)
+        {
+            while (site.Guards.Count < campaign.RoomAt(site))
+            {
+                site.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), Infantry, level: 1));
+            }
+        }
+
         return (campaign, capital, village, town);
     }
 

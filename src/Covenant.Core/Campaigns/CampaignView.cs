@@ -49,7 +49,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
     public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(BuildingsAt(site).Select(building => building.Yields));
 
-    /// <summary>Goods that the armies and buildings of a player need every turn. Guards need none, and levels change nothing.</summary>
+    /// <summary>Goods that the armies, guards and buildings of a player need every turn. Guards need less, and levels change nothing.</summary>
     public Goods NeedsOf(int player) => NeedsOf(player, default, null);
 
     /// <summary>
@@ -107,8 +107,38 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>What the places of a player add up to. It brings new followers to their villages.</summary>
     public int FameOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Fame);
 
-    /// <summary>Followers of its owner who are on their way to a place. Only their own side knows of them.</summary>
-    public int ArrivingAt(Site site) => State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner).Sum(journey => journey.Followers);
+    /// <summary>
+    /// Followers of its owner who are on their way to live at a place. Only their own side knows of them. Those who come to stand
+    /// guard are not among them, see <see cref="GuardsComingTo"/>.
+    /// </summary>
+    public int ArrivingAt(Site site) =>
+        State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner && journey.Guard is null).Sum(journey => journey.Followers);
+
+    /// <summary>The units of the followers of its owner who are on their way to stand guard at a place. Only their own side knows of them.</summary>
+    public IReadOnlyList<string> GuardsComingTo(Site site) =>
+        [.. State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner).Select(journey => journey.Guard).OfType<string>()];
+
+    /// <summary>How many squads of guards a place has room for. Room alone brings nobody.</summary>
+    public int RoomAt(Site site) => PlaceOf(site).Room + BuildingsAt(site).Sum(building => building.Room);
+
+    /// <summary>The room for guards at a place that is neither taken nor promised to those who are on their way.</summary>
+    public int FreeRoomAt(Site site) => Math.Max(0, RoomAt(site) - site.Guards.Count - GuardsComingTo(site).Count);
+
+    /// <summary>
+    /// Whom the guilds of a place train as guards: the conventional troops that its owner could recruit there now, in the version
+    /// of the leading race of its people. Heroes and creatures are not among them. Only towns have guilds of their own, so all
+    /// other places raise no guards by themselves, and neither does a town whose people join nobody.
+    /// </summary>
+    public IReadOnlyList<UnitDef> GuardsFrom(Site site)
+    {
+        if (PlaceOf(site).Ceiling == 0)
+        {
+            return [];
+        }
+
+        string race = PeopleOf(site).LeadingRace;
+        return [.. RecruitableTroops(site).Where(unit => unit.Race == race && unit.Building is not null && unit.TakesFollower)];
+    }
 
     /// <summary>
     /// Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there, and so
@@ -171,7 +201,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return [.. Content.Buildings.Values.Where(building => building.Tier <= PlaceOf(town).Ceiling && IsOfUse(building))
             .OrderBy(building => building.District, StringComparer.Ordinal).ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
 
-        bool IsOfUse(BuildingDef building) => building.Pays || building.Garrison is { Count: > 0 } || (building.Mana > 0 && spells.Count > 0)
+        bool IsOfUse(BuildingDef building) => building.Pays || building.Room > 0 || (building.Mana > 0 && spells.Count > 0)
             || spells.Any(spell => spell.Building == building.Id)
             || troops.Any(unit => unit.Building == building.Id || (building.Training > 0 && unit.Building is { } own && Content.Buildings[own].District == building.District))
             || Content.Buildings.Values.Any(other => other.After == building.Id && IsOfUse(other));
@@ -363,8 +393,11 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         Goods withLord = Goods.Sum((led?.Squads ?? []).Select(squad => NeedsOf(player, squad)));
         Goods others = Goods.Sum(State.Armies.Where(army => army.Owner == player && army != led).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad)));
         (withLord, others) = host is not null && host == led ? (withLord + recruit, others) : (withLord, others + recruit);
+        Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
+        Goods guards = Goods.Sum(places.SelectMany(site => site.Guards).Select(squad => NeedsOf(player, squad)));
         return withLord.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) + others
-            + Goods.Sum(State.Sites.Where(site => site.Owner == player).SelectMany(BuildingsAt).Select(building => building.Needs));
+            + guards.Each(amount => FixedMath.ApplyBasisPoints(amount, Content.Rules.Garrisons.Needs))
+            + Goods.Sum(places.SelectMany(BuildingsAt).Select(building => building.Needs));
     }
 
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);

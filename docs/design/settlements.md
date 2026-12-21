@@ -1,9 +1,8 @@
 # Settlements, followers and travellers
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
-[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame and join armies,
-but they do not work, eat or guard yet. The garrisons that they form and travellers come next, and **nothing of them is
-built yet**.
+[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, join armies and
+guard places, but they do not work or eat yet. Travellers come next, and **nothing of them is built yet**.
 
 ## Towns
 
@@ -21,8 +20,8 @@ built yet**.
 
 **Provisional**
 
-- Everyone starts in their capital. It is theirs from the beginning, with its whole garrison. Whoever loses it can go on,
-  and can take it back.
+- Everyone starts in their capital. It is theirs from the beginning, with its whole garrison: followers who stand guard
+  already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
 - In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
   first army.
@@ -95,7 +94,7 @@ and a house for each building that can stand there: filled once it is built, fra
   | Brewing | brewery, cellars, great brewery | 75, 150, 225 | 10, 15 and 20 drink per turn |
   | Smithing | smithy, weaponsmiths, armourers | 75, 150, 225 | 10, 15 and 20 armaments per turn |
   | Temple | town temple, shrines, magic workshops | 75, 150, 225 | 10, 15 and 20 crystal per turn |
-  | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | a squad of heavy infantry and one of armoured archers each |
+  | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
 - Everyone should be able to do without one of the districts, but not without noticing. [Balance](balance.md) says how
   that is measured.
@@ -198,7 +197,10 @@ to what level.
 - A faith that joins opposites, like Life and Death, is still at home in a town of the same faith.
 - A town belongs to the people of the closest start. So everyone finds a smaller town of their own people, and one for
   every rival that is not.
-- Guards come from the people of the ruler, also where nobody else joins. So do the troops of villages and temples.
+- The troops of villages and temples come from the people of the ruler. So do the guards of a town whose people join
+  nobody: its own followers do not guard it, and those of the other towns of the ruler come instead, see
+  [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need more,
+  like its recruits.
 - The numbers are in `surcharges` of `content/base/rules.json`.
 
 A few examples:
@@ -242,14 +244,14 @@ When a place is conquered, whatever kind of place it is:
 - They stay with their side. Only those whom you send away leave it.
 
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
-follower that every squad and hero takes, and the flight from a conquered place. Only the owner knows how many followers
-a place has and who is on the way. Squads that fall in a battle are the ones who fell in the siege, so nobody else is
-lost then.
+follower that every squad and hero takes, the guards that they become, and the flight from a conquered place. At the end
+of each turn followers with nothing to do go to the defence of towns, and last to that of other places, see
+[Garrisons](#garrisons). Only the owner knows how many followers a place has and who is on the way. Squads that fall in a
+battle are the ones who fell in the siege, so nobody else is lost then.
 
-**Decided, not built yet**: work, food, guards taken from followers (guards still come for free, see
-[Garrisons](#garrisons)), sending followers away, where followers with nothing to do go at the end of a turn, a view of
-their ways, and mines. There are no mercenaries or creatures of a Great Temple yet. Villages do not grow into towns yet
-either, see [Villages, towns and cities](#villages-towns-and-cities).
+**Decided, not built yet**: work, food, sending followers away, deciding yourself where followers go and turning that
+off, a view of their ways, and mines. There are no mercenaries or creatures of a Great Temple yet. Villages do not grow
+into towns yet either, see [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
 
@@ -291,10 +293,7 @@ either, see [Villages, towns and cities](#villages-towns-and-cities).
 
 ## Garrisons
 
-Today guards come for free and replace themselves, see [World](world.md#towns-temples-villages-and-gold). That was only a
-stand-in.
-
-**Decided, not built yet**
+**Decided**
 
 - A follower who guards a place stands for one squad or one hero there. How many a place has room for depends on its
   tier. Room alone brings nobody: a hop garden far away can have workers, but no guards.
@@ -311,6 +310,45 @@ stand-in.
 - It takes a turn at least until a worker stands guard. Nobody can do that in the middle of an attack.
 - Every place tells who works and who guards there, how much room it has, and who is on the way to it. You can send
   workers of a town to guard other places.
+
+**Built**: guards who are followers, one squad each, as far as a place has room. Nobody pays for them, and they need
+less than in an army. A squad that falls takes its follower along, and only a follower with nothing to do replaces it.
+The guilds of a town decide whom its followers guard as, at the level of its recruits, and the guards rise with it. A
+place without a guild gets its guards from a town. At the end of every turn followers with nothing to do set out to
+stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
+and, for its owner, who is on the way to guard it. The computer goes by the same rules.
+
+**Decided, not built yet**: sending followers to guard a place yourself, and turning that off. Heroes and creatures as
+guards. A guard who joins an army. Armies that need less while they stay at a place of their own. Workers, and a view of
+the ways of followers.
+
+**Provisional**
+
+- Room for 4 squads of guards in a capital, 3 in a smaller town, 4 at a Great Temple, 2 in a village and none in a lair.
+  Each building of the garrison district adds room for 2. That is as many squads as the garrisons that used to gather
+  for free. The numbers are `room` in `content/base/places.json` and `content/base/buildings.json`.
+- Where someone starts, the guards of the `garrison` in `places.json` stand there from the beginning: two squads of
+  light infantry and two of archers in a capital. They count as followers on guard already and do not come out of its
+  `followers`, so a capital begins as strong as it did.
+- A squad of guards needs half of what it would need in an army: `garrisons.needs` in `content/base/rules.json`, in
+  basis points. Half is a guess between nothing and the full amount.
+- At the end of each turn of their side, the followers of a town fill its free room, one squad each, unless others are
+  on their way there already. Then the followers that towns have left go to the places that cannot raise guards
+  themselves, from the closest of those towns: first to other towns, then to all other places, each kind in the order of
+  the map. Their journeys are those of other [followers](#followers), and they stand guard when they arrive.
+- Only towns have guilds. Villages, Great Temples, towns without a guild and towns whose people join nobody get their
+  guards from other towns. A town that has guilds but no followers gets them too, and then its own guilds train them.
+- The followers of a town guard as the troops that it could recruit now, in the version of the leading race of its
+  people, but not as heroes or creatures. Those who fight hand to hand, riders included, and those who shoot take turns,
+  counting those on the way. Of each kind the town sends the best that it has, the one with the highest price, because
+  prices are measured in battles. Hand to hand comes first when there are as many of both.
+- Guards belong to the people whose guilds trained them. Those of another faith than their ruler need more, like
+  recruits.
+- Guards have the level that a recruit of the same troops would have at their place, a hero who stays there included.
+  At the end of each turn of their side they rise to it, and they keep what they have when it falls.
+- Whoever arrives to guard a place that their side has lost goes on like any other follower. When all room is taken on
+  arrival, they stay there as followers.
+- A town whose people join nobody does not raise guards by itself. That answers the last open question below for now.
 
 **Open**
 

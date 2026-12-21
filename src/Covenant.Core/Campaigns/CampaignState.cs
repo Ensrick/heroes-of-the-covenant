@@ -110,6 +110,7 @@ public sealed class CampaignState
             hash.Add(journey.From);
             hash.Add(journey.To);
             hash.Add(journey.Arrives);
+            hash.Add(journey.Guard ?? string.Empty);
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -421,6 +422,12 @@ public sealed class Journey
 
     /// <summary>The turn in which they arrive, when the turn of their side begins.</summary>
     public required int Arrives { get; init; }
+
+    /// <summary>
+    /// The unit as which a single follower stands guard where they arrive, chosen by the guilds of the town that they come from.
+    /// Null for followers who only come to live there.
+    /// </summary>
+    public string? Guard { get; init; }
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

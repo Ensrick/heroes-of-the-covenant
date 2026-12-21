@@ -138,23 +138,24 @@ public sealed class FactionTests : IDisposable
         Assert.Equal(faction.Races.Distinct().Order(), versions.Distinct().Order());
     }
 
+    /// <summary>Whoever guards a town later on comes from its guilds, in the version of the same race.</summary>
     [Fact]
     public void The_leading_race_fills_the_starting_army_and_the_garrisons()
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:warlord")], distance: 14) with
         {
-            Sites = [new MapSite("temple", "base:temple", "Temple", 2, 10, 0, [])],
+            Sites = [new MapSite("capital", "base:capital", "Capital", 2, 2, 0, [])],
         };
         map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races("dwarf elf elf") } }, map.Starts[1]] };
         Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
+        RaceDef dwarves = Content.Races["base:dwarf"];
         Assert.Equal(["base:captain", "base:dwarf-light-cavalry"], campaign.State.Armies[0].Squads.Select(squad => squad.Unit));
+        List<Squad> guards = campaign.State.Sites[0].Guards;
+        Assert.Equal(Content.Places["base:capital"].Garrison.Select(squad => dwarves.VersionOf(squad.Unit)), guards.Select(squad => squad.Unit));
 
-        campaign.State.Sites[0].Owner = 0;
-        foreach (SquadSpec wanted in Content.Places["base:temple"].Garrison)
-        {
-            CampaignTests.PlayRound(campaign);
-            Assert.Equal(Content.Races["base:dwarf"].VersionOf(wanted.Unit), campaign.State.Sites[0].Guards[^1].Unit);
-        }
+        guards.RemoveAt(0);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal(dwarves.VersionOf("base:light-infantry"), guards[^1].Unit);
     }
 
     /// <summary>The same culture is not enough if the creature also asks for a faith, and races never matter.</summary>

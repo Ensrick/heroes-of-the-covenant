@@ -1,0 +1,110 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Core.Campaigns;
+
+/// <summary>
+/// Followers guard the places of their side, one squad each, as far as there is room. The guilds of a town decide whom its
+/// followers guard as, and places without a guild get their guards from the towns. Nobody pays for calling them up.
+/// </summary>
+public sealed partial class Campaign
+{
+    /// <summary>
+    /// At the end of a player's turn, guards rise to the level that their guilds give, and followers who have nothing to do go
+    /// where guards are wanted: those of a town first to its own free room, then what the towns have left to the defence of
+    /// other towns, and last to that of other places, from the closest town. Everyone takes a turn at least to stand guard.
+    /// </summary>
+    private void Station(int player)
+    {
+        Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
+        foreach (Site place in places)
+        {
+            foreach (Squad guard in place.Guards)
+            {
+                RaiseTo(guard, LevelOfGuards(place, Content.Units[guard.Unit]));
+            }
+        }
+
+        IReadOnlyList<UnitDef>[] guilds = [.. places.Select(GuardsFrom)];
+        for (int town = 0; town < places.Length; town++)
+        {
+            for (int free = guilds[town].Count > 0 ? FreeRoomAt(places[town]) : 0; free > 0 && places[town].Followers > 0; free--)
+            {
+                SendGuard(places[town], guilds[town], (places[town], 0));
+            }
+        }
+
+        // Only towns whose own room is full give followers away.
+        int[] givers = [.. Enumerable.Range(0, places.Length).Where(town => guilds[town].Count > 0 && places[town].Followers > 0 && FreeRoomAt(places[town]) == 0)];
+        int[] wanting = [.. Enumerable.Range(0, places.Length).Where(place => FreeRoomAt(places[place]) > 0).OrderBy(place => IsTown(places[place]) ? 0 : 1)];
+        if (givers.Length == 0 || wanting.Length == 0)
+        {
+            return;
+        }
+
+        int[][] costs = [.. givers.Select(town => Pathfinder.CostsFrom(Map, places[town].Position))];
+        foreach (int place in wanting)
+        {
+            int tile = Map.Grid.IndexOf(places[place].Position);
+            for (int free = FreeRoomAt(places[place]); free > 0; free--)
+            {
+                (int Town, int Cost)? closest = null;
+                for (int giver = 0; giver < givers.Length; giver++)
+                {
+                    int cost = costs[giver][tile];
+                    if (places[givers[giver]].Followers > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
+                    {
+                        closest = (givers[giver], cost);
+                    }
+                }
+
+                if (closest is not { } nearest)
+                {
+                    break;
+                }
+
+                // A town with guilds of its own trains whoever comes to guard it.
+                SendGuard(places[nearest.Town], guilds[place].Count > 0 ? guilds[place] : guilds[nearest.Town], (places[place], nearest.Cost));
+            }
+        }
+    }
+
+    /// <summary>One follower of a town sets out to stand guard somewhere, as whom the guilds choose.</summary>
+    private void SendGuard(Site town, IReadOnlyList<UnitDef> guilds, (Site Site, int Cost) goal)
+    {
+        town.Followers--;
+        SetOut(town.Owner, 1, town.Id, goal, ChooseGuard(guilds, goal.Site).Id);
+    }
+
+    /// <summary>
+    /// The unit as whom the next follower guards a place: one who fights hand to hand and one who shoots in turn, counting those
+    /// who stand there and those on the way, and the best of each that the guilds offer. Prices are measured in battles, so the
+    /// best is the dearest. Whoever comes first among the recruits wins a tie.
+    /// </summary>
+    private UnitDef ChooseGuard(IReadOnlyList<UnitDef> offered, Site place)
+    {
+        string[] guards = [.. place.Guards.Select(squad => squad.Unit), .. GuardsComingTo(place)];
+        int shooters = guards.Count(unit => Content.Units[unit].Ranged is not null);
+        bool wantsShooter = shooters < guards.Length - shooters;
+        UnitDef[] wanted = [.. offered.Where(unit => (unit.Ranged is not null) == wantsShooter)];
+        return (wanted.Length > 0 ? wanted : offered).MaxBy(unit => unit.Price)!;
+    }
+
+    /// <summary>
+    /// Guards have the level that recruits of the same unit would have at their place, and rise with it: when its guilds train
+    /// better, and while a hero of their guild teaches there. They never fall back.
+    /// </summary>
+    private int LevelOfGuards(Site place, UnitDef unit) => Math.Min(Combat.MaximumLevel, LevelOfRecruits(place, unit));
+
+    /// <summary>
+    /// A follower who arrives to guard a place becomes a squad there, at the level of its guards. They belong to the people whose
+    /// guilds trained them, those of the place itself or of the town that they come from, and may have another faith than their
+    /// ruler, like recruits.
+    /// </summary>
+    private void StandGuard(Site place, UnitDef unit, Site origin)
+    {
+        string? faith = (GuardsFrom(place).Contains(unit) ? place : origin).People?.Faith;
+        place.Guards.Add(Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfGuards(place, unit), faith == State.Players[place.Owner].Faction.Faith ? null : faith));
+    }
+}

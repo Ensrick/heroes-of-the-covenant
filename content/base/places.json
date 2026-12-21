@@ -14,6 +14,7 @@
     "sight": 900,
     "followers": 6,
     "fame": 4,
+    "room": 4,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -84,6 +85,7 @@
     "sight": 800,
     "followers": 3,
     "fame": 2,
+    "room": 3,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -139,6 +141,7 @@
     "sight": 900,
     "followers": 2,
     "fame": 2,
+    "room": 4,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -186,6 +189,7 @@
     "sight": 700,
     "followers": 3,
     "fame": 1,
+    "room": 2,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -221,6 +225,7 @@
     "sight": 700,
     "followers": 3,
     "fame": 1,
+    "room": 2,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -256,6 +261,7 @@
     "sight": 700,
     "followers": 3,
     "fame": 1,
+    "room": 2,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [

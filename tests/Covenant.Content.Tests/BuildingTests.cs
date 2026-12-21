@@ -160,21 +160,22 @@ public class BuildingTests
         Assert.Equal(level, campaign.FindArmy(recruited.Army)!.Squads.Single(squad => squad.Id == recruited.Squad).Level);
     }
 
+    /// <summary>Both towns have followers enough for all their room. Without the village nobody new comes to them.</summary>
     [Fact]
     public void A_garrison_district_makes_room_for_more_guards()
     {
         Campaign campaign = WithTowns();
-        Site site = campaign.State.Sites[0];
+        (Site first, Site second) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        campaign.State.Sites[2].Owner = Player.Nobody;
         string[] quarters = ["base:guardhouse", "base:guards-quarters"];
-        site.Buildings.AddRange(quarters);
-        int more = quarters.Sum(building => Content.Buildings[building].Garrison!.Count);
-        int wanted = campaign.PlaceOf(site).Garrison.Count + more;
-        for (int turn = 0; turn <= wanted; turn++)
-        {
-            CampaignTests.PlayRound(campaign);
-        }
-
-        Assert.Equal((wanted, wanted - more), (site.Guards.Count, campaign.State.Sites[1].Guards.Count));
+        first.Buildings.AddRange(quarters);
+        int more = quarters.Sum(building => Content.Buildings[building].Room);
+        Assert.Equal((campaign.PlaceOf(first).Room + more, campaign.PlaceOf(second).Room), (campaign.RoomAt(first), campaign.RoomAt(second)));
+        (first.Followers, second.Followers) = (campaign.RoomAt(first), campaign.RoomAt(second));
+        CampaignTests.PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((campaign.RoomAt(first), campaign.RoomAt(second)), (first.Guards.Count, second.Guards.Count));
+        Assert.Equal((0, 0), (first.Followers, second.Followers));
     }
 
     /// <summary>Order and Chaos have spells and creatures for every step of the mages' guild.</summary>

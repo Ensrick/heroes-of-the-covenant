@@ -71,6 +71,9 @@ and maps carry their own format versions.
   new ones to the villages every turn, and from there they travel to the closest town. Every squad and hero that is
   recruited takes one, except the creatures of the circles. Some of the followers of a conquered place flee to their
   side. The top line shows fame.
+- Guards are followers, one squad each, as far as a place has room. At the end of a turn followers with nothing to do
+  set out to guard their town, and those that towns have left go to places without a guild. A squad that falls takes its
+  follower along. Guards need half of what an army needs, and the garrison district gives room instead of free squads.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

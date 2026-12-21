@@ -193,7 +193,7 @@ public sealed record MapFile(
 
         foreach (MapSite site in Sites)
         {
-            // Whoever starts in a town owns it from the beginning, with its whole garrison.
+            // Whoever starts in a town owns it from the beginning, with the guards of its garrison: followers on guard already.
             GridPoint position = new(site.X, site.Y);
             int owner = state.Starts.Contains(position) ? state.Starts.IndexOf(position) : Player.Nobody;
             PlaceDef place = content.Places[site.Place];

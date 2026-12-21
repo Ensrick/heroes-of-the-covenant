@@ -149,7 +149,8 @@ public partial class TownScreen : Control
             + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}. " : "No followers are here, so only magical creatures can join. ")
             + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.");
         _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.\n"
-            + "Every squad and hero recruited here takes one follower, except magical creatures."
+            + "Every squad and hero recruited here takes one follower, except magical creatures.\n"
+            + $"Followers who have nothing to do at the end of your turn stand guard. Guards here: {town.Guards.Count} squads, room for {campaign.RoomAt(town)}."
             + (arriving > 0 ? $"\n{arriving} more followers are on their way here." : string.Empty);
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);

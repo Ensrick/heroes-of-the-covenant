@@ -291,7 +291,7 @@
     "district": "base:garrison",
     "tier": 1,
     "price": 50,
-    "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
+    "room": 2
   },
   {
     "id": "base:guards-quarters",
@@ -300,7 +300,7 @@
     "tier": 2,
     "price": 100,
     "after": "base:guardhouse",
-    "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
+    "room": 2
   },
   {
     "id": "base:larger-quarters",
@@ -309,6 +309,6 @@
     "tier": 4,
     "price": 150,
     "after": "base:guards-quarters",
-    "garrison": [{ "unit": "base:heavy-infantry" }, { "unit": "base:armoured-archer" }]
+    "room": 2
   }
 ]

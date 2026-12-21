@@ -205,6 +205,7 @@ internal static class ContentChecks
         .. InRange("rules", "followers.march", rules.Followers.March, 100, 3000),
         .. InRange("rules", "followers.fleeLeast", rules.Followers.FleeLeast, 0, rules.Followers.FleeMost),
         .. InRange("rules", "followers.fleeMost", rules.Followers.FleeMost, rules.Followers.FleeLeast, FixedMath.Whole),
+        .. InRange("rules", "garrisons.needs", rules.Garrisons.Needs, 0, FixedMath.Whole),
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
@@ -329,7 +330,8 @@ internal static class ContentChecks
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
-        .. InRange(place.Id, "garrison, with all buildings,", LargestGarrison(place, content), 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "ceiling", place.Ceiling, 0, BuildingDef.HighestTier),
         .. (place.Buildings ?? []).Where(building => !CanStandAt(place, building, content)).Select(building => $"{place.Id}: '{building}' cannot stand there from the beginning."),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
@@ -347,8 +349,9 @@ internal static class ContentChecks
     private static bool CanStandAt(PlaceDef place, string id, GameContent content) => content.Buildings.TryGetValue(id, out BuildingDef? building)
         && building.Tier <= place.Ceiling && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
 
-    private static int LargestGarrison(PlaceDef place, GameContent content) =>
-        place.Garrison.Count + content.Buildings.Values.Where(building => building.Tier <= place.Ceiling).Sum(building => building.Garrison?.Count ?? 0);
+    /// <summary>Guards fight together, so a place with all buildings that could stand there must not have room for more than an army.</summary>
+    private static int LargestRoom(PlaceDef place, GameContent content) =>
+        place.Room + content.Buildings.Values.Where(building => building.Tier <= place.Ceiling).Sum(building => building.Room);
 
     /// <summary>A building can only extend one of a lower tier. So none of them can wait for itself, and every town has room for what it begins.</summary>
     private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
@@ -364,7 +367,7 @@ internal static class ContentChecks
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
-        .. CheckSquads(building.Id, building.Garrison ?? [], content),
+        .. InRange(building.Id, "room", building.Room, 0, content.Rules.ArmyMaximumSquads),
     ];
 
     private static IEnumerable<string> CheckGuild(UnitDef unit, GameContent content) =>

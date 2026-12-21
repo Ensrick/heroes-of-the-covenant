@@ -34,8 +34,8 @@ guild, so there is no separate research. Of step 10, you can put together any fa
 spells, creatures or troops of their own yet, because the designer decides about them. Steps 12 and 13 are built, the
 towns of step 14 are there without their pictures, and step 15 with three heroes that all factions share. Step 16 is
 built except defence, because how it works with offence is still open. Of step 17, fame brings followers to the
-villages, they travel to the towns, and every recruit takes one. Work, food, guards from followers and villages that
-grow come next. What is decided about steps 14 to 23 is told under [Settlements](design/settlements.md),
+villages, they travel to the towns, every recruit takes one, and they guard the places of their side. Work, food and
+villages that grow come next. What is decided about steps 14 to 23 is told under [Settlements](design/settlements.md),
 [Battles](design/battles.md#blows-and-shots), [Economy](design/economy.md#local-economies),
 [Starting conditions](design/starts.md) and [Equipment](design/equipment.md).
 
