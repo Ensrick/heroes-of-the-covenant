@@ -54,9 +54,9 @@ public partial class BattleView : Node2D
     /// <summary>The selected squads that still have shots. Only they can be told to shoot or to fight hand to hand.</summary>
     public IEnumerable<BattleSquad> SelectedShooters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.HasShotsLeft);
 
-    /// <summary>Who casts the player's spells: a selected squad before the others. Null when nobody is left who can.</summary>
+    /// <summary>Who casts the player's spells: the first selected squad that can. Null when none of the selected squads can.</summary>
     public BattleSquad? Caster =>
-        Battle.Squads.Where(squad => squad.Side == Side && squad.IsActive && squad.Spells.Count > 0).MaxBy(squad => _selected.Contains(squad.Index));
+        Battle.Squads.FirstOrDefault(squad => squad.Side == Side && squad.IsActive && squad.Spells.Count > 0 && _selected.Contains(squad.Index));
 
     /// <summary>Number of the spell whose target the player is choosing.</summary>
     public int? AimedSpell { get; private set; }

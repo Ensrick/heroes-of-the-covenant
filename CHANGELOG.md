@@ -20,7 +20,10 @@ and maps carry their own format versions.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
-- Shooters told to fight hand to hand keep their shots until they are told to shoot again: a button in battle, or F.
+- Shooters told to fight hand to hand keep their shots until they are told to shoot again: Swap Weapons in battle, or F.
+- Square buttons right above the orders of a battle for everything that the selected squads can do: Swap Weapons (F),
+  and the spells of a selected caster (1 to 9). While the mouse rests on one, it explains itself, with its key in
+  yellow. Spells are cast by a caster who is selected.
 - Troops of human size all reach as far, except light infantry with its spears.
 - The choice to lead your own defence when a computer player attacks you.
 - Experience, levels without an upper limit, loot, saving, and healing for armies and the guards of sites alike.
