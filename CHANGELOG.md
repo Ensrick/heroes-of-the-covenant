@@ -81,6 +81,8 @@ and maps carry their own format versions.
   a place of others, and can turn off where followers go at the end of the turn. A guard joins the army at its place
   for the price of a recruit. Saves have format 21.
 - Armies that stay at a town, village or Great Temple of their own need half as much, and its panel says so.
+- Followers on their way: the player hears when their followers arrive, flee, go on or are lost, and W or the Ways
+  button shows on the map where they are going, how many, as whom they come to guard and when they arrive.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

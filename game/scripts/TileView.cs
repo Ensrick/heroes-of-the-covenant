@@ -19,6 +19,26 @@ public abstract partial class TileView : Node2D
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
+    /// <summary>
+    /// Ways begin and end at the foot of a building, this far above the middle of its tile, and outside a box this wide and high
+    /// around that foot, so that the building and its name stay readable.
+    /// </summary>
+    private const float PlaceLift = 14;
+    private const float PlaceHalfWidth = 48;
+    private const float PlaceHalfHeight = 40;
+
+    /// <summary>How far an arrow keeps to its right, and how far at a time its text moves further aside to keep clear of places.</summary>
+    private const float WayAside = 5;
+    private const float WayStep = 4;
+    private const float ArrowLength = 14;
+    private const float ArrowWidth = 8;
+    private const int WayTextSize = 14;
+    private const float WayLineHeight = 17;
+    private const float WayTextDescent = 4;
+
+    /// <summary>Text about a tile begins this far above its middle, above the highest towers and crowns.</summary>
+    private const float StayHeight = 62;
+
     private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
     private static readonly Vector2[] Towers =
         [new(-6, 0), new(-6, -16), new(4, -16), new(4, -7), new(11, -7), new(11, -25), new(23, -25), new(23, -7), new(30, -7), new(30, -16), new(40, -16), new(40, 0)];
@@ -101,12 +121,19 @@ public abstract partial class TileView : Node2D
         {
             DrawOn(Grid.Wrap(cell.X, cell.Y), CentreOf(cell));
         }
+
+        DrawOnTop();
     }
 
     protected abstract Color ColorOf(GridPoint tile);
 
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
+
+    /// <summary>Draws what lies in front of everything that stands on the tiles.</summary>
+    protected virtual void DrawOnTop()
+    {
+    }
 
     /// <summary>Whether something that stands on this tile covers the point.</summary>
     protected abstract bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point);
@@ -210,6 +237,87 @@ public abstract partial class TileView : Node2D
         Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
         DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
         DrawString(font, at, text, fontSize: size, modulate: color);
+    }
+
+    /// <summary>
+    /// An arrow from one tile to another, the short way round, with lines of text beside its middle. Near a seam it is drawn
+    /// from both ends, so that each end shows where it belongs.
+    /// </summary>
+    protected void DrawWay(GridPoint from, GridPoint to, IReadOnlyList<string> lines, Color color)
+    {
+        GridPoint delta = Grid.Delta(from, to);
+        Vector2 way = CentreOf(new Vector2I(delta.X, delta.Y));
+        Vector2 start = NearestCentreOf(from);
+        Vector2 end = NearestCentreOf(to);
+        DrawArrow(start, start + way, lines, color);
+        if (end - way != start)
+        {
+            DrawArrow(end - way, end, lines, color);
+        }
+    }
+
+    /// <summary>A frame around a tile, for those who stay on it. It goes under what stands there, so that the name stays readable.</summary>
+    protected void DrawStayFrame(Vector2 centre, Color color)
+    {
+        Vector2[] diamond = Diamond(centre, 0.8f);
+        DrawPolyline([.. diamond, diamond[0]], Colors.Black, 6);
+        DrawPolyline([.. diamond, diamond[0]], color, 3);
+    }
+
+    /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
+    protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
+        DrawLines(NearestCentreOf(tile) - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
+
+    /// <summary>
+    /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and
+    /// back lie side by side. The text lies on the same side, further aside where it would cover one of the two places.
+    /// </summary>
+    private void DrawArrow(Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color)
+    {
+        Vector2 lift = new(0, PlaceLift);
+        Vector2 along = (to - from).Normalized();
+        Vector2 right = new(-along.Y, along.X);
+
+        // Out of the box around each foot, but always with a third of the way left for the arrow.
+        float gap = Math.Min(Math.Min(PlaceHalfWidth / Math.Abs(along.X), PlaceHalfHeight / Math.Abs(along.Y)), from.DistanceTo(to) / 3);
+        Vector2 start = from - lift + (along * gap) + (right * WayAside);
+        Vector2 end = to - lift - (along * gap) + (right * WayAside);
+        Vector2 neck = end - (along * ArrowLength);
+        Vector2[] head = [end, neck + (right * ArrowWidth), neck - (right * ArrowWidth)];
+        DrawLine(start, neck, Colors.Black, 7);
+        DrawLine(start, neck, color, 3);
+        DrawColoredPolygon(head, color);
+        DrawPolyline([.. head, head[0]], Colors.Black, 2);
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        Font font = ThemeDB.FallbackFont;
+        Vector2 size = new(lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X), lines.Count * WayLineHeight);
+        Vector2 middle = start.Lerp(neck, 0.5f);
+        Rect2[] places = [PlaceBox(from - lift), PlaceBox(to - lift)];
+        float aside = WayAside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
+        for (int step = 0; step < 15 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
+        {
+            aside += WayStep;
+        }
+
+        DrawLines(middle + (right * aside), lines);
+    }
+
+    /// <summary>What ways keep clear of around the foot of a building: the building and its name.</summary>
+    private static Rect2 PlaceBox(Vector2 foot) =>
+        new(foot - new Vector2(PlaceHalfWidth, PlaceHalfHeight), new Vector2(PlaceHalfWidth * 2, PlaceHalfHeight * 2));
+
+    /// <summary>Lines of text around a point, one below the other.</summary>
+    private void DrawLines(Vector2 middle, IReadOnlyList<string> lines)
+    {
+        float top = middle.Y - (lines.Count * WayLineHeight / 2f);
+        for (int line = 0; line < lines.Count; line++)
+        {
+            DrawLabel(new Vector2(middle.X, top + ((line + 1) * WayLineHeight) - WayTextDescent), lines[line], WayTextSize, Colors.White);
+        }
     }
 
     private static Vector2 CentreOf(Vector2I cell) => new((cell.X - cell.Y) * TileWidth / 2f, (cell.X + cell.Y) * TileHeight / 2f);
