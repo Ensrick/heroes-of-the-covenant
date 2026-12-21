@@ -14,24 +14,37 @@ public class ArtifactTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly GridPoint Cave = new(4, 2);
 
-    /// <summary>Every merchant sets out with one of them, so the lairs hold the others.</summary>
+    /// <summary>
+    /// Every merchant sets out with one of them, so the lairs hold the others. However many merchants there are, they carry at
+    /// most half of them, and chance decides who does.
+    /// </summary>
     [Fact]
     public void Every_artifact_lies_in_a_dangerous_lair_of_its_own_unless_a_merchant_carries_it()
     {
-        HashSet<string> finds = [];
-        for (ulong seed = 1; seed <= 5; seed++)
+        GameContent crowded = Content with { Rules = Content.Rules with { Travellers = Content.Rules.Travellers with { Merchants = 5 } } };
+        int forSale = Content.Artifacts.Values.Count(artifact => artifact.Price > 0) / 2;
+        Assert.True(Content.Rules.Travellers.Merchants * 2 <= forSale, "Two players should meet a merchant with an artifact each.");
+        foreach (GameContent content in (GameContent[])[Content, crowded])
         {
-            Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed).StartCampaign(Content, seed, humanStart: 0);
-            Artifact[] artifacts = [.. campaign.State.Artifacts.OrderBy(artifact => artifact.Id, StringComparer.Ordinal)];
-            string[] carried = [.. campaign.State.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];
-            Assert.Equal(Content.Rules.Travellers.Merchants * campaign.State.Players.Count, carried.Length);
-            Assert.Equal(Content.Artifacts.Keys.Order(StringComparer.Ordinal), artifacts.Select(artifact => artifact.Id).Concat(carried).Order(StringComparer.Ordinal));
-            Assert.Equal(artifacts.Length, artifacts.Select(artifact => artifact.Site).Distinct().Count());
-            Assert.All(artifacts, artifact => Assert.True(campaign.CanHoldArtifact(campaign.State.Sites.Single(site => site.Id == artifact.Site))));
-            finds.Add(string.Join(' ', artifacts.Select(artifact => artifact.Site)));
-        }
+            HashSet<string> finds = [];
+            HashSet<string> carriers = [];
+            for (ulong seed = 1; seed <= 5; seed++)
+            {
+                Campaign campaign = MapGenerator.Generate(content, new MapSettings(64, content.ReadyMadeFactions()), seed).StartCampaign(content, seed, humanStart: 0);
+                Artifact[] artifacts = [.. campaign.State.Artifacts.OrderBy(artifact => artifact.Id, StringComparer.Ordinal)];
+                Traveller[] merchants = [.. campaign.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Merchant)];
+                string[] carried = [.. merchants.Select(merchant => merchant.Artifact).OfType<string>()];
+                Assert.Equal(Math.Min(content.Rules.Travellers.Merchants * campaign.State.Players.Count, forSale), carried.Length);
+                Assert.Equal(content.Artifacts.Keys.Order(StringComparer.Ordinal), artifacts.Select(artifact => artifact.Id).Concat(carried).Order(StringComparer.Ordinal));
+                Assert.Equal(artifacts.Length, artifacts.Select(artifact => artifact.Site).Distinct().Count());
+                Assert.All(artifacts, artifact => Assert.True(campaign.CanHoldArtifact(campaign.State.Sites.Single(site => site.Id == artifact.Site))));
+                finds.Add(string.Join(' ', artifacts.Select(artifact => artifact.Site)));
+                carriers.Add(string.Join(' ', merchants.Select(merchant => merchant.Artifact is null ? 0 : 1)));
+            }
 
-        Assert.True(finds.Count > 1, "Every world hides them in the same places.");
+            Assert.True(finds.Count > 1, "Every world hides them in the same places.");
+            Assert.True(ReferenceEquals(content, Content) ? carriers.Count == 1 : carriers.Count > 1, "Chance should decide who carries one, and only when not everyone can.");
+        }
     }
 
     /// <summary>Others can clear the lair, but then the artifact waits there for a champion.</summary>

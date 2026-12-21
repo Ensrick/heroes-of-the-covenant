@@ -206,9 +206,9 @@ So clearing the lairs near your villages keeps them safer, for a while.
 
 All of this is **provisional**, and the names are working titles.
 
-- Every world has each artifact only once. Every [merchant](settlements.md#travellers) sets out with one of them. The
-  others lie in lairs of the third and fourth tier, one in each, as long as there are any left. The seed decides which
-  one is where, and nobody can tell from outside.
+- Every world has each artifact only once. [Merchants](settlements.md#travellers) set out with up to half of them, one
+  each. The others lie in lairs of the third and fourth tier, one in each, as long as there are any left. The seed
+  decides which one is where, and nobody can tell from outside.
 - Whoever clears such a lair with a champion takes the artifact. Without one it stays there until a champion comes.
 - A merchant sells theirs for its price. It waits at the place where it was bought until a champion of the buyer comes
   there, or joins an army there.
