@@ -153,7 +153,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
-CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
+CI plays games in which the villages of one side pay nothing, and games in which one side has no villages at all. That
+side wins clearly less often, so villages do matter.
 
 ## Buildings
 
