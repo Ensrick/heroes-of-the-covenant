@@ -224,6 +224,19 @@ public sealed class ContentTests : IDisposable
         Assert.All(troops, unit => Assert.Equal(unit.Role == UnitRole.Cavalry, unit.Charge is not null));
     }
 
+    /// <summary>A longer reach belongs to single attacks. Every unit has only one so far, so spearmen reach farther with all of theirs.</summary>
+    [Fact]
+    public void Troops_of_human_size_all_reach_as_far_except_spearmen()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        int humanSize = content.Units["base:light-infantry"].Radius;
+        UnitDef[] troops = [.. content.Units.Values.Where(unit => unit.Role is UnitRole.Infantry or UnitRole.Missile && unit.Radius == humanSize)];
+        int[] reaches = [.. troops.Where(unit => !unit.Braces).Select(unit => unit.Melee.Reach).Distinct()];
+        Assert.True(troops.Length >= 9, $"{troops.Length} troops of human size");
+        Assert.Single(reaches);
+        Assert.All(troops.Where(unit => unit.Braces), unit => Assert.True(unit.Melee.Reach > reaches[0], unit.Id));
+    }
+
     [Fact]
     public void Nobody_starts_with_a_better_army()
     {

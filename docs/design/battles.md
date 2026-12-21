@@ -42,13 +42,14 @@
 - These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
 - Ordinary troops only hurt with their weapons. Their faith adds no damage.
+- Troops of human size all have the same reach.
 
 **Decided, not built yet**
 
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it.
-- Troops of human size all have the same reach. A longer reach, blows that hit several at once, and the force to throw
-  somebody back belong to single attacks.
+- A longer reach, blows that hit several at once, and the force to throw somebody back belong to single attacks. So far
+  every unit has only one.
 
 **Provisional**, and how it works until then
 
@@ -63,7 +64,8 @@
 - Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
   10%. Troops do not yet. Charges and spells can be neither parried nor dodged. The most is `mostAvoidance` in
   `content/base/rules.json`, and `avoidance` of each unit says how much it has.
-- Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
+- Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry reach 0.7, and as long as
+  every unit has only one blow, all of its blows do. Later only its spears against a charge will.
 
 **Open**
 
