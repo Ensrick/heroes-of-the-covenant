@@ -92,41 +92,39 @@ dotnet run --project src/Covenant.Cli -c Release -- campaigns
 
 lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns. It does in 97 to 100 of 100, around turn 30.
+but not in the first turns. It does in 99 to 100 of 100, around turn 30.
 
-The numbers below come from the report of the rules with guilds, heroes, resistance and parrying. Followers, measured
-on top of force and poise, changed the rows by less than 5 of 100 in most cases and by 12 at most, as far as a hundred
-games can tell. Between equals, a quarter of the games have no winner by turn 60, half of them are decided by turn 45,
-and both sides win about as often.
+The numbers below come from the report of the rules with followers, force and poise, blows that miss, and one reach for
+all troops of human size. Between equals, a fifth of the games have no winner by turn 60, half of them are decided by
+turn 40, and both sides win about as often.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
-the start. Both should decide most of the games between equals, but not all of them. A player with the income of the easy
-level wins 27 of 100 and loses 56, with that of the hard level 79 and 15, and with all artifacts 70 and 21. A player whose
-villages pay nothing wins about 24 of 100 and loses about 52.
+the start. Both should decide most of the games between equals, but not all of them. A player with the income of the
+easy level wins 23 of 100 and loses 64, with that of the hard level 78 and 11, and with all artifacts 80 and 16. A
+player whose villages pay nothing wins about 30 of 100 and loses about 45.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
-followers. That player wins about 28 of 100 and loses about 51. One whose villages pay nothing now wins about 24 and loses
-about 54. So losing the villages costs about as much as their gold. The computer recruits 14 to 16 squads in a game
-between equals, and the followers that a player begins with last for most of them. Before force and poise, games between
-equals hardly changed when the towns began with half as many followers: on First Steps not at all, on random worlds by 1
-of 100.
+followers. That player wins about 29 of 100 and loses about 52, a little worse than one whose villages pay nothing. The
+computer recruits 13 to 16 squads in a game between equals, and the followers that a player begins with last for most of
+them. When the towns began with twice as many followers, a player without villages did as well as its rival in random
+worlds, 42 to 41, so they begin with fewer.
 
-After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the
-districts. Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up
-for them. Now it is 45 won and 41 lost, so buildings pay off a little too little. A single district should hardly be
-missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold. The warriors' guild comes
-closest to that, at 54. Doing without smithing or the mages' guild costs the most: 29 and 31 won. Half of these games
-end by turn 40. Buildings pay back over time, so they are worth more in a longer game.
+After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the districts.
+Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up for them.
+Now it is 48 won and 35 lost, so buildings pay off too little. A single district should hardly be missed, because the
+gold goes into something else. At 60 of 100 it would be a waste of gold. Without the warriors' guild a player comes
+closest to that, with 53 won. Doing without the mages' guild costs the most, 30 won and 57 lost, and then the temple, 35
+and 43. Half of these games end by turn 40. Buildings pay back over time, so they are worth more in a longer game.
 
 Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
-and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers, from
-the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about half of
-the games, there is more than one good way to begin. All of them do: 48 to 64 of 100, the stables most. Keeping to one
-branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for troops in
-one branch only.
+and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers,
+from the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about
+half of the games, there is more than one good way to begin. All of them do: 48 to 57 of 100, the archery range most.
+Keeping to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its
+buildings for troops in one branch only.
 
-Last, one of the two has other races than its rival. No mix should win or lose most of the games, and none does: three
-picks of dwarves win 44 and lose 34, three of elves 46 and 37, and one of each 31 and 39.
+Last, one of the two has other races than its rival. No mix should win or lose most of the games. None does, but one of
+each comes close: three picks of dwarves win 39 and lose 46, three of elves 43 and 39, and one of each 32 and 49.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
