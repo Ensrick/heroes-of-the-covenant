@@ -15,10 +15,12 @@ internal static class EffectText
         (bool IsPresent, string Text)[] lines =
         [
             (true, $"{unit.Name}, level {level}"),
-            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health and {unit.Armour} armour"),
+            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health"
+                + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : $" and {unit.Armour} armour")),
             (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"
-                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty)),
-            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"),
+                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
+            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"
+                + Offence(unit.Ranged?.Offence ?? 0)),
             (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),
             (unit.Braces, "Stop a charge if they stand still"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
@@ -31,6 +33,8 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
+
+        static string Offence(int offence) => offence > 0 ? $", goes through {offence} defence" : string.Empty;
     }
 
     /// <summary>What a player gets who leads this faction.</summary>

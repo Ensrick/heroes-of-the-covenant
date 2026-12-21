@@ -395,6 +395,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
         .. InRange(unit.Id, "health", unit.Health, 100, 100_000),
         .. InRange(unit.Id, "armour", unit.Armour, 0, Combat.MostArmour),
+        .. InRange(unit.Id, "defence", unit.Defence, 0, Combat.MostDefence),
         .. InRange(unit.Id, "avoidance", unit.Avoidance, 0, content.Rules.MostAvoidance),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),
         .. InRange(unit.Id, "radius", unit.Radius, 200, 1500),
@@ -404,6 +405,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "melee.accuracy", unit.Melee.Accuracy, 1, FixedMath.Whole),
         .. InRange(unit.Id, "melee.reach", unit.Melee.Reach, 100, 3000),
         .. InRange(unit.Id, "melee.force", unit.Melee.Force ?? 0, 0, 5 * FixedMath.Whole),
+        .. InRange(unit.Id, "melee.offence", unit.Melee.Offence, 0, Combat.MostDefence),
         .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
@@ -461,6 +463,7 @@ internal static class ContentChecks
         .. InRange(id, "ranged.projectileSpeed", ranged.ProjectileSpeed, 1000, 100_000),
         .. InRange(id, "ranged.accuracy", ranged.Accuracy, 100, FixedMath.Whole),
         .. InRange(id, "ranged.force", ranged.Force ?? 0, 0, 5 * FixedMath.Whole),
+        .. InRange(id, "ranged.offence", ranged.Offence, 0, Combat.MostDefence),
     ];
 
     private static IEnumerable<string> CheckCharge(string id, ChargeDef charge) =>

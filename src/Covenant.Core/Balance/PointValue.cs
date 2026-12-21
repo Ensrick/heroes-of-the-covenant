@@ -9,10 +9,12 @@ namespace Covenant.Core.Balance;
 /// </summary>
 public static class PointValue
 {
+    /// <summary>The estimate takes the enemies to have no defence and no offence. Most of them have none.</summary>
     public static int Of(GameRules rules, UnitDef unit, int level = 1)
     {
         long damagePerSecond = DamageInBattle(rules, unit, level) / rules.Pricing.Seconds;
-        long effectiveHealth = Combat.EffectiveHealth(Combat.AtLevel(rules, unit, unit.Health, level), unit.Armour) * FixedMath.Whole / Combat.Landing(rules, unit);
+        long effectiveHealth = Combat.EffectiveHealth(Combat.AtLevel(rules, unit, unit.Health, level), unit.Armour) * (100 + unit.Defence) / 100
+            * FixedMath.Whole / Combat.Landing(rules, unit);
         long squads = rules.Pricing.Squads;
         long headcount = unit.Figures * ((squads * unit.Figures) + 1);
         return (int)FixedMath.Sqrt(checked(damagePerSecond * effectiveHealth * headcount / (squads + 1)));

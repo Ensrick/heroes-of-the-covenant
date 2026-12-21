@@ -25,6 +25,9 @@ public static class Combat
     /// <summary>Armour never takes away more than half of the damage. With <see cref="ExpectedDamage"/> that is this many points.</summary>
     public const int MostArmour = 100;
 
+    /// <summary>Defence and offence count up to this many points, so that defence alone never takes away more than half of the damage either.</summary>
+    public const int MostDefence = 100;
+
     /// <summary>Share of blows and shots that would land on the unit and do, in basis points.</summary>
     public static int Landing(GameRules rules, UnitDef unit) => FixedMath.Whole - Math.Min(unit.Avoidance, rules.MostAvoidance);
 
@@ -40,19 +43,22 @@ public static class Combat
     public static long Poise(GameRules rules, UnitDef unit, int health)
     {
         PoiseRules poise = rules.Poise;
-        int counted = FixedMath.MulDiv(2L * FixedMath.Whole, health, (long)health + poise.UsualHealth);
+        int fromHealth = FixedMath.ApplyBasisPoints(poise.Health, Counted(health, poise.UsualHealth));
 
-        // Nobody has defence yet, so everyone counts as if they had the usual amount.
-        int rest = FixedMath.ApplyBasisPoints(poise.Health, counted) + poise.Defence;
-        return Math.Max(1, ((long)unit.Mass * poise.Mass) + ((long)poise.UsualMass * rest));
+        // An ordinary human has no defence, so a figure without any gets exactly the share of one. Defence counts like health,
+        // with 100 + defence against 100, as it multiplies what a figure takes from weapons.
+        int fromDefence = FixedMath.ApplyBasisPoints(poise.Defence, Counted(100 + unit.Defence, 100));
+        return Math.Max(1, ((long)unit.Mass * poise.Mass) + ((long)poise.UsualMass * (fromHealth + fromDefence)));
     }
 
-    /// <summary>Damage after armour, before the random roll. Armour never blocks a hit completely.</summary>
+    /// <summary>Damage after armour and defence, before the random roll. Neither ever blocks a hit completely.</summary>
+    /// <param name="offence">That of the weapon. Only the defence above it counts.</param>
     /// <param name="armour">That of the defender, with all that spells do to it.</param>
-    public static int ExpectedDamage(GameRules rules, int attack, UnitDef attacker, UnitDef defender, int armour)
+    public static int ExpectedDamage(GameRules rules, int attack, int offence, UnitDef attacker, UnitDef defender, int armour)
     {
         int advantage = attacker.StrongAgainst.Contains(defender.Role) ? rules.AdvantageDamage : FixedMath.Whole;
-        return Math.Max(1, FixedMath.MulDiv(attack, 100L * advantage, (100L + armour) * FixedMath.Whole));
+        long defence = 100L + Math.Max(0, defender.Defence - offence);
+        return Math.Max(1, FixedMath.MulDiv(attack, 100L * 100 * advantage, (100L + armour) * defence * FixedMath.Whole));
     }
 
     public static int RollDamage(GameRules rules, int expected, Rng rng)
@@ -80,4 +86,10 @@ public static class Combat
 
         return level;
     }
+
+    /// <summary>
+    /// The share in basis points that an amount gives of what the usual amount gives: all of it for the usual amount, half as
+    /// much again for three times as much, and never twice as much.
+    /// </summary>
+    private static int Counted(long amount, long usual) => FixedMath.MulDiv(2L * FixedMath.Whole, amount, amount + usual);
 }

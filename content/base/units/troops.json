@@ -73,7 +73,8 @@
       "attack": 289,
       "intervalMs": 1450,
       "reach": 450,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "speed": 1500,
@@ -171,7 +172,8 @@
       "intervalMs": 1450,
       "reach": 450,
       "force": 800,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "charge": {

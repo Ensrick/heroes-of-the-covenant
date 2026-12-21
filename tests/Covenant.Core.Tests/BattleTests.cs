@@ -79,11 +79,11 @@ public class BattleTests
     }
 
     [Fact]
-    public void Armour_always_lets_some_damage_through()
+    public void Armour_and_defence_always_let_some_damage_through()
     {
-        UnitDef wall = Ogre with { Armour = 300 };
-        Assert.Equal(50, Combat.ExpectedDamage(Rules, 200, Troopers, wall, wall.Armour));
-        Assert.Equal(1, Combat.ExpectedDamage(Rules, 1, Troopers, wall, wall.Armour));
+        UnitDef wall = Ogre with { Armour = 300, Defence = 100 };
+        Assert.Equal(25, Combat.ExpectedDamage(Rules, 200, 0, Troopers, wall, wall.Armour));
+        Assert.Equal(1, Combat.ExpectedDamage(Rules, 1, 0, Troopers, wall, wall.Armour));
     }
 
     [Fact]

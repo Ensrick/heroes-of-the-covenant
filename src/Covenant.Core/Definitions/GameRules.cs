@@ -114,7 +114,10 @@ public sealed record ChargeRules(int Speed, int Least, int Drain, int BraceMs, i
 /// </summary>
 /// <param name="Mass">Share of poise that comes from mass.</param>
 /// <param name="Health">Share that comes from full health.</param>
-/// <param name="Defence">Share that comes from defence. Nobody has defence yet, so everyone gets it as if they had the usual amount.</param>
+/// <param name="Defence">
+/// Share that comes from defence. A figure without any gets exactly this, like an ordinary human. 100 points of defence give a
+/// third more, and no amount twice as much.
+/// </param>
 /// <param name="UsualMass">Mass of an ordinary human, in kilograms. Health and defence give their shares of the poise of this mass.</param>
 /// <param name="UsualHealth">Full health that gives exactly its share. Three times as much gives half as much again, and no amount twice as much.</param>
 /// <param name="Blow">Share of the mass of the attacker that a blow carries, unless its unit says otherwise.</param>

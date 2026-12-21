@@ -43,20 +43,21 @@
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
 - Ordinary troops only hurt with their weapons. Their faith adds no damage.
 - Troops of human size all have the same reach.
+- Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
+  it: the damage that gets through armour is multiplied by 100 / (100 + the defence above the offence of the weapon). So
+  offence as high as the defence, or higher, does full damage, and only the defence above it counts.
 
 **Decided, not built yet**
 
-- Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
-  it.
 - A longer reach, blows that hit several at once, and the force to throw somebody back belong to single attacks. So far
   every unit has only one.
 
 **Provisional**, and how it works until then
 
-- Damage = attack x 100 / (100 + armour), times 1.25 against a role the unit is strong against, times a roll between
-  80% and 120%. One hit in twenty is critical and does 175%. So each point of armour makes a figure last 1% longer, and
-  100 points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells
-  and artifacts.
+- Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
+  is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
+  armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
+  away more than half, also with spells and artifacts.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -66,12 +67,26 @@
   `content/base/rules.json`, and `avoidance` of each unit says how much it has.
 - Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry reach 0.7, and as long as
   every unit has only one blow, all of its blows do. Later only its spears against a charge will.
+- Defence and offence are counted in points, from 0 to 100, like armour. So defence alone never takes away more than
+  half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
+  `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
+- The large creatures have defence by their size and toughness: the unicorn, swift rather than tough, 20, the ogre 30,
+  the cave troll 40, and the marble guardian, the heaviest of them, 50. Lions and wolves are not large enough, and
+  troops, riders, champions and heroes have none. Against weapons without offence the guardian takes two thirds of the
+  damage that gets through its armour, and the unicorn five sixths.
+- Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do the large
+  creatures, whose blows are heavy enough for it. So against them only 10 points of the defence of the troll count and
+  20 of the guardian, and nothing of the others.
+- Riders charge, and spearmen meet a charge, with the offence of their blows. Spells ignore defence, as they ignore
+  armour. Against them resistance counts instead.
 
 **Open**
 
-- How defence and offence work together, and all their numbers.
 - If armour is still counted in points. For now it is, and 100 is the most that helps. No unit has more than 60, but
   spells and artifacts can get there.
+- If champions and heroes should go through defence. For now nobody does but heavy infantry, heavy cavalry and the large
+  creatures.
+- If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
 - Who parries and dodges how well. Only champions and heroes do for now.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
@@ -113,8 +128,6 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 **Decided, not built yet**
 
 - The swipe of a dragon can throw farther than its bite, which hurts more. So far every unit has only one blow.
-- Defence counts towards poise. Nobody has [defence](#blows-and-shots) yet, so everyone counts as if they had as much
-  as an ordinary human.
 - A light stagger shows in a part of the body. So far the battle screen only shows who reels and who lies on the ground.
 
 **Provisional**. The numbers are in `poise` in `content/base/rules.json`, and in `mass`, `melee.force` and
@@ -123,10 +136,12 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Mass is the weight of one figure with all that it carries, in kilograms, and with its mount for riders. Figures of
   human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
   guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses.
-- Poise is 60% mass, 25% full health and 15% defence, measured against an ordinary human of 80 kg with 1,000 health.
-  Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence. Three times as much health gives
-  half as much again, and no amount of it twice as much. So levels add a little poise, while an ogre has almost three
-  times as much as a human.
+- Poise is 60% mass, 25% full health and 15% [defence](#blows-and-shots), measured against an ordinary human of 80 kg
+  with 1,000 health and no defence. Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence.
+  Three times as much health gives half as much again, and no amount of it twice as much. Defence counts the same way,
+  with 100 + defence against the 100 of the human, as it multiplies what a figure can take: 50 points give 14.4 instead
+  of 12, and 100 points 16. So whoever has no defence keeps the poise that everyone had before, levels add a little
+  poise, and an ogre has almost three times as much as a human.
 - A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less.
   Some units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and
   mounted archers put 3% into a shot. Ogres put 50% of their mass into a blow, the warlord 60%, cave trolls 40%, lions
@@ -205,7 +220,7 @@ until they do.
   never the other side.
 - What damage from a spell does beyond a kill carries over to the next figure. A spell cannot miss. A waiting squad goes
   for a caster who hurts it.
-- Armour helps only against weapons. Against spells, [resistance](#resistance) does.
+- Armour and [defence](#blows-and-shots) help only against weapons. Against spells, [resistance](#resistance) does.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour stays between -50 and 100.
