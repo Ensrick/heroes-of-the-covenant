@@ -15,6 +15,9 @@ public partial class Main : Node
 {
     private const string Introduction = "Click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+
+    /// <summary>What the top bar says in battle while no spell is aimed.</summary>
+    internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
 
@@ -63,6 +66,9 @@ public partial class Main : Node
 
     /// <summary>Right above the battle bar: what the selected squads can do besides moving and attacking.</summary>
     private ActionBar _actions = null!;
+
+    /// <summary>Whether a spell was aimed a frame ago, while the top bar said how to cast it.</summary>
+    private bool _wasAiming;
     private CheckButton _automatic = null!;
     private Button _retreat = null!;
     private Button _pause = null!;
@@ -118,6 +124,14 @@ public partial class Main : Node
     {
         if (_battleView is not null)
         {
+            // A spell is put away once it is given, at a right-click or Esc, and when its caster falls, runs out of mana
+            // or is no longer selected. Then the top bar says again how to fight.
+            if (_wasAiming && _battleView.AimedSpell is null)
+            {
+                Say(BattleHint);
+            }
+
+            _wasAiming = _battleView.AimedSpell is not null;
             _actions.Refresh(_battleView);
             _actions.Place(_battleBar);
             return;
@@ -1014,7 +1028,7 @@ public partial class Main : Node
             : side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 } ? "Guards who leave the field are lost."
             : string.Empty;
         RefreshBattleBar();
-        Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
+        Say(BattleHint);
     }
 
     /// <summary>Between the top bar and the actions above the battle bar, so that nothing covers the battlefield.</summary>

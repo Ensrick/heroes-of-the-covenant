@@ -1142,19 +1142,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
         ActionButton button = ActionNamed(spell) ?? throw new InvalidOperationException("Expected a button for the first spell of the caster.");
         Check(button.TooltipText.StartsWith($"(1) {spell}\n", StringComparison.Ordinal), $"the button of the first spell names its key, not \"{button.TooltipText}\"");
         await Press(Key.Key1);
-        Check(view.AimedSpell == 0 && button.IsOn, "a digit picks a spell, and its button shows it");
+        Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
+            $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
         await MoveMouse(view.ToScreen(target.Figures[0].Position), Vector2.Zero, 0);
         await Photograph("aim");
         await Press(Key.Escape);
-        Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible, "Esc puts the spell away, and opens no menu");
+        Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
+            "Esc puts the spell away, opens no menu, and the top bar says again how to fight");
         await Click(button.GetGlobalRect().GetCenter());
         Check(view.AimedSpell == 0, "a click on the button of a spell picks it too");
         await Click(view.ToScreen(target.Figures[0].Position), MouseButton.Right);
-        Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before, "a right-click puts the spell away too, and nothing is cast");
+        Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before && main.Message == Main.BattleHint,
+            $"a right-click puts the spell away too, nothing is cast, and the top bar says again how to fight, not \"{main.Message}\"");
 
         await Press(Key.Key1);
         await Click(view.ToScreen(target.Figures[0].Position));
-        Check(caster.Order == SquadOrder.Cast(0, target.Index), "a click on an enemy casts the spell on them");
+        Check(caster.Order == SquadOrder.Cast(0, target.Index) && main.Message == Main.BattleHint,
+            $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
         await WaitUntil(() => caster.Mana < mana);
         if (!view.IsPaused)

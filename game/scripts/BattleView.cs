@@ -417,26 +417,36 @@ public partial class BattleView : Node2D
         }
 
         // Below the squad: the spells that change it, and the order to fight hand to hand while it could shoot.
-        int lines = 0;
+        List<(string Text, Color Color)> notes = [];
         if (squad.Changes.Count > 0)
         {
-            DrawNote(squad, string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), lines, Colors.Gold);
-            lines++;
+            notes.Add((string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), Colors.Gold));
         }
 
         if (squad.FightsHandToHand && squad.HasShotsLeft)
         {
-            DrawNote(squad, "Hand to hand", lines, Colors.White);
+            notes.Add(("Hand to hand", Colors.White));
+        }
+
+        if (notes.Count == 0)
+        {
+            return;
+        }
+
+        // Where the last one would end below the field, the actions above the orders could cover them, so all go above.
+        Font small = ThemeDB.FallbackFont;
+        Vector2 centre = ToField(squad.Centre);
+        float side = centre.Y + NoteDistance(notes.Count - 1) + small.GetDescent(12) > Battle.Arena.Height * Tile ? -1 : 1;
+        for (int line = 0; line < notes.Count; line++)
+        {
+            (string text, Color color) = notes[line];
+            Vector2 at = centre + new Vector2(-small.GetStringSize(text, fontSize: 12).X / 2, side * NoteDistance(line));
+            DrawStringOutline(small, at, text, fontSize: 12, size: 4, modulate: Colors.Black);
+            DrawString(small, at, text, fontSize: 12, modulate: color);
         }
     }
 
-    /// <param name="line">How many notes are above this one.</param>
-    private void DrawNote(BattleSquad squad, string text, int line, Color color)
-    {
-        Font small = ThemeDB.FallbackFont;
-        Vector2 size = small.GetStringSize(text, fontSize: 12);
-        Vector2 at = ToField(squad.Centre) + new Vector2(-size.X / 2, (Tile * 1.2f) + (line * 14));
-        DrawStringOutline(small, at, text, fontSize: 12, size: 4, modulate: Colors.Black);
-        DrawString(small, at, text, fontSize: 12, modulate: color);
-    }
+    /// <summary>From the middle of a squad to the line that a note of it stands on.</summary>
+    /// <param name="line">How many notes are nearer to the squad than this one.</param>
+    private static float NoteDistance(int line) => (Tile * 1.2f) + (line * 14);
 }
