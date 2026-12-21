@@ -54,12 +54,14 @@ public class CapturedTownTests
         int foreseen = campaign.NetIncomeOf(town, knights);
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, Knights)).IsDone);
         Assert.Equal((gold - price, foreseen), (player.Gold, campaign.NetIncomeOf(0)));
+
+        // Away from a place of their own they need the full amount.
+        campaign.Execute(new MoveArmy(campaign.State.Armies.Single(army => army.Position == town.Position).Id, new GridPoint(12, 12)));
         Goods more = campaign.NeedsOf(0) - usual - knights.Needs;
         Assert.Equal(knights.Needs.Each(amount => FixedMath.ApplyBasisPoints(amount, surcharge)), more);
         Assert.Equal(surcharge > 0, more != default);
 
         // They keep asking for it, wherever they go.
-        campaign.Execute(new MoveArmy(campaign.State.Armies.Single(army => army.Position == town.Position).Id, new GridPoint(12, 12)));
         town.Owner = Player.Nobody;
         Assert.Equal(usual + knights.Needs + more, campaign.NeedsOf(0));
     }

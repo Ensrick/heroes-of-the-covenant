@@ -1474,7 +1474,8 @@ public partial class Main : Node
         List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
         if (place.Kind != PlaceKind.Lair)
         {
-            lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. Squads heal faster here.");
+            int saved = (FixedMath.Whole - _session.Content.Rules.Garrisons.ArmyNeeds) / 100;
+            lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. Armies heal faster here and need {saved}% less.");
         }
 
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[_session.HumanPlayer].Faction))

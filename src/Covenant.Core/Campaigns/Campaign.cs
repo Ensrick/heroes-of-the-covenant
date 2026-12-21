@@ -390,15 +390,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>
-    /// Where a new squad of a place gathers: with the army there, if it has room. A full army does not close its place, even if
-    /// it cannot move away, so the squad forms a new army next to it then.
-    /// </summary>
-    /// <param name="host">See <see cref="CampaignView.HostAt"/>.</param>
-    /// <returns>Null when no tile next to the full army is free.</returns>
-    private GridPoint? GatheringPoint(Site site, Army? host) =>
-        host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
-
     /// <summary>A new squad of a place joins the army there, or forms a new one where it gathers.</summary>
     /// <returns>The army that it belongs to now.</returns>
     private Army Gather(Site site, Army? host, GridPoint position, Squad squad)
