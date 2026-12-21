@@ -69,18 +69,12 @@ public sealed partial class Battle
     /// <returns>False when the order makes no sense, for example for a dead squad or a friendly target.</returns>
     public bool Give(BattleCommand command)
     {
-        if (IsOver || command.Squad < 0 || command.Squad >= _squads.Count)
+        if (Commanded(command.Side, command.Squad) is not { } squad)
         {
             return false;
         }
 
-        BattleSquad squad = _squads[command.Squad];
         SquadOrder order = command.Order;
-        if (squad.Side != command.Side || !squad.IsActive)
-        {
-            return false;
-        }
-
         if (order.Kind == OrderKind.Cast)
         {
             if (!CanCast(squad, order.Spell, order.TargetSquad))
@@ -113,6 +107,18 @@ public sealed partial class Battle
             figure.IsCutOff = false;
         }
 
+        return true;
+    }
+
+    /// <returns>False for a squad without shots, which fights hand to hand anyway, and where an order would be refused.</returns>
+    public bool Give(WeaponChoice choice)
+    {
+        if (Commanded(choice.Side, choice.Squad) is not { HasShotsLeft: true } squad)
+        {
+            return false;
+        }
+
+        squad.FightsHandToHand = choice.HandToHand;
         return true;
     }
 
@@ -186,6 +192,7 @@ public sealed partial class Battle
             hash.Add(squad.Order.Spell);
             hash.Add(squad.Mana);
             hash.Add(squad.CastingMs);
+            hash.Add(squad.FightsHandToHand ? 1 : 0);
             foreach ((SpellDef spell, int endsAt) in squad.Changes)
             {
                 hash.Add(spell.Id);
@@ -350,8 +357,8 @@ public sealed partial class Battle
             return CastOrGo(squad, figure, before);
         }
 
-        // Whoever can still shoot has no reason to ride into the enemy.
-        if (quarry >= 0 && figure.ShotsLeft == 0 && RideDown(squad, figure, before) && ChargeGoal(figure, quarry, before) is { } next)
+        // Whoever can still shoot has no reason to ride into the enemy, unless told to fight hand to hand.
+        if (quarry >= 0 && !Shoots(squad, figure) && RideDown(squad, figure, before) && ChargeGoal(figure, quarry, before) is { } next)
         {
             return next;
         }
@@ -413,6 +420,10 @@ public sealed partial class Battle
     }
 
     private bool IsActive(int squad) => squad >= 0 && squad < _squads.Count && _squads[squad].IsActive;
+
+    /// <summary>The squad, if the battle goes on, it is still on the field, and this side commands it. Otherwise null.</summary>
+    private BattleSquad? Commanded(int side, int squad) =>
+        !IsOver && IsActive(squad) && _squads[squad].Side == side ? _squads[squad] : null;
 
     private void LetSquadsEscape()
     {

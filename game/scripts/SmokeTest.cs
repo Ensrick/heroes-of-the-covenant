@@ -183,6 +183,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
         await CastASpell(view);
+        await FightHandToHand(view);
         await Choose("Automatic");
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
@@ -892,6 +893,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-offer");
         await Choose("Fight");
         await Photograph("large-battle");
+        await Press(Key.F);
+        Check(ButtonNamed("Hand to hand (F)").ButtonPressed, "the shooters among the selected squads fight hand to hand");
+        await Photograph("large-hand-to-hand");
+        await Press(Key.F);
+        Check(!ButtonNamed("Shooting (F)").ButtonPressed, "they shoot again");
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
         await Choose("Smaller text");
@@ -966,6 +972,44 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         await Photograph("spell");
+    }
+
+    /// <summary>Shooters told to fight hand to hand stop shooting and walk into the fight. The button tells them to shoot again.</summary>
+    private async Task FightHandToHand(BattleView view)
+    {
+        BattleSquad shooters = view.Battle.Squads.FirstOrDefault(squad => squad.Side == view.Side && squad.IsActive && squad.HasShotsLeft)
+            ?? throw new InvalidOperationException("Expected that the army has a squad that can shoot.");
+        await Click(view.ToScreen(shooters.Figures.First(figure => figure.IsAlive).Position));
+        Check(view.SelectedSquads.SequenceEqual([shooters.Index]) && ButtonNamed("Shooting (F)").IsVisibleInTree(), "a selected squad with shots shows that it shoots");
+        BattleSquad target = view.Battle.Squads.Where(squad => squad.Side != view.Side && squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(shooters.Centre))!;
+        await Click(view.ToScreen(target.Figures.First(figure => figure.IsAlive).Position), MouseButton.Right);
+        int shots = ShotsOf(shooters);
+        await Press(Key.Space);
+        await WaitUntil(() => ShotsOf(shooters) < shots);
+        if (!view.IsPaused)
+        {
+            await Press(Key.Space);
+        }
+
+        await Press(Key.F);
+        Check(shooters.FightsHandToHand && ButtonNamed("Hand to hand (F)").ButtonPressed, "F tells them to fight hand to hand");
+        (shots, BattlePoint from, int tick) = (ShotsOf(shooters), shooters.Centre, view.Battle.Tick);
+        await Press(Key.Space);
+        await WaitUntil(() => view.Battle.Tick > tick + (2 * Battle.TicksPerSecond));
+        if (!view.IsPaused)
+        {
+            await Press(Key.Space);
+        }
+
+        Check(ShotsOf(shooters) == shots && shooters.Centre.SquaredDistanceTo(from) > (long)BattlePoint.Tile * BattlePoint.Tile / 4, "they stop shooting and close in");
+        await Photograph("hand-to-hand");
+
+        await Choose("Hand to hand (F)");
+        Check(!shooters.FightsHandToHand && !ButtonNamed("Shooting (F)").ButtonPressed, "the button tells them to shoot again");
+        await Photograph("shoot-again");
+
+        // The dead keep theirs, so only a shot changes the sum.
+        static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
     }
 
     /// <summary>Squads stand mixed in a fight. A click has to find the one it points at.</summary>

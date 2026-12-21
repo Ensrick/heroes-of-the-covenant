@@ -64,6 +64,10 @@ public partial class Main : Node
     /// <summary>What the row of spells shows: who casts, with how much mana, and the spell that is being aimed.</summary>
     private (BattleSquad? Caster, int? Mana, int? Aimed) _shownSpells;
     private CheckButton _automatic = null!;
+    private Button _handToHand = null!;
+
+    /// <summary>What the button for shooting or hand to hand shows: how many selected squads have shots, and how many of them fight hand to hand.</summary>
+    private (int Shooters, int HandToHand)? _shownWeapons;
     private Button _retreat = null!;
     private Button _pause = null!;
     private Label _speed = null!;
@@ -116,6 +120,7 @@ public partial class Main : Node
         if (_battleView is not null)
         {
             RefreshSpells(_battleView);
+            RefreshHandToHand(_battleView);
             return;
         }
 
@@ -173,6 +178,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("select_all"))
             {
                 battle.SelectAll();
+            }
+            else if (@event.IsActionPressed("hand_to_hand"))
+            {
+                SwitchHandToHand();
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
@@ -1293,6 +1302,34 @@ public partial class Main : Node
         }
     }
 
+    private void SwitchHandToHand()
+    {
+        _battleView?.SwitchHandToHand();
+
+        // A click has pressed or released the button already. It has to show what the squads do, not what was clicked.
+        _shownWeapons = null;
+    }
+
+    /// <summary>Whether the selected squads that still have shots shoot, fight hand to hand, or some of each. Hidden when none has shots.</summary>
+    private void RefreshHandToHand(BattleView view)
+    {
+        List<BattleSquad> shooters = [.. view.SelectedShooters];
+        (int Shooters, int HandToHand) shown = (shooters.Count, shooters.Count(squad => squad.FightsHandToHand));
+        if (_shownWeapons == shown)
+        {
+            return;
+        }
+
+        _shownWeapons = shown;
+        bool isEveryone = shown.HandToHand == shown.Shooters;
+        _handToHand.Visible = shown.Shooters > 0;
+        _handToHand.SetPressedNoSignal(shown.HandToHand > 0 && isEveryone);
+        (_handToHand.Text, _handToHand.TooltipText) = shown.HandToHand == 0
+            ? ("Shooting (F)", "The selected squads shoot while they have shots. F tells them to fight hand to hand and keep their shots.")
+            : isEveryone ? ("Hand to hand (F)", "The selected squads fight hand to hand and keep their shots. F tells them to shoot again.")
+            : ("Some shoot (F)", "Some of the selected squads shoot, the others fight hand to hand. F tells all of them to fight hand to hand.");
+    }
+
     private void RefreshBattleBar()
     {
         _pause.Text = _battleView?.IsPaused == true ? "Start (Space)" : "Pause (Space)";
@@ -1634,6 +1671,8 @@ public partial class Main : Node
         orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
         orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
         orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
+        _handToHand = Widgets.Toggle(string.Empty, SwitchHandToHand);
+        orders.AddChild(_handToHand);
         _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
         orders.AddChild(_retreat);
         _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };

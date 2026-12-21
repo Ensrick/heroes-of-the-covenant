@@ -51,6 +51,9 @@ public partial class BattleView : Node2D
 
     public IReadOnlyCollection<int> SelectedSquads => _selected;
 
+    /// <summary>The selected squads that still have shots. Only they can be told to shoot or to fight hand to hand.</summary>
+    public IEnumerable<BattleSquad> SelectedShooters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.HasShotsLeft);
+
     /// <summary>Who casts the player's spells: a selected squad before the others. Null when nobody is left who can.</summary>
     public BattleSquad? Caster =>
         Battle.Squads.Where(squad => squad.Side == Side && squad.IsActive && squad.Spells.Count > 0).MaxBy(squad => _selected.Contains(squad.Index));
@@ -107,6 +110,17 @@ public partial class BattleView : Node2D
         foreach (int squad in _selected)
         {
             Battle.Give(new BattleCommand(Side, squad, order));
+        }
+    }
+
+    /// <summary>Tells the selected shooters to fight hand to hand, or to shoot again if all of them do already.</summary>
+    public void SwitchHandToHand()
+    {
+        List<BattleSquad> shooters = [.. SelectedShooters];
+        bool handToHand = !shooters.TrueForAll(squad => squad.FightsHandToHand);
+        foreach (BattleSquad squad in shooters)
+        {
+            Battle.Give(new WeaponChoice(Side, squad.Index, handToHand));
         }
     }
 
@@ -402,14 +416,27 @@ public partial class BattleView : Node2D
             }
         }
 
+        // Below the squad: the spells that change it, and the order to fight hand to hand while it could shoot.
+        int lines = 0;
         if (squad.Changes.Count > 0)
         {
-            Font small = ThemeDB.FallbackFont;
-            string names = string.Join(", ", squad.Changes.Select(change => change.Spell.Name));
-            Vector2 size = small.GetStringSize(names, fontSize: 12);
-            Vector2 at = ToField(squad.Centre) + new Vector2(-size.X / 2, Tile * 1.2f);
-            DrawStringOutline(small, at, names, fontSize: 12, size: 4, modulate: Colors.Black);
-            DrawString(small, at, names, fontSize: 12, modulate: Colors.Gold);
+            DrawNote(squad, string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), lines, Colors.Gold);
+            lines++;
         }
+
+        if (squad.FightsHandToHand && squad.HasShotsLeft)
+        {
+            DrawNote(squad, "Hand to hand", lines, Colors.White);
+        }
+    }
+
+    /// <param name="line">How many notes are above this one.</param>
+    private void DrawNote(BattleSquad squad, string text, int line, Color color)
+    {
+        Font small = ThemeDB.FallbackFont;
+        Vector2 size = small.GetStringSize(text, fontSize: 12);
+        Vector2 at = ToField(squad.Centre) + new Vector2(-size.X / 2, (Tile * 1.2f) + (line * 14));
+        DrawStringOutline(small, at, text, fontSize: 12, size: 4, modulate: Colors.Black);
+        DrawString(small, at, text, fontSize: 12, modulate: color);
     }
 }

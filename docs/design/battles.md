@@ -9,10 +9,11 @@
 - An automatic battle is the same simulation with the computer on both sides, with the same experience.
 - Riders gather momentum, trample through a formation, hurt what they hit, and knock fighters of human size back or
   down. Resistance uses up the momentum, until they fight on from the saddle.
+- Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand, see
+  [Shooting or hand to hand](#shooting-or-hand-to-hand).
 
 **Decided, not built yet**
 
-- Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand.
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
 
 **Provisional**
@@ -199,10 +200,35 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   only one.
 - Spearmen without orders, or led by the computer, stand still while riders charge at them.
 - An order to move also rides through enemies on the way.
-- Mounted archers shoot as long as they can. They charge only when they have no shots left.
+- Mounted archers shoot as long as they can. They charge only when they have no shots left, or when they are told to
+  fight hand to hand.
 
 **Open**: if infantry with spears can brace against a charge. The designer has not decided that, and it works as above
 until they do.
+
+## Shooting or hand to hand
+
+**Decided**: shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand.
+
+**Built**: the order, for the player. A button below the battle and the key F give it to the selected squads that
+still have shots. The computer does not give it yet, so automatic battles, and the prices that they measure, stay as
+they were.
+
+**Provisional**
+
+- It is a standing order of the squad, not a part of each order. Whoever is told to fight hand to hand does so until it
+  is told to shoot again, whatever else it is told in the meantime: to wait, hold, move or attack.
+- Whoever fights hand to hand keeps its shots and fights with its blows, like a squad that has none left: it closes in
+  on the squad that it attacks, goes for enemies within 6 tiles or for those who shoot at it while it waits, and hits
+  only what comes into reach while it holds. On the move nobody fights, as always.
+- Told to shoot again, it shoots for as long as it has shots. Archers without shots fight hand to hand whatever they
+  were told.
+- Only a squad that still has shots can be given the order. The button only shows when one of the selected squads has
+  shots, and says what they do: shoot, fight hand to hand, or some of each. When some do each, F tells all of them to
+  fight hand to hand.
+- Mounted archers told to fight hand to hand charge like other riders, and keep their shots.
+- When the computer takes over the squads of a player, it leaves the order as it is. It does not lead mounted archers
+  who fight hand to hand away to shoot.
 
 ## Spells
 
@@ -284,3 +310,4 @@ until they do.
   change adds to the damage that the squad deals at that moment, or spares it. It keeps its mana when nothing is worth it.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.
+- It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

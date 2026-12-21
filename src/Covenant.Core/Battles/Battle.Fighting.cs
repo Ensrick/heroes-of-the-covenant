@@ -27,7 +27,7 @@ public sealed partial class Battle
             return true;
         }
 
-        if (unit.Ranged is not { } ranged || figure.ShotsLeft == 0)
+        if (unit.Ranged is not { } ranged || !Shoots(squad, figure))
         {
             return false;
         }
@@ -41,6 +41,9 @@ public sealed partial class Battle
 
         return figure.Victim >= 0;
     }
+
+    /// <summary>Whether a figure shoots: it has shots left, and its squad was not told to fight hand to hand.</summary>
+    private static bool Shoots(BattleSquad squad, BattleFigure figure) => figure.ShotsLeft > 0 && !squad.FightsHandToHand;
 
     private void Shoot(BattleSquad squad, BattleFigure figure, RangedDef ranged, BattlePoint[] before)
     {
@@ -112,7 +115,7 @@ public sealed partial class Battle
         BattleSquad others = _squadOfFigure[figure.Victim];
         long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;
         bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
-        return squad.Unit.Ranged is { } ranged && !isClose
+        return squad.Unit.Ranged is { } ranged && !squad.FightsHandToHand && !isClose
             ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.Unit.Melee.IntervalMs;
 
