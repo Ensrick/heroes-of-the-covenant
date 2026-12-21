@@ -463,7 +463,8 @@ way to stand guard, see [Followers](#followers).
   for every merchant, chance decides who carries one. A merchant who has none takes one that nobody has when arriving
   somewhere: one that was lost with its bearer, or one for which the world had no lair. Artifacts cost 200 to 400 gold,
   about one or two squads: `price` in `content/base/artifacts.json`. A bought artifact waits at the place for a champion
-  of the buyer, who takes it on coming there or on joining an army there.
+  of the buyer, who takes it on coming there or on joining an army there. It goes with the place: whoever takes the
+  place before that with a champion carries it off, like the artifact of a bearer who falls.
 - Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
   [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
   for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.
