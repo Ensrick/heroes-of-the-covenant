@@ -104,12 +104,9 @@ public sealed class TravellerTests : IDisposable
 
         int Cost(GridPoint from, GridPoint to) => Pathfinder.Find(world, from, to)?.TotalCost ?? 0;
 
-        static char Ground(int x, int y) => (x, y) switch
-        {
-            (>= 4 and <= 9, >= 4 and <= 10) => '~',
-            _ when ((x * 7) + (y * 3)) % 11 == 0 => 'h',
-            _ => '.',
-        };
+        static char Ground(int x, int y) => x is >= 4 and <= 9 && y is >= 4 and <= 10 ? '~'
+            : ((x * 7) + (y * 3)) % 11 == 0 ? 'h'
+            : '.';
     }
 
     /// <summary>The way to the other player costs 1692. At a pace of 100 per turn that takes 17 turns, not the 4 that chance gave them.</summary>

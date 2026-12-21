@@ -75,7 +75,10 @@ public class WorldTests
             .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held.Contains)?.TotalCost ?? Pathfinder.Unreachable));
     }
 
-    /// <summary>Travellers set out from where they can reach their goal in time. Every step costs what the tile it enters costs, so the way there differs from the way back.</summary>
+    /// <summary>
+    /// Travellers set out from where they can reach their goal in time. Every step costs what the tile that it enters costs, so
+    /// the way there differs from the way back. Nobody stands on the sea, so it counts as unreachable.
+    /// </summary>
     [Property(MaxTest = 60)]
     public bool The_cost_to_a_tile_is_that_of_the_path_from_every_other_one(ulong seed)
     {
@@ -86,7 +89,8 @@ public class WorldTests
         int limit = 300 + rng.Next(1500);
         int[] costs = Pathfinder.CostsTo(map, goal, limit);
         return !map.TerrainAt(goal).IsPassable || Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(goal))
-            .All(index => costs[index] == (Pathfinder.Find(map, Grid.PointAt(index), goal)?.TotalCost is int cost && cost <= limit ? cost : Pathfinder.Unreachable));
+            .All(index => costs[index] == (tiles[index].IsPassable && Pathfinder.Find(map, Grid.PointAt(index), goal)?.TotalCost is int cost && cost <= limit
+                ? cost : Pathfinder.Unreachable));
     }
 
     [Fact]

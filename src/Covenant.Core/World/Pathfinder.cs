@@ -67,7 +67,8 @@ public static class Pathfinder
 
     /// <summary>
     /// Cheapest travel cost from every tile to one tile, by tile index. The way there can cost more or less than the way back,
-    /// because every step costs what the tile that it enters costs.
+    /// because every step costs what the tile that it enters costs. Nobody sets out from where nobody can stand, so such tiles
+    /// count as unreachable.
     /// </summary>
     /// <param name="limit">Tiles from which it costs more than this count as unreachable.</param>
     public static int[] CostsTo(WorldMap map, GridPoint goal, int limit = Unreachable)
