@@ -352,8 +352,10 @@ own. Workers, and a view of the ways of followers.
 - Where someone starts, the guards of the `garrison` in `places.json` stand there from the beginning: two squads of
   light infantry and two of archers in a capital. They count as followers on guard already and do not come out of its
   `followers`, so a capital begins as strong as it did.
-- A squad of guards needs half of what it would need in an army: `garrisons.needs` in `content/base/rules.json`, in
-  basis points. Half is a guess between nothing and the full amount.
+- A squad of guards needs a tenth of what it would need in an army: `garrisons.needs` in `content/base/rules.json`, in
+  basis points. With half of it the computer recruited a fifth fewer squads, because the gold went to the guards, and
+  whole campaigns changed more than chance explains. With a tenth they are as before, see
+  [Balance](balance.md#whole-campaigns).
 - At the end of each turn of their side, the followers of a town fill its free room, one squad each, unless others are
   on their way there already. Then the followers that towns have left go to the places that cannot raise guards
   themselves, from the closest of those towns: first to other towns, then to all other places, each kind in the order of
