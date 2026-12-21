@@ -160,17 +160,17 @@ public class BuildingTests
         Assert.Equal(level, campaign.FindArmy(recruited.Army)!.Squads.Single(squad => squad.Id == recruited.Squad).Level);
     }
 
-    /// <summary>Both towns have followers enough for all their room, and the village is guarded already.</summary>
+    /// <summary>Both towns have followers enough for all their room. Without the village nobody new comes to them.</summary>
     [Fact]
     public void A_garrison_district_makes_room_for_more_guards()
     {
         Campaign campaign = WithTowns();
-        (Site first, Site second, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        (Site first, Site second) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        campaign.State.Sites[2].Owner = Player.Nobody;
         string[] quarters = ["base:guardhouse", "base:guards-quarters"];
         first.Buildings.AddRange(quarters);
         int more = quarters.Sum(building => Content.Buildings[building].Room);
         Assert.Equal((campaign.PlaceOf(first).Room + more, campaign.PlaceOf(second).Room), (campaign.RoomAt(first), campaign.RoomAt(second)));
-        village.Guards.AddRange(Enumerable.Range(0, campaign.RoomAt(village)).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
         (first.Followers, second.Followers) = (campaign.RoomAt(first), campaign.RoomAt(second));
         CampaignTests.PlayRound(campaign);
         CampaignTests.PlayRound(campaign);
