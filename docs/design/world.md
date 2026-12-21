@@ -144,11 +144,13 @@ The numbers are in `lord` of `content/base/rules.json`.
   outsider that follows the faction, as far as the [guilds](settlements.md#guilds) unlock them.
   [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms
   a new one. If the army there is full, it forms the new one on the next tile. Every squad and hero takes one of the
-  [followers](settlements.md#followers) who live there, except magical creatures.
+  [followers](settlements.md#followers) who live there, except magical creatures. A guard who joins the army there
+  instead counts as that squad.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - [Followers](settlements.md#garrisons) guard these places, one squad each, as far as there is room: 4 squads in a
   capital and at a temple, 3 in a smaller town and 2 in a village. Whoever starts in a capital finds two squads of light
-  infantry and two of archers on guard there. Guards never leave, so those who flee from a battle are gone.
+  infantry and two of archers on guard there. Guards leave their place only to join an army there, so those who flee
+  from a battle are gone.
 - An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 

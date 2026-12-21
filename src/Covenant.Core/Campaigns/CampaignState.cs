@@ -78,6 +78,7 @@ public sealed class CampaignState
             hash.Add(player.HasLostLord ? 1 : 0);
             hash.Add(player.IsDefeated ? 1 : 0);
             hash.Add(player.FameLeftOver);
+            hash.Add(player.DirectsFollowers ? 1 : 0);
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -111,6 +112,7 @@ public sealed class CampaignState
             hash.Add(journey.To);
             hash.Add(journey.Arrives);
             hash.Add(journey.Guard ?? string.Empty);
+            hash.Add(journey.Settles ? 1 : 0);
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -151,6 +153,7 @@ public sealed class CampaignState
         hash.Add(site.Loot);
         hash.Add(site.Recruited);
         hash.Add(site.Followers);
+        hash.Add(site.Settled);
         hash.Add(site.EmptyUntil ?? -1);
         hash.Add(site.HasBuilt ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
@@ -203,6 +206,12 @@ public sealed class Player
 
     /// <summary>Fame that has not brought a follower yet. It counts again in the next turn, so that nothing is lost.</summary>
     public int FameLeftOver { get; set; }
+
+    /// <summary>
+    /// Whether the player has turned off where followers with nothing to do go by themselves at the end of each turn, and
+    /// sends all of them on their own. The computer never does. Nobody else knows.
+    /// </summary>
+    public bool DirectsFollowers { get; set; }
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
@@ -361,8 +370,14 @@ public sealed class Site
     /// <summary>Squads that its owner has recruited here this turn.</summary>
     public int Recruited { get; set; }
 
-    /// <summary>People of the place whom its owner can count on. Nobody else knows how many there are.</summary>
+    /// <summary>People of the place whom its owner can count on, and who have nothing to do. Nobody else knows how many there are.</summary>
     public int Followers { get; set; }
+
+    /// <summary>
+    /// Those among the followers whom the owner has sent here to live. Nothing sends them on by itself, neither the end of the
+    /// turn nor a village that keeps only a few. Nobody else knows of them.
+    /// </summary>
+    public int Settled { get; set; }
 
     /// <summary>Turn on which creatures move into this lair, unless an army is here. Null while some live here.</summary>
     public int? EmptyUntil { get; set; }
@@ -406,9 +421,10 @@ public sealed class Artifact
     public string? Site { get; set; }
 }
 
-/// <summary>Followers who travel together to a place of their side. The map does not show them, and others do not know of them.</summary>
+/// <summary>Followers who travel together to a place. The map does not show them, and others do not know of them.</summary>
 public sealed class Journey
 {
+    /// <summary>Their side, or <see cref="Player.Nobody"/> for those who were sent away: they have left their side and belong to nobody's on the way.</summary>
     public required int Owner { get; init; }
 
     /// <summary>How many of them there are.</summary>
@@ -420,14 +436,17 @@ public sealed class Journey
     /// <summary>The site that they travel to.</summary>
     public required string To { get; init; }
 
-    /// <summary>The turn in which they arrive, when the turn of their side begins.</summary>
+    /// <summary>The turn in which they arrive: when the turn of their side begins, or for those who belong to nobody, when the turn itself begins.</summary>
     public required int Arrives { get; init; }
 
     /// <summary>
-    /// The unit as which a single follower stands guard where they arrive, chosen by the guilds of the town that they come from.
-    /// Null for followers who only come to live there.
+    /// The unit as which a single follower stands guard where they arrive, one that the guilds of that place train or else those
+    /// of the town that they come from. Null for followers who only come to live there.
     /// </summary>
     public string? Guard { get; init; }
+
+    /// <summary>Whether their owner has sent them. Those who live where they arrive then stay there, see <see cref="Site.Settled"/>.</summary>
+    public bool Settles { get; init; }
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>
