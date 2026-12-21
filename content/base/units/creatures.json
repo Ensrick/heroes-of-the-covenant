@@ -42,7 +42,7 @@
     "melee": {
       "attack": 111,
       "intervalMs": 1500,
-      "reach": 400,
+      "reach": 450,
       "accuracy": 9000
     },
     "ranged": null,

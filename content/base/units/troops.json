@@ -72,7 +72,7 @@
     "melee": {
       "attack": 289,
       "intervalMs": 1450,
-      "reach": 500,
+      "reach": 450,
       "accuracy": 9000
     },
     "ranged": null,
@@ -199,7 +199,7 @@
     "melee": {
       "attack": 56,
       "intervalMs": 1250,
-      "reach": 400,
+      "reach": 450,
       "accuracy": 9000
     },
     "ranged": {
