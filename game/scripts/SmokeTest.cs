@@ -439,6 +439,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
             $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
         await Photograph("travellers-place");
+
+        // Their signs stand side by side, so the second one reaches beyond the tile.
+        Vector2 middle = main.World.ToScreen(capital.Position);
+        float zoom = middle.Y - main.World.ToScreen(capital.Position, above: 1).Y;
+        await MoveMouse(middle + (new Vector2(54, 2) * zoom), by: Vector2.One, held: 0);
+        Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second sign, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),

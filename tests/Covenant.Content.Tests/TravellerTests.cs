@@ -389,6 +389,82 @@ public sealed class TravellerTests : IDisposable
         Assert.All(Enumerable.Range(0, campaign.State.Players.Count), player => Assert.Equal(Rules.Bands + Rules.Merchants, arrived.Count(arrival => arrival.Player == player)));
     }
 
+    /// <summary>
+    /// When travellers set out while the next player has no settlement, they walk on to one of somebody else, and that player has
+    /// the visit in the turn that chance gave them, unless the host has a settlement again by then.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Travellers_set_out_even_while_the_next_player_has_no_settlement(bool hasOneAgain)
+    {
+        Campaign campaign = Start();
+        PlayUntil(campaign, Rules.First);
+        Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
+        east.Owner = 0;
+        PlayUntil(campaign, Rules.First + Rules.Stay);
+        Traveller[] leaving = [.. campaign.State.Travellers.Where(traveller => traveller.Host == 1)];
+        Assert.Equal(Rules.Bands + Rules.Merchants, leaving.Length);
+        Assert.All(leaving, traveller =>
+        {
+            Assert.NotNull(traveller.Goal);
+            Assert.InRange(traveller.Until, campaign.State.Turn + Rules.RoamLeast, campaign.State.Turn + Rules.RoamMost);
+        });
+
+        int[] due = [.. leaving.Select(traveller => traveller.Until)];
+        if (hasOneAgain)
+        {
+            PlayUntil(campaign, campaign.State.Turn + 1);
+            east.Owner = 1;
+        }
+
+        Dictionary<Traveller, int> arrived = [];
+        while (arrived.Count < leaving.Length)
+        {
+            PlayUntil(campaign, campaign.State.Turn + 1);
+            Assert.True(campaign.State.Turn <= due.Max(), "Travellers are late.");
+            foreach (Traveller traveller in leaving.Where(traveller => traveller.Site is not null && !arrived.ContainsKey(traveller)))
+            {
+                arrived[traveller] = campaign.State.Turn;
+                Assert.Equal(hasOneAgain ? 1 : 0, traveller.Host);
+            }
+        }
+
+        Assert.Equal(due, leaving.Select(traveller => arrived[traveller]));
+    }
+
+    /// <summary>Whoever is out of the game is no host any more, so travellers set out for the one after them at once.</summary>
+    [Fact]
+    public void Travellers_pass_over_whoever_is_out_of_the_game()
+    {
+        MapSite south = new("south", "base:capital", "South", 2, 14, 0, []);
+        MapFile map = Map(south);
+        Campaign campaign = Start(map with { Starts = [.. map.Starts, map.Starts[0] with { X = south.X, Y = south.Y }] });
+        PlayUntil(campaign, Rules.First);
+        Traveller[] guests = [.. campaign.State.Travellers.Where(traveller => traveller.Host == 0)];
+        Assert.Equal(Rules.Bands + Rules.Merchants, guests.Length);
+        campaign.State.Sites.Single(site => site.Id == East.Id).Owner = Player.Nobody;
+        campaign.State.Armies.RemoveAll(army => army.Owner == 1);
+        campaign.State.Players[1].IsDefeated = true;
+        PlayUntil(campaign, Rules.First + Rules.Stay);
+        Assert.All(guests, traveller => Assert.Equal((2, south.Id), (traveller.Host, traveller.Goal)));
+    }
+
+    /// <summary>A player who starts without a settlement, and has one when the first travellers are due, has the visit like everyone else.</summary>
+    [Fact]
+    public void Whoever_starts_without_a_settlement_has_the_first_visit_if_they_have_one_in_time()
+    {
+        Campaign campaign = Start(CampaignTests.Map([West, East with { X = 17, Y = 14 }]));
+        Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
+        Assert.NotEqual(1, east.Owner);
+        Assert.Equal(Rules.Bands + Rules.Merchants, campaign.State.Travellers.Count(traveller => traveller.Host == 1));
+        PlayUntil(campaign, 2);
+        east.Owner = 1;
+        List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
+        Assert.Equal(Rules.Bands + Rules.Merchants, arrived.Count(arrival => arrival.Player == 1 && arrival.Site == East.Id));
+        Assert.Equal(Rules.Bands + Rules.Merchants, arrived.Count(arrival => arrival.Player == 0));
+    }
+
     [Fact]
     public void The_same_seed_brings_the_same_visits()
     {

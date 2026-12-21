@@ -468,9 +468,10 @@ way to stand guard, see [Followers](#followers).
   farthest from all starts.
 - If their host loses the place that they walk to, they turn to another settlement of the same player, drawn by lot.
   They keep their time unless the new way is too long for it. While the host has none, they walk on to where they were
-  going. If the host still has none when their time is up, or is out of the game by then, the next player has the visit,
-  at the settlement of theirs that is the cheapest to walk to. That is mostly the place that they walked to, when that
-  player took it. While nobody has a settlement for them, they wait where they are.
+  going, and those who set out then go to a settlement of the next player who has one. If the host still has none when
+  their time is up, or is out of the game by then, the next player has the visit, at the settlement of theirs that is
+  the cheapest to walk to. That is mostly the place that they walked to. Whoever is already out of the game when they
+  set out is passed over at once. While nobody has a settlement for them, they wait where they are.
 - Whoever sees their tile sees them, on the way and while they stay, like an army, and knows whether they are
   mercenaries or a merchant, and nothing more. Only the owner of the place where they stay knows what they offer and
   until when, hears of them when they come, and can deal with them. They stay where they are whoever holds the place,

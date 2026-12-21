@@ -31,6 +31,7 @@ public partial class WorldView : TileView
     private TravelPlan? _plan;
     private bool _showsWays;
     private GridPoint? _hovered;
+    private Vector2? _mouse;
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
@@ -151,6 +152,8 @@ public partial class WorldView : TileView
             DrawWays();
         }
 
+        // The map may have moved under a mouse that rests.
+        _hovered = _mouse is { } at ? TileAt(at) : null;
         if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
         {
             // Just above their signs.
@@ -189,6 +192,7 @@ public partial class WorldView : TileView
     /// <summary>Only a change of who is under the mouse changes the map.</summary>
     protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
     {
+        _mouse = now;
         GridPoint tile = TileAt(now);
         if (tile != _hovered)
         {
@@ -206,7 +210,7 @@ public partial class WorldView : TileView
             || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point))
             || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point);
 
-    /// <summary>The signs of travellers reach into the tiles behind theirs.</summary>
+    /// <summary>The signs of travellers reach into the tiles around theirs.</summary>
     private static bool IsOnTravellers(Vector2 centre, int travellers, Vector2 point) => travellers > 0
         && new Rect2(centre + new Vector2(TravellersX - 3, TravellersY - TravellerHeight - 2), new Vector2((travellers * TravellerWidth) + 3, TravellerHeight + 4)).HasPoint(point);
 

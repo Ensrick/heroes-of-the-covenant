@@ -435,6 +435,7 @@ public partial class Main : Node
         {
             // This also puts away the path on show, so a click on the selected army itself is never pointless.
             Select(army);
+            Say($"{Message} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".Trim());
         }
         else if (Selected is { } selected)
         {

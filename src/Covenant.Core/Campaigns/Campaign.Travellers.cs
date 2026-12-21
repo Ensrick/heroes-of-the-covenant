@@ -89,7 +89,7 @@ public sealed partial class Campaign
                 // Whoever has not been hired goes along. The next band is drawn anew where it arrives.
                 traveller.Site = null;
                 traveller.Squads.Clear();
-                traveller.Host = (traveller.Host + 1) % State.Players.Count;
+                traveller.Host = NextHost(traveller.Host);
                 traveller.Until = State.Turn + dice.Between(rules.RoamLeast, rules.RoamMost);
             }
 
@@ -97,19 +97,26 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>The next player in turn who is still in the game.</summary>
+    private int NextHost(int host) =>
+        Enumerable.Range(1, State.Players.Count).Select(offset => (host + offset) % State.Players.Count).FirstOrDefault(player => !State.Players[player].IsDefeated, host);
+
     /// <summary>
     /// A traveller walks on along the cheapest way to their goal, the same as an army's, at the pace that brings them there in
     /// the turn in which they arrive. When they set out, or their host has lost the place on the way, they choose another place
     /// of the host. While the host has none they walk on to where they were going, and only if the host still has none when
-    /// their time is up does the next player in turn have the visit, as before. Nobody can stop them, and armies do not block
-    /// them.
+    /// their time is up does the next player in turn have the visit. Nobody can stop them, and armies do not block them.
     /// </summary>
     private void Walk(Traveller traveller, Rng dice)
     {
         Site? goal = State.Sites.Find(site => site.Id == traveller.Goal);
         if (goal is null || !IsSettlementOf(goal, traveller.Host))
         {
-            if ((DrawGoal(traveller, dice, orNext: false) ?? (traveller.Until <= State.Turn ? ClosestPlaceOfNext(traveller) : null)) is { } other)
+            Site? other = SettlementsOf(traveller.Host).Length > 0 ? DrawGoal(traveller, dice)
+                : traveller.Until <= State.Turn ? ClosestPlaceOfNext(traveller)
+                : goal is null ? DrawGoal(traveller, dice)
+                : null;
+            if (other is not null)
             {
                 goal = other;
                 Plan(traveller, Pathfinder.Find(Map, traveller.Position, goal.Position)?.TotalCost ?? 0, firstLeg: State.Turn);
@@ -164,24 +171,14 @@ public sealed partial class Campaign
 
     /// <summary>
     /// The place that travellers go to: a settlement of the player whom they visit, drawn by lot, so that they are spread over the
-    /// whole realm. Whoever is out of the game or has none is left out, and the next player in turn has the visit. Null when no
-    /// player has any.
+    /// whole realm. While that player has none, they go to one of the next player in turn who has, but the visit is still the
+    /// host's, who may have a place again when they are due. Null when no player has any.
     /// </summary>
-    /// <param name="orNext">Whether the next players in turn have the visit when the host has no settlement.</param>
-    private Site? DrawGoal(Traveller traveller, Rng dice, bool orNext = true)
+    private Site? DrawGoal(Traveller traveller, Rng dice)
     {
-        for (int offset = 0; offset < (orNext ? State.Players.Count : 1); offset++)
-        {
-            int host = (traveller.Host + offset) % State.Players.Count;
-            Site[] settlements = [.. State.Sites.Where(site => IsSettlementOf(site, host))];
-            if (settlements.Length > 0)
-            {
-                traveller.Host = host;
-                return settlements[dice.Next(settlements.Length)];
-            }
-        }
-
-        return null;
+        Site[]? settlements = Enumerable.Range(0, State.Players.Count)
+            .Select(offset => SettlementsOf((traveller.Host + offset) % State.Players.Count)).FirstOrDefault(places => places.Length > 0);
+        return settlements?[dice.Next(settlements.Length)];
     }
 
     /// <summary>
@@ -195,7 +192,7 @@ public sealed partial class Campaign
         for (int offset = 1; offset < State.Players.Count; offset++)
         {
             int host = (traveller.Host + offset) % State.Players.Count;
-            if (State.Sites.Where(site => IsSettlementOf(site, host)).MinBy(site => costs[Map.Grid.IndexOf(site.Position)]) is { } closest)
+            if (SettlementsOf(host).MinBy(site => costs[Map.Grid.IndexOf(site.Position)]) is { } closest)
             {
                 traveller.Host = host;
                 return closest;
@@ -204,6 +201,8 @@ public sealed partial class Campaign
 
         return null;
     }
+
+    private Site[] SettlementsOf(int player) => [.. State.Sites.Where(site => IsSettlementOf(site, player))];
 
     /// <summary>Whether travellers would visit a player at a place: a town, village or temple of theirs, while they are in the game.</summary>
     private bool IsSettlementOf(Site site, int player) => site.Owner == player && !State.Players[player].IsDefeated && PlaceOf(site).Kind != PlaceKind.Lair;

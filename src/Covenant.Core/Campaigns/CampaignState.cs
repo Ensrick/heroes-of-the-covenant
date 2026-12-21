@@ -501,7 +501,10 @@ public sealed class Traveller
     /// <summary>The site where they stay, whoever holds it now. Null while they are on their way.</summary>
     public string? Site { get; set; }
 
-    /// <summary>On the way, the place of their host that they walk to. Null while they stay, or while no player has a place for them.</summary>
+    /// <summary>
+    /// On the way, the place that they walk to: one of their host, or while the host has none, of somebody else. Null while they
+    /// stay, or while no player has a place for them.
+    /// </summary>
     public string? Goal { get; set; }
 
     /// <summary>While they stay, the turn in which they leave. On the way, the turn in which they arrive.</summary>

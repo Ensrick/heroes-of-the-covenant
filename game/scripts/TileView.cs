@@ -161,18 +161,19 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// The tile that a click means. Armies and sites are drawn taller than their tile, so they cover a part
-    /// of the three tiles behind them.
+    /// of the three tiles behind them. What stands beside the middle of its tile can also reach into the two tiles to the right
+    /// of it.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
         GridPoint ground = CellAt(point);
-        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1)])
+        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1), (0, 0), (-1, 1), (-1, 0)])
         {
-            GridPoint front = new(ground.X + x, ground.Y + y);
-            if (IsCovered(Grid.Wrap(front), CentreOf(new Vector2I(front.X, front.Y)), point))
+            GridPoint near = new(ground.X + x, ground.Y + y);
+            if (IsCovered(Grid.Wrap(near), CentreOf(new Vector2I(near.X, near.Y)), point))
             {
-                return Grid.Wrap(front);
+                return Grid.Wrap(near);
             }
         }
 
