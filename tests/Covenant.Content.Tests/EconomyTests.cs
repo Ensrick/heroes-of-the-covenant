@@ -65,7 +65,9 @@ public class EconomyTests
         Campaign campaign = WithCapital(Content);
         Site capital = campaign.State.Sites[0];
 
-        // The first recruits join their lord, and the others gather beside the town when there is no more room.
+        // The first recruits join their lord, and the others gather beside the town when there is no more room. Without
+        // villages no new followers come, so the town has enough for all of them from the start.
+        capital.Followers = Content.Units.Count;
         campaign.State.Armies[0].Position = capital.Position;
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         while (campaign.OffersAt(capital) is [{ } building, ..])

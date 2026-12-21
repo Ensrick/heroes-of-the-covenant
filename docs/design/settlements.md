@@ -253,8 +253,9 @@ either, see [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
 
-- Followers when the game begins: 12 in a capital, 6 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
-  lair. They are `followers` in `content/base/places.json`.
+- Followers when the game begins: 6 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
+  lair. They are `followers` in `content/base/places.json`. With twice as many in the towns, a player without villages had
+  enough followers for a whole game, so villages mattered only for their gold.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
   village. They are `fame` in `places.json`. The top line shows it.
 - At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
