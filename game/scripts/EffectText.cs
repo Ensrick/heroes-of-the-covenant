@@ -123,6 +123,34 @@ internal static class EffectText
         })
         .Where(sentence => sentence.Length > 0);
 
+    /// <summary>
+    /// The same in a few words, for a panel that has little room: who stays, and until when, like "Until turn 7: mercenaries,
+    /// a merchant." Empty when nobody has anything left to offer.
+    /// </summary>
+    public static string Visitors(IEnumerable<Traveller> travellers) => string.Join(' ', travellers
+        .Where(traveller => traveller.Kind == TravellerKind.Merchant || traveller.Squads.Count > 0)
+        .GroupBy(traveller => traveller.Until)
+        .OrderBy(group => group.Key)
+        .Select(group => $"Until turn {group.Key - 1}: {Who([.. group])}."));
+
+    /// <summary>Like "mercenaries, a merchant".</summary>
+    private static string Who(List<Traveller> travellers)
+    {
+        int merchants = travellers.Count(traveller => traveller.Kind == TravellerKind.Merchant);
+        List<string> who = [];
+        if (merchants < travellers.Count)
+        {
+            who.Add("mercenaries");
+        }
+
+        if (merchants > 0)
+        {
+            who.Add(merchants == 1 ? "a merchant" : $"{merchants} merchants");
+        }
+
+        return string.Join(", ", who);
+    }
+
     /// <summary>Like "4 tiles away".</summary>
     public static string Away(int distance) => distance <= Torus.DiagonalStep ? "the next tile" : $"{Hundredths(distance)} tiles away";
 

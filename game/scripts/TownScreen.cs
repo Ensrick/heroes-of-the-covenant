@@ -168,7 +168,7 @@ public partial class TownScreen : Control
             + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}{(town.Settled > 0 ? $", {town.Settled} of them sent here by you" : string.Empty)}. "
                 : "No followers are here, so only magical creatures can join. ")
             + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.")
-            + string.Concat(EffectText.Travellers(Session.Content, travellers).Select(sentence => $" {sentence}"));
+            + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
         _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.\n"
             + "Every squad and hero recruited here takes one follower, except magical creatures.\n"
             + (campaign.State.Players[Session.HumanPlayer].DirectsFollowers ? "You send all followers yourself, with the Followers button."

@@ -1644,9 +1644,10 @@ public partial class Main : Node
             lines.Add("Places as dangerous as this one can hold an artifact.");
         }
 
-        if (isOurs)
+        // In a few words, because large text leaves little room. The Travellers button tells the rest.
+        if (isOurs && EffectText.Visitors(campaign.TravellersAt(site)) is { Length: > 0 } visitors)
         {
-            lines.AddRange(EffectText.Travellers(_session.Content, campaign.TravellersAt(site)));
+            lines.Add(visitors);
         }
 
         if (!isOurs && !campaign.IsInSight(site.Position))

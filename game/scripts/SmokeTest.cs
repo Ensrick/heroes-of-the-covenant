@@ -436,12 +436,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
             (merchant.Host, merchant.Site, merchant.Until) = (session.HumanPlayer, capital.Id, leaves);
         });
         await LookAt(capital);
-        Check(main.PlaceText.Contains($"Mercenaries stay until turn {leaves - 1}: Bandit, Wolf Rider.", StringComparison.Ordinal)
-            && main.PlaceText.Contains($"A merchant stays until turn {leaves - 1}, with the {artifact.Name} and better trade.", StringComparison.Ordinal),
+        Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
             $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
         await Photograph("travellers-place");
         await Choose("Travellers");
         await Photograph("travellers");
+        Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
+            "the travellers show whom the player can hire and what the merchant sells");
         (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
         Check(ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
         await Choose("Wolf Rider, level 2");
