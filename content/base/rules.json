@@ -133,6 +133,6 @@
     "fleeMost": 7500
   },
   "garrisons": {
-    "needs": 5000
+    "needs": 1000
   }
 }
