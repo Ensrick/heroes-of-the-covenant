@@ -126,6 +126,22 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         [.. State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner).Select(journey => journey.Guard).OfType<string>()];
 
     /// <summary>
+    /// The followers of a player who are on their way, together when they set out from the same place to the same place and
+    /// arrive in the same turn. Those who arrive first come first. Only their own side knows of them, and those whom a player
+    /// has sent away belong to nobody on the way.
+    /// </summary>
+    public IReadOnlyList<FollowerWay> WaysOf(int player) =>
+        [.. State.Journeys.Where(journey => journey.Owner == player)
+            .GroupBy(journey => (journey.From, journey.To, journey.Arrives))
+            .Select(way => new FollowerWay(
+                way.Key.From,
+                way.Key.To,
+                way.Key.Arrives,
+                way.Where(journey => journey.Guard is null).Sum(journey => journey.Followers),
+                [.. way.Select(journey => journey.Guard).OfType<string>()]))
+            .OrderBy(way => way.Arrives)];
+
+    /// <summary>
     /// The followers of a place whom the end of the turn and a village that keeps only a few may send on: all with nothing to do
     /// but those whom the owner has sent there.
     /// </summary>
@@ -452,3 +468,11 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
 }
+
+/// <summary>Followers of one side who have set out from the same place to the same place, and arrive in the same turn.</summary>
+/// <param name="From">See <see cref="Journey.From"/>.</param>
+/// <param name="To">The site that they travel to.</param>
+/// <param name="Arrives">See <see cref="Journey.Arrives"/>.</param>
+/// <param name="Followers">How many of them come to live there.</param>
+/// <param name="Guards">The units as which the others come to stand guard there, one squad each.</param>
+public sealed record FollowerWay(string From, string To, int Arrives, int Followers, IReadOnlyList<string> Guards);

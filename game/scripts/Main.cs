@@ -43,6 +43,7 @@ public partial class Main : Node
     private Label _armaments = null!;
     private Label _crystal = null!;
     private Label _fame = null!;
+    private Button _ways = null!;
     private Button _chooseLord = null!;
     private Label _details = null!;
     private Label _artifacts = null!;
@@ -84,6 +85,9 @@ public partial class Main : Node
 
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<string> _news = [];
+
+    /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
+    private readonly List<FollowerEvent> _heard = [];
 
     public Main() => _menu = new GameMenu(_dialog, StartSession, Edit);
 
@@ -201,6 +205,10 @@ public partial class Main : Node
         {
             ShowNextPlace();
         }
+        else if (@event.IsActionPressed("show_ways"))
+        {
+            _ways.ButtonPressed = !_ways.ButtonPressed;
+        }
         else if (@event.IsActionPressed("quick_save"))
         {
             Save();
@@ -240,6 +248,9 @@ public partial class Main : Node
     /// <summary>The fame of the player, which brings new followers.</summary>
     internal Label Fame => _fame;
 
+    /// <summary>Shows on the map where the followers of the player are going.</summary>
+    internal Button Ways => _ways;
+
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
         new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
@@ -273,6 +284,7 @@ public partial class Main : Node
         _place = session.HumanPlaces.FirstOrDefault()?.Id;
         _isPaid = true;
         _news.Clear();
+        _heard.Clear();
         _isWatching = false;
         if (_editor is not null)
         {
@@ -284,7 +296,7 @@ public partial class Main : Node
         _battleView = null;
         _townScreen.Session = session;
         _townScreen.Hide();
-        _world = new WorldView { Session = session };
+        _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
         _dialog.Hide();
@@ -338,8 +350,8 @@ public partial class Main : Node
                 _world.Focus(army.Position);
             }
 
-            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}"
-                : string.Join(' ', [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news]));
+            string[] news = [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news, .. FollowerNews.Describe(_session, _heard)];
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', news.Where(part => part.Length > 0)));
         }
     }
 
@@ -710,6 +722,7 @@ public partial class Main : Node
         string what = guard is null ? to.Owner == _session.HumanPlayer ? $"to live at {to.Name}" : $"away to {to.Name}" : $"to guard {to.Name}";
         Say(result.Events.OfType<FollowersSent>().FirstOrDefault() is { } sent ? $"{followers} of {from.Name} set out {what}. They arrive on turn {sent.Arrives}." : Text(result.Refusal!));
         RefreshStatus();
+        _world.QueueRedraw();
         SeeWhatHappened();
     }
 
@@ -957,6 +970,7 @@ public partial class Main : Node
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
             .. DescribeFinds(result),
             .. result.Events.Select(Rumour).OfType<string>(),
+            .. FollowerNews.Describe(_session, result.Events),
             levels > 0 ? $"Squads that gained a level: {levels}." : string.Empty,
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, ("Continue", GoOn));
@@ -1070,6 +1084,7 @@ public partial class Main : Node
         {
             _world.Plan = null;
             _news.Clear();
+            _heard.Clear();
             GoOn();
         }
     }
@@ -1117,6 +1132,10 @@ public partial class Main : Node
                 break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
+                break;
+            case FollowerEvent heard when heard.Player == _session.HumanPlayer:
+                // Nobody hears of the followers of others, wherever they go.
+                _heard.Add(heard);
                 break;
             default:
                 if (Rumour(happened) is { } rumour)
@@ -1305,6 +1324,7 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Disabled;
         _worldBar.Hide();
         _placeBar.Hide();
+        _ways.Hide();
     }
 
     private void ShowWorld()
@@ -1313,6 +1333,28 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Inherit;
         _worldBar.Show();
         _battleBar.Hide();
+        _ways.Show();
+    }
+
+    /// <summary>
+    /// Shows on the map where the followers of the player are going, or stops. The map does not show small groups otherwise,
+    /// so that it stays easy to read.
+    /// </summary>
+    private void ShowWays(bool isOn)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        _world.ShowsWays = isOn;
+        if (IsPlayersTurn)
+        {
+            int travelling = _session.View.State.Journeys.Sum(journey => journey.Followers);
+            Say(!isOn ? string.Empty
+                : travelling == 0 ? "None of your followers is on the way."
+                : $"Your followers on their way: {travelling}. Each arrow says who goes there and in which turn they arrive.");
+        }
     }
 
     private void RefreshStatus()
@@ -1560,7 +1602,14 @@ public partial class Main : Node
         _status = new Label();
         (_gold, _drink, _armaments, _crystal, _fame) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
         _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
-        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _message])
+
+        // Up here, next to the followers that it is about, so that the bars at the bottom stay narrow with large text.
+        _ways = Widgets.Toggle("Ways (W)", Nothing);
+        _ways.Toggled += ShowWays;
+        _ways.TooltipText = "Shows on the map where your followers are going: from where to where, how many, as whom they come to stand guard, "
+            + "and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
+            + "Those whom you send away to others belong to nobody on the way, so they do not show.";
+        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _ways, _message])
         {
             topRow.AddChild(control);
         }

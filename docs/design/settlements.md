@@ -249,11 +249,11 @@ of each turn followers with nothing to do go to the defence of towns, and last t
 [Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live at or guard a place
 of their own, or away to a place of others. What the player has decided stays as it is, and the player can turn off
 where followers go at the end of the turn. Only the owner knows how many followers a place has and who is on the way.
-No message tells the owner yet when followers arrive, flee or are lost. Squads that fall in a battle are the ones who
-fell in the siege, so nobody else is lost then.
+The owner hears when their followers arrive, go on, are lost or flee, and can show their ways on the map. Squads that
+fall in a battle are the ones who fell in the siege, so nobody else is lost then.
 
-**Decided, not built yet**: work, food, deciding yourself who works where, a view of their ways, and mines. There are no
-mercenaries or creatures of a Great Temple yet. Villages do not grow into towns yet either, see
+**Decided, not built yet**: work, food, deciding yourself who works where, and mines. There are no mercenaries or
+creatures of a Great Temple yet. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
@@ -300,6 +300,19 @@ mercenaries or creatures of a Great Temple yet. Villages do not grow into towns 
   themselves. Guards still rise with their guilds then. It is only the end of the turn: villages still send new
   followers to the towns, followers still flee from a conquered place, and those whose place is lost still go on. The
   game saves the switch, and nobody else knows of it. The computer always leaves it on.
+- The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
+  from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
+  the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
+  to stand guard apart from those who came to live there. A battle that the player fights or watches tells at once who
+  fled. Nobody hears of the followers of others, and nobody of those whom a player has sent away, not even when they
+  arrive.
+- There is no view of the economy yet, so the ways of followers are a view of the world map of their own. The player
+  turns it on and off with W or the Ways button in the top line. It draws an arrow in the colour of their side from
+  where followers set out to where they go, the short way round, and says how many come to live there, as whom the
+  others come to guard it, and in which turn they arrive. Those who set out from the same place and arrive together
+  share a line. Followers who come to guard the place where they already are get a frame around it instead. The view
+  shows neither where they are now nor which way they take, because that is still open. Those who go on from a lost
+  place show from where they first set out. Those whom the player sends away never show.
 
 **Open**
 
@@ -339,10 +352,11 @@ place without a guild gets its guards from a town. At the end of every turn foll
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
 turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
-recruit. The computer goes by the same rules, but does not send followers itself yet.
+recruit. The computer goes by the same rules, but does not send followers itself yet. The view of the ways of followers
+shows those who are on the way to stand guard, see [Followers](#followers).
 
 **Decided, not built yet**: heroes and creatures as guards. Armies that need less while they stay at a place of their
-own. Workers, and a view of the ways of followers.
+own. Workers.
 
 **Provisional**
 

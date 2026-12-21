@@ -44,10 +44,10 @@ Windows builds of each change are attached to the [CI runs](https://github.com/E
 They hold the engine and the open set.
 
 **Controls.** World: click a tile to see the path, click it again to go. Right-drag or arrow keys move the camera, the
-wheel zooms, Tab goes to the next army and P to the next place, Enter ends the turn, F5 saves, F9 loads. Town: P goes to
-the next town, Esc leaves. Battle: click a squad or drag a box to select, right-click to move or attack, Space pauses.
-Esc opens the menu during your turn and in battle, with the size of text and buttons. F11 or Alt+Enter switches between
-window and full screen.
+wheel zooms, Tab goes to the next army and P to the next place, W shows where your followers are going, Enter ends the
+turn, F5 saves, F9 loads. Town: P goes to the next town, Esc leaves. Battle: click a squad or drag a box to select,
+right-click to move or attack, Space pauses. Esc opens the menu during your turn and in battle, with the size of text
+and buttons. F11 or Alt+Enter switches between window and full screen.
 
 ## How it is built
 

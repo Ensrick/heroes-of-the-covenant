@@ -68,6 +68,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await HearOfFollowersOnTheirWay();
         await FindANewLord();
         await BeRaided();
         await FindAnArtifact();
@@ -405,6 +406,62 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers - 2,
             "a guard joins the army at the capital for the usual price, without another follower");
         await SaveAndLoad();
+    }
+
+    /// <summary>
+    /// The player comes second here, so that followers of the computer arrive in the turns of the others too. The player sends
+    /// two followers of the capital to live at the temple, watches their way, and hears when they arrive. A guard of the
+    /// computer comes to its capital meanwhile, and the player never hears of that.
+    /// </summary>
+    private async Task HearOfFollowersOnTheirWay()
+    {
+        GameSession session = NewGame("Chaos");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        int rival = 1 - session.HumanPlayer;
+        Site capital = session.HumanPlaces.Single();
+        Site theirs = campaign.State.Sites.First(site => site.Owner == rival && campaign.PlaceOf(site).Kind == PlaceKind.Town);
+        Site temple = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Temple)
+            .MinBy(site => campaign.Map.Grid.Distance(site.Position, capital.Position))!;
+        Arrange(session, () =>
+        {
+            temple.Owner = session.HumanPlayer;
+            temple.Guards.Clear();
+        });
+        await LookAt(capital);
+        await Choose("Followers");
+        await Choose("Send followers");
+        await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
+        await Choose($"{temple.Name}, yours");
+        await Choose("Live there");
+        int arrives = session.View.WaysOf(session.HumanPlayer).Single().Arrives;
+
+        // A squad of guards of the computer has fallen, and a follower comes to take its place when the others arrive.
+        Squad fallen = theirs.Guards[^1];
+        Journey coming = new() { Owner = rival, Followers = 1, From = theirs.Id, To = theirs.Id, Arrives = arrives, Guard = fallen.Unit, Settles = true };
+        Arrange(session, () =>
+        {
+            theirs.Guards.Remove(fallen);
+            campaign.State.Journeys.Add(coming);
+        });
+        await Press(Key.W);
+        Check(main.World.ShowsWays && main.Ways.ButtonPressed && main.Message.StartsWith("Your followers on their way: 2.", StringComparison.Ordinal),
+            $"W shows the way of the two followers, not \"{main.Message}\"");
+        await Photograph("ways");
+
+        while (campaign.State.Turn < arrives)
+        {
+            await EndTurn();
+        }
+
+        Check(!campaign.State.Journeys.Contains(coming), "the guard of the computer has arrived in the turns of the others");
+        Check(main.Message.Contains($"Followers arrived: 2 at {temple.Name}.", StringComparison.Ordinal)
+            && !main.Message.Contains(" at Capital", StringComparison.Ordinal) && !main.Message.Contains("a place", StringComparison.Ordinal),
+            $"the player hears of their own followers who arrived, and of nobody else, not \"{main.Message}\"");
+        await Photograph("followers-arrived");
+        await Choose("Ways (W)");
+        Check(!main.World.ShowsWays && !main.Ways.ButtonPressed, "the button hides the ways again");
     }
 
     /// <summary>The lord falls together with the only army. The game goes on from the capital, until there is somebody else to lead.</summary>
@@ -881,6 +938,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Press(Key.Escape);
         Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
+        await ShowWaysOfEveryKind(session);
         await Choose("Enter town");
         await Choose("Warriors' guild");
         await Photograph("large-town");
@@ -898,6 +956,36 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("battle-menu");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back to the battle");
+    }
+
+    /// <summary>
+    /// Followers of the capital on their way to the temple in two turns, to live there and to stand guard, and one who comes to
+    /// guard the capital itself.
+    /// </summary>
+    private async Task ShowWaysOfEveryKind(GameSession session)
+    {
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Site temple = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Temple)
+            .MinBy(site => campaign.Map.Grid.Distance(site.Position, capital.Position))!;
+        (int owner, int turn, string guard) = (session.HumanPlayer, campaign.State.Turn, campaign.GuardsFrom(capital)[0].Id);
+        Arrange(session, () =>
+        {
+            temple.Owner = owner;
+            temple.Guards.Clear();
+            campaign.State.Journeys.AddRange(
+            [
+                new Journey { Owner = owner, Followers = 3, From = capital.Id, To = temple.Id, Arrives = turn + 1, Settles = true },
+                new Journey { Owner = owner, Followers = 1, From = capital.Id, To = temple.Id, Arrives = turn + 1, Guard = guard, Settles = true },
+                new Journey { Owner = owner, Followers = 1, From = capital.Id, To = temple.Id, Arrives = turn + 2, Guard = guard, Settles = true },
+                new Journey { Owner = owner, Followers = 1, From = capital.Id, To = capital.Id, Arrives = turn + 1, Guard = guard, Settles = true },
+            ]);
+        });
+        await Press(Key.W);
+        Check(main.World.ShowsWays, "W shows the ways of followers with large text too");
+        await Photograph("large-ways");
+        await Press(Key.W);
+        Check(!main.World.ShowsWays, "W hides them again");
     }
 
     /// <summary>Only the first blow of a battle pauses it, and only for a player who gives the orders.</summary>
