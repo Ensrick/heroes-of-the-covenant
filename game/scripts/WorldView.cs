@@ -10,11 +10,28 @@ public partial class WorldView : TileView
     /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
     private const float Fog = 0.5f;
 
+    /// <summary>
+    /// Signs of travellers stand side by side from here, right of the towers of a town, so that the army and the place on their
+    /// tile stay readable.
+    /// </summary>
+    private const float TravellersX = 26;
+    private const float TravellersY = 6;
+    private const float TravellerWidth = 18;
+    private const float TravellerHeight = 28;
+
+    /// <summary>The pennant of a band of mercenaries, beside the top of its pole.</summary>
+    private static readonly Vector2[] Pennant = [new(1, -28), new(16, -22), new(1, -16)];
+
+    /// <summary>The neck of a merchant's sack above its middle, wider where it is tied.</summary>
+    private static readonly Vector2[] SackNeck = [new(-3, -6), new(3, -6), new(6, -14), new(-6, -14)];
+
     /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
     private readonly Dictionary<GridPoint, bool> _steps = [];
     private Army? _selected;
     private TravelPlan? _plan;
     private bool _showsWays;
+    private GridPoint? _hovered;
+    private Vector2? _mouse;
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
@@ -65,6 +82,12 @@ public partial class WorldView : TileView
             QueueRedraw();
         }
     }
+
+    /// <summary>
+    /// What the map says about the tile under the mouse: who travels there, like "Mercenaries and a merchant". Empty where the
+    /// player sees nobody travel.
+    /// </summary>
+    public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
 
     protected override Torus Grid => Session.View.Map.Grid;
 
@@ -117,6 +140,25 @@ public partial class WorldView : TileView
                 centre, army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black,
                 hasLord: !isWild && army.Squads.Exists(squad => squad.Id == view.State.Players[army.Owner].Lord));
         }
+
+        DrawTravellers(centre, view.TravellersOn(tile));
+    }
+
+    /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
+    protected override void DrawOnTop()
+    {
+        if (ShowsWays)
+        {
+            DrawWays();
+        }
+
+        // The map may have moved under a mouse that rests.
+        _hovered = _mouse is { } at ? TileAt(at) : null;
+        if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
+        {
+            // Just above their signs.
+            DrawNote(tile, new Vector2(TravellersX + (travellers.Count * TravellerWidth / 2), TravellersY - TravellerHeight - 4), EffectText.Passers(travellers));
+        }
     }
 
     /// <summary>
@@ -124,13 +166,8 @@ public partial class WorldView : TileView
     /// they come to stand guard and when they arrive. Followers who come to guard the place that they live in get a frame around
     /// it. Nobody knows of the followers of others, and those whom a player sends away belong to nobody on the way.
     /// </summary>
-    protected override void DrawOnTop()
+    private void DrawWays()
     {
-        if (!ShowsWays)
-        {
-            return;
-        }
-
         PlayerView view = Session.View;
         Color color = Session.ColorOf(view.Viewer);
         foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)))
@@ -152,9 +189,30 @@ public partial class WorldView : TileView
         }
     }
 
+    /// <summary>Only a change of who is under the mouse changes the map.</summary>
+    protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
+    {
+        _mouse = now;
+        GridPoint tile = TileAt(now);
+        if (tile != _hovered)
+        {
+            string hint = Hint;
+            _hovered = tile;
+            if (hint.Length > 0 || Hint.Length > 0)
+            {
+                QueueRedraw();
+            }
+        }
+    }
+
     protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
         (Session.View.ArmyAt(tile) is not null && IsOnArmy(centre, point))
-            || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point));
+            || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point))
+            || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point);
+
+    /// <summary>The signs of travellers reach into the tiles around theirs.</summary>
+    private static bool IsOnTravellers(Vector2 centre, int travellers, Vector2 point) => travellers > 0
+        && new Rect2(centre + new Vector2(TravellersX - 3, TravellersY - TravellerHeight - 2), new Vector2((travellers * TravellerWidth) + 3, TravellerHeight + 4)).HasPoint(point);
 
     protected override void OnLeftClick(Vector2 at) => Click(at, isOrder: false);
 
@@ -164,6 +222,37 @@ public partial class WorldView : TileView
     {
         GridPoint clicked = TileAt(at);
         EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y), isOrder);
+    }
+
+    /// <summary>
+    /// Placeholder signs, side by side: a pennant on a pole for a band of mercenaries, and a sack for a merchant. Whoever sees the
+    /// tile sees them, on the way and where they stay.
+    /// </summary>
+    private void DrawTravellers(Vector2 centre, IReadOnlyList<Traveller> travellers)
+    {
+        Vector2 foot = centre + new Vector2(TravellersX, TravellersY);
+        foreach (Traveller traveller in travellers)
+        {
+            if (traveller.Kind == TravellerKind.Merchant)
+            {
+                Vector2 body = foot + new Vector2(8, -9);
+                Vector2[] neck = [.. SackNeck.Select(point => body + point)];
+                DrawColoredPolygon(neck, Colors.Peru);
+                DrawPolyline([.. neck, neck[0]], Colors.Black, 1.5f);
+                DrawCircle(body, 10, Colors.Black);
+                DrawCircle(body, 8.5f, Colors.Peru);
+                DrawLine(body + new Vector2(-4, -9), body + new Vector2(4, -9), Colors.Gold, 3);
+            }
+            else
+            {
+                Vector2[] pennant = [.. Pennant.Select(point => foot + point)];
+                DrawLine(foot, foot + new Vector2(0, -TravellerHeight), Colors.Black, 3);
+                DrawColoredPolygon(pennant, Colors.WhiteSmoke);
+                DrawPolyline([.. pennant, pennant[0]], Colors.Black, 1.5f);
+            }
+
+            foot.X += TravellerWidth;
+        }
     }
 
     /// <summary>Like "Turn 5: 3 followers, Archer (2) to guard".</summary>

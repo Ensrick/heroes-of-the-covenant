@@ -151,6 +151,12 @@ instead of 26, and only 17 of 100 stay open instead of 32. With 200 games per ro
 before, 21 open instead of 23, so part of that is chance. Whoever moves first won 46 of the 83 decided games on First
 Steps and 35 of 78 on random worlds, which is chance as well.
 
+Since mercenaries and merchants walk the map, a way that is too long for the time that chance gave them takes longer, on
+average a tenth of a turn on First Steps and a fifth on random worlds. The report shows 8.2 and 8.2 visits on First
+Steps and 8.8 and 8.5 on random worlds. In the rows with a handicap the two players differ by 0.3 at most, except where
+Chaos has no villages on First Steps: 8.3 and 8.9. Whoever moves second won 45 of the 80 decided games there, and chance
+alone often makes such a difference in a hundred games.
+
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
@@ -226,13 +232,13 @@ that again when heroes learn skills.
 - Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
   squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
   squads on turn 21, all their armies together, so a full army has hardly been put to the test.
-- Order wins 58 of 100 games between the computer players on First Steps, and 55 in random worlds. An edge of one
-  percent in battle is enough for that, so it changes with every new unit or rule. Whoever moves first wins 56 on First
-  Steps, and 48 in random worlds.
+- Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
+  percent in battle is enough for that. Now Chaos wins 45 of 100 games on First Steps and Order 40, and in random worlds
+  Order wins 43 and Chaos 34.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 3 of 100 games between computer players nobody has won by turn 60. Both have a full army then, but do not find each
-  other, or neither is strong enough for the other's walls.
+- In 15 of 100 games between computer players on First Steps, and in 23 of 100 in random worlds, nobody has won by turn
+  60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.

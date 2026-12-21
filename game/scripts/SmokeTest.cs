@@ -411,8 +411,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>
-    /// Mercenaries and a merchant stay at the capital. The player hires a squad, buys the artifact and better trade, and then
-    /// hears of the next band that comes.
+    /// Mercenaries and a merchant stay at the capital. The player hires a squad, buys the artifact and better trade, sees the
+    /// next band on its way, and hears when it comes.
     /// </summary>
     private async Task HireMercenariesAndTrade()
     {
@@ -431,14 +431,20 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Arrange(session, () =>
         {
             player.Gold += 2000;
-            (band.Host, band.Site, band.Until) = (session.HumanPlayer, capital.Id, leaves);
+            (band.Host, band.Site, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
             band.Squads.AddRange([Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2), hired]);
-            (merchant.Host, merchant.Site, merchant.Until) = (session.HumanPlayer, capital.Id, leaves);
+            (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
         });
         await LookAt(capital);
         Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
             $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
         await Photograph("travellers-place");
+
+        // Their signs stand side by side, so the second one reaches beyond the tile.
+        Vector2 middle = main.World.ToScreen(capital.Position);
+        float zoom = middle.Y - main.World.ToScreen(capital.Position, above: 1).Y;
+        await MoveMouse(middle + (new Vector2(54, 2) * zoom), by: Vector2.One, held: 0);
+        Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second sign, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
@@ -464,15 +470,30 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Stores.First().TooltipText.Contains($"better prices for {rules.TradeTurns} more turns", StringComparison.Ordinal), "the gold tells how long better trade lasts");
         await Photograph("trade");
 
-        // The rest of the band goes on, and the next one comes to the capital.
+        // The rest of the band goes on, and the next one comes to the capital. It stands in front of it, where the player sees it.
+        GridPoint near = StepsFrom(campaign, capital.Position).OrderBy(step => campaign.Map.Grid.Delta(capital.Position, step) is { X: >= 0, Y: >= 0 } ? 0 : 1).First();
         Arrange(session, () =>
         {
             band.Squads.Clear();
-            (band.Site, band.Until) = (null, campaign.State.Turn + 1);
+            (band.Site, band.Goal, band.Position, band.Until) = (null, capital.Id, near, campaign.State.Turn + 1);
         });
+        await SeeTravellersOn(near, "Mercenaries");
+        await Photograph("travellers-on-the-way");
         await EndTurn();
-        Check(band.Site == capital.Id && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
+        Check(band.Site == capital.Id && band.Position == capital.Position
+            && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
+    }
+
+    /// <summary>The map says who travels on a tile when the mouse rests on them, and so does a click on them.</summary>
+    private async Task SeeTravellersOn(GridPoint tile, string who)
+    {
+        await NextFrames();
+        main.World.Focus(tile);
+        await MoveMouse(main.World.ToScreen(tile), by: Vector2.One, held: 0);
+        Check(main.World.Hint == who, $"the map says who travels under the mouse, not \"{main.World.Hint}\"");
+        await ClickOn(tile);
+        Check(main.Message.EndsWith($"{who} are there.", StringComparison.Ordinal), $"a click on travellers says who they are, not \"{main.Message}\"");
     }
 
     /// <summary>
@@ -1001,7 +1022,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         {
             foreach (Traveller traveller in campaign.State.Travellers.Where(traveller => traveller.Host == session.HumanPlayer))
             {
-                (traveller.Site, traveller.Until) = (capital.Id, campaign.State.Turn + session.Content.Rules.Travellers.Stay);
+                (traveller.Site, traveller.Goal, traveller.Position, traveller.Until) = (capital.Id, null, capital.Position, campaign.State.Turn + session.Content.Rules.Travellers.Stay);
                 if (traveller.Kind == TravellerKind.Mercenaries)
                 {
                     traveller.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:outlaw-archer"]).Select(unit => Squad.Fresh(session.Content, campaign.State.TakeId(), unit, level: 1)));

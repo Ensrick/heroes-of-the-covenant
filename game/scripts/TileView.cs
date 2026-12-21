@@ -161,18 +161,19 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// The tile that a click means. Armies and sites are drawn taller than their tile, so they cover a part
-    /// of the three tiles behind them.
+    /// of the three tiles behind them. What stands beside the middle of its tile can also reach into the two tiles to the right
+    /// of it.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
         GridPoint ground = CellAt(point);
-        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1)])
+        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1), (0, 0), (-1, 1), (-1, 0)])
         {
-            GridPoint front = new(ground.X + x, ground.Y + y);
-            if (IsCovered(Grid.Wrap(front), CentreOf(new Vector2I(front.X, front.Y)), point))
+            GridPoint near = new(ground.X + x, ground.Y + y);
+            if (IsCovered(Grid.Wrap(near), CentreOf(new Vector2I(near.X, near.Y)), point))
             {
-                return Grid.Wrap(front);
+                return Grid.Wrap(near);
             }
         }
 
@@ -267,6 +268,10 @@ public abstract partial class TileView : Node2D
     /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
     protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
         DrawLines(NearestCentreOf(tile) - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
+
+    /// <summary>A line of text at a point of a tile, in front of everything that stands on the tiles.</summary>
+    /// <param name="offset">From the middle of the tile to the middle of the foot of the text.</param>
+    protected void DrawNote(GridPoint tile, Vector2 offset, string text) => DrawLabel(NearestCentreOf(tile) + offset, text, WayTextSize, Colors.White);
 
     /// <summary>
     /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and

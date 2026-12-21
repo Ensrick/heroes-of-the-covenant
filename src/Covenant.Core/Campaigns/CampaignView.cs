@@ -106,6 +106,9 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
     public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
 
+    /// <summary>Mercenaries and merchants on a tile, on their way or where they stay, in the order in which they travel.</summary>
+    public IReadOnlyList<Traveller> TravellersOn(GridPoint point) => [.. State.Travellers.Where(traveller => traveller.Position == point)];
+
     /// <summary>The squads of mercenaries whom the owner of a place can hire there.</summary>
     public IReadOnlyList<Squad> MercenariesAt(Site site) =>
         [.. TravellersAt(site).Where(traveller => traveller.Kind == TravellerKind.Mercenaries).SelectMany(traveller => traveller.Squads)];

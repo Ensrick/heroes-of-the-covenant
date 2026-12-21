@@ -385,9 +385,12 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Host = 2), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Site = "nowhere"), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", FigureHealth = [100] })), StringComparison.Ordinal);
+        Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
+        Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Goal = "nowhere"), StringComparison.Ordinal);
+        Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Site = state.Sites[0].Id), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state =>
         {
-            state.Travellers[0].Site = state.Sites[0].Id;
+            (state.Travellers[0].Site, state.Travellers[0].Goal, state.Travellers[0].Position) = (state.Sites[0].Id, null, state.Sites[0].Position);
             state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", Level = 0, FigureHealth = [100] });
         }), StringComparison.Ordinal);
         Assert.Contains("impossible time", Problem(state => state.Players[0].TradeDeal = -1), StringComparison.Ordinal);

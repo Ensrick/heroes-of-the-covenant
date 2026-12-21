@@ -133,6 +133,33 @@ internal static class EffectText
         .OrderBy(group => group.Key)
         .Select(group => $"Until turn {group.Key - 1}: {Who([.. group])}."));
 
+    /// <summary>
+    /// Who travels on a tile, as anyone who sees it can tell, like "Mercenaries and a merchant". Only the owner of the place
+    /// where they stay learns more, from its panel.
+    /// </summary>
+    public static string Passers(IReadOnlyList<Traveller> travellers)
+    {
+        int merchants = travellers.Count(traveller => traveller.Kind == TravellerKind.Merchant);
+        int bands = travellers.Count - merchants;
+        List<string> who = [];
+        if (bands > 0)
+        {
+            who.Add(bands == 1 ? "mercenaries" : $"{bands} bands of mercenaries");
+        }
+
+        if (merchants > 0)
+        {
+            who.Add(merchants == 1 ? "a merchant" : $"{merchants} merchants");
+        }
+
+        string text = string.Join(" and ", who);
+        return text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    }
+
+    /// <summary>The same as a sentence, like "Mercenaries and a merchant are there."</summary>
+    public static string PassersThere(IReadOnlyList<Traveller> travellers) =>
+        travellers.Count == 0 ? string.Empty : $"{Passers(travellers)} {(travellers is [{ Kind: TravellerKind.Merchant }] ? "is" : "are")} there.";
+
     /// <summary>Like "mercenaries, a merchant".</summary>
     private static string Who(List<Traveller> travellers)
     {

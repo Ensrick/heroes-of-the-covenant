@@ -84,12 +84,15 @@ public sealed class PlayerView : CampaignView
                 || state.Sites.Exists(site => site.Id == artifact.Site && site.Owner == player)),
             Journeys = state.Journeys.FindAll(journey => journey.Owner == player),
 
-            // Nobody sees them on the way, and only the owner knows who stays at a place.
-            Travellers = state.Travellers.FindAll(traveller => state.Sites.Exists(site => site.Id == traveller.Site && site.Owner == player)),
+            // Whoever sees their tile sees who they are, on the way and where they stay. Only the owner of that place knows more.
+            Travellers = [.. state.Travellers.Where(traveller => IsGuest(traveller) || truth.Sees(player, traveller.Position))
+                .Select(traveller => IsGuest(traveller) ? traveller : traveller.AsSeen())],
 
             // What has happened to the player, but not why, nor who else came.
             Events = [.. state.Events.Where(planned => state.Players[player].Journal.Exists(entry => entry.Event == planned.Id))
                 .Select(planned => planned with { When = new EventCause(), Then = planned.Then with { Creatures = null } })],
         };
+
+        bool IsGuest(Traveller traveller) => state.Sites.Exists(site => site.Id == traveller.Site && site.Owner == player);
     }
 }

@@ -28,7 +28,10 @@ public sealed class CampaignState
     /// <summary>Followers on their way, the oldest first. Nobody knows of those of others.</summary>
     public List<Journey> Journeys { get; init; } = [];
 
-    /// <summary>Mercenaries and merchants, always in the same order. Players only know of those who stay at their own places.</summary>
+    /// <summary>
+    /// Mercenaries and merchants, always in the same order. Players see those whose tile they see, and only know more of those
+    /// who stay at their own places.
+    /// </summary>
     public List<Traveller> Travellers { get; init; } = [];
 
     /// <summary>Everything that the maker of the map has planned. Players only know what has happened to them.</summary>
@@ -123,7 +126,10 @@ public sealed class CampaignState
         {
             hash.Add((int)traveller.Kind);
             hash.Add(traveller.Host);
+            hash.Add(traveller.Position.X);
+            hash.Add(traveller.Position.Y);
             hash.Add(traveller.Site ?? string.Empty);
+            hash.Add(traveller.Goal ?? string.Empty);
             hash.Add(traveller.Until);
             hash.Add(traveller.Artifact ?? string.Empty);
             AddSquads(hash, traveller.Squads);
@@ -476,18 +482,30 @@ public enum TravellerKind
 }
 
 /// <summary>
-/// Mercenaries or a merchant, who travel from the places of one player to those of the next, always in the same order. The map
-/// does not show them on the way, and only the owner of the place where they stay knows of them.
+/// Mercenaries or a merchant, who walk across the map from the places of one player to those of the next, always in the same
+/// order. Whoever sees their tile sees them, but only the owner of the place where they stay knows more of them.
 /// </summary>
 public sealed class Traveller
 {
     public required TravellerKind Kind { get; init; }
 
-    /// <summary>The player whose place they stay at, or on the way the next one whom they want to visit.</summary>
+    /// <summary>
+    /// The player whose place they stay at, or on the way the one whom they visit next. <see cref="Player.Nobody"/> for those
+    /// whom a player only sees, see <see cref="AsSeen"/>.
+    /// </summary>
     public required int Host { get; set; }
+
+    /// <summary>Where they are: on their way, or at the place where they stay.</summary>
+    public GridPoint Position { get; set; }
 
     /// <summary>The site where they stay, whoever holds it now. Null while they are on their way.</summary>
     public string? Site { get; set; }
+
+    /// <summary>
+    /// On the way, the place that they walk to: one of their host, or while the host has none, of somebody else. Null while they
+    /// stay, or while no player has a place for them.
+    /// </summary>
+    public string? Goal { get; set; }
 
     /// <summary>While they stay, the turn in which they leave. On the way, the turn in which they arrive.</summary>
     public required int Until { get; set; }
@@ -497,6 +515,9 @@ public sealed class Traveller
 
     /// <summary>The artifact that a merchant sells, or null. Nobody else has it meanwhile.</summary>
     public string? Artifact { get; set; }
+
+    /// <summary>What anyone who sees their tile sees: who they are and where, but not whom they visit, what they offer, or until when.</summary>
+    internal Traveller AsSeen() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Until = 0 };
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

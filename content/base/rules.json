@@ -143,6 +143,7 @@
     "stay": 3,
     "roamLeast": 4,
     "roamMost": 10,
+    "march": 700,
     "squads": 3,
     "tradeTurns": 10,
     "tradePrice": 50,

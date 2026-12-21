@@ -65,6 +65,46 @@ public static class Pathfinder
         return costs;
     }
 
+    /// <summary>
+    /// Cheapest travel cost from every tile to one tile, by tile index. The way there can cost more or less than the way back,
+    /// because every step costs what the tile that it enters costs. Nobody sets out from where nobody can stand, so such tiles
+    /// count as unreachable.
+    /// </summary>
+    /// <param name="limit">Tiles from which it costs more than this count as unreachable.</param>
+    public static int[] CostsTo(WorldMap map, GridPoint goal, int limit = Unreachable)
+    {
+        Torus grid = map.Grid;
+        int[] costs = new int[grid.Count];
+        Array.Fill(costs, Unreachable);
+        costs[grid.IndexOf(goal)] = 0;
+        OpenTiles open = new(grid.Count, map.MostExpensiveStep);
+        open.Add(grid.IndexOf(goal), 0);
+        while (open.TryTake(out int tile))
+        {
+            // A step from a neighbour onto this tile is as long as the step back, and possible whenever that one is.
+            ReadOnlySpan<int> around = grid.NeighboursOf(tile);
+            for (int direction = 0; direction < around.Length; direction++)
+            {
+                int previous = around[direction];
+                int cost = costs[tile] + map.StepCost(tile, direction);
+                if (cost >= costs[previous] || cost > limit || !map.CanStep(around, direction))
+                {
+                    continue;
+                }
+
+                if (costs[previous] != Unreachable)
+                {
+                    open.Remove(previous, costs[previous]);
+                }
+
+                costs[previous] = cost;
+                open.Add(previous, cost);
+            }
+        }
+
+        return costs;
+    }
+
     /// <summary>A* from one tile to another.</summary>
     /// <param name="isBlocked">Extra obstacles, such as tiles held by others. The destination is never tested.</param>
     /// <returns>The cheapest path, or null when there is none or it would be empty.</returns>
