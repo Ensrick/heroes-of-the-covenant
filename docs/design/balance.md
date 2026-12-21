@@ -151,6 +151,12 @@ instead of 26, and only 17 of 100 stay open instead of 32. With 200 games per ro
 before, 21 open instead of 23, so part of that is chance. Whoever moves first won 46 of the 83 decided games on First
 Steps and 35 of 78 on random worlds, which is chance as well.
 
+Since mercenaries and merchants walk the map, a way that is too long for the time that chance gave them takes longer, on
+average a tenth of a turn on First Steps and a fifth on random worlds. The report shows 8.2 and 8.2 visits on First
+Steps and 8.7 and 8.5 on random worlds. In the rows with a handicap the two players differ by up to 0.9, in the row
+where Chaos has no villages on First Steps. That row with 200 other games differs by 0.24, because whoever moved second
+there had won 44 of the 77 decided games, so that is chance.
+
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
