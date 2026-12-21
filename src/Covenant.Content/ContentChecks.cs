@@ -398,6 +398,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "march", unit.March, 100, 3000),
         .. InRange(unit.Id, "melee.attack", unit.Melee.Attack, 10, 10_000),
         .. InRange(unit.Id, "melee.intervalMs", unit.Melee.IntervalMs, 200, 10_000),
+        .. InRange(unit.Id, "melee.accuracy", unit.Melee.Accuracy, 1, FixedMath.Whole),
         .. InRange(unit.Id, "melee.reach", unit.Melee.Reach, 100, 3000),
         .. InRange(unit.Id, "melee.force", unit.Melee.Force ?? 0, 0, 5 * FixedMath.Whole),
         .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),

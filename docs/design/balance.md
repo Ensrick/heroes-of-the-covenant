@@ -16,7 +16,7 @@ square of its size. The root turns strength into a price, so that twice the gold
 `M` is the battle size we price for, because a swarm is worth more in a large battle than in a duel.
 
 `d` is the average over a battle in which the figure fights for 20 seconds. Blows alone give the usual damage per
-second. On top of that come
+second of those that land. On top of that come
 
 - two collisions at full momentum for a rider,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting

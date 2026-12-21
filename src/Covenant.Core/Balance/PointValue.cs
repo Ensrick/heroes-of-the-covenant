@@ -25,7 +25,7 @@ public static class PointValue
     private static long DamageInBattle(GameRules rules, UnitDef unit, int level)
     {
         long time = rules.Pricing.Seconds * 1000L;
-        long blow = Combat.AtLevel(rules, unit, unit.Melee.Attack, level);
+        long blow = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, unit.Melee.Attack, level), unit.Melee.Accuracy);
         long damage = (long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions;
         if (unit.Ranged is { } ranged)
         {

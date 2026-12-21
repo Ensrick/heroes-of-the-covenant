@@ -217,11 +217,18 @@ public static class CampaignAi
             return null;
         }
 
-        // Nobody can stop where a friend stands. The last tile in reach is always free, or the goal itself.
+        // Nobody can stop where a friend stands. The last tile in reach is always free, or the goal itself. If that is a friend
+        // who has no room left, the army waits.
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
         int stop = way.FindIndex(tile => campaign.ArmyAt(tile) is null);
-        return new MoveArmy(army.Id, stop < 0 ? way[^1] : way[stop]);
+        GridPoint to = stop < 0 ? way[^1] : way[stop];
+        return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
     }
+
+    /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend with room for all of it.</summary>
+    private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
+        campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
+            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads;
 
     /// <summary>
     /// The way to the best goal, unless the army would end its turn where a much stronger enemy can attack it. An army that
@@ -248,11 +255,13 @@ public static class CampaignAi
     /// <summary>
     /// The ways to some goals. Only a friend in the way can stop a rested army, and then it looks for something else to do.
     /// Whoever has marched already stays until tomorrow, because a step towards another goal would lead away from the best one.
+    /// A friend who has no room for the army is no goal at all.
     /// </summary>
     private static IEnumerable<TravelPlan> PlansFor(CampaignView campaign, Army army, IEnumerable<GridPoint> goals)
     {
         bool isRested = CampaignView.MovementLeft(army.Squads) >= campaign.FullMovement(army.Squads);
-        return goals.Select(goal => campaign.PlanTravel(army, goal)).OfType<TravelPlan>().Where(plan => plan.ReachableSteps > 0 || !isRested);
+        return goals.Where(goal => CanEnter(campaign, army, goal)).Select(goal => campaign.PlanTravel(army, goal)).OfType<TravelPlan>()
+            .Where(plan => plan.ReachableSteps > 0 || !isRested);
     }
 
     /// <summary>The army that everything turns on: that of the lord, or the strongest one of a faction without a lord.</summary>

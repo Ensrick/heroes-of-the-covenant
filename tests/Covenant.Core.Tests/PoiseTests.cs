@@ -305,6 +305,9 @@ public class PoiseTests
                     case FigureAvoided avoided when avoided.ByFigure == figure:
                         hasAttacked = true;
                         break;
+                    case BlowMissed missed when missed.ByFigure == figure:
+                        hasAttacked = true;
+                        break;
                     case FigureAvoided avoided when avoided.Figure == figure:
                         isTouched = true;
                         Avoided++;

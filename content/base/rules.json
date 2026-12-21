@@ -43,7 +43,7 @@
     "least": 3000,
     "drain": 4000,
     "braceMs": 500,
-    "braceDamage": 100000
+    "braceDamage": 90000
   },
   "poise": {
     "mass": 6000,

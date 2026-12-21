@@ -42,14 +42,14 @@
 - These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
 - Ordinary troops only hurt with their weapons. Their faith adds no damage.
+- Troops of human size all have the same reach.
 
 **Decided, not built yet**
 
-- Blows can miss as well. So far only shots do.
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it.
-- Troops of human size all have the same reach. A longer reach, blows that hit several at once, and the force to throw
-  somebody back belong to single attacks.
+- A longer reach, blows that hit several at once, and the force to throw somebody back belong to single attacks. So far
+  every unit has only one.
 
 **Provisional**, and how it works until then
 
@@ -57,12 +57,15 @@
   80% and 120%. One hit in twenty is critical and does 175%. So each point of armour makes a figure last 1% longer, and
   100 points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells
   and artifacts.
-- Only shots can miss. How often depends on the shooter, and it is the same at every distance. A shot that misses does
-  nothing.
+- Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
+  average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
+  distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
+  it lands. Charges, spears against a charge and spells always land.
 - Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
   10%. Troops do not yet. Charges and spells can be neither parried nor dodged. The most is `mostAvoidance` in
   `content/base/rules.json`, and `avoidance` of each unit says how much it has.
-- Light infantry reaches a little farther than the others. Later only its spears against a charge do that.
+- Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry reach 0.7, and as long as
+  every unit has only one blow, all of its blows do. Later only its spears against a charge will.
 
 **Open**
 
@@ -177,7 +180,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   interruptions for the moment.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
-  spear. The rider takes up to ten times a normal blow. The spearman is then busy with this rider, so every spear stops
+  spear. The rider takes up to nine times a normal blow, and the spear never misses. The spearman is then busy with this rider, so every spear stops
   only one.
 - Spearmen without orders, or led by the computer, stand still while riders charge at them.
 - An order to move also rides through enemies on the way.

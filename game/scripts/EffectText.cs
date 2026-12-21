@@ -16,7 +16,8 @@ internal static class EffectText
         [
             (true, $"{unit.Name}, level {level}"),
             (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health and {unit.Armour} armour"),
-            (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"),
+            (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"
+                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty)),
             (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"),
             (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),
             (unit.Braces, "Stop a charge if they stand still"),
