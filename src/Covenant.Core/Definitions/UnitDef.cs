@@ -30,7 +30,8 @@ public enum Stagger
 /// <param name="IntervalMs">Time between two attacks of one figure.</param>
 /// <param name="Reach">Gap in milli-tiles at which a figure can hit, measured edge to edge.</param>
 /// <param name="Force">Share of the mass of the figure that a blow carries, in basis points. Null for the usual one in the rules.</param>
-public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null);
+/// <param name="Accuracy">Chance of each blow to land, in basis points. Without one every blow lands.</param>
+public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>

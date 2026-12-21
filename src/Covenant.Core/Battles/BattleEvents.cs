@@ -20,6 +20,9 @@ public enum HitKind
 
 public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind) : BattleEvent;
 
+/// <summary>A blow missed. Whether a shot lands is decided when it is shot, see <see cref="ShotFired"/>.</summary>
+public sealed record BlowMissed(int Figure, int ByFigure) : BattleEvent;
+
 /// <summary>A blow or a shot that would have landed was parried or dodged.</summary>
 /// <param name="IsSeen">
 /// Whether it was a dangerous attack that was narrowly avoided. Only then does the figure parry or dodge where it can be seen,

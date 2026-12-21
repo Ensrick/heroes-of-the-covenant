@@ -47,6 +47,17 @@ public class ChargeTests
     }
 
     [Fact]
+    public void A_charge_lands_even_for_riders_whose_blows_would_all_miss()
+    {
+        Battle battle = Start(Riders with { Figures = 1, Melee = Riders.Melee with { Accuracy = 1 } }, Giant, SquadOrder.Hold);
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1)));
+        List<BattleEvent> events = Run(battle, 15 * Battle.TicksPerSecond);
+        Assert.Single(events.OfType<FigureHit>(), hit => hit.ByFigure == 0);
+        Assert.Contains(events, happened => happened is FigureHit { ByFigure: 0, Kind: HitKind.Impact });
+        Assert.True(events.OfType<BlowMissed>().Count(blow => blow.ByFigure == 0) > 3);
+    }
+
+    [Fact]
     public void A_charge_ends_at_whoever_is_too_strong_to_ride_down()
     {
         Battle battle = Start(Riders with { Figures = 1 }, Giant, SquadOrder.Hold);

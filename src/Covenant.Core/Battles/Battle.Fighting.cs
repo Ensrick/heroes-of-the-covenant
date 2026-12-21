@@ -114,7 +114,7 @@ public sealed partial class Battle
         bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
         return squad.Unit.Ranged is { } ranged && !isClose
             ? DamageOf(squad.RangedAttack) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
-            : DamageOf(squad.MeleeAttack) * 1000 / squad.Unit.Melee.IntervalMs;
+            : DamageOf(squad.MeleeAttack) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.Unit.Melee.IntervalMs;
 
         long DamageOf(int attack) => (long)Combat.ExpectedDamage(_rules, attack, squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
@@ -150,6 +150,15 @@ public sealed partial class Battle
                 continue;
             }
 
+            // Blows can miss. Whether a shot lands was decided when it was shot. Charges, spears against a charge and spells
+            // always land. Nobody rolls who never misses.
+            UnitDef attacker = _squadOfFigure[hit.By].Unit;
+            if (hit.Kind == HitKind.Blow && attacker.Melee.Accuracy < FixedMath.Whole && !_rng.Chance(attacker.Melee.Accuracy))
+            {
+                _events.Add(new BlowMissed(hit.At, hit.By));
+                continue;
+            }
+
             // Blows and shots can be parried or dodged, charges and spells not. Nobody rolls who never avoids anything.
             int landing = Combat.Landing(_rules, target.Unit);
             if (hit.Kind is HitKind.Blow or HitKind.Shot && landing < FixedMath.Whole)
@@ -164,7 +173,7 @@ public sealed partial class Battle
             }
 
             // Armour helps against weapons, and resistance, already counted, against spells.
-            int expected = hit.Kind == HitKind.Spell ? Math.Max(1, hit.Attack) : Combat.ExpectedDamage(_rules, hit.Attack, _squadOfFigure[hit.By].Unit, target.Unit, target.Armour);
+            int expected = hit.Kind == HitKind.Spell ? Math.Max(1, hit.Attack) : Combat.ExpectedDamage(_rules, hit.Attack, attacker, target.Unit, target.Armour);
             int damage = Combat.RollDamage(_rules, expected, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make

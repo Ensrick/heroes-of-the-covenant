@@ -351,6 +351,27 @@ public class BattleTests
         Assert.Equal(hits, events.OfType<FigureHit>().Count(hit => hit.Kind == HitKind.Shot));
     }
 
+    [Fact]
+    public void Blows_miss_as_often_as_the_accuracy_of_the_attacker_says()
+    {
+        UnitDef wall = Ogre with { Health = 100_000, Melee = new MeleeDef(10, 10_000, 400) };
+        Battle battle = new(Rules, Open(), Setups([Troopers with { Melee = Troopers.Melee with { Accuracy = 6000 } }]), Setups([wall]), new Rng(1));
+        battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1)));
+        battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.Hold));
+        List<BattleEvent> events = [];
+        for (int tick = 0; tick < 60 * Battle.TicksPerSecond; tick++)
+        {
+            events.AddRange(battle.Step());
+        }
+
+        int[] attackers = [.. battle.Squads[0].Figures.Select(figure => figure.Id)];
+        int missed = events.OfType<BlowMissed>().Count(blow => attackers.Contains(blow.ByFigure));
+        int landed = events.OfType<FigureHit>().Count(hit => hit.Kind == HitKind.Blow && attackers.Contains(hit.ByFigure));
+        Assert.True(missed + landed > 100, $"{missed + landed} blows");
+        Assert.InRange(missed * 100 / (missed + landed), 40 - 8, 40 + 8);
+        Assert.DoesNotContain(events, happened => happened is BlowMissed { ByFigure: var by } && !attackers.Contains(by));
+    }
+
     /// <summary>Of the shots that would land, the target dodges as many as it can, but never more than the most.</summary>
     [Theory]
     [InlineData(4000, 40)]
