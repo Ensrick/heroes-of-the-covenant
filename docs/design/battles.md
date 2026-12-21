@@ -210,9 +210,9 @@ until they do.
 
 **Decided**: shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand.
 
-**Built**: the order, for the player. A button below the battle and the key F give it to the selected squads that
-still have shots. The computer does not give it yet, so automatic battles, and the prices that they measure, stay as
-they were.
+**Built**: the order, for the player, called Swap Weapons. Its square button in the row of actions right above the
+orders, and the key F, give it to the selected squads that still have shots. The computer does not give it yet, so
+automatic battles, and the prices that they measure, stay as they were.
 
 **Provisional**
 
@@ -224,8 +224,8 @@ they were.
 - Told to shoot again, it shoots for as long as it has shots. Archers without shots fight hand to hand whatever they
   were told.
 - Only a squad that still has shots can be given the order. The button only shows when one of the selected squads has
-  shots, and says what they do: shoot, fight hand to hand, or some of each. When some do each, F tells all of them to
-  fight hand to hand.
+  shots, and its picture shows what they do: shoot, fight hand to hand, or some of each. When some do each, the order
+  tells all of them to fight hand to hand.
 - Mounted archers told to fight hand to hand charge like other riders, and keep their shots.
 - When the computer takes over the squads of a player, it leaves the order as it is. It does not lead mounted archers
   who fight hand to hand away to shoot.
@@ -240,6 +240,8 @@ they were.
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
 - Champions cast. They need mana, and their realm has to know the spell.
+- The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
+  the keys 1 to 9 choose them in the same order.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but

@@ -15,6 +15,9 @@ public partial class Main : Node
 {
     private const string Introduction = "Click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+
+    /// <summary>What the top bar says in battle while no spell is aimed.</summary>
+    internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
 
@@ -61,18 +64,12 @@ public partial class Main : Node
     private Button _travellers = null!;
     private Control _battleBar = null!;
 
-    /// <summary>What the selected squads can do besides moving: the spells of the caster, and shooting or fighting hand to hand.</summary>
-    private HFlowContainer _abilities = null!;
-    private HBoxContainer _spells = null!;
-    private Label _caster = null!;
+    /// <summary>Right above the battle bar: what the selected squads can do besides moving and attacking.</summary>
+    private ActionBar _actions = null!;
 
-    /// <summary>What the row of spells shows: who casts, with how much mana, and the spell that is being aimed.</summary>
-    private (BattleSquad? Caster, int? Mana, int? Aimed) _shownSpells;
+    /// <summary>Whether a spell was aimed a frame ago, while the top bar said how to cast it.</summary>
+    private bool _wasAiming;
     private CheckButton _automatic = null!;
-    private Button _handToHand = null!;
-
-    /// <summary>What the button for shooting or hand to hand shows: how many selected squads have shots, and how many of them fight hand to hand.</summary>
-    private (int Shooters, int HandToHand)? _shownWeapons;
     private Button _retreat = null!;
     private Button _pause = null!;
     private Label _speed = null!;
@@ -127,9 +124,16 @@ public partial class Main : Node
     {
         if (_battleView is not null)
         {
-            RefreshSpells(_battleView);
-            RefreshHandToHand(_battleView);
-            _abilities.Visible = _spells.Visible || _handToHand.Visible;
+            // A spell is put away once it is given, at a right-click or Esc, and when its caster falls, runs out of mana
+            // or is no longer selected. Then the top bar says again how to fight.
+            if (_wasAiming && _battleView.AimedSpell is null)
+            {
+                Say(BattleHint);
+            }
+
+            _wasAiming = _battleView.AimedSpell is not null;
+            _actions.Refresh(_battleView);
+            _actions.Place(_battleBar);
             return;
         }
 
@@ -190,7 +194,7 @@ public partial class Main : Node
             }
             else if (@event.IsActionPressed("hand_to_hand"))
             {
-                SwitchHandToHand();
+                SwapWeapons();
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
@@ -245,6 +249,8 @@ public partial class Main : Node
 
     internal BattleView? CurrentBattle => _battleView;
 
+    internal ActionBar Actions => _actions;
+
     internal TownScreen TownScreen => _townScreen;
 
     internal EditorScreen? Editor => _editor;
@@ -267,7 +273,7 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new[] { _topBar, _worldBar, _placeBar, _battleBar, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
+        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
 
@@ -1022,13 +1028,14 @@ public partial class Main : Node
             : side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 } ? "Guards who leave the field are lost."
             : string.Empty;
         RefreshBattleBar();
-        Say("Drag a box to select, right-click to move or attack. Space starts and pauses.");
+        Say(BattleHint);
     }
 
+    /// <summary>Between the top bar and the actions above the battle bar, so that nothing covers the battlefield.</summary>
     private Rect2 AreaBetweenBars()
     {
         Vector2 screen = GetViewport().GetVisibleRect().Size;
-        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y);
+        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y - _actions.Height);
     }
 
     private Rect2 AreaBelowTopBar()
@@ -1377,73 +1384,8 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>One button for every spell of the player's caster, and why it cannot be used.</summary>
-    private void RefreshSpells(BattleView view)
-    {
-        BattleSquad? caster = view.Caster;
-        if (_shownSpells == (caster, caster?.Mana, view.AimedSpell))
-        {
-            return;
-        }
-
-        _shownSpells = (caster, caster?.Mana, view.AimedSpell);
-        _spells.Visible = caster is not null;
-        if (caster is null)
-        {
-            return;
-        }
-
-        _caster.Text = $"{caster.Unit.Name}: {caster.Mana} mana";
-        while (_spells.GetChildCount() <= caster.Spells.Count)
-        {
-            int number = _spells.GetChildCount() - 1;
-            _spells.AddChild(Widgets.Button(string.Empty, () => AimSpell(number)));
-        }
-
-        for (int number = 0; number < _spells.GetChildCount() - 1; number++)
-        {
-            Button button = _spells.GetChild<Button>(number + 1);
-            button.Visible = number < caster.Spells.Count;
-            if (button.Visible)
-            {
-                SpellDef spell = caster.Spells[number];
-                bool isTooDear = caster.Mana < spell.Mana;
-                button.Text = $"{number + 1} {spell.Name} ({spell.Mana})";
-                button.Disabled = isTooDear;
-                button.TooltipText = EffectText.Describe(spell, value => view.Battle.StrengthOf(caster, value))
-                    + (isTooDear ? " There is not enough mana left. It returns at the start of your turn." : string.Empty);
-                button.Modulate = view.AimedSpell == number ? Colors.Yellow : Colors.White;
-            }
-        }
-    }
-
-    private void SwitchHandToHand()
-    {
-        _battleView?.SwitchHandToHand();
-
-        // A click has pressed or released the button already. It has to show what the squads do, not what was clicked.
-        _shownWeapons = null;
-    }
-
-    /// <summary>Whether the selected squads that still have shots shoot, fight hand to hand, or some of each. Hidden when none has shots.</summary>
-    private void RefreshHandToHand(BattleView view)
-    {
-        List<BattleSquad> shooters = [.. view.SelectedShooters];
-        (int Shooters, int HandToHand) shown = (shooters.Count, shooters.Count(squad => squad.FightsHandToHand));
-        if (_shownWeapons == shown)
-        {
-            return;
-        }
-
-        _shownWeapons = shown;
-        bool isEveryone = shown.HandToHand == shown.Shooters;
-        _handToHand.Visible = shown.Shooters > 0;
-        _handToHand.SetPressedNoSignal(shown.HandToHand > 0 && isEveryone);
-        (_handToHand.Text, _handToHand.TooltipText) = shown.HandToHand == 0
-            ? ("Shooting (F)", "The selected squads shoot while they have shots. F tells them to fight hand to hand and keep their shots.")
-            : isEveryone ? ("Hand to hand (F)", "The selected squads fight hand to hand and keep their shots. F tells them to shoot again.")
-            : ("Some shoot (F)", "Some of the selected squads shoot, the others fight hand to hand. F tells all of them to fight hand to hand.");
-    }
+    /// <summary>The order that the interface calls Swap Weapons: the selected shooters fight hand to hand, or shoot again.</summary>
+    private void SwapWeapons() => _battleView?.SwitchHandToHand();
 
     private void RefreshBattleBar()
     {
@@ -1465,6 +1407,7 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Inherit;
         _worldBar.Show();
         _battleBar.Hide();
+        _actions.Hide();
     }
 
     /// <summary>
@@ -1841,20 +1784,12 @@ public partial class Main : Node
             }
         };
         orders.AddChild(_automatic);
-        _spells = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        _caster = new Label();
-        _spells.AddChild(_caster);
-        _handToHand = Widgets.Toggle(string.Empty, SwitchHandToHand);
+        _battleBar.AddChild(orders);
 
-        // Above the orders, which stay where they are whoever is selected. With large text it wraps rather than widen the panel.
-        _abilities = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center };
-        _abilities.AddThemeConstantOverride("h_separation", 20);
-        _abilities.AddChild(_spells);
-        _abilities.AddChild(_handToHand);
-        VBoxContainer battleRows = new();
-        battleRows.AddChild(_abilities);
-        battleRows.AddChild(orders);
-        _battleBar.AddChild(battleRows);
+        // Above the orders, which stay where they are whoever is selected.
+        _actions = new ActionBar(SwapWeapons, AimSpell);
+        _interface.AddChild(_actions);
+        _actions.Hide();
 
         _townScreen = new TownScreen
         {
