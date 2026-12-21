@@ -72,6 +72,13 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), HostAt(place)));
     }
 
+    /// <summary>The same for the owner of a place when one of its guards has joined the army there.</summary>
+    public int NetIncomeOf(Site place, Squad guard)
+    {
+        int player = place.Owner;
+        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), HostAt(place), guard));
+    }
+
     /// <summary>The same for the owner of a town when one more building stands there.</summary>
     public int NetIncomeOf(Site town, BuildingDef building)
     {
@@ -118,6 +125,25 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public IReadOnlyList<string> GuardsComingTo(Site site) =>
         [.. State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner).Select(journey => journey.Guard).OfType<string>()];
 
+    /// <summary>
+    /// The followers of a place whom the end of the turn and a village that keeps only a few may send on: all with nothing to do
+    /// but those whom the owner has sent there.
+    /// </summary>
+    public static int FreeToGoFrom(Site site) => site.Followers - site.Settled;
+
+    /// <summary>How many turns followers take on a way that costs this much: as long as the way is, and at least one.</summary>
+    public int JourneyTurns(int cost)
+    {
+        int march = Content.Rules.Followers.March;
+        return Math.Max(1, (cost + march - 1) / march);
+    }
+
+    /// <summary>
+    /// Whom followers of one place can stand guard at another place of their side as: those whom the guilds of that place train,
+    /// or else those of the place that they come from. See <see cref="GuardsFrom"/>.
+    /// </summary>
+    public IReadOnlyList<UnitDef> GuardsOffered(Site from, Site to) => GuardsFrom(to) is { Count: > 0 } own ? own : GuardsFrom(from);
+
     /// <summary>How many squads of guards a place has room for. Room alone brings nobody.</summary>
     public int RoomAt(Site site) => PlaceOf(site).Room + BuildingsAt(site).Sum(building => building.Room);
 
@@ -160,6 +186,16 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>Gold that the owner of a place pays there for a squad.</summary>
     public int PriceAt(Site site, UnitDef unit) => WithSurcharge(unit.Price, AttitudeAt(site, site.Owner));
+
+    /// <summary>
+    /// Gold that a player pays when a squad of their guards joins an army: what a recruit of the same troops costs, and for those
+    /// of another faith what recruits of their people ask for, just as for what they need.
+    /// </summary>
+    public int PriceOf(int player, Squad guard)
+    {
+        int price = Content.Units[guard.Unit].Price;
+        return guard.Faith is { } faith ? WithSurcharge(price, Content.AttitudeOf(faith, State.Players[player].Faction.Faith)) : price;
+    }
 
     /// <summary>Goods that a squad needs every turn when the owner of a place recruits it there.</summary>
     public Goods NeedsAt(Site site, UnitDef unit) => WithSurcharge(unit.Needs, AttitudeAt(site, site.Owner));
@@ -387,14 +423,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <param name="recruit">What someone needs who would come on top.</param>
     /// <param name="host">The army that they would join, if there is one.</param>
-    private Goods NeedsOf(int player, Goods recruit, Army? host)
+    /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
+    private Goods NeedsOf(int player, Goods recruit, Army? host, Squad? enlisted = null)
     {
         Army? led = ArmyOfLord(player);
         Goods withLord = Goods.Sum((led?.Squads ?? []).Select(squad => NeedsOf(player, squad)));
         Goods others = Goods.Sum(State.Armies.Where(army => army.Owner == player && army != led).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad)));
         (withLord, others) = host is not null && host == led ? (withLord + recruit, others) : (withLord, others + recruit);
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
-        Goods guards = Goods.Sum(places.SelectMany(site => site.Guards).Select(squad => NeedsOf(player, squad)));
+        Goods guards = Goods.Sum(places.SelectMany(site => site.Guards).Where(squad => squad != enlisted).Select(squad => NeedsOf(player, squad)));
         return withLord.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) + others
             + guards.Each(amount => FixedMath.ApplyBasisPoints(amount, Content.Rules.Garrisons.Needs))
             + Goods.Sum(places.SelectMany(BuildingsAt).Select(building => building.Needs));

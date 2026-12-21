@@ -56,6 +56,7 @@ public partial class Main : Node
     private Label _placeText = null!;
     private Button _recruit = null!;
     private Button _build = null!;
+    private Button _followers = null!;
     private Control _battleBar = null!;
     private HBoxContainer _spells = null!;
     private Label _caster = null!;
@@ -588,6 +589,150 @@ public partial class Main : Node
         Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
+    }
+
+    /// <summary>
+    /// What the player can do with the followers of a place of theirs: send some of them elsewhere, let a guard join the army
+    /// there, and decide whether followers with nothing to do go anywhere by themselves.
+    /// </summary>
+    private void AskAboutFollowers()
+    {
+        if (Place is not { } place || _isWatching)
+        {
+            return;
+        }
+
+        PlayerView campaign = _session.View;
+        int player = _session.HumanPlayer;
+        int gold = campaign.State.Players[player].Gold;
+        bool isByHand = campaign.State.Players[player].DirectsFollowers;
+        bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
+        string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
+
+        // These stay below the guards, so that they can be seen even when the guards have to be scrolled.
+        List<(string Text, Action Pressed)> choices = [];
+        if (place.Followers > 0 && !isHostile)
+        {
+            choices.Add(("Send followers", () => AskWhereToSend(place)));
+        }
+
+        choices.Add((isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand)));
+        choices.Add(("Back", Nothing));
+        _dialog.Ask(
+            $"Followers: {place.Name}",
+            $"Here with nothing to do: {place.Followers}{sent}. Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}. "
+                + (isHostile ? "Its people do not go anywhere for you. " : string.Empty)
+                + (isByHand ? "You send all followers yourself."
+                    : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.")
+                + (place.Guards.Count > 0 ? " A guard can join the army here for the price of a recruit." : string.Empty),
+            Nothing,
+            [[.. place.Guards.Select(Offer)]],
+            [.. choices]);
+
+        Choice Offer(Squad guard)
+        {
+            UnitDef unit = _session.Content.Units[guard.Unit];
+            int price = campaign.PriceOf(player, guard);
+            string hint = EffectText.Describe(_session.Content.Rules, unit, guard.Level, campaign.NeedsOf(player, guard));
+            string name = $"{unit.Name}, level {guard.Level}";
+            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint)
+                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint);
+        }
+    }
+
+    /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>
+    private void AskWhereToSend(Site from)
+    {
+        PlayerView campaign = _session.View;
+        int player = _session.HumanPlayer;
+        int[] costs = Pathfinder.CostsFrom(campaign.Map, from.Position);
+        (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind != PlaceKind.Lair)
+            .Select(site => (site, costs[campaign.Map.Grid.IndexOf(site.Position)])).Where(place => place.Item2 != Pathfinder.Unreachable).OrderBy(place => place.Item2)];
+        SpinBox count = Widgets.NumberField(from.Followers, 1, from.Followers);
+        _dialog.Ask(
+            $"Send followers: {from.Name}",
+            $"{from.Followers} here have nothing to do. At a place of yours they live and stay, or each stands guard as one squad. "
+                + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
+            () => AskAboutFollowers(),
+            Widgets.Form(("How many", count)),
+            [
+                [.. places.Where(place => place.Site.Owner == player && (place.Site != from || campaign.GuardsOffered(from, from).Count > 0)).Select(Offer)],
+                [.. places.Where(place => place.Site.Owner != player).Select(Offer)],
+            ],
+            [],
+            ("Back", () => AskAboutFollowers()));
+
+        Choice Offer((Site Site, int Cost) place)
+        {
+            Site to = place.Site;
+            string whose = to == from ? "here" : to.Owner == player ? "yours" : to.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(to.Owner)}";
+            int turns = campaign.JourneyTurns(place.Cost);
+            return new Choice(
+                $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
+                () => AskHowToSend(from, to, Widgets.NumberIn(count)),
+                to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
+        }
+    }
+
+    /// <summary>Followers who go to a place of the player can live there or stand guard. Those who go to others simply leave.</summary>
+    private void AskHowToSend(Site from, Site to, int followers)
+    {
+        PlayerView campaign = _session.View;
+        string who = followers == 1 ? "1 follower" : $"{followers} followers";
+        if (to.Owner != _session.HumanPlayer)
+        {
+            _dialog.Ask(
+                $"Send away: {to.Name}",
+                $"{who} of {from.Name} leave your side for good. They make whoever holds {to.Name} stronger when they arrive.",
+                () => AskWhereToSend(from),
+                ("Send them away", () => Send(from, to, followers, null)),
+                ("Back", () => AskWhereToSend(from)));
+            return;
+        }
+
+        int free = campaign.FreeRoomAt(to);
+        List<Choice> ways = to == from ? [] : [new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")];
+        ways.AddRange(campaign.GuardsOffered(from, to).Select(unit => new Choice(
+            $"Stand guard as {unit.Name}",
+            followers <= free ? () => Send(from, to, followers, unit.Id) : null,
+            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default))));
+        _dialog.Ask(
+            $"Send {who}: {to.Name}",
+            $"Room for guards there: {free} of {campaign.RoomAt(to)} free. Each of them who stands guard is one squad, at the level of recruits there.",
+            () => AskWhereToSend(from),
+            [ways],
+            ("Back", () => AskWhereToSend(from)));
+    }
+
+    private void Send(Site from, Site to, int followers, string? guard)
+    {
+        CommandResult result = _session.Execute(new SendFollowers(from.Id, to.Id, followers, guard));
+        string what = guard is null ? to.Owner == _session.HumanPlayer ? $"to live at {to.Name}" : $"away to {to.Name}" : $"to guard {to.Name}";
+        Say(result.Events.OfType<FollowersSent>().FirstOrDefault() is { } sent ? $"{followers} of {from.Name} set out {what}. They arrive on turn {sent.Arrives}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void Enlist(Site place, Squad guard)
+    {
+        CommandResult result = _session.Execute(new EnlistGuard(place.Id, guard.Id));
+        if (result.IsDone)
+        {
+            Selected = _session.View.FindArmy(result.Events.OfType<GuardEnlisted>().Single().Army);
+        }
+
+        Say(result.IsDone ? $"A guard of {place.Name} has joined the army: {_session.Content.Units[guard.Unit].Name}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void LeaveFollowersTo(bool isByHand)
+    {
+        CommandResult result = _session.Execute(new DirectFollowers(isByHand));
+        Say(!result.IsDone ? Text(result.Refusal!)
+            : isByHand ? "From now on you send all followers yourself." : "Followers with nothing to do go where guards are wanted again.");
+        RefreshStatus();
+        AskAboutFollowers();
     }
 
     /// <summary>Shows the inside of the chosen town, where the player builds.</summary>
@@ -1253,7 +1398,9 @@ public partial class Main : Node
         _fame.TooltipText = $"Your places bring fame. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
             + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
-            + " Every squad and hero that you recruit takes one, except magical creatures.";
+            + " Every squad and hero that you recruit takes one, except magical creatures."
+            + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, with the Followers button of a place."
+                : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. The Followers button of a place sends them yourself.");
     }
 
     private string Describe(Squad squad, bool isLord)
@@ -1330,11 +1477,13 @@ public partial class Main : Node
 
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
+        _followers.Visible = isOurs && place.Kind != PlaceKind.Lair;
         if (isOurs && place.Kind != PlaceKind.Lair)
         {
             int arriving = campaign.ArrivingAt(site);
+            string sent = site.Settled > 0 ? $", {site.Settled} of them sent here by you" : string.Empty;
             string coming = arriving > 0 ? $", and {arriving} on their way here" : string.Empty;
-            lines.Add(site.Followers > 0 || !_recruit.Visible ? $"Followers: {site.Followers}{coming}."
+            lines.Add(site.Followers > 0 || !_recruit.Visible ? $"Followers: {site.Followers}{sent}{coming}."
                 : $"No followers{coming}. Nobody joins without one, except magical creatures.");
         }
 
@@ -1378,6 +1527,13 @@ public partial class Main : Node
         "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",
         "refusal.has-lord" => "You have a lord already.",
         "refusal.has-built" => "This town has already built something this turn.",
+        "refusal.unknown-place" => "You do not know that place.",
+        "refusal.nobody-lives-there" => "Nobody can live there.",
+        "refusal.already-there" => "They are there already.",
+        "refusal.not-enough-followers" => "Not that many followers here have nothing to do.",
+        "refusal.cannot-guard" => "The guilds cannot train them as these troops.",
+        "refusal.no-room" => "There is not enough room for that many guards there.",
+        "refusal.not-a-guard" => "They do not guard this place.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -1454,10 +1610,12 @@ public partial class Main : Node
         VBoxContainer placeColumn = new();
         _placeText = new Label { CustomMinimumSize = new Vector2(300, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         placeColumn.AddChild(_placeText);
-        HBoxContainer placeButtons = new();
+        // With large text the buttons go below each other rather than widen the panel.
+        HFlowContainer placeButtons = new();
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         _build = Widgets.Button("Enter town", EnterTown);
-        foreach (Button button in (Button[])[_recruit, _build])
+        _followers = Widgets.Button("Followers", AskAboutFollowers);
+        foreach (Button button in (Button[])[_recruit, _build, _followers])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);
@@ -1501,6 +1659,7 @@ public partial class Main : Node
             EffectsOf = EffectsOf,
             Build = Build,
             Recruit = AskWhomToRecruit,
+            Followers = AskAboutFollowers,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

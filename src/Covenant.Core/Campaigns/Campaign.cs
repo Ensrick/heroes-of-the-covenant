@@ -53,6 +53,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
                 PromoteLord order => Promote(order),
+                SendFollowers order => Send(order),
+                EnlistGuard order => Enlist(order),
+                DirectFollowers order => Direct(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -322,12 +325,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return loot;
     }
 
+    /// <summary>The new owner has decided nothing here yet, so nobody stays because they were sent.</summary>
     private void ChangeOwner(Site site, int owner)
     {
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
         site.Owner = owner;
         site.Recruited = 0;
         site.HasBuilt = false;
+        site.Settled = 0;
     }
 
     private string? Recruit(RecruitSquad order)
@@ -370,27 +375,42 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-gold";
         }
 
-        // A full army does not close its place, even if it cannot move away. The recruits gather next to it.
-        Army? army = HostAt(site);
-        GridPoint? position = army is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
-        if (position is null)
+        Army? host = HostAt(site);
+        if (GatheringPoint(site, host) is not { } position)
         {
             return "refusal.army-full";
         }
 
         player.Gold -= price;
         site.Recruited++;
-        site.Followers -= unit.TakesFollower ? 1 : 0;
+        TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
-        if (army is null)
-        {
-            army = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position.Value, Squads = [] };
-            State.Armies.Add(army);
-        }
-
-        army.Squads.Add(squad);
+        Army army = Gather(site, host, position, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
+    }
+
+    /// <summary>
+    /// Where a new squad of a place gathers: with the army there, if it has room. A full army does not close its place, even if
+    /// it cannot move away, so the squad forms a new army next to it then.
+    /// </summary>
+    /// <param name="host">See <see cref="CampaignView.HostAt"/>.</param>
+    /// <returns>Null when no tile next to the full army is free.</returns>
+    private GridPoint? GatheringPoint(Site site, Army? host) =>
+        host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
+
+    /// <summary>A new squad of a place joins the army there, or forms a new one where it gathers.</summary>
+    /// <returns>The army that it belongs to now.</returns>
+    private Army Gather(Site site, Army? host, GridPoint position, Squad squad)
+    {
+        if (host is null)
+        {
+            host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position, Squads = [] };
+            State.Armies.Add(host);
+        }
+
+        host.Squads.Add(squad);
+        return host;
     }
 
     private string? Construct(ConstructBuilding order)
@@ -699,7 +719,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return null;
         }
 
-        State.Turn += State.ActivePlayer == Player.Nobody ? 1 : 0;
+        if (State.ActivePlayer == Player.Nobody)
+        {
+            // Followers who belong to nobody arrive when a new turn begins, before anybody's turn.
+            State.Turn++;
+            ArriveAll(Player.Nobody);
+        }
+
         State.ActivePlayer = next;
         BeginTurn(next);
         return null;

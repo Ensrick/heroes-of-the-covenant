@@ -39,6 +39,9 @@ public partial class TownScreen : Control
 
     public Action Recruit { get; set; } = null!;
 
+    /// <summary>Sends followers of the town elsewhere, or lets a guard join the army.</summary>
+    public Action Followers { get; set; } = null!;
+
     public Action NextTown { get; set; } = null!;
 
     public Action Leave { get; set; } = null!;
@@ -82,7 +85,14 @@ public partial class TownScreen : Control
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(offers);
         _recruit = Widgets.Button("Recruit", () => Recruit());
-        column.AddChild(_recruit);
+        HBoxContainer people = new();
+        foreach (Button button in (Button[])[_recruit, Widgets.Button("Followers", () => Followers())])
+        {
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            people.AddChild(button);
+        }
+
+        column.AddChild(people);
         HBoxContainer buttons = new();
         foreach (Button button in (Button[])[Widgets.Button("Next town (P)", () => NextTown()), Widgets.Button("Leave (Esc)", () => Leave())])
         {
@@ -146,11 +156,14 @@ public partial class TownScreen : Control
         _recruit.Disabled = campaign.RecruitsLeftAt(town) == 0;
         int arriving = campaign.ArrivingAt(town);
         _about.Text = $"You have {EffectText.Gold(gold)} gold. "
-            + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}. " : "No followers are here, so only magical creatures can join. ")
+            + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}{(town.Settled > 0 ? $", {town.Settled} of them sent here by you" : string.Empty)}. "
+                : "No followers are here, so only magical creatures can join. ")
             + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.");
         _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.\n"
             + "Every squad and hero recruited here takes one follower, except magical creatures.\n"
-            + $"Followers who have nothing to do at the end of your turn stand guard. Guards here: {town.Guards.Count} squads, room for {campaign.RoomAt(town)}."
+            + (campaign.State.Players[Session.HumanPlayer].DirectsFollowers ? "You send all followers yourself, with the Followers button."
+                : "Followers who have nothing to do at the end of your turn stand guard, except those whom you have sent here.")
+            + $" Guards here: {town.Guards.Count} squads, room for {campaign.RoomAt(town)}."
             + (arriving > 0 ? $"\n{arriving} more followers are on their way here." : string.Empty);
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);

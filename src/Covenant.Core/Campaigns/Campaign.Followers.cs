@@ -7,6 +7,7 @@ namespace Covenant.Core.Campaigns;
 /// <summary>
 /// Fame brings new followers to the villages, and from there they travel to the towns. When a side loses a place, some of
 /// its followers flee. Every squad and hero that is recruited takes one, see <see cref="CampaignView.HasFollowerFor"/>.
+/// Players can also send followers themselves, even away to others.
 /// </summary>
 public sealed partial class Campaign
 {
@@ -16,11 +17,7 @@ public sealed partial class Campaign
     /// </summary>
     private void MoveFollowers(int player)
     {
-        foreach (Journey journey in State.Journeys.FindAll(journey => journey.Owner == player && journey.Arrives <= State.Turn))
-        {
-            Arrive(journey);
-        }
-
+        ArriveAll(player);
         Site[] villages = [.. State.Sites.Where(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Village)];
         Attract(player, villages);
         foreach (Site village in villages)
@@ -51,27 +48,40 @@ public sealed partial class Campaign
         }
     }
 
-    /// <summary>A village keeps a few followers. All others set out for the closest town of its owner, if there is one.</summary>
+    /// <summary>
+    /// A village keeps a few followers, and those whom its owner has sent there. All others set out for the closest town of its
+    /// owner, if there is one.
+    /// </summary>
     private void SendToTown(Site village)
     {
-        int leaving = village.Followers - Content.Rules.Followers.VillageKeeps;
+        int leaving = village.Followers - Content.Rules.Followers.VillageKeeps - village.Settled;
         if (leaving > 0 && ClosestPlace(village.Owner, village.Position, IsTown) is { } town)
         {
-            village.Followers -= leaving;
+            TakeFollowers(village, leaving);
             SetOut(village.Owner, leaving, village.Id, town);
+        }
+    }
+
+    /// <summary>Followers of a side who have reached their goal by now arrive there, those who set out first before the others.</summary>
+    /// <param name="side">A player, or <see cref="Player.Nobody"/> for those who were sent away.</param>
+    private void ArriveAll(int side)
+    {
+        foreach (Journey journey in State.Journeys.FindAll(journey => journey.Owner == side && journey.Arrives <= State.Turn))
+        {
+            Arrive(journey);
         }
     }
 
     /// <summary>
     /// Travellers join the place that they went to if it is still theirs, and stand guard there if they came for that and there
     /// is room. Otherwise they go on to the closest town of their side, or back to the place that they came from. With neither
-    /// of them left, they are lost.
+    /// of them left, they are lost. Those who were sent away have no side, so they join the place for whoever holds it now.
     /// </summary>
     private void Arrive(Journey journey)
     {
         State.Journeys.Remove(journey);
         Site goal = State.Sites.Single(site => site.Id == journey.To);
-        if (goal.Owner == journey.Owner)
+        if (goal.Owner == journey.Owner || journey.Owner == Player.Nobody)
         {
             if (journey.Guard is { } guard && goal.Guards.Count < RoomAt(goal))
             {
@@ -80,6 +90,7 @@ public sealed partial class Campaign
             else
             {
                 goal.Followers += journey.Followers;
+                goal.Settled += journey.Settles ? journey.Followers : 0;
             }
 
             return;
@@ -106,22 +117,126 @@ public sealed partial class Campaign
         FollowerRules rules = Content.Rules.Followers;
         Rng dice = Rng.ForPurpose(State.Seed, $"flight-{site.Id}", State.Turn);
         int fleeing = FixedMath.ApplyBasisPoints(site.Followers, dice.Between(rules.FleeLeast, rules.FleeMost));
-        site.Followers -= fleeing;
+        TakeFollowers(site, fleeing);
         if (fleeing > 0 && ClosestPlace(loser, site.Position, IsRefuge) is { } refuge)
         {
             SetOut(loser, fleeing, site.Id, refuge);
         }
     }
 
+    /// <summary>
+    /// Followers with nothing to do set out because their player has sent them. Each of those who come to guard is a journey of
+    /// their own, because each of them becomes a squad. Those who go to a place of others leave their side at once, so they
+    /// belong to nobody on the way. Whatever is refused changes nothing.
+    /// </summary>
+    private string? Send(SendFollowers order)
+    {
+        int player = State.ActivePlayer;
+        if (State.Sites.Find(site => site.Id == order.From) is not { } from || from.Owner != player || player == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        // Whether followers keep their faith when they move is still open, so those who would not join do not go either.
+        if (AttitudeAt(from, player) == Attitude.Hostile)
+        {
+            return "refusal.hostile";
+        }
+
+        if (State.Sites.Find(site => site.Id == order.To) is not { } to
+            || (to.Owner != player && !State.Players[player].Knowledge.Sites.Exists(seen => seen.Site.Id == to.Id)))
+        {
+            return "refusal.unknown-place";
+        }
+
+        if (PlaceOf(to).Kind == PlaceKind.Lair)
+        {
+            return "refusal.nobody-lives-there";
+        }
+
+        bool isOurs = to.Owner == player;
+        if (order.Guard is not null && !isOurs)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (order.Guard is null && to == from)
+        {
+            return "refusal.already-there";
+        }
+
+        if (order.Followers < 1 || order.Followers > from.Followers)
+        {
+            return "refusal.not-enough-followers";
+        }
+
+        if (order.Guard is { } unit && !GuardsOffered(from, to).Any(offered => offered.Id == unit))
+        {
+            return "refusal.cannot-guard";
+        }
+
+        if (order.Guard is not null && FreeRoomAt(to) < order.Followers)
+        {
+            return "refusal.no-room";
+        }
+
+        int cost = Pathfinder.CostsFrom(Map, from.Position)[Map.Grid.IndexOf(to.Position)];
+        if (cost == Pathfinder.Unreachable)
+        {
+            return "refusal.no-path";
+        }
+
+        TakeFollowers(from, order.Followers);
+        if (order.Guard is null)
+        {
+            SetOut(isOurs ? player : Player.Nobody, order.Followers, from.Id, (to, cost), settles: isOurs);
+        }
+        else
+        {
+            for (int guard = 0; guard < order.Followers; guard++)
+            {
+                SetOut(player, 1, from.Id, (to, cost), order.Guard, settles: true);
+            }
+        }
+
+        _events.Add(new FollowersSent(player, from.Id, to.Id, order.Followers, order.Guard, State.Turn + JourneyTurns(cost)));
+        return null;
+    }
+
+    /// <summary>The player decides on their own where followers with nothing to do go, or lets them go by themselves again.</summary>
+    private string? Direct(DirectFollowers order)
+    {
+        if (State.ActivePlayer == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        State.Players[State.ActivePlayer].DirectsFollowers = order.ByHand;
+        return null;
+    }
+
+    /// <summary>Followers leave a place. Those whom the owner has sent there are the last to go, because nothing else sends them on.</summary>
+    private static void TakeFollowers(Site site, int leaving)
+    {
+        site.Followers -= leaving;
+        site.Settled = Math.Min(site.Settled, site.Followers);
+    }
+
     /// <summary>A journey takes as many turns as the way is long, and at least one.</summary>
     /// <param name="from">See <see cref="Journey.From"/>.</param>
     /// <param name="guard">See <see cref="Journey.Guard"/>.</param>
-    private void SetOut(int owner, int followers, string from, (Site Site, int Cost) goal, string? guard = null)
-    {
-        int march = Content.Rules.Followers.March;
-        int turns = Math.Max(1, (goal.Cost + march - 1) / march);
-        State.Journeys.Add(new Journey { Owner = owner, Followers = followers, From = from, To = goal.Site.Id, Arrives = State.Turn + turns, Guard = guard });
-    }
+    /// <param name="settles">See <see cref="Journey.Settles"/>.</param>
+    private void SetOut(int owner, int followers, string from, (Site Site, int Cost) goal, string? guard = null, bool settles = false) =>
+        State.Journeys.Add(new Journey
+        {
+            Owner = owner,
+            Followers = followers,
+            From = from,
+            To = goal.Site.Id,
+            Arrives = State.Turn + JourneyTurns(goal.Cost),
+            Guard = guard,
+            Settles = settles,
+        });
 
     /// <summary>The place of a player that followers reach first from here, and what the way costs. Nobody stops them on the way.</summary>
     /// <returns>Null when the player has no such place that can be reached.</returns>
