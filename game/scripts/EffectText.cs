@@ -110,9 +110,6 @@ internal static class EffectText
     /// <summary>Like "4 tiles away".</summary>
     public static string Away(int distance) => distance <= Torus.DiagonalStep ? "the next tile" : $"{Hundredths(distance)} tiles away";
 
-    /// <summary>How much less the squads of an army need while it stays at a place of its owner, in percent.</summary>
-    public static int SavedAtHome(GameRules rules) => (FixedMath.Whole - rules.Garrisons.ArmyNeeds) / 100;
-
     private static string Name(UnitRole role) => role switch
     {
         UnitRole.Infantry => "infantry",

@@ -1335,12 +1335,10 @@ public partial class Main : Node
         int fullMovement = marching.Count > 0 ? Math.Max(movement, _session.View.FullMovement(marching)) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
-        _details.Text = (squads.Count == 0 ? "You have no army. Recruit one in a town."
+        _details.Text = squads.Count == 0 ? "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
             : (marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads: movement" : "Movement")
-                + $" {movement} of {fullMovement}, seen from {EffectText.Away(_session.View.VisibilityOf(marching))}")
-            + (Selected is { } army && army.Owner == _session.HumanPlayer && _session.View.IsAtHome(army)
-                ? $"\nAt a place of yours, the squads of this army need {EffectText.SavedAtHome(_session.Content.Rules)}% less." : string.Empty);
+                + $" {movement} of {fullMovement}, seen from {EffectText.Away(_session.View.VisibilityOf(marching))}";
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
         _artifacts.Visible = artifacts.Count > 0;
         _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
@@ -1435,8 +1433,8 @@ public partial class Main : Node
         List<string> lines = [$"{site.Name}, {(isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}")}"];
         if (place.Kind != PlaceKind.Lair)
         {
-            lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. "
-                + $"Armies of its owner heal faster here and need {EffectText.SavedAtHome(_session.Content.Rules)}% less.");
+            int saved = (FixedMath.Whole - _session.Content.Rules.Garrisons.ArmyNeeds) / 100;
+            lines.Add($"Pays {EffectText.Amounts(campaign.IncomeOf(site), campaign.YieldsOf(site))} per turn. Armies heal faster here and need {saved}% less.");
         }
 
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[_session.HumanPlayer].Faction))
