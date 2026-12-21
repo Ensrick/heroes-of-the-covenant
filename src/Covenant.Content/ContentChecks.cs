@@ -215,6 +215,7 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.stay", rules.Travellers.Stay, 1, 100),
         .. InRange("rules", "travellers.roamLeast", rules.Travellers.RoamLeast, 1, rules.Travellers.RoamMost),
         .. InRange("rules", "travellers.roamMost", rules.Travellers.RoamMost, rules.Travellers.RoamLeast, 1000),
+        .. InRange("rules", "travellers.march", rules.Travellers.March, 100, 3000),
         .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, rules.ArmyMaximumSquads),
         .. InRange("rules", "travellers.tradeTurns", rules.Travellers.TradeTurns, 1, 1000),
         .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),

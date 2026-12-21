@@ -441,6 +441,11 @@ public partial class Main : Node
                 ShowPath(selected, tile);
             }
         }
+        else if (EffectText.PassersThere(_session.View.TravellersOn(tile)) is { Length: > 0 } passers)
+        {
+            // Without an army, a click on travellers at least says who they are.
+            Say(passers);
+        }
 
         RefreshStatus();
     }
@@ -460,7 +465,8 @@ public partial class Main : Node
     {
         List<Squad> marching = Marching;
         _world.Plan = marching.Count > 0 ? _session.View.PlanTravel(army, tile, marching) : null;
-        Say(marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches"));
+        string plan = marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches");
+        Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
     }
 
     /// <summary>One tick more or less in the list of squads. A path on show may look different for those who are left.</summary>

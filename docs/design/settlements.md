@@ -436,6 +436,7 @@ way to stand guard, see [Followers](#followers).
 
 - Mercenaries roam the world. Sometimes they stay in a settlement of a player, who can hire them for that time.
 - Merchants sometimes offer artifacts, or better trade.
+- Mercenaries and merchants really travel the map, from place to place. They do not just turn up like an event.
 - Patrols that belong to nobody guard their own land.
 - Wild and legendary creatures roam, or keep to the land that suits them.
 - All of them are spread over the world, and only so many travel at the same time. More kinds can be added later.
@@ -456,8 +457,26 @@ way to stand guard, see [Followers](#followers).
   the first time on turn 5, when everyone knows their land. They stay 3 turns, and chance decides how long they need to
   the next player each time: 4 to 10 turns. So in a game for two, every player meets a band and a merchant about every
   10 turns.
-- Nobody sees them on the way. Only the owner of the place where they stay knows who is there and until when, and hears
-  of them when they come. They stay where they are whoever holds the place, so whoever takes it can deal with them.
+- They walk. Every band and every merchant stands on a tile, on the way and while it stays, and walks the cheapest way to
+  its goal, with the same costs of the land and the same water as an army. The goal is drawn when they set out, and they
+  set out on the turn their stay ends. They walk about the same share of what is left of the way every turn, so that they
+  arrive in the turn that chance gave them, never sooner. A way too long for that at 700 a turn, about the pace of an
+  army (`march`), takes as long as it takes at that pace.
+- For their first visit they set out on turn 1 from a tile drawn by lot that lies more than 10 tiles from every start,
+  outside the land that anyone knows at the start, and close enough to their goal to arrive on turn 5 at that pace. So
+  nobody sees them first, and no player is favoured. Where no such tile is close enough, they set out from one of those
+  farthest from all starts.
+- If their host loses the place that they walk to, or leaves the game, they turn to another settlement of the same
+  player, drawn by lot, or else to the next player. They keep their time unless the new way is too long for it. While
+  nobody has a settlement for them, they wait where they are.
+- Whoever sees their tile sees them, on the way and while they stay, like an army, and knows whether they are
+  mercenaries or a merchant, and nothing more. Only the owner of the place where they stay knows what they offer and
+  until when, hears of them when they come, and can deal with them. They stay where they are whoever holds the place,
+  so whoever takes it can deal with them.
+- Nobody can attack, stop or deal with them on the way. Armies and travellers may share a tile, and armies do not
+  block them.
+- The world map shows a pennant on a pole for a band of mercenaries and a sack for a merchant, placeholders drawn by the
+  game. Resting the mouse on them or clicking them says which they are.
 - A band brings 3 squads, drawn by lot from the mercenary troops whenever it arrives somewhere. They have the level of
   creatures that move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever
   is not hired goes on with the band and leaves it. The next band is drawn anew.
@@ -481,4 +500,4 @@ way to stand guard, see [Followers](#followers).
   [the computer player](world.md#the-computer-player).
 
 **Open**: how often they come, what they cost, and what they offer. Whether mercenaries ask more from some factions than
-from others, and whether bands should be seen on the map.
+from others. Whether armies can meet, hire, attack or rob them on the road.

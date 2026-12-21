@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 22;
+    public const int CurrentVersion = 23;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;
@@ -176,6 +176,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             || state.Travellers.Exists(traveller => traveller.Kind == TravellerKind.Merchant ? traveller.Squads.Count > 0 : traveller.Artifact is not null || (traveller.Site is null && traveller.Squads.Count > 0)))
         {
             yield return "a traveller visits a player or a place that does not exist, or brings what they cannot.";
+        }
+
+        // Those who stay stand at their place, and those on the way walk to one that exists.
+        if (!state.Travellers.TrueForAll(traveller => IsPlace(traveller.Position) && (traveller.Site is null
+                ? traveller.Goal is null || IsSite(traveller.Goal)
+                : traveller.Goal is null && state.Sites.Exists(site => site.Id == traveller.Site && site.Position == traveller.Position))))
+        {
+            yield return "a traveller is where nobody can be, or on the way to a place that does not exist.";
         }
 
         if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))

@@ -43,8 +43,8 @@
   have nobody who looks out for you.
 - Everyone knows the land within ten tiles of where they start, and so their first temple. All other land is unknown
   until you have seen it. From then on it stays on your map.
-- You remember places as you last saw them, and the game tells you when that was. Armies are only
-  on your map while you see them.
+- You remember places as you last saw them, and the game tells you when that was. Armies, mercenaries and merchants are
+  only on your map while you see them.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
 - The smaller an army, the closer others have to be to see it: three tiles for a single squad, and one more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other

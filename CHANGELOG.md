@@ -88,6 +88,10 @@ and maps carry their own format versions.
   artifact or better trade for a while, and the computer uses them too. Saves have format 22.
 - Merchants carry at most half of the artifacts when they set out, so that the lairs keep the others in worlds for many
   players.
+- Mercenaries and merchants walk the map, along the cheapest way to the place that they visit next, and arrive in the
+  time that chance gave them. Whoever sees their tile sees them, as a pennant for a band and a sack for a merchant, and
+  learns which they are from a click or the mouse. Only the owner of the place where they stay knows more. Saves have
+  format 23.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
