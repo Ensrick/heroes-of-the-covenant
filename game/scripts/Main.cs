@@ -606,24 +606,28 @@ public partial class Main : Node
         int player = _session.HumanPlayer;
         int gold = campaign.State.Players[player].Gold;
         bool isByHand = campaign.State.Players[player].DirectsFollowers;
-        bool canGo = place.Followers > 0 && campaign.AttitudeAt(place, player) != Attitude.Hostile;
+        bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
         string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
+
+        // These stay below the guards, so that they can be seen even when the guards have to be scrolled.
+        List<(string Text, Action Pressed)> choices = [];
+        if (place.Followers > 0 && !isHostile)
+        {
+            choices.Add(("Send followers", () => AskWhereToSend(place)));
+        }
+
+        choices.Add((isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand)));
+        choices.Add(("Back", Nothing));
         _dialog.Ask(
             $"Followers: {place.Name}",
             $"Here with nothing to do: {place.Followers}{sent}. Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}. "
+                + (isHostile ? "Its people do not go anywhere for you. " : string.Empty)
                 + (isByHand ? "You send all followers yourself."
                     : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.")
                 + (place.Guards.Count > 0 ? " A guard can join the army here for the price of a recruit." : string.Empty),
             Nothing,
             [[.. place.Guards.Select(Offer)]],
-            [
-                new Choice("Send followers", canGo ? () => AskWhereToSend(place) : null, canGo ? "Choose how many go, and where." : "Nobody here goes anywhere for you."),
-                new Choice(
-                    isByHand ? "Let them go by themselves" : "Send all of them yourself",
-                    () => LeaveFollowersTo(!isByHand),
-                    isByHand ? "At the end of your turn, followers with nothing to do go where guards are wanted again." : "At the end of your turn, nobody goes anywhere by themselves."),
-            ],
-            ("Back", Nothing));
+            [.. choices]);
 
         Choice Offer(Squad guard)
         {
