@@ -1305,9 +1305,9 @@ public partial class Main : Node
         lines.Add(place.Kind == PlaceKind.Lair ? guards
             : site.Owner == Player.Nobody ? $"{guards}. Whoever takes it has room for {campaign.RoomAt(site)} squads of guards."
             : $"{guards}, room for {campaign.RoomAt(site)}.");
-        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } coming)
+        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } newGuards)
         {
-            lines.Add($"On their way to stand guard: {EffectText.Squads(_session.Content, coming)}.");
+            lines.Add($"On their way to stand guard: {EffectText.Squads(_session.Content, newGuards)}.");
         }
 
         if (campaign.CanHoldArtifact(site))
