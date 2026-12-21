@@ -67,6 +67,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await RecruitAndJoin();
         await LeaveTheLordBehind();
         await RuleOtherPeople();
+        await SendFollowersByHand();
         await FindANewLord();
         await BeRaided();
         await FindAnArtifact();
@@ -349,6 +350,61 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose(dwarves.Name);
         Check(price > dwarves.Price && player.Gold == gold - price, "people of another faith ask for more");
         Check(wary.Followers == 0, "the follower has joined as a squad");
+    }
+
+    /// <summary>
+    /// The player sends two followers of the capital to guard the temple, keeps everyone else where they are for a turn, and
+    /// then lets a guard of the capital join the army.
+    /// </summary>
+    private async Task SendFollowersByHand()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Site temple = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Temple)
+            .MinBy(site => campaign.Map.Grid.Distance(site.Position, capital.Position))!;
+        Arrange(session, () =>
+        {
+            temple.Owner = session.HumanPlayer;
+            temple.Guards.Clear();
+            player.Gold += 1000;
+        });
+        int followers = capital.Followers;
+        UnitDef guard = campaign.GuardsOffered(capital, temple)[0];
+        await LookAt(capital);
+        await Choose("Followers");
+        await Photograph("followers");
+        await Choose("Send followers");
+        await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
+        await Photograph("send-followers");
+        await Choose($"{temple.Name}, yours");
+        await Photograph("send-how");
+        await Choose($"Stand guard as {guard.Name}");
+        Check(capital.Followers == followers - 2 && campaign.GuardsComingTo(temple).SequenceEqual([guard.Id, guard.Id]),
+            $"two followers of the capital set out to guard the temple, not \"{main.Message}\"");
+
+        await Choose("Followers");
+        await Choose("Send all of them yourself");
+        Check(player.DirectsFollowers && main.Dialog.Visible, "the player sends all followers themselves now, and still sees them");
+        await Photograph("followers-by-hand");
+        await Choose("Back");
+        await EndTurn();
+        Check(capital.Followers == followers - 2 && temple.Guards.Count + campaign.GuardsComingTo(temple).Count == 2,
+            "at the end of the turn nobody goes anywhere by themselves");
+
+        await LookAt(capital);
+        await Choose("Followers");
+        await Choose("Let them go by themselves");
+        Check(!player.DirectsFollowers, "followers can go by themselves again");
+        Squad enlisted = capital.Guards[0];
+        (int gold, int guards, int price) = (player.Gold, capital.Guards.Count, campaign.PriceOf(session.HumanPlayer, enlisted));
+        await Pick($"{session.Content.Units[enlisted.Unit].Name}, level {enlisted.Level}");
+        Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers - 2,
+            "a guard joins the army at the capital for the usual price, without another follower");
+        await SaveAndLoad();
     }
 
     /// <summary>The lord falls together with the only army. The game goes on from the capital, until there is somebody else to lead.</summary>
@@ -818,6 +874,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("large-recruit");
         await Press(Key.Escape);
+        await Choose("Followers");
+        await Photograph("large-followers");
+        await Choose("Send followers");
+        await Photograph("large-send-followers");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
         await Choose("Enter town");
         await Choose("Warriors' guild");
         await Photograph("large-town");

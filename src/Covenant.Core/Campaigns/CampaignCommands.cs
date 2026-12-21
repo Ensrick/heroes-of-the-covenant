@@ -28,6 +28,29 @@ public sealed record ConstructBuilding(string Site, string Building) : CampaignC
 /// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
 public sealed record PromoteLord(int Squad) : CampaignCommand;
 
+/// <summary>
+/// Sends followers with nothing to do from a place of one's own to another place, where they arrive like all followers. At a
+/// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
+/// others leave their side at once, and live there for whoever holds it when they arrive.
+/// </summary>
+/// <param name="Followers">How many of them set out. Those who come to stand guard need as much room.</param>
+/// <param name="Guard">
+/// The unit as which each of them stands guard, one that the guilds of that place train or else those of the place that they
+/// come from. Null for those who come to live there.
+/// </param>
+public sealed record SendFollowers(string From, string To, int Followers, string? Guard = null) : CampaignCommand;
+
+/// <summary>
+/// A squad of guards at a place of one's own joins the army there, or forms a new one, and can march at once. It costs what
+/// recruiting it would cost, and counts as the squad that the place recruits this turn. Its follower comes along, so it takes
+/// no new one.
+/// </summary>
+public sealed record EnlistGuard(string Site, int Squad) : CampaignCommand;
+
+/// <summary>Turns off where followers with nothing to do go by themselves at the end of each turn, or on again.</summary>
+/// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
+public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -60,6 +83,15 @@ public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
 /// <param name="Army">The army it belongs to, which may be new.</param>
 public sealed record SquadRecruited(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+
+/// <summary>A squad of guards has left its place to join an army.</summary>
+/// <param name="Army">The army it belongs to now, which may be new.</param>
+public sealed record GuardEnlisted(int Player, string Site, int Army, GridPoint Position, int Squad) : CampaignEvent;
+
+/// <summary>A player has sent followers on their way. Only that player hears of it.</summary>
+/// <param name="Guard">See <see cref="SendFollowers.Guard"/>.</param>
+/// <param name="Arrives">The turn in which they arrive.</param>
+public sealed record FollowersSent(int Player, string From, string To, int Followers, string? Guard, int Arrives) : CampaignEvent;
 
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 

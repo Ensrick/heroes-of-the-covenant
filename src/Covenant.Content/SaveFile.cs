@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 20;
+    public const int CurrentVersion = 21;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;
@@ -125,10 +125,17 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         List<Site> sites = [.. state.Sites, .. remembered];
-        if (!sites.TrueForAll(site => IsCount(site.Followers, 0)) || !state.Players.TrueForAll(player => IsCount(player.FameLeftOver, 0))
-            || !state.Journeys.TrueForAll(journey => IsPlayer(journey.Owner) && IsCount(journey.Followers, 1) && IsSite(journey.From) && IsSite(journey.To)))
+        if (!sites.TrueForAll(site => IsCount(site.Followers, 0) && site.Settled >= 0 && site.Settled <= site.Followers)
+            || !state.Players.TrueForAll(player => IsCount(player.FameLeftOver, 0))
+            || !state.Journeys.TrueForAll(journey => IsOwner(journey.Owner) && IsCount(journey.Followers, 1) && IsSite(journey.From) && IsSite(journey.To)))
         {
             yield return "followers are too many or too few, or on their way to a place that does not exist.";
+        }
+
+        // Those who were sent away have left their side, so they neither guard anybody nor stay for anybody who sent them.
+        if (state.Journeys.Exists(journey => journey.Owner == Player.Nobody && (journey.Guard is not null || journey.Settles)))
+        {
+            yield return "followers who belong to nobody are on their way to stand guard or to stay.";
         }
 
         foreach (string unit in state.Journeys.Select(journey => journey.Guard).OfType<string>().Distinct().Where(unit => !campaign.Content.Units.ContainsKey(unit)))

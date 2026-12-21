@@ -45,7 +45,13 @@ public partial class Dialog : Control
 
     /// <param name="columns">More choices, side by side above the others. They can be scrolled when there are too many for the screen.</param>
     /// <param name="row">Even more, in one row below the columns.</param>
-    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, IReadOnlyList<Choice> row, params (string Text, Action Pressed)[] choices)
+    public void Ask(string title, string text, Action? onEscape, IReadOnlyList<IReadOnlyList<Choice>> columns, IReadOnlyList<Choice> row, params (string Text, Action Pressed)[] choices) =>
+        Ask(title, text, onEscape, above: null, columns, row, choices);
+
+    /// <param name="above">Goes above the columns, for something that the choices read when one of them is made, such as a number.</param>
+    /// <param name="columns">More choices, side by side above the others. They can be scrolled when there are too many for the screen.</param>
+    /// <param name="row">Even more, in one row below the columns.</param>
+    public void Ask(string title, string text, Action? onEscape, Control? above, IReadOnlyList<IReadOnlyList<Choice>> columns, IReadOnlyList<Choice> row, params (string Text, Action Pressed)[] choices)
     {
         GridContainer grid = new() { Columns = Math.Max(1, columns.Count) };
         for (int line = 0; line < columns.Select(column => column.Count).DefaultIfEmpty().Max(); line++)
@@ -57,6 +63,11 @@ public partial class Dialog : Control
         }
 
         VBoxContainer both = new();
+        if (above is not null)
+        {
+            both.AddChild(above);
+        }
+
         both.AddChild(grid);
         if (row.Count > 0)
         {

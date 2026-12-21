@@ -246,12 +246,15 @@ When a place is conquered, whatever kind of place it is:
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
 follower that every squad and hero takes, the guards that they become, and the flight from a conquered place. At the end
 of each turn followers with nothing to do go to the defence of towns, and last to that of other places, see
-[Garrisons](#garrisons). Only the owner knows how many followers a place has and who is on the way. Squads that fall in a
-battle are the ones who fell in the siege, so nobody else is lost then.
+[Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live at or guard a place
+of their own, or away to a place of others. What the player has decided stays as it is, and the player can turn off
+where followers go at the end of the turn. Only the owner knows how many followers a place has and who is on the way.
+No message tells the owner yet when followers arrive, flee or are lost. Squads that fall in a battle are the ones who
+fell in the siege, so nobody else is lost then.
 
-**Decided, not built yet**: work, food, sending followers away, deciding yourself where followers go and turning that
-off, a view of their ways, and mines. There are no mercenaries or creatures of a Great Temple yet. Villages do not grow
-into towns yet either, see [Villages, towns and cities](#villages-towns-and-cities).
+**Decided, not built yet**: work, food, deciding yourself who works where, a view of their ways, and mines. There are no
+mercenaries or creatures of a Great Temple yet. Villages do not grow into towns yet either, see
+[Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
 
@@ -279,6 +282,24 @@ into towns yet either, see [Villages, towns and cities](#villages-towns-and-citi
 - Without followers a place can only raise magical creatures. The computer then buys buildings instead. A town without
   followers still keeps its owner in the game.
 - The numbers of the journeys are `followers` in `content/base/rules.json`.
+- The player sends followers with nothing to do from a place of their own, as many as they choose with one order. They
+  can go to a place of the player, or to a place of others that the player has seen, but not to a lair, where nobody
+  lives. Their journey is that of any other follower. Nobody goes from a town whose people join nobody, because it is
+  still open whether followers keep their faith when they move.
+- Followers whom the player sends to live at a place of their own stay there: neither the end of the turn nor a village
+  that keeps only a few sends them on, and recruits take them last. That is what "whatever you have decided yourself
+  stays as it is" means for now. When the place changes hands, or their side loses it while they are on the way, the
+  order no longer holds and they are followers like all others. The panel of the place tells its owner how many of
+  them live there.
+- Followers whom the player sends away leave their side as soon as they set out. On the way they belong to nobody, so no
+  side knows of them, not even the one that sent them, and nothing that happens to that side stops them. They arrive
+  when a new turn begins, before anybody's turn, and live at the place for whoever holds it then: the side that it
+  belonged to, a side that has taken it on the way, the side that sent them, or nobody. They never stand guard there.
+  So sending them tells nobody who holds a place by now.
+- The player can turn off where followers with nothing to do go at the end of each turn, and send all of them
+  themselves. Guards still rise with their guilds then. It is only the end of the turn: villages still send new
+  followers to the towns, followers still flee from a conquered place, and those whose place is lost still go on. The
+  game saves the switch, and nobody else knows of it. The computer always leaves it on.
 
 **Open**
 
@@ -316,11 +337,12 @@ less than in an army. A squad that falls takes its follower along, and only a fo
 The guilds of a town decide whom its followers guard as, at the level of its recruits, and the guards rise with it. A
 place without a guild gets its guards from a town. At the end of every turn followers with nothing to do set out to
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
-and, for its owner, who is on the way to guard it. The computer goes by the same rules.
+and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
+turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
+recruit. The computer goes by the same rules, but does not send followers itself yet.
 
-**Decided, not built yet**: sending followers to guard a place yourself, and turning that off. Heroes and creatures as
-guards. A guard who joins an army. Armies that need less while they stay at a place of their own. Workers, and a view of
-the ways of followers.
+**Decided, not built yet**: heroes and creatures as guards. Armies that need less while they stay at a place of their
+own. Workers, and a view of the ways of followers.
 
 **Provisional**
 
@@ -349,6 +371,16 @@ the ways of followers.
 - Whoever arrives to guard a place that their side has lost goes on like any other follower. When all room is taken on
   arrival, they stay there as followers.
 - A town whose people join nobody does not raise guards by itself. That answers the last open question below for now.
+- Whoever the player sends to guard a place of their own stands guard as one of the troops that guards of that place
+  would be trained as: those of its own guilds, or else those of the place that they come from. The player chooses one
+  of them for the whole order, and needs room for everyone in it, counting those already on the way. A town can send its
+  own followers to guard itself, which also takes a turn. Those who find all room taken on arrival stay there as
+  followers whom the player has sent.
+- A guard joins the army at their place, or forms a new one there, for what a recruit of the same troops costs, with
+  the surcharge that their people ask for when they have another faith than their ruler. They keep their level,
+  experience and health, and can march at once. Their follower comes along, so they take no new one, and the room that
+  they leave is free for the next follower. They count as the squad that the place recruits in that turn, so that a
+  place sends out no more squads per turn than before.
 
 **Open**
 

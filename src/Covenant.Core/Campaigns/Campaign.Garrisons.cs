@@ -14,6 +14,7 @@ public sealed partial class Campaign
     /// At the end of a player's turn, guards rise to the level that their guilds give, and followers who have nothing to do go
     /// where guards are wanted: those of a town first to its own free room, then what the towns have left to the defence of
     /// other towns, and last to that of other places, from the closest town. Everyone takes a turn at least to stand guard.
+    /// Whoever the player has sent somewhere stays there, and a player who sends all followers on their own has them go nowhere.
     /// </summary>
     private void Station(int player)
     {
@@ -26,17 +27,22 @@ public sealed partial class Campaign
             }
         }
 
+        if (State.Players[player].DirectsFollowers)
+        {
+            return;
+        }
+
         IReadOnlyList<UnitDef>[] guilds = [.. places.Select(GuardsFrom)];
         for (int town = 0; town < places.Length; town++)
         {
-            for (int free = guilds[town].Count > 0 ? FreeRoomAt(places[town]) : 0; free > 0 && places[town].Followers > 0; free--)
+            for (int free = guilds[town].Count > 0 ? FreeRoomAt(places[town]) : 0; free > 0 && FreeToGoFrom(places[town]) > 0; free--)
             {
                 SendGuard(places[town], guilds[town], (places[town], 0));
             }
         }
 
         // Only towns whose own room is full give followers away.
-        int[] givers = [.. Enumerable.Range(0, places.Length).Where(town => guilds[town].Count > 0 && places[town].Followers > 0 && FreeRoomAt(places[town]) == 0)];
+        int[] givers = [.. Enumerable.Range(0, places.Length).Where(town => guilds[town].Count > 0 && FreeToGoFrom(places[town]) > 0 && FreeRoomAt(places[town]) == 0)];
         int[] wanting = [.. Enumerable.Range(0, places.Length).Where(place => FreeRoomAt(places[place]) > 0).OrderBy(place => IsTown(places[place]) ? 0 : 1)];
         if (givers.Length == 0 || wanting.Length == 0)
         {
@@ -53,7 +59,7 @@ public sealed partial class Campaign
                 for (int giver = 0; giver < givers.Length; giver++)
                 {
                     int cost = costs[giver][tile];
-                    if (places[givers[giver]].Followers > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
+                    if (FreeToGoFrom(places[givers[giver]]) > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
                     {
                         closest = (givers[giver], cost);
                     }
@@ -73,8 +79,54 @@ public sealed partial class Campaign
     /// <summary>One follower of a town sets out to stand guard somewhere, as whom the guilds choose.</summary>
     private void SendGuard(Site town, IReadOnlyList<UnitDef> guilds, (Site Site, int Cost) goal)
     {
-        town.Followers--;
+        TakeFollowers(town, 1);
         SetOut(town.Owner, 1, town.Id, goal, ChooseGuard(guilds, goal.Site).Id);
+    }
+
+    /// <summary>
+    /// A guard leaves their place for the army there, or forms a new one, like a recruit of the place and for the same price.
+    /// They keep their level and health, and their follower comes along, so nobody else has to.
+    /// </summary>
+    private string? Enlist(EnlistGuard order)
+    {
+        int player = State.ActivePlayer;
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != player || player == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (site.Guards.Find(squad => squad.Id == order.Squad) is not { } guard)
+        {
+            return "refusal.not-a-guard";
+        }
+
+        if (RecruitsLeftAt(site) == 0)
+        {
+            return "refusal.no-recruits";
+        }
+
+        Player owner = State.Players[player];
+        int price = PriceOf(player, guard);
+        if (owner.Gold < price)
+        {
+            return "refusal.no-gold";
+        }
+
+        Army? host = HostAt(site);
+        if (GatheringPoint(site, host) is not { } position)
+        {
+            return "refusal.army-full";
+        }
+
+        owner.Gold -= price;
+        site.Recruited++;
+        site.Guards.Remove(guard);
+
+        // Guards never march, so they set out as rested as a recruit.
+        guard.Movement = Content.Units[guard.Unit].March;
+        Army army = Gather(site, host, position, guard);
+        _events.Add(new GuardEnlisted(player, site.Id, army.Id, army.Position, guard.Id));
+        return null;
     }
 
     /// <summary>
