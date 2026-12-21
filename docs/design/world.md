@@ -211,7 +211,8 @@ All of this is **provisional**, and the names are working titles.
   decides which one is where, and nobody can tell from outside.
 - Whoever clears such a lair with a champion takes the artifact. Without one it stays there until a champion comes.
 - A merchant sells theirs for its price. It waits at the place where it was bought until a champion of the buyer comes
-  there, or joins an army there.
+  there, or joins an army there. It goes with the place: whoever takes the place before that with a champion carries it
+  off, like the artifact of a bearer who falls.
 - When its bearer falls, a champion of the victor takes it. If they have none it is lost, until the next merchant who
   has nothing to sell takes it along, or it turns up in the next dangerous lair that fills again.
 - One champion can carry all of them. With many more artifacts there should be a limit.

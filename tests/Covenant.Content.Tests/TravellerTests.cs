@@ -127,6 +127,34 @@ public sealed class TravellerTests : IDisposable
         }
     }
 
+    /// <summary>An artifact that waits at a place goes with the place: whoever takes it with a champion carries it off.</summary>
+    [Fact]
+    public void Whoever_takes_the_place_takes_the_artifact_that_waits_there()
+    {
+        MapFile map = Map(new MapSite("hamlet", "base:village", "Hamlet", 8, 8, 0, []));
+        Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:captain"), new SquadSpec("base:goblin")] }] });
+        PlayUntil(campaign, Rules.First);
+        Site hamlet = campaign.State.Sites.Single(site => site.Id == "hamlet");
+        hamlet.Owner = 0;
+        Player buyer = campaign.State.Players[0];
+        (buyer.Gold, buyer.DirectsFollowers) = (10_000, true);
+        Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Host == 0);
+        merchant.Site = hamlet.Id;
+        string sold = merchant.Artifact!;
+        Assert.True(campaign.Execute(new BuyArtifact(hamlet.Id, sold)).IsDone);
+        Artifact bought = Assert.Single(campaign.State.Artifacts, artifact => artifact.Id == sold);
+        Assert.Equal((hamlet.Id, null), (bought.Site, bought.Bearer));
+
+        Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        Army rival = campaign.State.Armies.Single(army => army.Owner == 1);
+        int captain = rival.Squads[0].Id;
+        rival.Position = new GridPoint(9, 8);
+        CommandResult taken = campaign.Execute(new MoveArmy(rival.Id, hamlet.Position));
+        Assert.Equal(1, hamlet.Owner);
+        Assert.Contains(new ArtifactTaken(1, sold, captain), taken.Events);
+        Assert.Equal((null, captain), (bought.Site, bought.Bearer));
+    }
+
     /// <summary>It costs gold, and the goods bring more and cost less for a few turns.</summary>
     [Fact]
     public void Better_trade_lasts_its_turns()
