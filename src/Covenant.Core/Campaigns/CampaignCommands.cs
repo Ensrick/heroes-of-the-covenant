@@ -93,6 +93,36 @@ public sealed record GuardEnlisted(int Player, string Site, int Army, GridPoint 
 /// <param name="Arrives">The turn in which they arrive.</param>
 public sealed record FollowersSent(int Player, string From, string To, int Followers, string? Guard, int Arrives) : CampaignEvent;
 
+/// <summary>
+/// Something that has happened to followers of a player on their way. Only that player hears of it. Those whom a player has
+/// sent away belong to nobody on the way, so nobody hears of them.
+/// </summary>
+public abstract record FollowerEvent(int Player) : CampaignEvent;
+
+/// <summary>Followers of a player have arrived at a place of their side.</summary>
+/// <param name="From">See <see cref="Journey.From"/>.</param>
+/// <param name="Guard">
+/// The unit as which the one of them stands guard there now. Null for those who live there, also when one came to stand guard
+/// and found all room taken.
+/// </param>
+public sealed record FollowersArrived(int Player, string Site, string From, int Followers, string? Guard) : FollowerEvent(Player);
+
+/// <summary>Followers of a player have found the place that they went to lost, and go on to another place of their side.</summary>
+/// <param name="Lost">The place that they went to.</param>
+/// <param name="To">The place that they go to now.</param>
+/// <param name="Arrives">The turn in which they arrive there.</param>
+public sealed record FollowersWentOn(int Player, string Lost, string To, int Followers, int Arrives) : FollowerEvent(Player);
+
+/// <summary>Followers of a player have found the place that they went to lost, and no other place of their side to go to, so they are lost.</summary>
+/// <param name="From">See <see cref="Journey.From"/>.</param>
+/// <param name="To">The place that they went to.</param>
+public sealed record FollowersLost(int Player, string From, string To, int Followers) : FollowerEvent(Player);
+
+/// <summary>Followers of a player have fled from a place that their side has lost.</summary>
+/// <param name="To">Where they go, or null when their side has no town or village left for them, so that they are lost.</param>
+/// <param name="Arrives">The turn in which they arrive there, or null when they are lost.</param>
+public sealed record FollowersFled(int Player, string From, string? To, int Followers, int? Arrives) : FollowerEvent(Player);
+
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>

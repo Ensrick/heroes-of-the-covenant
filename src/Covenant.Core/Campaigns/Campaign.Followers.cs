@@ -7,7 +7,8 @@ namespace Covenant.Core.Campaigns;
 /// <summary>
 /// Fame brings new followers to the villages, and from there they travel to the towns. When a side loses a place, some of
 /// its followers flee. Every squad and hero that is recruited takes one, see <see cref="CampaignView.HasFollowerFor"/>.
-/// Players can also send followers themselves, even away to others.
+/// Players can also send followers themselves, even away to others. A side hears of its own followers on the way, see
+/// <see cref="FollowerEvent"/>.
 /// </summary>
 public sealed partial class Campaign
 {
@@ -76,6 +77,7 @@ public sealed partial class Campaign
     /// Travellers join the place that they went to if it is still theirs, and stand guard there if they came for that and there
     /// is room. Otherwise they go on to the closest town of their side, or back to the place that they came from. With neither
     /// of them left, they are lost. Those who were sent away have no side, so they join the place for whoever holds it now.
+    /// Their side hears of all of it, and nobody hears of those who have none.
     /// </summary>
     private void Arrive(Journey journey)
     {
@@ -83,7 +85,8 @@ public sealed partial class Campaign
         Site goal = State.Sites.Single(site => site.Id == journey.To);
         if (goal.Owner == journey.Owner || journey.Owner == Player.Nobody)
         {
-            if (journey.Guard is { } guard && goal.Guards.Count < RoomAt(goal))
+            string? guard = journey.Guard is { } unit && goal.Guards.Count < RoomAt(goal) ? unit : null;
+            if (guard is not null)
             {
                 StandGuard(goal, Content.Units[guard], State.Sites.Single(site => site.Id == journey.From));
             }
@@ -93,19 +96,29 @@ public sealed partial class Campaign
                 goal.Settled += journey.Settles ? journey.Followers : 0;
             }
 
+            if (journey.Owner != Player.Nobody)
+            {
+                _events.Add(new FollowersArrived(journey.Owner, goal.Id, journey.From, journey.Followers, guard));
+            }
+
             return;
         }
 
         if ((ClosestPlace(journey.Owner, goal.Position, IsTown) ?? ClosestPlace(journey.Owner, goal.Position, site => site.Id == journey.From)) is { } next)
         {
-            SetOut(journey.Owner, journey.Followers, journey.From, next);
+            Journey onward = SetOut(journey.Owner, journey.Followers, journey.From, next);
+            _events.Add(new FollowersWentOn(journey.Owner, goal.Id, next.Site.Id, journey.Followers, onward.Arrives));
+        }
+        else
+        {
+            _events.Add(new FollowersLost(journey.Owner, journey.From, goal.Id, journey.Followers));
         }
     }
 
     /// <summary>
     /// When a side loses a place, chance decides how many of its followers flee. They set out for the closest town or village
-    /// that their side still has, or are lost if there is none. The others stay with the new owner. Whoever frees a place from
-    /// creatures or bandits finds everyone still there, because nobody had a side to flee to.
+    /// that their side still has, or are lost if there is none, and their side hears of it. The others stay with the new owner.
+    /// Whoever frees a place from creatures or bandits finds everyone still there, because nobody had a side to flee to.
     /// </summary>
     private void Scatter(Site site, int loser)
     {
@@ -118,10 +131,13 @@ public sealed partial class Campaign
         Rng dice = Rng.ForPurpose(State.Seed, $"flight-{site.Id}", State.Turn);
         int fleeing = FixedMath.ApplyBasisPoints(site.Followers, dice.Between(rules.FleeLeast, rules.FleeMost));
         TakeFollowers(site, fleeing);
-        if (fleeing > 0 && ClosestPlace(loser, site.Position, IsRefuge) is { } refuge)
+        if (fleeing == 0)
         {
-            SetOut(loser, fleeing, site.Id, refuge);
+            return;
         }
+
+        Journey? flight = ClosestPlace(loser, site.Position, IsRefuge) is { } refuge ? SetOut(loser, fleeing, site.Id, refuge) : null;
+        _events.Add(new FollowersFled(loser, site.Id, flight?.To, fleeing, flight?.Arrives));
     }
 
     /// <summary>
@@ -226,8 +242,9 @@ public sealed partial class Campaign
     /// <param name="from">See <see cref="Journey.From"/>.</param>
     /// <param name="guard">See <see cref="Journey.Guard"/>.</param>
     /// <param name="settles">See <see cref="Journey.Settles"/>.</param>
-    private void SetOut(int owner, int followers, string from, (Site Site, int Cost) goal, string? guard = null, bool settles = false) =>
-        State.Journeys.Add(new Journey
+    private Journey SetOut(int owner, int followers, string from, (Site Site, int Cost) goal, string? guard = null, bool settles = false)
+    {
+        Journey journey = new()
         {
             Owner = owner,
             Followers = followers,
@@ -236,7 +253,10 @@ public sealed partial class Campaign
             Arrives = State.Turn + JourneyTurns(goal.Cost),
             Guard = guard,
             Settles = settles,
-        });
+        };
+        State.Journeys.Add(journey);
+        return journey;
+    }
 
     /// <summary>The place of a player that followers reach first from here, and what the way costs. Nobody stops them on the way.</summary>
     /// <returns>Null when the player has no such place that can be reached.</returns>

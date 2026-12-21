@@ -14,6 +14,10 @@ public partial class WorldView : TileView
     private readonly Dictionary<GridPoint, bool> _steps = [];
     private Army? _selected;
     private TravelPlan? _plan;
+    private bool _showsWays;
+
+    /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
+    private HashSet<string> _stays = [];
 
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
@@ -48,12 +52,33 @@ public partial class WorldView : TileView
         }
     }
 
+    /// <summary>
+    /// Whether the map shows where the followers of the player are going. The map does not show small groups otherwise, so that
+    /// it stays easy to read.
+    /// </summary>
+    public bool ShowsWays
+    {
+        get => _showsWays;
+        set
+        {
+            _showsWays = value;
+            QueueRedraw();
+        }
+    }
+
     protected override Torus Grid => Session.View.Map.Grid;
 
     protected override Color ColorOf(GridPoint tile)
     {
         Color color = new(Session.View.Map.TerrainAt(tile).Color);
         return Session.View.IsInSight(tile) ? color : color.Darkened(Fog);
+    }
+
+    public override void _Draw()
+    {
+        PlayerView view = Session.View;
+        _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];
+        base._Draw();
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)
@@ -68,6 +93,11 @@ public partial class WorldView : TileView
 
         if (view.SiteAt(tile) is { } site)
         {
+            if (_stays.Contains(site.Id))
+            {
+                DrawStayFrame(centre, Session.ColorOf(view.Viewer));
+            }
+
             // What is out of sight may not look like this any more.
             bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
             DrawPlace(
@@ -89,6 +119,39 @@ public partial class WorldView : TileView
         }
     }
 
+    /// <summary>
+    /// The ways of the player's own followers: an arrow from where they set out to where they go, with how many they are, as whom
+    /// they come to stand guard and when they arrive. Followers who come to guard the place that they live in get a frame around
+    /// it. Nobody knows of the followers of others, and those whom a player sends away belong to nobody on the way.
+    /// </summary>
+    protected override void DrawOnTop()
+    {
+        if (!ShowsWays)
+        {
+            return;
+        }
+
+        PlayerView view = Session.View;
+        Color color = Session.ColorOf(view.Viewer);
+        foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)))
+        {
+            if (view.State.Sites.Find(site => site.Id == way.Key.From) is not { } from || view.State.Sites.Find(site => site.Id == way.Key.To) is not { } to)
+            {
+                continue;
+            }
+
+            string[] lines = [.. way.Select(Describe)];
+            if (from.Id == to.Id)
+            {
+                DrawStay(to.Position, lines);
+            }
+            else
+            {
+                DrawWay(from.Position, to.Position, lines, color);
+            }
+        }
+    }
+
     protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
         (Session.View.ArmyAt(tile) is not null && IsOnArmy(centre, point))
             || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point));
@@ -101,5 +164,22 @@ public partial class WorldView : TileView
     {
         GridPoint clicked = TileAt(at);
         EmitSignal(SignalName.TileClicked, new Vector2I(clicked.X, clicked.Y), isOrder);
+    }
+
+    /// <summary>Like "Turn 5: 3 followers, Archer (2) to guard".</summary>
+    private string Describe(FollowerWay way)
+    {
+        List<string> who = [];
+        if (way.Followers > 0)
+        {
+            who.Add(way.Followers == 1 ? "1 follower" : $"{way.Followers} followers");
+        }
+
+        if (way.Guards.Count > 0)
+        {
+            who.Add($"{EffectText.Squads(Session.Content, way.Guards)} to guard");
+        }
+
+        return $"Turn {way.Arrives}: {string.Join(", ", who)}";
     }
 }
