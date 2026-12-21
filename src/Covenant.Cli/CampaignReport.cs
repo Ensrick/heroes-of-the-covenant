@@ -39,14 +39,21 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Raids">Attacks of roaming creatures on a player.</param>
     /// <param name="Recruits">Squads that all players recruited.</param>
     /// <param name="End">The turn on which the game ended, or the last one that was played.</param>
-    private readonly record struct Result(int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End);
+    /// <param name="Hired">Squads of mercenaries that all players hired.</param>
+    /// <param name="Deals">How often all players bought better trade.</param>
+    /// <param name="Bought">Artifacts that all players bought.</param>
+    /// <param name="Visits">How often travellers came to each player, in the order in which they move.</param>
+    private readonly record struct Result(
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int[] Visits);
 
     public void Print()
     {
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap. Who moves first changes with every game.");
-        Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" are squads.");
-        Console.WriteLine($"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"ends on turn",14}   won by");
+        Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" and \"hired\" mercenaries are squads.");
+        Console.WriteLine("\"Deals\" are better trade and \"bought\" artifacts, both from merchants. \"Visits\" of mercenaries and merchants are for each player, in the order in which they move.");
+        Console.WriteLine(
+            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"deals",7}{"bought",8}{"visits",12}{"ends on turn",14}   won by");
         foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
@@ -172,6 +179,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
+                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }
@@ -202,6 +210,12 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             state.Players[handicapped].Income = handicap.Income;
             if (handicap.HasArtifacts)
             {
+                foreach (Traveller merchant in state.Travellers.Where(traveller => traveller.Artifact is not null))
+                {
+                    state.Artifacts.Add(new Artifact { Id = merchant.Artifact! });
+                    merchant.Artifact = null;
+                }
+
                 state.Artifacts.ForEach(artifact => (artifact.Site, artifact.Bearer) = (null, state.Players[handicapped].Lord));
             }
 
@@ -215,7 +229,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
-        Result result = default;
+        Result result = new() { Visits = new int[state.Players.Count] };
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -229,7 +243,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                 Player poor = state.Players[handicapped];
                 Site[] villages = [.. state.Sites.Where(site => site.Owner == handicapped && campaign.PlaceOf(site).Kind == PlaceKind.Village)];
                 Goods balance = campaign.YieldsOf(handicapped) - campaign.NeedsOf(handicapped);
-                int traded = Trade.GoldFor(_content.Rules.Trade, balance) - Trade.GoldFor(_content.Rules.Trade, balance - Goods.Sum(villages.Select(campaign.YieldsOf)));
+                TradeRules rules = campaign.TradeRulesOf(handicapped);
+                int traded = Trade.GoldFor(rules, balance) - Trade.GoldFor(rules, balance - Goods.Sum(villages.Select(campaign.YieldsOf)));
                 poor.Gold = Math.Max(0, poor.Gold - traded - villages.Sum(campaign.IncomeOf));
             }
 
@@ -240,7 +255,15 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),
                 Raids = result.Raids + events.OfType<BattleResolved>().Count(battle => battle.Attacker == Player.Nobody),
+                Hired = result.Hired + events.OfType<MercenaryHired>().Count(),
+                Deals = result.Deals + events.OfType<TradeImproved>().Count(),
+                Bought = result.Bought + events.OfType<ArtifactBought>().Count(),
             };
+            foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())
+            {
+                result.Visits[arrival.Player]++;
+            }
+
             if (result.FirstBattle == 0
                 && events.OfType<BattleResolved>().FirstOrDefault(battle => battle.Attacker != Player.Nobody && battle.Defender != Player.Nobody) is { } battle)
             {
@@ -271,6 +294,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         bool IsNear(GridPoint village) => grid.Distance(village, starts[start]) <= starts.Min(other => grid.Distance(village, other));
     }
+
+    /// <summary>How often travellers came to each player on average, like "5.1/4.9" for two players.</summary>
+    private static string Visits(Result[] results) =>
+        string.Join('/', Enumerable.Range(0, results.Min(result => result.Visits.Length)).Select(player => $"{results.Average(result => result.Visits[player]):F1}"));
 
     private static string Spread(IEnumerable<int> values, string unit)
     {

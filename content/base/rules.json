@@ -135,5 +135,22 @@
   "garrisons": {
     "needs": 1000,
     "armyNeeds": 5000
+  },
+  "travellers": {
+    "bands": 1,
+    "merchants": 1,
+    "first": 5,
+    "stay": 3,
+    "roamLeast": 4,
+    "roamMost": 10,
+    "squads": 3,
+    "tradeTurns": 10,
+    "tradePrice": 50,
+    "trade": {
+      "surplusStep": 20,
+      "discount": 2000,
+      "shortageStep": 10,
+      "surcharge": 4000
+    }
   }
 }

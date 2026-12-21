@@ -35,6 +35,8 @@ These points guide the balancing:
   unit up to 5, and 40% more for every further five, without an end.
 - Fractions are always rounded against the player.
 - If the gold does not cover what is missing, it is spent and nobody heals that turn. Nobody runs away.
+- A [merchant](settlements.md#travellers) sells better trade for a while: all brackets twice as wide, so a whole gold
+  piece per unit up to 20 left over and per unit up to 10 missing. Those numbers are in `travellers.trade`.
 
 The numbers are in `trade` of `content/base/rules.json`.
 

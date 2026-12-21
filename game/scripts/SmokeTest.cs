@@ -68,6 +68,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
         await BeRaided();
@@ -407,6 +408,71 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers - 2,
             "a guard joins the army at the capital for the usual price, without another follower");
         await SaveAndLoad();
+    }
+
+    /// <summary>
+    /// Mercenaries and a merchant stay at the capital. The player hires a squad, buys the artifact and better trade, and then
+    /// hears of the next band that comes.
+    /// </summary>
+    private async Task HireMercenariesAndTrade()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        TravellerRules rules = session.Content.Rules.Travellers;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
+        Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Artifact is not null);
+        ArtifactDef artifact = session.Content.Artifacts[merchant.Artifact!];
+        int leaves = campaign.State.Turn + rules.Stay;
+        Squad hired = Squad.Fresh(session.Content, campaign.State.TakeId(), "base:wolf-rider", level: 2);
+        Arrange(session, () =>
+        {
+            player.Gold += 2000;
+            (band.Host, band.Site, band.Until) = (session.HumanPlayer, capital.Id, leaves);
+            band.Squads.AddRange([Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2), hired]);
+            (merchant.Host, merchant.Site, merchant.Until) = (session.HumanPlayer, capital.Id, leaves);
+        });
+        await LookAt(capital);
+        Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
+            $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
+        await Photograph("travellers-place");
+        await Choose("Travellers");
+        await Photograph("travellers");
+        Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
+            "the travellers show whom the player can hire and what the merchant sells");
+        (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
+        Check(ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
+        await Choose("Wolf Rider, level 2");
+        Check(player.Gold == gold - price && capital.Followers == followers && session.HumanArmies.Any(army => army.Squads.Contains(hired)) && !band.Squads.Contains(hired),
+            "a mercenary is paid for, takes no follower and joins an army at the capital");
+
+        await Choose("Travellers");
+        gold = player.Gold;
+        await Choose(artifact.Name);
+        Check(merchant.Artifact is null && campaign.State.Artifacts.Exists(bought => bought.Id == artifact.Id) && player.Gold == gold - artifact.Price
+            && main.Message.StartsWith($"Bought: {artifact.Name}.", StringComparison.Ordinal),
+            $"the merchant sells the artifact for its price, not \"{main.Message}\"");
+
+        await Choose("Travellers");
+        gold = player.Gold;
+        await Choose($"Better trade for {rules.TradeTurns} turns");
+        Check(player.TradeDeal == rules.TradeTurns && player.Gold == gold - rules.TradePrice, "better trade is paid for");
+        await RestMouseOn(main.Stores.First());
+        Check(main.Stores.First().TooltipText.Contains($"better prices for {rules.TradeTurns} more turns", StringComparison.Ordinal), "the gold tells how long better trade lasts");
+        await Photograph("trade");
+
+        // The rest of the band goes on, and the next one comes to the capital.
+        Arrange(session, () =>
+        {
+            band.Squads.Clear();
+            (band.Site, band.Until) = (null, campaign.State.Turn + 1);
+        });
+        await EndTurn();
+        Check(band.Site == capital.Id && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
+            $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
     }
 
     /// <summary>
@@ -928,8 +994,25 @@ internal sealed class SmokeTest(Main main, string? pictures)
             squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), squads[^1].Unit, level: 1));
         }
 
+        // Mercenaries and a merchant stay at the capital.
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () =>
+        {
+            foreach (Traveller traveller in campaign.State.Travellers.Where(traveller => traveller.Host == session.HumanPlayer))
+            {
+                (traveller.Site, traveller.Until) = (capital.Id, campaign.State.Turn + session.Content.Rules.Travellers.Stay);
+                if (traveller.Kind == TravellerKind.Mercenaries)
+                {
+                    traveller.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:outlaw-archer"]).Select(unit => Squad.Fresh(session.Content, campaign.State.TakeId(), unit, level: 1)));
+                }
+            }
+        });
         await Press(Key.P);
         await Photograph("large-place");
+        await Choose("Travellers");
+        await Photograph("large-travellers");
+        await Press(Key.Escape);
         await Choose("Recruit");
         await Photograph("large-recruit");
         await Press(Key.Escape);

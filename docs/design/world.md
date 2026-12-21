@@ -206,24 +206,28 @@ So clearing the lairs near your villages keeps them safer, for a while.
 
 All of this is **provisional**, and the names are working titles.
 
-- Every world has each artifact only once. They lie in lairs of the third and fourth tier, one in each, as long as there
-  are any left. The seed decides which one is where, and nobody can tell from outside.
+- Every world has each artifact only once. Every [merchant](settlements.md#travellers) sets out with one of them. The
+  others lie in lairs of the third and fourth tier, one in each, as long as there are any left. The seed decides which
+  one is where, and nobody can tell from outside.
 - Whoever clears such a lair with a champion takes the artifact. Without one it stays there until a champion comes.
-- When its bearer falls, a champion of the victor takes it. If they have none it is lost, until it turns up in the next
-  dangerous lair that fills again.
+- A merchant sells theirs for its price. It waits at the place where it was bought until a champion of the buyer comes
+  there, or joins an army there.
+- When its bearer falls, a champion of the victor takes it. If they have none it is lost, until the next merchant who
+  has nothing to sell takes it along, or it turns up in the next dangerous lair that fills again.
 - One champion can carry all of them. With many more artifacts there should be a limit.
 
-| Artifact | What it does |
-|---|---|
-| War Banner | 10% more damage for the whole army |
-| Enchanted Armour | 60 more armour for its bearer |
-| Light Boots | 200 more movement for the army, which is two tiles of open ground |
-| Seeing Stone | the army sees three tiles farther |
-| Healing Cup | the army heals another 10% of its health every turn |
-| Mana Crystal | 80 more mana for its bearer |
+| Artifact | What it does | Price at a merchant |
+|---|---|---|
+| War Banner | 10% more damage for the whole army | 400 |
+| Enchanted Armour | 60 more armour for its bearer | 250 |
+| Light Boots | 200 more movement for the army, which is two tiles of open ground | 300 |
+| Seeing Stone | the army sees three tiles farther | 200 |
+| Healing Cup | the army heals another 10% of its health every turn | 300 |
+| Mana Crystal | 80 more mana for its bearer | 250 |
 
 Each of them does something else, so that finding one is never just more of the same. The numbers are in
-`content/base/artifacts.json`.
+`content/base/artifacts.json`. The banner that helps the whole army in every battle costs the most. What helps only
+one champion, or only on the march, costs about one squad.
 
 ## The computer player
 
@@ -240,7 +244,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
-  a building instead.
+  a building instead, unless mercenaries stay at one of its places.
+- From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
+  within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
+  lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
+  needs as if all its armies were away from home, because a whole band can join at once and march. An army with a
+  champion first fetches any artifact that waits at a place of its own.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.

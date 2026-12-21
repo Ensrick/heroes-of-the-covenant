@@ -6,11 +6,14 @@ namespace Covenant.Core.Campaigns;
 /// <summary>Who takes artifacts, and what becomes of them when their bearer falls.</summary>
 public sealed partial class Campaign
 {
-    /// <summary>Puts one artifact into every dangerous lair, as long as there are any left. Which one goes where is drawn by lot.</summary>
+    /// <summary>
+    /// Puts one artifact into every dangerous lair, as long as there are any left that no merchant carries. Which one goes where
+    /// is drawn by lot.
+    /// </summary>
     public void HideArtifacts()
     {
         Rng dice = Rng.ForPurpose(State.Seed, "artifacts");
-        List<string> artifacts = [.. Content.Artifacts.Keys.Order(StringComparer.Ordinal)];
+        List<string> artifacts = [.. Content.Artifacts.Keys.Where(id => !State.Travellers.Exists(traveller => traveller.Artifact == id)).Order(StringComparer.Ordinal)];
         List<Site> lairs = State.Sites.FindAll(site => site.Guards.Count > 0 && CanHoldArtifact(site));
         while (artifacts.Count > 0 && lairs.Count > 0)
         {

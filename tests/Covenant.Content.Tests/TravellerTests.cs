@@ -1,0 +1,381 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Mercenaries and merchants: who comes where and when, what they cost, and what the computer does with them.</summary>
+public sealed class TravellerTests : IDisposable
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly TravellerRules Rules = Content.Rules.Travellers;
+    private static readonly MapSite West = new("west", "base:capital", "West", 2, 2, 0, []);
+    private static readonly MapSite East = new("east", "base:capital", "East", 14, 14, 0, []);
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("covenant-travellers-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void Travellers_come_stay_for_their_time_and_go_on_to_the_next_player()
+    {
+        Campaign campaign = Start();
+        Assert.Equal((Rules.Bands + Rules.Merchants) * 2, campaign.State.Travellers.Count);
+        Assert.All(campaign.State.Travellers, traveller => Assert.Null(traveller.Site));
+
+        List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
+        Assert.Equal(campaign.State.Travellers.Count, arrived.Count);
+        foreach (int player in (int[])[0, 1])
+        {
+            string home = campaign.State.Sites.Single(site => site.Owner == player).Id;
+            Assert.Equal([TravellerKind.Mercenaries, TravellerKind.Merchant], arrived.Where(arrival => arrival.Player == player).Select(arrival => arrival.Kind).Order());
+            Assert.All(arrived.Where(arrival => arrival.Player == player), arrival => Assert.Equal((home, Rules.First + Rules.Stay), (arrival.Site, arrival.Leaves)));
+        }
+
+        Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
+        Assert.Equal(Rules.Squads, band.Squads.Count);
+        Assert.All(band.Squads, squad => Assert.True(Content.Units[squad.Unit].Mercenary));
+        int host = band.Host;
+
+        PlayUntil(campaign, Rules.First + Rules.Stay);
+        Assert.Null(band.Site);
+        Assert.Empty(band.Squads);
+        Assert.Equal(1 - host, band.Host);
+        Assert.InRange(band.Until, campaign.State.Turn + Rules.RoamLeast, campaign.State.Turn + Rules.RoamMost);
+
+        TravellerArrived next = PlayUntil(campaign, band.Until).OfType<TravellerArrived>().First(arrival => arrival.Kind == TravellerKind.Mercenaries);
+        Assert.Equal(1 - host, next.Player);
+    }
+
+    /// <summary>The mercenaries of later turns have more experience, like creatures who move into a lair then.</summary>
+    [Fact]
+    public void Mercenaries_who_come_later_have_higher_levels()
+    {
+        Campaign campaign = Start();
+        PlayUntil(campaign, Rules.First);
+        Assert.All(campaign.State.Travellers.SelectMany(traveller => traveller.Squads), squad => Assert.Equal(1, squad.Level));
+        PlayUntil(campaign, 3 * Content.Rules.Wild.TurnsPerLevel);
+        while (!campaign.State.Travellers.Exists(traveller => traveller.Squads.Count > 0))
+        {
+            CampaignTests.PlayRound(campaign);
+        }
+
+        int level = Math.Min(1 + (campaign.State.Turn / Content.Rules.Wild.TurnsPerLevel), Combat.MaximumLevel);
+        Assert.True(level > 1);
+        Assert.All(campaign.State.Travellers.SelectMany(traveller => traveller.Squads), squad => Assert.Equal(level, squad.Level));
+    }
+
+    [Fact]
+    public void Hiring_costs_what_a_squad_is_worth_and_takes_neither_a_follower_nor_a_recruit()
+    {
+        Campaign campaign = Start();
+        PlayUntil(campaign, Rules.First);
+        Player player = campaign.State.Players[0];
+        player.Gold = 10_000;
+        Site west = campaign.State.Sites.Single(site => site.Id == West.Id);
+        Army army = campaign.ArmyAt(west.Position)!;
+        Squad squad = campaign.MercenariesAt(west)[0];
+        (int followers, int recruits, int squads, int price) = (west.Followers, campaign.RecruitsLeftAt(west), army.Squads.Count, campaign.WorthOf(squad));
+
+        CommandResult result = campaign.Execute(new HireMercenary(west.Id, squad.Id));
+        Assert.Equal(new MercenaryHired(0, west.Id, army.Id, west.Position, squad.Id, squad.Unit), Assert.Single(result.Events.OfType<MercenaryHired>()));
+        Assert.Equal(10_000 - price, player.Gold);
+        Assert.Equal((followers, recruits, squads + 1), (west.Followers, campaign.RecruitsLeftAt(west), army.Squads.Count));
+        Assert.Contains(squad, army.Squads);
+        Assert.DoesNotContain(squad, campaign.MercenariesAt(west));
+
+        // Nobody else at the place has to come along, and they need what any squad of theirs needs.
+        west.Followers = 0;
+        Squad another = campaign.MercenariesAt(west)[0];
+        int perTurn = campaign.NetIncomeOf(west, another);
+        Assert.True(campaign.Execute(new HireMercenary(west.Id, another.Id)).IsDone);
+        Assert.Equal(perTurn, campaign.NetIncomeOf(0));
+    }
+
+    [Fact]
+    public void A_merchant_sells_an_artifact_for_its_price_and_a_champion_takes_it()
+    {
+        foreach (bool hasChampion in (bool[])[false, true])
+        {
+            MapFile map = Map();
+            SquadSpec[] squads = hasChampion ? [new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")] : [new SquadSpec("base:heavy-infantry")];
+            Campaign campaign = Start(map with { Starts = [map.Starts[0] with { Squads = squads }, map.Starts[1]] });
+            PlayUntil(campaign, Rules.First);
+            Player player = campaign.State.Players[0];
+            player.Gold = 10_000;
+            Site west = campaign.State.Sites.Single(site => site.Id == West.Id);
+            Traveller merchant = Assert.Single(campaign.MerchantsAt(west));
+            string sold = merchant.Artifact!;
+
+            CommandResult result = campaign.Execute(new BuyArtifact(west.Id, sold));
+            Assert.Contains(new ArtifactBought(0, west.Id, sold), result.Events);
+            Assert.Equal(10_000 - Content.Artifacts[sold].Price, player.Gold);
+            Assert.Null(merchant.Artifact);
+            Artifact bought = Assert.Single(campaign.State.Artifacts, artifact => artifact.Id == sold);
+            Assert.Equal(hasChampion ? (null, player.Lord) : (west.Id, null), (bought.Site, bought.Bearer));
+            Assert.Contains(campaign.ViewOf(0).State.Artifacts, artifact => artifact.Id == sold);
+            if (!hasChampion)
+            {
+                Assert.DoesNotContain(campaign.ViewOf(1).State.Artifacts, artifact => artifact.Id == sold);
+
+                // A hero who joins the army there takes it at once.
+                west.Followers = 10;
+                Assert.True(campaign.Execute(new RecruitSquad(west.Id, "base:warrior")).IsDone);
+                Assert.Equal((null, campaign.ArmyAt(west.Position)!.Squads[^1].Id), (bought.Site, bought.Bearer));
+            }
+        }
+    }
+
+    /// <summary>It costs gold, and the goods bring more and cost less for a few turns.</summary>
+    [Fact]
+    public void Better_trade_lasts_its_turns()
+    {
+        MapFile map = Map();
+        Campaign campaign = Start(map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 6)] }, map.Starts[1]] });
+        PlayUntil(campaign, Rules.First);
+        Player player = campaign.State.Players[0];
+        player.Gold = 10_000;
+        (int usual, int better) = (campaign.NetIncomeOf(0), campaign.NetIncomeWithDeal(0));
+        Assert.True(better > usual, $"Better trade brings {better} instead of {usual}.");
+
+        Assert.Contains(new TradeImproved(0, West.Id, Rules.TradeTurns), campaign.Execute(new BuyTrade(West.Id)).Events);
+        Assert.Equal((10_000 - Rules.TradePrice, Rules.TradeTurns, better), (player.Gold, player.TradeDeal, campaign.NetIncomeOf(0)));
+        for (int turn = 0; turn < Rules.TradeTurns; turn++)
+        {
+            int gold = player.Gold;
+            Assert.Equal(better, campaign.NetIncomeOf(0));
+            CampaignTests.PlayRound(campaign);
+            Assert.Equal(gold + better, player.Gold);
+        }
+
+        Assert.Equal((0, Content.Rules.Trade), (player.TradeDeal, campaign.TradeRulesOf(0)));
+        Assert.Equal(usual, campaign.NetIncomeOf(0));
+    }
+
+    /// <summary>Each of them leaves the campaign exactly as it was.</summary>
+    [Fact]
+    public void Whatever_is_refused_changes_nothing()
+    {
+        Campaign campaign = Start();
+        PlayUntil(campaign, Rules.First);
+        Site west = campaign.State.Sites.Single(site => site.Id == West.Id);
+        Squad mercenary = campaign.MercenariesAt(west)[0];
+        string artifact = Assert.Single(campaign.MerchantsAt(west)).Artifact!;
+        string elsewhere = campaign.State.Travellers.Select(traveller => traveller.Artifact).OfType<string>().First(other => other != artifact);
+        Squad theirs = campaign.MercenariesAt(campaign.State.Sites.Single(site => site.Id == East.Id))[0];
+        campaign.State.Players[0].Gold = 0;
+        Refused(new HireMercenary(west.Id, mercenary.Id), "refusal.no-gold");
+        Refused(new BuyArtifact(west.Id, artifact), "refusal.no-gold");
+        Refused(new BuyTrade(west.Id), "refusal.no-gold");
+
+        campaign.State.Players[0].Gold = 10_000;
+        Refused(new HireMercenary(East.Id, theirs.Id), "refusal.not-your-place");
+        Refused(new HireMercenary(west.Id, theirs.Id), "refusal.no-mercenary");
+        Refused(new HireMercenary("nowhere", mercenary.Id), "refusal.not-your-place");
+        Refused(new BuyArtifact(East.Id, elsewhere), "refusal.not-your-place");
+        Refused(new BuyArtifact(west.Id, elsewhere), "refusal.not-for-sale");
+        Refused(new BuyTrade(East.Id), "refusal.not-your-place");
+        Assert.True(campaign.Execute(new BuyTrade(west.Id)).IsDone);
+        Refused(new BuyTrade(west.Id), "refusal.has-deal");
+
+        PlayUntil(campaign, Rules.First + Rules.Stay);
+        campaign.State.Players[0].TradeDeal = 0;
+        Refused(new BuyTrade(west.Id), "refusal.no-merchant");
+        Refused(new HireMercenary(west.Id, mercenary.Id), "refusal.no-mercenary");
+
+        void Refused(CampaignCommand command, string refusal)
+        {
+            ulong before = campaign.State.Hash();
+            Assert.Equal(refusal, campaign.Execute(command).Refusal);
+            Assert.Equal(before, campaign.State.Hash());
+        }
+    }
+
+    [Fact]
+    public void Only_so_many_travel_at_once_and_everyone_meets_about_as_many_of_them()
+    {
+        Campaign campaign = Start();
+        int travellers = campaign.State.Travellers.Count;
+        Dictionary<(int Player, TravellerKind Kind), int> visits = [];
+        while (campaign.State.Turn < 60)
+        {
+            foreach (TravellerArrived arrival in CampaignTests.PlayRound(campaign).OfType<TravellerArrived>())
+            {
+                visits[(arrival.Player, arrival.Kind)] = visits.GetValueOrDefault((arrival.Player, arrival.Kind)) + 1;
+            }
+
+            Assert.Equal(travellers, campaign.State.Travellers.Count);
+        }
+
+        foreach (TravellerKind kind in Enum.GetValues<TravellerKind>())
+        {
+            (int first, int second) = (visits.GetValueOrDefault((0, kind)), visits.GetValueOrDefault((1, kind)));
+            Assert.InRange(first, 4, 10);
+            Assert.InRange(Math.Abs(first - second), 0, 1);
+        }
+    }
+
+    /// <summary>A player without a settlement has nowhere to welcome anybody, so the next one has the visit.</summary>
+    [Fact]
+    public void Whoever_has_no_settlement_is_left_out()
+    {
+        Campaign campaign = Start();
+        campaign.State.Sites.Single(site => site.Id == East.Id).Owner = 0;
+        List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
+        Assert.Equal(campaign.State.Travellers.Count, arrived.Count);
+        Assert.All(arrived, arrival => Assert.Equal(0, arrival.Player));
+    }
+
+    [Fact]
+    public void The_same_seed_brings_the_same_visits()
+    {
+        Assert.Equal(Visits(1), Visits(1));
+        Assert.NotEqual(Visits(1), Visits(2));
+
+        static string Visits(ulong seed)
+        {
+            Campaign campaign = Start(seed: seed);
+            List<string> visits = [];
+            while (campaign.State.Turn < 40)
+            {
+                visits.AddRange(CampaignTests.PlayRound(campaign).OfType<TravellerArrived>()
+                    .Select(arrival => $"{campaign.State.Turn}:{arrival.Player}:{arrival.Kind}"));
+            }
+
+            return string.Join(' ', visits) + string.Concat(campaign.State.Travellers.SelectMany(traveller => traveller.Squads).Select(squad => squad.Unit));
+        }
+    }
+
+    /// <summary>Only the owner of the place knows who stays there. Nobody sees them on the way.</summary>
+    [Fact]
+    public void Only_the_owner_of_a_place_knows_who_stays_there()
+    {
+        Campaign campaign = Start();
+        Assert.Empty(campaign.ViewOf(0).State.Travellers);
+        PlayUntil(campaign, Rules.First);
+        Assert.All(campaign.ViewOf(0).State.Travellers, traveller => Assert.Equal(West.Id, traveller.Site));
+        Assert.All(campaign.ViewOf(1).State.Travellers, traveller => Assert.Equal(East.Id, traveller.Site));
+        Assert.Equal(Rules.Bands + Rules.Merchants, campaign.ViewOf(0).State.Travellers.Count);
+
+        // They stay where they are when the place falls, and its new owner can deal with them.
+        campaign.State.Sites.Single(site => site.Id == West.Id).Owner = 1;
+        Assert.Empty(campaign.ViewOf(0).State.Travellers);
+        Assert.Equal(2 * (Rules.Bands + Rules.Merchants), campaign.ViewOf(1).State.Travellers.Count);
+    }
+
+    /// <summary>Nobody else can pick it up, so it has to come back into the world in some other way.</summary>
+    [Fact]
+    public void A_lost_artifact_turns_up_with_the_next_merchant_who_has_none()
+    {
+        Campaign campaign = Start();
+        Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant);
+        string carried = merchant.Artifact!;
+        merchant.Artifact = null;
+        campaign.State.Artifacts.Add(new Artifact { Id = carried });
+
+        // The field has no lairs. So that this is the only one left, all the others lie at a place.
+        campaign.State.Artifacts.AddRange(Content.Artifacts.Keys.Order(StringComparer.Ordinal)
+            .Where(id => id != carried && !campaign.State.Travellers.Exists(traveller => traveller.Artifact == id))
+            .Select(id => new Artifact { Id = id, Site = East.Id }));
+        PlayUntil(campaign, Rules.First);
+        Assert.Equal(carried, merchant.Artifact);
+        Assert.DoesNotContain(campaign.State.Artifacts, artifact => artifact.Id == carried);
+    }
+
+    [Fact]
+    public void Travellers_and_better_trade_are_saved()
+    {
+        MapFile map = Map();
+        Campaign campaign = Start(map);
+        PlayUntil(campaign, Rules.First);
+        campaign.State.Players[0].Gold = 10_000;
+        Assert.True(campaign.Execute(new BuyTrade(West.Id)).IsDone);
+        Assert.True(campaign.Execute(new HireMercenary(West.Id, campaign.MercenariesAt(campaign.State.Sites[0])[0].Id)).IsDone);
+
+        string file = Path.Combine(_folder, "travellers.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        Campaign loaded = SaveFile.Load(file, Content).Campaign;
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+        foreach (Campaign game in (Campaign[])[campaign, loaded])
+        {
+            for (int round = 0; round < 12; round++)
+            {
+                game.Execute(new EndTurn());
+                CampaignTests.PlayOthers(game);
+            }
+        }
+
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+    }
+
+    /// <summary>Its places have no followers left, so it could recruit nobody else.</summary>
+    [Fact]
+    public void The_computer_hires_mercenaries_when_nobody_else_can_join()
+    {
+        Campaign campaign = Start();
+        PlayUntil(campaign, Rules.First);
+        Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
+        east.Followers = 0;
+        campaign.State.Players[1].Gold = 5000;
+        campaign.Execute(new EndTurn());
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
+        Assert.NotEmpty(events.OfType<MercenaryHired>());
+        Assert.Empty(events.OfType<SquadRecruited>());
+    }
+
+    /// <summary>Its army is away from home, so it needs far more than its capital yields.</summary>
+    [Fact]
+    public void The_computer_buys_better_trade_when_it_pays()
+    {
+        MapFile map = Map();
+        Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:wolf-rider"), 8)] }] });
+        PlayUntil(campaign, Rules.First);
+        campaign.State.Players[1].Gold = 1000;
+        campaign.State.Armies[1].Position = new GridPoint(14, 11);
+        Assert.True((campaign.NetIncomeWithDeal(1) - campaign.NetIncomeOf(1)) * Content.Rules.Opponent.Payback >= Rules.TradePrice);
+        campaign.Execute(new EndTurn());
+        Assert.Contains(new TradeImproved(1, East.Id, Rules.TradeTurns), CampaignAi.PlayTurn(campaign, _ => false));
+    }
+
+    /// <summary>The artifact waits at a village of its own, and the lord fetches it.</summary>
+    [Fact]
+    public void The_computer_buys_an_artifact_and_its_lord_fetches_it()
+    {
+        MapFile map = Map(new MapSite("village", "base:village", "Village", 14, 8, 0, []));
+        Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:warlord")] }] });
+        Site village = campaign.State.Sites.Single(site => site.Id == "village");
+        village.Owner = 1;
+        campaign.State.Players[1].Gold = 5000;
+        Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Host == 1);
+        (merchant.Site, merchant.Until) = (village.Id, 100);
+        string artifact = merchant.Artifact!;
+        campaign.Execute(new EndTurn());
+        Assert.Contains(new ArtifactBought(1, village.Id, artifact), CampaignAi.PlayTurn(campaign, _ => false));
+        for (int round = 0; round < 3 && campaign.State.Artifacts.Single(held => held.Id == artifact).Bearer is null; round++)
+        {
+            CampaignTests.PlayOthers(campaign);
+            campaign.Execute(new EndTurn());
+            CampaignAi.PlayTurn(campaign, _ => false);
+        }
+
+        Assert.Equal(campaign.State.Players[1].Lord, campaign.State.Artifacts.Single(held => held.Id == artifact).Bearer);
+    }
+
+    /// <summary>West belongs to the first player and East to the second, who both start there.</summary>
+    private static MapFile Map(params MapSite[] others) => CampaignTests.Map([West, East, .. others]);
+
+    private static Campaign Start(MapFile? map = null, ulong seed = 1) => (map ?? Map()).StartCampaign(Content, seed, humanStart: 0);
+
+    /// <summary>Ends turns until this turn has begun.</summary>
+    private static List<CampaignEvent> PlayUntil(Campaign campaign, int turn)
+    {
+        List<CampaignEvent> events = [];
+        while (campaign.State.Turn < turn)
+        {
+            events.AddRange(CampaignTests.PlayRound(campaign));
+        }
+
+        return events;
+    }
+}

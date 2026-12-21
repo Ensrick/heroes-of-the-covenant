@@ -283,7 +283,8 @@ public class RealmTests
         for (int turn = 0; turn < 20; turn++)
         {
             campaign.Execute(new EndTurn());
-            if (CampaignAi.PlayTurn(campaign, _ => false).OfType<SquadRecruited>().Any())
+            // Mercenaries who stay at its places come for the same gold.
+            if (CampaignAi.PlayTurn(campaign, _ => false).Any(happened => happened is SquadRecruited or MercenaryHired))
             {
                 recruited++;
                 int perTurn = campaign.NetIncomeOf(1);

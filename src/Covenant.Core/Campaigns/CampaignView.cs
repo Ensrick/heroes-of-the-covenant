@@ -66,20 +66,20 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     }
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
-    public int NetIncomeOf(int player) => IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player));
+    public int NetIncomeOf(int player) => IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player));
 
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place));
+        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place));
     }
 
-    /// <summary>The same for the owner of a place when one of its guards has joined the army there.</summary>
+    /// <summary>The same for the owner of a place when one of its guards, or mercenaries who stay there, have joined the army there.</summary>
     public int NetIncomeOf(Site place, Squad guard)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), place, guard));
+        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), place, guard));
     }
 
     /// <summary>The same for the owner of a town when one more building stands there.</summary>
@@ -87,8 +87,34 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     {
         int player = town.Owner;
         return IncomeOf(player) + FixedMath.ApplyBasisPoints(building.Income, State.Players[player].Income)
-            + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) + ShareOf(player, building.Yields) - NeedsOf(player) - building.Needs);
+            + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) + ShareOf(player, building.Yields) - NeedsOf(player) - building.Needs);
     }
+
+    /// <summary>What goods are worth to a player right now: more while they trade with a merchant.</summary>
+    public TradeRules TradeRulesOf(int player) => State.Players[player].TradeDeal > 0 ? Content.Rules.Travellers.Trade : Content.Rules.Trade;
+
+    /// <summary>What <see cref="NetIncomeOf(int)"/> of a player would be while they trade with a merchant.</summary>
+    public int NetIncomeWithDeal(int player) => IncomeOf(player) + Trade.GoldFor(Content.Rules.Travellers.Trade, YieldsOf(player) - NeedsOf(player));
+
+    /// <summary>
+    /// The same when one more squad has joined, and all armies of the player are away from their places, where nobody needs
+    /// less. This is what everyone needs once they march.
+    /// </summary>
+    public int NetIncomeOnTheMarch(int player, Squad joining) =>
+        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - NeedsOf(player, joining));
+
+    /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
+    public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
+
+    /// <summary>The squads of mercenaries whom the owner of a place can hire there.</summary>
+    public IReadOnlyList<Squad> MercenariesAt(Site site) =>
+        [.. TravellersAt(site).Where(traveller => traveller.Kind == TravellerKind.Mercenaries).SelectMany(traveller => traveller.Squads)];
+
+    /// <summary>The merchants who stay at a place.</summary>
+    public IReadOnlyList<Traveller> MerchantsAt(Site site) => [.. TravellersAt(site).Where(traveller => traveller.Kind == TravellerKind.Merchant)];
+
+    /// <summary>Whether a new squad of a place, a recruit or a mercenary, finds room there or on a free tile next to it.</summary>
+    public bool CanGatherAt(Site site) => GatheringPoint(site, HostAt(site)) is not null;
 
     /// <summary>Whose troops someone recruits at a place. Towns keep their own people, and everywhere else those of the owner come.</summary>
     public FactionDef PeopleOf(Site site) => site.People ?? State.Players[site.Owner].Faction;
@@ -458,7 +484,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <param name="recruit">What someone needs who would come on top.</param>
     /// <param name="place">Where they would come, if anyone would. They gather there as <see cref="GatheringPoint"/> says.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
-    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null)
+    /// <param name="marching">Whether to count every army as away from home.</param>
+    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool marching = false)
     {
         Army? led = ArmyOfLord(player);
         Army? host = place is null ? null : HostAt(place);
@@ -468,7 +495,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         {
             Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
             needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;
-            (atHome, away) = IsAtHome(army) ? (atHome + needs, away) : (atHome, away + needs);
+            (atHome, away) = IsAtHome(army) && !marching ? (atHome + needs, away) : (atHome, away + needs);
         }
 
         if (place is not null && host is null)

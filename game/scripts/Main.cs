@@ -58,6 +58,7 @@ public partial class Main : Node
     private Button _recruit = null!;
     private Button _build = null!;
     private Button _followers = null!;
+    private Button _travellers = null!;
     private Control _battleBar = null!;
 
     /// <summary>What the selected squads can do besides moving: the spells of the caster, and shooting or fighting hand to hand.</summary>
@@ -752,6 +753,92 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
+    /// <summary>
+    /// Whom the player can hire from the mercenaries who stay at a place of theirs, and what a merchant there offers. They take
+    /// no follower and are no recruits of the place.
+    /// </summary>
+    private void AskAboutTravellers()
+    {
+        if (Place is not { } place || _isWatching)
+        {
+            return;
+        }
+
+        PlayerView campaign = _session.View;
+        int player = _session.HumanPlayer;
+        int gold = campaign.State.Players[player].Gold;
+        int deal = campaign.State.Players[player].TradeDeal;
+        TravellerRules rules = _session.Content.Rules.Travellers;
+        bool hasRoom = campaign.CanGatherAt(place);
+        Squad[] mercenaries = [.. campaign.MercenariesAt(place)];
+        Traveller[] merchants = [.. campaign.MerchantsAt(place)];
+        List<Choice> wares = [.. merchants.Select(merchant => merchant.Artifact).OfType<string>().Select(id => _session.Content.Artifacts[id]).Select(Sell)];
+        if (merchants.Length > 0)
+        {
+            wares.Add(deal > 0
+                ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.")
+                : new Choice(
+                    $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
+                    rules.TradePrice > gold ? null : () => BuyTrade(place),
+                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each."));
+        }
+
+        _dialog.Ask(
+            $"Travellers: {place.Name}",
+            $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
+                + (mercenaries.Length == 0 ? string.Empty
+                    : " Mercenaries take no follower, whatever side they come from, and need what any squad needs. They join the army here, or form a new one.")
+                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
+                + (merchants.Length == 0 ? string.Empty : " An artifact that you buy waits here for a champion of yours."),
+            Nothing,
+            [[.. mercenaries.Select(Hire)], wares],
+            ("Back", Nothing));
+
+        Choice Hire(Squad squad)
+        {
+            UnitDef unit = _session.Content.Units[squad.Unit];
+            int price = campaign.WorthOf(squad);
+            return new Choice(
+                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
+                price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
+                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)));
+        }
+
+        Choice Sell(ArtifactDef artifact) =>
+            new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact), EffectText.Describe(artifact));
+    }
+
+    private void HireMercenary(Site place, Squad squad)
+    {
+        CommandResult result = _session.Execute(new HireMercenary(place.Id, squad.Id));
+        if (result.IsDone)
+        {
+            Selected = _session.View.FindArmy(result.Events.OfType<MercenaryHired>().Single().Army);
+        }
+
+        Say(result.IsDone ? $"Hired at {place.Name}: {_session.Content.Units[squad.Unit].Name}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void BuyArtifact(Site place, ArtifactDef artifact)
+    {
+        CommandResult result = _session.Execute(new BuyArtifact(place.Id, artifact.Id));
+        Say(!result.IsDone ? Text(result.Refusal!)
+            : result.Events.OfType<ArtifactTaken>().Any() ? $"Bought: {artifact.Name}. A champion of the army here carries it now."
+            : $"Bought: {artifact.Name}. It waits at {place.Name} until a champion of yours comes.");
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void BuyTrade(Site place)
+    {
+        CommandResult result = _session.Execute(new BuyTrade(place.Id));
+        Say(result.Events.OfType<TradeImproved>().FirstOrDefault() is { } improved ? $"You trade at better prices for {improved.Turns} turns." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
     private void LeaveFollowersTo(bool isByHand)
     {
         CommandResult result = _session.Execute(new DirectFollowers(isByHand));
@@ -1146,6 +1233,11 @@ public partial class Main : Node
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
                 break;
+            case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
+                // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
+                string visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site)?.Name ?? "one of your places";
+                _news.Add($"{(arrived.Kind == TravellerKind.Mercenaries ? "Mercenaries" : "A merchant")} came to {visited}, until turn {arrived.Leaves - 1}.");
+                break;
             case FollowerEvent heard when heard.Player == _session.HumanPlayer:
                 // Nobody hears of the followers of others, wherever they go.
                 _heard.Add(heard);
@@ -1448,9 +1540,10 @@ public partial class Main : Node
     {
         PlayerView view = _session.View;
         int player = _session.HumanPlayer;
-        (int net, int income) = (view.NetIncomeOf(player), view.IncomeOf(player));
+        (int net, int income, int deal) = (view.NetIncomeOf(player), view.IncomeOf(player), view.State.Players[player].TradeDeal);
         _gold.Text = $"Gold {EffectText.Gold(gold)} ({Signed(net)})";
-        _gold.TooltipText = $"Every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}.";
+        _gold.TooltipText = $"Every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
+            + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
         ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
         ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
@@ -1458,7 +1551,7 @@ public partial class Main : Node
 
         void ShowGood(Label label, string name, string use, int made, int needed)
         {
-            TradeRules rules = _session.Content.Rules.Trade;
+            TradeRules rules = view.TradeRulesOf(player);
             int worth = Trade.GoldFor(rules, made - needed);
             label.Text = $"{name} {Signed(made - needed)} ({Signed(worth)})";
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
@@ -1540,17 +1633,21 @@ public partial class Main : Node
             lines.Add($"On their way to stand guard: {EffectText.Squads(_session.Content, newGuards)}.");
         }
 
-        if (campaign.CanHoldArtifact(site))
+        // Also one that was bought here, and waits for a champion of the player.
+        string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => _session.Content.Artifacts[artifact.Id].Name)];
+        if (waiting.Length > 0)
         {
-            string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => _session.Content.Artifacts[artifact.Id].Name)];
-            if (waiting.Length > 0)
-            {
-                lines.Add($"Here lies an artifact that only a champion can take: {string.Join(", ", waiting)}.");
-            }
-            else if (site.Guards.Count > 0)
-            {
-                lines.Add("Places as dangerous as this one can hold an artifact.");
-            }
+            lines.Add($"Here lies an artifact that only a champion can take: {string.Join(", ", waiting)}.");
+        }
+        else if (campaign.CanHoldArtifact(site) && site.Guards.Count > 0)
+        {
+            lines.Add("Places as dangerous as this one can hold an artifact.");
+        }
+
+        // In a few words, because large text leaves little room. The Travellers button tells the rest.
+        if (isOurs && EffectText.Visitors(campaign.TravellersAt(site)) is { Length: > 0 } visitors)
+        {
+            lines.Add(visitors);
         }
 
         if (!isOurs && !campaign.IsInSight(site.Position))
@@ -1561,6 +1658,7 @@ public partial class Main : Node
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _followers.Visible = isOurs && place.Kind != PlaceKind.Lair;
+        _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
@@ -1620,6 +1718,10 @@ public partial class Main : Node
         "refusal.cannot-guard" => "The guilds cannot train them as these troops.",
         "refusal.no-room" => "There is not enough room for that many guards there.",
         "refusal.not-a-guard" => "They do not guard this place.",
+        "refusal.no-mercenary" => "These mercenaries are not here to be hired.",
+        "refusal.not-for-sale" => "Nobody here sells that.",
+        "refusal.no-merchant" => "No merchant is here.",
+        "refusal.has-deal" => "You trade at better prices already.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -1701,6 +1803,7 @@ public partial class Main : Node
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         _build = Widgets.Button("Enter town", EnterTown);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
+        _travellers = Widgets.Button("Travellers", AskAboutTravellers);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("Ways (W)", Nothing);
@@ -1708,7 +1811,7 @@ public partial class Main : Node
         _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
             + "Those whom you send away to others belong to nobody on the way, so they do not show.";
-        foreach (Button button in (Button[])[_recruit, _build, _followers, _ways])
+        foreach (Button button in (Button[])[_recruit, _build, _followers, _travellers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);
@@ -1760,6 +1863,7 @@ public partial class Main : Node
             Build = Build,
             Recruit = AskWhomToRecruit,
             Followers = AskAboutFollowers,
+            Travellers = AskAboutTravellers,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

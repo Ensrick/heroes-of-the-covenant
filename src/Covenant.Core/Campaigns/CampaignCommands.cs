@@ -47,6 +47,21 @@ public sealed record SendFollowers(string From, string To, int Followers, string
 /// </summary>
 public sealed record EnlistGuard(string Site, int Squad) : CampaignCommand;
 
+/// <summary>
+/// Hires a squad of a band of mercenaries who stay at a place of one's own, for what it is worth at its level. It takes no
+/// follower and no recruit of the place. It joins the army there, or forms a new one, and can march at once.
+/// </summary>
+public sealed record HireMercenary(string Site, int Squad) : CampaignCommand;
+
+/// <summary>
+/// Buys the artifact of a merchant who stays at a place of one's own. A champion in the army there takes it at once. Otherwise
+/// it lies there, like one in a lair, until a champion comes.
+/// </summary>
+public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand;
+
+/// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
+public sealed record BuyTrade(string Site) : CampaignCommand;
+
 /// <summary>Turns off where followers with nothing to do go by themselves at the end of each turn, or on again.</summary>
 /// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
 public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
@@ -124,6 +139,20 @@ public sealed record FollowersLost(int Player, string From, string To, int Follo
 public sealed record FollowersFled(int Player, string From, string? To, int Followers, int? Arrives) : FollowerEvent(Player);
 
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
+
+/// <summary>Mercenaries or a merchant have come to a place of a player, and stay there. Only that player hears of it.</summary>
+/// <param name="Leaves">The turn in which they leave again.</param>
+public sealed record TravellerArrived(int Player, string Site, TravellerKind Kind, int Leaves) : CampaignEvent;
+
+/// <param name="Army">The army it belongs to now, which may be new.</param>
+public sealed record MercenaryHired(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+
+/// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
+public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
+
+/// <summary>A player has paid a merchant for better trade.</summary>
+/// <param name="Turns">For how many turns it lasts.</param>
+public sealed record TradeImproved(int Player, string Site, int Turns) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

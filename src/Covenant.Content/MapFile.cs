@@ -214,6 +214,7 @@ public sealed record MapFile(
         }
 
         Campaign campaign = new(content, world, state);
+        campaign.SendTravellers();
         campaign.HideArtifacts();
         campaign.Begin();
         return campaign;
