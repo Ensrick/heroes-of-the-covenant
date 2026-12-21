@@ -179,6 +179,10 @@ side wins clearly less often, so villages do matter.
 - Now and then, creatures set out from a lair in a band. Every start has to fear about as many of them, however many
   lairs there are around it, and a large world does not fill up with them.
 
+**Decided, not built yet**: loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types,
+see [Equipment](equipment.md). Now and then a hero or a squad joins as the reward of a lair. Gold is the only resource
+that can be looted, see [Plunder](economy.md#plunder).
+
 **Provisional**
 
 - It takes between 1 and 40 turns until creatures move in, and follows a bell curve, so about 20 turns is most common.

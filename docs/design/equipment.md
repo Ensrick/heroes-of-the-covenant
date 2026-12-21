@@ -26,6 +26,9 @@ it. None of it is built yet. How weapons and armour look is left to the art of t
 - **Loot** can hold a set for a whole squad, now and then an enchanted one, even in an early lair. A set that the race
   of a squad cannot use becomes the nearest one that it can, as well made and as enchanted as before. A set of swords
   and shields becomes one of axes and shields for a race without swords.
+- Only squads of people take better weapons and gear, whatever their race: humans, elves, dwarves, orcs, goblins,
+  minotaurs, centaurs, satyrs and others like them. Creatures do not.
+- Merchants sell such sets too, only a few at a time.
 - Recruits of another people, such as those of a captured town, keep their culture and take the faith of the faction
   that they serve.
 - **Consecration** in the temple district adds magic, apart from craftsmanship. A plain weapon does no damage of a

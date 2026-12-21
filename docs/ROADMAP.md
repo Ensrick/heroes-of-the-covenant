@@ -22,8 +22,8 @@ Each step ends with a test that can fail. Open work is tracked in
 | 15. Districts and guilds | Districts with five tiers, guilds that unlock troops, captured towns that keep their own people | There is more than one good way to begin |
 | 16. Blows and spells | Accuracy, parrying, armour and defence, force and poise, spells with an element and resistances against them | All prices are measured again, no unit or faith is always better, and the tests of poise show that nobody is kept from acting for long |
 | 17. Followers | Fame, and followers who travel to the towns, work, join armies, guard places and eat. Villages that become towns and cities | Whoever loses the villages falls behind |
-| 18. Local economies | Raw goods from the land, settlements with goods and gold of their own, caravans and ships, cities that draw trade | Losing one caravan does not ruin a region |
-| 19. Plunder | Spoils that armies carry home, buildings and settlements that can be torn down | Neither plundering nor keeping a town is always better |
+| 18. Local economies | Hamlets whose raw goods settlements work up, settlements with goods and gold of their own, food and hunger, caravans and ships, cities that draw trade | Losing one caravan does not ruin a region |
+| 19. Plunder | Gold that armies loot, carry and bring home, buildings and settlements that can be torn down | Neither plundering nor keeping a town is always better |
 | 20. Travellers | Mercenaries, merchants, patrols, legendary creatures | Everyone meets about as many of them |
 | 21. Starting conditions | Four tiers from a lone lord to a city, points to spend, land that suits every start | In simulated games outcasts win a first settlement, and equal starts win equally often |
 | 22. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
