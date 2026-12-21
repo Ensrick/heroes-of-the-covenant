@@ -18,12 +18,13 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works |
 | Fame, and followers who travel from the villages to the towns, join armies and guard places, also where you send them | Works. Their work and food are planned |
 | Lairs that fill again, roaming creatures | Works |
+| Mercenaries and merchants who visit every player in turn | Works. Patrols and legendary creatures are planned |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
 | Open set of content | 25 units, 12 spells, 37 buildings in 8 districts, 6 artifacts, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for Order and 6 for Chaos. The other 34 faiths have none yet |
-| Artifacts | Works. They lie in the most dangerous lairs, and champions carry them |
+| Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
 | Art, sound, music | Planned for the finished game, not for this repository |
