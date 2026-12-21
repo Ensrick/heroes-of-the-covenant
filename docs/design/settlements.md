@@ -458,10 +458,12 @@ way to stand guard, see [Followers](#followers).
 - Each squad is hired on its own, for what it is worth: the price of its troops, and 10% more for every level above the
   first, the same measure as loot. It takes no follower and is no recruit of the place, so the place can still recruit
   in that turn. It joins the army at the place, or forms a new one there, and needs goods like any squad of the player.
-- Every merchant sets out with an artifact, drawn by lot, before the lairs get theirs. A merchant who has none takes
-  one that nobody has when arriving somewhere: one that was lost with its bearer, or one for which the world had no
-  lair. Artifacts cost 200 to 400 gold, about one or two squads: `price` in `content/base/artifacts.json`. A bought
-  artifact waits at the place for a champion of the buyer, who takes it on coming there or on joining an army there.
+- Every merchant sets out with an artifact, drawn by lot, before the lairs get theirs. All of them together carry at
+  most half of the artifacts, so that the lairs keep the others in a world for many players too. If that is not enough
+  for every merchant, chance decides who carries one. A merchant who has none takes one that nobody has when arriving
+  somewhere: one that was lost with its bearer, or one for which the world had no lair. Artifacts cost 200 to 400 gold,
+  about one or two squads: `price` in `content/base/artifacts.json`. A bought artifact waits at the place for a champion
+  of the buyer, who takes it on coming there or on joining an army there.
 - Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
   [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
   for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.

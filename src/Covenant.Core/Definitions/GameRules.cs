@@ -215,7 +215,10 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 /// only the owner of a place knows who stays there.
 /// </summary>
 /// <param name="Bands">Bands of mercenaries who travel at the same time, for every player who begins the game.</param>
-/// <param name="Merchants">The same for merchants. Each of them sets out with an artifact, as long as there are any.</param>
+/// <param name="Merchants">
+/// The same for merchants. Each of them sets out with an artifact, but all of them together with at most half of those that
+/// merchants sell.
+/// </param>
 /// <param name="First">The turn in which the first of them arrive.</param>
 /// <param name="Stay">How many turns they stay.</param>
 /// <param name="RoamLeast">The shortest time on the way between two stays, in turns. Chance decides each time.</param>

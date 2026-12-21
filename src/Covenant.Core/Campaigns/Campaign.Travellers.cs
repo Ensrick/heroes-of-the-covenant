@@ -8,8 +8,9 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>
-    /// Sends the travellers on their way. Every player is the first host of as many of them as every other, and every merchant
-    /// sets out with an artifact, as long as there are any. Only a new campaign needs this, before the artifacts are hidden.
+    /// Sends the travellers on their way. Every player is the first host of as many of them as every other. Every merchant sets
+    /// out with an artifact, but all of them together with no more than half of those that merchants sell, so that the lairs
+    /// keep the others in a world for many players too. Only a new campaign needs this, before the artifacts are hidden.
     /// </summary>
     public void SendTravellers()
     {
@@ -22,9 +23,17 @@ public sealed partial class Campaign
 
         Rng dice = Rng.ForPurpose(State.Seed, "travellers");
         List<string> wares = [.. FreeArtifacts()];
+
+        // When that is not enough for every merchant, chance decides who carries one.
+        List<int> carriers = [.. Enumerable.Range(0, rules.Merchants * players)];
+        while (carriers.Count > wares.Count / 2)
+        {
+            carriers.RemoveAt(dice.Next(carriers.Count));
+        }
+
         for (int number = 0; number < rules.Merchants * players; number++)
         {
-            string? artifact = wares.Count > 0 ? wares[dice.Next(wares.Count)] : null;
+            string? artifact = carriers.Contains(number) ? wares[dice.Next(wares.Count)] : null;
             wares.Remove(artifact ?? string.Empty);
             State.Travellers.Add(new Traveller { Kind = TravellerKind.Merchant, Host = number % players, Until = rules.First, Artifact = artifact });
         }
