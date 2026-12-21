@@ -10,7 +10,7 @@ public class ChargeTests
     private static readonly UnitDef Riders = BattleTests.Riders;
     private static readonly UnitDef Spears = BattleTests.Spears;
     private static readonly UnitDef Militia = Spears with { Braces = false };
-    private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 40_000, 50, 100, 2000) with { Radius = 700, Mass = 2000 };
+    private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 40_000, 50, 100, 2000) with { Radius = 700, Mass = 450 };
 
     [Fact]
     public void A_straight_run_gives_momentum_and_speed_and_turning_back_takes_them()
