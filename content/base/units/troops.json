@@ -10,9 +10,10 @@
     "health": 800,
     "armour": 5,
     "melee": {
-      "attack": 65,
+      "attack": 72,
       "intervalMs": 1150,
-      "reach": 700
+      "reach": 700,
+      "accuracy": 9000
     },
     "ranged": null,
     "braces": true,
@@ -37,9 +38,10 @@
     "health": 1200,
     "armour": 15,
     "melee": {
-      "attack": 115,
+      "attack": 128,
       "intervalMs": 1200,
-      "reach": 450
+      "reach": 450,
+      "accuracy": 9000
     },
     "ranged": {
       "attack": 220,
@@ -68,9 +70,10 @@
     "health": 2700,
     "armour": 60,
     "melee": {
-      "attack": 260,
+      "attack": 289,
       "intervalMs": 1450,
-      "reach": 500
+      "reach": 500,
+      "accuracy": 9000
     },
     "ranged": null,
     "speed": 1500,
@@ -94,10 +97,11 @@
     "health": 1850,
     "armour": 15,
     "melee": {
-      "attack": 165,
+      "attack": 183,
       "intervalMs": 1150,
       "reach": 400,
-      "force": 1000
+      "force": 1000,
+      "accuracy": 9000
     },
     "ranged": null,
     "charge": {
@@ -125,10 +129,11 @@
     "health": 1900,
     "armour": 5,
     "melee": {
-      "attack": 95,
+      "attack": 106,
       "intervalMs": 1200,
       "reach": 400,
-      "force": 1000
+      "force": 1000,
+      "accuracy": 9000
     },
     "ranged": {
       "attack": 240,
@@ -162,10 +167,11 @@
     "health": 3300,
     "armour": 55,
     "melee": {
-      "attack": 320,
+      "attack": 356,
       "intervalMs": 1450,
       "reach": 450,
-      "force": 800
+      "force": 800,
+      "accuracy": 9000
     },
     "ranged": null,
     "charge": {
@@ -191,9 +197,10 @@
     "health": 800,
     "armour": 0,
     "melee": {
-      "attack": 50,
+      "attack": 56,
       "intervalMs": 1250,
-      "reach": 400
+      "reach": 400,
+      "accuracy": 9000
     },
     "ranged": {
       "attack": 115,
@@ -222,9 +229,10 @@
     "health": 2000,
     "armour": 45,
     "melee": {
-      "attack": 180,
+      "attack": 200,
       "intervalMs": 1250,
-      "reach": 450
+      "reach": 450,
+      "accuracy": 9000
     },
     "ranged": {
       "attack": 195,
@@ -253,9 +261,10 @@
     "health": 1500,
     "armour": 15,
     "melee": {
-      "attack": 140,
+      "attack": 156,
       "intervalMs": 1150,
-      "reach": 450
+      "reach": 450,
+      "accuracy": 9000
     },
     "ranged": {
       "attack": 250,
