@@ -109,7 +109,11 @@ public partial class Dialog : Control
         _content.AddChild(heading);
         if (text.Length > 0)
         {
-            _content.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+            Label words = new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            _content.AddChild(words);
+
+            // After a wider question the text needs more lines once the panel has shrunk, and so leaves less room for the rest.
+            words.MinimumSizeChanged += () => Callable.From(FitToScreen).CallDeferred();
         }
 
         _content.AddChild(body);

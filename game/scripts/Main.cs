@@ -610,10 +610,10 @@ public partial class Main : Node
         string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
         _dialog.Ask(
             $"Followers: {place.Name}",
-            $"Here with nothing to do: {place.Followers}{sent}. Guards: {place.Guards.Count} squads, room for {campaign.RoomAt(place)}. "
-                + (isByHand ? "You send all followers yourself, so at the end of your turn nobody goes anywhere by themselves."
-                    : "At the end of your turn, followers with nothing to do go where guards are wanted, except those whom you have sent somewhere.")
-                + (place.Guards.Count > 0 ? " A guard can join the army here, like a recruit and for the same price, and keeps their level." : string.Empty),
+            $"Here with nothing to do: {place.Followers}{sent}. Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}. "
+                + (isByHand ? "You send all followers yourself."
+                    : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.")
+                + (place.Guards.Count > 0 ? " A guard can join the army here for the price of a recruit." : string.Empty),
             Nothing,
             [[.. place.Guards.Select(Offer)]],
             [
@@ -647,8 +647,8 @@ public partial class Main : Node
         SpinBox count = Widgets.NumberField(from.Followers, 1, from.Followers);
         _dialog.Ask(
             $"Send followers: {from.Name}",
-            $"{from.Followers} followers here have nothing to do. Those who go to a place of yours live there and stay, or stand guard, one squad each. "
-                + "Those whom you send to others leave your side at once, and live there for whoever holds it when they arrive. Nobody sees them on the way.",
+            $"{from.Followers} here have nothing to do. At a place of yours they live and stay, or each stands guard as one squad. "
+                + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
             () => AskAboutFollowers(),
             Widgets.Form(("How many", count)),
             [
@@ -663,7 +663,10 @@ public partial class Main : Node
             Site to = place.Site;
             string whose = to == from ? "here" : to.Owner == player ? "yours" : to.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(to.Owner)}";
             int turns = campaign.JourneyTurns(place.Cost);
-            return new Choice($"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away", () => AskHowToSend(from, to, Widgets.NumberIn(count)));
+            return new Choice(
+                $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
+                () => AskHowToSend(from, to, Widgets.NumberIn(count)),
+                to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
     }
 
