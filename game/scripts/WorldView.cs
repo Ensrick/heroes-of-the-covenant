@@ -10,13 +10,20 @@ public partial class WorldView : TileView
     /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
     private const float Fog = 0.5f;
 
-    /// <summary>Signs of travellers stand side by side from here, right of the middle of their tile, so that the army and the place there stay readable.</summary>
-    private const float TravellersX = 22;
-    private const float TravellersY = 4;
-    private const float TravellerWidth = 13;
+    /// <summary>
+    /// Signs of travellers stand side by side from here, right of the towers of a town, so that the army and the place on their
+    /// tile stay readable.
+    /// </summary>
+    private const float TravellersX = 26;
+    private const float TravellersY = 6;
+    private const float TravellerWidth = 18;
+    private const float TravellerHeight = 28;
 
     /// <summary>The pennant of a band of mercenaries, beside the top of its pole.</summary>
-    private static readonly Vector2[] Pennant = [new(1, -19), new(12, -15), new(1, -11)];
+    private static readonly Vector2[] Pennant = [new(1, -28), new(16, -22), new(1, -16)];
+
+    /// <summary>The neck of a merchant's sack above its middle, wider where it is tied.</summary>
+    private static readonly Vector2[] SackNeck = [new(-3, -6), new(3, -6), new(6, -14), new(-6, -14)];
 
     /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
     private readonly Dictionary<GridPoint, bool> _steps = [];
@@ -120,7 +127,6 @@ public partial class WorldView : TileView
                 view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
         }
 
-        DrawTravellers(centre, view.TravellersOn(tile));
         if (view.ArmyAt(tile) is { } army)
         {
             if (army.Id == Selected?.Id)
@@ -133,6 +139,8 @@ public partial class WorldView : TileView
                 centre, army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black,
                 hasLord: !isWild && army.Squads.Exists(squad => squad.Id == view.State.Players[army.Owner].Lord));
         }
+
+        DrawTravellers(centre, view.TravellersOn(tile));
     }
 
     /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
@@ -143,9 +151,10 @@ public partial class WorldView : TileView
             DrawWays();
         }
 
-        if (_hovered is { } tile && Hint is { Length: > 0 } hint)
+        if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
         {
-            DrawStay(tile, [hint]);
+            // Just above their signs.
+            DrawNote(tile, new Vector2(TravellersX + (travellers.Count * TravellerWidth / 2), TravellersY - TravellerHeight - 4), EffectText.Passers(travellers));
         }
     }
 
@@ -197,9 +206,9 @@ public partial class WorldView : TileView
             || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point))
             || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point);
 
-    /// <summary>The signs of travellers reach a little into the tile behind theirs.</summary>
+    /// <summary>The signs of travellers reach into the tiles behind theirs.</summary>
     private static bool IsOnTravellers(Vector2 centre, int travellers, Vector2 point) => travellers > 0
-        && new Rect2(centre + new Vector2(TravellersX - 2, TravellersY - 22), new Vector2((travellers * TravellerWidth) + 2, 24)).HasPoint(point);
+        && new Rect2(centre + new Vector2(TravellersX - 3, TravellersY - TravellerHeight - 2), new Vector2((travellers * TravellerWidth) + 3, TravellerHeight + 4)).HasPoint(point);
 
     protected override void OnLeftClick(Vector2 at) => Click(at, isOrder: false);
 
@@ -222,16 +231,18 @@ public partial class WorldView : TileView
         {
             if (traveller.Kind == TravellerKind.Merchant)
             {
-                Vector2 sack = foot + new Vector2(6, -6);
-                DrawCircle(sack, 7.5f, Colors.Black);
-                DrawCircle(sack, 6, Colors.Sienna);
-                DrawLine(sack + new Vector2(-3.5f, -7), sack + new Vector2(3.5f, -7), Colors.Black, 4);
-                DrawLine(sack + new Vector2(-2.5f, -7), sack + new Vector2(2.5f, -7), Colors.Gold, 2);
+                Vector2 body = foot + new Vector2(8, -9);
+                Vector2[] neck = [.. SackNeck.Select(point => body + point)];
+                DrawColoredPolygon(neck, Colors.Peru);
+                DrawPolyline([.. neck, neck[0]], Colors.Black, 1.5f);
+                DrawCircle(body, 10, Colors.Black);
+                DrawCircle(body, 8.5f, Colors.Peru);
+                DrawLine(body + new Vector2(-4, -9), body + new Vector2(4, -9), Colors.Gold, 3);
             }
             else
             {
                 Vector2[] pennant = [.. Pennant.Select(point => foot + point)];
-                DrawLine(foot, foot + new Vector2(0, -20), Colors.Black, 3);
+                DrawLine(foot, foot + new Vector2(0, -TravellerHeight), Colors.Black, 3);
                 DrawColoredPolygon(pennant, Colors.WhiteSmoke);
                 DrawPolyline([.. pennant, pennant[0]], Colors.Black, 1.5f);
             }

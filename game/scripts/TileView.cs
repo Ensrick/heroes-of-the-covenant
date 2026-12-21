@@ -268,6 +268,10 @@ public abstract partial class TileView : Node2D
     protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
         DrawLines(NearestCentreOf(tile) - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
 
+    /// <summary>A line of text at a point of a tile, in front of everything that stands on the tiles.</summary>
+    /// <param name="offset">From the middle of the tile to the middle of the foot of the text.</param>
+    protected void DrawNote(GridPoint tile, Vector2 offset, string text) => DrawLabel(NearestCentreOf(tile) + offset, text, WayTextSize, Colors.White);
+
     /// <summary>
     /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and
     /// back lie side by side. The text lies on the same side, further aside where it would cover one of the two places.
