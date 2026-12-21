@@ -76,7 +76,7 @@ and maps carry their own format versions.
   side. The top line shows fame.
 - Guards are followers, one squad each, as far as a place has room. At the end of a turn followers with nothing to do
   set out to guard their town, and those that towns have left go to places without a guild. A squad that falls takes its
-  follower along. Guards need half of what an army needs, and the garrison district gives room instead of free squads.
+  follower along. Guards need a tenth of what an army needs, and the garrison district gives room instead of free squads.
 - Followers sent by hand: the player sends followers of a place to live at or guard another place of theirs, or away to
   a place of others, and can turn off where followers go at the end of the turn. A guard joins the army at its place
   for the price of a recruit. Saves have format 21.
