@@ -17,6 +17,7 @@ bought.
   brings less, and every further one missing costs more. The price of what is missing climbs about twice as fast.
 - The top line shows every balance with its worth in gold, like "Drink +20 (+18)", and behind the gold how it changes
   every turn with all of that in it, like "Gold 1,250 (+31)".
+- The player only ever sees whole numbers, of goods, gold and followers alike, even where the game counts more exactly.
 
 These points guide the balancing:
 
@@ -34,7 +35,8 @@ These points guide the balancing:
   up to 20, 60% up to 30, 40% up to 40, 20% up to 50, and nothing after that. What is missing costs a gold piece per
   unit up to 5, and 40% more for every further five, without an end.
 - Fractions are always rounded against the player.
-- If the gold does not cover what is missing, it is spent and nobody heals that turn. Nobody runs away.
+- If the gold does not cover what is missing, it is spent and nobody heals that turn. Nobody runs away. For food,
+  [hunger](#food-and-hunger) will take the place of this.
 - A [merchant](settlements.md#travellers) sells better trade for a while: all brackets twice as wide, so a whole gold
   piece per unit up to 20 left over and per unit up to 10 missing. Those numbers are in `travellers.trade`.
 
@@ -59,6 +61,10 @@ The numbers are in `trade` of `content/base/rules.json`.
 - In random worlds every player finds one village of each kind.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.
+
+**Open**: what the buildings of a district do once followers work there. Every worker makes a whole number of goods, so
+if buildings raised that, it would go 2, 3 and 4 for each worker. The designer leans towards buildings that turn one
+more raw good into goods instead, like a row of bakers for flour, see [Local economies](#local-economies).
 
 ## What needs goods
 
@@ -90,6 +96,23 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 So an army with nothing but heavy cavalry costs more and more to keep, until the realm has the smithies for it. The
 numbers are in the files of the units.
 
+## Food and hunger
+
+**Decided, not built yet**
+
+- Followers and armies eat. Food is the cheapest good to buy and to sell: what is left over brings less gold than the
+  other goods, and what is missing costs less. So too much or too little of it matters less than with the others.
+- What is missing is bought with gold, as for every good. As long as there is gold, nobody goes hungry: it only costs
+  income.
+- Only when the gold is gone too do the hungry suffer, and the more food is missing, the worse. Chance decides how many
+  followers leave and how many starve, and armies lose health. That goes on until there is enough food again.
+- Before a turn ends, the game warns that this is about to happen. When it happens, the news says how many have left and
+  how many have starved.
+
+**Provisional**: food trades at half the price of the other goods, both ways.
+
+**Open**: how many leave and starve, and how much health armies lose, for how much is missing.
+
 ## Local economies
 
 Today there is one treasury and one balance of each good for a whole realm, and places make drink, armaments and crystal
@@ -106,7 +129,7 @@ out of nothing. **Nothing of what follows is built yet.**
 | Mines, in most regions | ore | treasury, smithing and temple, which share it | gold, armaments and crystal |
 | Logging camps in forests | timber | architects | wood |
 | Quarries | raw stone | architects | stone |
-| Fields, herds, orchards, fishing grounds | wheat, meat, milk, fruit, fish | provisions | food |
+| Fields with a mill, herds, orchards, fishing grounds | flour, meat, milk, fruit, fish | provisions | food |
 | Vineyards, hop gardens, beehives | grapes, hops, honey | brewing | drink |
 
 - Every settlement draws goods from the land around it: a city the most, a town less, and a village the least. These
@@ -115,6 +138,15 @@ out of nothing. **Nothing of what follows is built yet.**
 - There is only one kind of mine. Nobody needs a mine of their own for gold, armaments or crystal.
 - Wood and stone are for building.
 - Food is one good, and drink is one good. You see what a region grows, but you never have to count it apart.
+- Raw goods exist, but the player never gets them or deals with them. They are how the system works: a settlement only
+  has goods for its troops and everything else when places around it make raw goods.
+- Those places are hamlets. A hamlet never grows into a village, and one hamlet can have several producers. Wheat always
+  comes with its mill: fields beside windmills, or fields on both banks of a river with a water mill and a small
+  footbridge between them. Such a hamlet makes flour.
+- Some food needs no work before it is eaten, and some does: flour needs bakers. A hamlet brings a little gold as soon
+  as it makes anything, because raw goods sell at a low price. Once the settlement that its goods go to has the building
+  that works them up, like a row of bakers, they become food or another good, which is always worth more. Raw goods meet
+  the same diminishing returns as the goods made of them, so the building pays for itself in the long run.
 - [Followers](settlements.md#followers) work in the districts. Those in the temple make crystal, and the temple uses
   crystal to heal armies.
 - Caravans and ships bring what is left over to settlements that need it, and gold too, all by themselves. Others can see
@@ -127,7 +159,10 @@ out of nothing. **Nothing of what follows is built yet.**
 
 - How strongly villages, towns and cities pull.
 - How much everything makes, and how you share out the ore. Where the followers work could decide that.
-- If armies need food too, or only the followers.
+- How armies get what they need, now that every settlement has an economy of its own. Proposal: near any settlement of
+  its own, the needs of an army go to the town or city whose region it stands in, and caravans spread them over the
+  realm, so that no village or hamlet carries an army alone. Outside its own lands, the army pays for what it needs from
+  [its own gold](#gold-of-armies), at the price of what is missing.
 - If ore, timber, wood and stone can be stored. Drink, armaments and crystal cannot: what is left over is sold.
 - If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
@@ -137,14 +172,38 @@ out of nothing. **Nothing of what follows is built yet.**
 
 **Decided, not built yet**
 
-- Whoever takes a town can plunder it. You choose what to take from the trades that are there, even from one that uses up
-  more than it makes. The town loses workers for that, and makes less for a while. Larger towns have more to take.
-- The army carries its spoils to a town that is its own, a friend's or neutral. There they bring more gold or goods for a
-  while.
+- Whoever takes a town can plunder it. You choose what to take from the trades that are there, even from one that uses
+  up more than it makes. The town loses workers for that, and makes less for a while. Larger towns have more to take,
+  and all of it is gold.
+- Gold is the only resource that can be looted, from towns and from lairs alike. The army carries it as
+  [its own gold](#gold-of-armies). Spoils no longer bring more gold or goods for a while: such bonuses run out, and
+  nobody could rely on them.
 - An army can tear down single buildings or a whole settlement. How long that takes depends on its troops and on what
   stands there. Dragons and giants are faster.
 
 **Open**: how much an army can carry, and if others can carry it for them.
+
+## Gold of armies
+
+**Decided, not built yet**
+
+- Every army has gold of its own, and shows it. What it loots goes there.
+- At the hall of a village, town or city of its own, an army can put its gold into the treasury of that settlement.
+- The gold of a settlement is for what is bought there while the armies are away, like recruits, buildings and trade.
+  Armies pay their troops and mercenaries from their own gold, not from a treasury far away.
+
+**Open**
+
+- Who carries it. Proposal: the army has one purse, which counts as spread over its squads by their worth, so nobody has
+  to keep track of the gold of every squad. The share of the squads that fall goes to whoever holds the field: the
+  winner keeps its own and takes that of the loser. An army that escapes loses only the share of its fallen, and an army
+  that is wiped out loses all of it.
+- How an army gets gold for a march. Proposal: at the hall of a settlement of its own it can also take gold from the
+  treasury.
+- What the price of a squad pays for, and what it needs every turn. Proposal: the price pays once for its kit and
+  training, and every turn it needs provisions and repairs. Who supplies them is open under
+  [Local economies](#local-economies).
+- What happens when an army has no gold left. Proposal: far from home it goes hungry, and mercenaries leave first.
 
 ## Fame and followers
 

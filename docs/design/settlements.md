@@ -44,6 +44,11 @@ and a house for each building that can stand there: filled once it is built, fra
 
 - A village can become a town, and a town can become a city. That takes many followers who live there, and many goods.
   The second step asks for even more of both.
+- A village becomes a town when 100 followers live there, and a town becomes a city with 800, eight times as many. The
+  step to a city costs about ten times as much as the step to a town. Few villages become towns, and only a very long
+  game sees more than one city for the home of a faction.
+- Hamlets are the places where raw goods come from. They never grow into villages, see
+  [Local economies](economy.md#local-economies).
 - Village hall, town hall and city hall show how far a settlement has come. They decide how many followers find work in
   each industry: 10 in a village, 25 in a town and 60 in a city. Every industry can be extended to have room for more.
 - None of this has anything to do with walls, or with how many guards a place can have.
@@ -51,7 +56,8 @@ and a house for each building that can stand there: filled once it is built, fra
 
 **Open**
 
-- What each step costs, and if it only counts the followers or uses them up.
+- What each step costs besides followers, and if it only counts them or uses them up. Proposal: it counts those who live
+  there, and costs 1,000 gold for a town and 10,000 for a city, with wood and stone once they exist.
 - How the steps go together with the five tiers of the [districts](#districts).
 - If a conquered town that becomes a city can grow as far as a capital.
 
@@ -319,7 +325,7 @@ Temple yet. Villages do not grow into towns yet either, see
 
 **Open**
 
-- How food is rounded, and what happens when there is too little of it.
+- How many leave or starve when food is short, see [Food and hunger](economy.md#food-and-hunger).
 - What raises and lowers fame in the end, and how many followers it attracts. See
   [Economy](economy.md#fame-and-followers).
 - How many flee in the end. What room means in a town without a limit. What holds for places with only a few

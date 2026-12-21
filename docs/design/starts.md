@@ -57,7 +57,8 @@ with a champion, four squads and 200 gold, close to an occupied temple.
 
 - Levels, gold, districts and guards of every tier, and which of them have a Great Temple. What everything costs in
   points, and if artifacts can be bought too.
-- How an army without any settlement pays for what it needs. It has loot, but no treasury to bring it to.
+- How an army without any settlement pays for what it needs. It has loot, but no treasury to bring it to. Armies will
+  have [gold of their own](economy.md#gold-of-armies), so it could pay from that.
 - What waits around a start that somebody has put together on their own, and where the land around two starts overlaps.
 - What the capital is for someone who starts with a village or with nothing.
 - If a village is enough to stay in the game. Whoever starts at tier 1 has nothing else when their lord falls, and today
