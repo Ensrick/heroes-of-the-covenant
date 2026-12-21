@@ -326,7 +326,9 @@ public class CampaignTests
             while (campaign.State.Winner is null && campaign.State.Turn < 60)
             {
                 int player = campaign.State.ActivePlayer;
-                Assert.True(campaign.Execute(CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player))).IsDone);
+                CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
+                string? refusal = campaign.Execute(command).Refusal;
+                Assert.True(refusal is null, $"Seed {seed}, turn {campaign.State.Turn}, player {player}: {command} was refused: {refusal}");
                 if (campaign.State.Pending is not null)
                 {
                     continue;
