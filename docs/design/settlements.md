@@ -353,11 +353,11 @@ place without a guild gets its guards from a town. At the end of every turn foll
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
 turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
-recruit. The computer goes by the same rules, but does not send followers itself yet. The view of the ways of followers
-shows those who are on the way to stand guard, see [Followers](#followers).
+recruit. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
+their own need less, and the panel of the place says so. The view of the ways of followers shows those who are on the
+way to stand guard, see [Followers](#followers).
 
-**Decided, not built yet**: heroes and creatures as guards. Armies that need less while they stay at a place of their
-own. Workers.
+**Decided, not built yet**: heroes and creatures as guards. Workers.
 
 **Provisional**
 
@@ -398,10 +398,26 @@ own. Workers.
   experience and health, and can march at once. Their follower comes along, so they take no new one, and the room that
   they leave is free for the next follower. They count as the squad that the place recruits in that turn, so that a
   place sends out no more squads per turn than before.
+- An army stays at a place while it stands on the tile of a town, village or Great Temple of its owner when goods are
+  paid for, at the start of the turn of its side. Since when does not matter, as for the faster healing there. A lair is
+  no such place: nobody lives there, and it has no room for guards. There are no sieges yet, so nothing else ends
+  a stay.
+- The squads of such an army need half of what they would need elsewhere: `garrisons.armyNeeds` in
+  `content/base/rules.json`, in basis points. A quarter, half and three quarters were each tried in 200 games on every
+  world. Half came closest to the rules without the saving in games between equals and in open games, and the
+  computer still beat an idle player in 794 of 800 games, against 797. Under a lord a quarter would leave about a
+  fifth, so that sitting at home would be nearly free, and three quarters would hardly be felt. The content check keeps
+  the share between what guards need and the whole, so that guards stay the cheapest defence.
+- Under a [lord](world.md#lords) both multiply: the lord saves first, and the place saves its share of the rest. What
+  places save is rounded down, against the player, for all armies at places of their own together.
+- Whoever joins an army at a place or forms a new one there needs less from the start, recruits and guards alike, but
+  not whoever forms an army beside a full one. The game shows that before anyone pays.
 
 **Open**
 
-- How many guards a place has room for, how much less they need, and how fast guilds train.
+- How many guards a place has room for, how much less they and armies that stay there need, and how fast guilds train.
+- If an army has to stay at a place for a whole turn before it needs less, and if a siege ends its stay, once there are
+  sieges.
 - If a few guards should come before ordinary work. Where there is work for everyone, nobody goes on guard unless the
   player says so.
 - If the people who stay in a conquered town would guard it for their new ruler, even where nobody would join an army.
