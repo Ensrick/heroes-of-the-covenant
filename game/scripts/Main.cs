@@ -58,6 +58,9 @@ public partial class Main : Node
     private Button _build = null!;
     private Button _followers = null!;
     private Control _battleBar = null!;
+
+    /// <summary>What the selected squads can do besides moving: the spells of the caster, and shooting or fighting hand to hand.</summary>
+    private HFlowContainer _abilities = null!;
     private HBoxContainer _spells = null!;
     private Label _caster = null!;
 
@@ -121,6 +124,7 @@ public partial class Main : Node
         {
             RefreshSpells(_battleView);
             RefreshHandToHand(_battleView);
+            _abilities.Visible = _spells.Visible || _handToHand.Visible;
             return;
         }
 
@@ -1671,8 +1675,6 @@ public partial class Main : Node
         orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
         orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
         orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
-        _handToHand = Widgets.Toggle(string.Empty, SwitchHandToHand);
-        orders.AddChild(_handToHand);
         _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
         orders.AddChild(_retreat);
         _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
@@ -1687,8 +1689,15 @@ public partial class Main : Node
         _spells = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         _caster = new Label();
         _spells.AddChild(_caster);
+        _handToHand = Widgets.Toggle(string.Empty, SwitchHandToHand);
+
+        // Above the orders, which stay where they are whoever is selected. With large text it wraps rather than widen the panel.
+        _abilities = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center };
+        _abilities.AddThemeConstantOverride("h_separation", 20);
+        _abilities.AddChild(_spells);
+        _abilities.AddChild(_handToHand);
         VBoxContainer battleRows = new();
-        battleRows.AddChild(_spells);
+        battleRows.AddChild(_abilities);
         battleRows.AddChild(orders);
         _battleBar.AddChild(battleRows);
 
