@@ -67,6 +67,8 @@ The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 - Levels change nothing, so veterans pay off. [Guards](settlements.md#garrisons) need a tenth of what they would need
   in an army.
 - A [lord](world.md#lords) needs nothing either, and the other squads in their army need 15% less.
+- An army that stays at a [place of its own](settlements.md#garrisons) needs half as much. With a lord, both
+  savings multiply.
 - Squads from a [captured town](settlements.md#captured-towns) can need more than others.
 - A champion needs 5 crystal for their spells, which is as much as a temple makes. The mages' tower and the two larger
   libraries need 5 more each.
