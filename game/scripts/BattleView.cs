@@ -439,10 +439,10 @@ public partial class BattleView : Node2D
         float side = centre.Y + NoteDistance(notes.Count - 1) + small.GetDescent(12) > Battle.Arena.Height * Tile ? -1 : 1;
         for (int line = 0; line < notes.Count; line++)
         {
-            (string text, Color color) = notes[line];
+            (string text, Color tint) = notes[line];
             Vector2 at = centre + new Vector2(-small.GetStringSize(text, fontSize: 12).X / 2, side * NoteDistance(line));
             DrawStringOutline(small, at, text, fontSize: 12, size: 4, modulate: Colors.Black);
-            DrawString(small, at, text, fontSize: 12, modulate: color);
+            DrawString(small, at, text, fontSize: 12, modulate: tint);
         }
     }
 
