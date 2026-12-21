@@ -20,6 +20,7 @@ and maps carry their own format versions.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
+- Shooters told to fight hand to hand keep their shots until they are told to shoot again: a button in battle, or F.
 - Troops of human size all reach as far, except light infantry with its spears.
 - The choice to lead your own defence when a computer player attacks you.
 - Experience, levels without an upper limit, loot, saving, and healing for armies and the guards of sites alike.

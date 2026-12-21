@@ -44,6 +44,13 @@ public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, B
 /// <summary>An instruction from a player or an AI. Both go through the same door.</summary>
 public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Order);
 
+/// <summary>
+/// Tells a squad that still has shots to fight hand to hand, or to shoot again. Unlike an order it stands: the squad keeps
+/// its order, and every later one, until it is told otherwise.
+/// </summary>
+/// <param name="HandToHand">True to close in and fight with blows, keeping the shots. False to shoot again.</param>
+public readonly record struct WeaponChoice(int Side, int Squad, bool HandToHand);
+
 /// <param name="SquadId">Id in the campaign, so that the result can be written back.</param>
 /// <param name="FigureHealth">Current health of each living figure.</param>
 /// <param name="Mana">What the caster still has.</param>
@@ -131,6 +138,12 @@ public sealed class BattleSquad
     public IReadOnlyList<BattleFigure> Figures => FigureList;
 
     public SquadOrder Order { get; internal set; } = SquadOrder.Guard;
+
+    /// <summary>Whether it was told to fight hand to hand, and keeps its shots for later. See <see cref="WeaponChoice"/>.</summary>
+    public bool FightsHandToHand { get; internal set; }
+
+    /// <summary>Whether any of its living figures can still shoot. A squad without shots fights hand to hand anyway.</summary>
+    public bool HasShotsLeft => FigureList.Exists(figure => figure.IsAlive && figure.ShotsLeft > 0);
 
     public bool HasEscaped { get; internal set; }
 

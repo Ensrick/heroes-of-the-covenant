@@ -59,12 +59,19 @@ public partial class Main : Node
     private Button _build = null!;
     private Button _followers = null!;
     private Control _battleBar = null!;
+
+    /// <summary>What the selected squads can do besides moving: the spells of the caster, and shooting or fighting hand to hand.</summary>
+    private HFlowContainer _abilities = null!;
     private HBoxContainer _spells = null!;
     private Label _caster = null!;
 
     /// <summary>What the row of spells shows: who casts, with how much mana, and the spell that is being aimed.</summary>
     private (BattleSquad? Caster, int? Mana, int? Aimed) _shownSpells;
     private CheckButton _automatic = null!;
+    private Button _handToHand = null!;
+
+    /// <summary>What the button for shooting or hand to hand shows: how many selected squads have shots, and how many of them fight hand to hand.</summary>
+    private (int Shooters, int HandToHand)? _shownWeapons;
     private Button _retreat = null!;
     private Button _pause = null!;
     private Label _speed = null!;
@@ -120,6 +127,8 @@ public partial class Main : Node
         if (_battleView is not null)
         {
             RefreshSpells(_battleView);
+            RefreshHandToHand(_battleView);
+            _abilities.Visible = _spells.Visible || _handToHand.Visible;
             return;
         }
 
@@ -177,6 +186,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("select_all"))
             {
                 battle.SelectAll();
+            }
+            else if (@event.IsActionPressed("hand_to_hand"))
+            {
+                SwitchHandToHand();
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
@@ -1312,6 +1325,34 @@ public partial class Main : Node
         }
     }
 
+    private void SwitchHandToHand()
+    {
+        _battleView?.SwitchHandToHand();
+
+        // A click has pressed or released the button already. It has to show what the squads do, not what was clicked.
+        _shownWeapons = null;
+    }
+
+    /// <summary>Whether the selected squads that still have shots shoot, fight hand to hand, or some of each. Hidden when none has shots.</summary>
+    private void RefreshHandToHand(BattleView view)
+    {
+        List<BattleSquad> shooters = [.. view.SelectedShooters];
+        (int Shooters, int HandToHand) shown = (shooters.Count, shooters.Count(squad => squad.FightsHandToHand));
+        if (_shownWeapons == shown)
+        {
+            return;
+        }
+
+        _shownWeapons = shown;
+        bool isEveryone = shown.HandToHand == shown.Shooters;
+        _handToHand.Visible = shown.Shooters > 0;
+        _handToHand.SetPressedNoSignal(shown.HandToHand > 0 && isEveryone);
+        (_handToHand.Text, _handToHand.TooltipText) = shown.HandToHand == 0
+            ? ("Shooting (F)", "The selected squads shoot while they have shots. F tells them to fight hand to hand and keep their shots.")
+            : isEveryone ? ("Hand to hand (F)", "The selected squads fight hand to hand and keep their shots. F tells them to shoot again.")
+            : ("Some shoot (F)", "Some of the selected squads shoot, the others fight hand to hand. F tells all of them to fight hand to hand.");
+    }
+
     private void RefreshBattleBar()
     {
         _pause.Text = _battleView?.IsPaused == true ? "Start (Space)" : "Pause (Space)";
@@ -1700,8 +1741,15 @@ public partial class Main : Node
         _spells = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         _caster = new Label();
         _spells.AddChild(_caster);
+        _handToHand = Widgets.Toggle(string.Empty, SwitchHandToHand);
+
+        // Above the orders, which stay where they are whoever is selected. With large text it wraps rather than widen the panel.
+        _abilities = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center };
+        _abilities.AddThemeConstantOverride("h_separation", 20);
+        _abilities.AddChild(_spells);
+        _abilities.AddChild(_handToHand);
         VBoxContainer battleRows = new();
-        battleRows.AddChild(_spells);
+        battleRows.AddChild(_abilities);
         battleRows.AddChild(orders);
         _battleBar.AddChild(battleRows);
 

@@ -4,7 +4,10 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Battles;
 
-/// <summary>Picks targets for one side. It only issues orders a player could issue.</summary>
+/// <summary>
+/// Picks targets for one side. It only issues orders a player could issue. It does not tell shooters to fight hand to
+/// hand yet, and leaves them as the player told them when it takes over.
+/// </summary>
 public sealed class BattleAi(int side)
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
@@ -167,11 +170,12 @@ public sealed class BattleAi(int side)
 
     /// <summary>
     /// Where shooters go when someone slower comes too close: the open side of the field from which they can
-    /// shoot again. Null when there is no need, or no room.
+    /// shoot again. Null when there is no need, or no room. Shooters whom the player told to fight hand to hand
+    /// have no need.
     /// </summary>
     private static BattlePoint? Escape(Battle battle, BattleSquad squad)
     {
-        if (!squad.Figures.Any(figure => figure.IsAlive && figure.ShotsLeft > 0))
+        if (!squad.HasShotsLeft || squad.FightsHandToHand)
         {
             return null;
         }
