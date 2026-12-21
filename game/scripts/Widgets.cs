@@ -21,10 +21,11 @@ internal static class Widgets
         return panel;
     }
 
-    private static StyleBoxFlat Background()
+    /// <param name="margin">Between the edge and what is inside.</param>
+    public static StyleBoxFlat Background(int margin = 10)
     {
         StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f) };
-        background.SetContentMarginAll(10);
+        background.SetContentMarginAll(margin);
         return background;
     }
 

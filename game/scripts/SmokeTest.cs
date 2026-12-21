@@ -1050,10 +1050,17 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Fight");
         await Photograph("large-battle");
         await Press(Key.F);
-        Check(ButtonsNamed("Hand to hand (F)").Any(button => button.ButtonPressed), "the shooters among the selected squads fight hand to hand");
+        ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
+        Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
+        await RestMouseOn(swap);
         await Photograph("large-hand-to-hand");
         await Press(Key.F);
-        Check(ButtonsNamed("Shooting (F)").Any(button => !button.ButtonPressed), "they shoot again");
+        Check(!swap.IsOn, "they shoot again");
+
+        // While an explanation shows, Esc only closes it.
+        BattleView view = main.CurrentBattle!;
+        Arena arena = view.Battle.Arena;
+        await MoveMouse(view.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile / 2, arena.Height * BattlePoint.Tile / 2)), Vector2.One, 0);
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
         await Choose("Smaller text");
@@ -1141,23 +1148,32 @@ internal sealed class SmokeTest(Main main, string? pictures)
         return session;
     }
 
+    /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
     private async Task CastASpell(BattleView view)
     {
         BattleSquad caster = view.Caster!;
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side);
-        (int mana, SquadOrder before) = (caster.Mana, caster.Order);
+        (int mana, SquadOrder before, string spell) = (caster.Mana, caster.Order, caster.Spells[0].Name);
+        ActionButton button = ActionNamed(spell) ?? throw new InvalidOperationException("Expected a button for the first spell of the caster.");
+        Check(button.TooltipText.StartsWith($"(1) {spell}\n", StringComparison.Ordinal), $"the button of the first spell names its key, not \"{button.TooltipText}\"");
         await Press(Key.Key1);
-        Check(view.AimedSpell == 0, "a digit picks a spell");
+        Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
+            $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
         await MoveMouse(view.ToScreen(target.Figures[0].Position), Vector2.Zero, 0);
         await Photograph("aim");
         await Press(Key.Escape);
-        await Press(Key.Key1);
+        Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
+            "Esc puts the spell away, opens no menu, and the top bar says again how to fight");
+        await Click(button.GetGlobalRect().GetCenter());
+        Check(view.AimedSpell == 0, "a click on the button of a spell picks it too");
         await Click(view.ToScreen(target.Figures[0].Position), MouseButton.Right);
-        Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before, "Esc and a right-click put the spell away");
+        Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before && main.Message == Main.BattleHint,
+            $"a right-click puts the spell away too, nothing is cast, and the top bar says again how to fight, not \"{main.Message}\"");
 
         await Press(Key.Key1);
         await Click(view.ToScreen(target.Figures[0].Position));
-        Check(caster.Order == SquadOrder.Cast(0, target.Index), "a click on an enemy casts the spell on them");
+        Check(caster.Order == SquadOrder.Cast(0, target.Index) && main.Message == Main.BattleHint,
+            $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
         await WaitUntil(() => caster.Mana < mana);
         if (!view.IsPaused)
@@ -1168,34 +1184,59 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("spell");
     }
 
-    /// <summary>Shooters told to fight hand to hand stop shooting and walk into the fight. The button tells them to shoot again.</summary>
+    /// <summary>
+    /// Shooters told to fight hand to hand stop shooting and walk into the fight. The order is called Swap Weapons. Its button
+    /// above the others shows only for squads with shots, names its key in yellow, and gives the order like the key.
+    /// </summary>
     private async Task FightHandToHand(BattleView view)
     {
         BattleSquad shooters = view.Battle.Squads.FirstOrDefault(squad => squad.Side == view.Side && squad.IsActive && squad.HasShotsLeft)
             ?? throw new InvalidOperationException("Expected that the army has a squad that can shoot.");
         BattleSquad others = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.IsActive && !squad.HasShotsLeft);
         await Click(view.ToScreen(others.Figures.First(figure => figure.IsAlive).Position));
-        Check(view.SelectedSquads.SequenceEqual([others.Index]) && !ButtonsNamed("Shooting (F)").Any(), "the button only shows for squads that can shoot");
+        Check(view.SelectedSquads.SequenceEqual([others.Index]) && ActionNamed("Swap Weapons") is null, "the button to swap weapons only shows for squads that can shoot");
         await Click(view.ToScreen(shooters.Figures.First(figure => figure.IsAlive).Position));
-        Check(view.SelectedSquads.SequenceEqual([shooters.Index]) && ButtonsNamed("Shooting (F)").Any(button => !button.ButtonPressed), "a selected squad with shots shows that it shoots");
+        ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected that a selected squad with shots can swap weapons.");
+        Check(view.SelectedSquads.SequenceEqual([shooters.Index]) && !swap.IsOn && swap.TooltipText.StartsWith("(F) Swap Weapons\nThe selected shooters shoot", StringComparison.Ordinal),
+            $"a selected squad with shots shows that it shoots, and the button names its key, not \"{swap.TooltipText}\"");
+        string explanation = TooltipOf(swap);
+        Check(explanation.StartsWith($"([color=#{Colors.Yellow.ToHtml(includeAlpha: false)}]F[/color]) Swap Weapons\n", StringComparison.Ordinal), $"the key is yellow in \"{explanation}\"");
         BattleSquad target = view.Battle.Squads.Where(squad => squad.Side != view.Side && squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(shooters.Centre))!;
         await Click(view.ToScreen(target.Figures.First(figure => figure.IsAlive).Position), MouseButton.Right);
         int shots = ShotsOf(shooters);
         await RunUntil(view, () => ShotsOf(shooters) < shots);
 
         await Press(Key.F);
-        Check(shooters.FightsHandToHand && ButtonsNamed("Hand to hand (F)").Any(button => button.ButtonPressed), "F tells them to fight hand to hand");
+        Check(shooters.FightsHandToHand && swap.IsOn, "F tells them to fight hand to hand");
         (shots, BattlePoint from, int tick) = (ShotsOf(shooters), shooters.Centre, view.Battle.Tick);
         await RunUntil(view, () => view.Battle.Tick > tick + (2 * Battle.TicksPerSecond));
         Check(ShotsOf(shooters) == shots && shooters.Centre.SquaredDistanceTo(from) > (long)BattlePoint.Tile * BattlePoint.Tile / 4, "they stop shooting and close in");
         await Photograph("hand-to-hand");
 
-        await Choose("Hand to hand (F)");
-        Check(!shooters.FightsHandToHand && ButtonsNamed("Shooting (F)").Any(button => !button.ButtonPressed), "the button tells them to shoot again");
+        await Click(swap.GetGlobalRect().GetCenter());
+        Check(!shooters.FightsHandToHand && !swap.IsOn, "a click on the button tells them to shoot again");
         await Photograph("shoot-again");
+        await RestMouseOn(swap);
+        explanation = TooltipOf(swap);
+        Check(Find<RichTextLabel>(main.GetTree().Root).Any(label => label.Text == explanation), "the explanation with the key in yellow shows while the mouse rests on the button");
+        await Photograph("swap-weapons");
+
+        await SelectNobody(view);
+        Check(!main.Actions.Visible && !main.Actions.Buttons.Any(), "the bar hides while nobody is selected");
+        await Photograph("nobody-selected");
 
         // The dead keep theirs, so only a shot changes the sum.
         static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
+    }
+
+    /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
+    private async Task SelectNobody(BattleView view)
+    {
+        (int width, int height, int half) = (view.Battle.Arena.Width * BattlePoint.Tile, view.Battle.Arena.Height * BattlePoint.Tile, BattlePoint.Tile / 2);
+        BattlePoint[] corners = [new(half, half), new(width - half, half), new(half, height - half), new(width - half, height - half)];
+        BattlePoint emptiest = corners.MaxBy(corner => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(corner)));
+        await Click(view.ToScreen(emptiest));
+        Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
     }
 
     /// <summary>Lets the battle run until something comes true, also past the pause where the armies meet, and pauses it.</summary>
@@ -1307,6 +1348,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private IEnumerable<Button> ButtonsNamed(string text) =>
         main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Where(button => button.Text.Split('\n')[0] == text && button.IsVisibleInTree());
 
+    /// <summary>The square button for something that the selected squads can do in battle, or null while it does not show.</summary>
+    private ActionButton? ActionNamed(string title) => main.Actions.Buttons.SingleOrDefault(button => button.Title == title);
+
+    /// <summary>What shows while the mouse rests on the control, in BBCode.</summary>
+    private static string TooltipOf(Control control)
+    {
+        GodotObject tooltip = control._MakeCustomTooltip(control.TooltipText);
+        string text = ((RichTextLabel)tooltip).Text;
+        tooltip.Free();
+        return text;
+    }
+
     /// <summary>Clicks one of several buttons with the same name.</summary>
     private async Task Pick(string button, int nth = 0)
     {
@@ -1416,6 +1469,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
             Check(panel.Size.Y > 10 && screen.Encloses(panel.GetGlobalRect()), $"{name}: the panel at {panel.GetGlobalRect()} fits the screen {screen}");
             Control? covered = main.Panels.FirstOrDefault(other => other != panel && other != main.Dialog.Panel && panel != main.Dialog.Panel && other.GetGlobalRect().Intersects(panel.GetGlobalRect()));
             Check(covered is null, $"{name}: the panels at {panel.GetGlobalRect()} and {covered?.GetGlobalRect()} do not cover each other");
+        }
+
+        if (main.CurrentBattle is { } battle)
+        {
+            Arena arena = battle.Battle.Arena;
+            Rect2 field = new Rect2(battle.ToScreen(default), Vector2.Zero).Expand(battle.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile, arena.Height * BattlePoint.Tile)));
+
+            // A pixel less on each side, for the rounding where the field touches a bar.
+            Control? over = main.Panels.FirstOrDefault(panel => panel != main.Dialog.Panel && panel.GetGlobalRect().Intersects(field.Grow(-1)));
+            Check(over is null, $"{name}: the battlefield at {field} lies free of the panel at {over?.GetGlobalRect()}");
         }
 
         if (pictures is null)
