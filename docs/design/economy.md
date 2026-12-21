@@ -152,6 +152,13 @@ out of nothing. **Nothing of what follows is built yet.**
 - Caravans and ships bring what is left over to settlements that need it, and gold too, all by themselves. Others can see
   them on the map by the same rules as everyone else, and rob them. Every delivery is spread over several journeys, so
   that one loss does not ruin a region.
+- Settlements whose regions touch, directly or through land of their side or of an ally, form a network. Only a network
+  trades and shares its upkeep: a settlement that is cut off from the others has only itself, until settlements on the
+  way join them up.
+- In the lands of its side, an army is supplied by the network that it stands in, so what it needs is spread over all of
+  it. Far from home, it pays for everything from [its own gold](#gold-of-armies), which is its supply. A network carries
+  an army only as far as it can, and the gold of the army pays the rest. So a large realm carries a large army easily,
+  and a village that is cut off carries little.
 
 **Provisional**: goods go where the cost of the way, divided by the pull of the settlement, is the lowest.
 
@@ -159,10 +166,8 @@ out of nothing. **Nothing of what follows is built yet.**
 
 - How strongly villages, towns and cities pull.
 - How much everything makes, and how you share out the ore. Where the followers work could decide that.
-- How armies get what they need, now that every settlement has an economy of its own. Proposal: near any settlement of
-  its own, the needs of an army go to the town or city whose region it stands in, and caravans spread them over the
-  realm, so that no village or hamlet carries an army alone. Outside its own lands, the army pays for what it needs from
-  [its own gold](#gold-of-armies), at the price of what is missing.
+- How far a network carries an army. Proposal: as far as its goods and gold go without its own people going hungry.
+- What an army pays far from home. Proposal: the price of what is missing, as at home.
 - If ore, timber, wood and stone can be stored. Drink, armaments and crystal cannot: what is left over is sold.
 - If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
@@ -178,10 +183,18 @@ out of nothing. **Nothing of what follows is built yet.**
 - Gold is the only resource that can be looted, from towns and from lairs alike. The army carries it as
   [its own gold](#gold-of-armies). Spoils no longer bring more gold or goods for a while: such bonuses run out, and
   nobody could rely on them.
-- An army can tear down single buildings or a whole settlement. How long that takes depends on its troops and on what
-  stands there. Dragons and giants are faster.
+- An army can tear down single buildings or a whole settlement. How long that takes depends on its troops, on what
+  stands there and on how many people live there. Dragons and giants are faster.
+- Villages and hamlets can be sacked too, and razed afterwards, to hurt the economy around them.
+- An army that sacks a place or clears a lair lives off what it took for a while, and needs less in that time.
 
-**Open**: how much an army can carry, and if others can carry it for them.
+**Open**
+
+- How much an army can carry, and if others can carry it for them.
+- How long an army lives off what it took. Proposal: it takes the stores of the place and eats them before it buys
+  anything. A larger place feeds it longer, a larger army eats them faster, and what is left spoils after a few turns.
+- What is left of a razed place, if it can be built again, and where its people go. Proposal: they flee as from a
+  conquered place.
 
 ## Gold of armies
 
@@ -201,7 +214,7 @@ out of nothing. **Nothing of what follows is built yet.**
 - How an army gets gold for a march. Proposal: at the hall of a settlement of its own it can also take gold from the
   treasury.
 - What the price of a squad pays for, and what it needs every turn. Proposal: the price pays once for its kit and
-  training, and every turn it needs provisions and repairs. Who supplies them is open under
+  training, and every turn it needs provisions and repairs. Who supplies them is told under
   [Local economies](#local-economies).
 - What happens when an army has no gold left. Proposal: far from home it goes hungry, and mercenaries leave first.
 
