@@ -74,7 +74,7 @@ diagonal step 141.
 
 - The places of a player who has lost keep their guards, but belong to nobody until someone takes them.
 - Villages and temples do not count as towns, and guards do not count as an army. A town counts even if nothing in it
-  can raise troops yet, because that can still be built.
+  can raise troops yet, because that can still be built, and even if no follower is left in it.
 - If the last two players go down together, nobody wins. The game ends with your own defeat, even if several rivals are
   left.
 - Everyone hears when a lord falls, or when a player is out of the game.
@@ -143,7 +143,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
   outsider that follows the faction, as far as the [guilds](settlements.md#guilds) unlock them.
   [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms
-  a new one. If the army there is full, it forms the new one on the next tile.
+  a new one. If the army there is full, it forms the new one on the next tile. Every squad and hero takes one of the
+  [followers](settlements.md#followers) who live there, except magical creatures.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - A garrison gathers at each of them when someone owns it, one squad per turn and for free: two squads of light infantry
   and two of archers in a capital and at a temple, one squad of archers less in a smaller town, and one of each at a
@@ -152,7 +153,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
-CI plays games in which the villages of one side pay nothing. That side wins clearly less often, so villages do matter.
+CI plays games in which the villages of one side pay nothing, and games in which one side has no villages at all. That
+side wins clearly less often, so villages do matter.
 
 ## Buildings
 
@@ -236,6 +238,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   New squads march to the army of their lord when the way is safe.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
+- It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
+  a building instead.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.

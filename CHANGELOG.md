@@ -67,6 +67,10 @@ and maps carry their own format versions.
   stagger, a throw, a fall and a parry that can be seen interrupt an attack, but nobody can be kept from acting for
   long. Charges throw and knock down by force and poise instead of toughness.
 - The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
+- Followers: every settlement has some, and only its owner knows how many. Fame from towns, temples and villages brings
+  new ones to the villages every turn, and from there they travel to the closest town. Every squad and hero that is
+  recruited takes one, except the creatures of the circles. Some of the followers of a conquered place flee to their
+  side. The top line shows fame.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

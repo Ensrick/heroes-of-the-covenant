@@ -12,7 +12,10 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 18;
+    public const int CurrentVersion = 19;
+
+    /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
+    private const int MostFollowers = 1_000_000;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -45,6 +48,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsPlayer(int index) => index >= 0 && index < state.Players.Count;
         bool IsOwner(int index) => index == Player.Nobody || IsPlayer(index);
         bool IsPlace(GridPoint point) => campaign.Map.Grid.Wrap(point) == point && campaign.Map.TerrainAt(point).IsPassable;
+        bool IsCount(int number, int least) => number >= least && number <= MostFollowers;
+        bool IsSite(string id) => state.Sites.Count(site => site.Id == id) == 1;
 
         // Players remember places as they were, but nobody who lives there ever changes.
         IEnumerable<Site> towns = state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
@@ -120,6 +125,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         List<Site> sites = [.. state.Sites, .. remembered];
+        if (!sites.TrueForAll(site => IsCount(site.Followers, 0)) || !state.Players.TrueForAll(player => IsCount(player.FameLeftOver, 0))
+            || !state.Journeys.TrueForAll(journey => IsPlayer(journey.Owner) && IsCount(journey.Followers, 1) && IsSite(journey.From) && IsSite(journey.To)))
+        {
+            yield return "followers are too many or too few, or on their way to a place that does not exist.";
+        }
+
         foreach (string place in sites.Select(site => site.Place).Distinct().Where(place => !campaign.Content.Places.ContainsKey(place)))
         {
             yield return $"no loaded pack provides the place '{place}'.";

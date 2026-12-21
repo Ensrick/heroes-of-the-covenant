@@ -206,6 +206,7 @@ public sealed record MapFile(
                 People = place.Kind == PlaceKind.Town ? Starts[world.Grid.ClosestTo(position, state.Starts)].Faction : null,
                 Owner = owner,
                 Loot = owner == Player.Nobody ? site.Loot : 0,
+                Followers = place.Followers,
                 Buildings = [.. place.Buildings ?? []],
                 Guards = CreateSquads(content, state, owner == Player.Nobody ? site.Guards
                     : place.Garrison.Select(squad => squad with { Unit = content.VersionFor(Starts[owner].Faction, squad.Unit) })),

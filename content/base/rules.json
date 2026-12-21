@@ -124,5 +124,12 @@
   "resistance": {
     "perElement": 1000,
     "most": 8000
+  },
+  "followers": {
+    "fame": 3,
+    "villageKeeps": 2,
+    "march": 700,
+    "fleeLeast": 2500,
+    "fleeMost": 7500
   }
 }

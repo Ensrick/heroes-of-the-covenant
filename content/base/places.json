@@ -12,6 +12,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 900,
+    "followers": 6,
+    "fame": 4,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -80,6 +82,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 800,
+    "followers": 3,
+    "fame": 2,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -133,6 +137,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 900,
+    "followers": 2,
+    "fame": 2,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -178,6 +184,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
+    "followers": 3,
+    "fame": 1,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -211,6 +219,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
+    "followers": 3,
+    "fame": 1,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -244,6 +254,8 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
+    "followers": 3,
+    "fame": 1,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [

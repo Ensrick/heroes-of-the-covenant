@@ -26,6 +26,7 @@ internal static class EffectText
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
             (unit.Stealthy, "Hard to see: others do not notice them in an army, and an army of nobody else is only seen from the next tile"),
+            (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
 
@@ -38,7 +39,7 @@ internal static class EffectText
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
         string[] creatures =
         [
-            .. content.FollowersOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
+            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
         return string.Join(
@@ -64,6 +65,8 @@ internal static class EffectText
         [
             (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
             (place.Recruits > 0, "Raises new squads"),
+            (place.Followers > 0, $"{place.Followers} followers live here"),
+            (place.Fame > 0, $"Brings {place.Fame} fame"),
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),

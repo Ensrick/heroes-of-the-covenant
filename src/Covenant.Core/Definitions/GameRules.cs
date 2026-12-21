@@ -62,6 +62,8 @@ public sealed record GameRules
 
     public required ResistanceRules Resistance { get; init; }
 
+    public required FollowerRules Followers { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -187,3 +189,11 @@ public sealed record SightRules(int Army, int Homeland, int Smallest, int PerSqu
 /// <param name="PerElement">Each element of a faith gives its people this much against itself, and takes as much away against its opposite.</param>
 /// <param name="Most">No sum is higher.</param>
 public sealed record ResistanceRules(int PerElement, int Most);
+
+/// <summary>Where new followers come from, and how they travel.</summary>
+/// <param name="Fame">Fame that brings one new follower every turn. Whatever is left over counts in the next turn.</param>
+/// <param name="VillageKeeps">Followers whom a village keeps. All others set out for the closest town of its owner.</param>
+/// <param name="March">How far followers travel in a turn, in movement points.</param>
+/// <param name="FleeLeast">The share of its followers that flees from a conquered place, at least, in basis points. Chance decides how many.</param>
+/// <param name="FleeMost">The same, at most.</param>
+public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int FleeLeast, int FleeMost);

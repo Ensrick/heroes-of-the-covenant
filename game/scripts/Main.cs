@@ -42,6 +42,7 @@ public partial class Main : Node
     private Label _drink = null!;
     private Label _armaments = null!;
     private Label _crystal = null!;
+    private Label _fame = null!;
     private Button _chooseLord = null!;
     private Label _details = null!;
     private Label _artifacts = null!;
@@ -231,6 +232,9 @@ public partial class Main : Node
 
     /// <summary>Gold and goods, each with what it changes every turn.</summary>
     internal IEnumerable<Label> Stores => [_gold, _drink, _armaments, _crystal];
+
+    /// <summary>The fame of the player, which brings new followers.</summary>
+    internal Label Fame => _fame;
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
@@ -536,11 +540,12 @@ public partial class Main : Node
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
         FactionDef people = campaign.PeopleOf(place);
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
-        UnitDef[] offered = [.. campaign.FollowersAt(place).Where(unit => unit.Race is null || unit.Race == shown)];
+        UnitDef[] offered = [.. campaign.RecruitsAt(place).Where(unit => unit.Race is null || unit.Race == shown)];
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. A new squad joins the army at this place if there is room, or forms a new one. "
-                + "Heroes are in the last row. Rest the mouse on someone to see what they can do.",
+            $"You have {EffectText.Gold(gold)} gold. Followers here: {place.Followers}. Every new squad takes one of them, except magical creatures, "
+                + "and joins the army at this place if there is room, or forms a new one. Heroes are in the last row. Rest the mouse on someone to see "
+                + "what they can do.",
             Nothing,
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
@@ -562,6 +567,7 @@ public partial class Main : Node
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
             return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint)
+                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint);
@@ -1167,6 +1173,7 @@ public partial class Main : Node
         Player human = state.Players[_session.HumanPlayer];
         _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}";
         RefreshGoods(human.Gold);
+        RefreshFame();
         _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _nextPlace.Visible = _session.HumanPlaces.Any();
@@ -1229,6 +1236,21 @@ public partial class Main : Node
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
                 : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
         }
+    }
+
+    /// <summary>Fame, and the followers whom it brings.</summary>
+    private void RefreshFame()
+    {
+        PlayerView view = _session.View;
+        int player = _session.HumanPlayer;
+        Site[] places = [.. view.State.Sites.Where(site => site.Owner == player)];
+        bool hasVillage = Array.Exists(places, site => view.PlaceOf(site).Kind == PlaceKind.Village);
+        FollowerRules rules = _session.Content.Rules.Followers;
+        _fame.Text = $"Fame {view.FameOf(player)}";
+        _fame.TooltipText = $"Your places bring fame. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
+            + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
+            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
+            + " Every squad and hero that you recruit takes one, except magical creatures.";
     }
 
     private string Describe(Squad squad, bool isLord)
@@ -1295,8 +1317,16 @@ public partial class Main : Node
             lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
         }
 
-        _recruit.Visible = isOurs && campaign.FollowersAt(site).Count > 0 && place.Recruits > 0;
+        _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
+        if (isOurs && place.Kind != PlaceKind.Lair)
+        {
+            int arriving = campaign.ArrivingAt(site);
+            string coming = arriving > 0 ? $", and {arriving} on their way here" : string.Empty;
+            lines.Add(site.Followers > 0 || !_recruit.Visible ? $"Followers: {site.Followers}{coming}."
+                : $"No followers{coming}. Nobody joins without one, except magical creatures.");
+        }
+
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         if (_recruit is { Visible: true, Disabled: true })
         {
@@ -1330,6 +1360,7 @@ public partial class Main : Node
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.hostile" => "Nobody in this town joins you.",
         "refusal.no-recruits" => "More recruits come next turn.",
+        "refusal.no-followers" => "No follower is left here to join. Only magical creatures come without one.",
         "refusal.no-building" => "Something has to be built for them first.",
         "refusal.no-gold" => "You do not have enough gold.",
         "refusal.nothing-to-build" => "This cannot be built here.",
@@ -1360,9 +1391,9 @@ public partial class Main : Node
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         _status = new Label();
-        (_gold, _drink, _armaments, _crystal) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
+        (_gold, _drink, _armaments, _crystal, _fame) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
         _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
-        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _message])
+        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _message])
         {
             topRow.AddChild(control);
         }

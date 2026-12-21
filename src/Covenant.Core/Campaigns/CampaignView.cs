@@ -87,16 +87,28 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Attitude AttitudeAt(Site site, int player) =>
         site.People is { } people ? Content.AttitudeOf(people.Faith, State.Players[player].Faction.Faith) : Attitude.Loyal;
 
-    /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.FollowersOf"/> for the order.</summary>
-    public IReadOnlyList<UnitDef> FollowersAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.FollowersOf(PeopleOf(site));
+    /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.RecruitsOf"/> for the order.</summary>
+    public IReadOnlyList<UnitDef> RecruitsAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
 
     /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>
     public IReadOnlyList<UnitDef> RecruitableTroops(Site site)
     {
         IReadOnlyCollection<string> standing = BuildingsForRecruitsAt(site);
-        return [.. FollowersAt(site).Where(unit => unit.Building is { } building ? standing.Contains(building)
+        return [.. RecruitsAt(site).Where(unit => unit.Building is { } building ? standing.Contains(building)
             : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))];
     }
+
+    /// <summary>Those among them for whom the place has a follower right now, or who need none.</summary>
+    public IReadOnlyList<UnitDef> TroopsReadyAt(Site site) => [.. RecruitableTroops(site).Where(unit => HasFollowerFor(site, unit))];
+
+    /// <summary>Whether a place has a follower who could join as this unit. Creatures that come by magic need none.</summary>
+    public static bool HasFollowerFor(Site site, UnitDef unit) => !unit.TakesFollower || site.Followers > 0;
+
+    /// <summary>What the places of a player add up to. It brings new followers to their villages.</summary>
+    public int FameOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Fame);
+
+    /// <summary>Followers of its owner who are on their way to a place. Only their own side knows of them.</summary>
+    public int ArrivingAt(Site site) => State.Journeys.Where(journey => journey.To == site.Id && journey.Owner == site.Owner).Sum(journey => journey.Followers);
 
     /// <summary>
     /// Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there, and so
@@ -170,7 +182,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && (building.After is not { } before || town.Buildings.Contains(before)))];
 
     /// <summary>Everyone for whom the buildings of a town are there: its own people, or those of its owner elsewhere if nobody here joins.</summary>
-    public IReadOnlyList<UnitDef> TroopsOf(Site town) => FollowersAt(town) is { Count: > 0 } people ? people : Content.FollowersOf(State.Players[town.Owner].Faction);
+    public IReadOnlyList<UnitDef> TroopsOf(Site town) => RecruitsAt(town) is { Count: > 0 } people ? people : Content.RecruitsOf(State.Players[town.Owner].Faction);
 
     public PlaceDef PlaceOf(Site site) => Content.Places[site.Place];
 

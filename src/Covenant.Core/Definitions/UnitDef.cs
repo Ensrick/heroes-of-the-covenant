@@ -78,6 +78,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// file has one. Without any, a figure has no force and little poise.
 /// </param>
 /// <param name="WorstStagger">The worst that the force of a hit can do to it. Whoever is immune to more is spared it.</param>
+/// <param name="TakesFollower">Whether recruiting a squad takes one follower from the place, however many figures it has. Creatures that come by magic take none.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -104,7 +105,8 @@ public sealed record UnitDef(
     string? District = null,
     int Avoidance = 0,
     int Mass = 0,
-    Stagger WorstStagger = Stagger.Flung)
+    Stagger WorstStagger = Stagger.Flung,
+    bool TakesFollower = true)
 {
     public const int MaximumFigures = 8;
 

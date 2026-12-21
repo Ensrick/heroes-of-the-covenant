@@ -143,11 +143,24 @@ out of nothing. **Nothing of what follows is built yet.**
 
 ## Fame and followers
 
-**Decided, not built yet.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard
-places, and all of them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
+**Decided.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard places, and all of
+them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
+
+**Built**: fame, the followers that it brings, and the follower that every recruit takes. Work, food and drink for
+followers are **not built yet**.
+
+**Provisional**
+
+- Fame is the sum of what the places of a player bring: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
+  village, nothing for a lair. The numbers are `fame` in `content/base/places.json`.
+- Every 3 points of fame bring a new follower at the beginning of the player's turn, to one of their villages. What is
+  left over counts in the next turn. So a capital, a Great Temple and three villages, 9 points, bring 3 followers every
+  turn. The number is `followers.fame` in `content/base/rules.json`.
+- Fame changes only with the places that a player owns. It rises with every place that they take and falls with every
+  place that they lose.
 
 **Open**
 
 - Which of the two names stays.
-- What raises and lowers fame, and how many followers it attracts.
+- What raises and lowers fame in the end, and how many followers it attracts.
 - What happens to whoever runs out of gold, and stays in debt.

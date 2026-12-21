@@ -306,7 +306,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 _events.Add(new ArmyDestroyed(army.Id));
             }
 
+            int victim = site.Owner;
             ChangeOwner(site, Player.Nobody);
+            Scatter(site, victim);
             return 0;
         }
 
@@ -314,7 +316,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         State.Players[army.Owner].Gold += loot;
         site.Loot = 0;
         site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
+        int loser = site.Owner;
         ChangeOwner(site, army.Owner);
+        Scatter(site, loser);
         return loot;
     }
 
@@ -354,6 +358,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-recruits";
         }
 
+        if (!HasFollowerFor(site, unit))
+        {
+            return "refusal.no-followers";
+        }
+
         Player player = State.Players[site.Owner];
         int price = PriceAt(site, unit);
         if (player.Gold < price)
@@ -371,6 +380,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         player.Gold -= price;
         site.Recruited++;
+        site.Followers -= unit.TakesFollower ? 1 : 0;
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
         if (army is null)
         {
@@ -643,7 +653,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new CampaignEnded(winner));
     }
 
-    /// <summary>Nobody follows a player who is out of the game. Their places still have guards, but no owner.</summary>
+    /// <summary>
+    /// Nobody follows a player who is out of the game. Their places still have guards, but no owner, and those who live there
+    /// stay. Followers on their way have nowhere to go.
+    /// </summary>
     private void Disband(int player)
     {
         foreach (Army army in State.Armies.Where(army => army.Owner == player).ToList())
@@ -652,6 +665,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             _events.Add(new ArmyDestroyed(army.Id));
         }
 
+        State.Journeys.RemoveAll(journey => journey.Owner == player);
         Inherit(victor: null);
         foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
@@ -708,8 +722,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         State.Players[active].Knowledge.Armies.Clear();
         Refresh(active);
 
-        // The game starts with everyone rested and paid. Otherwise those who move later would pay once more.
-        bool isPaid = State.Turn == 1 || PayAndRest(active);
+        // The game starts with everyone rested and paid. Otherwise those who move later would pay once more, and have
+        // new followers first.
+        bool isFirst = State.Turn == 1;
+        bool isPaid = isFirst || PayAndRest(active);
+        if (!isFirst)
+        {
+            MoveFollowers(active);
+        }
+
         _events.Add(new TurnBegan(State.Turn, active, isPaid));
     }
 

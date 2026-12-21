@@ -6,6 +6,7 @@ using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Cli;
 
@@ -26,9 +27,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
     /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
+    /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
-        GameContent? Content = null, IReadOnlyList<string>? Opening = null);
+        GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -159,6 +161,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         {
             PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
             PrintGames($"{faction.Name} has poor villages", new Handicap(HasPoorVillages: true), faction);
+            PrintGames($"{faction.Name} has no villages", new Handicap(HasNoVillages: true), faction);
         }
 
         void PrintGames(string title, Handicap handicap, FactionDef? handicapped)
@@ -187,6 +190,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
     private Result Play(MapFile map, ulong seed, Handicap handicap, int handicapped)
     {
+        if (handicap.HasNoVillages && handicapped >= 0)
+        {
+            map = WithoutVillagesNear(map, handicapped);
+        }
+
         Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
         CampaignState state = campaign.State;
         if (handicapped >= 0)
@@ -242,6 +250,16 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
         return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn };
+    }
+
+    /// <summary>The same map without the villages that are as close to this start as to any other, or closer.</summary>
+    private MapFile WithoutVillagesNear(MapFile map, int start)
+    {
+        Torus grid = map.BuildWorld(_content).Grid;
+        GridPoint[] starts = [.. map.Starts.Select(other => new GridPoint(other.X, other.Y))];
+        return map with { Sites = [.. map.Sites.Where(site => _content.Places[site.Place].Kind != PlaceKind.Village || !IsNear(new GridPoint(site.X, site.Y)))] };
+
+        bool IsNear(GridPoint village) => grid.Distance(village, starts[start]) <= starts.Min(other => grid.Distance(village, other));
     }
 
     private static string Spread(IEnumerable<int> values, string unit)

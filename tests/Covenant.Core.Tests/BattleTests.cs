@@ -35,6 +35,7 @@ public class BattleTests
         Wild = new WildRules(40, 0, 0, 1, 1, [], 10000, 0, 1, 3),
         Sight = new SightRules(600, 1000, 200, 100),
         Resistance = new ResistanceRules(1000, 8000),
+        Followers = new FollowerRules(3, 2, 700, 2500, 7500),
         Difficulties = [],
     };
 

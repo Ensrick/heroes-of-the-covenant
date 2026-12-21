@@ -94,14 +94,22 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns. It does in 97 to 100 of 100, around turn 30.
 
-The numbers below come from the report of the rules as they are now, with guilds, heroes, resistance and parrying.
-Between equals, a quarter of the games have no winner by turn 60, half of them are decided by turn 45, and both sides win
-about as often.
+The numbers below come from the report of the rules with guilds, heroes, resistance and parrying. Followers, measured
+on top of force and poise, changed the rows by less than 5 of 100 in most cases and by 12 at most, as far as a hundred
+games can tell. Between equals, a quarter of the games have no winner by turn 60, half of them are decided by turn 45,
+and both sides win about as often.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
 the start. Both should decide most of the games between equals, but not all of them. A player with the income of the easy
 level wins 27 of 100 and loses 56, with that of the hard level 79 and 15, and with all artifacts 70 and 21. A player whose
 villages pay nothing wins about 24 of 100 and loses about 52.
+
+Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
+followers. That player wins about 28 of 100 and loses about 51. One whose villages pay nothing now wins about 24 and loses
+about 54. So losing the villages costs about as much as their gold. The computer recruits 14 to 16 squads in a game
+between equals, and the followers that a player begins with last for most of them. Before force and poise, games between
+equals hardly changed when the towns began with half as many followers: on First Steps not at all, on random worlds by 1
+of 100.
 
 After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the
 districts. Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up
