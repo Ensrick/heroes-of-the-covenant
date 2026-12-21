@@ -355,7 +355,10 @@ public sealed class TravellerTests : IDisposable
         }
     }
 
-    /// <summary>A player without a settlement has nowhere to welcome anybody, so the next one has the visit.</summary>
+    /// <summary>
+    /// A player without a settlement when travellers are due has nowhere to welcome them, so the next one has the visit, in
+    /// time, at the place closest to them: here the one that they walked to.
+    /// </summary>
     [Fact]
     public void Whoever_has_no_settlement_is_left_out()
     {
@@ -364,6 +367,26 @@ public sealed class TravellerTests : IDisposable
         List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
         Assert.Equal(campaign.State.Travellers.Count, arrived.Count);
         Assert.All(arrived, arrival => Assert.Equal(0, arrival.Player));
+        Assert.Equal(Rules.Bands + Rules.Merchants, arrived.Count(arrival => arrival.Site == East.Id));
+    }
+
+    /// <summary>
+    /// A player who loses every settlement while travellers walk to them, and has one again when they are due, still has the
+    /// visit. They walk on to where they were going in the meantime.
+    /// </summary>
+    [Fact]
+    public void A_host_who_has_a_place_again_in_time_keeps_the_visit()
+    {
+        Campaign campaign = Start();
+        Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
+        east.Owner = 0;
+        PlayUntil(campaign, Rules.First - 1);
+        Assert.All(campaign.State.Travellers.Where(traveller => traveller.Host == 1), traveller => Assert.Equal(East.Id, traveller.Goal));
+
+        east.Owner = 1;
+        List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
+        Assert.Equal(campaign.State.Travellers.Count, arrived.Count);
+        Assert.All(Enumerable.Range(0, campaign.State.Players.Count), player => Assert.Equal(Rules.Bands + Rules.Merchants, arrived.Count(arrival => arrival.Player == player)));
     }
 
     [Fact]

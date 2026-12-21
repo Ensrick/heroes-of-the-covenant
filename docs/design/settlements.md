@@ -466,9 +466,11 @@ way to stand guard, see [Followers](#followers).
   outside the land that anyone knows at the start, and close enough to their goal to arrive on turn 5 at that pace. So
   nobody sees them first, and no player is favoured. Where no such tile is close enough, they set out from one of those
   farthest from all starts.
-- If their host loses the place that they walk to, or leaves the game, they turn to another settlement of the same
-  player, drawn by lot, or else to the next player. They keep their time unless the new way is too long for it. While
-  nobody has a settlement for them, they wait where they are.
+- If their host loses the place that they walk to, they turn to another settlement of the same player, drawn by lot.
+  They keep their time unless the new way is too long for it. While the host has none, they walk on to where they were
+  going. If the host still has none when their time is up, or is out of the game by then, the next player has the visit,
+  at the settlement of theirs that is the cheapest to walk to. That is mostly the place that they walked to, when that
+  player took it. While nobody has a settlement for them, they wait where they are.
 - Whoever sees their tile sees them, on the way and while they stay, like an army, and knows whether they are
   mercenaries or a merchant, and nothing more. Only the owner of the place where they stay knows what they offer and
   until when, hears of them when they come, and can deal with them. They stay where they are whoever holds the place,
