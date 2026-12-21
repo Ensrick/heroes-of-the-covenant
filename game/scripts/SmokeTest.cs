@@ -918,6 +918,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Photograph("large-editor-menu");
         await Choose("Leave the editor");
+        await ShowWaysOfEveryKind();
         GameSession session = NewGame("Order");
         main.StartSession(session);
         List<Squad> squads = session.HumanArmies.Single().Squads;
@@ -938,7 +939,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Press(Key.Escape);
         Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
-        await ShowWaysOfEveryKind(session);
         await Choose("Enter town");
         await Choose("Warriors' guild");
         await Photograph("large-town");
@@ -960,17 +960,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     /// <summary>
     /// Followers of the capital on their way to the temple in two turns, to live there and to stand guard, and one who comes to
-    /// guard the capital itself.
+    /// guard the capital itself. With large text the panels cover most of the map, so the army waits beside the capital with no
+    /// place chosen, and the camera looks from a little below the capital, where the ways show above the panel of the army.
     /// </summary>
-    private async Task ShowWaysOfEveryKind(GameSession session)
+    private async Task ShowWaysOfEveryKind()
     {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
         Campaign campaign = session.Truth;
         Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
         Site temple = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Temple)
             .MinBy(site => campaign.Map.Grid.Distance(site.Position, capital.Position))!;
         (int owner, int turn, string guard) = (session.HumanPlayer, campaign.State.Turn, campaign.GuardsFrom(capital)[0].Id);
         Arrange(session, () =>
         {
+            army.Position = StepsFrom(campaign, capital.Position).First();
             temple.Owner = owner;
             temple.Guards.Clear();
             campaign.State.Journeys.AddRange(
@@ -981,8 +987,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
                 new Journey { Owner = owner, Followers = 1, From = capital.Id, To = capital.Id, Arrives = turn + 1, Guard = guard, Settles = true },
             ]);
         });
+        await ClickOn(army.Position, above: 30);
+        main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(1, 1)));
         await Press(Key.W);
-        Check(main.World.ShowsWays, "W shows the ways of followers with large text too");
+        Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
         await Photograph("large-ways");
         await Press(Key.W);
         Check(!main.World.ShowsWays, "W hides them again");
