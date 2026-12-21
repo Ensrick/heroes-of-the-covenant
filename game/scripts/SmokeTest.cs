@@ -1041,6 +1041,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-hand-to-hand");
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
+
+        // While an explanation shows, Esc only closes it.
+        BattleView view = main.CurrentBattle!;
+        Arena arena = view.Battle.Arena;
+        await MoveMouse(view.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile / 2, arena.Height * BattlePoint.Tile / 2)), Vector2.One, 0);
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
         await Choose("Smaller text");
