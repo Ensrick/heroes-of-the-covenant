@@ -62,6 +62,8 @@ and maps carry their own format versions.
 - Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%. The
   mage costs 225 instead of 250.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
+- Defence and offence: the large creatures take less damage from weapons, and only the defence above the offence of a
+  weapon counts. Heavy infantry, heavy cavalry and the large creatures go through some of it, and spells ignore it.
 - Force and poise: every unit has a mass, and every hit compares its force with the poise of the figure it lands on.
   The more the force exceeds the poise, the worse it gets, from a light stagger to a flight through the air. A heavy
   stagger, a throw, a fall and a parry that can be seen interrupt an attack, but nobody can be kept from acting for

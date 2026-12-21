@@ -189,16 +189,20 @@ public sealed class ContentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("price", 1, "base:light-infantry: price is 1, outside")]
-    [InlineData("accuracy", 10_001, "base:skirmisher: ranged.accuracy is 10001, outside")]
-    [InlineData("runUp", 5, "base:light-cavalry: charge.runUp is 5, outside")]
-    [InlineData("impact", 0, "base:heavy-cavalry: charge.impact is 0, outside")]
-    public void Units_out_of_bounds_say_which_number_is_wrong(string field, int value, string expected)
+    [InlineData("troops.json", "price", 1, "base:light-infantry: price is 1, outside")]
+    [InlineData("troops.json", "accuracy", 10_001, "base:skirmisher: ranged.accuracy is 10001, outside")]
+    [InlineData("troops.json", "runUp", 5, "base:light-cavalry: charge.runUp is 5, outside")]
+    [InlineData("troops.json", "impact", 0, "base:heavy-cavalry: charge.impact is 0, outside")]
+    [InlineData("troops.json", "offence", 101, "base:heavy-infantry: melee.offence is 101, outside")]
+    [InlineData("creatures.json", "offence", -1, "base:ogre: melee.offence is -1, outside")]
+    [InlineData("creatures.json", "defence", 101, "base:cave-troll: defence is 101, outside")]
+    [InlineData("creatures.json", "defence", -1, "base:ogre: defence is -1, outside")]
+    public void Units_out_of_bounds_say_which_number_is_wrong(string file, string field, int value, string expected)
     {
-        string troops = File.ReadAllText(Path.Combine(Folders.BaseContent, "units", "troops.json"));
+        string units = File.ReadAllText(Path.Combine(Folders.BaseContent, "units", file));
         WritePack();
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
-        Write(Path.Combine("units", "troops.json"), Regex.Replace(troops, $"\"{field}\": \\d+", $"\"{field}\": {value}"));
+        Write(Path.Combine("units", file), Regex.Replace(units, $"\"{field}\": \\d+", $"\"{field}\": {value}"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }

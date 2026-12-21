@@ -113,11 +113,15 @@ public sealed partial class Battle
         long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;
         bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
         return squad.Unit.Ranged is { } ranged && !isClose
-            ? DamageOf(squad.RangedAttack) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
-            : DamageOf(squad.MeleeAttack) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.Unit.Melee.IntervalMs;
+            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
+            : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.Unit.Melee.IntervalMs;
 
-        long DamageOf(int attack) => (long)Combat.ExpectedDamage(_rules, attack, squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+        long DamageOf(int attack, HitKind kind) =>
+            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
+
+    /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
+    private static int OffenceOf(UnitDef unit, HitKind kind) => kind == HitKind.Shot ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
 
     private void FlyProjectiles()
     {
@@ -172,8 +176,10 @@ public sealed partial class Battle
                 }
             }
 
-            // Armour helps against weapons, and resistance, already counted, against spells.
-            int expected = hit.Kind == HitKind.Spell ? Math.Max(1, hit.Attack) : Combat.ExpectedDamage(_rules, hit.Attack, attacker, target.Unit, target.Armour);
+            // Armour and defence help against weapons, and resistance, already counted, against spells.
+            int expected = hit.Kind == HitKind.Spell
+                ? Math.Max(1, hit.Attack)
+                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour);
             int damage = Combat.RollDamage(_rules, expected, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make

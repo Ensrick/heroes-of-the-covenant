@@ -78,15 +78,17 @@ public class SpellTests
         Assert.InRange(distance, near.Range - 500, near.Range + Priest.Radius + Crowd.Radius);
     }
 
-    /// <summary>Armour helps against weapons. Against spells only resistance to their element does, and below 0 it hurts.</summary>
+    /// <summary>Armour and defence help against weapons. Against spells only resistance to their element does, and below 0 it hurts.</summary>
     [Theory]
-    [InlineData(0, 0, 2500)]
-    [InlineData(25, 0, 2500)]
-    [InlineData(0, 2000, 2000)]
-    [InlineData(0, -2000, 3000)]
-    public void Damage_goes_from_one_figure_to_the_next_and_only_resistance_helps_against_it(int armour, int resistance, int damage)
+    [InlineData(0, 0, 0, 2500)]
+    [InlineData(25, 0, 0, 2500)]
+    [InlineData(0, 50, 0, 2500)]
+    [InlineData(0, 0, 2000, 2000)]
+    [InlineData(0, 0, -2000, 3000)]
+    public void Damage_goes_from_one_figure_to_the_next_and_only_resistance_helps_against_it(int armour, int defence, int resistance, int damage)
     {
-        Battle battle = Start([Bolt], Crowd with { Armour = armour }, Crowd, resistance: new Dictionary<string, int> { [Bolt.Element] = resistance, ["test:other"] = 8000 });
+        Battle battle = Start(
+            [Bolt], Crowd with { Armour = armour, Defence = defence }, Crowd, resistance: new Dictionary<string, int> { [Bolt.Element] = resistance, ["test:other"] = 8000 });
         Cast(battle, Foe);
         Run(battle, Bolt.CastMs);
         Assert.Equal((4 * 1000) - damage, HealthOf(battle, Foe));

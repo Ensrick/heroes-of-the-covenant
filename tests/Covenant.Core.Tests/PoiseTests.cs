@@ -210,6 +210,22 @@ public class PoiseTests
         Assert.Equal(seen, interrupted);
     }
 
+    /// <summary>
+    /// Poise is 60% mass, 25% full health and 15% defence, measured against an ordinary human of 80 kg with 1,000 health and no
+    /// defence, whose poise is 80. So a figure without defence has the poise that it would have if nobody had any. Defence counts like
+    /// health: 50 points give a fifth more of its share, 100 a third more, and no amount twice as much.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 800)]
+    [InlineData(50, 824)]
+    [InlineData(100, 840)]
+    public void Defence_adds_to_poise_but_less_and_less(int defence, int tenths)
+    {
+        UnitDef human = BattleTests.Unit("human", 1, 1000, 0, 10, 1000) with { Defence = defence };
+        Assert.Equal(80, human.Mass);
+        Assert.Equal(tenths * FixedMath.Whole / 10L, Combat.Poise(BattleTests.Rules, human, human.Health));
+    }
+
     /// <summary>A battle of one squad against another. The defenders attack, and so do the attackers unless they hold.</summary>
     private static Battle Start(GameRules rules, SquadSetup attackers, SquadSetup defenders, int seed, bool attackerHolds = false)
     {

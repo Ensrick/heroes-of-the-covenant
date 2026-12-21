@@ -31,13 +31,18 @@ public enum Stagger
 /// <param name="Reach">Gap in milli-tiles at which a figure can hit, measured edge to edge.</param>
 /// <param name="Force">Share of the mass of the figure that a blow carries, in basis points. Null for the usual one in the rules.</param>
 /// <param name="Accuracy">Chance of each blow to land, in basis points. Without one every blow lands.</param>
-public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000);
+/// <param name="Offence">
+/// How much defence the blows go through. Only the defence above it counts. A charge and a spear against a charge strike with it
+/// too.
+/// </param>
+public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000, int Offence = 0);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>
 /// <param name="Accuracy">Chance of each shot to hit, in basis points.</param>
 /// <param name="Force">Share of the mass of the figure that a shot carries, in basis points. Null for the usual one in the rules.</param>
-public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy, int? Force = null);
+/// <param name="Offence">How much defence the shots go through. Only the defence above it counts.</param>
+public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy, int? Force = null, int Offence = 0);
 
 /// <summary>What a rider does to everyone it runs into.</summary>
 /// <param name="RunUp">Straight run in milli-tiles that gives full momentum.</param>
@@ -79,6 +84,10 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// </param>
 /// <param name="WorstStagger">The worst that the force of a hit can do to it. Whoever is immune to more is spared it.</param>
 /// <param name="TakesFollower">Whether recruiting a squad takes one follower from the place, however many figures it has. Creatures that come by magic take none.</param>
+/// <param name="Defence">
+/// What makes a figure take less damage from weapons because of what it is, above all a large creature. Each point that the
+/// offence of a weapon does not go through adds 1% effective health against it. Spells do not care.
+/// </param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -106,7 +115,8 @@ public sealed record UnitDef(
     int Avoidance = 0,
     int Mass = 0,
     Stagger WorstStagger = Stagger.Flung,
-    bool TakesFollower = true)
+    bool TakesFollower = true,
+    int Defence = 0)
 {
     public const int MaximumFigures = 8;
 

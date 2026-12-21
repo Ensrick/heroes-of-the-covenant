@@ -4,8 +4,8 @@ Balance should be calculated first, then measured, then judged by people. This p
 
 ## First estimate
 
-For a figure with damage per second `d` and effective health `E = health x (100 + armour) / 100`, a squad of `N` figures
-is worth
+For a figure with damage per second `d` and effective health `E = health x (100 + armour) / 100 x (100 + defence) / 100`,
+a squad of `N` figures is worth
 
 ```
 value = sqrt(d x E x N x (M x N + 1) / (M + 1))        with M = 4 squads per side
@@ -21,6 +21,8 @@ second of those that land. On top of that come
 - two collisions at full momentum for a rider,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
   as long as it has shots, if that hurts more than its blows.
+
+The estimate takes the enemies to have no defence, so offence adds nothing to it. Most enemies have none.
 
 Worked examples, which are also unit tests:
 
@@ -57,6 +59,9 @@ equal price. CI prints it for every pull request and fails unless
   standard one for that.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
+
+The nine conventional types have no defence, so the defence of creatures counts in their worth, but offence counts in no
+worth at all. It only pays against creatures, and heavy infantry and heavy cavalry got it without a higher price.
 
 Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
 each, three picks of dwarves win 53 of 100 games against three of humans, three of elves 50, and one of each race 49.

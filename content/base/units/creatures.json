@@ -65,12 +65,14 @@
     "figures": 1,
     "health": 10400,
     "armour": 60,
+    "defence": 50,
     "melee": {
       "attack": 644,
       "intervalMs": 2000,
       "reach": 600,
       "force": 1500,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "speed": 1500,
@@ -96,12 +98,14 @@
     "figures": 1,
     "health": 9600,
     "armour": 50,
+    "defence": 30,
     "melee": {
       "attack": 678,
       "intervalMs": 2000,
       "reach": 600,
       "force": 5000,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "speed": 1700,
@@ -127,12 +131,14 @@
     "figures": 1,
     "health": 13600,
     "armour": 30,
+    "defence": 40,
     "melee": {
       "attack": 711,
       "intervalMs": 2100,
       "reach": 600,
       "force": 4000,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "speed": 1500,
@@ -191,12 +197,14 @@
     "figures": 2,
     "health": 4300,
     "armour": 15,
+    "defence": 20,
     "melee": {
       "attack": 478,
       "intervalMs": 1200,
       "reach": 600,
       "force": 1200,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "offence": 30
     },
     "ranged": null,
     "speed": 3300,

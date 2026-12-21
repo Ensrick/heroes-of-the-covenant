@@ -66,7 +66,7 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)
 
 /// <summary>
 /// How the conventional troops of a race differ, in basis points of the usual numbers. At the same price they are about as
-/// strong as those of every other race. Nothing here changes armour: it is the same for all.
+/// strong as those of every other race. Nothing here changes armour, defence or offence: they are the same for all.
 /// </summary>
 /// <param name="Adjective">Goes in front of the name of a unit.</param>
 /// <param name="Blow">Damage of one hit in melee.</param>
