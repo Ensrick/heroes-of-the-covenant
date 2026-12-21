@@ -135,6 +135,11 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Villages are worth owning. They give gold, healing, recruits and sight.
 - You can use your own places wherever your armies are. Nobody is locked out of one because an army has no movement left.
 - Places that were taken can have defenders. [Followers](settlements.md#garrisons) will guard them.
+- Villages and hamlets belong to nobody at first. Hostile guards hold them until somebody takes them.
+- Whoever frees a village or hamlet in the region of an ally's settlement can hand it to that ally, which counts in
+  diplomacy.
+
+**Not built yet**: hamlets, and handing places to allies, which waits for diplomacy.
 
 **Provisional**
 
