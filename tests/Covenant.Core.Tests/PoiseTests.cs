@@ -52,6 +52,7 @@ public class PoiseTests
         Assert.Equal(avoidance > 0, tally.Avoided > 0);
         Assert.True(tally.Attacks > 30, $"{tally.Attacks} attacks");
         Assert.InRange(tally.Attacks, tally.Possible(veteran.Melee.IntervalMs) - 1, tally.Possible(veteran.Melee.IntervalMs));
+        Assert.Fail($"REPORT veteran avoidance {avoidance}: attacks {tally.Attacks} of {tally.Possible(veteran.Melee.IntervalMs)}, halted {tally.HaltedMs} of {tally.ActiveMs} ms, avoided {tally.Avoided}, seen {tally.Seen}, landed {tally.Landed}");
     }
 
     /// <summary>Two who are just as massive, tough and well defended rarely stagger each other, and never enough to interrupt.</summary>
@@ -76,6 +77,7 @@ public class PoiseTests
 
         Assert.All(staggers, stagger => Assert.Equal(Stagger.Light, stagger));
         Assert.InRange(staggers.Count, 1, landed * 15 / 100);
+        Assert.Fail($"REPORT equals: landed {landed}, light {staggers.Count}");
     }
 
     /// <summary>
@@ -107,6 +109,7 @@ public class PoiseTests
         Assert.InRange(heavy, blows / 2, blows);
         Assert.InRange(haltedMs * 100 / activeMs, 10, 35);
         Assert.InRange(attacks * 100 / possible, 60, 90);
+        Assert.Fail($"REPORT hammer: blows {blows}, heavy {heavy}, dagger halted {haltedMs} of {activeMs} ms, dagger attacks {attacks} of {possible}");
     }
 
     /// <summary>
@@ -135,6 +138,7 @@ public class PoiseTests
 
         Assert.InRange(haltedMs * 100 / activeMs, 20, 60);
         Assert.InRange(attacks * 100 / possible, 20, 75);
+        Assert.Fail($"REPORT giant: dwarf halted {haltedMs} of {activeMs} ms, dwarf attacks {attacks} of {possible}");
     }
 
     /// <summary>Whoever is immune to something is spared it. This dragon staggers heavily at worst, even from the fist of a giant.</summary>
@@ -150,6 +154,7 @@ public class PoiseTests
         Tally free = Play(Start(BattleTests.Rules, Setup(dragon with { WorstStagger = Stagger.Flung }), Setup(Giant), seed: 1, attackerHolds: true), 30, [0])[0];
         Assert.Contains(free.Staggers, stagger => stagger >= Stagger.KnockedDown);
         Assert.True(free.WasDown);
+        Assert.Fail($"REPORT dragon: capped {string.Join(",", capped.Staggers)}; free {string.Join(",", free.Staggers)}");
     }
 
     /// <summary>
@@ -178,6 +183,7 @@ public class PoiseTests
         // Without either, the same attackers hold it up most of the time.
         Tally helpless = Surround(BattleTests.Rules with { Poise = poise with { ComposureMs = 0, Interruptions = 1_000_000 } });
         Assert.True(helpless.HaltedMs * 100 / helpless.ActiveMs > 80, $"{helpless.HaltedMs} of {helpless.ActiveMs} ms");
+        Assert.Fail($"REPORT stun: guarded heavy {heavy}, halted {guarded.HaltedMs} of {guarded.ActiveMs}, attacks {guarded.Attacks} of {guarded.Possible(victim.Melee.IntervalMs)}, landed {guarded.Landed}; counted attacks {counted.Attacks} of {counted.Possible(victim.Melee.IntervalMs)}, longest {counted.LongestGapMs}, halted {counted.HaltedMs} of {counted.ActiveMs}; helpless halted {helpless.HaltedMs} of {helpless.ActiveMs}, attacks {helpless.Attacks}");
 
         Tally Surround(GameRules rules) => Play(Start(rules, Setup(victim), Setup(bruisers), seed: 1, attackerHolds: true), 40, [0])[0];
     }
@@ -208,6 +214,7 @@ public class PoiseTests
 
         Assert.InRange(seen, 3, avoided / 4);
         Assert.Equal(seen, interrupted);
+        Assert.Fail($"REPORT parry: avoided {avoided}, seen {seen}, interrupted {interrupted}");
     }
 
     /// <summary>A battle of one squad against another. The defenders attack, and so do the attackers unless they hold.</summary>
