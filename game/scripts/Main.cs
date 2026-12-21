@@ -1324,7 +1324,6 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Disabled;
         _worldBar.Hide();
         _placeBar.Hide();
-        _ways.Hide();
     }
 
     private void ShowWorld()
@@ -1333,7 +1332,6 @@ public partial class Main : Node
         _world.ProcessMode = ProcessModeEnum.Inherit;
         _worldBar.Show();
         _battleBar.Hide();
-        _ways.Show();
     }
 
     /// <summary>
@@ -1440,6 +1438,7 @@ public partial class Main : Node
         _fame.TooltipText = $"Your places bring fame. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
             + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
+            + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."
             + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, with the Followers button of a place."
                 : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. The Followers button of a place sends them yourself.");
@@ -1520,6 +1519,9 @@ public partial class Main : Node
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _followers.Visible = isOurs && place.Kind != PlaceKind.Lair;
+
+        // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
+        _ways.Visible = _followers.Visible;
         if (isOurs && place.Kind != PlaceKind.Lair)
         {
             int arriving = campaign.ArrivingAt(site);
@@ -1602,14 +1604,7 @@ public partial class Main : Node
         _status = new Label();
         (_gold, _drink, _armaments, _crystal, _fame) = (Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted(), Widgets.Hinted());
         _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
-
-        // Up here, next to the followers that it is about, so that the bars at the bottom stay narrow with large text.
-        _ways = Widgets.Toggle("Ways (W)", Nothing);
-        _ways.Toggled += ShowWays;
-        _ways.TooltipText = "Shows on the map where your followers are going: from where to where, how many, as whom they come to stand guard, "
-            + "and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
-            + "Those whom you send away to others belong to nobody on the way, so they do not show.";
-        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _ways, _message])
+        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _message])
         {
             topRow.AddChild(control);
         }
@@ -1664,7 +1659,14 @@ public partial class Main : Node
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         _build = Widgets.Button("Enter town", EnterTown);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
-        foreach (Button button in (Button[])[_recruit, _build, _followers])
+
+        // Next to the followers. The top line and the bar of the armies have no room left with large text.
+        _ways = Widgets.Toggle("Ways (W)", Nothing);
+        _ways.Toggled += ShowWays;
+        _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
+            + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
+            + "Those whom you send away to others belong to nobody on the way, so they do not show.";
+        foreach (Button button in (Button[])[_recruit, _build, _followers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

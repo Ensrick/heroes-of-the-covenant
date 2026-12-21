@@ -307,12 +307,13 @@ creatures of a Great Temple yet. Villages do not grow into towns yet either, see
   fled. Nobody hears of the followers of others, and nobody of those whom a player has sent away, not even when they
   arrive.
 - There is no view of the economy yet, so the ways of followers are a view of the world map of their own. The player
-  turns it on and off with W or the Ways button in the top line. It draws an arrow in the colour of their side from
-  where followers set out to where they go, the short way round, and says how many come to live there, as whom the
-  others come to guard it, and in which turn they arrive. Those who set out from the same place and arrive together
-  share a line. Followers who come to guard the place where they already are get a frame around it instead. The view
-  shows neither where they are now nor which way they take, because that is still open. Those who go on from a lost
-  place show from where they first set out. Those whom the player sends away never show.
+  turns it on and off with W anywhere on the map, or with the Ways button next to Followers in the panel of a place of
+  theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow in the
+  colour of their side from where followers set out to where they go, the short way round, and says how many come to
+  live there, as whom the others come to guard it, and in which turn they arrive. Those who set out from the same place
+  and arrive together share a line. Followers who come to guard the place where they already are get a frame around it
+  instead. The view shows neither where they are now nor which way they take, because that is still open. Those who go
+  on from a lost place show from where they first set out. Those whom the player sends away never show.
 
 **Open**
 
