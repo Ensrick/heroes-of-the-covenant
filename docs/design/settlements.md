@@ -303,9 +303,9 @@ creatures of a Great Temple yet. Villages do not grow into towns yet either, see
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
-  to stand guard apart from those who came to live there. A battle that the player fights or watches tells at once who
-  fled. Nobody hears of the followers of others, and nobody of those whom a player has sent away, not even when they
-  arrive.
+  to stand guard apart from those who came to live there. The result of a battle of the player, fought by them or by
+  their captains, tells at once who fled. Nobody hears of the followers of others, and nobody of those whom a player has
+  sent away, not even when they arrive.
 - There is no view of the economy yet, so the ways of followers are a view of the world map of their own. The player
   turns it on and off with W anywhere on the map, or with the Ways button next to Followers in the panel of a place of
   theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow in the

@@ -19,9 +19,17 @@ public abstract partial class TileView : Node2D
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
-    /// <summary>How far an arrow between two tiles stays away from their middles at most, and how far it keeps to its right.</summary>
-    private const float WayGap = 26;
+    /// <summary>
+    /// Ways begin and end at the foot of a building, this far above the middle of its tile, and outside a box this wide and high
+    /// around that foot, so that the building and its name stay readable.
+    /// </summary>
+    private const float PlaceLift = 14;
+    private const float PlaceHalfWidth = 48;
+    private const float PlaceHalfHeight = 40;
+
+    /// <summary>How far an arrow keeps to its right, and how far at a time its text moves further aside to keep clear of places.</summary>
     private const float WayAside = 5;
+    private const float WayStep = 4;
     private const float ArrowLength = 14;
     private const float ArrowWidth = 8;
     private const int WayTextSize = 14;
@@ -259,16 +267,19 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>
-    /// It begins and ends a little away from both tiles, so that what stands there stays readable, and it keeps to its right,
-    /// so that the ways there and back lie side by side. The text lies on the same side.
+    /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and
+    /// back lie side by side. The text lies on the same side, further aside where it would cover one of the two places.
     /// </summary>
-    private void DrawArrow(Vector2 start, Vector2 end, IReadOnlyList<string> lines, Color color)
+    private void DrawArrow(Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color)
     {
-        Vector2 along = (end - start).Normalized();
+        Vector2 lift = new(0, PlaceLift);
+        Vector2 along = (to - from).Normalized();
         Vector2 right = new(-along.Y, along.X);
-        float gap = Math.Min(WayGap, start.DistanceTo(end) / 3);
-        start += (along * gap) + (right * WayAside);
-        end += (right * WayAside) - (along * gap);
+
+        // Out of the box around each foot, but always with a third of the way left for the arrow.
+        float gap = Math.Min(Math.Min(PlaceHalfWidth / Math.Abs(along.X), PlaceHalfHeight / Math.Abs(along.Y)), from.DistanceTo(to) / 3);
+        Vector2 start = from - lift + (along * gap) + (right * WayAside);
+        Vector2 end = to - lift - (along * gap) + (right * WayAside);
         Vector2 neck = end - (along * ArrowLength);
         Vector2[] head = [end, neck + (right * ArrowWidth), neck - (right * ArrowWidth)];
         DrawLine(start, neck, Colors.Black, 7);
@@ -281,10 +292,21 @@ public abstract partial class TileView : Node2D
         }
 
         Font font = ThemeDB.FallbackFont;
-        float width = lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X);
-        float aside = WayAside + (Math.Abs(right.X) * width / 2) + (Math.Abs(right.Y) * lines.Count * WayLineHeight / 2);
-        DrawLines(start.Lerp(neck, 0.5f) + (right * aside), lines);
+        Vector2 size = new(lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X), lines.Count * WayLineHeight);
+        Vector2 middle = start.Lerp(neck, 0.5f);
+        Rect2[] places = [PlaceBox(from - lift), PlaceBox(to - lift)];
+        float aside = WayAside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
+        for (int step = 0; step < 15 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
+        {
+            aside += WayStep;
+        }
+
+        DrawLines(middle + (right * aside), lines);
     }
+
+    /// <summary>What ways keep clear of around the foot of a building: the building and its name.</summary>
+    private static Rect2 PlaceBox(Vector2 foot) =>
+        new(foot - new Vector2(PlaceHalfWidth, PlaceHalfHeight), new Vector2(PlaceHalfWidth * 2, PlaceHalfHeight * 2));
 
     /// <summary>Lines of text around a point, one below the other.</summary>
     private void DrawLines(Vector2 middle, IReadOnlyList<string> lines)
