@@ -63,8 +63,9 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// Travellers join the place that they went to if it is still theirs. Otherwise they go on to the closest town of their
-    /// side, or back to the place that they came from. With neither of them left, they are lost.
+    /// Travellers join the place that they went to if it is still theirs, and stand guard there if they came for that and there
+    /// is room. Otherwise they go on to the closest town of their side, or back to the place that they came from. With neither
+    /// of them left, they are lost.
     /// </summary>
     private void Arrive(Journey journey)
     {
@@ -72,7 +73,15 @@ public sealed partial class Campaign
         Site goal = State.Sites.Single(site => site.Id == journey.To);
         if (goal.Owner == journey.Owner)
         {
-            goal.Followers += journey.Followers;
+            if (journey.Guard is { } guard && goal.Guards.Count < RoomAt(goal))
+            {
+                StandGuard(goal, Content.Units[guard], State.Sites.Single(site => site.Id == journey.From));
+            }
+            else
+            {
+                goal.Followers += journey.Followers;
+            }
+
             return;
         }
 
@@ -106,11 +115,12 @@ public sealed partial class Campaign
 
     /// <summary>A journey takes as many turns as the way is long, and at least one.</summary>
     /// <param name="from">See <see cref="Journey.From"/>.</param>
-    private void SetOut(int owner, int followers, string from, (Site Site, int Cost) goal)
+    /// <param name="guard">See <see cref="Journey.Guard"/>.</param>
+    private void SetOut(int owner, int followers, string from, (Site Site, int Cost) goal, string? guard = null)
     {
         int march = Content.Rules.Followers.March;
         int turns = Math.Max(1, (goal.Cost + march - 1) / march);
-        State.Journeys.Add(new Journey { Owner = owner, Followers = followers, From = from, To = goal.Site.Id, Arrives = State.Turn + turns });
+        State.Journeys.Add(new Journey { Owner = owner, Followers = followers, From = from, To = goal.Site.Id, Arrives = State.Turn + turns, Guard = guard });
     }
 
     /// <summary>The place of a player that followers reach first from here, and what the way costs. Nobody stops them on the way.</summary>

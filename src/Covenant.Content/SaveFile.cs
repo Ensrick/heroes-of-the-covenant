@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 19;
+    public const int CurrentVersion = 20;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;
@@ -129,6 +129,16 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             || !state.Journeys.TrueForAll(journey => IsPlayer(journey.Owner) && IsCount(journey.Followers, 1) && IsSite(journey.From) && IsSite(journey.To)))
         {
             yield return "followers are too many or too few, or on their way to a place that does not exist.";
+        }
+
+        foreach (string unit in state.Journeys.Select(journey => journey.Guard).OfType<string>().Distinct().Where(unit => !campaign.Content.Units.ContainsKey(unit)))
+        {
+            yield return $"no loaded pack provides the unit '{unit}'.";
+        }
+
+        if (state.Journeys.Exists(journey => journey.Guard is not null && journey.Followers != 1))
+        {
+            yield return "a squad of guards is on its way with more or fewer followers than one.";
         }
 
         foreach (string place in sites.Select(site => site.Place).Distinct().Where(place => !campaign.Content.Places.ContainsKey(place)))

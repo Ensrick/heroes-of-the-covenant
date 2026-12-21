@@ -16,7 +16,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Experience, levels, healing, loot, save and load | Works |
 | Towns, temples, villages, recruiting, districts and guilds | Works. A plain town screen stands in for the pictures to come |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works |
-| Fame, and followers who travel from the villages to the towns and join armies | Works. Their work, food and guards are planned |
+| Fame, and followers who travel from the villages to the towns, join armies and guard places | Works. Their work and food are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |

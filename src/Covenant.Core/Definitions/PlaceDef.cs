@@ -18,13 +18,14 @@ public enum PlaceKind
 /// <param name="Income">Gold for its owner every turn.</param>
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
 /// <param name="Healing">Health that squads of its owner regain here every turn, on top of the usual, in basis points.</param>
-/// <param name="Garrison">Squads that gather here for its owner, one every turn. They cost nothing and never leave.</param>
+/// <param name="Garrison">Guards who stand here from the beginning for whoever starts here. They count as followers on guard.</param>
 /// <param name="Yields">Goods for its owner every turn.</param>
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
 /// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none.</param>
 /// <param name="Buildings">What stands here from the beginning.</param>
 /// <param name="Followers">Followers who live here when the game begins. Whoever owns the place can count on them.</param>
 /// <param name="Fame">What it adds to the fame of its owner, which brings new followers.</param>
+/// <param name="Room">Squads of guards that it has room for. Each of them is a follower, and room alone brings nobody.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -43,7 +44,8 @@ public sealed record PlaceDef(
     IReadOnlyList<string>? Terrains = null,
     IReadOnlyList<string>? Buildings = null,
     int Followers = 0,
-    int Fame = 0)
+    int Fame = 0,
+    int Room = 0)
 {
     public const int HighestTier = 4;
 

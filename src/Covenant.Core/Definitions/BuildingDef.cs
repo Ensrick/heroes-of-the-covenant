@@ -15,7 +15,7 @@ public sealed record DistrictDef(string Id, string Name);
 /// <param name="Yields">Goods for the owner of the town every turn.</param>
 /// <param name="Needs">Goods that it uses up every turn.</param>
 /// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
-/// <param name="Garrison">Squads that join the garrison of the town.</param>
+/// <param name="Room">Squads of guards that the town has room for on top of its own, see <see cref="PlaceDef.Room"/>.</param>
 /// <param name="Mana">Mana for everyone in the realm who has any.</param>
 public sealed record BuildingDef(
     string Id,
@@ -28,7 +28,7 @@ public sealed record BuildingDef(
     Goods Yields = default,
     Goods Needs = default,
     int Training = 0,
-    IReadOnlyList<SquadSpec>? Garrison = null,
+    int Room = 0,
     int Mana = 0)
 {
     public const int HighestTier = 5;

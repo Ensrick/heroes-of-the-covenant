@@ -572,26 +572,32 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int each = total / squads.Count;
         foreach (Squad squad in squads)
         {
-            UnitDef unit = Content.Units[squad.Unit];
             squad.Experience += FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
-            int level = Combat.LevelFor(Content.Rules, squad.Experience);
-            if (level <= squad.Level)
-            {
-                continue;
-            }
-
-            // New health is added to each figure, so a level never makes a wounded squad worse off.
-            int gained = Combat.AtLevel(Content.Rules, unit, unit.Health, level) - Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
-            for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
-            {
-                squad.FigureHealth[figure] += gained;
-            }
-
-            squad.Level = level;
-            _events.Add(new SquadLevelled(squad.Id, level));
+            RaiseTo(squad, Combat.LevelFor(Content.Rules, squad.Experience));
         }
 
         return each;
+    }
+
+    /// <summary>A squad gains the experience of a higher level if it lacks it, and the level itself.</summary>
+    private void RaiseTo(Squad squad, int level)
+    {
+        if (level <= squad.Level)
+        {
+            return;
+        }
+
+        // New health is added to each figure, so a level never makes a wounded squad worse off.
+        UnitDef unit = Content.Units[squad.Unit];
+        int gained = Combat.AtLevel(Content.Rules, unit, unit.Health, level) - Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
+        for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
+        {
+            squad.FigureHealth[figure] += gained;
+        }
+
+        squad.Experience = Math.Max(squad.Experience, Combat.ExperienceFor(Content.Rules, level));
+        squad.Level = level;
+        _events.Add(new SquadLevelled(squad.Id, level));
     }
 
     private void RemoveIfEmpty(Army? army)
@@ -675,6 +681,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private string? EndCurrentTurn()
     {
+        if (State.ActivePlayer != Player.Nobody)
+        {
+            Station(State.ActivePlayer);
+        }
+
         int next = State.ActivePlayer + 1;
         while (next < State.Players.Count && State.Players[next].IsDefeated)
         {
@@ -741,7 +752,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             site.Recruited = 0;
             site.HasBuilt = false;
-            GatherGarrison(site);
         }
 
         Player player = State.Players[active];
@@ -760,25 +770,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         return true;
-    }
-
-    /// <summary>One missing squad arrives every turn, until the garrison of the place is complete.</summary>
-    private void GatherGarrison(Site site)
-    {
-        List<Squad> present = [.. site.Guards];
-        foreach (SquadSpec wanted in PlaceOf(site).Garrison.Concat(BuildingsAt(site).SelectMany(building => building.Garrison ?? [])))
-        {
-            string unit = Content.VersionFor(State.Players[site.Owner].Faction, wanted.Unit);
-            if (present.Find(squad => squad.Unit == unit) is { } found)
-            {
-                present.Remove(found);
-            }
-            else
-            {
-                site.Guards.Add(Squad.Fresh(Content, State.TakeId(), unit, wanted.Level));
-                return;
-            }
-        }
     }
 
     /// <summary>Living figures recover first. What is left over brings fallen ones back, so a surviving squad regrows.</summary>

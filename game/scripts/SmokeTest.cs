@@ -213,6 +213,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         UnitDef cheapest = campaign.RecruitableTroops(temple)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
+        Check(main.PlaceText.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
+            && main.PlaceText.Contains(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
+            $"the panel of a place tells who guards it and how much room it has, not \"{main.PlaceText}\"");
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("recruit");
@@ -253,6 +256,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(outside);
         await EndTurn();
         await LookAt(temple);
+        Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlaceText.Contains("On their way to stand guard: ", StringComparison.Ordinal)
+            : temple.Guards.Count > 0 && main.PlaceText.Contains("Guards: ", StringComparison.Ordinal),
+            $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlaceText}\"");
         await Choose("Recruit");
         await Choose(cheapest.Name);
         Army second = session.HumanArmies.Single(other => other != army);

@@ -171,25 +171,6 @@ public class RealmTests
         Assert.Equal((temple.Position, 0), (campaign.State.Armies[0].Position, temple.Owner));
     }
 
-    [Fact]
-    public void A_garrison_gathers_for_the_owner_of_a_place_and_costs_nothing()
-    {
-        Campaign campaign = WithTemple("base:captain");
-        List<Squad> guards = campaign.State.Sites[0].Guards;
-        for (int turn = 1; turn <= Temple.Garrison.Count + 1; turn++)
-        {
-            Assert.Equal(Math.Min(turn - 1, Temple.Garrison.Count), guards.Count);
-            CampaignTests.PlayRound(campaign);
-        }
-
-        Assert.Equal(Temple.Garrison.Select(squad => squad.Unit), guards.Select(squad => squad.Unit));
-        Assert.Equal(default, campaign.NeedsOf(0));
-
-        guards.RemoveAt(0);
-        CampaignTests.PlayRound(campaign);
-        Assert.Equal(Temple.Garrison.Select(squad => squad.Unit).Order(), guards.Select(squad => squad.Unit).Order());
-    }
-
     /// <summary>Afterwards everyone is back where they belong, in the army or among the guards.</summary>
     [Theory]
     [InlineData(1, BattleOutcome.DefenderWins)]
@@ -290,7 +271,13 @@ public class RealmTests
             Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, [])],
         };
         Campaign campaign = CampaignTests.Start(map with { Sites = [.. map.Sites, Capital(20, 20)] });
-        campaign.State.Sites.ForEach(site => site.Owner = 1);
+
+        // Followers to spare, also for guards, so that only the gold counts.
+        campaign.State.Sites.ForEach(site =>
+        {
+            site.Owner = 1;
+            site.Followers = 100;
+        });
         campaign.State.Players[1].Gold = 3000;
         int recruited = 0;
         for (int turn = 0; turn < 20; turn++)
@@ -332,6 +319,9 @@ public class RealmTests
 
         Assert.All(campaign.State.Sites, site => Assert.Equal(1, site.Owner));
         Assert.InRange(campaign.ArmyOfLord(1)!.Squads.Count, 5, Content.Rules.ArmyMaximumSquads);
+
+        // Its followers guard its places too, the way they guard those of a human.
+        Assert.All(campaign.State.Sites, site => Assert.NotEmpty(site.Guards));
         Assert.InRange(campaign.State.Armies.Count(army => army.Owner == 1), 1, 2);
     }
 

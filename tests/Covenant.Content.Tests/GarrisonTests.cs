@@ -1,0 +1,222 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Followers who guard the places of their side. The rules are in docs/design/settlements.md, "Garrisons".</summary>
+public class GarrisonTests
+{
+    private const string Infantry = "base:light-infantry";
+
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    /// <summary>At the start of the first player, with the guards that it begins with.</summary>
+    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 2, 2, 0, []);
+
+    [Fact]
+    public void The_guards_of_the_beginning_count_as_followers_on_guard()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
+        Site capital = campaign.State.Sites[0];
+        PlaceDef place = Content.Places[capital.Place];
+        Assert.Equal((place.Garrison.Count, place.Room, place.Followers), (capital.Guards.Count, campaign.RoomAt(capital), capital.Followers));
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((place.Garrison.Count, place.Followers), (capital.Guards.Count, capital.Followers));
+    }
+
+    /// <summary>Room alone brings nobody, and nobody pays for those who come. They need a turn to stand guard.</summary>
+    [Fact]
+    public void Idle_followers_of_a_town_fill_its_room_one_squad_each_a_turn_later()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12)));
+        Site town = campaign.State.Sites[0];
+        (town.Owner, town.Followers) = (0, 0);
+        CampaignTests.PlayRound(campaign);
+        Assert.Empty(town.Guards);
+        Assert.Empty(campaign.State.Journeys);
+
+        int room = campaign.RoomAt(town);
+        town.Followers = room + 2;
+        int gold = campaign.State.Players[0].Gold;
+        campaign.Execute(new EndTurn());
+        Assert.Empty(town.Guards);
+        Assert.Equal((room, 2, gold), (campaign.GuardsComingTo(town).Count, town.Followers, campaign.State.Players[0].Gold));
+
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((room, 0, 2), (town.Guards.Count, campaign.GuardsComingTo(town).Count, town.Followers));
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((room, 2), (town.Guards.Count, town.Followers));
+    }
+
+    /// <summary>A fallen squad takes its follower along. Another one takes its place, if there is one with nothing to do.</summary>
+    [Fact]
+    public void Another_follower_replaces_a_squad_of_guards_that_has_fallen()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
+        Site capital = campaign.State.Sites[0];
+        capital.Followers = 1;
+        capital.Guards.RemoveRange(0, 2);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((3, 0, Infantry), (capital.Guards.Count, capital.Followers, capital.Guards[^1].Unit));
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((3, 0), (capital.Guards.Count, capital.Followers));
+    }
+
+    /// <summary>The town falls with its guards. Those who stay and those who flee are all who were left, because fallen guards never come back.</summary>
+    [Fact]
+    public void Guards_who_fall_are_lost_for_good()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 8, 2), Village("village", 2, 8)));
+        (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        (town.Owner, village.Owner, town.Followers) = (0, 0, 20);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal(campaign.RoomAt(town), town.Guards.Count);
+
+        campaign.Execute(new EndTurn());
+        int followers = town.Followers;
+        Army conqueror = campaign.State.Armies[1];
+        conqueror.Squads.AddRange(Enumerable.Range(0, 8).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:cave-troll", level: 5)));
+        conqueror.Position = new GridPoint(9, 2);
+        Assert.True(campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).IsDone);
+        Assert.Contains(new SiteTaken(town.Id, 0, 1), campaign.Execute(new FightAutomatically()).Events);
+        Assert.Empty(town.Guards);
+        int fled = campaign.State.Journeys.Where(journey => journey.From == town.Id && journey.Guard is null).Sum(journey => journey.Followers);
+        Assert.Equal(followers, town.Followers + fled);
+    }
+
+    /// <summary>The village lies six tiles of open ground from the town. Without a town it gets no guards at all.</summary>
+    [Fact]
+    public void A_place_without_a_guild_gets_its_guards_from_a_town_with_followers_to_spare()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Village("village", 2, 8), Town("town", 2, 14)));
+        (Site village, Site town) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        village.Owner = 0;
+        for (int round = 0; round < 3; round++)
+        {
+            CampaignTests.PlayRound(campaign);
+        }
+
+        Assert.Empty(village.Guards);
+        Assert.Empty(campaign.GuardsFrom(village));
+        Assert.DoesNotContain(campaign.State.Journeys, journey => journey.Guard is not null);
+
+        // The town fills its own room first, and has one follower left.
+        (town.Owner, town.Followers) = (0, campaign.RoomAt(town) + 1);
+        campaign.Execute(new EndTurn());
+        Journey guard = Assert.Single(campaign.State.Journeys, journey => journey.To == village.Id);
+        Assert.Equal((town.Id, 1, campaign.State.Turn + TurnsFor(6), 0), (guard.From, guard.Followers, guard.Arrives, town.Followers));
+        Assert.Equal(Infantry, guard.Guard);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal([Infantry], village.Guards.Select(squad => squad.Unit));
+    }
+
+    /// <summary>The bare town has no guild, and the village lies closer. The town comes first.</summary>
+    [Fact]
+    public void The_defence_of_towns_comes_before_that_of_other_places()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Village("village", 2, 10), Town("bare", 2, 18)));
+        (Site town, Site village, Site bare) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        bare.Buildings.Clear();
+        (town.Followers, bare.Followers) = (campaign.RoomAt(town) + 1, 5);
+        Assert.Empty(campaign.GuardsFrom(bare));
+        campaign.Execute(new EndTurn());
+        Journey sent = Assert.Single(campaign.State.Journeys, journey => journey.To != town.Id);
+        Assert.Equal((town.Id, bare.Id, 5), (sent.From, sent.To, bare.Followers));
+        Assert.Empty(campaign.GuardsComingTo(village));
+    }
+
+    /// <summary>Whoever fights hand to hand and whoever shoots take turns, the best of each that the guilds of the town train.</summary>
+    [Fact]
+    public void Guards_take_turns_to_fight_hand_to_hand_and_to_shoot()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12)));
+        Site town = campaign.State.Sites[0];
+        town.Owner = 0;
+        town.Buildings.AddRange(["base:stables", "base:destriers", "base:archers-armoury", "base:summoning-circle"]);
+        Assert.DoesNotContain(campaign.GuardsFrom(town), unit => unit.Race is null);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal(["base:heavy-cavalry", "base:armoured-archer", "base:heavy-cavalry"], town.Guards.Select(squad => squad.Unit));
+    }
+
+    /// <summary>Recruits of the district of light infantry start higher with a drill ground, and archers do not. Guards are no different.</summary>
+    [Fact]
+    public void Guards_have_the_level_that_their_guilds_give_to_recruits_and_rise_with_it()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12), Village("village", 2, 16)));
+        (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        (town.Owner, village.Owner, town.Followers) = (0, 0, 10);
+        town.Buildings.Add("base:drill-ground");
+        UnitDef infantry = Content.Units[Infantry];
+        int level = campaign.LevelOfRecruits(town, infantry);
+        Assert.True(level > 1);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal([level, 1, level], town.Guards.Select(squad => squad.Level));
+        Assert.Equal([level, 1], village.Guards.Select(squad => squad.Level));
+
+        town.Buildings.Add("base:weapon-masters");
+        int higher = campaign.LevelOfRecruits(town, infantry);
+        Assert.True(higher > level);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal([higher, 1, higher], town.Guards.Select(squad => squad.Level));
+        Assert.Equal([higher, 1], village.Guards.Select(squad => squad.Level));
+    }
+
+    [Fact]
+    public void Guards_need_less_than_they_would_in_an_army()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
+        Site capital = campaign.State.Sites[0];
+        Goods full = Goods.Sum(capital.Guards.Select(squad => Content.Units[squad.Unit].Needs));
+        Goods needs = campaign.NeedsOf(0);
+        capital.Guards.Clear();
+        Assert.Equal(full.Each(amount => FixedMath.ApplyBasisPoints(amount, Content.Rules.Garrisons.Needs)), needs - campaign.NeedsOf(0));
+        Assert.NotEqual(default(Goods), full);
+        Assert.InRange(Content.Rules.Garrisons.Needs, 1, FixedMath.Whole - 1);
+    }
+
+    [Fact]
+    public void Guards_on_their_way_are_saved()
+    {
+        MapFile map = CampaignTests.Map(Town("town", 2, 12), Village("village", 2, 20));
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        campaign.State.Sites[0].Followers = 10;
+        campaign.Execute(new EndTurn());
+        Assert.Contains(campaign.State.Journeys, journey => journey.Guard is not null && journey.To == "village");
+
+        string file = Path.Combine(Path.GetTempPath(), $"covenant-{Guid.NewGuid():N}.json");
+        try
+        {
+            SaveFile.Write(file, map, campaign.State);
+            Campaign loaded = SaveFile.Load(file, Content).Campaign;
+            Assert.Equal(campaign.State.Journeys.Select(journey => journey.Guard), loaded.State.Journeys.Select(journey => journey.Guard));
+            for (int round = 0; round < 3; round++)
+            {
+                Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+                CampaignTests.PlayRound(campaign);
+                CampaignTests.PlayRound(loaded);
+            }
+
+            Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+            Assert.NotEmpty(loaded.State.Sites[1].Guards);
+
+            campaign.State.Journeys.Add(new Journey { Owner = 0, Followers = 2, From = "town", To = "village", Arrives = 9, Guard = Infantry });
+            SaveFile.Write(file, map, campaign.State);
+            Assert.Contains("more or fewer followers than one", Assert.Throws<ContentException>(() => SaveFile.Load(file, Content)).Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>How long followers take for so many tiles of open ground.</summary>
+    private static int TurnsFor(int tiles) => Math.Max(1, ((tiles * Torus.StraightStep) + Content.Rules.Followers.March - 1) / Content.Rules.Followers.March);
+
+    private static MapSite Village(string id, int x, int y) => new(id, "base:village", id, x, y, 0, []);
+
+    private static MapSite Town(string id, int x, int y) => new(id, "base:town", id, x, y, 0, []);
+}

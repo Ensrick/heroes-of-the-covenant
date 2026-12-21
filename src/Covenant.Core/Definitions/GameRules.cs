@@ -64,6 +64,8 @@ public sealed record GameRules
 
     public required FollowerRules Followers { get; init; }
 
+    public required GarrisonRules Garrisons { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -197,3 +199,7 @@ public sealed record ResistanceRules(int PerElement, int Most);
 /// <param name="FleeLeast">The share of its followers that flees from a conquered place, at least, in basis points. Chance decides how many.</param>
 /// <param name="FleeMost">The same, at most.</param>
 public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int FleeLeast, int FleeMost);
+
+/// <summary>What holds for the followers who guard places.</summary>
+/// <param name="Needs">The share of what the same squad would need in an army that a squad of guards needs every turn, in basis points.</param>
+public sealed record GarrisonRules(int Needs);

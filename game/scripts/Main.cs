@@ -230,6 +230,9 @@ public partial class Main : Node
 
     internal string Message => _message.Text;
 
+    /// <summary>What the panel of the open place says about it.</summary>
+    internal string PlaceText => _placeText.Text;
+
     /// <summary>Gold and goods, each with what it changes every turn.</summary>
     internal IEnumerable<Label> Stores => [_gold, _drink, _armaments, _crystal];
 
@@ -634,7 +637,7 @@ public partial class Main : Node
             (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
             (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
             (building.Training > 0, $"Recruits of this district start {building.Training} level higher"),
-            (building.Garrison?.Count > 0, $"+{building.Garrison?.Count} guards"),
+            (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn ({change})"),
         ];
@@ -1249,7 +1252,7 @@ public partial class Main : Node
         _fame.Text = $"Fame {view.FameOf(player)}";
         _fame.TooltipText = $"Your places bring fame. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
             + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
-            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
+            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " Every squad and hero that you recruit takes one, except magical creatures.";
     }
 
@@ -1297,8 +1300,16 @@ public partial class Main : Node
                 .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
-        lines.Add(site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day creatures move in, unless an army is here." : "No guards."
-            : $"Guards: {EffectText.Squads(_session.Content, site.Guards.Select(squad => squad.Unit))}. Strength {campaign.StrengthOf(site.Guards)}.");
+        string guards = site.Guards.Count == 0 ? place.Kind == PlaceKind.Lair ? "Empty. Some day creatures move in, unless an army is here." : "No guards"
+            : $"Guards: {EffectText.Squads(_session.Content, site.Guards.Select(squad => squad.Unit))}. Strength {campaign.StrengthOf(site.Guards)}";
+        lines.Add(place.Kind == PlaceKind.Lair ? guards
+            : site.Owner == Player.Nobody ? $"{guards}. Whoever takes it has room for {campaign.RoomAt(site)} squads of guards."
+            : $"{guards}, room for {campaign.RoomAt(site)}.");
+        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } coming)
+        {
+            lines.Add($"On their way to stand guard: {EffectText.Squads(_session.Content, coming)}.");
+        }
+
         if (campaign.CanHoldArtifact(site))
         {
             string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => _session.Content.Artifacts[artifact.Id].Name)];

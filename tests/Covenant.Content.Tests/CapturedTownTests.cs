@@ -64,12 +64,12 @@ public class CapturedTownTests
         Assert.Equal(usual + knights.Needs + more, campaign.NeedsOf(0));
     }
 
-    /// <summary>Everything else that the town has to offer is there for its ruler.</summary>
+    /// <summary>Everything else that the town has to offer is there for its ruler. Its guards come from the other towns of the ruler.</summary>
     [Fact]
     public void Nobody_joins_in_a_hostile_town_but_it_still_pays_and_builds()
     {
         Campaign campaign = OrderRules("chaos-fire");
-        Site town = campaign.State.Sites[0];
+        (Site town, Site home) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         Assert.Empty(campaign.RecruitsAt(town));
         Assert.Equal("refusal.hostile", campaign.Execute(new RecruitSquad(town.Id, "base:archer")).Refusal);
 
@@ -77,8 +77,17 @@ public class CapturedTownTests
         PlaceDef place = campaign.PlaceOf(town);
         Assert.Equal((2 * place.Income, place.Yields + place.Yields), (campaign.IncomeOf(0), campaign.YieldsOf(0)));
         Assert.True(campaign.Execute(new ConstructBuilding(town.Id, campaign.OffersAt(town)[0].Id)).IsDone);
+
+        // Its own followers do not guard it, and those of the other town fill the room there first.
         CampaignTests.PlayRound(campaign);
-        Assert.Single(town.Guards);
+        Assert.Empty(town.Guards);
+        Assert.Equal((place.Followers, 0, campaign.RoomAt(home)), (town.Followers, home.Followers, home.Guards.Count));
+
+        home.Followers = 10;
+        CampaignTests.PlayRound(campaign);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((campaign.RoomAt(town), 10 - campaign.RoomAt(town)), (town.Guards.Count, home.Followers));
+        Assert.All(town.Guards, guard => Assert.Contains(Content.Units[guard.Unit], campaign.GuardsFrom(home)));
     }
 
     /// <summary>Those of the ruler only come in towns of their own, however many of them there are.</summary>
