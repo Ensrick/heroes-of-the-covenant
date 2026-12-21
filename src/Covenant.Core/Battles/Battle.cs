@@ -208,6 +208,9 @@ public sealed partial class Battle
             hash.Add(figure.StandingMs);
             hash.Add(figure.DownMs);
             hash.Add(figure.SteadyMs);
+            hash.Add(figure.ReelingMs);
+            hash.Add(figure.ComposedMs);
+            hash.Add(figure.Interruptions);
             hash.Add(figure.Thrown.X);
             hash.Add(figure.Thrown.Y);
             hash.Add(figure.Momentum);
@@ -308,13 +311,20 @@ public sealed partial class Battle
                 continue;
             }
 
-            figure.Cooldown = Math.Max(1 - TickMs, figure.Cooldown - TickMs);
+            // An interrupted attack waits. It neither starts over nor gets done in the meantime.
+            bool isInterrupted = figure.IsInterrupted;
+            if (!isInterrupted)
+            {
+                figure.Cooldown = Math.Max(1 - TickMs, figure.Cooldown - TickMs);
+            }
+
             figure.SteadyMs = Math.Max(0, figure.SteadyMs - TickMs);
-            bool isDown = figure.DownMs > 0;
+            figure.ComposedMs = Math.Max(0, figure.ComposedMs - TickMs);
             figure.DownMs = Math.Max(0, figure.DownMs - TickMs);
+            figure.ReelingMs = Math.Max(0, figure.ReelingMs - TickMs);
             figure.Victim = -1;
-            BattlePoint? goal = isDown ? null : FightOrGo(squad, figure, quarry, before);
-            figure.StandingMs = isDown || goal is not null ? 0 : figure.StandingMs + TickMs;
+            BattlePoint? goal = isInterrupted ? null : FightOrGo(squad, figure, quarry, before);
+            figure.StandingMs = isInterrupted || goal is not null ? 0 : figure.StandingMs + TickMs;
             after[figure.Id] = Fly(figure, Walk(squad, figure, before, goal));
         }
 

@@ -61,6 +61,10 @@ and maps carry their own format versions.
 - Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%. The
   mage costs 225 instead of 250.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
+- Force and poise: every unit has a mass, and every hit compares its force with the poise of the figure it lands on.
+  The more the force exceeds the poise, the worse it gets, from a light stagger to a flight through the air. A heavy
+  stagger, a throw, a fall and a parry that can be seen interrupt an attack, but nobody can be kept from acting for
+  long. Charges throw and knock down by force and poise instead of toughness.
 - The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
 - Followers: every settlement has some, and only its owner knows how many. Fame from towns, temples and villages brings
   new ones to the villages every turn, and from there they travel to the closest town. Every squad and hero that is

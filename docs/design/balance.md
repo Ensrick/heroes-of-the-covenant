@@ -179,13 +179,17 @@ how many it is as strong as:
 | A champion, against light infantry | 2.3 | 2.5 | 3.4 | 5.2 | 8.9 | 12 |
 | A rogue | 1.6 | 1.7 | 2.6 | 3.8 | 7.8 | 12 |
 | A mage | 1.4 | 1.5 | 1.9 | 2.7 | 4.6 | 6.7 |
-| Troops, against their own kind | 1 | 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.9 | 4.2 to 5.5 |
+| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.6 | 4.2 to 4.7 |
 
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
 
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
 that, but the numbers of a single row move by a tenth from run to run.
+
+[Force and poise](battles.md#force-and-poise) made riders of a high level weaker against many riders of level 1, most
+likely because charges interrupt riders now and levels add little poise. Light and heavy cavalry of level 30 match 4.7
+and 4.6 squads instead of 5.5 and 5.4. Nobody else changed by more than a tenth of a squad.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
 300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for the

@@ -15,7 +15,7 @@ internal static class EffectText
         (bool IsPresent, string Text)[] lines =
         [
             (true, $"{unit.Name}, level {level}"),
-            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} with {AtLevel(unit.Health)} health and {unit.Armour} armour"),
+            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health and {unit.Armour} armour"),
             (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"),
             (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"),
             (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),

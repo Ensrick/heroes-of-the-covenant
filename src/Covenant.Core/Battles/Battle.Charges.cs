@@ -92,6 +92,7 @@ public sealed partial class Battle
 
                 int share = MomentumShare(rider);
                 _hits.Add(new PendingHit(rider.Id, victim.Id, FixedMath.ApplyBasisPoints(squad.Impact, share), HitKind.Impact, share));
+                rider.Interruptions = 0;
                 rider.Trampled.Add(victim.Id);
                 int drained = FixedMath.MulDiv(_rules.Charge.Drain, others.Toughness, squad.Toughness);
                 rider.Momentum = Math.Max(0, rider.Momentum - FixedMath.ApplyBasisPoints(charge.RunUp, drained));
@@ -126,8 +127,9 @@ public sealed partial class Battle
                 BattlePoint at = before[spearman.Id];
                 if (spearman.IsBraced && from.SquaredDistanceTo(at) <= touch * touch && IsAhead(rider, from, at))
                 {
-                    int force = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, MomentumShare(rider));
-                    _hits.Add(new PendingHit(spearman.Id, rider.Id, FixedMath.ApplyBasisPoints(others.MeleeAttack, force), HitKind.Spear));
+                    int strength = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, MomentumShare(rider));
+                    _hits.Add(new PendingHit(spearman.Id, rider.Id, FixedMath.ApplyBasisPoints(others.MeleeAttack, strength), HitKind.Spear));
+                    spearman.Interruptions = 0;
                     spearman.IsBraced = false;
                     rider.Momentum = 0;
                     return true;
@@ -162,30 +164,6 @@ public sealed partial class Battle
         }
 
         return found;
-    }
-
-    /// <summary>Throws the victim of a collision back, and off its feet when there was enough momentum.</summary>
-    private void Throw(PendingHit hit)
-    {
-        ChargeRules rules = _rules.Charge;
-        BattleFigure victim = _figures[hit.At];
-        BattleSquad riders = _squadOfFigure[hit.By];
-        BattleSquad others = _squadOfFigure[hit.At];
-        BattlePoint from = _figures[hit.By].Position;
-        long x = victim.Position.X - from.X;
-        long y = victim.Position.Y - from.Y;
-        long distance = Math.Max(1, FixedMath.Sqrt((x * x) + (y * y)));
-        long way = FixedMath.ApplyBasisPoints(rules.Shove, hit.Momentum) * Math.Min(riders.Toughness, others.Toughness) / others.Toughness;
-        victim.Thrown = (victim.Thrown.X + (int)(x * way / distance), victim.Thrown.Y + (int)(y * way / distance));
-        victim.StandingMs = 0;
-        victim.Place = null;
-        if (hit.Momentum >= rules.Knockdown && others.Unit.Radius <= rules.KnockdownRadius && victim.SteadyMs == 0)
-        {
-            victim.DownMs = rules.DownMs;
-            others.CastingMs = 0;
-            victim.SteadyMs = rules.DownMs + rules.SteadyMs;
-            _events.Add(new FigureKnockedDown(victim.Id, hit.By));
-        }
     }
 
     /// <summary>Moves a thrown figure on by half of the way that is left, unless something is in between.</summary>

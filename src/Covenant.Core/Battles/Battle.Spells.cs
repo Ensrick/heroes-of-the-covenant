@@ -51,6 +51,7 @@ public sealed partial class Battle
             squad.CastingMs = 0;
             squad.Mana -= spell.Mana;
             squad.Order = SquadOrder.Guard;
+            figure.Interruptions = 0;
             _casts.Add((squad, spell, target));
             _events.Add(new SpellCast(squad.Index, target.Index, spell));
             foreach (BattleSquad affected in spell.Damage > 0 ? AffectedBy(spell, target) : [])

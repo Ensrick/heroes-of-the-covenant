@@ -21,9 +21,14 @@ public enum HitKind
 public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind) : BattleEvent;
 
 /// <summary>A blow or a shot that would have landed was parried or dodged.</summary>
-public sealed record FigureAvoided(int Figure, int ByFigure, HitKind Kind) : BattleEvent;
+/// <param name="IsSeen">
+/// Whether it was a dangerous attack that was narrowly avoided. Only then does the figure parry or dodge where it can be seen,
+/// and that interrupts it.
+/// </param>
+public sealed record FigureAvoided(int Figure, int ByFigure, HitKind Kind, bool IsSeen) : BattleEvent;
 
-public sealed record FigureKnockedDown(int Figure, int ByFigure) : BattleEvent;
+/// <summary>The force of a hit was too much for the poise of a figure. From a heavy stagger on, that interrupts it.</summary>
+public sealed record FigureStaggered(int Figure, int ByFigure, Stagger Stagger) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 

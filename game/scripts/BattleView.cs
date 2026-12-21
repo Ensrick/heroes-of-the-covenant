@@ -384,9 +384,9 @@ public partial class BattleView : Node2D
                 DrawLine(at, at + new Vector2(squad.Side == Battle.Attacker ? spear : -spear, 0), Colors.Black, 3);
             }
 
-            // Whoever lies on the ground looks darker.
+            // Whoever lies on the ground looks darker, and whoever reels from a blow a little.
             DrawCircle(at, radius + 2, _selected.Contains(squad.Index) ? Colors.White : Colors.Black);
-            DrawCircle(at, radius, figure.DownMs > 0 ? color.Darkened(0.5f) : color);
+            DrawCircle(at, radius, figure.DownMs > 0 ? color.Darkened(0.5f) : figure.ReelingMs > 0 ? color.Darkened(0.25f) : color);
             Font font = ThemeDB.FallbackFont;
             Vector2 size = font.GetStringSize(squad.Unit.Glyph, fontSize: 14);
             DrawString(font, at + new Vector2(-size.X / 2, 5), squad.Unit.Glyph, fontSize: 14, modulate: Colors.Black);

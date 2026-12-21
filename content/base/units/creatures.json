@@ -18,6 +18,7 @@
     "ranged": null,
     "speed": 3300,
     "radius": 350,
+    "mass": 50,
     "march": 900,
     "strongAgainst": [
       "missile"
@@ -46,6 +47,7 @@
     "ranged": null,
     "speed": 1300,
     "radius": 350,
+    "mass": 70,
     "march": 500,
     "strongAgainst": [],
     "glyph": "Rd"
@@ -64,11 +66,13 @@
     "melee": {
       "attack": 580,
       "intervalMs": 2000,
-      "reach": 600
+      "reach": 600,
+      "force": 1500
     },
     "ranged": null,
     "speed": 1500,
     "radius": 700,
+    "mass": 900,
     "march": 600,
     "strongAgainst": [],
     "glyph": "Gu",
@@ -92,11 +96,13 @@
     "melee": {
       "attack": 610,
       "intervalMs": 2000,
-      "reach": 600
+      "reach": 600,
+      "force": 5000
     },
     "ranged": null,
     "speed": 1700,
     "radius": 700,
+    "mass": 300,
     "march": 650,
     "strongAgainst": [],
     "glyph": "Og",
@@ -120,11 +126,13 @@
     "melee": {
       "attack": 640,
       "intervalMs": 2100,
-      "reach": 600
+      "reach": 600,
+      "force": 4000
     },
     "ranged": null,
     "speed": 1500,
     "radius": 750,
+    "mass": 450,
     "march": 500,
     "strongAgainst": [],
     "glyph": "Ct",
@@ -148,11 +156,13 @@
     "melee": {
       "attack": 280,
       "intervalMs": 1100,
-      "reach": 450
+      "reach": 450,
+      "force": 3000
     },
     "ranged": null,
     "speed": 3100,
     "radius": 450,
+    "mass": 190,
     "march": 850,
     "strongAgainst": [
       "cavalry"
@@ -178,11 +188,13 @@
     "melee": {
       "attack": 430,
       "intervalMs": 1200,
-      "reach": 600
+      "reach": 600,
+      "force": 1200
     },
     "ranged": null,
     "speed": 3300,
     "radius": 500,
+    "mass": 450,
     "march": 1000,
     "strongAgainst": [
       "creature"
