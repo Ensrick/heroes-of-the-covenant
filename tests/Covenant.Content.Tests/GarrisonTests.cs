@@ -177,6 +177,70 @@ public class GarrisonTests
         Assert.InRange(Content.Rules.Garrisons.Needs, 1, FixedMath.Whole - 1);
     }
 
+    /// <summary>Armies can defend a place as well. They are recruited as always, and need less while they stay at a place of their own.</summary>
+    [Fact]
+    public void Armies_need_less_while_they_stay_at_a_place_of_their_own()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12)));
+        Site town = campaign.State.Sites[0];
+        town.Owner = 0;
+        Army army = campaign.State.Armies[0];
+        army.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Goods full = Goods.Sum(army.Squads.Select(squad => Content.Units[squad.Unit].Needs));
+        Goods away = campaign.NeedsOf(0);
+        Assert.False(campaign.IsAtHome(army));
+
+        // What they save is rounded down, against the player.
+        army.Position = town.Position;
+        Goods saved = full.Each(amount => amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);
+        Assert.True(campaign.IsAtHome(army));
+        Assert.Equal(away - saved, campaign.NeedsOf(0));
+        Assert.NotEqual(default(Goods), saved);
+        Assert.InRange(Content.Rules.Garrisons.ArmyNeeds, 1, FixedMath.Whole - 1);
+    }
+
+    /// <summary>Only where an army stands counts: the tile beside a place, a lair or a place of others are not places of its own.</summary>
+    [Fact]
+    public void Armies_need_the_full_amount_anywhere_else()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12), new MapSite("lair", "base:bandit-camp", "Lair", 8, 12, 0, [])));
+        (Site town, Site lair) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        (town.Owner, lair.Owner) = (0, 0);
+        Army army = campaign.State.Armies[0];
+        Goods away = campaign.NeedsOf(0);
+        foreach (GridPoint tile in (GridPoint[])[new(2, 11), lair.Position])
+        {
+            army.Position = tile;
+            Assert.False(campaign.IsAtHome(army));
+            Assert.Equal(away, campaign.NeedsOf(0));
+        }
+
+        town.Owner = 1;
+        away = campaign.NeedsOf(0);
+        army.Position = town.Position;
+        Assert.False(campaign.IsAtHome(army));
+        Assert.Equal(away, campaign.NeedsOf(0));
+    }
+
+    /// <summary>The lord saves first, and a place of their own saves its share of the rest.</summary>
+    [Fact]
+    public void A_lord_and_a_place_of_their_own_both_save()
+    {
+        string[] troops = ["base:heavy-cavalry", "base:heavy-infantry", "base:archer"];
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), .. troops.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 14);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [Town("town", 2, 8)] });
+        campaign.State.Sites[0].Owner = 0;
+        Army army = campaign.State.Armies[0];
+        Assert.Same(army, campaign.ArmyOfLord(0));
+        Goods relieved = Goods.Sum(troops.Select(unit => Content.Units[unit].Needs)).Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief));
+        Goods away = campaign.NeedsOf(0);
+
+        army.Position = campaign.State.Sites[0].Position;
+        Goods saved = relieved.Each(amount => amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);
+        Assert.Equal(away - saved, campaign.NeedsOf(0));
+        Assert.NotEqual(default(Goods), saved);
+    }
+
     [Fact]
     public void Guards_on_their_way_are_saved()
     {

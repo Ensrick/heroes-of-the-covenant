@@ -49,12 +49,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
     public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(BuildingsAt(site).Select(building => building.Yields));
 
-    /// <summary>Goods that the armies, guards and buildings of a player need every turn. Guards need less, and levels change nothing.</summary>
+    /// <summary>
+    /// Goods that the armies, guards and buildings of a player need every turn. Guards need less, and so do armies that stay at
+    /// a place of their own. Levels change nothing.
+    /// </summary>
     public Goods NeedsOf(int player) => NeedsOf(player, default, null);
 
     /// <summary>
-    /// Goods that a squad needs every turn, before its lord saves anything. Whoever comes from a town of another faith can
-    /// ask its ruler for more, and a lord asks for nothing.
+    /// Goods that a squad needs every turn, before its lord or a place of its own saves anything. Whoever comes from a town of
+    /// another faith can ask its ruler for more, and a lord asks for nothing.
     /// </summary>
     public Goods NeedsOf(int player, Squad squad)
     {
@@ -69,14 +72,14 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), HostAt(place)));
+        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place));
     }
 
     /// <summary>The same for the owner of a place when one of its guards has joined the army there.</summary>
     public int NetIncomeOf(Site place, Squad guard)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), HostAt(place), guard));
+        return IncomeOf(player) + Trade.GoldFor(Content.Rules.Trade, YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), place, guard));
     }
 
     /// <summary>The same for the owner of a town when one more building stands there.</summary>
@@ -273,6 +276,12 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>The army that new squads of a place join. Null when there is none, or no room in it.</summary>
     public Army? HostAt(Site site) => ArmyAt(site.Position) is { } army && army.Squads.Count < Content.Rules.ArmyMaximumSquads ? army : null;
 
+    /// <summary>
+    /// Whether an army stays at a place of its owner, where its squads need less. Only where it stands counts, not since when,
+    /// as for healing. Nobody lives in a lair, so it is no place to defend.
+    /// </summary>
+    public bool IsAtHome(Army army) => SiteAt(army.Position) is { } site && IsHomeOf(site, army.Owner);
+
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
     public int FullMovement(IReadOnlyCollection<Squad> squads) =>
         squads.Min(squad => Content.Units[squad.Unit].March) + ArtifactsOf(squads).Sum(artifact => artifact.March);
@@ -392,6 +401,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>Where a beaten army flees to. Leaving a battle at once costs nothing, so nobody gets away twice between two turns of their own.</summary>
     private protected GridPoint? RefugeOf(Army army, Army winner) => army.HasFled ? null : FreeTileBeside(army.Position, winner.Position);
 
+    /// <summary>
+    /// Where a new squad of a place gathers: with the army there, if it has room. A full army does not close its place, even if
+    /// it cannot move away, so the squad forms a new army next to it then.
+    /// </summary>
+    /// <param name="host">See <see cref="HostAt"/>.</param>
+    /// <returns>Null when no tile next to the full army is free.</returns>
+    private protected GridPoint? GatheringPoint(Site site, Army? host) =>
+        host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
+
     /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
     private HashSet<GridPoint> HostileTo(int owner) =>
         [.. State.Armies.Select(army => army.Position).Concat(State.Sites.Select(site => site.Position)).Where(point => IsHostile(owner, point))];
@@ -422,20 +440,39 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     }
 
     /// <param name="recruit">What someone needs who would come on top.</param>
-    /// <param name="host">The army that they would join, if there is one.</param>
+    /// <param name="place">Where they would come, if anyone would. They gather there as <see cref="GatheringPoint"/> says.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
-    private Goods NeedsOf(int player, Goods recruit, Army? host, Squad? enlisted = null)
+    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null)
     {
         Army? led = ArmyOfLord(player);
-        Goods withLord = Goods.Sum((led?.Squads ?? []).Select(squad => NeedsOf(player, squad)));
-        Goods others = Goods.Sum(State.Armies.Where(army => army.Owner == player && army != led).SelectMany(army => army.Squads).Select(squad => NeedsOf(player, squad)));
-        (withLord, others) = host is not null && host == led ? (withLord + recruit, others) : (withLord, others + recruit);
+        Army? host = place is null ? null : HostAt(place);
+        Goods atHome = default;
+        Goods away = default;
+        foreach (Army army in State.Armies.Where(army => army.Owner == player))
+        {
+            Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
+            needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;
+            (atHome, away) = IsAtHome(army) ? (atHome + needs, away) : (atHome, away + needs);
+        }
+
+        if (place is not null && host is null)
+        {
+            // A new army stays at the place, unless it has to form beside a full one.
+            (atHome, away) = GatheringPoint(place, host) == place.Position && IsHomeOf(place, player) ? (atHome + recruit, away) : (atHome, away + recruit);
+        }
+
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
         Goods guards = Goods.Sum(places.SelectMany(site => site.Guards).Where(squad => squad != enlisted).Select(squad => NeedsOf(player, squad)));
-        return withLord.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) + others
+        return away + atHome.Each(NeededAtHome)
             + guards.Each(amount => FixedMath.ApplyBasisPoints(amount, Content.Rules.Garrisons.Needs))
             + Goods.Sum(places.SelectMany(BuildingsAt).Select(building => building.Needs));
     }
+
+    /// <summary>What armies that stay at places of their own need of an amount. What they save is rounded down, against the player.</summary>
+    private int NeededAtHome(int amount) => amount - (int)((long)amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);
+
+    /// <summary>Whether a place belongs to a player and is worth defending, see <see cref="IsAtHome"/>.</summary>
+    private bool IsHomeOf(Site site, int player) => site.Owner == player && PlaceOf(site).Kind != PlaceKind.Lair;
 
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
 

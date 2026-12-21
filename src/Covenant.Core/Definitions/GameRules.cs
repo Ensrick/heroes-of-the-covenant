@@ -203,6 +203,7 @@ public sealed record ResistanceRules(int PerElement, int Most);
 /// <param name="FleeMost">The same, at most.</param>
 public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int FleeLeast, int FleeMost);
 
-/// <summary>What holds for the followers who guard places.</summary>
+/// <summary>What holds for those who defend places: the followers who guard them, and armies that stay there.</summary>
 /// <param name="Needs">The share of what the same squad would need in an army that a squad of guards needs every turn, in basis points.</param>
-public sealed record GarrisonRules(int Needs);
+/// <param name="ArmyNeeds">The share of what they would need elsewhere that the squads of an army need while it stays at a place of its owner.</param>
+public sealed record GarrisonRules(int Needs, int ArmyNeeds);
