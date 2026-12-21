@@ -97,19 +97,20 @@ dotnet run --project src/Covenant.Cli -c Release -- campaigns
 
 lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns. It does in 98 to 100 of 100, around turn 32.
+but not in the first turns. It does in 99 to 100 of 100, around turn 32.
 
-The numbers below come from the report of the rules with guards who are followers, force and poise, blows that miss,
-and one reach for all troops of human size. Between equals, nearly a quarter of the games have no winner by turn 60,
-half of them are decided by turn 42 to 48, and Order and Chaos win about as often, 75 and 79 of the 200 games.
+The numbers below come from the report of the rules with guards who are followers, defence and offence, force and
+poise, blows that miss, and one reach for all troops of human size. Between equals, about a quarter of the games have no
+winner by turn 60, half of them are decided by turn 43 to 48, and Order and Chaos win about as often, 75 and 76 of the
+200 games.
 
 Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
 the start. Both should decide most of the games between equals, but not all of them. A player with the income of the
-easy level wins 16 of 100 and loses 67, with that of the hard level 80 and 13, and with all artifacts 74 and 20. A
-player whose villages pay nothing wins about 28 of 100 and loses about 51.
+easy level wins 12 of 100 and loses 69, with that of the hard level 76 and 10, and with all artifacts 74 and 16. A
+player whose villages pay nothing wins about 26 of 100 and loses about 54.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
-followers. That player wins about 18 of 100 and loses about 65, clearly worse than one whose villages pay nothing.
+followers. That player wins about 16 of 100 and loses about 67, clearly worse than one whose villages pay nothing.
 Before guards it was 29 and 52: the places that it takes need guards, and they come out of the followers that it began
 with. About 5 fewer squads are recruited in its games than before guards, and as many as before between equals. The
 computer recruits 13 to 16 squads in a game between equals, and the followers that a player begins with last for most of
@@ -125,20 +126,21 @@ but for the rows without villages. So guards need a tenth.
 
 After that it plays random worlds in which one of the two never builds anything new, or nothing in one of the districts.
 Whoever does without all of them should win about 40 of 100 games: buildings pay off, but an army can make up for them.
-Now it is 38 won and 43 lost, as it should be, but with 200 games per row it was 44 won and 39 lost. A single district
-should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of gold. Without
-the thieves' guild a player comes closest to that, with 47 won. Doing without the mages' guild costs the most, 32 won
-and 42 lost. Half of these games end by turn 41. Buildings pay back over time, so they are worth more in a longer game.
+Now it is 37 won and 45 lost, as it should be, but with 200 games per row before defence it was 44 won and 39 lost. A
+single district should hardly be missed, because the gold goes into something else. At 60 of 100 it would be a waste of
+gold. Without the thieves' guild a player comes closest to that, with 45 won. Doing without the mages' guild costs the
+most, 31 won and 42 lost. Half of these games end by turn 42. Buildings pay back over time, so they are worth more in a
+longer game.
 
 Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
 and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers,
 from the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about
-half of the games, there is more than one good way to begin. Three of them do, 44 to 54 of 100, but the stables win 67,
+half of the games, there is more than one good way to begin. Three of them do, 46 to 53 of 100, but the stables win 66,
 and 65 with 200 games per row. Before guards they won 56. Keeping to one branch helps by itself, and a head start in it
 helps too, which is why the computer now buys its buildings for troops in one branch only.
 
-Last, one of the two has other races than its rival. No mix should win or lose most of the games. None does: three
-picks of dwarves win 38 and lose 40, three of elves 45 and 31, and one of each 37 and 44.
+Last, one of the two has other races than its rival. No mix should win or lose most of the games. None does, but one of
+each comes close: three picks of dwarves win 39 and lose 39, three of elves 45 and 36, and one of each 34 and 48.
 
 CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
 "Simulate" plays more: with 400 it is 2 or 3 of 100.
