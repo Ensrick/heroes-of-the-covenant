@@ -25,6 +25,9 @@ public sealed class CampaignState
 
     public List<Artifact> Artifacts { get; init; } = [];
 
+    /// <summary>Followers on their way, the oldest first. Nobody knows of those of others.</summary>
+    public List<Journey> Journeys { get; init; } = [];
+
     /// <summary>Everything that the maker of the map has planned. Players only know what has happened to them.</summary>
     public List<MapEvent> Events { get; init; } = [];
 
@@ -74,6 +77,7 @@ public sealed class CampaignState
             hash.Add(player.Lord ?? 0);
             hash.Add(player.HasLostLord ? 1 : 0);
             hash.Add(player.IsDefeated ? 1 : 0);
+            hash.Add(player.FameLeftOver);
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -97,6 +101,15 @@ public sealed class CampaignState
             hash.Add(artifact.Id);
             hash.Add(artifact.Bearer ?? -1);
             hash.Add(artifact.Site ?? string.Empty);
+        }
+
+        foreach (Journey journey in Journeys)
+        {
+            hash.Add(journey.Owner);
+            hash.Add(journey.Followers);
+            hash.Add(journey.From);
+            hash.Add(journey.To);
+            hash.Add(journey.Arrives);
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -136,6 +149,7 @@ public sealed class CampaignState
         hash.Add(site.Owner);
         hash.Add(site.Loot);
         hash.Add(site.Recruited);
+        hash.Add(site.Followers);
         hash.Add(site.EmptyUntil ?? -1);
         hash.Add(site.HasBuilt ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
@@ -185,6 +199,9 @@ public sealed class Player
     public int Gold { get; set; }
 
     public bool IsDefeated { get; set; }
+
+    /// <summary>Fame that has not brought a follower yet. It counts again in the next turn, so that nothing is lost.</summary>
+    public int FameLeftOver { get; set; }
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
@@ -343,6 +360,9 @@ public sealed class Site
     /// <summary>Squads that its owner has recruited here this turn.</summary>
     public int Recruited { get; set; }
 
+    /// <summary>People of the place whom its owner can count on. Nobody else knows how many there are.</summary>
+    public int Followers { get; set; }
+
     /// <summary>Turn on which creatures move into this lair, unless an army is here. Null while some live here.</summary>
     public int? EmptyUntil { get; set; }
 
@@ -355,8 +375,8 @@ public sealed class Site
     public required List<Squad> Guards { get; init; }
 
     /// <summary>
-    /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, or when an
-    /// empty lair fills again.
+    /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, how many
+    /// followers live here, or when an empty lair fills again.
     /// </summary>
     internal Site AsSeen() => new()
     {
@@ -383,6 +403,24 @@ public sealed class Artifact
 
     /// <summary>The site where it lies.</summary>
     public string? Site { get; set; }
+}
+
+/// <summary>Followers who travel together to a place of their side. The map does not show them, and others do not know of them.</summary>
+public sealed class Journey
+{
+    public required int Owner { get; init; }
+
+    /// <summary>How many of them there are.</summary>
+    public required int Followers { get; init; }
+
+    /// <summary>The site that they set out from. They go back there when their side has no town left for them.</summary>
+    public required string From { get; init; }
+
+    /// <summary>The site that they travel to.</summary>
+    public required string To { get; init; }
+
+    /// <summary>The turn in which they arrive, when the turn of their side begins.</summary>
+    public required int Arrives { get; init; }
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

@@ -53,6 +53,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
 /// <param name="District">For heroes only: any building of this district lets them join, the way a guild unlocks its hero.</param>
 /// <param name="Avoidance">Chance to parry or dodge a blow or a shot that would land, in basis points.</param>
+/// <param name="TakesFollower">Whether recruiting a squad takes one follower from the place, however many figures it has. Creatures that come by magic take none.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -77,7 +78,8 @@ public sealed record UnitDef(
     bool Stealthy = false,
     Goods Needs = default,
     string? District = null,
-    int Avoidance = 0)
+    int Avoidance = 0,
+    bool TakesFollower = true)
 {
     public const int MaximumFigures = 8;
 

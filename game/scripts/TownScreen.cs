@@ -142,12 +142,16 @@ public partial class TownScreen : Control
 
         _name.Text = town.Name;
         PlaceDef place = campaign.PlaceOf(town);
-        _about.Text = $"You have {EffectText.Gold(gold)} gold. "
-            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.");
-        _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
-        _about.MouseFilter = MouseFilterEnum.Stop;
-        _recruit.Visible = campaign.FollowersAt(town).Count > 0 && place.Recruits > 0;
+        _recruit.Visible = campaign.RecruitsAt(town).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(town) == 0;
+        int arriving = campaign.ArrivingAt(town);
+        _about.Text = $"You have {EffectText.Gold(gold)} gold. "
+            + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}. " : "No followers are here, so only magical creatures can join. ")
+            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.");
+        _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.\n"
+            + "Every squad and hero recruited here takes one follower, except magical creatures."
+            + (arriving > 0 ? $"\n{arriving} more followers are on their way here." : string.Empty);
+        _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
         _districtName.Text = "Nothing can be built here.";
         foreach ((DistrictDef district, List<BuildingDef> buildings) in districts.Where(district => district.District.Id == _district))

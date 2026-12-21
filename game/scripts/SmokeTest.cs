@@ -230,6 +230,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
+        Check(main.Fame.Text == $"Fame {campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
+        await RestMouseOn(main.Fame);
+        await Photograph("fame");
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
         await Photograph("town");
@@ -289,7 +292,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
-    /// <summary>Two towns have fallen to the player: that of the rival, where nobody joins them, and one whose people ask for more.</summary>
+    /// <summary>
+    /// Two towns have fallen to the player: that of the rival, where nobody joins them, and one whose people ask for more,
+    /// once a follower lives there.
+    /// </summary>
     private async Task RuleOtherPeople()
     {
         GameSession session = NewGame("Order");
@@ -323,11 +329,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LookAt(wary);
         await Photograph("wary-town");
         await Choose("Recruit");
-        await Photograph("recruit-wary");
         UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
+        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.EndsWith("needs a follower", StringComparison.Ordinal), "nobody joins without a follower");
+        await Photograph("no-followers");
+        await Press(Key.Escape);
+        Arrange(session, () => wary.Followers = 1);
+        await LookAt(wary);
+        await Choose("Recruit");
+        await Photograph("recruit-wary");
         (int gold, int price) = (player.Gold, campaign.PriceAt(wary, dwarves));
         await Choose(dwarves.Name);
         Check(price > dwarves.Price && player.Gold == gold - price, "people of another faith ask for more");
+        Check(wary.Followers == 0, "the follower has joined as a squad");
     }
 
     /// <summary>The lord falls together with the only army. The game goes on from the capital, until there is somebody else to lead.</summary>

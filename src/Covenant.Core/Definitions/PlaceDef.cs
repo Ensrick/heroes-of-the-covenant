@@ -23,6 +23,8 @@ public enum PlaceKind
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
 /// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none.</param>
 /// <param name="Buildings">What stands here from the beginning.</param>
+/// <param name="Followers">Followers who live here when the game begins. Whoever owns the place can count on them.</param>
+/// <param name="Fame">What it adds to the fame of its owner, which brings new followers.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -39,7 +41,9 @@ public sealed record PlaceDef(
     int Healing = 0,
     int Sight = 0,
     IReadOnlyList<string>? Terrains = null,
-    IReadOnlyList<string>? Buildings = null)
+    IReadOnlyList<string>? Buildings = null,
+    int Followers = 0,
+    int Fame = 0)
 {
     public const int HighestTier = 4;
 

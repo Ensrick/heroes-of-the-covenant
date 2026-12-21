@@ -1,8 +1,9 @@
 # Settlements, followers and travellers
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
-[World](world.md#towns-temples-villages-and-gold). Followers, the garrisons that they form, and travellers come next, and
-**nothing of them is built yet**.
+[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame and join armies,
+but they do not work, eat or guard yet. The garrisons that they form and travellers come next, and **nothing of them is
+built yet**.
 
 ## Towns
 
@@ -216,7 +217,7 @@ A few examples:
 
 ## Followers
 
-**Decided, not built yet**
+**Decided**
 
 - Followers are the people of a settlement whom you can count on. Each of them does one thing at a time: they work, join
   an army or guard a place.
@@ -240,12 +241,48 @@ When a place is conquered, whatever kind of place it is:
   village or a mine. So the people of a lost village can turn up in the town of their region.
 - They stay with their side. Only those whom you send away leave it.
 
+**Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
+follower that every squad and hero takes, and the flight from a conquered place. Only the owner knows how many followers
+a place has and who is on the way. Squads that fall in a battle are the ones who fell in the siege, so nobody else is
+lost then.
+
+**Decided, not built yet**: work, food, guards taken from followers (guards still come for free, see
+[Garrisons](#garrisons)), sending followers away, where followers with nothing to do go at the end of a turn, a view of
+their ways, and mines. There are no mercenaries or creatures of a Great Temple yet. Villages do not grow into towns yet
+either, see [Villages, towns and cities](#villages-towns-and-cities).
+
+**Provisional**
+
+- Followers when the game begins: 12 in a capital, 6 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
+  lair. They are `followers` in `content/base/places.json`.
+- Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
+  village. They are `fame` in `places.json`. The top line shows it.
+- At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
+  the next turn, so nothing is lost. Nobody comes in the first turn.
+- New followers come only to villages, the same number to each. Those left over go to the villages with the fewest
+  followers, first to the one that comes first in the map when several have as many. A player without a village gets
+  nobody.
+- A village keeps 2 followers. All others set out for the closest town of its owner at the beginning of the turn. They
+  travel 700 movement points per turn, 7 tiles of open ground, and the way costs them what it costs an army. They take at
+  least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
+- Whoever arrives at a town that their side has lost goes on to the closest town of their side from there. With none
+  left they go back to their village if it is still theirs, and otherwise they are lost.
+- Between a quarter and three quarters of the followers of a conquered place flee, as the dice of the campaign decide.
+  They travel to the closest town or village of their side, and are lost if there is none. The others stay for the new
+  owner. Bandits and creatures are nobody's side: whoever takes a place from them finds everyone there. When creatures
+  take a place of a player, its followers flee as from anyone else.
+- `takesFollower` is false for the creatures of the circles in the unit files. Every other unit takes a follower.
+- Without followers a place can only raise magical creatures. The computer then buys buildings instead. A town without
+  followers still keeps its owner in the game.
+- The numbers of the journeys are `followers` in `content/base/rules.json`.
+
 **Open**
 
 - How food is rounded, and what happens when there is too little of it.
-- What raises and lowers fame, and how many followers it attracts. See [Economy](economy.md#fame-and-followers).
-- How many flee, and where they go when their side has no place left for them. What room means in a town without a limit.
-  What holds for places with only a few followers.
+- What raises and lowers fame in the end, and how many followers it attracts. See
+  [Economy](economy.md#fame-and-followers).
+- How many flee in the end. What room means in a town without a limit. What holds for places with only a few
+  followers.
 - Which way they take, if others can stop them, and if troops can protect them.
 - If followers keep their faith when they move. That decides who can be recruited in a [captured town](#captured-towns).
 - If a town without any followers still keeps a player [in the game](world.md#victory-and-defeat).

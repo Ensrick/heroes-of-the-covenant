@@ -70,7 +70,7 @@ public class CapturedTownTests
     {
         Campaign campaign = OrderRules("chaos-fire");
         Site town = campaign.State.Sites[0];
-        Assert.Empty(campaign.FollowersAt(town));
+        Assert.Empty(campaign.RecruitsAt(town));
         Assert.Equal("refusal.hostile", campaign.Execute(new RecruitSquad(town.Id, "base:archer")).Refusal);
 
         // It is the same kind of place as the one that belongs to Order anyway.

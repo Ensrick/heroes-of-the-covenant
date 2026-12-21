@@ -62,6 +62,10 @@ and maps carry their own format versions.
   mage costs 225 instead of 250.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
 - The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
+- Followers: every settlement has some, and only its owner knows how many. Fame from towns, temples and villages brings
+  new ones to the villages every turn, and from there they travel to the closest town. Every squad and hero that is
+  recruited takes one, except the creatures of the circles. Some of the followers of a conquered place flee to their
+  side. The top line shows fame.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
 - Spells: champions hurt, heal, strengthen and weaken squads with the mana they get back every turn. Both faiths have six

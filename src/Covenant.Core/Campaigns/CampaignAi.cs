@@ -93,7 +93,8 @@ public static class CampaignAi
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
     /// then a building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left
-    /// only wants a new one, and whoever can recruit nobody needs a building for that.
+    /// only wants a new one, and whoever can recruit nobody needs a building for that. Squads only come where a follower is
+    /// left to join, unless they come by magic.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -130,21 +131,25 @@ public static class CampaignAi
 
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
+
+        // Wherever it costs the least, and there as close to the leading army as possible.
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0).MinBy(site => campaign.AttitudeAt(site, player));
+
+        // Without followers the troops that a place could have are of no use, so the gold goes into buildings.
+        bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops))
+        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops || lacksFollowers))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
             perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
-        else if (places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0)
-            .MinBy(site => campaign.AttitudeAt(site, player)) is { } place)
+        else if (place is not null)
         {
-            // Wherever it costs the least, and there as close to the leading army as possible.
-            IReadOnlyList<UnitDef> troops = campaign.RecruitableTroops(place);
+            IReadOnlyList<UnitDef> troops = campaign.TroopsReadyAt(place);
 
             // Without a lord it wants a hero, who can become one.
             UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
@@ -181,7 +186,7 @@ public static class CampaignAi
         }
 
         GameContent content = campaign.Content;
-        string[] roots = [.. content.FollowersOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
+        string[] roots = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
             .Select(unit => content.WayTo(content.Buildings[unit.Building!])[0].Id).Distinct().Order(StringComparer.Ordinal)];
         return roots.Length == 0 ? null : roots[dice.Next(roots.Length)];
     }
