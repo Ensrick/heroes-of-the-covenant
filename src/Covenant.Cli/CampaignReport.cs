@@ -234,7 +234,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             }
 
             int turn = state.Turn;
-            int[] strengths = [.. state.Players.Select((_, owner) => state.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads)))];
+            int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
             IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds) : CampaignAi.PlayTurn(campaign);
             result = result with
             {
@@ -244,12 +244,22 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             if (result.FirstBattle == 0
                 && events.OfType<BattleResolved>().FirstOrDefault(battle => battle.Attacker != Player.Nobody && battle.Defender != Player.Nobody) is { } battle)
             {
-                result = result with { FirstBattle = turn, Odds = strengths[battle.Attacker] * 100 / strengths[battle.Defender] };
+                result = result with { FirstBattle = turn, Odds = strengths[battle.Attacker] * 100 / Math.Max(1, strengths[battle.Defender]) };
             }
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
         return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn };
+    }
+
+    /// <summary>
+    /// The strength of the armies of a player. One without any army can only defend with the guards of their places, so then it
+    /// is theirs.
+    /// </summary>
+    private static int StrengthOf(Campaign campaign, int owner)
+    {
+        int armies = campaign.State.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads));
+        return armies > 0 ? armies : campaign.State.Sites.Where(site => site.Owner == owner).Sum(site => campaign.StrengthOf(site.Guards));
     }
 
     /// <summary>The same map without the villages that are as close to this start as to any other, or closer.</summary>
