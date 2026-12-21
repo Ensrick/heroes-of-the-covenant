@@ -24,6 +24,7 @@ public partial class TownScreen : Control
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
     private Button _recruit = null!;
+    private Button _travellers = null!;
     private Site? _town;
     private string? _district;
 
@@ -41,6 +42,9 @@ public partial class TownScreen : Control
 
     /// <summary>Sends followers of the town elsewhere, or lets a guard join the army.</summary>
     public Action Followers { get; set; } = null!;
+
+    /// <summary>Hires mercenaries who stay in the town, or buys from a merchant there.</summary>
+    public Action Travellers { get; set; } = null!;
 
     public Action NextTown { get; set; } = null!;
 
@@ -85,8 +89,11 @@ public partial class TownScreen : Control
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(offers);
         _recruit = Widgets.Button("Recruit", () => Recruit());
-        HBoxContainer people = new();
-        foreach (Button button in (Button[])[_recruit, Widgets.Button("Followers", () => Followers())])
+        _travellers = Widgets.Button("Travellers", () => Travellers());
+
+        // With large text the buttons go below each other rather than widen the panel.
+        HFlowContainer people = new();
+        foreach (Button button in (Button[])[_recruit, Widgets.Button("Followers", () => Followers()), _travellers])
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             people.AddChild(button);
@@ -154,11 +161,14 @@ public partial class TownScreen : Control
         PlaceDef place = campaign.PlaceOf(town);
         _recruit.Visible = campaign.RecruitsAt(town).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(town) == 0;
+        IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
+        _travellers.Visible = travellers.Count > 0;
         int arriving = campaign.ArrivingAt(town);
         _about.Text = $"You have {EffectText.Gold(gold)} gold. "
             + (town.Followers > 0 || !_recruit.Visible ? $"Followers here: {town.Followers}{(town.Settled > 0 ? $", {town.Settled} of them sent here by you" : string.Empty)}. "
                 : "No followers are here, so only magical creatures can join. ")
-            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.");
+            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.")
+            + string.Concat(EffectText.Travellers(Session.Content, travellers).Select(sentence => $" {sentence}"));
         _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.\n"
             + "Every squad and hero recruited here takes one follower, except magical creatures.\n"
             + (campaign.State.Players[Session.HumanPlayer].DirectsFollowers ? "You send all followers yourself, with the Followers button."

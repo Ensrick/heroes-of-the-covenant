@@ -84,6 +84,8 @@ and maps carry their own format versions.
 - Armies that stay at a town, village or Great Temple of their own need half as much, and its panel says so.
 - Followers on their way: the player hears when their followers arrive, flee, go on or are lost, and W or the Ways
   button shows on the map where they are going, how many, as whom they come to guard and when they arrive.
+- Mercenaries and merchants visit every player in turn. Mercenaries can be hired without a follower, merchants sell an
+  artifact or better trade for a while, and the computer uses them too. Saves have format 22.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

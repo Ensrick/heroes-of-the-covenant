@@ -2,6 +2,7 @@
   {
     "id": "base:war-banner",
     "name": "War Banner",
+    "price": 400,
     "army": {
       "attack": 1000
     }
@@ -9,6 +10,7 @@
   {
     "id": "base:enchanted-armour",
     "name": "Enchanted Armour",
+    "price": 250,
     "bearer": {
       "armour": 60
     }
@@ -16,21 +18,25 @@
   {
     "id": "base:light-boots",
     "name": "Light Boots",
+    "price": 300,
     "march": 200
   },
   {
     "id": "base:seeing-stone",
     "name": "Seeing Stone",
+    "price": 200,
     "sight": 300
   },
   {
     "id": "base:healing-cup",
     "name": "Healing Cup",
+    "price": 300,
     "healing": 1000
   },
   {
     "id": "base:mana-crystal",
     "name": "Mana Crystal",
+    "price": 250,
     "mana": 80
   }
 ]

@@ -14,15 +14,18 @@ public class ArtifactTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly GridPoint Cave = new(4, 2);
 
+    /// <summary>Every merchant sets out with one of them, so the lairs hold the others.</summary>
     [Fact]
-    public void Every_artifact_lies_in_a_dangerous_lair_of_its_own()
+    public void Every_artifact_lies_in_a_dangerous_lair_of_its_own_unless_a_merchant_carries_it()
     {
         HashSet<string> finds = [];
         for (ulong seed = 1; seed <= 5; seed++)
         {
             Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed).StartCampaign(Content, seed, humanStart: 0);
             Artifact[] artifacts = [.. campaign.State.Artifacts.OrderBy(artifact => artifact.Id, StringComparer.Ordinal)];
-            Assert.Equal(Content.Artifacts.Keys.Order(StringComparer.Ordinal), artifacts.Select(artifact => artifact.Id));
+            string[] carried = [.. campaign.State.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];
+            Assert.Equal(Content.Rules.Travellers.Merchants * campaign.State.Players.Count, carried.Length);
+            Assert.Equal(Content.Artifacts.Keys.Order(StringComparer.Ordinal), artifacts.Select(artifact => artifact.Id).Concat(carried).Order(StringComparer.Ordinal));
             Assert.Equal(artifacts.Length, artifacts.Select(artifact => artifact.Site).Distinct().Count());
             Assert.All(artifacts, artifact => Assert.True(campaign.CanHoldArtifact(campaign.State.Sites.Single(site => site.Id == artifact.Site))));
             finds.Add(string.Join(' ', artifacts.Select(artifact => artifact.Site)));

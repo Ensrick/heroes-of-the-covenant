@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -106,6 +107,21 @@ internal static class EffectText
     /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)
         .Select(group => content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
+
+    /// <summary>
+    /// Who stays at a place, and the last turn on which they are there: a sentence for each of them who has anything left to
+    /// offer, like "Mercenaries stay until turn 7: Bandit (2), Goblin."
+    /// </summary>
+    public static IEnumerable<string> Travellers(GameContent content, IEnumerable<Traveller> travellers) => travellers
+        .Select(traveller => traveller.Kind switch
+        {
+            TravellerKind.Mercenaries when traveller.Squads.Count > 0 =>
+                $"Mercenaries stay until turn {traveller.Until - 1}: {Squads(content, traveller.Squads.Select(squad => squad.Unit))}.",
+            TravellerKind.Merchant => $"A merchant stays until turn {traveller.Until - 1}, with "
+                + (traveller.Artifact is { } artifact ? $"the {content.Artifacts[artifact].Name} and better trade." : "better trade."),
+            _ => string.Empty,
+        })
+        .Where(sentence => sentence.Length > 0);
 
     /// <summary>Like "4 tiles away".</summary>
     public static string Away(int distance) => distance <= Torus.DiagonalStep ? "the next tile" : $"{Hundredths(distance)} tiles away";

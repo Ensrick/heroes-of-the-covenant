@@ -380,6 +380,17 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("no loaded pack provides the place 'mod:ruin'", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, state.Sites[0].Id)))), StringComparison.Ordinal);
 
         Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Armies.Add(Band("base:wolf", x: 99))), StringComparison.Ordinal);
+        Assert.Contains("the artifact 'mod:stone'", Problem(state => Merchant(state).Artifact = "mod:stone"), StringComparison.Ordinal);
+        Assert.Contains("somewhere else too", Problem(state => state.Artifacts.Add(new Artifact { Id = Merchant(state).Artifact!, Site = state.Sites[0].Id })), StringComparison.Ordinal);
+        Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Host = 2), StringComparison.Ordinal);
+        Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Site = "nowhere"), StringComparison.Ordinal);
+        Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", FigureHealth = [100] })), StringComparison.Ordinal);
+        Assert.Contains("impossible level", Problem(state =>
+        {
+            state.Travellers[0].Site = state.Sites[0].Id;
+            state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", Level = 0, FigureHealth = [100] });
+        }), StringComparison.Ordinal);
+        Assert.Contains("impossible time", Problem(state => state.Players[0].TradeDeal = -1), StringComparison.Ordinal);
         Assert.Contains("no loaded pack provides the unit 'mod:imp'", Problem(state => state.Players[1].Knowledge.Armies.Add(Band("mod:imp", x: 2))), StringComparison.Ordinal);
 
         static Army Band(string unit, int x) => new()
@@ -389,6 +400,8 @@ public sealed class ContentTests : IDisposable
             Position = new GridPoint(x, 2),
             Squads = [new Squad { Id = 1, Unit = unit, FigureHealth = [100] }],
         };
+
+        static Traveller Merchant(CampaignState state) => state.Travellers.Find(traveller => traveller.Kind == TravellerKind.Merchant)!;
 
         static Site Ruin(CampaignState state, string id) => new() { Id = id, Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] };
 

@@ -91,10 +91,11 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// The next thing to buy. What soon pays for itself comes first. Everything else is drawn by lot: a squad, or now and
-    /// then a building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left
-    /// only wants a new one, and whoever can recruit nobody needs a building for that. Squads only come where a follower is
-    /// left to join, unless they come by magic.
+    /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
+    /// artifact that a merchant sells, if a champion can carry it. Everything else is drawn by lot: a squad, or now and then a
+    /// building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left only
+    /// wants a new one, and whoever can recruit nobody needs a building for that, unless mercenaries are there. Squads only come
+    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -122,6 +123,14 @@ public static class CampaignAi
         {
             return investment;
         }
+        else if (ChooseDeal(campaign, player, places) is { } deal)
+        {
+            return deal;
+        }
+        else if (ChooseArtifact(campaign, player, places) is { } artifact)
+        {
+            return artifact;
+        }
         else
         {
             // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
@@ -135,24 +144,34 @@ public static class CampaignAi
         // Wherever it costs the least, and there as close to the leading army as possible.
         Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0).MinBy(site => campaign.AttitudeAt(site, player));
 
-        // Without followers the troops that a place could have are of no use, so the gold goes into buildings.
+        // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
+        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(campaign.CanGatherAt).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
+
+        // Without a lord it wants a hero, who can become one.
+        IReadOnlyList<UnitDef> troops = place is null ? [] : campaign.TroopsReadyAt(place);
+        UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || !hasTroops || lacksFollowers))
+        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
             perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
+        else if (mercenaries.Length > 0 && heroes.Length == 0)
+        {
+            // They take neither a follower nor a recruit of the place, so they come before recruits. As many of them can come at
+            // once, the gold has to last even when all of them march, and need everything.
+            (Site site, Squad squad) = mercenaries[dice.Next(mercenaries.Length)];
+            price = campaign.WorthOf(squad);
+            perTurn = campaign.NetIncomeOnTheMarch(player, squad);
+            purchase = new HireMercenary(site.Id, squad.Id);
+        }
         else if (place is not null)
         {
-            IReadOnlyList<UnitDef> troops = campaign.TroopsReadyAt(place);
-
-            // Without a lord it wants a hero, who can become one.
-            UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
             UnitDef unit = heroes.Length > 0 ? heroes[dice.Next(heroes.Length)] : troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOf(place, unit);
@@ -163,8 +182,7 @@ public static class CampaignAi
             return null;
         }
 
-        int left = state.Players[player].Gold - price;
-        return left >= 0 && left + ((long)perTurn * rules.PlannedTurns) >= 0 ? purchase : null;
+        return CanAfford(campaign, player, price, perTurn) ? purchase : null;
 
         bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
 
@@ -206,6 +224,47 @@ public static class CampaignAi
             .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Building.Price)
             .Select(choice => new ConstructBuilding(choice.Offer.Town.Id, choice.Offer.Building.Id))
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Better trade from a merchant who stays at one of its places, if there is the gold for it. Like any other investment it has
+    /// to pay for itself in the time that the rules say, and also before it ends.
+    /// </summary>
+    private static BuyTrade? ChooseDeal(CampaignView campaign, int player, Site[] places)
+    {
+        TravellerRules rules = campaign.Content.Rules.Travellers;
+        Player buyer = campaign.State.Players[player];
+        if (buyer.TradeDeal > 0 || buyer.Gold < rules.TradePrice || Array.Find(places, site => campaign.MerchantsAt(site).Count > 0) is not { } market)
+        {
+            return null;
+        }
+
+        long gain = (long)campaign.NetIncomeWithDeal(player) - campaign.NetIncomeOf(player);
+        return gain * Math.Min(campaign.Content.Rules.Opponent.Payback, rules.TradeTurns) >= rules.TradePrice ? new BuyTrade(market.Id) : null;
+    }
+
+    /// <summary>The dearest artifact that a merchant at one of its places sells, if a champion of the player can carry it and the gold lasts.</summary>
+    private static BuyArtifact? ChooseArtifact(CampaignView campaign, int player, Site[] places)
+    {
+        if (campaign.ChampionsOf(player).Count == 0)
+        {
+            return null;
+        }
+
+        int perTurn = campaign.NetIncomeOf(player);
+        return places.SelectMany(site => campaign.MerchantsAt(site).Select(merchant => merchant.Artifact).OfType<string>(), (site, artifact) => (Site: site, Artifact: campaign.Content.Artifacts[artifact]))
+            .Where(offer => CanAfford(campaign, player, offer.Artifact.Price, perTurn))
+            .OrderByDescending(offer => offer.Artifact.Price).ThenBy(offer => offer.Artifact.Id, StringComparer.Ordinal)
+            .Select(offer => new BuyArtifact(offer.Site.Id, offer.Artifact.Id))
+            .FirstOrDefault();
+    }
+
+    /// <summary>Whether the gold of a player covers a price, and what is left lasts for the planned turns.</summary>
+    /// <param name="perTurn">What the player would have more or less after every turn then.</param>
+    private static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
+    {
+        int left = campaign.State.Players[player].Gold - price;
+        return left >= 0 && left + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) >= 0;
     }
 
     /// <param name="threats">Null for creatures, which fear nobody.</param>
@@ -276,6 +335,20 @@ public static class CampaignAi
     private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats)
     {
         GameRules rules = campaign.Content.Rules;
+
+        // An artifact that lies at a place of its own waits for a champion, so an army that has one fetches it first.
+        Site[] waiting = army.Squads.Exists(squad => campaign.Content.Units[squad.Unit].Role == UnitRole.Champion)
+            ? [.. campaign.State.Sites.Where(site => site.Owner == army.Owner && site.Position != army.Position && campaign.State.Artifacts.Exists(artifact => artifact.Site == site.Id))]
+            : [];
+        if (waiting.Length > 0)
+        {
+            int[] near = campaign.TravelCosts(army);
+            foreach (Site place in waiting.OrderBy(site => near[campaign.Map.Grid.IndexOf(site.Position)]))
+            {
+                yield return place.Position;
+            }
+        }
+
         if (LeaderOf(campaign, army) is { } leader)
         {
             yield return leader.Position;

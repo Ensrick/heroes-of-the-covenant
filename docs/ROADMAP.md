@@ -35,7 +35,9 @@ spells, creatures or troops of their own yet, because the designer decides about
 towns of step 14 are there without their pictures, and step 15 with three heroes that all factions share. Step 16 is
 built. Of step 17, fame brings followers to the villages, they travel to the towns, every recruit takes one, and they
 guard the places of their side, also where the player sends them. The player hears what happens to them on the way and
-can show their ways. Work, food and villages that grow come next. What is decided about steps 14 to 23 is told under
+can show their ways. Work, food and villages that grow come next. Of step 20, mercenaries and merchants visit every player
+in turn, and the campaigns report counts the visits of each. Patrols and legendary creatures come later. What is
+decided about steps 14 to 23 is told under
 [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).

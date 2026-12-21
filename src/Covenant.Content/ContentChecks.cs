@@ -34,6 +34,8 @@ internal static class ContentChecks
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
+            .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
+                ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
@@ -207,6 +209,19 @@ internal static class ContentChecks
         .. InRange("rules", "followers.fleeMost", rules.Followers.FleeMost, rules.Followers.FleeLeast, FixedMath.Whole),
         .. InRange("rules", "garrisons.needs", rules.Garrisons.Needs, 0, rules.Garrisons.ArmyNeeds),
         .. InRange("rules", "garrisons.armyNeeds", rules.Garrisons.ArmyNeeds, rules.Garrisons.Needs, FixedMath.Whole),
+        .. InRange("rules", "travellers.bands", rules.Travellers.Bands, 0, 10),
+        .. InRange("rules", "travellers.merchants", rules.Travellers.Merchants, 0, 10),
+        .. InRange("rules", "travellers.first", rules.Travellers.First, 2, 1000),
+        .. InRange("rules", "travellers.stay", rules.Travellers.Stay, 1, 100),
+        .. InRange("rules", "travellers.roamLeast", rules.Travellers.RoamLeast, 1, rules.Travellers.RoamMost),
+        .. InRange("rules", "travellers.roamMost", rules.Travellers.RoamMost, rules.Travellers.RoamLeast, 1000),
+        .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, rules.ArmyMaximumSquads),
+        .. InRange("rules", "travellers.tradeTurns", rules.Travellers.TradeTurns, 1, 1000),
+        .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),
+        .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
+        .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
+        .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
+        .. InRange("rules", "travellers.trade.surcharge", rules.Travellers.Trade.Surcharge, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
@@ -433,7 +448,8 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckArtifact(ArtifactDef artifact) =>
     [
-        .. artifact with { Id = string.Empty, Name = string.Empty } == new ArtifactDef(string.Empty, string.Empty) ? (string[])[$"{artifact.Id}: does nothing."] : [],
+        .. artifact with { Id = string.Empty, Name = string.Empty, Price = 0 } == new ArtifactDef(string.Empty, string.Empty) ? (string[])[$"{artifact.Id}: does nothing."] : [],
+        .. InRange(artifact.Id, "price", artifact.Price, 0, 100_000),
         .. CheckChange(artifact.Id, "army", artifact.Army),
         .. CheckChange(artifact.Id, "bearer", artifact.Bearer),
         .. InRange(artifact.Id, "march", artifact.March, 0, 1000),

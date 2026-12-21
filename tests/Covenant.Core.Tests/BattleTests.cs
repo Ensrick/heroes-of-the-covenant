@@ -37,6 +37,7 @@ public class BattleTests
         Resistance = new ResistanceRules(1000, 8000),
         Followers = new FollowerRules(3, 2, 700, 2500, 7500),
         Garrisons = new GarrisonRules(5000, 5000),
+        Travellers = new TravellerRules(0, 0, 5, 3, 4, 10, 3, 10, 50, new TradeRules(20, 2000, 10, 4000)),
         Difficulties = [],
     };
 

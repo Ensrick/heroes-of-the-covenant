@@ -29,7 +29,8 @@
     "strongAgainst": [
       "infantry"
     ],
-    "glyph": "Oa"
+    "glyph": "Oa",
+    "mercenary": true
   },
   {
     "id": "base:bandit",
@@ -52,7 +53,8 @@
     "mass": 80,
     "march": 600,
     "strongAgainst": [],
-    "glyph": "Ba"
+    "glyph": "Ba",
+    "mercenary": true
   },
   {
     "id": "base:goblin",
@@ -80,6 +82,7 @@
       "cavalry"
     ],
     "glyph": "Go",
+    "mercenary": true,
     "follows": [
       {
         "faith": "base:chaos"
@@ -116,6 +119,7 @@
       "missile"
     ],
     "glyph": "Wr",
+    "mercenary": true,
     "follows": [
       {
         "faith": "base:chaos"

@@ -12,10 +12,13 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 21;
+    public const int CurrentVersion = 22;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;
+
+    /// <summary>Far longer than better trade ever lasts.</summary>
+    private const int LongestDeal = 1000;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
@@ -158,12 +161,29 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a town has the same building twice, or one that no loaded pack provides.";
         }
 
-        foreach (Artifact artifact in state.Artifacts.Where(artifact => !campaign.Content.Artifacts.ContainsKey(artifact.Id)))
+        string[] carried = [.. state.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];
+        foreach (string artifact in state.Artifacts.Select(artifact => artifact.Id).Concat(carried).Distinct().Where(artifact => !campaign.Content.Artifacts.ContainsKey(artifact)))
         {
-            yield return $"no loaded pack provides the artifact '{artifact.Id}'.";
+            yield return $"no loaded pack provides the artifact '{artifact}'.";
         }
 
-        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards)];
+        if (carried.Distinct().Count() < carried.Length || carried.Any(artifact => state.Artifacts.Exists(other => other.Id == artifact)))
+        {
+            yield return "a merchant sells an artifact that is somewhere else too.";
+        }
+
+        if (!state.Travellers.TrueForAll(traveller => IsPlayer(traveller.Host) && (traveller.Site is null || IsSite(traveller.Site)))
+            || state.Travellers.Exists(traveller => traveller.Kind == TravellerKind.Merchant ? traveller.Squads.Count > 0 : traveller.Artifact is not null || (traveller.Site is null && traveller.Squads.Count > 0)))
+        {
+            yield return "a traveller visits a player or a place that does not exist, or brings what they cannot.";
+        }
+
+        if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))
+        {
+            yield return "a player trades with a merchant for an impossible time.";
+        }
+
+        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
         foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))

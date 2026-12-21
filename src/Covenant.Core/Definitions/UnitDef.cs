@@ -88,6 +88,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// What makes a figure take less damage from weapons because of what it is, above all a large creature. Each point that the
 /// offence of a weapon does not go through adds 1% effective health against it. Spells do not care.
 /// </param>
+/// <param name="Mercenary">Whether it travels the world in bands of mercenaries, whom every player can hire, whatever faction they follow.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -116,7 +117,8 @@ public sealed record UnitDef(
     int Mass = 0,
     Stagger WorstStagger = Stagger.Flung,
     bool TakesFollower = true,
-    int Defence = 0)
+    int Defence = 0,
+    bool Mercenary = false)
 {
     public const int MaximumFigures = 8;
 

@@ -2,7 +2,8 @@
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
 [World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, join armies and
-guard places, but they do not work or eat yet. Travellers come next, and **nothing of them is built yet**.
+guard places, but they do not work or eat yet. Of the travellers, mercenaries and merchants visit the players. Patrols
+and wild creatures are **not built yet**.
 
 ## Towns
 
@@ -250,10 +251,11 @@ of each turn followers with nothing to do go to the defence of towns, and last t
 of their own, or away to a place of others. What the player has decided stays as it is, and the player can turn off
 where followers go at the end of the turn. Only the owner knows how many followers a place has and who is on the way.
 The owner hears when their followers arrive, go on, are lost or flee, and can show their ways on the map. Squads that
-fall in a battle are the ones who fell in the siege, so nobody else is lost then.
+fall in a battle are the ones who fell in the siege, so nobody else is lost then. [Mercenaries](#travellers) take no
+follower.
 
-**Decided, not built yet**: work, food, deciding yourself who works where, and mines. There are no mercenaries or
-creatures of a Great Temple yet. Villages do not grow into towns yet either, see
+**Decided, not built yet**: work, food, deciding yourself who works where, and mines. There are no creatures of a Great
+Temple yet. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
@@ -432,4 +434,42 @@ way to stand guard, see [Followers](#followers).
 - Wild and legendary creatures roam, or keep to the land that suits them.
 - All of them are spread over the world, and only so many travel at the same time. More kinds can be added later.
 
-**Open**: how often they come, what they cost, and what they offer.
+**Built**: mercenaries and merchants, as below. Patrols and wild and legendary creatures are not built yet.
+
+**Provisional**, with working titles. The numbers are in `travellers` of `content/base/rules.json`.
+
+- Mercenaries are outsiders: the troops marked `mercenary` in `content/base/units`, now the bandit, outlaw archer,
+  goblin and wolf rider. They fight for whoever pays them, whatever faction that is, because outsiders belong to no
+  faith and use no race of a faction.
+- For every player who begins the game, one band of mercenaries and one merchant travel at the same time. That is all of
+  them for the whole game, so their number grows with the number of players, and so do the visits.
+- Each of them visits the players in turn, in the order in which they move. At first every player is visited by as many
+  of them as every other. Whoever is out of the game or has no town, village or temple left is left out, and the next
+  player has the visit. So everyone meets about as many of them, and nobody can draw them away from the others.
+- They come to a settlement of the player drawn by lot, so they are spread over the whole realm. All of them arrive for
+  the first time on turn 5, when everyone knows their land. They stay 3 turns, and chance decides how long they need to
+  the next player each time: 4 to 10 turns. So in a game for two, every player meets a band and a merchant about every
+  10 turns.
+- Nobody sees them on the way. Only the owner of the place where they stay knows who is there and until when, and hears
+  of them when they come. They stay where they are whoever holds the place, so whoever takes it can deal with them.
+- A band brings 3 squads, drawn by lot from the mercenary troops whenever it arrives somewhere. They have the level of
+  creatures that move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever
+  is not hired goes on with the band and leaves it. The next band is drawn anew.
+- Each squad is hired on its own, for what it is worth: the price of its troops, and 10% more for every level above the
+  first, the same measure as loot. It takes no follower and is no recruit of the place, so the place can still recruit
+  in that turn. It joins the army at the place, or forms a new one there, and needs goods like any squad of the player.
+- Every merchant sets out with an artifact, drawn by lot, before the lairs get theirs. A merchant who has none takes
+  one that nobody has when arriving somewhere: one that was lost with its bearer, or one for which the world had no
+  lair. Artifacts cost 200 to 400 gold, about one or two squads: `price` in `content/base/artifacts.json`. A bought
+  artifact waits at the place for a champion of the buyer, who takes it on coming there or on joining an army there.
+- Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
+  [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
+  for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.
+- The computer buys better trade like a building that pays, and the dearest artifact on offer once it has a champion
+  and its gold lasts. Mercenaries at its places come before recruits whenever it wants a squad. Because a whole band can
+  join at once, it counts them as if all its armies were away from home, where everyone needs more. An army with a
+  champion first fetches any artifact that waits at a place of its own. See
+  [the computer player](world.md#the-computer-player).
+
+**Open**: how often they come, what they cost, and what they offer. Whether mercenaries ask more from some factions than
+from others, and whether bands should be seen on the map.

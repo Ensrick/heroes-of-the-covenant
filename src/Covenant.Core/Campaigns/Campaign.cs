@@ -55,6 +55,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 PromoteLord order => Promote(order),
                 SendFollowers order => Send(order),
                 EnlistGuard order => Enlist(order),
+                HireMercenary order => Hire(order),
+                BuyArtifact order => Buy(order),
+                BuyTrade order => Deal(order),
                 DirectFollowers order => Direct(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
@@ -390,7 +393,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>A new squad of a place joins the army there, or forms a new one where it gathers.</summary>
+    /// <summary>
+    /// A new squad of a place joins the army there, or forms a new one where it gathers. A champion among them takes what lies
+    /// at the place.
+    /// </summary>
     /// <returns>The army that it belongs to now.</returns>
     private Army Gather(Site site, Army? host, GridPoint position, Squad squad)
     {
@@ -401,6 +407,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         host.Squads.Add(squad);
+        TakeArtifacts(host);
         return host;
     }
 
@@ -712,9 +719,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         if (State.ActivePlayer == Player.Nobody)
         {
-            // Followers who belong to nobody arrive when a new turn begins, before anybody's turn.
+            // Followers who belong to nobody arrive when a new turn begins, before anybody's turn, and so do travellers.
             State.Turn++;
             ArriveAll(Player.Nobody);
+            MoveTravellers();
         }
 
         State.ActivePlayer = next;
@@ -774,6 +782,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Player player = State.Players[active];
         int gold = player.Gold + NetIncomeOf(active);
         player.Gold = Math.Max(0, gold);
+        player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (gold < 0)
         {
             return false;

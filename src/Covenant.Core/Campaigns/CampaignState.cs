@@ -28,6 +28,9 @@ public sealed class CampaignState
     /// <summary>Followers on their way, the oldest first. Nobody knows of those of others.</summary>
     public List<Journey> Journeys { get; init; } = [];
 
+    /// <summary>Mercenaries and merchants, always in the same order. Players only know of those who stay at their own places.</summary>
+    public List<Traveller> Travellers { get; init; } = [];
+
     /// <summary>Everything that the maker of the map has planned. Players only know what has happened to them.</summary>
     public List<MapEvent> Events { get; init; } = [];
 
@@ -79,6 +82,7 @@ public sealed class CampaignState
             hash.Add(player.IsDefeated ? 1 : 0);
             hash.Add(player.FameLeftOver);
             hash.Add(player.DirectsFollowers ? 1 : 0);
+            hash.Add(player.TradeDeal);
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -113,6 +117,16 @@ public sealed class CampaignState
             hash.Add(journey.Arrives);
             hash.Add(journey.Guard ?? string.Empty);
             hash.Add(journey.Settles ? 1 : 0);
+        }
+
+        foreach (Traveller traveller in Travellers)
+        {
+            hash.Add((int)traveller.Kind);
+            hash.Add(traveller.Host);
+            hash.Add(traveller.Site ?? string.Empty);
+            hash.Add(traveller.Until);
+            hash.Add(traveller.Artifact ?? string.Empty);
+            AddSquads(hash, traveller.Squads);
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -212,6 +226,9 @@ public sealed class Player
     /// sends all of them on their own. The computer never does. Nobody else knows.
     /// </summary>
     public bool DirectsFollowers { get; set; }
+
+    /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
+    public int TradeDeal { get; set; }
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
@@ -447,6 +464,39 @@ public sealed class Journey
 
     /// <summary>Whether their owner has sent them. Those who live where they arrive then stay there, see <see cref="Site.Settled"/>.</summary>
     public bool Settles { get; init; }
+}
+
+public enum TravellerKind
+{
+    /// <summary>A band of mercenaries. The owner of the place where they stay can hire them, one squad after the other.</summary>
+    Mercenaries,
+
+    /// <summary>A merchant, who sells better trade, and an artifact if they carry one.</summary>
+    Merchant,
+}
+
+/// <summary>
+/// Mercenaries or a merchant, who travel from the places of one player to those of the next, always in the same order. The map
+/// does not show them on the way, and only the owner of the place where they stay knows of them.
+/// </summary>
+public sealed class Traveller
+{
+    public required TravellerKind Kind { get; init; }
+
+    /// <summary>The player whose place they stay at, or on the way the next one whom they want to visit.</summary>
+    public required int Host { get; set; }
+
+    /// <summary>The site where they stay, whoever holds it now. Null while they are on their way.</summary>
+    public string? Site { get; set; }
+
+    /// <summary>While they stay, the turn in which they leave. On the way, the turn in which they arrive.</summary>
+    public required int Until { get; set; }
+
+    /// <summary>The squads of a band of mercenaries who can still be hired. Every stay brings others.</summary>
+    public List<Squad> Squads { get; init; } = [];
+
+    /// <summary>The artifact that a merchant sells, or null. Nobody else has it meanwhile.</summary>
+    public string? Artifact { get; set; }
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

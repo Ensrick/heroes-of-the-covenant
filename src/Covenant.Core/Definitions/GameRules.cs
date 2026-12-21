@@ -66,6 +66,8 @@ public sealed record GameRules
 
     public required GarrisonRules Garrisons { get; init; }
 
+    public required TravellerRules Travellers { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -207,3 +209,20 @@ public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int Fl
 /// <param name="Needs">The share of what the same squad would need in an army that a squad of guards needs every turn, in basis points.</param>
 /// <param name="ArmyNeeds">The share of what they would need elsewhere that the squads of an army need while it stays at a place of its owner.</param>
 public sealed record GarrisonRules(int Needs, int ArmyNeeds);
+
+/// <summary>
+/// Mercenaries and merchants, who travel from the places of one player to those of the next. Nobody sees them on the way, and
+/// only the owner of a place knows who stays there.
+/// </summary>
+/// <param name="Bands">Bands of mercenaries who travel at the same time, for every player who begins the game.</param>
+/// <param name="Merchants">The same for merchants. Each of them sets out with an artifact, as long as there are any.</param>
+/// <param name="First">The turn in which the first of them arrive.</param>
+/// <param name="Stay">How many turns they stay.</param>
+/// <param name="RoamLeast">The shortest time on the way between two stays, in turns. Chance decides each time.</param>
+/// <param name="RoamMost">The longest.</param>
+/// <param name="Squads">Squads in a band of mercenaries when it arrives.</param>
+/// <param name="TradeTurns">For how many turns better trade with a merchant lasts.</param>
+/// <param name="TradePrice">What it costs.</param>
+/// <param name="Trade">What goods are worth meanwhile.</param>
+public sealed record TravellerRules(
+    int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int Squads, int TradeTurns, int TradePrice, TradeRules Trade);
