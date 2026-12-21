@@ -256,15 +256,17 @@ public abstract partial class TileView : Node2D
         }
     }
 
-    /// <summary>A frame around a tile, for those who stay on it, with lines of text above everything that stands there.</summary>
-    protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines, Color color)
+    /// <summary>A frame around a tile, for those who stay on it. It goes under what stands there, so that the name stays readable.</summary>
+    protected void DrawStayFrame(Vector2 centre, Color color)
     {
-        Vector2 centre = NearestCentreOf(tile);
         Vector2[] diamond = Diamond(centre, 0.8f);
         DrawPolyline([.. diamond, diamond[0]], Colors.Black, 6);
         DrawPolyline([.. diamond, diamond[0]], color, 3);
-        DrawLines(centre - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
     }
+
+    /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
+    protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
+        DrawLines(NearestCentreOf(tile) - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
 
     /// <summary>
     /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and

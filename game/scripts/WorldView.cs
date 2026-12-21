@@ -16,6 +16,9 @@ public partial class WorldView : TileView
     private TravelPlan? _plan;
     private bool _showsWays;
 
+    /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
+    private HashSet<string> _stays = [];
+
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
     public delegate void TileClickedEventHandler(Vector2I tile, bool isOrder);
@@ -71,6 +74,13 @@ public partial class WorldView : TileView
         return Session.View.IsInSight(tile) ? color : color.Darkened(Fog);
     }
 
+    public override void _Draw()
+    {
+        PlayerView view = Session.View;
+        _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];
+        base._Draw();
+    }
+
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
         PlayerView view = Session.View;
@@ -83,6 +93,11 @@ public partial class WorldView : TileView
 
         if (view.SiteAt(tile) is { } site)
         {
+            if (_stays.Contains(site.Id))
+            {
+                DrawStayFrame(centre, Session.ColorOf(view.Viewer));
+            }
+
             // What is out of sight may not look like this any more.
             bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
             DrawPlace(
@@ -128,7 +143,7 @@ public partial class WorldView : TileView
             string[] lines = [.. way.Select(Describe)];
             if (from.Id == to.Id)
             {
-                DrawStay(to.Position, lines, color);
+                DrawStay(to.Position, lines);
             }
             else
             {
