@@ -28,7 +28,8 @@ public class BattleTests
         Surcharges = new SurchargeRules(Wary: 2500, Distant: 5000),
         Lord = new LordRules(Experience: 2500, Relief: 1500),
         StartingArmy = [],
-        Charge = new ChargeRules(5000, 3000, 4000, 1200, 5000, 400, 1500, 4000, 500, 40000),
+        Charge = new ChargeRules(5000, 3000, 4000, 500, 40000),
+        Poise = new PoiseRules(6000, 2500, 1500, 80, 1000, 4500, 2000, 7000, 2000, [5000, 8500, 12500, 17500, 25000], 500, 800, 1500, 4000, 600, 500, 1500, 3),
         Pricing = new PricingRules(4, 20, 2000, 2),
         Opponent = new OpponentRules(13000, 10000, 10, 10, 3000, 15, 13000, 0),
         Wild = new WildRules(40, 0, 0, 1, 1, [], 10000, 0, 1, 3),
@@ -58,6 +59,8 @@ public class BattleTests
         Role = UnitRole.Cavalry,
         Speed = 3000,
         Radius = 500,
+        Mass = 500,
+        Melee = new MeleeDef(150, 1250, 400, 1000),
         Charge = new ChargeDef(4000, 400),
         StrongAgainst = [UnitRole.Missile],
     };
@@ -96,7 +99,7 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(9908467417079368328UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(317632092863196583UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData(false)]
@@ -455,7 +458,7 @@ public class BattleTests
 
     internal static UnitDef Unit(string id, int figures, int health, int armour, int attack, int interval) => new(
         $"test:{id}", id, UnitRole.Infantry, 100, figures, health, armour, new MeleeDef(attack, interval, 400),
-        null, 2000, 350, 600, [], "X");
+        null, 2000, 350, 600, [], "X", Mass: 80);
 
     internal static Arena Open() => new(40, 26);
 

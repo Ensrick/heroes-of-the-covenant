@@ -21,10 +21,9 @@
 - Damage beyond a kill carries over to the next figure of the squad.
 - Archers without shots fight hand to hand.
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
-- A squad told to hold never leaves its place and fights only what is in reach. Only a charge can move it.
+- A squad told to hold never leaves its place and fights only what is in reach. Only a charge, or a blow that throws
+  its figures back, can move it.
 - A move ends when every living figure has reached its place. Then the squad waits.
-- Until there is [poise](#force-and-poise), being hit does not interrupt an attack. Otherwise swarms could stop a strong
-  single figure from ever acting.
 - After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when
   both sides lose their last squad at the same moment.
 - At speeds above 2x, the battle pauses once when the first blow falls.
@@ -78,15 +77,14 @@
 
 All numbers here are examples to test. None of them is fixed yet, and neither is the way to roll.
 
-**Decided, not built yet**
+**Decided**
 
 - Damage, force and interruptions are worked out apart from each other. A blow can hurt without making anyone react, and
   a weak blow from somebody massive can throw a smaller figure through the air. The rules about damage and about
   avoiding a blow stay as they are.
 - The force of a blow comes above all from the mass of the attacker, then from the weapon, the attack itself and, when
   it matters, momentum. A war hammer staggers more than a dagger that does as much damage per second. Without a weapon
-  the mass is still there: the bare fist of a giant is terrible all the same. The swipe of a dragon can throw farther
-  than its bite, which hurts more.
+  the mass is still there: the bare fist of a giant is terrible all the same.
 - Poise keeps a figure on its feet. It comes above all from mass, then from full health and defence. Health and defence
   count less the more there is of them, so that no number of levels makes up for a much greater mass. Full health counts
   and not what is left, so that nobody who is wounded falls from one stagger into the next.
@@ -109,26 +107,59 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   that does as much damage per second, and a giant or a dragon against a veteran dwarf. They count the attacks that are
   completed and the time that someone cannot act, not only the damage.
 
-**Provisional**, to begin the tests with
+**Decided, not built yet**
 
-- Poise is 60% mass, 25% full health and 15% defence.
-- A roll that is close to the middle most of the time, like three dice of six, changes the force by up to a fifth.
+- The swipe of a dragon can throw farther than its bite, which hurts more. So far every unit has only one blow.
+- Defence counts towards poise. Nobody has [defence](#blows-and-shots) yet, so everyone counts as if they had as much
+  as an ordinary human.
+- A light stagger shows in a part of the body. So far the battle screen only shows who reels and who lies on the ground.
+
+**Provisional**. The numbers are in `poise` in `content/base/rules.json`, and in `mass`, `melee.force` and
+`ranged.force` of the units.
+
+- Mass is the weight of one figure with all that it carries, in kilograms, and with its mount for riders. Figures of
+  human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
+  guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses.
+- Poise is 60% mass, 25% full health and 15% defence, measured against an ordinary human of 80 kg with 1,000 health.
+  Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence. Three times as much health gives
+  half as much again, and no amount of it twice as much. So levels add a little poise, while an ogre has almost three
+  times as much as a human.
+- A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less.
+  Some units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and
+  mounted archers put 3% into a shot. Ogres put 50% of their mass into a blow, the warlord 60%, cave trolls 40%, lions
+  and the rogue 30%, the marble guardian 15% and the unicorn 12%.
+- Three dice of six change the force by up to a fifth, up or down. Nobody rolls when the dice could not change what
+  happens.
 - Force as a share of poise:
 
   | Force | What happens |
   |---|---|
   | below 50% | nothing |
-  | 50% to 85% | perhaps a light stagger |
-  | 85% to 125% | perhaps a heavy stagger |
+  | 50% to 85% | a light stagger |
+  | 85% to 125% | a heavy stagger |
   | 125% to 175% | thrown back |
   | 175% to 250% | knocked down |
   | above 250% | thrown through the air |
+
+- A heavy stagger or a parry that can be seen interrupts for half a second, a throw back for 0.8 seconds. Whoever falls
+  or flies lies on the ground for 1.5 seconds and cannot fall again for another 4. A hit that would throw them down in
+  that time throws them back. A flight throws a figure 0.6 tiles at its lower limit, and at most twice as far.
+- An interrupted attack waits: it neither starts over nor gets done in the meantime. A heavy stagger only holds up a
+  spell, a fall makes the caster begin again.
+- An attack was narrowly avoided when the roll came within 5% of letting it land. It is dangerous when it would
+  interrupt the defender with an average roll.
+- After an interruption a figure resists ordinary ones for another 1.5 seconds. After three of them it resists them
+  until it has attacked. A charge, and a hit that would throw it through the air, are not ordinary.
+- `worstStagger` of a unit says what is the worst that can happen to it. No unit is immune to anything yet.
+- With these numbers equals stagger each other lightly once in twenty blows, and troops of human size never interrupt
+  each other. Ogres and cave trolls throw back or knock down figures of human size, and the warlord and lions stagger
+  goblins heavily.
 
 **Open**
 
 - All shares, limits and chances, the roll, how long the protection lasts, and how often interruptions may come.
 - The mass of every unit.
-- If a heavy stagger stops a spell, as a fall does.
+- If a heavy stagger stops a spell, as a fall does. For now it only holds it up.
 
 ## Charges
 
@@ -140,9 +171,10 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - With at least 30% of a full charge, riders do not stop for a fight. Everyone they touch takes their impact once, less
   when there is less momentum left. A victim as tough as the rider uses up 40% of a full charge, a tougher one more.
   Toughness is health and armour together.
-- The victim is thrown back, the farther the lighter it is. At half a charge or more, fighters of human size also fall.
-  They lie there for 1.5 seconds and cannot be knocked down again for another 4.
-- Until there is [poise](#force-and-poise), toughness stands in for it, and only charges throw anybody back or down.
+- What a collision does to the victim follows from [force and poise](#force-and-poise). It carries 70% of the mass of
+  rider and mount at full momentum, less with less. Light riders at full speed throw a human through the air, at half
+  of it they still knock one down, and an ogre they only throw back. A charge interrupts even whoever resists
+  interruptions for the moment.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
   spear. The rider takes up to ten times a normal blow. The spearman is then busy with this rider, so every spear stops

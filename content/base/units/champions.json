@@ -16,6 +16,7 @@
     "ranged": null,
     "speed": 2000,
     "radius": 400,
+    "mass": 90,
     "march": 800,
     "strongAgainst": [],
     "glyph": "Ca",
@@ -34,11 +35,13 @@
     "melee": {
       "attack": 768,
       "intervalMs": 1500,
-      "reach": 500
+      "reach": 500,
+      "force": 6000
     },
     "ranged": null,
     "speed": 2100,
     "radius": 400,
+    "mass": 95,
     "march": 800,
     "strongAgainst": [],
     "glyph": "Wa",
@@ -64,6 +67,7 @@
     "ranged": null,
     "speed": 2000,
     "radius": 400,
+    "mass": 90,
     "march": 800,
     "strongAgainst": [],
     "glyph": "Wr",
@@ -84,7 +88,8 @@
     "melee": {
       "attack": 420,
       "intervalMs": 1000,
-      "reach": 450
+      "reach": 450,
+      "force": 3000
     },
     "ranged": {
       "attack": 300,
@@ -96,6 +101,7 @@
     },
     "speed": 2300,
     "radius": 400,
+    "mass": 75,
     "march": 850,
     "strongAgainst": [],
     "glyph": "Ro",
@@ -122,6 +128,7 @@
     "ranged": null,
     "speed": 1900,
     "radius": 400,
+    "mass": 75,
     "march": 800,
     "strongAgainst": [],
     "glyph": "Mg",

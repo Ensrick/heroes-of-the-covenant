@@ -10,7 +10,7 @@ public class ChargeTests
     private static readonly UnitDef Riders = BattleTests.Riders;
     private static readonly UnitDef Spears = BattleTests.Spears;
     private static readonly UnitDef Militia = Spears with { Braces = false };
-    private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 40_000, 50, 100, 2000) with { Radius = 700 };
+    private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 40_000, 50, 100, 2000) with { Radius = 700, Mass = 450 };
 
     [Fact]
     public void A_straight_run_gives_momentum_and_speed_and_turning_back_takes_them()
@@ -69,10 +69,10 @@ public class ChargeTests
             foreach (BattleEvent happened in battle.Step())
             {
                 Assert.False(happened is FigureHit { Kind: HitKind.Blow } hit && down.Contains(hit.ByFigure));
-                if (happened is FigureKnockedDown { Figure: int figure })
+                if (happened is FigureStaggered { Figure: int figure, Stagger: >= Stagger.KnockedDown })
                 {
                     int pause = (tick - fallen.GetValueOrDefault(figure, -100_000)) * Battle.TickMs;
-                    Assert.True(pause >= BattleTests.Rules.Charge.DownMs + BattleTests.Rules.Charge.SteadyMs);
+                    Assert.True(pause >= BattleTests.Rules.Poise.DownMs + BattleTests.Rules.Poise.SteadyMs);
                     fallen[figure] = tick;
                 }
             }

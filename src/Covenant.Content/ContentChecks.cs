@@ -207,17 +207,38 @@ internal static class ContentChecks
         .. InRange("rules", "charge.speed", rules.Charge.Speed, 0, 2 * FixedMath.Whole),
         .. InRange("rules", "charge.least", rules.Charge.Least, 1, FixedMath.Whole),
         .. InRange("rules", "charge.drain", rules.Charge.Drain, 100, 10 * FixedMath.Whole),
-        .. InRange("rules", "charge.shove", rules.Charge.Shove, 0, 5000),
-        .. InRange("rules", "charge.knockdown", rules.Charge.Knockdown, 1, FixedMath.Whole),
-        .. InRange("rules", "charge.knockdownRadius", rules.Charge.KnockdownRadius, 0, 1500),
-        .. InRange("rules", "charge.downMs", rules.Charge.DownMs, 0, 10_000),
-        .. InRange("rules", "charge.steadyMs", rules.Charge.SteadyMs, 0, 60_000),
         .. InRange("rules", "charge.braceMs", rules.Charge.BraceMs, 0, 10_000),
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
+        .. CheckPoise(rules.Poise),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
+    ];
+
+    private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
+    [
+        .. InRange("rules", "poise.mass", poise.Mass, 0, FixedMath.Whole),
+        .. InRange("rules", "poise.health", poise.Health, 0, FixedMath.Whole),
+        .. InRange("rules", "poise.defence", poise.Defence, 0, FixedMath.Whole),
+        .. poise.Mass + poise.Health + poise.Defence == FixedMath.Whole ? (string[])[] : ["rules: poise.mass, poise.health and poise.defence have to add up to 10000."],
+        .. InRange("rules", "poise.usualMass", poise.UsualMass, 1, 10_000),
+        .. InRange("rules", "poise.usualHealth", poise.UsualHealth, 1, 100_000),
+        .. InRange("rules", "poise.blow", poise.Blow, 0, 5 * FixedMath.Whole),
+        .. InRange("rules", "poise.shot", poise.Shot, 0, 5 * FixedMath.Whole),
+        .. InRange("rules", "poise.charge", poise.Charge, 0, 5 * FixedMath.Whole),
+        .. InRange("rules", "poise.roll", poise.Roll, 0, FixedMath.Whole / 2),
+        .. poise.Limits.Count == (int)Stagger.Flung && poise.Limits[0] > 0 && poise.Limits.Zip(poise.Limits.Skip(1)).All(pair => pair.First < pair.Second)
+            ? (string[])[] : [$"rules: poise.limits needs {(int)Stagger.Flung} numbers above 0 that grow, one for each kind of stagger."],
+        .. poise.Limits.SelectMany(limit => InRange("rules", "poise.limits", limit, 1, 100 * FixedMath.Whole)),
+        .. InRange("rules", "poise.reelMs", poise.ReelMs, 0, 10_000),
+        .. InRange("rules", "poise.throwMs", poise.ThrowMs, 0, 10_000),
+        .. InRange("rules", "poise.downMs", poise.DownMs, 0, 10_000),
+        .. InRange("rules", "poise.steadyMs", poise.SteadyMs, 0, 60_000),
+        .. InRange("rules", "poise.throw", poise.Throw, 0, 5000),
+        .. InRange("rules", "poise.narrow", poise.Narrow, 0, FixedMath.Whole),
+        .. InRange("rules", "poise.composureMs", poise.ComposureMs, 0, 60_000),
+        .. InRange("rules", "poise.interruptions", poise.Interruptions, 1, 100),
     ];
 
     private static IEnumerable<string> CheckElement(ElementDef element, GameContent content)
@@ -371,6 +392,8 @@ internal static class ContentChecks
         .. InRange(unit.Id, "melee.attack", unit.Melee.Attack, 10, 10_000),
         .. InRange(unit.Id, "melee.intervalMs", unit.Melee.IntervalMs, 200, 10_000),
         .. InRange(unit.Id, "melee.reach", unit.Melee.Reach, 100, 3000),
+        .. InRange(unit.Id, "melee.force", unit.Melee.Force ?? 0, 0, 5 * FixedMath.Whole),
+        .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
         .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
@@ -426,6 +449,7 @@ internal static class ContentChecks
         .. InRange(id, "ranged.shots", ranged.Shots, 1, 200),
         .. InRange(id, "ranged.projectileSpeed", ranged.ProjectileSpeed, 1000, 100_000),
         .. InRange(id, "ranged.accuracy", ranged.Accuracy, 100, FixedMath.Whole),
+        .. InRange(id, "ranged.force", ranged.Force ?? 0, 0, 5 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckCharge(string id, ChargeDef charge) =>

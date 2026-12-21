@@ -23,6 +23,7 @@
     },
     "speed": 1800,
     "radius": 350,
+    "mass": 75,
     "march": 600,
     "strongAgainst": [
       "infantry"
@@ -46,6 +47,7 @@
     "ranged": null,
     "speed": 1900,
     "radius": 350,
+    "mass": 80,
     "march": 600,
     "strongAgainst": [],
     "glyph": "Ba"
@@ -69,6 +71,7 @@
     "braces": true,
     "speed": 2000,
     "radius": 300,
+    "mass": 40,
     "march": 700,
     "strongAgainst": [
       "cavalry"
@@ -93,7 +96,8 @@
     "melee": {
       "attack": 180,
       "intervalMs": 1150,
-      "reach": 400
+      "reach": 400,
+      "force": 1500
     },
     "ranged": null,
     "charge": {
@@ -102,6 +106,7 @@
     },
     "speed": 3300,
     "radius": 500,
+    "mass": 300,
     "march": 1000,
     "strongAgainst": [
       "missile"

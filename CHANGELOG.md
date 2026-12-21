@@ -61,6 +61,10 @@ and maps carry their own format versions.
 - Champions and heroes parry or dodge some of the blows and shots that would land on them, never more than 60%. The
   mage costs 225 instead of 250.
 - Armour never takes away more than half of the damage: 100 points halve it, and more helps no more.
+- Force and poise: every unit has a mass, and every hit compares its force with the poise of the figure it lands on.
+  The more the force exceeds the poise, the worse it gets, from a light stagger to a flight through the air. A heavy
+  stagger, a throw, a fall and a parry that can be seen interrupt an attack, but nobody can be kept from acting for
+  long. Charges throw and knock down by force and poise instead of toughness.
 - The computer buys buildings for troops in only one branch per campaign, which makes it much stronger.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and

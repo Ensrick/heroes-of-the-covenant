@@ -18,6 +18,7 @@
     "braces": true,
     "speed": 2100,
     "radius": 350,
+    "mass": 80,
     "march": 700,
     "strongAgainst": [
       "cavalry"
@@ -50,6 +51,7 @@
     },
     "speed": 1900,
     "radius": 350,
+    "mass": 75,
     "march": 650,
     "strongAgainst": [],
     "glyph": "Sk",
@@ -73,6 +75,7 @@
     "ranged": null,
     "speed": 1500,
     "radius": 350,
+    "mass": 100,
     "march": 550,
     "strongAgainst": [
       "infantry"
@@ -93,7 +96,8 @@
     "melee": {
       "attack": 165,
       "intervalMs": 1150,
-      "reach": 400
+      "reach": 400,
+      "force": 1000
     },
     "ranged": null,
     "charge": {
@@ -102,6 +106,7 @@
     },
     "speed": 3400,
     "radius": 500,
+    "mass": 500,
     "march": 1000,
     "strongAgainst": [
       "missile"
@@ -122,7 +127,8 @@
     "melee": {
       "attack": 95,
       "intervalMs": 1200,
-      "reach": 400
+      "reach": 400,
+      "force": 1000
     },
     "ranged": {
       "attack": 240,
@@ -130,7 +136,8 @@
       "range": 6500,
       "shots": 30,
       "projectileSpeed": 14000,
-      "accuracy": 7000
+      "accuracy": 7000,
+      "force": 300
     },
     "charge": {
       "runUp": 3500,
@@ -138,6 +145,7 @@
     },
     "speed": 3300,
     "radius": 500,
+    "mass": 480,
     "march": 1000,
     "strongAgainst": [],
     "glyph": "Ma",
@@ -156,7 +164,8 @@
     "melee": {
       "attack": 320,
       "intervalMs": 1450,
-      "reach": 450
+      "reach": 450,
+      "force": 800
     },
     "ranged": null,
     "charge": {
@@ -165,6 +174,7 @@
     },
     "speed": 2800,
     "radius": 500,
+    "mass": 700,
     "march": 850,
     "strongAgainst": [],
     "glyph": "Hc",
@@ -195,6 +205,7 @@
     },
     "speed": 1800,
     "radius": 350,
+    "mass": 75,
     "march": 650,
     "strongAgainst": [],
     "glyph": "Ar",
@@ -225,6 +236,7 @@
     },
     "speed": 1600,
     "radius": 350,
+    "mass": 90,
     "march": 600,
     "strongAgainst": [],
     "glyph": "Aa",
@@ -255,6 +267,7 @@
     },
     "speed": 2200,
     "radius": 350,
+    "mass": 75,
     "march": 750,
     "strongAgainst": [],
     "glyph": "Ra",

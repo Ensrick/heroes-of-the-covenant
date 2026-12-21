@@ -9,15 +9,34 @@ public enum UnitRole
     Champion,
 }
 
+/// <summary>What the force of a hit does to a figure, from nothing to the worst.</summary>
+public enum Stagger
+{
+    None,
+
+    /// <summary>A part of the body gives way. The figure goes on with what it does.</summary>
+    Light,
+
+    /// <summary>The whole body. From here on the figure is interrupted.</summary>
+    Heavy,
+    ThrownBack,
+    KnockedDown,
+
+    /// <summary>Thrown through the air, and onto the ground.</summary>
+    Flung,
+}
+
 /// <param name="Attack">Damage of one hit before armour.</param>
 /// <param name="IntervalMs">Time between two attacks of one figure.</param>
 /// <param name="Reach">Gap in milli-tiles at which a figure can hit, measured edge to edge.</param>
-public sealed record MeleeDef(int Attack, int IntervalMs, int Reach);
+/// <param name="Force">Share of the mass of the figure that a blow carries, in basis points. Null for the usual one in the rules.</param>
+public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>
 /// <param name="Accuracy">Chance of each shot to hit, in basis points.</param>
-public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy);
+/// <param name="Force">Share of the mass of the figure that a shot carries, in basis points. Null for the usual one in the rules.</param>
+public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy, int? Force = null);
 
 /// <summary>What a rider does to everyone it runs into.</summary>
 /// <param name="RunUp">Straight run in milli-tiles that gives full momentum.</param>
@@ -53,6 +72,11 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Needs">Goods that a squad needs every turn, whatever its level.</param>
 /// <param name="District">For heroes only: any building of this district lets them join, the way a guild unlocks its hero.</param>
 /// <param name="Avoidance">Chance to parry or dodge a blow or a shot that would land, in basis points.</param>
+/// <param name="Mass">
+/// Weight of one figure with all that it carries, in kilograms, and that of its mount for a rider. Every unit in a content
+/// file has one. Without any, a figure has no force and little poise.
+/// </param>
+/// <param name="WorstStagger">The worst that the force of a hit can do to it. Whoever is immune to more is spared it.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -77,7 +101,9 @@ public sealed record UnitDef(
     bool Stealthy = false,
     Goods Needs = default,
     string? District = null,
-    int Avoidance = 0)
+    int Avoidance = 0,
+    int Mass = 0,
+    Stagger WorstStagger = Stagger.Flung)
 {
     public const int MaximumFigures = 8;
 

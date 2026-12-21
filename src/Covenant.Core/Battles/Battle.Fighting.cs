@@ -20,6 +20,7 @@ public sealed partial class Battle
             if (figure.Cooldown <= 0)
             {
                 figure.Cooldown += unit.Melee.IntervalMs;
+                figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
             }
 
@@ -44,6 +45,7 @@ public sealed partial class Battle
     private void Shoot(BattleSquad squad, BattleFigure figure, RangedDef ranged, BattlePoint[] before)
     {
         figure.Cooldown += ranged.IntervalMs;
+        figure.Interruptions = 0;
         figure.ShotsLeft--;
         long distance = FixedMath.Sqrt(before[figure.Id].SquaredDistanceTo(before[figure.Victim]));
         int flight = Math.Max(1, (int)(distance * TicksPerSecond / ranged.ProjectileSpeed));
@@ -150,10 +152,15 @@ public sealed partial class Battle
 
             // Blows and shots can be parried or dodged, charges and spells not. Nobody rolls who never avoids anything.
             int landing = Combat.Landing(_rules, target.Unit);
-            if (hit.Kind is HitKind.Blow or HitKind.Shot && landing < FixedMath.Whole && !_rng.Chance(landing))
+            if (hit.Kind is HitKind.Blow or HitKind.Shot && landing < FixedMath.Whole)
             {
-                _events.Add(new FigureAvoided(hit.At, hit.By, hit.Kind));
-                continue;
+                int roll = _rng.Next(FixedMath.Whole);
+                if (roll >= landing)
+                {
+                    bool isSeen = roll < landing + _rules.Poise.Narrow && Parry(hit);
+                    _events.Add(new FigureAvoided(hit.At, hit.By, hit.Kind, isSeen));
+                    continue;
+                }
             }
 
             // Armour helps against weapons, and resistance, already counted, against spells.
@@ -165,6 +172,7 @@ public sealed partial class Battle
             // in their way separately, so theirs does not.
             bool isImpact = hit.Kind == HitKind.Impact;
             BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+            BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
             {
                 int dealt = Math.Min(damage, victim.Health);
@@ -177,10 +185,12 @@ public sealed partial class Battle
                     _events.Add(new FigureDied(victim.Id, target.Index));
                     victim = isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }
-                else if (isImpact)
-                {
-                    Throw(hit);
-                }
+            }
+
+            // The force goes to the figure that the hit struck. What carries over to the next one has none.
+            if (struck is { IsAlive: true })
+            {
+                React(hit, struck);
             }
         }
 
