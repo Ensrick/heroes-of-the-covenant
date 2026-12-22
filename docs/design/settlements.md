@@ -30,10 +30,19 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
 - The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
-  there. Each kind of district has buildings of its own, larger ones for higher tiers. Stakes stand where something can
-  be built, and a dark plot waits for what it extends. A click on a lot opens the district, and whatever stands there
-  explains itself while the mouse rests on it.
-- The people in the streets are followers, up to twelve of them, and at the wall stand the guards. A capital has a keep.
+  there. The districts with the most buildings have the largest lots, in the front row. Each kind of district has
+  buildings of its own, larger ones for higher tiers. The whole town is in sight at once.
+- A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold or
+  for the next turn, and a dark one for the building that it extends.
+- A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and one more
+  click on the same plot builds, like the button in the list beside the picture. Two clicks without a pause build nothing,
+  because nobody can read the price that fast. The mouse on a plot lights up its button in the list, and the other way
+  round. Whatever stands there explains itself while the mouse rests on it.
+- In the list, what stands has a check mark, what can be built now a gilt frame, and the rest is dark and says what is
+  missing: gold in red, or another building.
+- A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
+  goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
+  along the walls show how many followers live in the town. They are not for sale and take no click.
 
 **Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
 in the colour of their owner.

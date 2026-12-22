@@ -41,6 +41,11 @@ and maps carry their own format versions.
 - A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
+- That picture shows the whole town at once: the guilds on large lots in front, a paved street from the gate to the well
+  and the keep, and houses that become more with the followers. Ropes stand only where a click builds right now. The first
+  click on such a plot says what it costs, and the second builds. The mouse on a plot lights up its button in the list.
+- The buttons of whatever can be built, recruited, hired or bought show by their colours if that is possible now, waits
+  for gold or another turn, or needs a building first. What stands already has a check mark.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who
   guards it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.

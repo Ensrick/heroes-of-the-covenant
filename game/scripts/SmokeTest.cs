@@ -459,23 +459,40 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
 
-        // The picture shows the barracks of the warriors' guild, the last of the districts by name.
         TownPicture picture = main.TownScreen.Picture;
-        int guild = Find<Button>(picture).Count() - 1;
+        CheckNamesOf(picture);
+        int guild = NumberOf("Warriors' guild");
         Vector2 barracks = picture.PlotOnScreen(guild, 0);
         Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
         Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
         Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
         await Click(barracks);
         Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
+        Check(picture.Plate == "Barracks\nbuilt", $"and says what it is, not \"{picture.Plate}\"");
+        await MoveMouse(picture.PlotOnScreen(guild, 1), Vector2.One, 0);
+        Check(Find<Button>(main.TownScreen).OfType<ChoiceButton>().SingleOrDefault(button => button.IsLit)?.Text.StartsWith("Stables\n", StringComparison.Ordinal) == true, "the mouse on a plot lights up its button in the list");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
         await RestMouseOn(ButtonNamed("Mages' tower"));
         await Photograph("town-build");
-        await Choose("Mages' tower");
-        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower"), "a building is paid for and stands at once");
+
+        // In the picture the first click says what a building costs, and the second builds it. A double click is only the first.
+        Vector2 tower = picture.PlotOnScreen(NumberOf("Mages' guild"), 0);
+        await Click(tower);
+        Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
+        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
+        await Photograph("town-plot");
+        Check(player.Gold == gold && !capital.HasBuilt, "a double click builds nothing, because nobody can have read the price");
+        await Click(tower);
+        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for and stands at once");
         Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
+        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
+        Check(!picture.Plate.Contains("Click", StringComparison.Ordinal), $"and the plots do not offer more, not \"{picture.Plate}\"");
+        gold = player.Gold;
+        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
+        Check(player.Gold == gold && capital.Buildings.Count(building => session.Content.Buildings[building].District == "base:mages-guild") == 1, "another click on one of them does nothing");
+        await Photograph("town-built");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
@@ -525,6 +542,20 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
 
         string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
+
+        int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
+    }
+
+    /// <summary>The picture of a town shows all of it at once, so the name of every district can be read and clicked.</summary>
+    private static void CheckNamesOf(TownPicture picture)
+    {
+        Rect2 shown = picture.GetGlobalRect();
+        Rect2[] names = [.. picture.Names.Select(name => name.GetGlobalRect())];
+        foreach (Rect2 name in names)
+        {
+            Check(shown.Encloses(name), $"the name at {name} is inside of the picture at {shown}");
+            Check(names.Count(other => other.Intersects(name)) == 1, $"no other name covers the one at {name}");
+        }
     }
 
     private async Task LeaveTheLordBehind()
@@ -1522,6 +1553,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         await Choose("Warriors' guild");
         Check(ButtonNamed("Warriors' guild").ButtonPressed, "a click on the name of a district chooses it");
+        CheckNamesOf(main.TownScreen.Picture);
         await Photograph("large-town");
         await Press(Key.P);
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");

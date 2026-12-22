@@ -50,6 +50,10 @@ public partial class TownScreen : Control
     private Button _travellers = null!;
     private Site? _town;
     private string? _district;
+
+    /// <summary>The buildings of the chosen district, each with its button in the list, in the order of the plots.</summary>
+    private readonly List<ChoiceButton> _offered = [];
+    private int _chosen = -1;
     private float _width;
 
     public GameSession Session { get; set; } = null!;
@@ -170,6 +174,11 @@ public partial class TownScreen : Control
             _scroll.ScrollVertical = 0;
         }
 
+        if (!Visible || _town?.Id != town.Id)
+        {
+            _picture.Forget();
+        }
+
         _town = town;
         Show();
         Refresh();
@@ -200,11 +209,15 @@ public partial class TownScreen : Control
         }
 
         IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
+        _chosen = districts.FindIndex(district => district.District.Id == _district);
         _picture.Choose = number => Choose(districts[number].District.Id);
         _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
+        _picture.Describe = (number, plot) => (districts[number].Buildings[plot].Name, StateOf(town, districts[number].Buildings[plot], offers));
+        _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
+        _picture.Points = LightUp;
         _picture.Show(
-            [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers)))],
-            districts.FindIndex(district => district.District.Id == _district),
+            [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
+            _chosen,
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance == PlaceShape.Castle,
             town.Followers,
@@ -215,18 +228,21 @@ public partial class TownScreen : Control
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
         _about.Text = $"You have {EffectText.Gold(gold)} gold. Followers here: {town.Followers}. "
-            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.")
+            + (town.HasBuilt ? $"Built this turn: {Session.Content.Buildings[town.Buildings[^1]].Name}." : "The town can build one thing this turn, and it stands at once.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
         _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
+        _offered.Clear();
         _districtName.Text = "Nothing can be built here.";
         foreach ((DistrictDef district, List<BuildingDef> buildings) in districts.Where(district => district.District.Id == _district))
         {
             _districtName.Text = $"{district.Name}: {buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built";
             foreach (BuildingDef building in buildings)
             {
-                _offers.AddChild(Offer(town, building, offers, gold));
+                ChoiceButton offer = Offer(town, building, offers, gold);
+                _offers.AddChild(offer);
+                _offered.Add(offer);
             }
         }
 
@@ -361,7 +377,8 @@ public partial class TownScreen : Control
 
         // The margins of the ground and room for its scroll bar come off.
         float ground = width - SideWidth - (2 * GroundMargin) - 16;
-        _picture.Fit(ground);
+        const float LeastHeight = 300;
+        _picture.CustomMinimumSize = new Vector2(0, Mathf.Clamp(ground * 0.43f, LeastHeight, Math.Max(LeastHeight, FreeArea().Size.Y - (2 * GroundMargin))));
         _people.Columns = ground >= (2 * LeastWidth) + Gap ? 2 : 1;
         float part = ((ground + Gap) / _people.Columns) - Gap - (2 * PanelMargin);
         foreach (List<Button> choices in _choices.Where(choices => choices.Count > 0))
@@ -376,27 +393,48 @@ public partial class TownScreen : Control
 
     /// <summary>What each plot of a district looks like.</summary>
     /// <param name="buildings">Everything that can stand there, in the order of the plots.</param>
-    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers) =>
+    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers, int gold) =>
         [.. buildings.Select(building => new Plot(
-            town.Buildings.Contains(building.Id) ? PlotState.Built : offers.Contains(building) ? PlotState.Offered : PlotState.Waiting,
+            town.Buildings.Contains(building.Id) ? PlotState.Built
+                : !offers.Contains(building) ? PlotState.Waiting
+                : town.HasBuilt || building.Price > gold ? PlotState.Later : PlotState.Offered,
             building.Tier, Session.Content.UseOf(building), building.After is not null))];
 
     private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        $"{building.Name}: {StateOf(building, town.Buildings.Contains(building.Id), offers.Contains(building))}\n{EffectsOf(town, building)}".TrimEnd();
+        $"{building.Name}: {StateOf(town, building, offers)}\n{EffectsOf(town, building)}".TrimEnd();
 
-    private Button Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
+    /// <summary>A building in the list: what stands already is bright, and what waits for another one is dark.</summary>
+    private ChoiceButton Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
-        Button button = Widgets.Button($"{building.Name}\n{StateOf(building, isBuilt, isOffered)}", () => Build(town, building));
-        button.Disabled = !isOffered || building.Price > gold || town.HasBuilt;
-        button.TooltipText = EffectsOf(town, building);
+        ChoiceButton button = Widgets.Button(
+            new Choice(
+                $"{building.Name}\n{StateOf(town, building, offers)}",
+                !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building),
+                EffectsOf(town, building),
+                Look: isBuilt ? ChoiceState.Done : isOffered ? ChoiceState.NotNow : ChoiceState.Locked,
+                IsTooDear: isOffered && building.Price > gold),
+            pressed => pressed());
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.Alignment = HorizontalAlignment.Left;
+        int plot = _offered.Count;
+        button.MouseEntered += () => _picture.PointAt((_chosen, plot));
+        button.MouseExited += () => _picture.PointAt(null);
         return button;
     }
 
-    private string StateOf(BuildingDef building, bool isBuilt, bool isOffered) =>
-        isBuilt ? "built" : isOffered ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+    private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
+        town.Buildings.Contains(building.Id) ? "built" : offers.Contains(building) ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+
+    /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
+    private void LightUp((int Lot, int Plot)? at)
+    {
+        for (int plot = 0; plot < _offered.Count; plot++)
+        {
+            _offered[plot].IsLit = at == (_chosen, plot);
+        }
+    }
 
     private void Choose(string district)
     {
