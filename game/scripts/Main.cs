@@ -595,8 +595,8 @@ public partial class Main : Node
         {
             if (_world.IsMoving)
             {
-                // The camera goes with whoever attacks.
-                _world.Follow(battle.Target);
+                // The view goes with whoever attacks.
+                _world.Show(battle.Target);
             }
 
             WhenArrived(() => OfferBattle(battle));
