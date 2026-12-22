@@ -67,6 +67,18 @@ public class MagicTests
         Assert.Equal(["base:judgement base:ruin", "base:smite base:wild-bolt"], twins);
     }
 
+    /// <summary>Some speed and some damage is always left. A spell that takes more of it than that would do less than the player reads.</summary>
+    [Fact]
+    public void A_spell_by_itself_changes_speed_and_damage_as_much_as_it_says()
+    {
+        BattleSquad soldiers = AtTheGates().CreatePendingBattle().Squads[1];
+        Assert.All(Content.Spells.Values.Select(spell => spell.Change).OfType<SquadChange>(), change =>
+        {
+            SquadChange effect = soldiers.EffectOf(change);
+            Assert.Equal((change.Speed, change.Attack), (effect.Speed, effect.Attack));
+        });
+    }
+
     /// <summary>What the computer never casts would be worth nothing in its hands, and in an automatic battle.</summary>
     [Fact]
     public void The_computer_casts_every_spell()
