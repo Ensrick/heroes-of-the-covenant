@@ -80,17 +80,7 @@ internal sealed partial class SmokeTest
         GridPoint shore = BlockedTiles().First();
         Arrange(session, () => army.Position = shore);
         Arrange(session, () => army.Position = home);
-        GridPoint blocked = home;
-        foreach (GridPoint tile in BlockedTiles().OrderByDescending(tile => session.View.State.Sites.Min(site => session.View.Map.Grid.Distance(site.Position, tile))))
-        {
-            await LookAt(tile);
-            if (main.World.IsOpen(tile))
-            {
-                blocked = tile;
-                break;
-            }
-        }
-
+        GridPoint blocked = await LookAtOpen(BlockedTiles().OrderByDescending(tile => session.View.State.Sites.Min(site => session.View.Map.Grid.Distance(site.Position, tile))));
         await MoveMouse(main.World.ToScreen(blocked), by: Vector2.One, held: 0);
         Check(main.World.Cursor == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
         await ClickOn(blocked, with: MouseButton.Right);

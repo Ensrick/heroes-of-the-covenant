@@ -1793,7 +1793,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Copy of First Steps");
         await Photograph("large-editor");
         await Choose("Event");
-        await ClickOn(new GridPoint(24, 28));
+        await ClickOn(await LookAtOpen(Enumerable.Range(24, 8).Select(tile => new GridPoint(tile, tile + 4))));
         await Photograph("large-event");
         await Choose("Cancel");
         Check(main.Editor!.Map.Events.Count == 0, "nothing is left of an event that nobody has planned");
@@ -2567,6 +2567,21 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Shown.Focus(tile);
         await NextFrames();
         await WaitUntil(() => !Shown.IsMoving);
+    }
+
+    /// <summary>Looks at the first of some tiles that no place and no name covers. A click there means the tile itself.</summary>
+    private async Task<GridPoint> LookAtOpen(IEnumerable<GridPoint> tiles)
+    {
+        foreach (GridPoint tile in tiles)
+        {
+            await LookAt(tile);
+            if (Shown.IsOpen(tile))
+            {
+                return tile;
+            }
+        }
+
+        throw new InvalidOperationException("Every tile has something in front of it.");
     }
 
     /// <summary>The first right-click shows the way, the second goes. A window that comes of it opens once the army has arrived.</summary>
