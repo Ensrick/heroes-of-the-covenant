@@ -26,7 +26,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "")
     /// <param name="isUnderWay">Whether the army has this goal already, and goes on by itself.</param>
     public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, bool isUnderWay)
     {
-        string time = stages.Count == 1 ? "This turn" : $"Takes {stages.Count} turns";
+        string time = stages.Count switch { 1 => "This turn", 2 => "Next turn", _ => $"Takes {stages.Count} turns" };
         string order = isUnderWay ? "On its way" : plan.EndsInBattle && stages.Count == 1 ? "Right-click again to attack" : "Right-click again to go";
         if (plan.EndsInBattle)
         {
@@ -34,7 +34,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "")
             return new MapNote(attack, Banner.ColorOf(danger), stages.Count == 1 ? order : $"{time}. {order}");
         }
 
-        return view.ArmyAt(plan.Path.Destination) is not { } host ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or longer", Colors.White, order)
+        return view.ArmyAt(plan.Path.Destination) is not { } host ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)
             : host.Squads.Count + marching.Count > view.Content.Rules.ArmyMaximumSquads ? new MapNote("Not enough room to join", Banner.ColorOf(Danger.Stronger))
             : new MapNote("Join this army", Colors.White, stages.Count == 1 ? order : $"{time}. {order}");
     }

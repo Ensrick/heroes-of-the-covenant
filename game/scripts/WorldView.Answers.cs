@@ -195,6 +195,8 @@ public partial class WorldView
             return;
         }
 
+        // Nothing covers the name of the goal and its swords. The ring around the goal shows that the way ends there.
+        Rect2 goal = PlaceOn(plan.Path.Destination) is null ? default : ExtentOf(plan.Path.Destination);
         float size = SizeFromAfar;
         List<(Vector2 At, int Turn)> stops = [];
         _way.Clear();
@@ -225,7 +227,7 @@ public partial class WorldView
             {
                 stops.Add((centre, turn + 1));
             }
-            else
+            else if (!goal.HasPoint(ToScreen(tile)))
             {
                 _way.Disc(Vector2.Zero, 0.145f, Night);
                 _way.Disc(Vector2.Zero, 0.11f, color);
@@ -306,7 +308,13 @@ public partial class WorldView
             new(about.End.X + NoteGap, middle.Y - (size.Y / 2), size),
             new(about.Position.X - NoteGap - size.X, middle.Y - (size.Y / 2), size),
         ];
-        int best = Array.FindIndex(choices, choice => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice)));
+
+        // It does not hide the army that it speaks to if there is another way.
+        Rect2 ours = Selected is { } army && army.Position != tile ? ExtentOf(army.Position) : default;
+        int best = Array.FindIndex(choices, choice => Fits(choice) && !ours.Intersects(choice));
+        best = best < 0 ? Array.FindIndex(choices, Fits) : best;
         note.DrawOn(this, best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best], about);
+
+        bool Fits(Rect2 choice) => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice));
     }
 }
