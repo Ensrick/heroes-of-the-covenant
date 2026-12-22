@@ -62,7 +62,7 @@ internal sealed partial class SmokeTest
         await ClickOn(far.Position);
         await Photograph("large-lair");
         Check(main.PlacePanel.Cards.Count() == session.Content.Rules.ArmyMaximumSquads && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
-            && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, at {main.PlacePanel.GetGlobalRect()}");
+            && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, not {main.PlacePanel.Cards.Count()} squads and \"{main.PlacePanel.Words}\" at {main.PlacePanel.GetGlobalRect()}");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
