@@ -184,8 +184,8 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
 /// <param name="RichOdds">What <paramref name="SiteOdds"/> is for a lair that holds more gold than half of what its guards are worth.</param>
 /// <param name="Reserve">
-/// Squads that find no room in the leading army gather at home until there are this many of them. Then they are an army of their
-/// own. With one of them, everybody sets out alone.
+/// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
+/// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,

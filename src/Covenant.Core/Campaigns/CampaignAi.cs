@@ -459,7 +459,12 @@ public static class CampaignAi
         else if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
-            // Alone they would only die one by one, so they wait for others at home.
+            // Alone they would only die one by one, so they wait for others at home. On the way they take what nobody defends.
+            foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
+            {
+                yield return free.Position;
+            }
+
             yield return home.Position;
             yield break;
         }
