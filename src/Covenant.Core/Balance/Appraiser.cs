@@ -3,6 +3,11 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Balance;
 
+/// <summary>What all the mana of a caster is worth, in gold.</summary>
+/// <param name="Error">With other dice the gold would be different by about this much, more in one case of three.</param>
+/// <param name="Casts">How often each spell was cast in all battles together, by its id.</param>
+public sealed record ManaWorth(int Gold, int Error, IReadOnlyDictionary<string, int> Casts);
+
 /// <summary>
 /// Measures what a unit is worth in mixed armies. Two armies of the same price fight each other. Two thirds of
 /// their squads are the same. The rest is the unit in question on one side, and any others on the other side.
@@ -51,18 +56,30 @@ public static class Appraiser
     /// and only one of the two casters knows anything.
     /// </summary>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int WorthOfMana(
+    public static ManaWorth WorthOfMana(
         GameRules rules, UnitDef caster, IReadOnlyList<SpellDef> spells, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
     {
+        int pairs = battles / 2;
         long margin = 0;
-        for (int number = 0; number < battles / 2; number++)
+        long squares = 0;
+        Dictionary<string, int> casts = [];
+        for (int number = 0; number < pairs; number++)
         {
             List<UnitDef> army = [caster, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "mana", number))];
-            margin += Duels.Play(rules, army, army, 2, seed + (ulong)number, spells).Margin;
+            DuelResult result = Duels.Play(rules, army, army, 2, seed + (ulong)number, spells);
+            margin += result.Margin;
+            squares += (long)result.Margin * result.Margin;
+            foreach ((string spell, int times) in result.Casts)
+            {
+                casts[spell] = casts.GetValueOrDefault(spell) + times;
+            }
         }
 
-        margin /= battles / 2;
-        return (int)(((2 * Stake) + caster.Price) * margin / (10L * Math.Max(1, edge)));
+        margin /= pairs;
+        long error = FixedMath.Sqrt(Math.Max(0, (squares / pairs) - (margin * margin)) / pairs);
+        return new ManaWorth(InGold(margin), InGold(error), casts);
+
+        int InGold(long basisPoints) => (int)(((2 * Stake) + caster.Price) * basisPoints / (10L * Math.Max(1, edge)));
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
