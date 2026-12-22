@@ -14,6 +14,9 @@ internal sealed partial class StartPicture : TileView
     /// <summary>How far the view moves in a second, in points.</summary>
     private static readonly Vector2 Drift = new(16, 5);
 
+    /// <summary>Where the capital stands at first, from the left edge to the right one. The first screen covers the left.</summary>
+    private const float Across = 0.7f;
+
     private readonly MapFile _map;
     private readonly Torus _grid;
     private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands;
@@ -47,9 +50,7 @@ internal sealed partial class StartPicture : TileView
             GameContent content = GameSession.LoadContent();
             IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
             MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), GameSession.NewSeed());
-            StartPicture picture = new(content, map);
-            picture.Focus(new GridPoint(map.Starts[0].X, map.Starts[0].Y));
-            return picture;
+            return new StartPicture(content, map);
         }
         catch (Exception error) when (error is ContentException or InvalidOperationException)
         {
@@ -61,6 +62,7 @@ internal sealed partial class StartPicture : TileView
     {
         base._Ready();
         SetProcessUnhandledInput(false);
+        Focus(new GridPoint(_map.Starts[0].X, _map.Starts[0].Y), new Vector2((Across - 0.5f) * GetViewportRect().Size.X, 0));
     }
 
     public override void _Process(double delta) => Move(Drift * (float)delta);
