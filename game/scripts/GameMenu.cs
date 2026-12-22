@@ -141,11 +141,11 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     {
         dialog.Ask(
             "New map",
-            "How many tiles wide and high shall it be, and what is there at the beginning? Only the size can never be changed later.",
+            "How many tiles wide and high shall it be, and what is there at the beginning? You can change everything later except the size.",
             back,
             [
-                [.. MapEditor.Sizes.Select(size => new Choice($"Open grass, {size}", () => Begin(() => MapEditor.Blank("New map", size))))],
-                [.. MapEditor.Sizes.Select(size => new Choice($"Random world, {size}", () => Begin(() => RandomWorld(size))))],
+                [.. MapEditor.Sizes.Select(size => new Choice($"Open grass, {size} by {size}", () => Begin(() => MapEditor.Blank("New map", size))))],
+                [.. MapEditor.Sizes.Select(size => new Choice($"Random world, {size} by {size}", () => Begin(() => RandomWorld(size))))],
                 [.. GameSession.LoadMaps(content).Select(map => new Choice($"Copy of {map.Name}", () => Begin(() => map)))],
             ],
             ("Back", back));

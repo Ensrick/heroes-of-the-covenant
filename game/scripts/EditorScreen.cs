@@ -420,7 +420,7 @@ internal sealed partial class EditorScreen : Node
             _lastFaction = form.Wish;
             FactionDef faction = Factions.Distinguish(_content, form.Faction, _editor.Map.Starts.Select(start => start.Faction));
             Choose(tool with { Use = tile => _editor.PutStart(tile, faction) });
-        }));
+        }), ("Cancel", Nothing));
     }
 
     /// <param name="IsBrush">Whether it paints with the brush and while the mouse moves. Everything else is placed once for every click.</param>

@@ -1543,14 +1543,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("no-maps");
         await Choose("New map");
         await Photograph("new-map");
-        await Choose("Random world, 64");
+        await Choose("Random world, 64 by 64");
         await Press(Key.Escape);
         await Choose("Leave the editor");
         Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
         await GoOnWithTheLastGame();
         await Choose("Your own maps");
         await Choose("New map");
-        await Choose("Open grass, 64");
+        await Choose("Open grass, 64 by 64");
         EditorScreen editor = main.Editor!;
         Check(editor.IsOpen && ButtonNamed("Play").Disabled && !Directory.Exists(GameSession.OwnMaps), "a new map cannot be played, and leaves no file before it changes");
 
@@ -1573,6 +1573,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOn(new GridPoint(16, 24));
         await Choose("Another faction");
         await Photograph("another-faction");
+        await Choose("Cancel");
+        Check(!main.Dialog.Visible, "whoever wants no other faction gets back to the map");
+        await Choose("Another faction");
         await Choose("Choose");
         await ClickOn(new GridPoint(48, 48));
         await Choose("Brewing village");
@@ -1909,6 +1912,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         MapEvent[] lessons = [.. GameSession.LoadMaps(GameSession.LoadContent())[0].Events];
         Check(main.Editor!.Map.Events.SequenceEqual(lessons), "nothing is left of an event that nobody has planned");
         await LookAt(lessons[0].Position);
+        Check(main.Editor.View.EventUnderMouse is null, "no event shows its name, so that none covers anything");
+        await MoveMouse(main.Editor.View.ToScreen(lessons[0].Position, above: 16), by: Vector2.One, held: 0);
+        Check(Array.Exists(lessons, lesson => lesson.Position == lessons[0].Position && lesson.Name == main.Editor.View.EventUnderMouse), $"the event under the mouse does, not \"{main.Editor.View.EventUnderMouse}\"");
+        await Photograph("large-event-name");
         await ClickOn(lessons[0].Position, above: 10, MouseButton.Right);
         await ScrollTo(Find<CheckButton>(main.Dialog).Single());
         await Photograph("large-lesson-form");
