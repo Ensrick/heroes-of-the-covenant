@@ -404,8 +404,9 @@ public static class CampaignAi
     {
         // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
         IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs), costs);
+        bool risksEverything = TownsToRegain(campaign, army.Owner).Any();
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
-            !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
+            risksEverything || !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
         if (best is not null || !threats.IsDangerous(army.Position, army))
         {
             return best;
@@ -435,10 +436,28 @@ public static class CampaignAi
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
         && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads ? lead : null;
 
+    /// <summary>
+    /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
+    /// could live in again. Nobody grows any more without one, so they risk everything for it instead of running for ever.
+    /// </summary>
+    private static IEnumerable<Site> TownsToRegain(CampaignView campaign, int player)
+    {
+        bool CouldLiveIn(Site site) => campaign.PlaceOf(site).Kind == PlaceKind.Town && campaign.AttitudeAt(site, player) != Attitude.Hostile;
+        return campaign.StartOf(player) is { } start && campaign.SiteAt(start) is { } first && campaign.PlaceOf(first).Kind == PlaceKind.Town
+            && !campaign.State.Sites.Exists(site => site.Owner == player && CouldLiveIn(site)) ? campaign.State.Sites.Where(CouldLiveIn) : [];
+    }
+
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
     private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         GameRules rules = campaign.Content.Rules;
+        if (LeaderOf(campaign, army) is null)
+        {
+            foreach ((Site town, int _) in costs.Closest(TownsToRegain(campaign, army.Owner), site => site.Position))
+            {
+                yield return town.Position;
+            }
+        }
 
         // An artifact that lies at a place of its own waits for a champion, so an army that has one fetches it first.
         Site[] waiting = army.Squads.Exists(squad => campaign.Content.Units[squad.Unit].Role == UnitRole.Champion)
@@ -479,6 +498,13 @@ public static class CampaignAi
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice, target => target.Position);
         IEnumerable<GridPoint> others = Closest(targets[false]);
+
+        // Only a town and an army keep a rival in the game, so its villages and hamlets can wait.
+        foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsRivalAlive(target))) : [])
+        {
+            yield return goal;
+        }
+
         foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
         {
             yield return goal;
@@ -499,6 +525,9 @@ public static class CampaignAi
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
             && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
+
+        bool KeepsRivalAlive(Target target) => target.Owner != Player.Nobody
+            && ((campaign.SiteAt(target.Position) is { } place && campaign.PlaceOf(place).Kind == PlaceKind.Town) || LeadingArmyOf(campaign, target.Owner)?.Position == target.Position);
 
         bool IsFirstChoice(Target target) =>
             (isHunting && target.Owner != Player.Nobody) || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)

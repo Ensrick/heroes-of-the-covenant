@@ -14,6 +14,7 @@ public sealed class PlayerView : CampaignView
     public static readonly TerrainDef Unexplored = new("unexplored", "Unexplored", Torus.StraightStep, "000000");
 
     private readonly Knowledge _knowledge;
+    private readonly GridPoint? _start;
     private readonly Lazy<bool[]> _inSight;
 
     /// <summary>What everyone gets and needs. A view shows one moment, but its screens and the computer ask for this many times.</summary>
@@ -23,6 +24,7 @@ public sealed class PlayerView : CampaignView
         : base(truth.Content, truth.MapOf(player), Recall(truth, player))
     {
         Viewer = player;
+        _start = truth.StartOf(player);
         _knowledge = State.Players[player].Knowledge;
         _inSight = new Lazy<bool[]>(LookAround);
     }
@@ -31,6 +33,9 @@ public sealed class PlayerView : CampaignView
     public int Viewer { get; }
 
     internal override int SeenOn(int tile) => _knowledge.SeenOn(tile);
+
+    /// <summary>Everybody only knows their own.</summary>
+    public override GridPoint? StartOf(int player) => player == Viewer ? _start : null;
 
     public override IEnumerable<Army> OutOfSight => _knowledge.Armies.Where(seen => FindArmy(seen.Id) is null);
 

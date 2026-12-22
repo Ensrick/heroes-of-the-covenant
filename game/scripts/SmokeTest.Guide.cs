@@ -77,6 +77,14 @@ internal sealed partial class SmokeTest
         });
         await ClickOnArmy(home);
         Check(Victory().Text == "Win: beat the last of Chaos" && Victory().Hint.Contains("Their first town is yours", StringComparison.Ordinal), $"without a town that the player knows, somebody is still left to beat, not \"{Victory().Text}: {Victory().Hint}\"");
+
+        // Once their last army is in sight, that is what is left to beat.
+        Arrange(session, () => rival.Position = grid.TilesWithin(home, 5 * Torus.StraightStep)
+            .Where(tile => session.Truth.Map.TerrainAt(tile).IsPassable && session.Truth.SiteAt(tile) is null && session.Truth.ArmyAt(tile) is null).MaxBy(tile => grid.Distance(tile, home)));
+        await ClickOnArmy(home);
+        Check(Victory().Text == "Win: beat the army of Chaos" && Victory().Detail.StartsWith($"Strength {session.View.StrengthOf(rival.Squads)}, your army ", StringComparison.Ordinal),
+            $"their last army is the way to victory, not \"{Victory().Text}: {Victory().Detail}\"");
+        await Photograph("goal-army");
         await FaceManyRivals();
     }
 

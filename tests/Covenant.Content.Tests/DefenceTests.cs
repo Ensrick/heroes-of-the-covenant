@@ -109,6 +109,33 @@ public class DefenceTests
         Assert.Contains(CampaignAi.PlayTurn(campaign).OfType<SiteTaken>(), taken => taken is { Site: "village", To: 0 });
     }
 
+    /// <summary>Without a town nobody grows any more. So the last army goes for the town that it lost, however strong the guards are.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Who_has_lost_every_town_risks_everything_for_one(bool isLast)
+    {
+        GridPoint lost = new(4, 4);
+        Campaign campaign = Start(Weak, new GridPoint(12, 8), Weak, new GridPoint(28, 28), Capital(lost), Temple(12, 8), new MapSite("town", "base:town", "Town", 12, 20, 0, []));
+        campaign.State.Sites[0].Owner = 1;
+        campaign.State.Sites[0].Guards.AddRange(Enumerable.Range(0, 4).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)));
+        campaign.State.Sites[1].Owner = 0;
+        campaign.State.Sites[2].Owner = isLast ? 1 : 0;
+        campaign.State.Sites[2].People = Content.ReadyMadeFactions().First(people => Content.AttitudeOf(people.Faith, campaign.State.Players[0].Faction.Faith) == (isLast ? Attitude.Hostile : Attitude.Loyal));
+        Assert.Equal(isLast, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == lost));
+    }
+
+    /// <summary>A village more or less does not end a war.</summary>
+    [Fact]
+    public void A_full_army_takes_the_town_of_a_rival_before_a_closer_village()
+    {
+        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(8, 8), Weak, new GridPoint(40, 40), Temple(8, 8),
+            new MapSite("village", "base:village", "Village", 13, 8, 0, []), new MapSite("town", "base:town", "Town", 8, 17, 0, []));
+        campaign.State.Sites[1].Owner = 1;
+        campaign.State.Sites[2].Owner = 1;
+        Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
+    }
+
     /// <summary>New squads would stand where the lord has to go, and a full army has no room for them.</summary>
     [Theory]
     [InlineData(-1, true)]
