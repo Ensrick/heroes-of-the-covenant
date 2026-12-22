@@ -403,10 +403,11 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a tile this far from a place lies under it, so that nothing grows there.</summary>
     private static bool IsUnder(PlaceShape shape, GridPoint delta) => Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) * Step <= Scenery.MeasuresOf(shape).Reach + (Step / 2);
 
+    /// <param name="houses">How its people build.</param>
     /// <param name="isDangerous">Gives it a red frame.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
     /// <param name="fog">How much darker it is drawn.</param>
-    protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color owner, bool isDangerous, int kind, float fog = 0)
+    protected void DrawPlace(Vector2 centre, PlaceShape shape, HouseShape houses, string name, Color owner, bool isDangerous, int kind, float fog = 0)
     {
         if (isDangerous)
         {
@@ -414,7 +415,7 @@ public abstract partial class TileView : Node2D
         }
 
         (_scenery.Fog, _scenery.Haze) = fog > 0 ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
-        _scenery.Place(shape, Ground.FromView(centre), owner, kind);
+        _scenery.Place(shape, Ground.FromView(centre), owner, kind, houses);
         float wide = Widgets.HeadingFont.GetStringSize(name, fontSize: NameSize).X;
         _boxes.Add((Depth.Place, new Rect2(centre + new Vector2(-wide / 2, NameLine(shape) - 13), new Vector2(wide, 17))));
         _signs.Add(() => DrawLabel(centre + new Vector2(0, NameLine(shape)), name, NameSize, Colors.White.Darkened(fog / 2), Widgets.HeadingFont));
