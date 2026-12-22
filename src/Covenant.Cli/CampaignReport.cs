@@ -64,7 +64,6 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         PrintWorld("Random", factions, RandomWorld);
-        PrintHandicaps();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -156,8 +155,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         };
     }
 
-    private void PrintHandicaps()
+    /// <summary>What it is worth to have or to lack something, in games between two who are equal but for that.</summary>
+    public void PrintHandicaps()
     {
+        Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
         Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
@@ -182,6 +183,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                     Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
             }
         }
+
+        Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);

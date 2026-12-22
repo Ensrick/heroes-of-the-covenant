@@ -280,11 +280,12 @@ front and everybody goes for them.
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- campaigns
+dotnet run --project src/Covenant.Cli -c Release -- handicaps
 ```
 
-lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
-who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns. It does in 95 to 100 of 100, around turn 32.
+The first lets the computer play a hundred games on every world and sums up how often the players meet, when, at what
+odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
+every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
@@ -306,10 +307,10 @@ human size. Between equals, about a fifth of the games have no winner by turn 60
 41, and Order and Chaos win about as often, 77 and 84 of the 200 games. With 200 games per row it was 165 and 153 of
 400.
 
-Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
-the start. Both should decide most of the games between equals, but not all of them. A player with the income of the
-easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A player
-whose villages pay nothing wins about 26 of 100 and loses about 52.
+The second plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts
+from the start. Both should decide most of the games between equals, but not all of them. A player with the income of
+the easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A
+player whose villages pay nothing wins about 26 of 100 and loses about 52.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
 followers. That player wins about 20 of 100 and loses about 59, clearly worse than one whose villages pay nothing.
