@@ -72,7 +72,7 @@ internal sealed partial class SmokeTest
     private async Task FaceManyRivals()
     {
         GameContent content = GameSession.LoadContent();
-        MapFile map = MapGenerator.Generate(content, new MapSettings(96, [.. content.ReadyMadeFactions().Take(4)]), seed: 3);
+        MapFile map = MapGenerator.Generate(content, new MapSettings(96, Factions.ForGame(content, 4, seed: 3)), seed: 3);
         GameSession session = GameSession.OnMap(content, map, start: 0, seed: 3, content.Rules.Difficulties.First(level => level.IsFair));
         main.StartSession(session);
         await NextFrames();
@@ -132,6 +132,89 @@ internal sealed partial class SmokeTest
         Check(WordsInDialog().Any(text => text.EndsWith("Only magical creatures come here.", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
         await Photograph("temple-creature");
         await Choose("Back");
+    }
+
+    /// <summary>
+    /// The first map begins with a click and explains the game, a few short texts at the right moments. They can be passed over
+    /// quickly and turned off.
+    /// </summary>
+    private async Task LearnTheGame()
+    {
+        main.StartSession(NewGame("Order"));
+        Settings.Explains = true;
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("First Steps");
+        GameSession session = main.Session!;
+        MapEvent[] lessons = [.. session.Map.Events.Where(planned => planned.When.Player == session.HumanPlayer)];
+        Check(session.Map.Name == "First Steps" && session.HumanPlayer == 0 && session.Truth.State.Turn == 1, "one click begins the map with the sides that it has");
+        Check(main.Dialog.Visible && WordsInDialog().Contains(lessons[0].Name) && WordsInDialog().Contains(lessons[0].Then.Message), "the map explains the first step at once");
+        CheckIsInSight(TempleOf(session).Position, "the temple of which the text speaks");
+        await Photograph("lesson-march");
+        await Press(Key.Enter);
+        Check(!main.Dialog.Visible && main.IsPlayersTurn && main.World.Selected is not null, "Enter passes over a text, and the player can go on");
+        await SaveAndLoad();
+        Check(!main.Dialog.Visible, "nobody reads the same text twice");
+
+        // The temple comes first, then turn after turn. A window opens as soon as something is over.
+        session = main.Session!;
+        Site temple = TempleOf(session);
+        foreach ((string picture, Action<CampaignState> change) in ((string, Action<CampaignState>)[])
+        [
+            ("lesson-build", _ => temple.Owner = session.HumanPlayer),
+            ("lesson-recruit", state => state.Turn = 2),
+            ("lesson-swords", state => state.Turn = 3),
+            ("lesson-goods", _ => OneOf(PlaceKind.Hamlet).Owner = session.HumanPlayer),
+            ("lesson-followers", _ => OneOf(PlaceKind.Village).Owner = session.HumanPlayer),
+            ("lesson-rival", state => state.Turn = 8),
+        ])
+        {
+            Arrange(session, () =>
+            {
+                change(session.Truth.State);
+                session.HumanArmies.Single().Squads.ForEach(squad => squad.Movement = session.Content.Units[squad.Unit].March);
+            });
+            await SendTo((await OpenTilesNear(session.Truth, session.HumanArmies.Single().Position)).First());
+            MapEvent lesson = session.Map.Events.Single(planned => planned.Id == $"north-{picture["lesson-".Length..]}");
+            Check(main.Dialog.Visible && WordsInDialog().Contains(lesson.Then.Message), $"{picture}: the text comes at the right moment");
+            await Photograph(picture);
+            await Press(picture == "lesson-swords" ? Key.Escape : Key.Enter);
+            Check(!main.Dialog.Visible, $"{picture}: one key is enough to go on");
+        }
+
+        await Press(Key.Escape);
+        await Choose("Journal");
+        Check(lessons.All(lesson => WordsInDialog().Any(text => text.Contains(lesson.Then.Message, StringComparison.Ordinal))), "the journal keeps all of them");
+        await Choose("Back");
+        await Press(Key.Escape);
+
+        // Whoever knows the game already turns them off with one click, and on again in the options.
+        await Choose("New game");
+        await Choose("First Steps");
+        await Choose(Dialog.NoMoreLessons);
+        Check(!Settings.Explains && !main.Dialog.Visible, "one click ends all explanations");
+        await Press(Key.Escape);
+        await Choose("Options");
+        await Photograph("options-explain");
+        await Choose("Explain the game while you play: off");
+        Check(Settings.Explains, "the options bring them back");
+        Settings.Explains = false;
+        await Choose("Back");
+        await Press(Key.Escape);
+
+        Site OneOf(PlaceKind kind) => session.Truth.State.Sites.Where(site => session.Truth.PlaceOf(site).Kind == kind)
+            .MinBy(site => session.Truth.Map.Grid.Distance(site.Position, session.HumanStart))!;
+    }
+
+    /// <summary>With the largest text the longest explanation still leaves some of the map in sight.</summary>
+    private async Task ReadLargeLessons()
+    {
+        Settings.Explains = true;
+        main.StartSession(NewGame("Order"));
+        await Photograph("large-lesson");
+        Check(Find<Button>(main.Dialog).All(button => main.GetViewport().GetVisibleRect().Encloses(button.GetGlobalRect())), "both answers are on the screen");
+        await Press(Key.Enter);
+        Settings.Explains = false;
     }
 
     /// <summary>Clicks a line of the list, and opens the rest of the list first if the line is not in sight.</summary>

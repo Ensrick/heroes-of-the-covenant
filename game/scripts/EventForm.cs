@@ -15,9 +15,11 @@ internal sealed partial class EventForm : VBoxContainer
     private readonly SpinBox _turn;
     private readonly Options<int?> _within;
     private readonly Options<string?> _holds;
+    private readonly Options<PlaceKind?> _holdsAny;
     private readonly Options<int?> _fallen;
     private readonly Options<string?> _after;
     private readonly TextEdit _message;
+    private readonly CheckButton _isLesson;
     private readonly SpinBox _gold;
     private readonly SquadList _troops;
     private readonly SquadList _creatures;
@@ -38,9 +40,19 @@ internal sealed partial class EventForm : VBoxContainer
             [(Anything, null), ("comes here", 0), ("comes next to it", 1), .. ((int[])[2, 4, 6, 10, 16, 24]).Select(steps => ($"comes within {steps} steps", (int?)steps))],
             when.Within);
         _holds = new([(Anything, null), .. map.Sites.Select(site => (NameOf(site), (string?)site.Id))], when.Holds);
+        _holdsAny = new(
+            [(Anything, null), ("any hamlet", PlaceKind.Hamlet), ("any village", PlaceKind.Village), ("any temple", PlaceKind.Temple), ("any town", PlaceKind.Town), ("any lair", PlaceKind.Lair)],
+            when.HoldsAny);
         _fallen = new([(Anything, null), .. starts.Select(start => (start.Name, (int?)start.Number))], when.Fallen);
         _after = new([(Anything, null), .. map.Events.Where(other => other.Id != planned.Id).Select(other => (other.Name, (string?)other.Id))], when.After);
         _message = Widgets.TextArea(then.Message);
+        _isLesson = new CheckButton
+        {
+            Text = "only explains the game",
+            ButtonPressed = planned.IsLesson,
+            FocusMode = FocusModeEnum.None,
+            TooltipText = "Only people read it, no army stops for it, and players can turn it off.\nIt cannot do anything but tell the message.",
+        };
         _gold = Widgets.NumberField(then.Gold, -100_000, 100_000, step: 10);
         _troops = new SquadList(content, then.Troops ?? []);
         _creatures = new SquadList(content, then.Creatures ?? []);
@@ -54,10 +66,12 @@ internal sealed partial class EventForm : VBoxContainer
             ("From turn", _turn),
             ("Their army", _within.List),
             ("They hold", _holds.List),
+            ("They hold", _holdsAny.List),
             ("Fallen lord", _fallen.List),
             ("After", _after.List),
             ("Then", new Label { Text = "this happens to them:" }),
             ("Message", _message),
+            ("It", _isLesson),
             ("Gold", _gold),
             ("Troops", _troops),
             ("Creatures", _creatures),
@@ -72,9 +86,10 @@ internal sealed partial class EventForm : VBoxContainer
     {
         Name = _name.Text.Trim() is { Length: > 0 } name ? name : _planned.Name,
         When = new EventCause(
-            _who.Chosen.Player, _who.Chosen.IsForFirst, Widgets.NumberIn(_turn), _within.Chosen, _holds.Chosen, _fallen.Chosen, _after.Chosen),
+            _who.Chosen.Player, _who.Chosen.IsForFirst, Widgets.NumberIn(_turn), _within.Chosen, _holds.Chosen, _fallen.Chosen, _after.Chosen, _holdsAny.Chosen),
         Then = new EventEffect(
             _message.Text.Trim(), Widgets.NumberIn(_gold), SquadsIn(_troops), SquadsIn(_creatures), Widgets.NumberIn(_reveals), _ending.Chosen),
+        IsLesson = _isLesson.ButtonPressed,
     };
 
     private static IReadOnlyList<SquadSpec>? SquadsIn(SquadList list) => list.Squads is { Count: > 0 } squads ? squads : null;

@@ -8,7 +8,11 @@ namespace Covenant.Core.Definitions;
 /// </summary>
 /// <param name="Name">Headline of the message.</param>
 /// <param name="X">Where it happens. Armies appear here, and those who come close can set it off.</param>
-public sealed record MapEvent(string Id, string Name, int X, int Y, EventCause When, EventEffect Then)
+/// <param name="IsLesson">
+/// Whether it only explains the game. Then it happens to people and never to the computer, holds no army up, and they can turn
+/// all of them off. It tells something and does nothing else, so every game goes on as it would without it.
+/// </param>
+public sealed record MapEvent(string Id, string Name, int X, int Y, EventCause When, EventEffect Then, bool IsLesson = false)
 {
     public GridPoint Position => new(X, Y);
 
@@ -24,6 +28,7 @@ public sealed record MapEvent(string Id, string Name, int X, int Y, EventCause W
 /// <param name="Holds">Id of a site that has to belong to the player.</param>
 /// <param name="Fallen">Number of a player who has to be defeated.</param>
 /// <param name="After">Id of another event that has to have happened before.</param>
+/// <param name="HoldsAny">A kind of place of which at least one has to belong to the player, whichever it is.</param>
 public sealed record EventCause(
     int? Player = null,
     bool IsForFirst = false,
@@ -31,7 +36,8 @@ public sealed record EventCause(
     int? Within = null,
     string? Holds = null,
     int? Fallen = null,
-    string? After = null);
+    string? After = null,
+    PlaceKind? HoldsAny = null);
 
 /// <param name="Message">What the player reads. Without one, they are only told what they get.</param>
 /// <param name="Gold">What the player gets, or loses if it is less than nothing.</param>

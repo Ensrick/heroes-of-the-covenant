@@ -121,6 +121,10 @@ and maps carry their own format versions.
   there is one to grow strong for.
 - The list and the window for recruits say what a Great Temple pays and what its creatures wait for. Once the temple is
   free, a new goal leads to the buildings that call the first of them, and opens the town where they can be built.
+- "First Steps" begins with one click, as Order against Chaos, and explains the game: seven short texts, each at the
+  moment when it is of use, say what to do next and with which button of the mouse. Enter passes over them, one click
+  turns them off, and the options turn them on again. "First Steps with other factions" leads to the window with every
+  faction.
 
 ### Added
 
@@ -290,3 +294,5 @@ and maps carry their own format versions.
   or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
+- Events that only explain the game: the computer never gets them, no army stops for them, and players can turn them off.
+  Every event can also wait until any place of a kind belongs to the player, like any village.

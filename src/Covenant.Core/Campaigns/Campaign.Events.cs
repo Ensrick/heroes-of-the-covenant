@@ -7,7 +7,7 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>Everything that is due happens to the player whose turn it is. One thing can set off another.</summary>
-    /// <returns>Whether the player has noticed anything.</returns>
+    /// <returns>Whether the player has noticed anything that is a reason to stop. An explanation is none.</returns>
     private bool FollowPlan()
     {
         bool isNoticed = false;
@@ -17,7 +17,7 @@ public sealed partial class Campaign
         {
             Happen(next, player);
             LookAround();
-            isNoticed |= next.Then.IsNoticed;
+            isNoticed |= next.Then.IsNoticed && !next.IsLesson;
         }
 
         return isNoticed;
@@ -28,9 +28,11 @@ public sealed partial class Campaign
         EventCause when = planned.When;
         return State.Turn >= when.Turn
             && (when.Player ?? player) == player
+            && (!planned.IsLesson || IsHuman(player))
             && !HasHappened(planned, player)
             && (when.Within is not { } steps || State.Armies.Exists(army => army.Owner == player && Map.Grid.StepsBetween(army.Position, planned.Position) <= steps))
             && (when.Holds is not { } place || State.Sites.Exists(site => site.Id == place && site.Owner == player))
+            && (when.HoldsAny is not { } kind || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == kind))
             && (when.Fallen is not { } rival || State.Players[rival].HasLostLord)
             && (when.After is not { } earlier || State.Events.Exists(other => other.Id == earlier && HasHappened(other, player)))
             && ArmiesOf(planned.Then) <= FreeTilesAt(planned.Position).Count;

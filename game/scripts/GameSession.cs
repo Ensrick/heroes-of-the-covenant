@@ -131,20 +131,19 @@ public sealed class GameSession
     public event Action<CampaignCommand, CommandResult>? Executed;
 
     /// <summary>Whether something is in the journal that the player has not been told.</summary>
-    public bool HasNews => Journal.Skip(_told).Any(entry => entry.Text.Length > 0);
+    public bool HasNews => Enumerable.Range(_told, Journal.Count - _told).Any(IsNews);
 
     /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
     /// <returns>Where it happened as well, if the player sees that place or has just been shown the land there.</returns>
-    public (string Name, string Text, GridPoint? Place)? NextNews()
+    public (string Name, string Text, GridPoint? Place, bool IsLesson)? NextNews()
     {
         while (_told < Journal.Count)
         {
-            (_, string name, string text) = Journal[_told];
-            string id = View.State.Players[HumanPlayer].Journal[_told++].Event;
-            if (text.Length > 0)
+            int number = _told++;
+            if (IsNews(number))
             {
-                MapEvent happened = View.State.Events.Find(planned => planned.Id == id)!;
-                return (name, text, View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null);
+                MapEvent happened = EventOf(number);
+                return (happened.Name, Journal[number].Text, View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null, happened.IsLesson);
             }
         }
 
@@ -197,6 +196,16 @@ public sealed class GameSession
             GD.PushWarning(error.ToString());
         }
     }
+
+    /// <param name="number">Which entry of the journal.</param>
+    private MapEvent EventOf(int number)
+    {
+        string id = View.State.Players[HumanPlayer].Journal[number].Event;
+        return View.State.Events.Find(planned => planned.Id == id)!;
+    }
+
+    /// <summary>Whether an entry of the journal is worth a window. Whoever has turned the explanations off finds them only in there.</summary>
+    private bool IsNews(int number) => Journal[number].Text.Length > 0 && (Settings.Explains || !EventOf(number).IsLesson);
 
     public CommandResult Execute(CampaignCommand command)
     {

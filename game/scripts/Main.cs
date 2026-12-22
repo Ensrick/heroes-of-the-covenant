@@ -641,13 +641,21 @@ public partial class Main : Node
         }
 
         _sounds.Play(SoundCue.Message);
-        _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
+        (string, Action)[] answers = [("Continue", Next), .. news.IsLesson ? [(Dialog.NoMoreLessons, StopExplaining)] : ((string, Action)[])[]];
+        _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), answers);
+        _dialog.AnswerByEnter(Next);
         if (news.Place is { } place)
         {
             KeepInView(place);
         }
 
         void Next() => TellNews(goOn);
+
+        void StopExplaining()
+        {
+            Settings.Explains = false;
+            Next();
+        }
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
@@ -2259,6 +2267,7 @@ public partial class Main : Node
             ("Quieter", () => Change(() => Settings.Volume -= 10)),
             ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
             ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
+            ($"Explain the game while you play: {OnOrOff(Settings.Explains)}", () => Change(() => Settings.Explains = !Settings.Explains)),
             ("Back", back));
 
         static string OnOrOff(bool isOn) => isOn ? "on" : "off";
