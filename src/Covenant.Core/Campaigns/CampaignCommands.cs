@@ -148,6 +148,11 @@ public sealed record FollowersLost(int Player, string From, string To, int Follo
 /// <param name="Arrives">The turn in which they arrive there, or null when they are lost.</param>
 public sealed record FollowersFled(int Player, string From, string? To, int Followers, int? Arrives) : FollowerEvent(Player);
 
+/// <summary>A player had neither enough food nor the gold to buy it, so followers have left or starved, and soldiers have lost health.</summary>
+/// <param name="Left">Followers who are gone.</param>
+/// <param name="Starved">Followers who have died.</param>
+public sealed record HungerStruck(int Player, Hunger Hunger, int Left, int Starved) : FollowerEvent(Player);
+
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 
 /// <summary>Mercenaries or a merchant have come to a place of a player, and stay there. Only that player hears of it.</summary>
@@ -200,6 +205,11 @@ public sealed record CommandResult(string? Refusal, IReadOnlyList<CampaignEvent>
 {
     public bool IsDone => Refusal is null;
 }
+
+/// <summary>How many went without food, when there was no gold either.</summary>
+/// <param name="Needed">Food that everybody together needs in a turn.</param>
+/// <param name="Missing">How much of it there is not. Zero as long as nobody goes hungry.</param>
+public readonly record struct Hunger(int Needed, int Missing);
 
 /// <param name="ReachableSteps">How many of the path's steps fit in this turn.</param>
 public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle);

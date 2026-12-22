@@ -56,6 +56,9 @@ internal sealed partial class Scenery
             case DistrictShape.Guardhouse:
                 Guardhouse(at, size, owner);
                 break;
+            case DistrictShape.Market:
+                Market(at, size, tier, owner);
+                break;
             default:
                 Shadow(at, 0.6f * size);
                 House(at, 1.4f * size, tier % 2 == 0 ? Thatch : Brick);
@@ -211,6 +214,57 @@ internal sealed partial class Scenery
         brush.Quad(
             View(door + new Vector2(-0.07f * size, 0), 0.24f * size), View(door + new Vector2(0.07f * size, 0), 0.24f * size), View(door + new Vector2(0.07f * size, 0), 0),
             View(door + new Vector2(-0.07f * size, 0), 0), black, black);
+    }
+
+    /// <summary>Stalls under awnings, a house with an oven, or a granary that stands on stones to keep the mice out.</summary>
+    private void Market(Vector2 at, float size, int tier, Color owner)
+    {
+        if (tier < 2)
+        {
+            Yard(at, size);
+            Stall(at + (new Vector2(-0.24f, -0.2f) * size), size, owner);
+            Stall(at + (new Vector2(0.3f, -0.12f) * size), size, new Color("e9e2cf"));
+            Stall(at + (new Vector2(-0.02f, 0.3f) * size), size, new Color("b5382c"));
+            return;
+        }
+
+        Shadow(at, 0.62f * size);
+        if (tier < 4)
+        {
+            Chimney(at + (new Vector2(-0.16f, -0.16f) * size), 0.86f * size, 1.2f * size, isSmoking: true);
+            House(at, 1.5f * size, Brick, Sand);
+            Glow(at + (new Vector2(0.2f, 0.36f) * size), 0.08f * size);
+        }
+        else
+        {
+            foreach (Vector2 foot in (Vector2[])[new(-0.3f, -0.26f), new(0.3f, -0.26f), new(-0.3f, 0.26f), new(0.3f, 0.26f)])
+            {
+                Box(at + (foot * size), 0.06f * size, 0.06f * size, 0, 0.12f * size, Stone);
+            }
+
+            Box(at, 0.4f * size, 0.34f * size, 0.12f * size, 0.5f * size, Timber.Lightened(0.12f));
+            Hull(Straw, 12, [.. Disc(at, 0.5f * size, 0.5f * size, 0.52f * size), Up(at, 0.92f * size, 0.03f * size)]);
+        }
+
+        foreach (Vector2 sack in (Vector2[])[new(-0.36f, 0.46f), new(-0.2f, 0.5f), new(0.44f, 0.42f)])
+        {
+            Hull(Straw.Lightened(0.15f), 8, Up(at + (sack * size), 0.05f * size, 0.07f * size), Up(at + (sack * size), 0.15f * size, 0.045f * size));
+        }
+    }
+
+    /// <summary>A table with goods on it, under a cloth on four poles.</summary>
+    private void Stall(Vector2 at, float size, Color cloth)
+    {
+        (float half, float high) = (0.16f * size, 0.36f * size);
+        foreach (Vector2 pole in (Vector2[])[new(-1, -1), new(1, -1), new(-1, 1), new(1, 1)])
+        {
+            Hull(Timber, 5, Up(at + (pole * half), 0, 0.016f * size), Up(at + (pole * half), high, 0.016f * size));
+        }
+
+        Box(at, half * 0.9f, half * 0.6f, 0.1f * size, 0.15f * size, Timber);
+        Hull(new Color("c0502e"), 7, Up(at + (new Vector2(-0.07f, 0.02f) * size), 0.18f * size, 0.035f * size));
+        Hull(new Color("d9b04c"), 7, Up(at + (new Vector2(0.06f, 0.02f) * size), 0.18f * size, 0.035f * size));
+        Box(at, half * 1.15f, half * 1.15f, high, high + (0.04f * size), cloth);
     }
 
     private void Yard(Vector2 at, float size)

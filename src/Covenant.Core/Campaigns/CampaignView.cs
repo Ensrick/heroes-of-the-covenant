@@ -53,8 +53,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(BuildingsAt(site).Select(building => building.Yields));
 
     /// <summary>
-    /// Goods that the armies, guards and buildings of a player need every turn. Guards need less, and so do armies that stay at
-    /// a place of their own. Levels change nothing.
+    /// Goods that the armies, guards, followers and buildings of a player need every turn. Guards need less, and so do armies
+    /// that stay at a place of their own. Levels change nothing.
     /// </summary>
     public Goods NeedsOf(int player) => NeedsOf(player, default, null);
 
@@ -75,7 +75,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place));
+        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place, leaving: TakenBy(recruit)));
     }
 
     /// <summary>The same for the owner of a place when one of its guards, or mercenaries who stay there, have joined the army there.</summary>
@@ -103,13 +103,40 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// The same when one more squad has joined, and all armies of the player are away from their places, where nobody needs
     /// less. This is what everyone needs once they march.
     /// </summary>
-    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining));
+    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining), leaving: 0);
 
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
-    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit));
+    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), TakenBy(recruit));
 
-    private int NetIncomeOnTheMarch(int player, Goods joining) =>
-        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - joining);
+    private int NetIncomeOnTheMarch(int player, Goods joining, int leaving) =>
+        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true, leaving: leaving) - joining);
+
+    /// <summary>
+    /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
+    /// does anyone go hungry.
+    /// </summary>
+    public Hunger HungerOf(int player)
+    {
+        TradeRules rules = TradeRulesOf(player);
+        Goods needs = NeedsOf(player);
+        Goods balance = YieldsOf(player) - needs;
+        int gold = State.Players[player].Gold + IncomeOf(player) + Trade.GoldFor(rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
+        int missing = Math.Max(0, -balance.Food);
+        int bought = missing;
+        while (bought > 0 && gold + Trade.GoldForFood(rules, -bought) < 0)
+        {
+            bought--;
+        }
+
+        return new Hunger(needs.Food, missing - bought);
+    }
+
+    /// <summary>All followers of a player who live somewhere or are on their way. Those who guard a place or fight are squads, and not among them.</summary>
+    public int FollowersOf(int player) =>
+        State.Sites.Where(site => site.Owner == player).Sum(site => site.Followers)
+            + State.Journeys.Where(journey => journey.Owner == player).Sum(journey => journey.Followers);
+
+    private static int TakenBy(UnitDef recruit) => recruit.TakesFollower ? 1 : 0;
 
     /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
     public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
@@ -508,7 +535,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <param name="place">Where they would come, if anyone would. They gather there as <see cref="GatheringPoint"/> says.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
     /// <param name="marching">Whether to count every army as away from home.</param>
-    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool marching = false)
+    /// <param name="leaving">Followers who would become that someone.</param>
+    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool marching = false, int leaving = 0)
     {
         Army? led = ArmyOfLord(player);
         Army? host = place is null ? null : HostAt(place);
@@ -531,8 +559,12 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         Goods guards = Goods.Sum(places.SelectMany(site => site.Guards).Where(squad => squad != enlisted).Select(squad => NeedsOf(player, squad)));
         return away + atHome.Each(NeededAtHome)
             + guards.Each(amount => FixedMath.ApplyBasisPoints(amount, Content.Rules.Garrisons.Needs))
-            + Goods.Sum(places.SelectMany(BuildingsAt).Select(building => building.Needs));
+            + Goods.Sum(places.SelectMany(BuildingsAt).Select(building => building.Needs))
+            + new Goods(Food: EatenBy(FollowersOf(player) - leaving));
     }
+
+    /// <summary>Food that followers need every turn, rounded up.</summary>
+    private int EatenBy(int followers) => (followers + Content.Rules.Food.Followers - 1) / Content.Rules.Food.Followers;
 
     /// <summary>What armies that stay at places of their own need of an amount. What they save is rounded down, against the player.</summary>
     private int NeededAtHome(int amount) => amount - (int)((long)amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);

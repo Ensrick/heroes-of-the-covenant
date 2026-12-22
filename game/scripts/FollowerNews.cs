@@ -21,6 +21,8 @@ internal static class FollowerNews
                 FollowersWentOn wentOn => $"{NameOf(wentOn.Lost)} is no longer yours, so {Count(wentOn.Followers)} on the way there go on to {NameOf(wentOn.To)}, "
                     + $"which they reach on turn {wentOn.Arrives}.",
                 FollowersLost lost => $"Lost on the way to {NameOf(lost.To)}: {Count(lost.Followers)}, with no place of yours left to go to.",
+                HungerStruck hungry => $"There was no gold for {hungry.Hunger.Missing} of the {hungry.Hunger.Needed} food that your people need. "
+                    + $"{(hungry.Left + hungry.Starved == 0 ? "Nobody left yet" : $"{Count(hungry.Left)} left and {hungry.Starved} starved")}, and your soldiers have lost health.",
                 _ => null,
             };
             if (sentence is not null)

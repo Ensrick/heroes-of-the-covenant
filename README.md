@@ -15,7 +15,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works. Simple figures drawn by the game stand in for the art to come |
 | Experience, levels, healing, loot, save and load | Works |
 | Towns, temples, villages, recruiting, districts and guilds | Works. Pictures of towns drawn by the game stand in for the art to come |
-| Gold, and drink, armaments and crystal that turn into gold every turn | Works |
+| Gold, and food, drink, armaments and crystal that turn into gold every turn | Works |
 | Fame, and followers who travel from the villages to the towns, join armies and guard places, also where you send them | Works. Their work and food are planned |
 | Lairs that fill again, roaming creatures | Works |
 | Mercenaries and merchants who walk the map and visit every player in turn | Works. Patrols and legendary creatures are planned |

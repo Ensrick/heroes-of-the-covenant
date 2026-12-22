@@ -16,6 +16,9 @@ public enum DistrictShape
     Smithy,
     Temple,
     Guardhouse,
+
+    /// <summary>For food.</summary>
+    Market,
 }
 
 /// <summary>What a building is for, as far as its picture shows it. No rule asks for it. See <see cref="GameContent.UseOf"/>.</summary>

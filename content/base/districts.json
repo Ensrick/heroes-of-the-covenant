@@ -3,6 +3,7 @@
   { "id": "base:thieves-guild", "name": "Thieves' guild", "shape": "range" },
   { "id": "base:mages-guild", "name": "Mages' guild", "shape": "tower" },
   { "id": "base:treasury", "name": "Treasury", "shape": "vault" },
+  { "id": "base:provisions", "name": "Provisions", "shape": "market" },
   { "id": "base:brewing", "name": "Brewing", "shape": "brewery" },
   { "id": "base:smithing", "name": "Smithing", "shape": "smithy" },
   { "id": "base:temple-district", "name": "Temple", "shape": "temple" },

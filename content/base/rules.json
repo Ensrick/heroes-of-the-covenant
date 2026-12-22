@@ -32,7 +32,14 @@
     "surplusStep": 10,
     "discount": 2000,
     "shortageStep": 5,
-    "surcharge": 4000
+    "surcharge": 4000,
+    "foodPrice": 5000
+  },
+  "food": {
+    "followers": 10,
+    "leave": 2000,
+    "starve": 1000,
+    "weaken": 2000
   },
   "surcharges": {
     "wary": 2500,
@@ -151,7 +158,8 @@
       "surplusStep": 20,
       "discount": 2000,
       "shortageStep": 10,
-      "surcharge": 4000
+      "surcharge": 4000,
+      "foodPrice": 5000
     }
   }
 }

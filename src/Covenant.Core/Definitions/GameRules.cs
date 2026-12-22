@@ -46,6 +46,8 @@ public sealed record GameRules
 
     public required TradeRules Trade { get; init; }
 
+    public required FoodRules Food { get; init; }
+
     public required SurchargeRules Surcharges { get; init; }
 
     public required ChargeRules Charge { get; init; }
@@ -87,7 +89,15 @@ public sealed record LordRules(int Experience, int Relief);
 /// <param name="Discount">How much less.</param>
 /// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
 /// <param name="Surcharge">How much more.</param>
-public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge);
+/// <param name="FoodPrice">What food is worth, to buy and to sell, as a share of the other goods.</param>
+public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge, int FoodPrice);
+
+/// <summary>Who eats, and what happens when there is neither food nor gold to buy it. Shares are in basis points.</summary>
+/// <param name="Followers">So many of them eat one food per turn.</param>
+/// <param name="Leave">The chance that a follower leaves in a turn without any food. With some of it, it is as much smaller.</param>
+/// <param name="Starve">The same for dying.</param>
+/// <param name="Weaken">The share of their full health that soldiers lose in a turn without any food. Hunger alone kills none of them.</param>
+public sealed record FoodRules(int Followers, int Leave, int Starve, int Weaken);
 
 /// <summary>What recruits of a captured town ask for on top of the usual, at once and every turn, in basis points.</summary>
 public sealed record SurchargeRules(int Wary, int Distant)

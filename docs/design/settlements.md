@@ -119,6 +119,7 @@ screen.
 
   | District | Buildings | Price in gold | What they add |
   |---|---|---|---|
+  | Provisions | market, bakers, granary | 75, 150, 225 | 20, 30 and 40 food per turn |
   | Treasury | counting house, vaults, mint | 75, 150, 225 | 10, 15 and 20 gold per turn |
   | Brewing | brewery, cellars, great brewery | 75, 150, 225 | 10, 15 and 20 drink per turn |
   | Smithing | smithy, weaponsmiths, armourers | 75, 150, 225 | 10, 15 and 20 armaments per turn |
@@ -128,7 +129,8 @@ screen.
 - Everyone should be able to do without one of the districts, but not without noticing. [Balance](balance.md) says how
   that is measured.
 
-**Not built yet**: architects, provisions and the castle. They wait for food, wood and stone, and for sieges.
+**Not built yet**: architects and the castle. They wait for wood and stone, and for sieges. Provisions have no butcher and no
+fishmonger yet, because they wait for the places that raise cattle and catch fish.
 
 **Open**: if a town has to grow before it has room for the higher tiers, and which of them a smaller town can reach in the
 end. How sieges work, with walls to fight on.
@@ -276,7 +278,7 @@ When a place is conquered, whatever kind of place it is:
 - They stay with their side. Only those whom you send away leave it.
 
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
-follower that every squad and hero takes, the guards that they become, and the flight from a conquered place. At the end
+follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food that all of them eat. At the end
 of each turn followers with nothing to do go to the defence of towns, and last to that of other places, see
 [Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live at or guard a place
 of their own, or away to a place of others. What the player has decided stays as it is, and the player can turn off
@@ -285,7 +287,7 @@ The owner hears when their followers arrive, go on, are lost or flee, and can sh
 fall in a battle are the ones who fell in the siege, so nobody else is lost then. [Mercenaries](#travellers) take no
 follower.
 
-**Decided, not built yet**: work, food, deciding yourself who works where, and mines. A Great Temple has no creatures of
+**Decided, not built yet**: work, deciding yourself who works where, and mines. A Great Temple has no creatures of
 its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
@@ -351,7 +353,7 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 
 **Open**
 
-- How many leave or starve when food is short, see [Food and hunger](economy.md#food-and-hunger).
+- How many leave or starve in the end when food is short, see [Food and hunger](economy.md#food-and-hunger).
 - What raises and lowers fame in the end, and how many followers it attracts. See
   [Economy](economy.md#fame-and-followers).
 - How many flee in the end. What room means in a town without a limit. What holds for places with only a few

@@ -35,8 +35,8 @@ These points guide the balancing:
   up to 20, 60% up to 30, 40% up to 40, 20% up to 50, and nothing after that. What is missing costs a gold piece per
   unit up to 5, and 40% more for every further five, without an end.
 - Fractions are always rounded against the player.
-- If the gold does not cover what is missing, it is spent and nobody heals that turn. Nobody runs away. For food,
-  [hunger](#food-and-hunger) will take the place of this.
+- Gold buys food first. If it does not cover what else is missing, it is spent and nobody heals that turn, but nobody runs
+  away. Only [hunger](#food-and-hunger) is worse.
 - A [merchant](settlements.md#travellers) sells better trade for a while: all brackets twice as wide, so a whole gold
   piece per unit up to 20 left over and per unit up to 10 missing. Those numbers are in `travellers.trade`.
 
@@ -46,17 +46,17 @@ The numbers are in `trade` of `content/base/rules.json`.
 
 **Provisional**
 
-| Place | Gold | Drink | Armaments | Crystal |
-|---|---|---|---|---|
-| Capital | 15 | 15 | 15 | |
-| Smaller town | 10 | 5 | 5 | |
-| Great Temple | 15 | | | 5 |
-| Brewing village | 5 | 15 | | |
-| Smithing village | 5 | | 15 | |
-| Crystal village | 5 | | | 15 |
+| Place | Gold | Food | Drink | Armaments | Crystal |
+|---|---|---|---|---|---|
+| Capital | 15 | 20 | 15 | 15 | |
+| Smaller town | 10 | 10 | 5 | 5 | |
+| Great Temple | 15 | | | | 5 |
+| Brewing village | 5 | 10 | 15 | | |
+| Smithing village | 5 | 10 | | 15 | |
+| Crystal village | 5 | 10 | | | 15 |
 
 - The districts of brewing, smithing and the temple make 10, 15 and 20 more with their three buildings, and the
-  treasury does the same for gold. See [Districts](settlements.md#districts). They pay for themselves within 8 to 12
+  treasury does the same for gold. Provisions make 20, 30 and 40 more food, because it is worth half as much. See [Districts](settlements.md#districts). They pay for themselves within 8 to 12
   turns, so that villages stay worth fighting for.
 - In random worlds every player finds one village of each kind.
 
@@ -70,7 +70,7 @@ more raw good into goods instead, like a row of bakers for flour, see [Local eco
 
 **Provisional**
 
-- What a squad needs every turn adds up to about a twentieth of its price. Many figures need more drink, and heavy
+- What a squad needs every turn, not counting food, adds up to about a twentieth of its price. Many figures need more drink, and heavy
   armour needs more armaments. Creatures that only come with magic live on crystal, and most of them drink as well.
 - Levels change nothing, so veterans pay off. [Guards](settlements.md#garrisons) need a tenth of what they would need
   in an army.
@@ -81,24 +81,24 @@ more raw good into goods instead, like a row of bakers for flour, see [Local eco
 - A champion needs 5 crystal for their spells, which is as much as a temple makes. The mages' tower and the two larger
   libraries need 5 more each.
 
-| | Drink | Armaments |
-|---|---|---|
-| Light infantry | 4 | 2 |
-| Skirmishers | 4 | 4 |
-| Heavy infantry | 4 | 10 |
-| Light cavalry | 5 | 4 |
-| Mounted archers | 5 | 4 |
-| Heavy cavalry | 6 | 14 |
-| Archers | 3 | 2 |
-| Armoured archers | 3 | 6 |
-| Rangers | 4 | 8 |
+| | Food | Drink | Armaments |
+|---|---|---|---|
+| Light infantry | 4 | 4 | 2 |
+| Skirmishers | 4 | 4 | 4 |
+| Heavy infantry | 4 | 4 | 10 |
+| Light cavalry | 8 | 5 | 4 |
+| Mounted archers | 8 | 5 | 4 |
+| Heavy cavalry | 9 | 6 | 14 |
+| Archers | 3 | 3 | 2 |
+| Armoured archers | 3 | 3 | 6 |
+| Rangers | 4 | 4 | 8 |
 
 So an army with nothing but heavy cavalry costs more and more to keep, until the realm has the smithies for it. The
 numbers are in the files of the units.
 
 ## Food and hunger
 
-**Decided, not built yet**
+**Decided and built**
 
 - Followers and armies eat. Food is the cheapest good to buy and to sell: what is left over brings less gold than the
   other goods, and what is missing costs less. So too much or too little of it matters less than with the others.
@@ -109,9 +109,23 @@ numbers are in the files of the units.
 - Before a turn ends, the game warns that this is about to happen. When it happens, the news says how many have left and
   how many have starved.
 
-**Provisional**: food trades at half the price of the other goods, both ways.
+**Provisional**
 
-**Open**: how many leave and starve, and how much health armies lose, for how much is missing.
+- Food trades at half the price of the other goods, both ways. A shortage of 20 costs 16 gold instead of 32, and 20 left
+  over bring 9 instead of 18.
+- Ten followers eat one food per turn, at home and on their way, rounded up for the whole realm. A squad eats at least as
+  much as it drinks: 3 or 4 on foot, 8 or 9 on horseback. Champions, the undead and creatures of stone eat nothing. Guards
+  and armies at a place of their side need less food, as they need less of everything.
+- Hunger strikes in proportion to the part of all food that is missing. If there is none at all, each follower leaves with
+  a chance of 20% and starves with a chance of 10%, and every soldier who eats loses 20% of their full health. If half of
+  it is missing, all of that is half as much. Nobody in an army dies of it: they keep the last bit of their health, and
+  are easy to beat.
+- Whoever leaves for hunger is gone. They do not turn up in the settlements of others yet.
+- The warning comes whenever the turn ends without enough food and gold for the next one, also for those who have turned
+  off other questions.
+
+The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` and `yields` of units,
+places and buildings.
 
 ## Local economies
 
@@ -223,8 +237,8 @@ out of nothing. **Nothing of what follows is built yet.**
 **Decided.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard places, and all of
 them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
 
-**Built**: fame, the followers that it brings, and the follower that every recruit takes. Work, food and drink for
-followers are **not built yet**.
+**Built**: fame, the followers that it brings, the follower that every recruit takes, and the food that they eat. Work, and
+drink for followers, are **not built yet**.
 
 **Provisional**
 
