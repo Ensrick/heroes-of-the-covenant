@@ -92,7 +92,7 @@
     "guards": 1,
     "creatureOdds": 5000,
     "creaturesAfter": 3,
-    "ownOdds": 6700,
+    "ownOdds": 5000,
     "favouredLots": 3,
     "reserve": 5
   },

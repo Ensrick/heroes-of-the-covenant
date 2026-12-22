@@ -394,8 +394,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. A branch that the customs of its culture are made for is
-  three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In two of
-  three purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
+  three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
+  of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
   buildings of that branch stand, it wants nothing but the creatures of its people in half of its purchases, and
   builds what calls them. Then they come before mercenaries, too.
