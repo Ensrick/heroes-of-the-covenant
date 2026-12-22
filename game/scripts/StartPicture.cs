@@ -22,6 +22,7 @@ internal sealed partial class StartPicture : TileView
 
     public StartPicture(GameContent content, MapFile map)
     {
+        Content = content;
         _map = map;
         _grid = new Torus(map.Rows[0].Length, map.Rows.Count);
         _lands = map.Legend.ToDictionary(land => land.Key[0], land => (new Color(content.Terrains[land.Value].Color), content.Terrains[land.Value].Shape));
@@ -29,6 +30,8 @@ internal sealed partial class StartPicture : TileView
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
         Cover([.. _places.Select(place => (place.Key, place.Value))]);
     }
+
+    public GameContent Content { get; }
 
     protected internal override Torus Grid => _grid;
 

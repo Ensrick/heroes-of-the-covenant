@@ -105,6 +105,9 @@ public sealed class GameSession
         return session;
     }
 
+    /// <summary>The player gave an order. It may have been refused.</summary>
+    public event Action<CampaignCommand, CommandResult>? Executed;
+
     /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
     public (string Name, string Text)? NextNews()
     {
@@ -126,6 +129,7 @@ public sealed class GameSession
     {
         CommandResult result = Truth.Execute(command);
         RenewView();
+        Executed?.Invoke(command, result);
         return result;
     }
 

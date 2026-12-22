@@ -27,7 +27,8 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
-| Art, sound, music | Planned for the finished game, not for this repository |
+| Sounds | Buttons, marches, battles and the land around, from a free collection. The options make them louder and quieter |
+| Final art, sound and music | Planned for the finished game, not for this repository |
 
 ## Run it
 
@@ -64,6 +65,7 @@ fills the screen as a window without a frame, and F11 or Alt+Enter switches to a
 - `src/Covenant.Cli`: checks content and plays thousands of battles to measure balance.
 - `game`: the Godot project. It draws the state and sends commands. It decides nothing.
 - `content/base`: the open set of units, factions, terrain and maps, as JSON. It is loaded like a mod.
+- `content/sounds`: free sounds, and which of them belongs to what.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasons. [docs/design](docs/design) holds the game rules.
 
@@ -77,6 +79,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changing a unit needs no programming:
 | What | Licence |
 |---|---|
 | Everything in this repository: engine, map editor, tools, documentation, and the open set of content | [MIT](LICENSE), except for the code of conduct (CC BY 4.0) |
+| The sounds in `content/sounds`, from the "Oculus Audio Pack 01" by Oculus VR, LLC | [CC BY 4.0](content/sounds/SOURCES.toml) |
 | The official content of the finished game: story, gods, campaigns, maps, units and their numbers, art, music, sound | All rights reserved. It ships with the finished game only, and is not here |
 | The name "Heroes of the Covenant" | Not covered by the MIT licence |
 

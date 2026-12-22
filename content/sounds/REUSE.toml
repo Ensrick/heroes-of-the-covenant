@@ -1,0 +1,12 @@
+version = 1
+
+[[annotations]]
+path = "files/**.ogg"
+SPDX-FileCopyrightText = "2015 Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Which sound belongs to what. The whole folder has one licence.
+[[annotations]]
+path = ["*.json", "*.toml"]
+SPDX-FileCopyrightText = "2026 Ensrick and contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

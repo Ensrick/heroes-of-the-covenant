@@ -20,10 +20,13 @@ public sealed class ContentException(IReadOnlyList<string> problems)
 /// </summary>
 public static partial class ContentLoader
 {
-    /// <summary>Every pack in a folder, in the order in which they are loaded: the open set first, because the others may build on it, and then by name.</summary>
+    /// <summary>The packs of this repository. All others may build on them.</summary>
+    private static readonly string[] OpenPacks = ["base", "sounds"];
+
+    /// <summary>Every pack in a folder, in the order in which they are loaded: the open ones first, and then by name.</summary>
     public static IReadOnlyList<string> PacksIn(string folder) => Directory.Exists(folder)
         ? [.. Directory.GetDirectories(folder).Where(pack => File.Exists(Path.Combine(pack, "pack.json")))
-            .OrderBy(pack => Path.GetFileName(pack) != "base").ThenBy(Path.GetFileName, StringComparer.Ordinal)]
+            .OrderBy(pack => (uint)Array.IndexOf(OpenPacks, Path.GetFileName(pack))).ThenBy(Path.GetFileName, StringComparer.Ordinal)]
         : [];
 
     public static GameContent Load(params IReadOnlyList<string> packFolders)
@@ -42,6 +45,7 @@ public static partial class ContentLoader
         Dictionary<string, BuildingDef> buildings = [];
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
+        Dictionary<SoundCue, SoundDef> sounds = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -58,6 +62,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
             Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
+            CollectSounds(folder, sounds, problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -114,6 +119,7 @@ public static partial class ContentLoader
             Buildings = buildings.ToFrozenDictionary(),
             Spells = spells.ToFrozenDictionary(),
             Artifacts = artifacts.ToFrozenDictionary(),
+            Sounds = sounds.ToFrozenDictionary(),
         };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
@@ -162,6 +168,38 @@ public static partial class ContentLoader
 
     [GeneratedRegex("^[a-z0-9-]+:[a-z0-9-]+$")]
     private static partial Regex IdPattern();
+
+    /// <summary>Sounds have no ids. A pack replaces those of the packs before it that belong to the same thing.</summary>
+    private static void CollectSounds(string pack, Dictionary<SoundCue, SoundDef> into, List<string> problems)
+    {
+        string list = Path.Combine(pack, "sounds.json");
+        HashSet<SoundCue> seen = [];
+        foreach (SoundDef sound in File.Exists(list) ? Read<List<SoundDef>>(list, problems) ?? [] : [])
+        {
+            string name = $"sounds.json: {JsonNamingPolicy.CamelCase.ConvertName(sound.Cue.ToString())}";
+            if (!seen.Add(sound.Cue))
+            {
+                problems.Add($"{name} appears twice in this pack.");
+            }
+
+            if (sound.Files.Count == 0)
+            {
+                problems.Add($"{name} needs at least one file.");
+            }
+
+            if (sound.Volume is < 1 or > 100)
+            {
+                problems.Add($"{name}: volume must be from 1 to 100, not {sound.Volume}.");
+            }
+
+            string home = Path.GetFullPath(pack) + Path.DirectorySeparatorChar;
+            string[] files = [.. sound.Files.Select(file => Path.GetFullPath(Path.Combine(home, file)))];
+            problems.AddRange(files.Zip(sound.Files)
+                .Where(file => !file.First.StartsWith(home, StringComparison.Ordinal) || !file.First.EndsWith(".ogg", StringComparison.Ordinal) || !File.Exists(file.First))
+                .Select(file => $"{name}: '{file.Second}' is not an .ogg file in this pack."));
+            into[sound.Cue] = sound with { Files = files };
+        }
+    }
 
     /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>
     private static void Collect<T>(string file, Dictionary<string, T> into, Func<T, string> idOf, HashSet<string> seen, List<string> problems)
