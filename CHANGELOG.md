@@ -353,3 +353,6 @@ and maps carry their own format versions.
 - Random worlds have one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts or wetlands. You
   choose it or leave it to luck, and the first line of a game names it. In a duel the way to your rival is not always
   equally long any more.
+- Every game writes a chronicle: towns and temples taken and lost, lords who fell, rivals out of the game, the first hero
+  and the first creatures, villages that became towns, and the largest battles with what both sides lost. It tells only
+  what you knew at the time. Saves from before still open, and their chronicle begins where they go on.

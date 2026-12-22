@@ -48,6 +48,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         LookAround();
         FollowPlan();
+        BeginChronicles();
     }
 
     /// <summary>The campaign as a player knows it right now. Ask again after every command.</summary>
@@ -106,6 +107,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             LookAround();
             FollowPlan();
+            KeepChronicles();
         }
 
         return new CommandResult(refusal, [.. _events]);
@@ -131,6 +133,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Finish(battle, State.Pending);
         LookAround();
         FollowPlan();
+        KeepChronicles();
         return new CommandResult(null, [.. _events]);
     }
 
@@ -587,6 +590,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         // Experience follows the worth of what the other side lost, whoever won and however it was fought.
         int attackerStrength = StrengthOf(attacker.Squads);
         int defenderStrength = StrengthOf(defenders);
+        (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
         List<Squad> fought = [.. attacker.Squads, .. defenders];
@@ -620,7 +624,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         });
         _events.Add(new BattleResolved(
             attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot,
-            [.. fought.Select(SquadLeft.Of)]));
+            [.. fought.Select(SquadLeft.Of)])
+        {
+            Attacking = attacking.After(fought.Take(attacking.Squads)),
+            Defending = defending.After(fought.Skip(attacking.Squads)),
+        });
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
         if (attacker.Squads.Count > 0 && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)

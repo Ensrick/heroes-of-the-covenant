@@ -168,6 +168,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a player remembers something that cannot be.";
         }
 
+        // It names those who took part, and shows where it was.
+        if (!state.Players.TrueForAll(player => player.Chronicle.Entries.TrueForAll(entry => entry.IsWhole && IsOwner(entry.Who) && (entry.Places ?? []).All(place => IsPlace(place.Position)))))
+        {
+            yield return "the story of the game tells of somebody or somewhere that does not exist.";
+        }
+
         List<Site> sites = [.. state.Sites, .. remembered];
         if (!sites.TrueForAll(site => IsCount(site.Followers, 0) && site.Settled >= 0 && site.Settled <= site.Followers)
             || !state.Players.TrueForAll(player => IsCount(player.FameLeftOver, 0))

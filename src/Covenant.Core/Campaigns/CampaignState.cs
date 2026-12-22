@@ -93,6 +93,7 @@ public sealed class CampaignState
                 hash.Add(entry.Event);
             }
 
+            player.Chronicle.AddTo(hash);
             hash.Add(Convert.ToHexString(player.Knowledge.Seen));
             foreach (SeenSite seen in player.Knowledge.Sites)
             {
@@ -249,6 +250,9 @@ public sealed class Player
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
+
+    /// <summary>The story of the game as the player lived it. It stays empty for the computer.</summary>
+    public Chronicle Chronicle { get; init; } = new();
 }
 
 /// <param name="Event">Id of a <see cref="MapEvent"/>.</param>
