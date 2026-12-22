@@ -36,6 +36,7 @@ internal sealed partial class SquadCard : Button
 
         // Spears are longer than whoever holds them.
         ClipContents = true;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         CustomMinimumSize = isLarge ? new Vector2(52, 72) : new Vector2(40, 54);
         foreach ((string state, string fill, string frame) in ((string, string, string)[])
             [("normal", "17181c", "45403a"), ("hover", "2a2f39", "a5854c"), ("pressed", "343c4b", "a5854c"), ("hover_pressed", "4b5a73", "f3dfa8"), ("disabled", "262b35", "5f5138")])
@@ -46,6 +47,9 @@ internal sealed partial class SquadCard : Button
             AddThemeStyleboxOverride(state, box);
         }
     }
+
+    /// <summary>Whether it has a picture that a content pack brought.</summary>
+    public bool HasStill => _squad.Person.Still is not null;
 
     public void Show(SquadState squad)
     {
@@ -62,7 +66,7 @@ internal sealed partial class SquadCard : Button
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
         float bars = _squad.Mana is null ? 5 : 9;
         _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isLarge ? 0.54f : 0.4f);
-        _painter.Brush.DrawOn(this);
+        _painter.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
             // Whoever stays behind stands in the dark.
