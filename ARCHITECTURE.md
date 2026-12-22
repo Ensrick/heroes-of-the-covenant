@@ -45,6 +45,13 @@ bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to ke
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
 like any other place. The furthest zoom is limited so that no tile can appear twice on screen.
 
+## How figures are drawn
+
+`Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
+draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
+it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
+`Brush` draws all of them at once. Final art takes the place of `FigureModel` and keeps the rest.
+
 ## Known limits
 
 - The world is redrawn tile by tile whenever it changes. That is fine for placeholders, not for final art.

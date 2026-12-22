@@ -40,6 +40,9 @@ internal struct FigurePose
     /// <summary>Lights up for a moment when it is hit.</summary>
     public float Flash;
 
+    /// <summary>Grows dark on whoever has died.</summary>
+    public float Shade;
+
     /// <summary>Slow movement of whoever stands around, as an angle.</summary>
     public float Breath;
 }
@@ -535,7 +538,7 @@ internal sealed class FigureModel(Brush brush)
 
     private void Add(Color color, int corners, params ReadOnlySpan<Ball> balls)
     {
-        _hulls.Add((_balls.Count, balls.Length, _pose.Flash > 0 ? color.Lerp(Colors.White, 0.6f * _pose.Flash) : color, corners));
+        _hulls.Add((_balls.Count, balls.Length, color.Darkened(0.4f * _pose.Shade).Lerp(Colors.White, 0.6f * _pose.Flash), corners));
         _balls.AddRange(balls);
     }
 

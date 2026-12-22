@@ -17,7 +17,7 @@ public partial class Main : Node
     private const string NoWayOut = "Your troops cannot get away this time.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
-    internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses.";
+    internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses, Home shows everyone.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
 
@@ -201,6 +201,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("hand_to_hand"))
             {
                 SwapWeapons();
+            }
+            else if (@event is InputEventKey { Pressed: true, PhysicalKeycode: Key.Home })
+            {
+                battle.ShowEveryone();
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
@@ -1083,7 +1087,8 @@ public partial class Main : Node
 
     private void BeginBattle(int side, (int Attacker, int Defender) owners)
     {
-        _battleView = new BattleView { Session = _session, Owners = owners, FreeArea = AreaBetweenBars };
+        GridPoint place = _session.View.State.Pending!.Target;
+        _battleView = new BattleView { Session = _session, Owners = owners, FreeArea = AreaBetweenBars, Land = new Color(_session.View.Map.TerrainAt(place).Color) };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;

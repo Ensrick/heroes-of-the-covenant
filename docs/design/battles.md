@@ -3,6 +3,7 @@
 **Decided**
 
 - Speed from 0.5x to 10x in steps of 0.5, 2x by default. Pausing is always possible, and orders can be given while paused.
+- Battles are seen from the same angle as the world map, with figures that stand on the ground.
 - Drag a box to select several squads.
 - Shots are limited: about 60 on the ground, fewer for flyers.
 - No unavoidable instant kills.
@@ -18,6 +19,10 @@
 
 **Provisional**
 
+- The view shows everybody by itself, and gives way when somebody would leave it. The wheel, the arrow keys, the middle
+  mouse button and an edge of the screen move it, and Home shows everybody again.
+- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
+  Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
 - You command whole squads. Each figure moves, fights and dies on its own.
 - Damage beyond a kill carries over to the next figure of the squad.
 - Archers without shots fight hand to hand.
@@ -129,7 +134,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 **Decided, not built yet**
 
 - The swipe of a dragon can throw farther than its bite, which hurts more. So far every unit has only one blow.
-- A light stagger shows in a part of the body. So far the battle screen only shows who reels and who lies on the ground.
+- A light stagger shows in a part of the body. So far the whole figure leans back for a moment.
 
 **Provisional**. The numbers are in `poise` in `content/base/rules.json`, and in `mass`, `melee.force` and
 `ranged.force` of the units.

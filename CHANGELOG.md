@@ -13,6 +13,8 @@ and maps carry their own format versions.
 - On the world map a left click only selects, and a right-click shows the path and goes. Before, a left click did both.
 - Space ends the turn, and Enter still does. The game asks first while an army can still move, which can be turned off in
   the new options of the menu.
+- Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
+  round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
 
@@ -29,6 +31,7 @@ and maps carry their own format versions.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
+- A `look` for every unit in the content files, from which the game draws its figures.
 - Shooters told to fight hand to hand keep their shots until they are told to shoot again: Swap Weapons in battle, or F.
 - Square buttons right above the orders of a battle for everything that the selected squads can do: Swap Weapons (F),
   and the spells of a selected caster (1 to 9). While the mouse rests on one, it explains itself, with its key in

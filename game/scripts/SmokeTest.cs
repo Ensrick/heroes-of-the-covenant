@@ -247,6 +247,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
+        await LookAroundTheField(view);
         await CastASpell(view);
         await FightHandToHand(view);
         await Choose("Automatic");
@@ -1321,12 +1322,34 @@ internal sealed class SmokeTest(Main main, string? pictures)
         static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
     }
 
+    /// <summary>The view can be moved and zoomed like that of the world, and one key shows everybody again.</summary>
+    private async Task LookAroundTheField(BattleView view)
+    {
+        Rect2 free = view.FreeArea();
+        BattlePoint seen = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.IsActive).Centre;
+        BattlePoint aside = new(seen.X + BattlePoint.Tile, seen.Y);
+        (Vector2 before, float tile) = (view.ToScreen(seen), view.ToScreen(seen).DistanceTo(view.ToScreen(aside)));
+        await Click(before, MouseButton.WheelUp);
+        await Click(before, MouseButton.WheelUp);
+        Check(view.ToScreen(seen).DistanceTo(before) < 1, "what lies under the mouse stays there when the wheel zooms");
+        Check(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)) > tile * 1.2f && !view.ShowsEveryone, "the wheel makes the figures larger");
+
+        before = view.ToScreen(seen);
+        await MoveMouse(new Vector2(0, free.GetCenter().Y), Vector2.One, 0);
+        await WaitUntil(() => view.ToScreen(seen).X > before.X + 5);
+        await MoveMouse(free.GetCenter(), Vector2.One, 0);
+        await Press(Key.Home);
+        await NextFrames();
+        Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
+    }
+
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
     {
-        (int width, int height, int half) = (view.Battle.Arena.Width * BattlePoint.Tile, view.Battle.Arena.Height * BattlePoint.Tile, BattlePoint.Tile / 2);
-        BattlePoint[] corners = [new(half, half), new(width - half, half), new(half, height - half), new(width - half, height - half)];
-        BattlePoint emptiest = corners.MaxBy(corner => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(corner)));
+        Arena arena = view.Battle.Arena;
+        Rect2 inside = view.FreeArea().Grow(-10);
+        BattlePoint emptiest = Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point)));
         await Click(view.ToScreen(emptiest));
         Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
     }
@@ -1572,12 +1595,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         if (main.CurrentBattle is { } battle)
         {
-            Arena arena = battle.Battle.Arena;
-            Rect2 field = new Rect2(battle.ToScreen(default), Vector2.Zero).Expand(battle.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile, arena.Height * BattlePoint.Tile)));
-
-            // A pixel less on each side, for the rounding where the field touches a bar.
-            Control? over = main.Panels.FirstOrDefault(panel => panel != main.Dialog.Panel && panel.GetGlobalRect().Intersects(field.Grow(-1)));
-            Check(over is null, $"{name}: the battlefield at {field} lies free of the panel at {over?.GetGlobalRect()}");
+            Check(battle.ShowsEveryone, $"{name}: the view of the battle shows everybody by itself");
+            Rect2[] bars = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
+            foreach (BattleFigure figure in battle.Battle.Figures.Where(figure => figure.IsAlive && !battle.Battle.SquadOf(figure.Id).HasEscaped))
+            {
+                Vector2 feet = battle.ToScreen(figure.Position);
+                Check(screen.HasPoint(feet) && !Array.Exists(bars, bar => bar.HasPoint(feet)), $"{name}: the figure at {feet} is on the screen, and no panel covers it");
+            }
         }
 
         if (pictures is null)

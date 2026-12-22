@@ -24,6 +24,28 @@ what is there. It cannot contain code.
    what your units are worth, and `campaigns` lets the computer play with them.
 5. Start the game. It loads the open set first, and then all other packs in the order of their folder names.
 
+### What a unit looks like
+
+There are no pictures yet. The game draws simple figures itself, and `look` in the record of a unit says how:
+
+```json
+"look": { "weapon": "axe", "shield": "round", "mount": "horse", "size": 10800, "helmet": true, "hide": "4b3a2c" }
+```
+
+| Part | What it can be |
+|---|---|
+| `body` | `person`, `horse`, `hound` or `cat` |
+| `weapon` | `none`, `sword`, `spear`, `lance`, `axe`, `club`, `dagger` or `staff` |
+| `shot` | `bow` or `javelin`, for units that shoot |
+| `shield` | `none`, `round` or `tall` |
+| `mount` | `horse`, `hound` or `cat` |
+| `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal |
+| `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `hide` is that of the mount. Without `cloth` it wears the colour of its side |
+| `helmet`, `armoured`, `cape`, `horn`, `mane` | `true` or `false`. The mane of a person is a beard |
+
+All of them can be left out, and `look` too. Then the game picks something that fits the role of the unit. The `traits`
+of a race can have a `size`, a `girth` and a `beard`, for all of its troops.
+
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.
 
