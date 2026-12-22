@@ -188,13 +188,13 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Squads that find no room in the leading army gather at home until there are this many of them. Then they are an army of their
 /// own. With one of them, everybody sets out alone.
 /// </param>
-/// <param name="Escort">Recruits only leave for a leading army far away together with so many others, or as many as it has room for. With one, everybody goes alone.</param>
+/// <param name="FewOdds">How strong such a small group has to be to attack a rival on its way, compared with the defenders. With 0 it attacks nobody at all.</param>
 /// <param name="Rearm">With fewer squads than this a leading army is broken: squads come before buildings that do not pay soon.</param>
 /// <param name="RearmAfter">Nobody's army counts as broken in the first turns, up to this one.</param>
-/// <param name="Rally">A leading army with fewer squads than this waits at home for others, after the same turn.</param>
+/// <param name="Rally">A leading army with fewer squads than this first goes to meet its other squads, after the same turn.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int RichOdds = 20_000, int Reserve = 1, int Escort = 1,
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int RichOdds = 20_000, int Reserve = 1, int FewOdds = 0,
     int Rearm = 0, int RearmAfter = 0, int Rally = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>

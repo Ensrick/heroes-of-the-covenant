@@ -196,10 +196,14 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         double uneven = results.Average(result => result.Clashes.Count(clash => clash.Attacking == 1 || clash.Defending == 1));
         double alone = results.Average(result => result.Clashes.Count(clash => clash.IsAlone));
         (Chronicle.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
-        Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true):F1} and {AttacksAlone(isOurs: false):F1}, "
+        Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
             + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
 
-        double AttacksAlone(bool isOurs) => results.Index().Average(result => result.Item.Clashes.Count(clash => clash.Attacking == 1 && (clash.Attacker == result.Index / 2 % 2) == isOurs));
+        string AttacksAlone(bool isOurs)
+        {
+            Chronicle.Clash[] attacks = [.. results.Index().SelectMany(result => result.Item.Clashes.Where(clash => clash.Attacking == 1 && (clash.Attacker == result.Index / 2 % 2) == isOurs))];
+            return $"{attacks.Length / (double)games:F1} (lost {attacks.Count(clash => clash.IsLost) / (double)games:F2})";
+        }
 
         string Returned(bool isOurs) => $"{defeats.Count(defeat => defeat.IsOurs == isOurs && defeat.Defeat.HasReturned)} of {defeats.Count(defeat => defeat.IsOurs == isOurs)}";
     }

@@ -227,7 +227,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.favouredLots", rules.Opponent.FavouredLots, 1, 100),
         .. InRange("rules", "opponent.latestPatience", rules.Opponent.LatestPatience, 0, 1000),
         .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, rules.ArmyMaximumSquads),
-        .. InRange("rules", "opponent.escort", rules.Opponent.Escort, 1, rules.ArmyMaximumSquads),
+        .. InRange("rules", "opponent.fewOdds", rules.Opponent.FewOdds, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.rearm", rules.Opponent.Rearm, 0, rules.ArmyMaximumSquads),
         .. InRange("rules", "opponent.rearmAfter", rules.Opponent.RearmAfter, 0, 1000),
         .. InRange("rules", "opponent.rally", rules.Opponent.Rally, 0, rules.ArmyMaximumSquads),

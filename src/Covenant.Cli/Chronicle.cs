@@ -25,11 +25,15 @@ internal sealed class Chronicle(GameContent content, int players)
     private readonly List<Clash> _clashes = [];
     private PendingBattle? _last;
 
+    /// <summary>Whether the last battle was one between two players, so that somebody has to look what became of it.</summary>
+    private bool _isOpen;
+
     /// <param name="Attacking">Squads of the attacker.</param>
     /// <param name="Defending">Squads of the defender, guards and army together.</param>
     /// <param name="IsForPlace">Whether only guards defend a place.</param>
     /// <param name="Worth">What the attackers are worth.</param>
-    public sealed record Clash(int Turn, int Attacker, int Defender, int Attacking, int Defending, bool IsForPlace, int Worth)
+    /// <param name="IsLost">Whether nobody is left of the attackers.</param>
+    public sealed record Clash(int Turn, int Attacker, int Defender, int Attacking, int Defending, bool IsForPlace, int Worth, bool IsLost = false)
     {
         public bool IsInForce => Worth >= InForce;
 
@@ -58,6 +62,12 @@ internal sealed class Chronicle(GameContent content, int players)
             }
         }
 
+        if (_isOpen && state.Pending != _last)
+        {
+            _isOpen = false;
+            _clashes[^1] = _clashes[^1] with { IsLost = campaign.FindArmy(_last!.AttackingArmy) is null };
+        }
+
         if (state.Pending is { } battle && battle != _last)
         {
             Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
@@ -66,6 +76,7 @@ internal sealed class Chronicle(GameContent content, int players)
             {
                 _clashes.Add(new Clash(
                     state.Turn, attacker.Owner, defender, attacker.Squads.Count, campaign.DefendersAt(battle.Target).Count, campaign.ArmyAt(battle.Target) is null, WorthOf(attacker.Squads)));
+                _isOpen = true;
             }
         }
 

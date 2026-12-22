@@ -455,32 +455,36 @@ public static class CampaignAi
             }
         }
 
-        // A few squads alone would only die one by one. So they start no fights: they go to the leading army, or wait for others
-        // at home when it has no room, or when the way is long. A broken leading army waits there too.
+        // Whoever has lost most of the leading army first meets those who are left, instead of waiting until they find the way.
         Army? leading = LeadingArmyOf(campaign, army.Owner);
-        Army? leader = LeaderOf(campaign, army);
-        bool isLeading = army == leading;
-        bool isFar = leader is not null && army.Squads.Count < Math.Min(rules.Opponent.Escort, rules.ArmyMaximumSquads - leader.Squads.Count)
-            && !costs.IsWithin(leader.Position, 2 * campaign.FullMovement(army.Squads));
-        bool isFew = isLeading ? campaign.State.Turn > rules.Opponent.RearmAfter && army.Squads.Count < rules.Opponent.Rally : army.Squads.Count < rules.Opponent.Reserve;
-        if (leader is not null && !isFar)
+        if (army == leading && campaign.State.Turn > rules.Opponent.RearmAfter && army.Squads.Count < rules.Opponent.Rally)
+        {
+            Army[] friends = [.. campaign.State.Armies.Where(other => other.Owner == army.Owner && LeaderOf(campaign, other) == army)];
+            foreach ((Army friend, int _) in costs.Closest(friends, other => other.Position))
+            {
+                yield return friend.Position;
+            }
+        }
+
+        if (LeaderOf(campaign, army) is { } leader)
         {
             yield return leader.Position;
         }
 
-        if ((isFar || isFew)
+        long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
+        if (army.Squads.Count < rules.Opponent.Reserve && army != leading
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
+            // Alone they would only die one by one, so they wait for others at home. On the way they take what nobody defends.
+            foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(IsEasy), target => target.Position))
+            {
+                yield return free.Position;
+            }
+
             yield return home.Position;
             yield break;
         }
 
-        if (isFar)
-        {
-            yield return leader!.Position;
-        }
-
-        long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.NetIncomeOf(army.Owner);
 
         // Whoever runs out of gold looks for places that pay first. A full army has nothing left to wait for, so it
@@ -510,6 +514,9 @@ public static class CampaignAi
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
             && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
+
+        bool IsEasy(Target target) => target.Needed == 0 || (rules.Opponent.FewOdds > 0 && strength >= target.Needed
+            && (target.Owner == Player.Nobody || strength * (campaign.State.Players[army.Owner].RivalOdds ?? rules.Opponent.RivalOdds) >= target.Needed * rules.Opponent.FewOdds));
 
         bool IsFirstChoice(Target target) =>
             (isHunting && target.Owner != Player.Nobody) || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)
