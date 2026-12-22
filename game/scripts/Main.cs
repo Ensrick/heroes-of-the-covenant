@@ -698,10 +698,12 @@ public partial class Main : Node
         }
 
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
-        string followers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower) ? $" Followers here: {place.Followers}." : string.Empty;
+        bool takesFollowers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower);
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold.{followers} {recruits.Text}",
+            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
+                + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
+                + (takesFollowers ? string.Empty : " Only magical creatures come here, once one of your towns has the building for them."),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
@@ -724,15 +726,13 @@ public partial class Main : Node
         UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
         if (offered.Length == 0)
         {
-            return new RecruitChoices(Text("refusal.hostile"), [], [], []);
+            return new RecruitChoices(Text("refusal.hostile"), Text("refusal.hostile"), [], [], []);
         }
 
         return new RecruitChoices(
-            (left > 0 ? $"Left to recruit this turn: {left}. " : "More recruits come next turn. ")
-                + (everyone.Any(unit => unit.TakesFollower)
-                    ? "Every new squad takes a follower, except magical creatures, and joins the army at this place if there is room, or forms a new one. Heroes are in the last row. "
-                    : "Only magical creatures come here, once one of your towns has the building for them. A new squad joins the army at this place if there is room, or forms a new one. ")
-                + "Rest the mouse on someone to see what they can do.",
+            left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
+            "So many squads can still be recruited here this turn. Each of them takes a follower, except magical creatures. "
+                + "A new squad joins the army at this place if there is room, or forms a new one.\nWhat is missing for the others can be built in your towns.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
             [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
@@ -746,16 +746,17 @@ public partial class Main : Node
         Choice Offer(UnitDef unit)
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
-            string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs);
+            string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs)
+                + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
             Person person = PersonOf(unit);
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person)
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person, ChoiceState.Locked)
                 : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.AmountsInLines(needs)})"),
-                    price > gold ? null : () => Recruit(place, unit), hint, person);
+                    price > gold ? null : () => Recruit(place, unit), hint, person, IsTooDear: price > gold);
         }
     }
 
@@ -828,22 +829,25 @@ public partial class Main : Node
                 : isByHand ? "You send all followers yourself."
                 : sent.Length > 0 ? "At the end of your turn, those with nothing to do whom you have not sent go where guards are wanted."
                 : idle < place.Followers ? "At the end of your turn, those with nothing to do go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
-            place.Guards.Count > 0 ? "Instead of a recruit, a guard can join the army here for the same price." : string.Empty,
         ];
         return new FollowerChoices(
             string.Join(' ', text.Where(part => part.Length > 0)),
+            "So many squads guard this place, and it has room for so many. Each of them is one follower.\n"
+                + "Instead of a recruit, a guard can join the army here for the same price.",
             place.Followers > 0 && !isHostile,
             [.. place.Guards.Select(Offer)],
-            new Choice(isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand, show)));
+            new Choice(isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand, show), isByHand
+                ? "At the end of your turns, all followers go to work and on guard by themselves again."
+                : "From then on nobody begins to work or goes on guard anywhere until you say so."));
 
         Choice Offer(Squad guard)
         {
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
-            string hint = EffectText.Describe(_session.Content.Rules, unit, guard.Level, campaign.NeedsOf(player, guard));
+            string hint = EffectText.Describe(_session.Content.Rules, unit, guard.Level, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit";
             string name = $"{unit.Name}, level {guard.Level}";
             return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint, PersonOf(unit))
-                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit));
+                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
         }
     }
 
@@ -986,16 +990,14 @@ public partial class Main : Node
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
-                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that."));
+                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
+                    IsTooDear: rules.TradePrice > gold));
         }
 
         _dialog.Ask(
             $"Travellers: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
-                + (mercenaries.Length == 0 ? string.Empty
-                    : " Mercenaries take no follower, whatever side they come from, and need what any squad needs. They join the army here, or form a new one.")
-                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
-                + (merchants.Length == 0 ? string.Empty : " An artifact that you buy waits here for a champion of yours."),
+                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty),
             Nothing,
             [[.. mercenaries.Select(Hire)], wares],
             ("Back", Nothing));
@@ -1007,12 +1009,14 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)),
-                PersonOf(unit));
+                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
+                PersonOf(unit),
+                IsTooDear: price > gold);
         }
 
         Choice Sell(ArtifactDef artifact) =>
-            new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact), EffectText.Describe(artifact));
+            new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
+                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", IsTooDear: artifact.Price > gold);
     }
 
     private void HireMercenary(Site place, Squad squad)

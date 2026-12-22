@@ -459,23 +459,41 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
 
-        // The picture shows the barracks of the warriors' guild, the last of the districts by name.
         TownPicture picture = main.TownScreen.Picture;
-        int guild = Find<Button>(picture).Count() - 1;
+        Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(cheapest.Name).IsVisibleInTree(), "the town shows its picture and its recruits at once");
+        CheckNamesOf(picture);
+        int guild = NumberOf("Warriors' guild");
         Vector2 barracks = picture.PlotOnScreen(guild, 0);
         Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
         Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
         Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
         await Click(barracks);
         Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
+        Check(picture.Plate == "Barracks\nbuilt", $"and says what it is, not \"{picture.Plate}\"");
+        await MoveMouse(picture.PlotOnScreen(guild, 1), Vector2.One, 0);
+        Check(Find<Button>(main.TownScreen).OfType<ChoiceButton>().SingleOrDefault(button => button.IsLit)?.Text.StartsWith("Stables\n", StringComparison.Ordinal) == true, "the mouse on a plot lights up its button in the list");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
         await RestMouseOn(ButtonNamed("Mages' tower"));
         await Photograph("town-build");
-        await Choose("Mages' tower");
-        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower"), "a building is paid for and stands at once");
+
+        // In the picture the first click says what a building costs, and the second builds it. A double click is only the first.
+        Vector2 tower = picture.PlotOnScreen(NumberOf("Mages' guild"), 0);
+        await Click(tower);
+        Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
+        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
+        await Photograph("town-plot");
+        Check(player.Gold == gold && !capital.HasBuilt, "a double click builds nothing, because nobody can have read the price");
+        await Click(tower);
+        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for and stands at once");
         Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
+        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
+        Check(!picture.Plate.Contains("Click", StringComparison.Ordinal), $"and the plots do not offer more, not \"{picture.Plate}\"");
+        gold = player.Gold;
+        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
+        Check(player.Gold == gold && capital.Buildings.Count(building => session.Content.Buildings[building].District == "base:mages-guild") == 1, "another click on one of them does nothing");
+        await Photograph("town-built");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
@@ -525,6 +543,20 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
 
         string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
+
+        int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
+    }
+
+    /// <summary>The picture of a town shows all of it at once, so the name of every district can be read and clicked.</summary>
+    private static void CheckNamesOf(TownPicture picture)
+    {
+        Rect2 shown = picture.GetGlobalRect();
+        Rect2[] names = [.. picture.Names.Select(name => name.GetGlobalRect())];
+        foreach (Rect2 name in names)
+        {
+            Check(shown.Encloses(name), $"the name at {name} is inside of the picture at {shown}");
+            Check(names.Count(other => other.Intersects(name)) == 1, $"no other name covers the one at {name}");
+        }
     }
 
     private async Task LeaveTheLordBehind()
@@ -675,7 +707,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LookAt(capital);
         await Choose("Enter town");
         Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
+        await Open(TownPart.Recruit);
+        ChoiceState[] states = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Select(button => button.State)];
+        Check(states.Contains(ChoiceState.Now) && states.Contains(ChoiceState.Locked) && states.SequenceEqual(states.Order()), "whoever can join now comes first, and whoever waits for a building last");
         await Photograph($"{pictures}town-people");
+        await RestMouseOn(main.TownScreen.TabOf(TownPart.Recruit));
+        await Photograph($"{pictures}town-rules");
 
         UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
         UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
@@ -685,19 +722,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
         await RestMouseOn(ButtonNamed(recruit.Name));
         await Photograph($"{pictures}town-recruit-hint");
-        ScrollContainer ground = Find<ScrollContainer>(main.TownScreen).First();
-        int scrolled = ground.ScrollVertical;
+        ScrollContainer strip = main.TownScreen.Strip;
+        int scrolled = strip.ScrollVertical;
         await Choose(recruit.Name);
         Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
             $"a click in the town recruits at once, not \"{main.Message}\"");
         Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
             && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.EndsWith("\ncan join next turn", StringComparison.Ordinal),
             "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
-        Check(ground.ScrollVertical == scrolled, "the town stays where the player has scrolled to");
+        Check(strip.ScrollVertical == scrolled && main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", "the strip stays where the player has scrolled to, and says that this was all for now");
+        await Photograph($"{pictures}town-recruited");
+        await Open(TownPart.Guards);
+        Check(main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count} of {campaign.RoomAt(capital)}" && !ButtonsNamed(recruit.Name).Any(), "the strip shows one part at a time");
         string guard = $"{session.Content.Units[capital.Guards[0].Unit].Name}, level {capital.Guards[0].Level}";
         Check(ButtonsNamed(guard).All(button => button.Disabled), "a guard who joins the army counts as a recruit");
         Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody can stand guard without room");
-        await Photograph($"{pictures}town-recruited");
+        await Photograph($"{pictures}town-guards");
 
         // Followers who go on guard by themselves would take the room that the guard leaves.
         await Choose("Send all of them yourself");
@@ -706,6 +746,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await EndTurn();
         await LookAt(capital);
         await Choose("Enter town");
+        Check(main.TownScreen.TabOf(TownPart.Picture).Visible ? main.TownScreen.Picture.IsVisibleInTree() : main.TownScreen.TabOf(TownPart.Guards).ButtonPressed,
+            "the strip still shows what the player left it on, and where the picture has no room beside it, the picture comes first");
+        await Open(TownPart.Guards);
         Squad enlisted = capital.Guards[0];
         int guards = capital.Guards.Count;
         (gold, followers, price) = (player.Gold, capital.Followers, campaign.PriceOf(session.HumanPlayer, enlisted));
@@ -744,9 +787,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WriteInto(howMany, "1");
         await Press(Key.P);
         Check(InTown(hostile), "P goes to the next town, even while the player writes a number");
-        Check(!ButtonsNamed(recruit.Name).Any() && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody joins or goes anywhere in a hostile town");
+        Check(main.TownScreen.TabOf(TownPart.Guards).ButtonPressed && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody goes anywhere in a hostile town");
+        await Open(TownPart.Recruit);
+        Check(!ButtonsNamed(recruit.Name).Any(), "nobody joins in a hostile town");
         await Photograph($"{pictures}town-hostile");
         await Press(Key.P);
+        await Open(TownPart.Guards);
         await ScrollTo(howMany);
         await WriteInto(howMany, "1");
         await Press(Key.Escape);
@@ -784,8 +830,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Arrange(session, () => capital.Buildings.AddRange(["base:brewery", "base:market"]));
         await Press(Key.Escape);
         await Choose("Enter town");
+        await Open(TownPart.Work);
         SpinBox[] fields = [.. main.TownScreen.Work.Fields];
-        Check(fields.Length == 3 && fields.Sum(field => field.Value) == 20, "the town shows who works in every industry");
+        Check(fields.Length == 3 && fields.Sum(field => field.Value) == 20 && main.TownScreen.TabOf(TownPart.Work).Text == "Work: 20 of 20", "the town shows who works in every industry");
         await ScrollTo(fields[0]);
         await WriteInto(fields[0].GetLineEdit(), "7");
         Check(capital.Work.SequenceEqual([new WorkOrder(Brewing, 7)]) && Brewers() == 7 && InTown(), $"the player decides how many brew, not \"{main.Message}\"");
@@ -807,11 +854,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         Check(capital.Work.SequenceEqual([new WorkOrder(Brewing, shown)]), "Enter keeps the number that is there");
 
-        // The wheel moves the town, also with the mouse on a field. With small text there is nothing to move.
-        int wheel = Find<ScrollContainer>(main.TownScreen).First().ScrollVertical;
+        // The wheel moves the strip, also with the mouse on a field. With small text there is nothing to move.
+        int wheel = main.TownScreen.Strip.ScrollVertical;
         await WriteInto(fields[0].GetLineEdit(), "5");
         await Click(fields[0].GetGlobalRect().GetCenter(), MouseButton.WheelUp);
-        Check(capital.Work.SequenceEqual([new WorkOrder(Brewing, 5)]) && (wheel == 0 || Find<ScrollContainer>(main.TownScreen).First().ScrollVertical < wheel), "the wheel moves the town and changes no number");
+        Check(capital.Work.SequenceEqual([new WorkOrder(Brewing, 5)]) && (wheel == 0 || main.TownScreen.Strip.ScrollVertical < wheel), "the wheel moves the strip and changes no number");
 
         // Another town with the same work gets no number that was written here.
         Site town = campaign.State.Sites.First(site => site.Owner != session.HumanPlayer && campaign.PlaceOf(site) is { Kind: PlaceKind.Town } place && place.Id != capital.Place);
@@ -823,6 +870,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         });
         await Press(Key.Escape);
         await Choose("Enter town");
+        await Open(TownPart.Work);
         await ScrollTo(fields[0]);
         await WriteInto(fields[0].GetLineEdit(), "4");
         await Press(Key.P);
@@ -832,11 +880,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         // Whoever sends all followers decides about work too. Everybody goes on with what they do.
         await Press(Key.P);
         int[] working = [.. campaign.WorkAt(capital).Select(industry => industry.Workers)];
+        await Open(TownPart.Guards);
         await Choose("Send all of them yourself");
+        await Open(TownPart.Work);
         Check(campaign.WorkAt(capital).Select(industry => industry.Workers).SequenceEqual(working) && ButtonsNamed("By themselves").All(button => button is { Disabled: true, ButtonPressed: false }),
             "nobody stops to work when the player sends all followers");
         await Photograph($"{pictures}work-by-hand");
+        await Open(TownPart.Guards);
         await Choose("Let them go by themselves");
+        await Open(TownPart.Work);
         Check(capital.Work.Count == 0 && ButtonsNamed("By themselves").All(button => button is { Disabled: false, ButtonPressed: true }), "all of them go by themselves again");
         await Press(Key.Escape);
         await SaveAndLoad();
@@ -1522,6 +1574,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         await Choose("Warriors' guild");
         Check(ButtonNamed("Warriors' guild").ButtonPressed, "a click on the name of a district chooses it");
+        CheckNamesOf(main.TownScreen.Picture);
         await Photograph("large-town");
         await Press(Key.P);
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
@@ -2080,7 +2133,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
             .Where(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel")];
         Check(open.Length == 1, $"one explanation opens for '{control}', not {open.Length}");
         Check(!new Rect2(open[0].Position, open[0].Size).HasPoint(mouse), $"an explanation never lies under the mouse, but that of '{control}' does");
+        Check(open[0].GetChildren().OfType<Label>().SelectMany(words => words.Text.Split('\n')).All(line => line.Length <= 60), $"the lines of the explanation of '{control}' are short enough to read");
     }
+
+    /// <summary>Shows a part of the town in the strip below the picture.</summary>
+    private Task Open(TownPart part) => Choose(main.TownScreen.TabOf(part).Text);
 
     private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true)
     {

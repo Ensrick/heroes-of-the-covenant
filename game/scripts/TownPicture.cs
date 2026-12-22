@@ -8,31 +8,44 @@ internal sealed record TownLot(string Name, DistrictShape Shape, IReadOnlyList<P
 
 /// <summary>
 /// The picture of a town: what stands in its districts, and who lives there. A click on a lot or on its name chooses the
-/// district, and whatever stands there explains itself. It takes the width that it gets, and says how high it is.
+/// district. A click on a plot also shows a plate with what it is, and one more click on a plot with a rope builds there. The
+/// picture always shows the whole town, as large as it has room for.
 /// </summary>
 internal sealed partial class TownPicture : Control
 {
-    /// <summary>More lots than this in a row would be too small to see what stands on them.</summary>
-    private const int MostColumns = 4;
-    private const float LeastLotWidth = 180;
-    private const float NameGap = 14;
+    private const float LargestScale = 1.5f;
+
+    /// <summary>With less room than this in a small lot, names are written smaller.</summary>
+    private const float RoomForNames = 220;
+    private const int SmallText = 12;
+
+    /// <summary>Between the lots and the sides, in points of the screen.</summary>
+    private const float Beside = 10;
 
     /// <summary>Everybody else is somewhere in the houses.</summary>
     private const int MostPeople = 12;
+    private static readonly Color Pointed = new(1, 1, 1, 0.6f);
 
     private readonly TownPainter _painter = new();
     private readonly List<Button> _names = [];
+    private readonly PlotPlate _plate = new();
     private IReadOnlyList<TownLot> _lots = [];
     private IReadOnlyList<LookDef> _people = [];
     private IReadOnlyList<LookDef> _guards = [];
     private Color _owner;
     private bool _hasKeep;
+    private int _followers;
     private int _chosen = -1;
     private int _pointedAt = -1;
-    private TownPlan _plan = new(1, TownPainter.LeastRowHeight);
+
+    /// <summary>The plot under the mouse, here or in the list beside the picture.</summary>
+    private (int Lot, int Plot)? _pointedPlot;
+
+    /// <summary>The plot that the player has clicked on. One more click builds there.</summary>
+    private (int Lot, int Plot)? _asked;
+    private TownPlan _plan = new([]);
     private float _scale = 1;
     private Vector2 _origin;
-    private float _width;
 
     /// <summary>What happens when the player chooses a district, by its number.</summary>
     public Action<int> Choose { get; set; } = null!;
@@ -40,13 +53,28 @@ internal sealed partial class TownPicture : Control
     /// <summary>What a building is and does, by the number of its district and its own.</summary>
     public Func<int, int, string> Explain { get; set; } = null!;
 
+    /// <summary>The name of a building, and in a few words what it costs or waits for.</summary>
+    public Func<int, int, (string Name, string State)> Describe { get; set; } = null!;
+
+    /// <summary>What happens when the player builds on a plot.</summary>
+    public Action<int, int> Build { get; set; } = null!;
+
+    /// <summary>Hears which plot the mouse is over, or that it is over none.</summary>
+    public Action<(int Lot, int Plot)?> Points { get; set; } = null!;
+
+    /// <summary>What the plate says about the plot that the player has clicked on, or nothing while it does not show.</summary>
+    internal string Plate => _plate.Visible ? _plate.Words : string.Empty;
+
+    /// <summary>The names of all districts, in the order of their numbers.</summary>
+    internal IReadOnlyList<Button> Names => _names;
+
     public override void _Ready()
     {
         ClipContents = true;
-
-        // The wheel still scrolls the town.
-        MouseFilter = MouseFilterEnum.Pass;
-        MouseExited += () => PointAt(-1);
+        MouseExited += () => PointAt(-1, null);
+        Resized += Fit;
+        AddChild(_plate);
+        _plate.Hide();
     }
 
     /// <param name="chosen">Number of the district that the player has chosen, or -1.</param>
@@ -56,7 +84,7 @@ internal sealed partial class TownPicture : Control
     /// <param name="guards">What those who stand guard look like.</param>
     public void Show(IReadOnlyList<TownLot> lots, int chosen, Color owner, bool hasKeep, int followers, IReadOnlyList<LookDef> guards)
     {
-        (_lots, _chosen, _owner, _hasKeep, _guards) = (lots, chosen, owner, hasKeep, guards);
+        (_lots, _chosen, _owner, _hasKeep, _followers, _guards) = (lots, chosen, owner, hasKeep, followers, guards);
         _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(LookOfTownsman)];
         foreach (Button name in _names)
         {
@@ -69,58 +97,46 @@ internal sealed partial class TownPicture : Control
         for (int number = 0; number < lots.Count; number++)
         {
             int own = number;
-            Button name = Widgets.Toggle(lots[number].Name, () => Choose(own));
+            Button name = Widgets.Toggle(lots[number].Name, () => ChooseLot(own));
             name.ButtonPressed = number == chosen;
-            name.MouseEntered += () => PointAt(own);
-            name.MouseExited += () => PointAt(-1);
+            name.MouseEntered += () => PointAt(own, null);
+            name.MouseExited += () => PointAt(-1, null);
             AddChild(name);
             _names.Add(name);
         }
 
-        Fit(_width);
+        MoveChild(_plate, -1);
+        Fit();
     }
 
-    /// <summary>Puts as many lots into a row as there is room for, and paints everything as large as fits.</summary>
-    public void Fit(float width)
+    /// <summary>Forgets on which plot the player has clicked, because this is another town.</summary>
+    public void Forget() => (_asked, _pointedPlot) = (null, null);
+
+    /// <summary>Shows where something stands or would stand, while the mouse is on its button in the list.</summary>
+    public void PointAt((int Lot, int Plot)? plot)
     {
-        _width = width;
-        if (_lots.Count == 0 || width <= 0)
+        if (_pointedPlot != plot)
         {
-            CustomMinimumSize = Vector2.Zero;
-            return;
+            _pointedPlot = plot;
+            QueueRedraw();
         }
-
-        Vector2 largest = _names.Select(name => name.GetCombinedMinimumSize()).Aggregate((one, other) => one.Max(other));
-        float least = Math.Max(LeastLotWidth, largest.X + NameGap);
-        int columns = Math.Clamp((int)((width / least) - 0.5f), 1, Math.Min(MostColumns, _lots.Count));
-
-        // Every second row begins half a lot further to the right.
-        float all = (columns + (_lots.Count > columns ? 0.5f : 0)) * TownPainter.LotWidth;
-        _scale = Math.Min(1, width / all);
-
-        // Names stay as large as all other text, so the smaller the lots, the more of the street they need.
-        const float Usual = 60;
-        _plan = new TownPlan(columns, Math.Max(TownPainter.LeastRowHeight, Usual + (largest.Y / _scale)));
-        _origin = new Vector2((width - (all * _scale)) / 2, TownPainter.Above * _scale);
-        _painter.Paint(_origin, _scale, new Vector2(-_origin.X, width - _origin.X) / _scale, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _owner, _hasKeep, _people, _guards);
-        float bottom = _origin.Y + (_plan.BottomOf(_lots.Count) * _scale);
-        for (int number = 0; number < _names.Count; number++)
-        {
-            Button name = _names[number];
-            name.Size = name.GetCombinedMinimumSize();
-            name.Position = (OnScreen(_plan.CornersOf(number)[2]) - new Vector2(name.Size.X / 2, 6)).Round();
-            bottom = Math.Max(bottom, name.Position.Y + name.Size.Y + 6);
-        }
-
-        CustomMinimumSize = new Vector2(0, MathF.Ceiling(bottom));
-        QueueRedraw();
     }
 
     public override void _Draw()
     {
         _painter.Under.DrawOn(this);
-        Frame(_pointedAt, new Color(1, 1, 1, 0.55f), 1.5f);
-        Frame(_chosen, Colors.White, 3);
+        Frame(_pointedAt < 0 ? [] : _plan.CornersOf(_pointedAt), Pointed, 1.5f);
+        Frame(_chosen < 0 ? [] : _plan.CornersOf(_chosen), Colors.White, 3);
+        if (_pointedPlot is { } pointed)
+        {
+            Frame(_plan.CornersOf(pointed.Lot, pointed.Plot), Colors.White, 2.5f);
+        }
+
+        if (_asked is { } asked)
+        {
+            Frame(_plan.CornersOf(asked.Lot, asked.Plot), Widgets.Gilt, 4);
+        }
+
         _painter.Over.DrawOn(this);
     }
 
@@ -129,11 +145,11 @@ internal sealed partial class TownPicture : Control
         switch (@event)
         {
             case InputEventMouseMotion motion:
-                PointAt(LotAt(motion.Position));
+                PointAt(LotAt(motion.Position), _painter.PlotAt(motion.Position));
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click when LotAt(click.Position) is >= 0 and int lot:
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click:
                 AcceptEvent();
-                Choose(lot);
+                Press(click);
                 break;
         }
     }
@@ -148,7 +164,7 @@ internal sealed partial class TownPicture : Control
     public override int _GetCursorShape(Vector2 atPosition) => (int)(LotAt(atPosition) < 0 ? CursorShape.Arrow : CursorShape.PointingHand);
 
     /// <summary>The middle of a plot on the screen.</summary>
-    internal Vector2 PlotOnScreen(int lot, int plot) => GetGlobalTransformWithCanvas() * OnScreen(_plan.PlotCentre(lot, plot, _lots[lot].Plots.Count));
+    internal Vector2 PlotOnScreen(int lot, int plot) => GetGlobalTransformWithCanvas() * OnScreen(_plan.PlotsOf(lot)[plot]);
 
     /// <summary>People of a town have no weapons, and all kinds of clothes and hair.</summary>
     private static LookDef LookOfTownsman(int number)
@@ -159,6 +175,115 @@ internal sealed partial class TownPicture : Control
     }
 
     private Vector2 OnScreen(Vector2 view) => _origin + (view * _scale);
+
+    /// <summary>Shows the whole town as large as it fits. Where the room is high, the rows of lots stand farther apart.</summary>
+    private void Fit()
+    {
+        if (_lots.Count == 0 || Size.X <= 0 || Size.Y <= 0)
+        {
+            return;
+        }
+
+        int[] plots = [.. _lots.Select(lot => lot.Plots.Count)];
+        _plan = new TownPlan(plots);
+        float high = _plan.Heights.Bottom - _plan.Heights.Top;
+        _scale = Math.Min(LargestScale, Math.Min((Size.X - (2 * Beside)) / _plan.Width, Size.Y / high));
+        if (_plan.Rows > 0)
+        {
+            const float MostSpare = 80;
+            _plan = new TownPlan(plots, Math.Clamp(((Size.Y / _scale) - high) / _plan.Rows, 0, MostSpare));
+        }
+
+        float bottom = _plan.Heights.Bottom;
+
+        // What is left over shows more of the land behind the town.
+        _origin = new Vector2(Size.X / 2, Size.Y - (bottom * _scale)).Round();
+        Rect2 view = new(-_origin / _scale, Size / _scale);
+        _painter.Paint(_origin, _scale, view, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _owner, _hasKeep, _followers, _people, _guards);
+        for (int number = 0; number < _names.Count; number++)
+        {
+            PlaceName(number);
+        }
+
+        ShowPlate();
+        QueueRedraw();
+    }
+
+    /// <summary>The name of a district stands in the front corner of its lot, or below it where a building needs the corner.</summary>
+    private void PlaceName(int lot)
+    {
+        Button name = _names[lot];
+        if (_plan.ReachOf(lot) * Ground.TileWidth * 2 * _scale < RoomForNames)
+        {
+            name.AddThemeFontSizeOverride("font_size", SmallText);
+        }
+
+        name.Size = name.GetCombinedMinimumSize();
+        Vector2 middle = OnScreen(_plan.CentreOf(lot));
+        float half = TownPlan.PlotReach * _plan.SizeOn(lot) * Ground.TileWidth * _scale;
+        float free = _plan.PlotsOf(lot).Select(OnScreen)
+            .Max(plot => plot.Y + (half / 2 * Math.Max(0, 1 - (Math.Max(0, Math.Abs(plot.X - middle.X) - (name.Size.X / 2)) / half))));
+        float corner = OnScreen(_plan.CornersOf(lot)[2]).Y;
+        name.Position = new Vector2(middle.X - (name.Size.X / 2), Math.Max(free + 1, ((free + corner) / 2) - (name.Size.Y / 2))).Round();
+    }
+
+    private void Press(InputEventMouseButton click)
+    {
+        if (_painter.PlotAt(click.Position) is not { } plot)
+        {
+            if (LotAt(click.Position) is >= 0 and int lot)
+            {
+                ChooseLot(lot);
+            }
+
+            return;
+        }
+
+        // Whoever clicks twice without a pause has not read yet what it costs.
+        if (_asked == plot && _lots[plot.Lot].Plots[plot.Plot].State == PlotState.Offered)
+        {
+            if (!click.DoubleClick)
+            {
+                _asked = null;
+                Build(plot.Lot, plot.Plot);
+            }
+
+            return;
+        }
+
+        _asked = plot;
+        Choose(plot.Lot);
+    }
+
+    private void ChooseLot(int lot)
+    {
+        _asked = null;
+        Choose(lot);
+    }
+
+    /// <summary>Beside the plot that the player has clicked on, above what stands there.</summary>
+    private void ShowPlate()
+    {
+        _plate.Visible = _asked is not null;
+        if (_asked is not { } asked)
+        {
+            return;
+        }
+
+        (string name, string state) = Describe(asked.Lot, asked.Plot);
+        PlotState now = _lots[asked.Lot].Plots[asked.Plot].State;
+        _plate.Say(name, state, now == PlotState.Offered ? "Click again to build" : string.Empty);
+        _plate.Size = _plate.GetCombinedMinimumSize();
+        Vector2[] corners = [.. _plan.CornersOf(asked.Lot, asked.Plot).Select(OnScreen)];
+        float above = now == PlotState.Built ? 1.1f * _plan.SizeOn(asked.Lot) * Ground.Unit * _scale : 14;
+        Vector2 at = new(corners[0].X - (_plate.Size.X / 2), corners[0].Y - above - _plate.Size.Y);
+        if (at.Y < 2)
+        {
+            at.Y = corners[2].Y + 4;
+        }
+
+        _plate.Position = at.Clamp(new Vector2(2, 2), (Size - _plate.Size - new Vector2(2, 2)).Max(new Vector2(2, 2))).Round();
+    }
 
     /// <summary>What stands on a lot can reach over the one behind it.</summary>
     private int LotAt(Vector2 point)
@@ -179,23 +304,61 @@ internal sealed partial class TownPicture : Control
         return -1;
     }
 
-    private void PointAt(int lot)
+    private void PointAt(int lot, (int Lot, int Plot)? plot)
     {
-        if (lot != _pointedAt)
+        if (lot != _pointedAt || plot != _pointedPlot)
         {
-            _pointedAt = lot;
+            (_pointedAt, _pointedPlot) = (lot, plot);
+            Points(plot);
             QueueRedraw();
         }
     }
 
-    private void Frame(int lot, Color color, float width)
+    private void Frame(Vector2[] around, Color color, float width)
     {
-        if (lot < 0 || lot >= _lots.Count)
+        if (around.Length > 0)
         {
-            return;
+            Vector2[] corners = [.. around.Select(OnScreen)];
+            DrawPolyline([.. corners, corners[0], corners[1]], color, width, antialiased: true);
+        }
+    }
+
+    /// <summary>A small sign beside a plot. It lies in front of everything and lets every click through.</summary>
+    private sealed partial class PlotPlate : PanelContainer
+    {
+        private readonly Label _name = Widgets.Heading(20);
+        private readonly Label _state = new() { HorizontalAlignment = HorizontalAlignment.Center };
+        private readonly Label _next = new() { HorizontalAlignment = HorizontalAlignment.Center };
+
+        public PlotPlate()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            StyleBoxFlat ground = new() { BgColor = new Color(0.09f, 0.09f, 0.11f), BorderColor = new Color("a5854c") };
+            ground.SetBorderWidthAll(1);
+            ground.SetCornerRadiusAll(4);
+            ground.ContentMarginLeft = ground.ContentMarginRight = 12;
+            ground.ContentMarginTop = ground.ContentMarginBottom = 5;
+            AddThemeStyleboxOverride("panel", ground);
+            VBoxContainer lines = new() { MouseFilter = MouseFilterEnum.Ignore };
+            lines.AddThemeConstantOverride("separation", 0);
+            _name.HorizontalAlignment = HorizontalAlignment.Center;
+            _next.AddThemeColorOverride("font_color", Widgets.Gilt);
+            foreach (Label line in (Label[])[_name, _state, _next])
+            {
+                line.MouseFilter = MouseFilterEnum.Ignore;
+                lines.AddChild(line);
+            }
+
+            AddChild(lines);
         }
 
-        Vector2[] corners = [.. _plan.CornersOf(lot).Select(OnScreen)];
-        DrawPolyline([.. corners, corners[0]], color, width, antialiased: true);
+        public string Words => string.Join('\n', ((Label[])[_name, _state, _next]).Where(line => line.Visible).Select(line => line.Text));
+
+        /// <param name="next">What one more click does, if it does anything.</param>
+        public void Say(string name, string state, string next)
+        {
+            (_name.Text, _state.Text, _next.Text) = (name, state, next);
+            _next.Visible = next.Length > 0;
+        }
     }
 }
