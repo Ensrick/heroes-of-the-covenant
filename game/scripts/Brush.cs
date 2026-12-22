@@ -51,6 +51,12 @@ internal sealed class Brush
             }
 
             (Vector2 first, Vector2 second, Vector2 third) = (_points[_corners[corner]], _points[_corners[corner + 1]], _points[_corners[corner + 2]]);
+            if (Math.Abs((second - first).Cross(third - first)) < 0.01f)
+            {
+                // It has collapsed to a line, and no pixel shows of it.
+                continue;
+            }
+
             float one = (second - first).Cross(point - first);
             float two = (third - second).Cross(point - second);
             float three = (first - third).Cross(point - third);

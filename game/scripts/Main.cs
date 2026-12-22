@@ -1598,8 +1598,9 @@ public partial class Main : Node
 
         Land LandAround(int x, int y)
         {
-            TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
-            return new Land(new Color(terrain.Color), terrain.Shape, 0, IsUnknown: terrain == PlayerView.Unexplored);
+            GridPoint tile = view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y));
+            TerrainDef terrain = view.Map.TerrainAt(tile);
+            return new Land(new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsUnknown: terrain == PlayerView.Unexplored);
         }
     }
 
