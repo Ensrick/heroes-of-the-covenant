@@ -73,10 +73,10 @@ take turns and the picture comes first.
 
 - **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
   for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
-  the same way stand together, with the heroes last. Each of them is a button with their picture, the price, what the
-  squad changes every turn and what it needs, or with what is missing. A gilt frame means that a click recruits at once,
-  a price in red that there is too little gold, and a dark picture that a building is missing. A town of several races
-  shows one of them at a time.
+  the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
+  squad changes every turn, or with what is missing, and with a few words about what they are good for, like "Shoots far,
+  weak hand to hand". A gilt frame means that a click recruits at once, a price in red that there is too little gold, and
+  a dark picture that a building is missing. A town of several races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
 - **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
@@ -85,6 +85,12 @@ take turns and the picture comes first.
   for followers who go by themselves is there too.
 
 Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
+
+What troops are good for comes from their numbers. The game compares how far and how often they shoot, how fast, tough
+and strong they are for their price, and what they have an advantage over, with all other troops of the content. Only
+what stands out is worth a word, so nobody writes it down for each unit, and it holds for the units of any pack. The
+explanation under the mouse begins with the same words. Its numbers are for one figure, and it also lists the goods that
+the squad needs and what the culture and the races of its side change.
 
 **Open**
 

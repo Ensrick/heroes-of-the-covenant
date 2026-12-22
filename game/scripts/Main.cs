@@ -990,12 +990,12 @@ public partial class Main : Node
                 + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
+            string goodFor = UnitText.GoodForInLines(_session.Content, unit);
             Person person = PersonOf(unit);
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person, ChoiceState.Locked)
-                : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
-                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
-                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
-                        + (needs == default ? string.Empty : $"\n({EffectText.AmountsInLines(needs)})"),
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}\n{goodFor}", null, hint, person, ChoiceState.Locked)
+                : left == 0 ? new Choice($"{name}\ncan join next turn\n{goodFor}", null, hint, person)
+                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower\n{goodFor}", null, hint, person)
+                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn\n{goodFor}",
                     price > gold ? null : () => Recruit(place, unit), hint, person, IsTooDear: price > gold);
         }
     }
@@ -1263,7 +1263,7 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[squad.Unit];
             int price = campaign.WorthOf(squad);
             return new Choice(
-                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
+                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
                 Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
                 PersonOf(unit),
@@ -1522,9 +1522,9 @@ public partial class Main : Node
     /// <summary>What a squad can do, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameRules, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
     private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
-        _session.Content.Rules, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
+        _session.Content, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {

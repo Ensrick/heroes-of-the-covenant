@@ -508,7 +508,7 @@ public partial class TownScreen : Control
         _switch.TooltipText = followers.Switch.Hint;
     }
 
-    /// <summary>What a squad needs has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>
+    /// <summary>What a squad is good for has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>
     private static Choice InThreeLines(Choice choice)
     {
         string[] lines = choice.Text.Split('\n');
