@@ -293,6 +293,35 @@ public sealed class ContentTests : IDisposable
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>A pack from before there were captives, whose rules do not name any, still loads.</summary>
+    [Theory]
+    [InlineData("""[{ "tier": 5, "odds": 10001, "units": [] }]""", "rules: captives.tier is 5, outside", "rules: captives.odds is 10001, outside", "rules: captives of tier 5 need 'units'.")]
+    [InlineData(
+        """[{ "tier": 3, "odds": 1, "units": ["mod:nobody"] }, { "tier": 3, "odds": 1, "units": ["base:bandit"] }]""",
+        "rules: unknown unit 'mod:nobody' in captives.",
+        "rules: the captives of tier 3 are listed twice.")]
+    [InlineData(null)]
+    public void Rules_of_captives_make_sense(string? captives, params string[] expected)
+    {
+        JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!;
+        rules.AsObject().Remove("captives");
+        if (captives is not null)
+        {
+            rules["captives"] = JsonNode.Parse(captives);
+        }
+
+        WritePack();
+        Write("rules.json", rules.ToJsonString());
+        if (expected.Length == 0)
+        {
+            Assert.Empty(ContentLoader.Load(Folders.BaseContent, _folder).Rules.Captives);
+            return;
+        }
+
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void The_open_set_has_a_sound_for_everything_that_can_be_heard()
     {
