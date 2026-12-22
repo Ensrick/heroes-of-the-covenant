@@ -43,7 +43,10 @@ public sealed partial class Battle
         BattlePoint destination = squad.Order.Destination;
         int inward = squad.Side == Attacker ? 1 : -1;
         BattlePoint place = Arena.Clamp(FormationPlace(destination, figure.Slot, squad.FigureList.Count, squad.Unit.Radius, inward));
-        if (!figure.IsCutOff && field[Arena.IndexOf(from.Cell)] <= FormingDistance && Arena.IsClearLine(from, place))
+
+        // Whoever advances may meet somebody at any moment, so they walk side by side all the way, and not one behind the other.
+        bool isForming = squad.Order.Kind == OrderKind.Advance || field[Arena.IndexOf(from.Cell)] <= FormingDistance;
+        if (!figure.IsCutOff && isForming && Arena.IsClearLine(from, place))
         {
             return place;
         }
