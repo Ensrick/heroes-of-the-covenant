@@ -14,7 +14,7 @@ namespace Covenant.Game;
 /// <c>--screenshots=folder</c>, and without <c>--headless</c>, it also saves pictures on the way. It has its
 /// own options and its own save file, so it leaves those of the player alone.
 /// </summary>
-internal sealed class SmokeTest(Main main, string? pictures)
+internal sealed partial class SmokeTest(Main main, string? pictures)
 {
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
@@ -64,6 +64,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await ClickOnWhatOverlaps();
+        await ReadTheBanners();
         await ZoomAllTheWayOut();
         await WatchTheRival();
         await MarchOnByItself();

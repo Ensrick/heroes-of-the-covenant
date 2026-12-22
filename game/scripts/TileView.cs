@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
@@ -39,8 +40,9 @@ public abstract partial class TileView : Node2D
     private const float ArrowWidth = 8;
     private const int WayTextSize = 14;
 
-    /// <summary>Its letters are smaller than those of the other typeface.</summary>
-    private const int NameSize = 18;
+    /// <summary>From far away names shrink more slowly than the land, but only so much larger than usual, or they would cover each other.</summary>
+    private const float SmallestName = 0.75f;
+    private const float LargestName = 1.5f;
     private const float WayLineHeight = 17;
     private const float WayTextDescent = 4;
 
@@ -49,6 +51,10 @@ public abstract partial class TileView : Node2D
     private readonly LandLayer _land = new(Step);
     private readonly Brush _places = new();
     private readonly Scenery _scenery;
+
+    /// <summary>The names of places lie in front of all buildings, and behind all figures.</summary>
+    private readonly Brush _cloth = new();
+    private readonly List<Banner> _banners = [];
 
     /// <summary>Figures lie in front of all places, because nobody may lose sight of an army behind a wall.</summary>
     private readonly Brush _front = new();
@@ -60,7 +66,7 @@ public abstract partial class TileView : Node2D
     /// <summary>Around names, figures and signs. They are small from far away, so a click close beside them means them too.</summary>
     private readonly List<(Depth Depth, Rect2 Box)> _boxes = [];
 
-    /// <summary>Names, numbers and signs. They lie in front of everything that stands on the tiles.</summary>
+    /// <summary>Numbers and signs. They lie in front of everything that stands on the tiles.</summary>
     private readonly List<Action> _signs = [];
     private Vector2 _camera;
     private float _zoom = 1;
@@ -197,6 +203,8 @@ public abstract partial class TileView : Node2D
 
         DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
+        _cloth.Clear();
+        _banners.Clear();
         _front.Clear();
         _signs.Clear();
         _things.Clear();
@@ -211,6 +219,12 @@ public abstract partial class TileView : Node2D
         }
 
         _places.DrawOn(this);
+        _cloth.DrawOn(this);
+        foreach (Banner banner in _banners)
+        {
+            banner.WriteOn(this);
+        }
+
         _front.DrawOn(this);
         foreach (Action sign in _signs)
         {
@@ -226,8 +240,8 @@ public abstract partial class TileView : Node2D
     /// <summary>What the land looks like on a tile.</summary>
     internal abstract Land LandOf(GridPoint tile);
 
-    /// <summary>What a small map shows besides the land: where places and armies are, and in whose colour.</summary>
-    internal virtual IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks => [];
+    /// <summary>What a small map shows besides the land.</summary>
+    internal virtual IEnumerable<Mark> Marks => [];
 
     /// <summary>The part of the plane that is on the screen.</summary>
     internal Rect2 Seen => new(_camera - (GetViewportRect().Size / 2 / _zoom), GetViewportRect().Size / _zoom);
@@ -328,6 +342,10 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
 
+    /// <summary>Which names of places show, and where on the screen.</summary>
+    internal IEnumerable<(string Name, Rect2 Box)> Names =>
+        _banners.Select(banner => (banner.Name, new Rect2(((banner.Box.Position - _camera) * _zoom) + (GetViewportRect().Size / 2), banner.Box.Size * _zoom)));
+
     /// <summary>Whether whatever stands on the tile under a point of the screen is drawn there, and not where another copy of that tile lies.</summary>
     internal bool IsDrawnAt(Vector2 screen) => ToScreen(GroundAt(screen)).DistanceTo(screen) <= TileWidth * _zoom;
 
@@ -336,7 +354,7 @@ public abstract partial class TileView : Node2D
     {
         (float reach, float height) = Scenery.MeasuresOf(shape);
         float top = Ground.ToView(-reach, -reach, height).Y;
-        return new Rect2(-reach * Ground.TileWidth, top, reach * 2 * Ground.TileWidth, NameLine(shape) + 4 - top);
+        return new Rect2(-reach * Ground.TileWidth, top, reach * 2 * Ground.TileWidth, Banner.EndBelow(NameLine(shape)) - top);
     }
 
     /// <summary>
@@ -385,21 +403,26 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a tile this far from a place lies under it, so that nothing grows there.</summary>
     private static bool IsUnder(PlaceShape shape, GridPoint delta) => Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) * Step <= Scenery.MeasuresOf(shape).Reach + (Step / 2);
 
-    /// <param name="isDangerous">Gives it a red frame.</param>
+    /// <param name="name">Written on a banner below it. Without one there is no banner.</param>
+    /// <param name="owner">Colour of its owner, or null if it belongs to nobody.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
-    /// <param name="fog">How much darker it is drawn.</param>
-    protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color owner, bool isDangerous, int kind, float fog = 0)
+    /// <param name="fog">How much darker it is drawn, if nobody sees it at the moment.</param>
+    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, float fog = 0)
     {
-        if (isDangerous)
+        _scenery.Fog = fog;
+        _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind);
+        if (name.Length == 0)
         {
-            DrawFrame(centre, Colors.Crimson.Darkened(fog), FrameAround(shape));
+            return;
         }
 
-        _scenery.Fog = fog;
-        _scenery.Place(shape, Ground.FromView(centre), owner, kind);
-        float wide = Widgets.HeadingFont.GetStringSize(name, fontSize: NameSize).X;
-        _boxes.Add((Depth.Place, new Rect2(centre + new Vector2(-wide / 2, NameLine(shape) - 13), new Vector2(wide, 17))));
-        _signs.Add(() => DrawLabel(centre + new Vector2(0, NameLine(shape)), name, NameSize, Colors.White.Darkened(fog / 2), Widgets.HeadingFont));
+        Vector2 top = centre + new Vector2(0, NameLine(shape));
+        float size = Math.Clamp(SmallestName / _zoom, 1, LargestName);
+        Banner banner = new(name, danger, top, size) { Owner = owner ?? Banner.OfNobody, IsRemembered = fog > 0 };
+        banner.KeepClearOf(_banners);
+        banner.PaintOn(_cloth);
+        _banners.Add(banner);
+        _boxes.Add((Depth.Place, banner.Box.Grow(2)));
     }
 
     /// <summary>An army is its leader on a ring in the colour of its side, beside a flag with the number of its squads.</summary>
@@ -484,10 +507,9 @@ public abstract partial class TileView : Node2D
         });
     }
 
-    /// <param name="font">The usual one without it.</param>
-    protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color, Font? font = null)
+    protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color)
     {
-        font ??= ThemeDB.FallbackFont;
+        Font font = ThemeDB.FallbackFont;
         Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
         DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
         DrawString(font, at, text, fontSize: size, modulate: color);
@@ -611,8 +633,8 @@ public abstract partial class TileView : Node2D
         return CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
     }
 
-    /// <summary>The foot of the name of a place, below its nearest corner.</summary>
-    protected static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 14;
+    /// <summary>Where the banner with the name of a place begins, just below its nearest corner.</summary>
+    protected static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 3;
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {

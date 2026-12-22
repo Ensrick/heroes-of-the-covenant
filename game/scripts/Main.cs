@@ -379,7 +379,7 @@ public partial class Main : Node
         _battleView = null;
         _townScreen.Session = session;
         _townScreen.Hide();
-        _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
+        _world = new WorldView { Session = session, Marching = () => Marching, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
         _overview.Begin(_world, session.HumanStart);
@@ -618,6 +618,8 @@ public partial class Main : Node
             ShowPath(army, plan.Path.Destination);
         }
 
+        // The swords at the places compare their guards with those who march.
+        _world.QueueRedraw();
         RefreshStatus();
     }
 
@@ -893,7 +895,7 @@ public partial class Main : Node
         Choice Offer((Site Site, int Cost) place)
         {
             Site to = place.Site;
-            string whose = to == from ? "here" : to.Owner == player ? "yours" : to.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(to.Owner)}";
+            string whose = to == from ? "here" : WhoseIs(to);
             int turns = campaign.JourneyTurns(place.Cost);
             return new Choice(
                 $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
@@ -2108,10 +2110,16 @@ public partial class Main : Node
         _placePanel.Show(
             campaign,
             site,
-            isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}",
+            WhoseIs(site),
+            isOurs ? null : _world.StrengthOfAttack,
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower));
     }
+
+    /// <summary>In few words, to go on after the name of a place.</summary>
+    private string WhoseIs(Site site) => site.Owner == _session.HumanPlayer ? "yours"
+        : site.Owner != Player.Nobody ? $"held by {_session.NameOf(site.Owner)}"
+        : _session.View.DefendersAt(site.Position).Count > 0 ? "guarded" : "unguarded";
 
     private void Say(string text)
     {

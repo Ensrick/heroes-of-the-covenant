@@ -12,6 +12,10 @@ public partial class WorldView : TileView
     private const float Fog = 0.42f;
     private const float TravellerHeight = 58;
 
+    /// <summary>Up to which part of the strength of an army guards count as weaker, and up to which as about as strong.</summary>
+    private const float WeakerUpTo = 0.66f;
+    private const float EvenUpTo = 1.1f;
+
     /// <summary>How far apart travellers stand on the same tile.</summary>
     private const float TravellerWidth = 34;
 
@@ -54,6 +58,9 @@ public partial class WorldView : TileView
     public delegate void TileClickedEventHandler(Vector2I tile, bool isOrder);
 
     public GameSession Session { get; set; } = null!;
+
+    /// <summary>Those of the selected army who follow the next order.</summary>
+    public required Func<IReadOnlyCollection<Squad>> Marching { get; init; }
 
     public Army? Selected
     {
@@ -187,9 +194,11 @@ public partial class WorldView : TileView
             view.IsInSight(tile) ? 0 : Fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
     }
 
-    internal override IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks =>
-        Session.View.State.Sites.Select(site => (site.Position, Session.ColorOf(site.Owner), false))
-            .Concat(Session.View.State.Armies.Select(army => (army.Position, Session.ColorOf(army.Owner), true)));
+    internal override IEnumerable<Mark> Marks =>
+        Session.View.State.Sites.Select(site => new Mark(site.Position, Session.ColorOf(site.Owner), KindOf(site.Owner)))
+            .Concat(Session.View.State.Armies.Select(army => new Mark(army.Position, Session.ColorOf(army.Owner), KindOf(army.Owner), IsArmy: true)));
+
+    private MarkKind KindOf(int owner) => owner == Player.Nobody ? MarkKind.Nobody : owner == Session.HumanPlayer ? MarkKind.Own : MarkKind.Other;
 
     /// <summary>Where the figure of an army on this tile can be clicked.</summary>
     internal Vector2 ArmyOnScreen(GridPoint tile)
@@ -241,8 +250,8 @@ public partial class WorldView : TileView
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, site.Name, Session.ColorOf(site.Owner), isDangerous: site.Guards.Count > 0 && site.Owner != Session.HumanPlayer,
-                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
+                centre, shape, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerOf(site), (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
+                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
         }
 
         if (view.ArmyAt(tile) is { } army)
@@ -258,6 +267,31 @@ public partial class WorldView : TileView
         }
 
         DrawTravellers(tile, centre);
+    }
+
+    /// <summary>
+    /// How those whom the player would have to fight at a place compare with the army that would attack them, as far as the
+    /// player knows. Strengths say who should win, so close to each other nobody can be sure.
+    /// </summary>
+    internal Danger DangerOf(Site site)
+    {
+        PlayerView view = Session.View;
+        List<Squad> defenders = site.Owner == view.Viewer ? [] : view.DefendersAt(site.Position);
+        return defenders.Count == 0 ? Danger.None
+            : StrengthOfAttack is not { } ours ? Danger.Unknown
+            : (view.StrengthOf(defenders) / (float)Math.Max(1, ours)) switch { <= WeakerUpTo => Danger.Weaker, <= EvenUpTo => Danger.Even, _ => Danger.Stronger };
+    }
+
+    /// <summary>The strength of those of the selected army who march, or else of the strongest army of the player. Null without any.</summary>
+    internal int? StrengthOfAttack
+    {
+        get
+        {
+            PlayerView view = Session.View;
+            IReadOnlyCollection<Squad> marching = Marching();
+            return marching.Count > 0 ? view.StrengthOf(marching)
+                : view.State.Armies.Where(army => army.Owner == view.Viewer).Select(army => (int?)view.StrengthOf(army.Squads)).Max();
+        }
     }
 
     /// <summary>Where an army on the march is seen, and how it walks.</summary>

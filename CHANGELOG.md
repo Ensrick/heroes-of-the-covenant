@@ -46,6 +46,9 @@ and maps carry their own format versions.
   guards it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level,
   instead of lines of text. A click on a card leaves the squad behind, as the box in front of it did.
+- On the world map the name of a place stands on a banner in the colour of its owner, instead of in a red frame wherever
+  somebody guards it. One to three swords beside the name say how strong the guards are for your army. The panel of the
+  place says it in numbers, and "guarded" or "unguarded" instead of "free to take".
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 

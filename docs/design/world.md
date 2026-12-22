@@ -18,7 +18,13 @@
 - Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
   leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
-- A small map in the corner shows the whole world with places, armies and what is on the screen. A click goes there. The
+- The name of a place stands on a banner in the colour of its owner. The banner is grey where nobody owns the place, and
+  paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there: one
+  if they have at most 66% of the strength of the army that would attack, two up to 110%, and three above that. Those of
+  the selected army who march are compared, or else the strongest army of the player. They count what the player knows,
+  like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
+- A small map in the corner shows the whole world with places, armies and what is on the screen. What the player owns is
+  larger there and has a white edge, and places that belong to nobody are only a frame. A click goes there. The
   place where the player began is in its middle, because a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
   in front of buildings. A click on any part of something that shows means it: armies first, and of several

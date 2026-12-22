@@ -102,7 +102,7 @@ internal sealed partial class EditorView : TileView
         if (PlaceOn(tile) is { } shape)
         {
             MapSite site = _sites[tile];
-            DrawPlace(centre, shape, site.Name, new Color(Factions.ColorOfNobody), isDangerous: site.Guards.Count > 0, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+            DrawPlace(centre, shape, site.Name, owner: null, site.Guards.Count > 0 ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))
@@ -114,7 +114,7 @@ internal sealed partial class EditorView : TileView
             DrawArmy(foot, leader?.Look ?? LookDef.Of(leader?.Role ?? UnitRole.Infantry), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
 
             // Below the name of the place, if there is one.
-            Vector2 name = PlaceOn(tile) is { } under ? centre + new Vector2(0, NameLine(under) + 17) : foot + new Vector2(0, 26);
+            Vector2 name = PlaceOn(tile) is { } under ? centre + new Vector2(0, Banner.EndBelow(NameLine(under)) + 14) : foot + new Vector2(0, 26);
             Sign(() => DrawLabel(name, start.Faction.Name, 14, Colors.White));
         }
 
