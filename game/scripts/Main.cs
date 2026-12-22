@@ -1990,7 +1990,7 @@ public partial class Main : Node
     private void AddSquadCard()
     {
         int number = _squads.GetChildCount();
-        SquadCard card = new(isChoice: true);
+        SquadCard card = new(isChoice: true, isLarge: true);
         card.Toggled += isMarching => Take(number, isMarching);
         _squads.AddChild(card);
     }
