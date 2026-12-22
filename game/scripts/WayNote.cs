@@ -53,7 +53,7 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
         float past = (arrow.From.DistanceTo(arrow.To) / 2) + size.X;
         (int steps, int asides) = ((int)(past / Step), (int)(MostAside / Step));
         Rect2 around = new Rect2(arrow.From, Vector2.Zero).Expand(arrow.To).Grow(MostAside + past + reach);
-        Rect2[] near = [.. taken.Where(around.Intersects)];
+        Rect2[] near = [.. taken.Where(other => around.Intersects(other))];
         WayNote[] choices =
         [
             .. from aside in Enumerable.Range(0, asides + 1)
