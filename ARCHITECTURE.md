@@ -43,22 +43,33 @@ bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to ke
 ## How the world is drawn
 
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
-like any other place. The furthest zoom is limited so that no tile can appear twice on screen.
+like any other place. The furthest zoom is limited so that every tile on the screen is nearer to its middle than any copy of
+it. So no tile appears twice, and what stands on a tile is always drawn where its land is.
 
-A tile is much smaller than what stands on it. So the ground is drawn first, then all places, then all armies, each
-from the back to the front. A click goes through the same layers the other way round and means the first thing that
-covers it, its name included, and otherwise the ground.
+`LandLayer` holds the land in square patches. `LandPainter` paints each of them once, and after that the graphics card only
+moves them. A patch is painted again when something in it looks different, like land that comes in sight. `TileView` draws
+places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like, also
+those that `TownPainter` puts into the picture of a town.
 
-## How far somebody goes and sees
+`BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
+would hide a part of the field, and the rules know nothing about it.
 
-`Torus.StraightStep` says how many movement points a step over open ground takes, and nothing else says how fine the
-grid is. Marches, sight and all other distances are counted in movement points. The battlefield has constants of its
-own.
+`OverviewMap` shows the same world small, with one pixel for each tile. It asks the same `TileView` for land and marks, so
+it shows nothing that the player does not know.
 
-A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the
-ways to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.
+## How figures are drawn
+
+`Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
+draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
+it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
+`Brush` draws all of them at once. Final art takes the place of `FigureModel` and keeps the rest.
+
+## How it sounds
+
+`SoundCue` lists everything that can be heard, and `sounds.json` in a content pack says which files belong to each. Only the
+interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from where it
+happens on the screen. A pack without sounds makes a silent game, not a broken one.
 
 ## Known limits
 
-- All of the world on the screen is drawn again whenever it changes. That is fine for placeholders, not for final art.
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.

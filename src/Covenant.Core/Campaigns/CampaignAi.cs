@@ -143,8 +143,10 @@ public static class CampaignAi
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
-        // Wherever it costs the least, and there as close to the leading army as possible.
-        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0).MinBy(site => campaign.AttitudeAt(site, player));
+        // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
+        // one of those comes after all other places that cost as much. Otherwise a temple nearby would keep it from any soldiers.
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0)
+            .MinBy(site => (campaign.AttitudeAt(site, player), campaign.PlaceOf(site).Kind == PlaceKind.Temple));
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
@@ -153,6 +155,8 @@ public static class CampaignAi
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> troops = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
+
+        // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
         int perTurn;
         CampaignCommand purchase;
@@ -165,8 +169,7 @@ public static class CampaignAi
         }
         else if (mercenaries.Length > 0 && heroes.Length == 0)
         {
-            // They take neither a follower nor a recruit of the place, so they come before recruits. As many of them can come at
-            // once, the gold has to last even when all of them march, and need everything.
+            // They take neither a follower nor a recruit of the place, so they come before recruits.
             (Site site, Squad squad) = mercenaries[dice.Next(mercenaries.Length)];
             price = campaign.WorthOf(squad);
             perTurn = campaign.NetIncomeOnTheMarch(player, squad);
@@ -176,7 +179,7 @@ public static class CampaignAi
         {
             UnitDef unit = heroes.Length > 0 ? heroes[dice.Next(heroes.Length)] : troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
-            perTurn = campaign.NetIncomeOf(place, unit);
+            perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
         else

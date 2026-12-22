@@ -12,9 +12,9 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Part | State |
 |---|---|
 | Wrapped world map, path preview, movement, fog, small armies that are hard to see | Works |
-| Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
+| Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works. Simple figures drawn by the game stand in for the art to come |
 | Experience, levels, healing, loot, save and load | Works |
-| Towns, temples, villages, recruiting, districts and guilds | Works. A plain town screen stands in for the pictures to come |
+| Towns, temples, villages, recruiting, districts and guilds | Works. Pictures of towns drawn by the game stand in for the art to come |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works |
 | Fame, and followers who travel from the villages to the towns, join armies and guard places, also where you send them | Works. Their work and food are planned |
 | Lairs that fill again, roaming creatures | Works |
@@ -27,7 +27,8 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
-| Art, sound, music | Planned for the finished game, not for this repository |
+| Sounds | Buttons, marches, battles and the land around, from a free collection. The options make them louder and quieter |
+| Final art, sound and music | Planned for the finished game, not for this repository |
 
 ## Run it
 
@@ -44,13 +45,17 @@ godot --path game
 Windows builds of each change are attached to the [CI runs](https://github.com/Ensrick/heroes-of-the-covenant/actions).
 They hold the engine and the open set.
 
-**Controls.** World: click a tile to see the path, click it again to go. Right-drag or arrow keys move the camera, the
-wheel zooms, Tab goes to the next army and P to the next place, W shows where your followers are going, Enter ends the
-turn, F5 saves, F9 loads. Town: P goes to the next town, Esc leaves. Battle: click a squad or drag a box to select,
-right-click to move or attack, F swaps the weapons of the selected shooters to fight hand to hand or to shoot again, 1
-to 9 aim the spells of a selected caster, Space pauses. The buttons above the orders explain themselves with their keys.
-Esc opens the menu during your turn and in battle, with the size of text and buttons. F11 or Alt+Enter switches
-between window and full screen.
+**Controls.** World: a left click selects an army or a place, a right-click shows the path of the selected army, and a
+second one on the same tile goes. The mouse at an edge of the screen, right-drag and the arrow keys move the camera, the
+wheel zooms, a click on the small map goes there, Tab goes to the next army and P to the next place, W shows where your
+followers are going, Space ends the turn, F5 saves, F9 loads. An army whose goal is farther than one turn marches on by
+itself when the turn ends, and a right-click on the selected army lets it stay. Town: build, recruit, let guards join
+the army and set followers on guard with a click, the wheel scrolls, P goes to the next town, Esc leaves. Battle: click
+a squad or drag a box to select, right-click to move or attack, F swaps the weapons of the selected shooters to fight
+hand to hand or to shoot again, 1 to 9 aim the spells of a selected caster, Space pauses. The view moves as on the world
+map, but the right button gives orders, so the middle one drags it, and Home shows everybody. The buttons above the
+orders explain themselves with their keys. Esc opens the menu during your turn and in battle, with the options. The game
+fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
 
@@ -60,6 +65,7 @@ between window and full screen.
 - `src/Covenant.Cli`: checks content and plays thousands of battles to measure balance.
 - `game`: the Godot project. It draws the state and sends commands. It decides nothing.
 - `content/base`: the open set of units, factions, terrain and maps, as JSON. It is loaded like a mod.
+- `content/sounds`: free sounds, and which of them belongs to what.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the reasons. [docs/design](docs/design) holds the game rules.
 
@@ -73,6 +79,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changing a unit needs no programming:
 | What | Licence |
 |---|---|
 | Everything in this repository: engine, map editor, tools, documentation, and the open set of content | [MIT](LICENSE), except for the code of conduct (CC BY 4.0) |
+| The sounds in `content/sounds`, from the "Oculus Audio Pack 01" by Oculus VR, LLC | [CC BY 4.0](content/sounds/SOURCES.toml) |
 | The official content of the finished game: story, gods, campaigns, maps, units and their numbers, art, music, sound | All rights reserved. It ships with the finished game only, and is not here |
 | The name "Heroes of the Covenant" | Not covered by the MIT licence |
 

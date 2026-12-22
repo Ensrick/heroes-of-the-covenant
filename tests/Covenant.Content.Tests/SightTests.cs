@@ -63,6 +63,13 @@ public class SightTests
 
         // The land there is in sight all the same.
         Assert.True(campaign.ViewOf(0).IsInSight(other.Position));
+
+        // The map asks this before it shows an army walk, so that nobody sees where one came from in the dark.
+        GridPoint before = other.Position;
+        Assert.False(campaign.ViewOf(0).Sees(0, other, before));
+        other.Position = campaign.Map.Grid.Offset(before, new GridPoint(-1, 0));
+        PlayerView view = campaign.ViewOf(0);
+        Assert.True(view.Sees(0, other, other.Position) && !view.Sees(0, other, before) && view.Sees(1, other, before));
     }
 
     [Fact]

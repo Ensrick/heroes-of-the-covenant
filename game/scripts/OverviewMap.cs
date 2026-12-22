@@ -1,0 +1,183 @@
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// The whole world, small and in a corner, seen from the same angle as the large map. A frame shows which part of it is on the
+/// screen, and a click goes there. The world has no edges, so the picture has to be cut somewhere: as far as possible from
+/// where the player began, and there for the whole game.
+/// </summary>
+internal sealed partial class OverviewMap : Control
+{
+    /// <summary>A part of the width of the screen, between these two.</summary>
+    private const float Share = 0.2f;
+    private const float Narrowest = 130;
+    private const float Widest = 300;
+    private const float Margin = 6;
+
+    /// <summary>While the computer plays, the world changes many times in a second.</summary>
+    private const ulong PauseMs = 150;
+    private static readonly Color Unknown = new("15171c");
+    private static readonly Color Edge = new("8793a8");
+
+    private TileView? _view;
+    private GridPoint _middle;
+    private Torus _grid = null!;
+    private float _scale;
+    private ImageTexture? _land;
+
+    /// <summary>What the picture was made from, and when.</summary>
+    private object? _version;
+    private ulong _painted;
+    private Rect2 _seen;
+
+    public OverviewMap()
+    {
+        TooltipText = "The whole world, with the place where you began in the middle.\nA click shows that part of it. The frame is what you see now.";
+        MouseDefaultCursorShape = CursorShape.PointingHand;
+
+        // Beyond its edges there is nothing to blend with.
+        (TextureFilter, TextureRepeat) = (TextureFilterEnum.Linear, TextureRepeatEnum.Disabled);
+    }
+
+    /// <summary>The part of the screen that no bar covers.</summary>
+    public required Func<Rect2> FreeArea { get; init; }
+
+    /// <param name="middle">Stays in the middle.</param>
+    public void Begin(TileView view, GridPoint middle)
+    {
+        (_view, _grid, _middle, _version) = (view, view.Grid, middle, null);
+        Refresh();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (IsVisibleInTree() && _view is not null)
+        {
+            Refresh();
+        }
+    }
+
+    public override bool _HasPoint(Vector2 point) => _view is not null && Geometry2D.IsPointInPolygon(point, Corners());
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } or InputEventMouseMotion { ButtonMask: MouseButtonMask.Left })
+        {
+            Vector2 cell = TileView.CellOf((((InputEventMouse)@event).Position - (Size / 2)) / _scale);
+            _view!.Focus(_grid.Wrap(_middle.X + Mathf.RoundToInt(cell.X), _middle.Y + Mathf.RoundToInt(cell.Y)));
+            AcceptEvent();
+        }
+    }
+
+    public override void _Draw()
+    {
+        if (_view is null || _land is null)
+        {
+            return;
+        }
+
+        Vector2[] corners = Corners();
+        Color[] unchanged = [Colors.White];
+        Vector2[] picture = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
+        DrawPolygon(corners, unchanged, picture, _land);
+        foreach ((GridPoint tile, Color color, bool isArmy) in _view.Marks.OrderBy(mark => mark.IsArmy))
+        {
+            Vector2 at = PointOf(tile);
+            if (isArmy)
+            {
+                DrawCircle(at, 4.2f, Colors.Black, antialiased: true);
+                DrawCircle(at, 3.4f, Colors.White, antialiased: true);
+                DrawCircle(at, 2.4f, color, antialiased: true);
+            }
+            else
+            {
+                DrawRect(new Rect2(at - new Vector2(3, 3), 6, 6), Colors.Black);
+                DrawRect(new Rect2(at - new Vector2(2, 2), 4, 4), color);
+            }
+        }
+
+        // The part on the screen can reach over an edge of the picture, and then the rest of it is on the other side.
+        Vector2 half = _seen.Size * _scale / 2;
+        Vector2 middle = Nearest(TileView.CellOf(_seen.GetCenter()) - new Vector2(_middle.X, _middle.Y));
+        for (int copy = 0; copy < 9; copy++)
+        {
+            Vector2 centre = (Size / 2) + (TileView.PointOf(middle + new Vector2(((copy % 3) - 1) * _grid.Width, ((copy / 3) - 1) * _grid.Height)) * _scale);
+            Vector2[] frame = [centre - half, centre + new Vector2(half.X, -half.Y), centre + half, centre + new Vector2(-half.X, half.Y), centre - half];
+            foreach (Vector2[] line in Geometry2D.IntersectPolylineWithPolygon(frame, corners))
+            {
+                DrawPolyline(line, Colors.White, 1.5f);
+            }
+        }
+
+        DrawPolyline([.. corners, corners[0]], Edge, 2, antialiased: true);
+    }
+
+    /// <summary>Where a tile is on the screen.</summary>
+    internal Vector2 ToScreen(GridPoint tile) => GetGlobalTransformWithCanvas() * PointOf(tile);
+
+    private void Refresh()
+    {
+        Rect2 free = FreeArea();
+        float width = Mathf.Clamp(free.Size.X * Share, Narrowest, Widest);
+        Vector2 size = new(width, width / 2);
+        Vector2 at = new(free.End.X - width - Margin, free.Position.Y + Margin);
+        if (Size != size || Position != at)
+        {
+            (Position, Size) = (at, size);
+            QueueRedraw();
+        }
+
+        _scale = width / TileView.PointOf(new Vector2(_grid.Width, -_grid.Height)).X;
+        if (_view!.Seen != _seen)
+        {
+            _seen = _view.Seen;
+            QueueRedraw();
+        }
+
+        ulong now = Time.GetTicksMsec();
+        if (!ReferenceEquals(_view.Version, _version) && (_version is null || now - _painted >= PauseMs))
+        {
+            (_version, _painted) = (_view.Version, now);
+            PaintLand();
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>One pixel for every tile.</summary>
+    private void PaintLand()
+    {
+        byte[] pixels = new byte[_grid.Count * 3];
+        for (int index = 0; index < _grid.Count; index++)
+        {
+            Land land = _view!.LandOf(_grid.Wrap(_middle.X - (_grid.Width / 2) + (index % _grid.Width), _middle.Y - (_grid.Height / 2) + (index / _grid.Width)));
+            Color color = land.IsUnknown ? Unknown : land.Color.Darkened(land.Fog);
+            (pixels[index * 3], pixels[(index * 3) + 1], pixels[(index * 3) + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
+        }
+
+        using Image image = Image.CreateFromData(_grid.Width, _grid.Height, useMipmaps: false, Image.Format.Rgb8, pixels);
+        if (_land is null || _land.GetSize() != new Vector2(_grid.Width, _grid.Height))
+        {
+            _land = ImageTexture.CreateFromImage(image);
+        }
+        else
+        {
+            _land.Update(image);
+        }
+    }
+
+    /// <summary>The corners of the world: at the back, on the right, in front and on the left.</summary>
+    private Vector2[] Corners()
+    {
+        Vector2 first = new(-(_grid.Width / 2) - 0.5f, -(_grid.Height / 2) - 0.5f);
+        Vector2[] cells = [first, first + new Vector2(_grid.Width, 0), first + new Vector2(_grid.Width, _grid.Height), first + new Vector2(0, _grid.Height)];
+        return [.. cells.Select(cell => (Size / 2) + (TileView.PointOf(cell) * _scale))];
+    }
+
+    private Vector2 PointOf(GridPoint tile) => (Size / 2) + (TileView.PointOf(Nearest(new Vector2(tile.X - _middle.X, tile.Y - _middle.Y))) * _scale);
+
+    /// <summary>The same place in the world, as few cells from the middle as possible.</summary>
+    private Vector2 Nearest(Vector2 cells) => new(
+        Mathf.PosMod(cells.X + (_grid.Width / 2), _grid.Width) - (_grid.Width / 2), Mathf.PosMod(cells.Y + (_grid.Height / 2), _grid.Height) - (_grid.Height / 2));
+}

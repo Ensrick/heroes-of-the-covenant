@@ -13,7 +13,9 @@
       "interval": 7500,
       "shot": 9200,
       "range": 12000,
-      "accuracy": 11000
+      "accuracy": 11000,
+      "size": 10700,
+      "girth": 8800
     }
   },
   {
@@ -26,7 +28,10 @@
       "interval": 12500,
       "shot": 11000,
       "range": 8800,
-      "accuracy": 9000
+      "accuracy": 9000,
+      "size": 7800,
+      "girth": 12500,
+      "beard": true
     }
   }
 ]

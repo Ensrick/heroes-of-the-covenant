@@ -103,8 +103,13 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// The same when one more squad has joined, and all armies of the player are away from their places, where nobody needs
     /// less. This is what everyone needs once they march.
     /// </summary>
-    public int NetIncomeOnTheMarch(int player, Squad joining) =>
-        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - NeedsOf(player, joining));
+    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining));
+
+    /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
+    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit));
+
+    private int NetIncomeOnTheMarch(int player, Goods joining) =>
+        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - joining);
 
     /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
     public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
@@ -129,8 +134,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Attitude AttitudeAt(Site site, int player) =>
         site.People is { } people ? Content.AttitudeOf(people.Faith, State.Players[player].Faction.Faith) : Attitude.Loyal;
 
-    /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.RecruitsOf"/> for the order.</summary>
-    public IReadOnlyList<UnitDef> RecruitsAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
+    /// <summary>
+    /// Everyone whom the owner of a place can recruit there one day. Only the creatures among their people come to a temple, no
+    /// soldiers and no heroes. See <see cref="GameContent.RecruitsOf"/> for the order.
+    /// </summary>
+    public IReadOnlyList<UnitDef> RecruitsAt(Site site)
+    {
+        IReadOnlyList<UnitDef> people = AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
+        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => !unit.TakesFollower)] : people;
+    }
 
     /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>
     public IReadOnlyList<UnitDef> RecruitableTroops(Site site)
@@ -398,7 +410,10 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public bool Sees(int player, GridPoint point) => new Lookout(this, player).Sees(point);
 
     /// <summary>Whether a player can see an army where it stands.</summary>
-    public bool Sees(int player, Army army) => army.Owner == player || new Lookout(this, player).Sees(army);
+    public bool Sees(int player, Army army) => Sees(player, army, army.Position);
+
+    /// <summary>Whether a player could see an army if it stood on this tile.</summary>
+    public bool Sees(int player, Army army, GridPoint at) => army.Owner == player || new Lookout(this, player).Sees(army, at);
 
     /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
     public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
@@ -554,7 +569,10 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         public bool Sees(GridPoint point) => Sees(point, int.MaxValue);
 
         /// <summary>Whether they see an army of others where it stands.</summary>
-        public bool Sees(Army army) => Sees(army.Position, campaign.VisibilityOf(army.Squads));
+        public bool Sees(Army army) => Sees(army, army.Position);
+
+        /// <summary>Whether they would see it if it stood on this tile.</summary>
+        public bool Sees(Army army, GridPoint at) => Sees(at, campaign.VisibilityOf(army.Squads));
 
         private bool Sees(GridPoint point, int visibility)
         {

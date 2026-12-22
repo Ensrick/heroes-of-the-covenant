@@ -23,14 +23,14 @@ public sealed class ContentTests : IDisposable
     [Fact]
     public void Packs_are_loaded_by_name_after_the_open_set()
     {
-        foreach (string pack in (string[])["zeal", "base", "alms"])
+        foreach (string pack in (string[])["zeal", "sounds", "base", "alms"])
         {
             Directory.CreateDirectory(Path.Combine(_folder, pack));
             Write(Path.Combine(pack, "pack.json"), "{}");
         }
 
         Directory.CreateDirectory(Path.Combine(_folder, "no-pack"));
-        Assert.Equal(["base", "alms", "zeal"], ContentLoader.PacksIn(_folder).Select(Path.GetFileName));
+        Assert.Equal(["base", "sounds", "alms", "zeal"], ContentLoader.PacksIn(_folder).Select(Path.GetFileName));
         Assert.Empty(ContentLoader.PacksIn(Path.Combine(_folder, "nowhere")));
     }
 
@@ -154,6 +154,25 @@ public sealed class ContentTests : IDisposable
         "spells.json",
         """[{ "id": "mod:spark", "name": "Spark", "faith": "base:order", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
         "mod:spark: belongs to 'base:fire', which is not an element of its faith.")]
+    [InlineData(
+        "units/painted.json",
+        """
+        [{ "id": "mod:squire", "name": "Squire", "role": "infantry", "price": 100, "figures": 4, "health": 800, "armour": 0,
+           "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
+           "strongAgainst": [], "look": { "weapon": "javelin", "shot": "bow", "mount": "person", "skin": "pink" }, "glyph": "Sq" }]
+        """,
+        "mod:squire: color 'pink' must be six hex digits.",
+        "mod:squire: look.mount must be an animal.",
+        "mod:squire: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot.",
+        "mod:squire: look.shot belongs to units that shoot.")]
+    [InlineData(
+        "units/giant.json",
+        """
+        [{ "id": "mod:giant", "name": "Giant", "role": "infantry", "conventional": true, "price": 100, "figures": 4, "health": 800, "armour": 0,
+           "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
+           "strongAgainst": [], "look": { "size": 2100000000 }, "glyph": "Gi" }]
+        """,
+        "mod:giant: look.size is 2100000000, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
     [InlineData(
         "buildings.json",
@@ -166,12 +185,128 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:hamlet: 'base:vaults' cannot stand there from the beginning.")]
-    public void Broken_content_says_what_is_wrong(string file, string json, string expected)
+    public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();
         Write(file, json);
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
-        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+        Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_open_set_has_a_sound_for_everything_that_can_be_heard()
+    {
+        Assert.Empty(ContentLoader.Load(Folders.BaseContent).Sounds);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, Folders.Sounds);
+        Assert.Equal(Enum.GetValues<SoundCue>(), content.Sounds.Keys.Order());
+
+        string[] used = [.. content.Sounds.Values.SelectMany(sound => sound.Files).Distinct().Order(StringComparer.Ordinal)];
+        Assert.Equal(Directory.GetFiles(Path.Combine(Folders.Sounds, "files")).Order(StringComparer.Ordinal), used);
+    }
+
+    [Fact]
+    public void A_later_pack_replaces_only_the_sounds_that_it_has()
+    {
+        WritePack();
+        Write("bell.ogg", string.Empty);
+        Write("sounds.json", """[{ "cue": "turn", "files": ["bell.ogg"] }]""");
+        GameContent before = ContentLoader.Load(Folders.BaseContent, Folders.Sounds);
+        GameContent after = ContentLoader.Load(Folders.BaseContent, Folders.Sounds, _folder);
+        Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "bell.ogg")), Assert.Single(after.Sounds[SoundCue.Turn].Files));
+        Assert.Equal(100, after.Sounds[SoundCue.Turn].Volume);
+        Assert.Equal(before.Sounds[SoundCue.Blow].Files, after.Sounds[SoundCue.Blow].Files);
+    }
+
+    /// <summary>A pack comes from anybody, so it cannot make the game read files outside of its own folder.</summary>
+    [Fact]
+    public void Sounds_that_cannot_be_played_are_named()
+    {
+        WritePack();
+        Write("horn.wav", string.Empty);
+        Write("sounds.json", """
+            [{ "cue": "turn", "files": ["nowhere.ogg"] }, { "cue": "turn", "files": [] }, { "cue": "blowOnArmour", "volume": 101, "files": ["horn.wav"] },
+             { "cue": "spell", "files": ["../outside.ogg"] }]
+            """);
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(
+            [
+                "sounds.json: turn: 'nowhere.ogg' is not an .ogg file in this pack.",
+                "sounds.json: turn appears twice in this pack.",
+                "sounds.json: turn needs at least one file.",
+                "sounds.json: blowOnArmour: volume must be from 1 to 100, not 101.",
+                "sounds.json: blowOnArmour: 'horn.wav' is not an .ogg file in this pack.",
+                "sounds.json: spell: '../outside.ogg' is not an .ogg file in this pack.",
+            ],
+            error.Problems);
+    }
+
+    /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
+    [Fact]
+    public void Lands_and_places_say_what_they_look_like()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.DoesNotContain(content.Terrains.Values, terrain => terrain.Shape == LandShape.Plain);
+        Assert.All(content.Terrains.Values.Where(terrain => !terrain.IsPassable), terrain => Assert.Equal(LandShape.Water, terrain.Shape));
+        Assert.Equal(Enum.GetValues<PlaceShape>().Order(), content.Places.Values.Select(place => place.Appearance).Distinct().Order());
+        Assert.Equal((PlaceShape.Village, PlaceShape.Temple), (content.Places["base:village"].Appearance, content.Places["base:temple"].Appearance));
+
+        WritePack();
+        Write("places.json", """
+            [{ "id": "mod:ruin", "name": "Ruin", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] },
+             { "id": "mod:tower", "name": "Tower", "kind": "lair", "shape": "fort", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+            """);
+        GameContent changed = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
+    }
+
+    /// <summary>The picture of a town shows a kind of building for each of them.</summary>
+    [Fact]
+    public void Districts_say_what_they_look_like()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(Enum.GetValues<DistrictShape>().Where(shape => shape != DistrictShape.Houses), content.Districts.Values.Select(district => district.Shape).Order());
+
+        WritePack();
+        Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour" }]""");
+        Assert.Equal(DistrictShape.Houses, ContentLoader.Load(Folders.BaseContent, _folder).Districts["mod:harbour"].Shape);
+    }
+
+    /// <summary>The picture of a building follows from what it is for. Its neighbours have no say in it, nor has its owner.</summary>
+    [Fact]
+    public void A_building_shows_what_it_is_for()
+    {
+        WritePack();
+        Write("buildings.json", """
+            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "after": "base:mages-tower" },
+             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50 }]
+            """);
+        foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
+        {
+            Assert.Equal(["base:drill-ground", "base:master-archers", "base:practice-yard", "base:weapon-masters"], For(BuildingUse.Practice));
+            Assert.Equal(["base:coursers", "base:destriers", "base:stables"], For(BuildingUse.Horses));
+            Assert.Equal(["base:great-library", "base:larger-library", "base:library", "base:mages-tower"], For(BuildingUse.Spells));
+
+            string[] For(BuildingUse use) => [.. content.Buildings.Values.Where(building => content.UseOf(building) == use).Select(building => building.Id).Order(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
+    [Fact]
+    public void Every_unit_of_the_open_set_has_a_look_that_fits()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.All(content.Units.Values, unit =>
+        {
+            LookDef look = Assert.IsType<LookDef>(unit.Look);
+            Assert.Equal(unit.Ranged is not null, look.Shot != WeaponShape.None);
+            Assert.Equal(unit.Role == UnitRole.Cavalry, look.Mount is not null);
+        });
+        foreach (UnitDef type in content.Units.Values.Where(unit => unit is { Conventional: true } && content.Races[unit.Race!].Traits is null))
+        {
+            LookDef[] looks = [.. content.Races.Values.Select(race => content.Units[race.VersionOf(type.Id)].Look!)];
+            Assert.Equal(looks.Length, looks.Select(look => look.Size).Distinct().Count());
+            Assert.All(looks, look => Assert.Equal((type.Look!.Weapon, type.Look.Shield, type.Look.Mount), (look.Weapon, look.Shield, look.Mount)));
+        }
     }
 
     [Fact]
@@ -539,6 +674,8 @@ public sealed class ContentTests : IDisposable
 internal static class Folders
 {
     public static string BaseContent { get; } = Path.Combine(FindRoot(), "content", "base");
+
+    public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
 
     private static string FindRoot()
     {

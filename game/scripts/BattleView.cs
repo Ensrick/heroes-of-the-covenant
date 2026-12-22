@@ -8,30 +8,59 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// Shows one battle and turns clicks into squad orders. Figures are drawn between their last two
-/// simulated positions, so movement is smooth at any speed.
+/// Shows one battle from the same angle as the world map, and turns clicks into squad orders. Figures are drawn between their
+/// last two simulated positions, so movement is smooth at any speed.
 /// </summary>
 public partial class BattleView : Node2D
 {
-    private const float Tile = 40;
     private const int MostTicksPerFrame = 40;
     private const float DragThreshold = 8;
     private const double FlashSeconds = 0.6;
+    private const float ScrollSpeed = 900;
+    private const float LargestZoom = 2.5f;
+
+    /// <summary>In the beginning figures are not drawn larger than this, however few there are.</summary>
+    private const float LargestFirstZoom = 1.3f;
+
+    /// <summary>A click this close to somebody means them, on the screen.</summary>
+    private const float ClickDistance = 18;
+
+    private static readonly Color Rock = new("857d74");
 
     private readonly HashSet<int> _selected = [];
-    private readonly List<(Vector2 From, Vector2 To, double Age, double Life)> _shots = [];
+    private readonly List<Shot> _shots = [];
     private readonly BattleAi _enemy = new(Battle.Defender);
     private readonly BattleAi _ally = new(Battle.Attacker);
+    private readonly Brush _brush = new();
+    private readonly FigureModel _model;
+    private readonly Node2D _ground = new();
+    private readonly Node2D _field = new();
+    private readonly Node2D _marks = new();
+    private readonly List<(float Depth, int Number)> _order = [];
     private BattleAi _opponent = null!;
     private BattleAi _autopilot = null!;
     private BattlePoint[] _previous = [];
+    private BattleActor[] _actors = [];
+    private GridPoint[] _rocks = [];
+    private BattleGround _land = null!;
+    private EdgeScroll _edge = null!;
     private double _pendingTicks;
     private Vector2? _dragStart;
     private Vector2 _dragEnd;
+    private Vector2 _mouse;
     private bool _hasMetEnemy;
 
-    /// <summary>Places where a spell has just worked.</summary>
-    private readonly List<(Vector2 At, float Radius, Color Color, double Age)> _flashes = [];
+    /// <summary>The point in the middle of the free area, and how large everything is.</summary>
+    private Vector2 _camera;
+    private float _zoom = 1;
+
+    /// <summary>What the view shows until the player moves it. It grows when somebody would leave it.</summary>
+    private Rect2? _shown;
+
+    /// <summary>Places where a spell has just worked, in tiles.</summary>
+    private readonly List<(Vector2 At, Color Color, double Age)> _flashes = [];
+
+    public BattleView() => _model = new FigureModel(_brush);
 
     [Signal]
     public delegate void FinishedEventHandler();
@@ -65,15 +94,23 @@ public partial class BattleView : Node2D
 
     public (int Attacker, int Defender) Owners { get; set; }
 
+    /// <summary>What the map shows around the battle, in tiles from there.</summary>
+    internal Func<int, int, Land> LandAround { get; set; } = null!;
+
+    /// <summary>What the attacked place looks like, or null for a battle in the open.</summary>
+    public PlaceShape? Place { get; set; }
+
+    /// <summary>Told what can be heard, and where on the screen.</summary>
+    public Action<SoundCue, Vector2>? Heard { get; set; }
+
     /// <summary>The part of the screen that no bar covers.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
+    /// <summary>Whether the view still shows everybody by itself. That ends when the player moves it, until they ask for it again.</summary>
+    public bool ShowsEveryone => _shown is not null;
+
     /// <summary>Where a point of the battlefield is on the screen.</summary>
-    public Vector2 ToScreen(BattlePoint point)
-    {
-        (float scale, Vector2 offset) = Layout();
-        return (ToField(point) * scale) + offset;
-    }
+    public Vector2 ToScreen(BattlePoint point) => ToScreen(BattleActor.TileOf(point));
 
     public void Begin(Battle battle, int side)
     {
@@ -82,7 +119,26 @@ public partial class BattleView : Node2D
         _opponent = side == Battle.Attacker ? _enemy : _ally;
         _autopilot = side == Battle.Attacker ? _ally : _enemy;
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
+        _actors = [.. battle.Figures.Select(figure => new BattleActor(
+            figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi))];
+        _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
+        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
         SelectAll();
+        ShowEveryone();
+    }
+
+    public override void _Ready()
+    {
+        AddChild(_edge = new EdgeScroll());
+
+        // Nothing on it ever changes, so it is drawn once.
+        _ground.Draw += () => _land.Paint(ColorOf(Battle.Defender)).DrawOn(_ground);
+        _field.Draw += DrawField;
+        _marks.Draw += DrawMarks;
+        AddChild(_ground);
+        AddChild(_field);
+        AddChild(_marks);
+        PlaceCamera();
     }
 
     public void SetPaused(bool isPaused)
@@ -95,6 +151,13 @@ public partial class BattleView : Node2D
     {
         _selected.Clear();
         _selected.UnionWith(Battle.Squads.Where(squad => squad.Side == Side && squad.IsActive).Select(squad => squad.Index));
+    }
+
+    /// <summary>Moves the view so that nobody is outside, and keeps it that way.</summary>
+    public void ShowEveryone()
+    {
+        _shown = _actors.Where(IsInTheBattle).Select(BoxOf).Aggregate((one, other) => one.Merge(other));
+        _edge?.Ignore();
     }
 
     /// <summary>The next click on a squad casts this spell on it. Null stops that.</summary>
@@ -126,9 +189,11 @@ public partial class BattleView : Node2D
 
     public override void _Process(double delta)
     {
+        double passed = 0;
         if (!IsPaused && !Battle.IsOver)
         {
-            _pendingTicks = Math.Min(_pendingTicks + (delta * Settings.BattleSpeed * Battle.TicksPerSecond), MostTicksPerFrame);
+            passed = delta * Settings.BattleSpeed;
+            _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), MostTicksPerFrame);
             while (_pendingTicks >= 1 && !Battle.IsOver && !IsPaused)
             {
                 _pendingTicks--;
@@ -137,16 +202,24 @@ public partial class BattleView : Node2D
 
             for (int index = 0; index < _shots.Count; index++)
             {
-                _shots[index] = _shots[index] with { Age = _shots[index].Age + (delta * Settings.BattleSpeed) };
+                _shots[index] = _shots[index] with { Age = _shots[index].Age + passed };
             }
 
             _shots.RemoveAll(shot => shot.Age >= shot.Life);
             for (int index = 0; index < _flashes.Count; index++)
             {
-                _flashes[index] = _flashes[index] with { Age = _flashes[index].Age + (delta * Settings.BattleSpeed) };
+                _flashes[index] = _flashes[index] with { Age = _flashes[index].Age + passed };
             }
 
             _flashes.RemoveAll(flash => flash.Age >= FlashSeconds);
+        }
+
+        // Between two ticks a figure is on its way from where it was to where it is.
+        float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
+        foreach (BattleActor actor in _actors)
+        {
+            int id = actor.Figure.Id;
+            actor.Move(Battle, BattleActor.TileOf(_previous[id]).Lerp(BattleActor.TileOf(actor.Figure.Position), part), (float)passed);
         }
 
         if (AimedSpell is { } aimed)
@@ -156,13 +229,27 @@ public partial class BattleView : Node2D
         }
 
         _selected.RemoveWhere(index => !Battle.Squads[index].IsActive);
-        QueueRedraw();
+        Vector2 direction = (Input.GetVector("camera_left", "camera_right", "camera_up", "camera_down") + _edge.Direction).LimitLength();
+        if (direction != Vector2.Zero)
+        {
+            MoveCamera(direction * ScrollSpeed * (float)delta);
+        }
+
+        PlaceCamera();
+        _field.QueueRedraw();
+        _marks.QueueRedraw();
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } button:
+                ZoomBy(1.1f, button.Position);
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelDown, Pressed: true } button:
+                ZoomBy(1 / 1.1f, button.Position);
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } button when AimedSpell is not null:
                 CastAt(button.Position);
                 break;
@@ -179,7 +266,12 @@ public partial class BattleView : Node2D
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } button:
                 OrderAt(button.Position);
                 break;
-            case InputEventMouseMotion motion when _dragStart is not null:
+            case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
+                _mouse = motion.Position;
+                MoveCamera(-motion.Relative);
+                break;
+            case InputEventMouseMotion motion:
+                _mouse = motion.Position;
                 _dragEnd = motion.Position;
                 break;
             default:
@@ -189,56 +281,292 @@ public partial class BattleView : Node2D
         GetViewport().SetInputAsHandled();
     }
 
-    public override void _Draw()
+    private static bool IsInTheBattle(BattleActor actor) => !actor.IsDead && actor.IsShown;
+
+    /// <summary>The place that somebody takes up in the view, with a little room around.</summary>
+    private static Rect2 BoxOf(BattleActor actor)
     {
-        (float scale, Vector2 offset) = Layout();
-        DrawSetTransform(offset, 0, Vector2.One * scale);
-        DrawRect(new Rect2(0, 0, Battle.Arena.Width * Tile, Battle.Arena.Height * Tile), new Color("6b8f4e"));
-        for (int index = 0; index < Battle.Arena.Width * Battle.Arena.Height; index++)
+        Vector2 feet = Ground.ToView(actor.At.X, actor.At.Y);
+        float top = feet.Y - Ground.ToView(actor.At.X, actor.At.Y, FigureModel.HeightOf(actor.Look)).Y;
+        return new Rect2(feet.X - 70, feet.Y - top - 40, 140, top + 90);
+    }
+
+    private Vector2 ToScreen(Vector2 tile, float above = 0) => ToScreen(new Vector3(tile.X, tile.Y, above));
+
+    private Vector2 ToScreen(Vector3 point) => ((Ground.ToView(point) - _camera) * _zoom) + FreeArea().GetCenter();
+
+    private Vector2 ToTile(Vector2 screen) => Ground.FromView(((screen - FreeArea().GetCenter()) / _zoom) + _camera);
+
+    private void PlaceCamera()
+    {
+        Rect2 area = FreeArea();
+        if (_shown is { } shown)
         {
-            GridPoint cell = Battle.Arena.CellAt(index);
-            if (!Battle.Arena.IsOpen(cell))
+            foreach (BattleActor actor in _actors.Where(IsInTheBattle))
             {
-                DrawRect(new Rect2(cell.X * Tile, cell.Y * Tile, Tile, Tile), new Color("6d665f"));
+                shown = shown.Merge(BoxOf(actor));
+            }
+
+            _shown = shown;
+            _camera = shown.GetCenter();
+            _zoom = Math.Min(LargestFirstZoom, Math.Min(area.Size.X / shown.Size.X, area.Size.Y / shown.Size.Y));
+        }
+
+        Transform2D view = new(0, Vector2.One * _zoom, 0, area.GetCenter() - (_camera * _zoom));
+        (_ground.Transform, _field.Transform) = (view, view);
+    }
+
+    /// <param name="by">In points of the screen.</param>
+    private void MoveCamera(Vector2 by)
+    {
+        _shown = null;
+        Vector2 tile = Ground.FromView(_camera + (by / _zoom));
+        tile = tile.Clamp(Vector2.Zero, new Vector2(Battle.Arena.Width, Battle.Arena.Height));
+        _camera = Ground.ToView(tile.X, tile.Y);
+    }
+
+    /// <summary>What lies under the mouse stays there.</summary>
+    private void ZoomBy(float factor, Vector2 around)
+    {
+        Rect2 area = FreeArea();
+        float tiles = Battle.Arena.Width + Battle.Arena.Height;
+        float whole = Math.Min(area.Size.X / (tiles * Ground.TileWidth / 2), area.Size.Y / (tiles * Ground.TileHeight / 2));
+        float zoom = Math.Clamp(_zoom * factor, Math.Min(whole, _zoom), LargestZoom);
+        Vector2 aside = around - area.GetCenter();
+        Vector2 move = aside * ((zoom / _zoom) - 1);
+        _zoom = zoom;
+        MoveCamera(move);
+    }
+
+    /// <summary>Everyone, those in front last.</summary>
+    private void DrawField()
+    {
+        _brush.Clear();
+        _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
+        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        {
+            DrawUnder(actor);
+        }
+
+        foreach ((Vector2 at, Color color, double age) in _flashes)
+        {
+            float done = (float)(age / FlashSeconds);
+            _brush.Disc(at, 1.6f, new Color(color, 0.5f * (1 - done)), new Color(color, 0));
+            _brush.Ring(at, 1.6f * done, (1.6f * done) + 0.12f, new Color(color, 1 - done));
+        }
+
+        // The fallen lie flat, so everybody who stands covers them.
+        InOrder(number => _actors[number].LiesDead);
+        foreach ((_, int number) in _order)
+        {
+            _model.Draw(_actors[number].Look, _actors[number].Pose, _actors[number].At, ColorOf(_actors[number].Squad));
+        }
+
+        InOrder(number => _actors[number].IsShown && !_actors[number].LiesDead);
+        for (int rock = 0; rock < _rocks.Length; rock++)
+        {
+            _order.Add((_rocks[rock].X + _rocks[rock].Y + 1, -1 - rock));
+        }
+
+        _order.Sort();
+        foreach ((_, int number) in _order)
+        {
+            if (number < 0)
+            {
+                DrawRock(_rocks[-1 - number]);
+            }
+            else
+            {
+                _model.Draw(_actors[number].Look, _actors[number].Pose, _actors[number].At, ColorOf(_actors[number].Squad));
             }
         }
 
-        foreach (BattleSquad squad in Battle.Squads)
+        foreach (Shot shot in _shots)
         {
-            DrawSquad(squad);
+            DrawShot(shot);
         }
 
-        foreach ((Vector2 from, Vector2 to, double age, double life) in _shots)
+        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
         {
-            Vector2 at = from.Lerp(to, (float)(age / life));
-            DrawLine(at, at - ((to - from).Normalized() * 14), Colors.Black, 2);
+            DrawHealth(actor);
         }
 
-        foreach ((Vector2 at, float radius, Color color, double age) in _flashes)
+        _brush.DrawOn(_field);
+
+        void InOrder(Predicate<int> isWanted)
         {
-            DrawCircle(at, radius, new Color(color, 0.6f * (float)(1 - (age / FlashSeconds))));
+            _order.Clear();
+            for (int number = 0; number < _actors.Length; number++)
+            {
+                if (isWanted(number))
+                {
+                    _order.Add((_actors[number].At.X + _actors[number].At.Y, number));
+                }
+            }
+
+            _order.Sort();
+        }
+    }
+
+    private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
+
+    private Color ColorOf(int side) => Session.ColorOf(side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
+
+    /// <summary>What lies on the ground around the feet: a shadow, a ring in the colour of the side, a white one if it is selected.</summary>
+    private void DrawUnder(BattleActor actor)
+    {
+        BattleSquad squad = actor.Squad;
+        float radius = (float)squad.Unit.Radius / BattlePoint.Tile;
+        Color color = ColorOf(squad);
+        if (Battle.IsCharging(actor.Figure))
+        {
+            // Dust behind a rider, the longer the faster it is.
+            Vector2 back = -Vector2.FromAngle(actor.Pose.Facing) * 2.4f * Battle.MomentumShare(actor.Figure) / FixedMath.Whole;
+            Vector2 aside = back.Normalized().Orthogonal() * radius * 0.8f;
+            Color dust = new(_land.Color.Lightened(0.45f), 0.6f);
+            _brush.Quad(View(actor.At - aside), View(actor.At + aside), View(actor.At + back + (aside * 0.4f)), View(actor.At + back - (aside * 0.4f)), dust, new Color(dust, 0));
         }
 
-        if (AimedSpell is { } spell && TargetAt(GetLocalMousePosition(), spell) is { } target)
+        _brush.Disc(actor.At, radius, new Color(0, 0, 0, 0.32f));
+        _brush.Ring(actor.At, radius - 0.05f, radius, color);
+        if (_selected.Contains(squad.Index))
+        {
+            _brush.Ring(actor.At, radius, radius + 0.08f, Colors.White);
+        }
+
+        if (squad.Order.Kind == OrderKind.Cast)
+        {
+            _brush.Ring(actor.At, radius + 0.1f, radius + 0.22f, Colors.Gold, (float)squad.CastingMs / Math.Max(1, squad.Spells[squad.Order.Spell].CastMs));
+        }
+
+        static Vector2 View(Vector2 tile) => Ground.ToView(tile.X, tile.Y);
+    }
+
+    private void DrawRock(GridPoint cell)
+    {
+        // Each one looks a little different, but always the same.
+        int kind = ((cell.X * 7) + (cell.Y * 13)) % 5;
+        Vector3 middle = new(cell.X + 0.5f, cell.Y + 0.5f, 0);
+        Color color = Rock.Lerp(_land.Color, 0.12f).Darkened(0.05f * (kind % 3));
+        _brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
+        Stone(new Vector3(-0.12f, -0.1f, 0.2f), 0.32f, new Vector3(0.1f, 0.05f, 0.55f + (0.08f * kind)), 0.2f);
+        Stone(new Vector3(0.2f, 0.12f, 0.12f), 0.22f, new Vector3(0.22f, 0.2f, 0.3f + (0.04f * kind)), 0.13f);
+
+        void Stone(Vector3 low, float wide, Vector3 high, float narrow)
+        {
+            ReadOnlySpan<Ball> balls = [new Ball(middle + low, wide), new Ball(middle + high, narrow)];
+            _brush.Hull(balls, Colors.Black.Lerp(color, 0.25f), _model.Outline, 9, isFlat: true);
+            _brush.Hull(balls, color, 0, 9);
+        }
+    }
+
+    /// <summary>An arrow or a javelin flies in an arc.</summary>
+    private void DrawShot(Shot shot)
+    {
+        float length = 0.55f;
+        float distance = Math.Max(0.1f, shot.From.DistanceTo(shot.To));
+        Vector2 head = At((float)(shot.Age / shot.Life));
+        Vector2 tail = At((float)(shot.Age / shot.Life) - (length / distance));
+        Vector2 aside = (head - tail).Normalized().Orthogonal() * Math.Max(1.2f, 0.9f / _zoom);
+        _brush.Quad(tail - aside, tail + aside, head + aside, head - aside, new Color("3a2c1e"), new Color("1c1814"));
+
+        Vector2 At(float part)
+        {
+            Vector2 at = shot.From.Lerp(shot.To, part);
+            return Ground.ToView(at.X, at.Y, 1.1f - (0.3f * part) + (distance * 0.5f * part * (1 - part)));
+        }
+    }
+
+    /// <summary>A bar above the head of whoever is hurt.</summary>
+    private void DrawHealth(BattleActor actor)
+    {
+        float health = (float)actor.Figure.Health / actor.Squad.MaximumHealth;
+        if (health >= 1)
+        {
+            return;
+        }
+
+        float wide = 34;
+        Vector2 at = Ground.ToView(actor.At.X, actor.At.Y, FigureModel.HeightOf(actor.Look) + 0.12f) - new Vector2(wide / 2, 0);
+        _brush.Bar(new Rect2(at - new Vector2(1, 1), new Vector2(wide + 2, 6)), Colors.Black);
+        _brush.Bar(new Rect2(at, new Vector2(wide * health, 4)), health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red);
+    }
+
+    /// <summary>Text and signs that are as large at every distance.</summary>
+    private void DrawMarks()
+    {
+        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
+        {
+            foreach ((int line, (string text, Color color)) in NotesOf(squad).Index())
+            {
+                DrawAbove(squad, line, text, 13, color);
+            }
+        }
+
+        bool isOnTheField = GetViewport().GuiGetHoveredControl() is null;
+        if (isOnTheField && AimedSpell is { } spell && TargetAt(_mouse, spell) is { } target)
         {
             foreach (BattleSquad affected in Battle.AffectedBy(Caster!.Spells[spell], target))
             {
-                DrawArc(ToField(affected.Centre), Tile * 1.2f, 0, Mathf.Tau, 32, Colors.White, 3);
+                Vector2 centre = BattleActor.TileOf(affected.Centre);
+                Vector2[] ring = [.. Enumerable.Range(0, 33).Select(corner => ToScreen(centre + (Vector2.FromAngle(corner * Mathf.Tau / 32) * 1.3f)))];
+                _marks.DrawPolyline(ring, Colors.White, 3, antialiased: true);
             }
         }
 
         if (_dragStart is { } start)
         {
-            DrawSetTransform(Vector2.Zero);
-            DrawRect(new Rect2(start, _dragEnd - start).Abs(), Colors.White, filled: false, width: 2);
+            _marks.DrawRect(new Rect2(start, _dragEnd - start).Abs(), Colors.White, filled: false, width: 2);
+        }
+        else if (isOnTheField && SquadAt(_mouse, isOurs: null) is { } index)
+        {
+            DrawName(Battle.Squads[index]);
         }
     }
 
-    private BattleSquad? TargetAt(Vector2 screen, int spell)
+    /// <summary>Who that is, for whoever the mouse rests on.</summary>
+    private void DrawName(BattleSquad squad)
     {
-        (float scale, Vector2 offset) = Layout();
-        return SquadNear((screen - offset) / scale, isOurs: Caster!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
+        int alive = squad.Figures.Count(figure => figure.IsAlive);
+        long health = squad.Figures.Sum(figure => (long)figure.Health) * 100 / ((long)squad.MaximumHealth * squad.Figures.Count);
+        string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Figures.Count}, {health}% health";
+        DrawAbove(squad, NotesOf(squad).Count, text, 15, Colors.White);
     }
+
+    /// <summary>What everybody can see about a squad: the spells that change it, and the order to fight hand to hand while it could shoot.</summary>
+    private static List<(string Text, Color Color)> NotesOf(BattleSquad squad)
+    {
+        List<(string Text, Color Color)> notes = [];
+        if (squad.Changes.Count > 0)
+        {
+            notes.Add((string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), Colors.Gold));
+        }
+
+        if (squad.FightsHandToHand && squad.HasShotsLeft)
+        {
+            notes.Add(("Hand to hand", Colors.White));
+        }
+
+        return notes;
+    }
+
+    /// <summary>A line of text right above the heads of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
+    /// <param name="line">How many other lines are below it.</param>
+    private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
+    {
+        const int LineHeight = 16;
+        Font font = ThemeDB.FallbackFont;
+        float half = font.GetStringSize(text, fontSize: size).X / 2;
+        float heads = _actors.Where(actor => actor.Squad == squad && IsInTheBattle(actor)).Min(actor => ToScreen(actor.At, FigureModel.HeightOf(actor.Look)).Y);
+        Rect2 area = FreeArea();
+        Vector2 at = new Vector2(ToScreen(BattleActor.TileOf(squad.Centre)).X, heads - 14 - (line * LineHeight))
+            .Clamp(area.Position + new Vector2(half + 4, 18), area.End - new Vector2(half + 4, 8)) - new Vector2(half, 0);
+        _marks.DrawStringOutline(font, at, text, fontSize: size, size: 5, modulate: Colors.Black);
+        _marks.DrawString(font, at, text, fontSize: size, modulate: color);
+    }
+
+    private BattleSquad? TargetAt(Vector2 screen, int spell) =>
+        SquadAt(screen, isOurs: Caster!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
 
     private void CastAt(Vector2 screen)
     {
@@ -249,14 +577,15 @@ public partial class BattleView : Node2D
         }
     }
 
-    private static Vector2 ToField(BattlePoint point) => new Vector2(point.X, point.Y) * Tile / BattlePoint.Tile;
-
     private void Advance()
     {
         for (int id = 0; id < _previous.Length; id++)
         {
             _previous[id] = Battle.Figures[id].Position;
         }
+
+        // Where a spell hits is known only from before, because it may leave nobody of its target.
+        Vector2?[] centres = [.. Battle.Squads.Select(squad => squad.IsActive ? BattleActor.TileOf(squad.Centre) : (Vector2?)null)];
 
         _opponent.Act(Battle);
         if (IsAutomatic)
@@ -269,27 +598,75 @@ public partial class BattleView : Node2D
             switch (happened)
             {
                 case ShotFired shot:
-                    Vector2 from = ToField(Battle.Figures[shot.ByFigure].Position);
-                    Vector2 to = ToField(Battle.Figures[shot.AtFigure].Position);
-                    Vector2 aside = (to - from).Normalized().Orthogonal() * Tile * (shot.ByFigure % 2 == 0 ? 1 : -1);
-                    _shots.Add((from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
+                    Vector2 from = BattleActor.TileOf(Battle.Figures[shot.ByFigure].Position);
+                    Vector2 to = BattleActor.TileOf(Battle.Figures[shot.AtFigure].Position);
+                    Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
+                    _shots.Add(new Shot(from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
+                    _actors[shot.ByFigure].Shoot();
+                    Sound(SoundCue.Shot, shot.ByFigure);
                     break;
                 case SpellCast cast:
                     Color color = cast.Spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple;
-                    foreach (BattleSquad affected in Battle.AffectedBy(cast.Spell, Battle.Squads[cast.AtSquad]))
+                    float radius = (float)cast.Spell.Radius / BattlePoint.Tile;
+                    if (centres[cast.AtSquad] is { } middle)
                     {
-                        _flashes.Add((ToField(affected.Centre), Tile * 1.5f, color, 0));
+                        Heard?.Invoke(SoundCue.Spell, ToScreen(middle));
+                    }
+
+                    foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.Side == Battle.Squads[cast.AtSquad].Side))
+                    {
+                        if (centres[squad.Index] is { } centre && (squad.Index == cast.AtSquad || centres[cast.AtSquad]?.DistanceTo(centre) <= radius))
+                        {
+                            _flashes.Add((centre, color, 0));
+                        }
                     }
 
                     break;
-                case FigureHit when !_hasMetEnemy:
-                    // Fast speeds would otherwise skip the moment where orders matter most.
-                    _hasMetEnemy = true;
-                    if (!IsAutomatic && Settings.BattleSpeed > 2)
+                case FigureHit hit:
+                    _actors[hit.Figure].Suffer();
+                    if (hit.Kind != HitKind.Spell)
                     {
-                        SetPaused(true);
+                        Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
+                    if (hit.Kind is not (HitKind.Shot or HitKind.Spell))
+                    {
+                        _actors[hit.ByFigure].Strike();
+                    }
+
+                    if (!_hasMetEnemy)
+                    {
+                        // Fast speeds would otherwise skip the moment where orders matter most.
+                        _hasMetEnemy = true;
+                        if (!IsAutomatic && Settings.BattleSpeed > 2)
+                        {
+                            SetPaused(true);
+                        }
+                    }
+
+                    break;
+                case BlowMissed missed:
+                    _actors[missed.ByFigure].Strike();
+                    Sound(SoundCue.Miss, missed.ByFigure);
+                    break;
+                case FigureAvoided avoided:
+                    if (avoided.Kind != HitKind.Shot)
+                    {
+                        _actors[avoided.ByFigure].Strike();
+                        Sound(avoided.IsSeen ? SoundCue.Parry : SoundCue.Miss, avoided.Figure);
+                    }
+
+                    if (avoided.IsSeen)
+                    {
+                        _actors[avoided.Figure].Stagger();
+                    }
+
+                    break;
+                case FigureStaggered staggered:
+                    _actors[staggered.Figure].Stagger();
+                    break;
+                case FigureDied died:
+                    Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
                     break;
                 case BattleEnded:
                     EmitSignal(SignalName.Finished);
@@ -300,17 +677,16 @@ public partial class BattleView : Node2D
         }
     }
 
-    private (float Scale, Vector2 Offset) Layout()
+    private void Sound(SoundCue cue, int figure) => Heard?.Invoke(cue, ToScreen(_actors[figure].At));
+
+    private static SoundCue DeathOf(LookDef look)
     {
-        Rect2 area = FreeArea();
-        Vector2 field = new(Battle.Arena.Width * Tile, Battle.Arena.Height * Tile);
-        float scale = Math.Min(area.Size.X / field.X, area.Size.Y / field.Y);
-        return (scale, area.GetCenter() - (field * scale / 2));
+        const int Giant = 13000;
+        return look.Body != BodyShape.Person ? SoundCue.AnimalDeath : look.Size >= Giant ? SoundCue.GiantDeath : SoundCue.Death;
     }
 
     private void Select(Vector2 from, Vector2 to, bool isAdding)
     {
-        (float scale, Vector2 offset) = Layout();
         if (!isAdding)
         {
             _selected.Clear();
@@ -318,7 +694,7 @@ public partial class BattleView : Node2D
 
         if (from.DistanceTo(to) < DragThreshold)
         {
-            if (SquadNear((to - offset) / scale, isOurs: true) is { } clicked)
+            if (SquadAt(to, isOurs: true) is { } clicked)
             {
                 _selected.Add(clicked);
             }
@@ -326,34 +702,57 @@ public partial class BattleView : Node2D
             return;
         }
 
-        Rect2 box = new Rect2((from - offset) / scale, (to - from) / scale).Abs();
-        _selected.UnionWith(Battle.Squads
-            .Where(squad => squad.Side == Side && squad.IsActive)
-            .Where(squad => squad.Figures.Any(figure => figure.IsAlive && box.HasPoint(ToField(figure.Position))))
-            .Select(squad => squad.Index));
+        // Touching the feet or the chest is enough.
+        Rect2 box = new Rect2(from, to - from).Abs();
+        _selected.UnionWith(_actors
+            .Where(actor => actor.Squad.Side == Side && IsInTheBattle(actor))
+            .Where(actor => box.HasPoint(ToScreen(actor.At)) || box.HasPoint(ToScreen(actor.At, FigureModel.HeightOf(actor.Look) * 0.6f)))
+            .Select(actor => actor.Squad.Index));
     }
 
-    /// <summary>The squad of the nearest living figure within one tile, or null.</summary>
-    private int? SquadNear(Vector2 at, bool isOurs) => Battle.Squads
-        .Where(squad => (squad.Side == Side) == isOurs && squad.IsActive)
-        .SelectMany(squad => squad.Figures.Where(figure => figure.IsAlive).Select(figure => (squad.Index, Distance: at.DistanceTo(ToField(figure.Position)))))
-        .Where(candidate => candidate.Distance < Tile)
+    /// <summary>
+    /// The squad of whoever is seen at a point of the screen, or null. Where bodies cover each other, the one in front counts, as
+    /// it is drawn. A click close beside a body still means it, because figures are small from far away.
+    /// </summary>
+    /// <param name="isOurs">Null for either side.</param>
+    private int? SquadAt(Vector2 screen, bool? isOurs) => _actors
+        .Where(actor => IsInTheBattle(actor) && (isOurs is null || (actor.Squad.Side == Side) == isOurs))
+        .Select(actor => (actor.Squad.Index, Depth: DepthOf(actor), Distance: DistanceTo(actor, screen)))
+        .Where(candidate => candidate.Distance < ClickDistance)
         .OrderBy(candidate => candidate.Distance)
+        .ThenByDescending(candidate => candidate.Depth)
         .Select(candidate => (int?)candidate.Index)
         .FirstOrDefault();
 
+    /// <summary>Whoever has more of it is drawn in front.</summary>
+    private static float DepthOf(BattleActor actor) => actor.At.X + actor.At.Y;
+
+    /// <summary>From a point of the screen to the body of somebody as it is drawn now, or nothing if it covers the point.</summary>
+    private float DistanceTo(BattleActor actor, Vector2 screen) => Math.Max(0, _model.PartsOf(actor.Look, actor.Pose, actor.At).Min(part =>
+        screen.DistanceTo(Geometry2D.GetClosestPointToSegment(screen, ToScreen(part.From), ToScreen(part.To))) - (part.Radius * Ground.Unit * _zoom)));
+
+    /// <summary>A point of the screen where somebody can be clicked, because nobody else of that side is in front of it. Null if there is none.</summary>
+    internal Vector2? SpotOn(BattleFigure figure)
+    {
+        BattleActor actor = _actors[figure.Id];
+        BattleActor[] before = [.. _actors.Where(other => IsInTheBattle(other) && other.Squad.Side == actor.Squad.Side && other.Squad != actor.Squad && DepthOf(other) >= DepthOf(actor))];
+        return _model.PartsOf(actor.Look, actor.Pose, actor.At)
+            .SelectMany(part => Enumerable.Range(0, 5).Select(step => ToScreen(part.From.Lerp(part.To, step / 4f))))
+            .Where(point => before.All(other => DistanceTo(other, point) > 0))
+            .Select(point => (Vector2?)point)
+            .FirstOrDefault();
+    }
+
     private void OrderAt(Vector2 screen)
     {
-        (float scale, Vector2 offset) = Layout();
-        Vector2 at = (screen - offset) / scale;
-        if (SquadNear(at, isOurs: false) is { } target)
+        if (SquadAt(screen, isOurs: false) is { } target)
         {
             Order(SquadOrder.AttackSquad(target));
             return;
         }
 
         // Several squads keep their places relative to each other instead of piling onto one spot.
-        BattlePoint goal = new((int)(at.X * BattlePoint.Tile / Tile), (int)(at.Y * BattlePoint.Tile / Tile));
+        Vector2 at = ToTile(screen) * BattlePoint.Tile;
         List<BattleSquad> squads = [.. _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive)];
         if (squads.Count == 0)
         {
@@ -364,89 +763,11 @@ public partial class BattleView : Node2D
         int middleY = (int)squads.Average(squad => squad.Centre.Y);
         foreach (BattleSquad squad in squads)
         {
-            BattlePoint place = new(goal.X + squad.Centre.X - middleX, goal.Y + squad.Centre.Y - middleY);
+            BattlePoint place = new((int)at.X + squad.Centre.X - middleX, (int)at.Y + squad.Centre.Y - middleY);
             Battle.Give(new BattleCommand(Side, squad.Index, SquadOrder.MoveTo(place)));
         }
     }
 
-    private void DrawSquad(BattleSquad squad)
-    {
-        if (!squad.IsActive)
-        {
-            return;
-        }
-
-        Color color = Session.ColorOf(squad.Side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
-        float radius = squad.Unit.Radius * Tile / BattlePoint.Tile;
-        foreach (BattleFigure figure in squad.Figures)
-        {
-            if (!figure.IsAlive)
-            {
-                continue;
-            }
-
-            float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
-            Vector2 step = ToField(figure.Position) - ToField(_previous[figure.Id]);
-            Vector2 at = ToField(_previous[figure.Id]) + (step * part);
-            if (Battle.IsCharging(figure))
-            {
-                DrawLine(at, at - (step.Normalized() * Tile * 2 * Battle.MomentumShare(figure) / FixedMath.Whole), color, radius);
-            }
-            else if (figure.IsBraced)
-            {
-                float spear = radius + (squad.Unit.Melee.Reach * Tile / BattlePoint.Tile);
-                DrawLine(at, at + new Vector2(squad.Side == Battle.Attacker ? spear : -spear, 0), Colors.Black, 3);
-            }
-
-            // Whoever lies on the ground looks darker, and whoever reels from a blow a little.
-            DrawCircle(at, radius + 2, _selected.Contains(squad.Index) ? Colors.White : Colors.Black);
-            DrawCircle(at, radius, figure.DownMs > 0 ? color.Darkened(0.5f) : figure.ReelingMs > 0 ? color.Darkened(0.25f) : color);
-            Font font = ThemeDB.FallbackFont;
-            Vector2 size = font.GetStringSize(squad.Unit.Glyph, fontSize: 14);
-            DrawString(font, at + new Vector2(-size.X / 2, 5), squad.Unit.Glyph, fontSize: 14, modulate: Colors.Black);
-
-            float health = (float)figure.Health / squad.MaximumHealth;
-            Vector2 bar = at - new Vector2(radius, radius + 7);
-            DrawRect(new Rect2(bar, new Vector2(radius * 2, 3)), Colors.Black);
-            DrawRect(new Rect2(bar, new Vector2(radius * 2 * health, 3)), health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red);
-            if (squad.Order.Kind == OrderKind.Cast)
-            {
-                float done = (float)squad.CastingMs / Math.Max(1, squad.Spells[squad.Order.Spell].CastMs);
-                DrawArc(at, radius + 5, -Mathf.Pi / 2, (-Mathf.Pi / 2) + (Mathf.Tau * done), 32, Colors.White, 3);
-            }
-        }
-
-        // Below the squad: the spells that change it, and the order to fight hand to hand while it could shoot.
-        List<(string Text, Color Color)> notes = [];
-        if (squad.Changes.Count > 0)
-        {
-            notes.Add((string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), Colors.Gold));
-        }
-
-        if (squad.FightsHandToHand && squad.HasShotsLeft)
-        {
-            notes.Add(("Hand to hand", Colors.White));
-        }
-
-        if (notes.Count == 0)
-        {
-            return;
-        }
-
-        // Where the last one would end below the field, the actions above the orders could cover them, so all go above.
-        Font small = ThemeDB.FallbackFont;
-        Vector2 centre = ToField(squad.Centre);
-        float side = centre.Y + NoteDistance(notes.Count - 1) + small.GetDescent(12) > Battle.Arena.Height * Tile ? -1 : 1;
-        for (int line = 0; line < notes.Count; line++)
-        {
-            (string text, Color tint) = notes[line];
-            Vector2 at = centre + new Vector2(-small.GetStringSize(text, fontSize: 12).X / 2, side * NoteDistance(line));
-            DrawStringOutline(small, at, text, fontSize: 12, size: 4, modulate: Colors.Black);
-            DrawString(small, at, text, fontSize: 12, modulate: tint);
-        }
-    }
-
-    /// <summary>From the middle of a squad to the line that a note of it stands on.</summary>
-    /// <param name="line">How many notes are nearer to the squad than this one.</param>
-    private static float NoteDistance(int line) => (Tile * 1.2f) + (line * 14);
+    /// <param name="From">In tiles, like the end.</param>
+    private readonly record struct Shot(Vector2 From, Vector2 To, double Age, double Life);
 }

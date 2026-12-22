@@ -58,10 +58,18 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)
             Range = FixedMath.ApplyBasisPoints(ranged.Range, traits.Range),
             Accuracy = Math.Min(FixedMath.Whole, FixedMath.ApplyBasisPoints(ranged.Accuracy, traits.Accuracy)),
         },
+        Look = VersionOf(type.Look ?? LookDef.Of(type.Role), traits),
     };
 
     /// <summary>The id of that version.</summary>
     public string VersionOf(string type) => Traits is null ? type : $"{Id}-{type[(type.IndexOf(':') + 1)..]}";
+
+    private static LookDef VersionOf(LookDef look, RaceTraits traits) => look with
+    {
+        Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
+        Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
+        Mane = look.Mane || traits.Beard,
+    };
 }
 
 /// <summary>
@@ -72,7 +80,9 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)
 /// <param name="Blow">Damage of one hit in melee.</param>
 /// <param name="Interval">Time between two hits in melee.</param>
 /// <param name="Shot">Damage of one shot.</param>
-public sealed record RaceTraits(string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy);
+/// <param name="Size">Height of its placeholder figures. Like the girth and the beard it changes only how they are drawn.</param>
+public sealed record RaceTraits(
+    string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false);
 
 /// <summary>Who a player is: a faith, a culture and three picks of a race. It never changes during a campaign.</summary>
 /// <param name="Color">Colour on the map and in battles as RRGGBB.</param>

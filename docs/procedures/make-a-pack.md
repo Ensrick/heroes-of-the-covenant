@@ -22,7 +22,65 @@ what is there. It cannot contain code.
    wins. `rules.json` holds the numbers of the game itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
    what your units are worth, and `campaigns` lets the computer play with them.
-5. Start the game. It loads the open set first, and then all other packs in the order of their folder names.
+5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
+   names.
+
+### What a unit looks like
+
+There are no pictures yet. The game draws simple figures itself, and `look` in the record of a unit says how:
+
+```json
+"look": { "weapon": "axe", "shield": "round", "mount": "horse", "size": 10800, "helmet": true, "hide": "4b3a2c" }
+```
+
+| Part | What it can be |
+|---|---|
+| `body` | `person`, `horse`, `hound` or `cat` |
+| `weapon` | `none`, `sword`, `spear`, `lance`, `axe`, `club`, `dagger` or `staff` |
+| `shot` | `bow` or `javelin`, for units that shoot |
+| `shield` | `none`, `round` or `tall` |
+| `mount` | `horse`, `hound` or `cat` |
+| `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal. With a mount they are those of the rider |
+| `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `skin` is also the coat of an animal, `hide` is that of the mount. Without `cloth` it wears the colour of its side |
+| `helmet`, `armoured`, `cape`, `horn`, `mane` | `true` or `false`. The mane of a person is a beard |
+
+Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
+out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth` and
+a `beard`, for all of its troops.
+
+### What land, places and districts look like
+
+The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
+`peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the ground,
+and of the trees and rocks on it. A road becomes a line to the roads beside it, and water gets a shore.
+
+`shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
+town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
+
+`shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`, `smithy`,
+`temple` or `guardhouse`. Without it, or with `houses`, they are plain houses. In the first three a building shows what it
+is for: riders come from a barn, `training` happens in a yard, and spells are taught under a dome.
+
+### What it sounds like
+
+`sounds.json` says which files belong to what. This one has two sounds for a shot, and chance picks one of them each time:
+
+```json
+[{ "cue": "shot", "volume": 40, "files": ["files/bow-1.ogg", "files/bow-2.ogg"] }]
+```
+
+The files are Ogg Vorbis (`.ogg`) and lie in the folder of the pack. `volume` goes from 1 to 100, and is 100 without it.
+
+| `cue` | When it is heard |
+|---|---|
+| `button`, `refused`, `message` | A button, an order that is not possible, a message |
+| `turn`, `march`, `join`, `coins`, `build`, `triumph` | The turn ends, an army marches, somebody joins, something is bought or built, a place or an artifact is yours |
+| `battle`, `victory`, `defeat` | A battle begins, or it or the whole game ends |
+| `blow`, `blowOnArmour`, `parry`, `miss`, `shot`, `rideDown`, `spell` | What happens in a battle |
+| `death`, `giantDeath`, `animalDeath` | Somebody falls |
+| `land` | The land all the time, over and over |
+
+What a pack leaves out sounds as before.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.

@@ -2,14 +2,34 @@
 
 **Decided**
 
-- One click shows the path and how far this turn reaches. A second click on the same tile goes.
+- The camera looks down from 30 degrees above the ground, is turned by 45 degrees and has no perspective, so tiles are
+  twice as wide as high. Battles are seen the same way.
+- A left click selects an army or a place, and never sends anybody anywhere. A right-click shows the path of the selected
+  army and how far this turn reaches. A second right-click on the same tile goes.
+- The mouse at an edge of the screen moves the view.
+- Space ends the turn. The game asks first while an army of yours can still move. An army that cannot get any closer to
+  its marked goal does not count. The question can be turned off in the options.
 - Nobody is ever locked in: a rested army can always take one step, however rough the ground.
 - The camera follows what computer players do, as far as you can see it.
 - Rough ground and shallow water are slow, not impassable. Only open sea is closed, until there are ships.
 
 **Provisional**
 
+- Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
+  leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
+  squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- A small map in the corner shows the whole world with places, armies and what is on the screen. A click goes there. The
+  place where the player began is in its middle, because a world without edges has no middle of its own.
+- An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
+  in front of buildings. A click on any part of something that shows means it: armies first, and of several
+  things the one in front.
+- An army is seen walking its way. The view follows it when the player sends it, and stays where it is when the army
+  marches on by itself at the end of the turn. That is only a picture. In the game it is there at once, so the player can
+  give the next order while it still walks, and an army that joins another one is there without a walk.
 - An army has at most 12 squads, and the slowest of them sets its pace.
+- A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
+  battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
+- A right-click on the selected army lets it stay where it is, and then nobody asks about it.
 - Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
@@ -39,8 +59,8 @@
 
 **Provisional**
 
-- An army sees 12 tiles far, a village 14, a smaller town 16, and a capital or a temple 18. Lairs of your own have
-  nobody who looks out for you.
+- An army sees 12 tiles far, a village 14, a smaller town 16, and a capital or a temple 18. Lairs of your own have nobody
+  who looks out for you.
 - Everyone knows the land within 20 tiles of where they start, and so their first temple. All other land is unknown
   until you have seen it. From then on it stays on your map.
 - You remember places as you last saw them, and the game tells you when that was. Armies, mercenaries and merchants are
@@ -56,21 +76,8 @@
 - Nobody can tell from outside how much loot a lair holds, or when it fills again.
 - In a battle everyone sees everything.
 
-The numbers are in `content/base/rules.json` and `content/base/places.json`. They are movement points: a step on open
-ground costs 50 of them, and a diagonal one 71.
-
-## The grid
-
-**Provisional**
-
-- A tile is small. An army crosses about 13 tiles of open ground in a turn, and a place or an army on the map is
-  larger than the tile it stands on. Two armies never share a tile, and a battle begins when one steps onto the tile of
-  the other.
-- How far somebody marches, sees or lives from somebody else is counted in movement points, never in tiles. So the
-  grid can become finer without changing the world. It did once: before, a tile was twice as wide, and it cost twice as
-  much to enter.
-- The map shows land and not a board. Only the tile under the mouse has a frame, and the path has dots.
-- The battlefield has a grid of its own, with larger tiles.
+The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 50 of them, and a
+diagonal step 71.
 
 ## Victory and defeat
 
@@ -158,12 +165,12 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 - Everyone starts with 200 gold. What places pay and what troops need is told under [Economy](economy.md). Losing the
   capital or the temple hurts, but does not end the game.
-- Each town, temple and village recruits one squad per turn for its price: one of the nine types, or a creature or
-  outsider that follows the faction, as far as the [guilds](settlements.md#guilds) unlock them.
-  [Captured towns](settlements.md#captured-towns) have their own people. The squad joins the army at that place or forms
-  a new one. If the army there is full, it forms the new one on the next tile. Every squad and hero takes one of the
-  [followers](settlements.md#followers) who live there, except magical creatures. A guard who joins the army there
-  instead counts as that squad.
+- Each town and village recruits one squad per turn for its price: one of the nine types, or a creature or outsider that
+  follows the faction, as far as the [guilds](settlements.md#guilds) unlock them. A temple recruits one squad per turn
+  too, but only magical creatures. [Captured towns](settlements.md#captured-towns) have their own people. The squad
+  joins the army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
+  Every squad and hero takes one of the [followers](settlements.md#followers) who live there, except magical creatures.
+  A guard who joins the army there instead counts as that squad.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
 - [Followers](settlements.md#garrisons) guard these places, one squad each, as far as there is room: 4 squads in a
   capital and at a temple, 3 in a smaller town and 2 in a village. Whoever starts in a capital finds two squads of light
@@ -267,7 +274,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
-  a building instead, unless mercenaries stay at one of its places.
+  a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
+  the place closest to its leading army. Temples come after all other places that cost as much, because only creatures
+  join there.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
@@ -302,8 +311,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Decided.** There is no limit to the size of a world or the number of players without a good reason. What the game can
   do is measured before anybody promises it.
 - **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
-  everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself
-  joins by chance: first the ready-made factions, then others, each of another faith.
+  everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself joins
+  by chance: first the ready-made factions, then others, each of another faith.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with

@@ -29,6 +29,7 @@
     "strongAgainst": [
       "infantry"
     ],
+    "look": { "weapon": "dagger", "shot": "bow", "cloth": "4f5a38", "cape": true },
     "glyph": "Oa",
     "mercenary": true
   },
@@ -53,6 +54,7 @@
     "mass": 80,
     "march": 600,
     "strongAgainst": [],
+    "look": { "weapon": "axe", "cloth": "6b4f38", "mane": true },
     "glyph": "Ba",
     "mercenary": true
   },
@@ -81,6 +83,7 @@
     "strongAgainst": [
       "cavalry"
     ],
+    "look": { "weapon": "spear", "size": 7200, "girth": 10000, "skin": "7d9a4a", "cloth": "5f4a34", "hair": "6d8840" },
     "glyph": "Go",
     "mercenary": true,
     "follows": [
@@ -118,6 +121,7 @@
     "strongAgainst": [
       "missile"
     ],
+    "look": { "weapon": "spear", "mount": "hound", "size": 8000, "skin": "7d9a4a", "cloth": "5f4a34", "hide": "5d5852", "hair": "6d8840" },
     "glyph": "Wr",
     "mercenary": true,
     "follows": [

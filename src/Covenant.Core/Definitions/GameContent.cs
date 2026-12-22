@@ -35,6 +35,9 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, ArtifactDef> Artifacts { get; init; }
 
+    /// <summary>What has no sound here is silent.</summary>
+    public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
+
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 
@@ -69,6 +72,22 @@ public sealed record GameContent
 
     /// <summary>A building and everything that has to stand before it, the first one first.</summary>
     public IReadOnlyList<BuildingDef> WayTo(BuildingDef building) => building.After is { } before ? [.. WayTo(Buildings[before]), building] : [building];
+
+    /// <summary>
+    /// What a building is for. It comes from what the content says about the building itself, those it extends and those that
+    /// extend it, so it is the same for every owner, and no other building of a pack changes it.
+    /// </summary>
+    public BuildingUse UseOf(BuildingDef building)
+    {
+        IReadOnlyList<BuildingDef> way = WayTo(building);
+        BuildingDef branch = way[Math.Min(1, way.Count - 1)];
+        return way[0].Training > 0 ? BuildingUse.Practice
+            : Units.Values.Any(unit => unit.Role == UnitRole.Cavalry && IsPartOf(unit.Building, way[0])) ? BuildingUse.Horses
+            : Spells.Values.Any(spell => IsPartOf(spell.Building, branch)) ? BuildingUse.Spells
+            : BuildingUse.Other;
+
+        bool IsPartOf(string? id, BuildingDef start) => id is not null && WayTo(Buildings[id]).Contains(start);
+    }
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;

@@ -99,13 +99,6 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
-Since then the grid of the world became twice as fine. Distances, travel times and sight stayed the same, but tiles, ways
-and the shapes of the land are other ones, so no single game is the same as before. A report with 20 games per row looked
-like the one before: the computer came for an idle rival in every game, around turn 30, and half of the games between
-equals ended by turn 41 on First Steps and 45 on random worlds. Order won 9 and Chaos 5 of 20 there, and 11 and 6 here.
-Twenty games are right to about 11 of 100 only, so the other numbers on this page are still those from before the finer
-grid, until somebody plays more.
-
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
 human size. Between equals, about a fifth of the games have no winner by turn 60, half of them are decided by turn 40 or

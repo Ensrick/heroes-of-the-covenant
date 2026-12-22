@@ -134,7 +134,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(8288400749906112345UL, hash.Value);
+        Assert.Equal(16073567961198860234UL, hash.Value);
     }
 
     [Fact]
@@ -151,6 +151,19 @@ public class MapGeneratorTests
         }
 
         Assert.InRange(seam, 0, (inside * 2) + 20);
+    }
+
+    [Fact]
+    public void No_pond_and_no_island_is_a_single_tile()
+    {
+        Parallel.For(0, 30, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            WorldMap world = MapGenerator.Generate(Content, Settings, (ulong)seed).BuildWorld(Content);
+            Assert.DoesNotContain(Enumerable.Range(0, world.Grid.Count).Select(world.Grid.PointAt), point =>
+                Torus.Directions.Where(direction => direction.X == 0 || direction.Y == 0).All(direction => IsWater(world.Grid.Offset(point, direction)) != IsWater(point)));
+
+            bool IsWater(GridPoint point) => world.TerrainAt(point).Shape == LandShape.Water;
+        });
     }
 
     [Fact]

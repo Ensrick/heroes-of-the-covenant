@@ -64,11 +64,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LeadAFactionOfTheirOwn();
         await ClickOnWhatOverlaps();
         await WatchTheRival();
+        await MarchOnByItself();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await LeadThePeopleOfATown(string.Empty);
         await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
@@ -119,22 +121,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Army army = session.HumanArmies.Single();
         GridPoint behind = session.Truth.Map.Grid.Offset(capital.Position, new GridPoint(-1, -1));
         Arrange(session, () => army.Position = behind);
-        foreach ((string part, float above, float aside) in ((string, float, float)[])[("name", -14, 20), ("walls", 10, 14), ("tower", 44, -20)])
+        foreach ((string part, float above, float aside) in ((string, float, float)[])[("name", -50, 10), ("walls", -12, -40), ("yard", 0, 0)])
         {
-            foreach ((string sign, float height) in ((string, float)[])[("sign", 16), ("crown", 40)])
-            {
-                await ClickOn(behind, height);
-                Check(main.World.Selected == army && main.World.Plan is null && main.Place is null, $"a click on the {sign} of an army right behind a town means the army");
-            }
-
-            main.World.Focus(capital.Position);
+            await ClickOnArmy(behind);
+            Check(main.World.Selected == army && main.Place is null, "a click on an army right behind a town means the army");
+            await LookAt(capital.Position);
             await Click(main.World.ToScreen(capital.Position, above, aside));
-            Check(main.World.Plan?.Path.Destination == capital.Position && main.Place?.Id == capital.Id, $"a click on the {part} of a town means the town");
+            Check(main.Place?.Id == capital.Id, $"a click on the {part} of a town means the town");
         }
 
         await Photograph("behind-the-town");
-        GridPoint beside = session.Truth.Map.Grid.Offset(behind, new GridPoint(2, -2));
-        await ClickOn(beside);
+        GridPoint beside = (await OpenTilesNear(session.Truth, capital.Position)).First();
+        await ClickOn(beside, with: MouseButton.Right);
         Check(main.World.Plan?.Path.Destination == beside, "a click beside them means the ground");
     }
 
@@ -156,6 +154,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(middle, MouseButton.Right, release: false);
         await MoveMouse(middle, new Vector2(40, 20), 0);
         Check(main.World.ToScreen(inView).DistanceTo(before + new Vector2(40, 20)) < 0.1f, "the map lets go of the mouse even if it never saw the release");
+
+        await PushTheEdges(inView);
 
         // The army of the player stays in the middle of the screen while the rival moves out of sight.
         Check(session.View.FindArmy(RivalOf(session).Id) is null, "the rival is out of sight");
@@ -194,6 +194,96 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(steps > 1 && place == RivalOf(session).Position, "the rival walks to its goal step by step");
     }
 
+    /// <summary>
+    /// The game asks before a turn ends in which an army waits for an order. It does not wait for one that has a goal, because that
+    /// marches on by itself, or for one that was told to stay.
+    /// </summary>
+    private async Task MarchOnByItself()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        CampaignState state = session.Truth.State;
+        Army army = session.HumanArmies.Single();
+        Settings.AsksBeforeEndTurn = true;
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
+        await Photograph("end-turn");
+        await Choose("Show me");
+        Check(main.IsPlayersTurn && main.World.Selected == army, "it shows who can still move");
+
+        PlayerView view = session.View;
+        GridPoint afar = view.Map.Grid.Wrap(army.Position.X - 30, army.Position.Y + 11);
+        await Click(main.Overview.ToScreen(afar));
+        Check(main.World.ToScreen(afar).DistanceTo(main.GetViewport().GetVisibleRect().GetCenter()) < 80 && main.World.Selected == army, "a click on the small map goes there, and does nothing else");
+        await Photograph("overview");
+        int reach = view.FullMovement(army.Squads);
+        GridPoint goal = FarAway();
+        await SendTo(goal);
+        GridPoint halfway = army.Position;
+        Check(halfway != goal && main.World.Plan?.Path.Destination == goal, "the goal of an army stays marked when it cannot get there in one turn");
+        await Photograph("marked");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 2 && army.Position == halfway && main.World.Plan?.Path.Destination == goal, "nobody asks about an army that has a goal and cannot get any closer");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 3 && army.Position == goal && main.World.Plan is null, $"it marches on by itself to {goal} when the turn ends, and is at {army.Position} on turn {state.Turn}");
+
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 3, "an army that has arrived waits for an order again");
+        await Press(Key.Escape);
+        await ClickOnArmy(army.Position, MouseButton.Right);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 4 && army.Position == goal, "nobody asks about an army that was told to stay");
+
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 5, "Space once more ends the turn");
+
+        await Press(Key.Escape);
+        int played = main.Sounds.Played;
+        await Choose("Options");
+        Check(main.Sounds.Played > played, "a button can be heard");
+        await Photograph("options");
+        int volume = Settings.Volume;
+        await Choose($"Louder, now {volume}%");
+        Check(Settings.Volume == volume + 10, "sounds can be louder");
+        await Choose("Quieter");
+        Check(Settings.Volume == volume && ButtonNamed($"Louder, now {volume}%").IsVisibleInTree(), "sounds can be quieter");
+        await Choose("Ask before a turn ends while armies can move: on");
+        Check(!Settings.AsksBeforeEndTurn && main.Dialog.Visible, "the question can be turned off");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 6, "then the turn ends at once");
+
+        // Whoever is told to stay does so too when the others march on by themselves.
+        int squads = army.Squads.Count;
+        goal = FarAway();
+        await ClickOnArmy(army.Position);
+        await SendTo(goal);
+        halfway = army.Position;
+        await Click(main.Squads.Last().GetGlobalRect().GetCenter());
+        await Photograph("stays-halfway");
+        for (int turn = 0; turn < 2; turn++)
+        {
+            await Press(Key.Space);
+            await WaitUntil(() => main.IsPlayersTurn);
+        }
+
+        Check(army.Position == halfway && army.Squads.Count == 1, "a squad that is told to stay on the way does not march on");
+        Check(session.HumanArmies.Single(other => other != army) is { } gone && gone.Position == goal && gone.Squads.Count == squads - 1, "the others still get to their goal");
+
+        GridPoint FarAway() => session.View.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
+            .First(tile => session.View.PlanTravel(army, tile) is { EndsInBattle: false } way && way.Path.TotalCost > reach * 5 / 4 && way.Path.TotalCost < reach * 7 / 4
+                && way.Path.Steps.All(step => session.View.SiteAt(step.Point) is null && session.View.IsExplored(step.Point)));
+    }
+
     private async Task AttackAndWin()
     {
         GameSession session = await WalkIntoBattle("world");
@@ -213,18 +303,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
+        await LookAroundTheField(view);
         await CastASpell(view);
         await FightHandToHand(view);
         await Choose("Automatic");
+        int played = main.Sounds.Played;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        Check(main.Sounds.Played > played, "a battle can be heard");
         await Press(Key.Space);
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("result");
-        await Choose("End turn (Enter)");
+        await Press(Key.Space);
+        Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
+        await Choose("End turn (Space)");
         state = main.Session!.Truth.State;
         Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
         await Press(Key.Enter);
@@ -233,7 +328,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
-    /// <summary>The temple is free by now. Places can be used wherever the armies are.</summary>
+    /// <summary>The temple is free by now. Soldiers join at the capital, and creatures at the temple too. Places can be used wherever the armies are.</summary>
     private async Task RecruitAndJoin()
     {
         GameSession session = main.Session!;
@@ -243,13 +338,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
-        UnitDef cheapest = campaign.RecruitableTroops(temple)[0];
+        UnitDef cheapest = campaign.RecruitableTroops(capital)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
-        Check(main.PlaceText.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
-            && main.PlaceText.Contains(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
-            $"the panel of a place tells who guards it and how much room it has, not \"{main.PlaceText}\"");
+        Check(main.PlacePanel.Guards.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
+            && main.PlacePanel.Guards.StartsWith(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
+            $"the panel of a place tells who guards it and how much room it has, not \"{main.PlacePanel.Guards}\"");
         await Photograph("place");
+        await Choose("Recruit");
+        await Photograph("temple-recruit");
+        IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
+        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
+            && button.Text.EndsWith($"needs {session.Content.Buildings[unit.Building!].Name}", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild");
+        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor heroes join at a temple");
+        await Choose("Back");
+
+        Arrange(session, () => army.Position = capital.Position);
+        await LookAt(capital);
         await Choose("Recruit");
         await Photograph("recruit");
         Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
@@ -257,22 +362,32 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);
-        Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the temple");
-        Check(ButtonNamed("Recruit").Disabled, "the temple recruits only once per turn");
+        Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the capital");
+        Check(ButtonNamed("Recruit").Disabled, "the capital recruits only once per turn");
 
         player.Gold += 1000;
         gold = player.Gold;
         await LookAt(capital);
         string[] stores = [.. main.Stores.Select(store => store.Text)];
-        Check(stores[0].StartsWith($"Gold 1,{gold - 1000:000} (", StringComparison.Ordinal) && stores[1].StartsWith("Drink ", StringComparison.Ordinal),
+        Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.ElementAt(1).TooltipText.StartsWith("Drink ", StringComparison.Ordinal),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
-        Check(main.Fame.Text == $"Fame {campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
+        Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
         await RestMouseOn(main.Fame);
         await Photograph("fame");
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
+
+        // The picture shows the barracks of the warriors' guild, the last of the districts by name.
+        TownPicture picture = main.TownScreen.Picture;
+        int guild = Find<Button>(picture).Count() - 1;
+        Vector2 barracks = picture.PlotOnScreen(guild, 0);
+        Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
+        Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
+        Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
+        await Click(barracks);
+        Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
@@ -284,32 +399,52 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
-        GridPoint outside = StepsFrom(campaign, army.Position).First();
-        await ClickOn(outside);
-        await ClickOn(outside);
+        GridPoint outside = (await OpenTilesNear(campaign, army.Position)).First();
+        await SendTo(outside);
         await EndTurn();
         await LookAt(temple);
-        Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlaceText.Contains("On their way to stand guard: ", StringComparison.Ordinal)
-            : temple.Guards.Count > 0 && main.PlaceText.Contains("Guards: ", StringComparison.Ordinal),
-            $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlaceText}\"");
+        Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlacePanel.Words.Contains("On their way to stand guard: ", StringComparison.Ordinal)
+            : temple.Guards.Count > 0 && main.PlacePanel.Cards.Count() == temple.Guards.Count,
+            $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlacePanel.Words}\"");
+        await LookAt(capital);
         await Choose("Recruit");
         await Choose(cheapest.Name);
         Army second = session.HumanArmies.Single(other => other != army);
-        Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty temple forms an army, ready for orders");
+        Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty capital forms an army, ready for orders");
         await Press(Key.Tab);
         Check(main.World.Selected == army, "Tab selects the next army");
-        await ClickOn(second.Position, above: 30);
+
+        // Both go to the temple, where a creature joins the new army once the capital has a circle.
+        Arrange(session, () =>
+        {
+            second.Position = temple.Position;
+            army.Position = StepsFrom(campaign, temple.Position).First(point => !campaign.State.Armies.Exists(other => other.Position == point));
+            capital.Buildings.Add("base:summoning-circle");
+        });
+        (UnitDef creature, int followers) = (campaign.RecruitableTroops(temple).Single(), temple.Followers);
+        gold = player.Gold;
+        await LookAt(temple);
+        await Choose("Recruit");
+        await Choose(creature.Name);
+        Check(second.Squads.Count == 2 && second.Squads[^1].Unit == creature.Id && player.Gold == gold - creature.Price && temple.Followers == followers,
+            "a creature joins the army at the temple, and takes no follower");
+        await ClickOnArmy(army.Position);
+        await ClickOnArmy(second.Position);
         Check(main.World.Selected == second, "a click on another army selects it");
-        await ClickOn(army.Position, above: 30, MouseButton.Right);
-        await ClickOn(army.Position, above: 30);
-        Check(main.World.Selected == army && second.Squads.Count == 1, "a left click selects an army, even at the end of the path on show");
-        await ClickOn(second.Position, above: 45);
-        Check(main.World.Selected == second, "a click on the roof of the temple means the temple, not the ground behind it");
-        await ClickOn(army.Position, above: 30, MouseButton.Right);
+        await ClickOnArmy(army.Position, MouseButton.Right);
+        Check(main.World.Plan is not null, "a right-click on another army shows the way there");
+        await ClickOnArmy(army.Position);
+        Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
+        await LookAt(second.Position);
+        await Click(main.World.ToScreen(second.Position, above: 14, aside: -38));
+        Check(main.World.Selected == second, "a click on the columns of the temple, beside the army before it, means the temple and not the ground behind it");
+        await ClickOnArmy(army.Position, MouseButton.Right);
         await Photograph("join");
-        await ClickOn(army.Position, above: 30, MouseButton.Right);
-        Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 2, "two right-clicks on another army join it");
+        await ClickOnArmy(army.Position, MouseButton.Right);
+        Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 3, "two right-clicks on another army join it");
         await SaveAndLoad();
+
+        string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
     }
 
     private async Task LeaveTheLordBehind()
@@ -317,19 +452,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Army army = session.HumanArmies.Single();
         GridPoint home = army.Position;
-        GridPoint next = StepsFrom(session.Truth, home).First();
+        GridPoint next = (await OpenTilesNear(session.Truth, home)).First();
         int squads = army.Squads.Count;
         int? lord = session.Truth.State.Players[session.HumanPlayer].Lord;
-        await ClickOn(next);
-        await Click(SquadRow(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
+        await ClickOn(next, with: MouseButton.Right);
+        await Click(main.Squads.ElementAt(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
         await Photograph("split");
-        await ClickOn(next);
+        await ClickOn(next, with: MouseButton.Right);
         Army marching = main.World.Selected!;
-        Check(army.Position == home && army.Squads.Single().Id == lord, "the squad without a tick stays");
+        Check(army.Position == home && army.Squads.Single().Id == lord, "the squad that was left behind stays");
         Check(marching.Position == next && marching.Squads.Count == squads - 1, "the others march, and stay selected");
-        await ClickOn(home, above: 30, MouseButton.Right);
-        await ClickOn(home, above: 30, MouseButton.Right);
-        Check(session.HumanArmies.Single().Squads.Count == squads && SquadRow(squads - 1).ButtonPressed, "they can come back, and then everyone has a tick");
+        await ClickOnArmy(home);
+        await Click(main.Squads.Single().GetGlobalRect().GetCenter());
+        Check(main.World.Selected == army && main.Squads.Single().ButtonPressed, "an army of one squad cannot leave it behind");
+        await ClickOnArmy(next);
+        await SendToArmy(home);
+        Check(session.HumanArmies.Single().Squads.Count == squads && main.Squads.Count() == squads && main.Squads.All(card => card.ButtonPressed), "they can come back, and then everyone marches again");
         await SaveAndLoad();
     }
 
@@ -440,6 +578,105 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>
+    /// Everything that the player does with the people of a town, inside the town and without any question: recruit, let a guard
+    /// join the army, and set followers on guard. The capital recruits once per turn, and all its room for guards is taken.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task LeadThePeopleOfATown(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Arrange(session, () => player.Gold += 1000);
+        await LookAt(capital);
+        await Choose("Enter town");
+        Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
+        await Photograph($"{pictures}town-people");
+
+        UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
+        UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
+        Check(ButtonNamed(later.Name) is { Disabled: true } waiting && waiting.Text.EndsWith($"\nneeds {session.Content.Buildings[later.Building!].Name}", StringComparison.Ordinal),
+            "whoever cannot join yet says what has to be built for them");
+        (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
+        Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
+        await RestMouseOn(ButtonNamed(recruit.Name));
+        await Photograph($"{pictures}town-recruit-hint");
+        ScrollContainer ground = Find<ScrollContainer>(main.TownScreen).First();
+        int scrolled = ground.ScrollVertical;
+        await Choose(recruit.Name);
+        Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
+            $"a click in the town recruits at once, not \"{main.Message}\"");
+        Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
+            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.EndsWith("\ncan join next turn", StringComparison.Ordinal),
+            "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
+        Check(ground.ScrollVertical == scrolled, "the town stays where the player has scrolled to");
+        string guard = $"{session.Content.Units[capital.Guards[0].Unit].Name}, level {capital.Guards[0].Level}";
+        Check(ButtonsNamed(guard).All(button => button.Disabled), "a guard who joins the army counts as a recruit");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody can stand guard without room");
+        await Photograph($"{pictures}town-recruited");
+
+        // Followers who go on guard by themselves would take the room that the guard leaves.
+        await Choose("Send all of them yourself");
+        Check(player.DirectsFollowers && InTown(capital) && ButtonsNamed("Let them go by themselves").Any(), "the switch for followers works in the town");
+        await Press(Key.Escape);
+        await EndTurn();
+        await LookAt(capital);
+        await Choose("Enter town");
+        Squad enlisted = capital.Guards[0];
+        int guards = capital.Guards.Count;
+        (gold, followers, price) = (player.Gold, capital.Followers, campaign.PriceOf(session.HumanPlayer, enlisted));
+        await Pick(guard);
+        Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers && InTown(capital),
+            $"a click in the town lets a guard join the army, not \"{main.Message}\"");
+        await Photograph($"{pictures}town-guard-joined");
+
+        // The number that the player writes counts at once. More than there is room for do not go.
+        LineEdit howMany = Find<SpinBox>(main.TownScreen).Single().GetLineEdit();
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "2");
+        await Choose($"Stand guard as {recruit.Name}");
+        Check(capital.Followers == followers && main.Message == "There is not enough room for that many guards there.", $"two followers do not fit where one guard has left, not \"{main.Message}\"");
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Choose($"Stand guard as {recruit.Name}");
+        Check(capital.Followers == followers - 1 && campaign.GuardsComingTo(capital).SequenceEqual([recruit.Id]) && InTown(capital),
+            $"a click in the town sets a follower on guard, not \"{main.Message}\"");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}").Disabled, "the room is promised to them");
+        await Photograph($"{pictures}town-on-guard");
+
+        // Only for other places there is a question, and it leads back to the town.
+        await Choose("Send elsewhere");
+        Check(main.Dialog.Visible, "whoever sends followers elsewhere is asked where to");
+        await Photograph($"{pictures}town-send-elsewhere");
+        await Press(Key.Escape);
+        Check(InTown(capital), "Esc leads back to the town from there");
+        await Choose("Let them go by themselves");
+        Check(!player.DirectsFollowers && InTown(capital), "followers can go by themselves again");
+
+        // The town of the rival has fallen to the player too, and nobody there joins them.
+        Site hostile = campaign.State.Sites.First(site => site.Owner == 1 - session.HumanPlayer && campaign.PlaceOf(site).Kind == PlaceKind.Town);
+        Arrange(session, () => hostile.Owner = session.HumanPlayer);
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Press(Key.P);
+        Check(InTown(hostile), "P goes to the next town, even while the player writes a number");
+        Check(!ButtonsNamed(recruit.Name).Any() && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody joins or goes anywhere in a hostile town");
+        await Photograph($"{pictures}town-hostile");
+        await Press(Key.P);
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town, even while the player writes a number");
+        await SaveAndLoad();
+
+        bool InTown(Site town) => main.TownScreen.Town == town && !main.Dialog.Visible;
+    }
+
+    /// <summary>
     /// Mercenaries and a merchant stay at the capital. The player hires a squad, buys the artifact and better trade, sees the
     /// next band on its way, and hears when it comes.
     /// </summary>
@@ -465,13 +702,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
             (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
         });
         await LookAt(capital);
-        Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
-            $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
+        Check(main.PlacePanel.Words.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
+            $"the panel of the capital tells who stays there and until when, not \"{main.PlacePanel.Words}\"");
         await Photograph("travellers-place");
 
-        // Their signs stand side by side, so the second one reaches beyond the tile.
-        await MoveMouse(main.World.ToScreen(capital.Position, above: -2, aside: 54), by: Vector2.One, held: 0);
-        Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second sign, not \"{main.World.Hint}\"");
+        // They stand side by side at the corner of the town, so the second one is far from its tile.
+        await MoveMouse(main.World.TravellerOnScreen(capital.Position, number: 1), by: Vector2.One, held: 0);
+        Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second of them, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
@@ -512,12 +749,30 @@ internal sealed class SmokeTest(Main main, string? pictures)
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
     }
 
+    /// <summary>The view moves on while the mouse rests at an edge of the screen, also where a panel lies, and stops when it leaves.</summary>
+    private async Task PushTheEdges(GridPoint seen)
+    {
+        Vector2 size = main.GetViewport().GetVisibleRect().Size;
+        foreach ((Vector2 edge, Vector2 way) in ((Vector2, Vector2)[])[(new(1, 400), Vector2.Left), (new(size.X - 1, 400), Vector2.Right), (new(700, 1), Vector2.Up), (new(700, size.Y - 1), Vector2.Down)])
+        {
+            Vector2 before = main.World.ToScreen(seen);
+            await MoveMouse(edge, by: Vector2.One, held: 0);
+            await main.ToSignal(main.GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+            await MoveMouse(size / 2, by: Vector2.One, held: 0);
+            Vector2 after = main.World.ToScreen(seen);
+            Check((before - after).Normalized().Dot(way) > 0.99f, $"the mouse at {edge} moves the view {way}, not from {before} to {after}");
+            await NextFrames();
+            Check(main.World.ToScreen(seen).IsEqualApprox(after), "the view stops when the mouse leaves the edge");
+        }
+
+        main.World.Focus(seen);
+    }
+
     /// <summary>The map says who travels on a tile when the mouse rests on them, and so does a click on them.</summary>
     private async Task SeeTravellersOn(GridPoint tile, string who)
     {
-        await NextFrames();
-        main.World.Focus(tile);
-        Vector2 sign = main.World.ToScreen(tile, above: 8, aside: 32);
+        await LookAt(tile);
+        Vector2 sign = main.World.TravellerOnScreen(tile);
         await MoveMouse(sign, by: Vector2.One, held: 0);
         Check(main.World.Hint == who, $"the map says who travels under the mouse, not \"{main.World.Hint}\"");
         await Click(sign);
@@ -590,10 +845,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Site capital = session.HumanPlaces.Single();
         Army army = session.HumanArmies.Single();
         Army rival = RivalOf(session);
-        Arrange(session, () => army.Position = StepsFrom(session.Truth, capital.Position).First());
+        GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
+        Arrange(session, () => army.Position = field);
         Meet(session, strong: rival, weak: army);
-        await ClickOn(rival.Position, above: 30);
-        await ClickOn(rival.Position, above: 30);
+        await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
         await Photograph("lord-fallen");
@@ -646,12 +901,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Site lair = campaign.State.Sites.Find(site => campaign.State.Artifacts.Exists(artifact => artifact.Site == site.Id))!;
         Arrange(session, () => army.Position = StepsFrom(campaign, lair.Position).First());
         Check(session.View.State.Artifacts.Count == 0, "nobody knows where the artifacts are");
-        await ClickOn(lair.Position);
+        await ClickOn(lair.Position, with: MouseButton.Right);
         await Photograph("dangerous-lair");
         Arrange(session, lair.Guards.Clear);
 
         // The name reaches over the tiles in front, but it belongs to the lair.
-        await ClickOn(lair.Position, above: -14);
+        await ClickOn(lair.Position, above: -32, MouseButton.Right);
         Check(session.View.ArtifactsOf(army.Squads) is [{ } artifact] && main.Message.Contains(artifact.Name), "a champion picks up what the lair held, and the player hears of it");
         await Photograph("artifact");
     }
@@ -678,7 +933,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         while (!session.IsOver)
         {
             await WaitUntil(() => main.Dialog.Visible || main.IsPlayersTurn);
-            await Choose(!main.Dialog.Visible ? "End turn (Enter)" : session.Truth.State.Pending is null ? "Continue" : "Automatic");
+            await Choose(!main.Dialog.Visible ? "End turn (Space)" : session.Truth.State.Pending is null ? "Continue" : "Automatic");
         }
 
         await Photograph("lost");
@@ -695,9 +950,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         main.StartSession(session);
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
-        await ClickOn(rival.Position, above: 30);
-        await ClickOn(rival.Position, above: 30);
-        Check(main.Dialog.Visible, "two clicks on the top of an army attack it");
+        await SendToArmy(rival.Position);
+        Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
         Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");
@@ -856,8 +1110,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameSession session = main.Session!;
         int gold = session.View.State.Players[session.HumanPlayer].Gold;
-        await ClickOn(new GridPoint(16, 30));
-        await ClickOn(new GridPoint(16, 30));
+        await SendTo(new GridPoint(16, 30));
         Check(session.HumanArmies.Single().Position == new GridPoint(16, 26) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
         await Photograph("event");
         await Choose("Continue");
@@ -879,8 +1132,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         for (int order = 0; order < 2; order++)
         {
-            await ClickOn(new GridPoint(16, 34));
-            await ClickOn(new GridPoint(16, 34));
+            await SendTo(new GridPoint(16, 34));
             if (order == 0)
             {
                 await Choose("Continue");
@@ -945,6 +1197,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("recruit-elves");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
+        await Choose("Enter town");
+        Check(ButtonNamed("Elven troops").ButtonPressed && ButtonsNamed("Elven Archer").Any(), "the town begins with the race that the player recruited last");
+        await Choose("Dwarven troops");
+        Check(ButtonNamed("Dwarven troops").ButtonPressed && !ButtonsNamed("Elven Archer").Any() && ButtonsNamed("Dwarven Archer").Any(), "the town shows its other races too");
+        await Photograph("town-races");
+        await Press(Key.Escape);
+
+        Site temple = session.Truth.State.Sites.First(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Temple);
+        Arrange(session, () =>
+        {
+            temple.Owner = session.HumanPlayer;
+            temple.Guards.Clear();
+        });
+        await LookAt(temple);
+        await Choose("Recruit");
+        Check(ButtonNamed("Wolf").Disabled && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        await Choose("Back");
         await SaveAndLoad();
     }
 
@@ -996,6 +1265,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Window window = main.GetTree().Root;
         float before;
         await Press(Key.Escape);
+        await Choose("Options");
         do
         {
             before = window.ContentScaleFactor;
@@ -1004,6 +1274,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         while (window.ContentScaleFactor > before);
 
         Check(before > 1.5f, "the text can grow");
+        await Photograph("large-options");
+        await Choose("Back");
         await Photograph("large-menu");
         await Choose("New game");
         await Photograph("large-new-game");
@@ -1076,11 +1348,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
         await Choose("Enter town");
         await Choose("Warriors' guild");
+        Check(ButtonNamed("Warriors' guild").ButtonPressed, "a click on the name of a district chooses it");
         await Photograph("large-town");
         await Press(Key.P);
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
+        await LeadThePeopleOfATown("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");
@@ -1099,9 +1373,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MoveMouse(view.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile / 2, arena.Height * BattlePoint.Tile / 2)), Vector2.One, 0);
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
+        await Choose("Options");
         await Choose("Smaller text");
-        await Photograph("battle-menu");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
+        await Choose("Back");
+        await Photograph("battle-menu");
         await Choose("Back to the battle");
     }
 
@@ -1134,7 +1410,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
                 new Journey { Owner = owner, Followers = 1, From = capital.Id, To = capital.Id, Arrives = turn + 1, Guard = guard, Settles = true },
             ]);
         });
-        await ClickOn(army.Position, above: 30);
+        await ClickOnArmy(army.Position);
         main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
@@ -1165,16 +1441,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GridPoint target = session.View.State.Sites.Where(site => site.Owner != session.HumanPlayer)
             .MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
         await ClickOn(target, above: 28);
+        Check(main.World.Plan is null && state.Pending is null, "a left click sends nobody anywhere");
+        await ClickOn(target, above: 28, MouseButton.Right);
         Check(main.World.Plan?.Path.Destination == target, "a click on the top of a site means the site, not the tile behind it");
         await Photograph(picture);
         while (state.Pending is null)
         {
             if (main.World.Plan is null)
             {
-                await ClickOn(target, above: 28);
+                await ClickOn(target, above: 28, MouseButton.Right);
             }
 
-            await ClickOn(target, above: 28);
+            await ClickOn(target, above: 28, MouseButton.Right);
             if (state.Pending is null)
             {
                 await EndTurn();
@@ -1195,19 +1473,19 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Key1);
         Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
             $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
-        await MoveMouse(view.ToScreen(target.Figures[0].Position), Vector2.Zero, 0);
+        await MoveMouse(SpotOn(view, target), Vector2.Zero, 0);
         await Photograph("aim");
         await Press(Key.Escape);
         Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
             "Esc puts the spell away, opens no menu, and the top bar says again how to fight");
         await Click(button.GetGlobalRect().GetCenter());
         Check(view.AimedSpell == 0, "a click on the button of a spell picks it too");
-        await Click(view.ToScreen(target.Figures[0].Position), MouseButton.Right);
+        await Click(SpotOn(view, target), MouseButton.Right);
         Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before && main.Message == Main.BattleHint,
             $"a right-click puts the spell away too, nothing is cast, and the top bar says again how to fight, not \"{main.Message}\"");
 
         await Press(Key.Key1);
-        await Click(view.ToScreen(target.Figures[0].Position));
+        await Click(SpotOn(view, target));
         Check(caster.Order == SquadOrder.Cast(0, target.Index) && main.Message == Main.BattleHint,
             $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
@@ -1229,16 +1507,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         BattleSquad shooters = view.Battle.Squads.FirstOrDefault(squad => squad.Side == view.Side && squad.IsActive && squad.HasShotsLeft)
             ?? throw new InvalidOperationException("Expected that the army has a squad that can shoot.");
         BattleSquad others = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.IsActive && !squad.HasShotsLeft);
-        await Click(view.ToScreen(others.Figures.First(figure => figure.IsAlive).Position));
+        await Click(SpotOn(view, others));
         Check(view.SelectedSquads.SequenceEqual([others.Index]) && ActionNamed("Swap Weapons") is null, "the button to swap weapons only shows for squads that can shoot");
-        await Click(view.ToScreen(shooters.Figures.First(figure => figure.IsAlive).Position));
+        await Click(SpotOn(view, shooters));
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected that a selected squad with shots can swap weapons.");
         Check(view.SelectedSquads.SequenceEqual([shooters.Index]) && !swap.IsOn && swap.TooltipText.StartsWith("(F) Swap Weapons\nThe selected shooters shoot", StringComparison.Ordinal),
             $"a selected squad with shots shows that it shoots, and the button names its key, not \"{swap.TooltipText}\"");
         string explanation = TooltipOf(swap);
         Check(explanation.StartsWith($"([color=#{Colors.Yellow.ToHtml(includeAlpha: false)}]F[/color]) Swap Weapons\n", StringComparison.Ordinal), $"the key is yellow in \"{explanation}\"");
         BattleSquad target = view.Battle.Squads.Where(squad => squad.Side != view.Side && squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(shooters.Centre))!;
-        await Click(view.ToScreen(target.Figures.First(figure => figure.IsAlive).Position), MouseButton.Right);
+        await Click(SpotOn(view, target), MouseButton.Right);
         int shots = ShotsOf(shooters);
         await RunUntil(view, () => ShotsOf(shooters) < shots);
 
@@ -1265,12 +1543,38 @@ internal sealed class SmokeTest(Main main, string? pictures)
         static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
     }
 
+    /// <summary>The view can be moved and zoomed like that of the world, and one key shows everybody again.</summary>
+    private async Task LookAroundTheField(BattleView view)
+    {
+        Rect2 free = view.FreeArea();
+        BattlePoint seen = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.IsActive).Centre;
+        BattlePoint aside = new(seen.X + BattlePoint.Tile, seen.Y);
+        (Vector2 before, float tile) = (view.ToScreen(seen), view.ToScreen(seen).DistanceTo(view.ToScreen(aside)));
+        await Click(before, MouseButton.WheelUp);
+        await Click(before, MouseButton.WheelUp);
+        Check(view.ToScreen(seen).DistanceTo(before) < 1, "what lies under the mouse stays there when the wheel zooms");
+        Check(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)) > tile * 1.2f && !view.ShowsEveryone, "the wheel makes the figures larger");
+
+        before = view.ToScreen(seen);
+        await MoveMouse(new Vector2(0, free.GetCenter().Y), Vector2.One, 0);
+        await WaitUntil(() => view.ToScreen(seen).X > before.X + 5);
+        await Press(Key.Home);
+        await NextFrames();
+        Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
+    }
+
+    /// <summary>Where the player can click on a squad, because one of its figures is seen there and nobody in front of it.</summary>
+    private static Vector2 SpotOn(BattleView view, BattleSquad squad) =>
+        squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>().Select(spot => (Vector2?)spot).FirstOrDefault()
+            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen");
+
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
     {
-        (int width, int height, int half) = (view.Battle.Arena.Width * BattlePoint.Tile, view.Battle.Arena.Height * BattlePoint.Tile, BattlePoint.Tile / 2);
-        BattlePoint[] corners = [new(half, half), new(width - half, half), new(half, height - half), new(width - half, height - half)];
-        BattlePoint emptiest = corners.MaxBy(corner => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(corner)));
+        Arena arena = view.Battle.Arena;
+        Rect2 inside = view.FreeArea().Grow(-10);
+        BattlePoint emptiest = Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point)));
         await Click(view.ToScreen(emptiest));
         Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
     }
@@ -1300,10 +1604,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.IsActive))
         {
             bool isOurs = squad.Side == view.Side;
-            foreach (BattleFigure figure in squad.Figures.Where(figure => figure.IsAlive))
+            SpotOn(view, squad);
+            foreach (Vector2 spot in squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>())
             {
                 await Press(Key.A);
-                await Click(view.ToScreen(figure.Position), isOurs ? MouseButton.Left : MouseButton.Right);
+                await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
                 Check(
                     isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
                     $"a click on {squad.Unit.Name} means that squad");
@@ -1357,13 +1662,21 @@ internal sealed class SmokeTest(Main main, string? pictures)
         session.RenewView();
     }
 
-    /// <summary>
-    /// The tiles next to this one that an army could step onto and that hold no site. First come those of which the middle can be
-    /// seen when a place or an army stands here. The others lie straight behind it, or under its name.
-    /// </summary>
+    /// <summary>Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.</summary>
+    private async Task<List<GridPoint>> OpenTilesNear(Campaign campaign, GridPoint point)
+    {
+        await LookAt(point);
+        Torus grid = campaign.Map.Grid;
+        return
+        [
+            .. grid.TilesWithin(point, 6 * Torus.StraightStep).OrderBy(tile => grid.Distance(point, tile))
+                .Where(tile => tile != point && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && main.World.IsOpen(tile)),
+        ];
+    }
+
+    /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
     private static IEnumerable<GridPoint> StepsFrom(Campaign campaign, GridPoint point) =>
         Torus.Directions.Where(direction => campaign.Map.CanStep(point, direction))
-            .OrderBy(direction => (direction.X, direction.Y) is (0, -1) or (-1, 0) or (1, -1) or (-1, 1) ? 0 : 1)
             .Select(direction => campaign.Map.Grid.Offset(point, direction))
             .Where(next => campaign.SiteAt(next) is null);
 
@@ -1404,17 +1717,39 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Pick(string button, int nth = 0)
     {
         await NextFrames();
+        await ScrollTo(ButtonsNamed(button).ElementAt(nth));
         await Click(ButtonsNamed(button).ElementAt(nth).GetGlobalRect().GetCenter());
     }
-
-    /// <summary>The box in front of a squad of the selected army.</summary>
-    private CheckBox SquadRow(int row) =>
-        main.FindChildren("*", nameof(CheckBox), recursive: true, owned: false).OfType<CheckBox>().Where(box => box.IsVisibleInTree()).ElementAt(row);
 
     private async Task Choose(string button)
     {
         await NextFrames();
+        await ScrollTo(ButtonNamed(button));
         await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
+    }
+
+    /// <summary>Turns the mouse wheel over a part that can be scrolled, until the middle of something in it can be seen.</summary>
+    private async Task ScrollTo(Control control)
+    {
+        Node? around = control;
+        while (around is not null and not ScrollContainer)
+        {
+            around = around.GetParent();
+        }
+
+        if (around is not ScrollContainer scroll)
+        {
+            return;
+        }
+
+        const float Edge = 4;
+        while (!scroll.GetGlobalRect().Grow(-Edge).HasPoint(control.GetGlobalRect().GetCenter()))
+        {
+            int before = scroll.ScrollVertical;
+            Rect2 shown = scroll.GetGlobalRect();
+            await Click(shown.GetCenter(), control.GetGlobalRect().GetCenter().Y > shown.GetCenter().Y ? MouseButton.WheelDown : MouseButton.WheelUp);
+            Check(scroll.ScrollVertical != before, $"the mouse wheel scrolls on to the button at {control.GetGlobalRect()} within {shown}");
+        }
     }
 
     /// <summary>What lies behind the panels: the world, or the map in the editor.</summary>
@@ -1422,9 +1757,37 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left, bool release = true)
     {
+        await LookAt(tile);
+        await Click(Shown.ToScreen(tile, above), with, release);
+    }
+
+    /// <summary>The figure of an army that stands on this tile. Beside a town it stands outside of the walls.</summary>
+    private async Task ClickOnArmy(GridPoint tile, MouseButton with = MouseButton.Left)
+    {
+        await LookAt(tile);
+        await Click(main.World.ArmyOnScreen(tile), with);
+    }
+
+    /// <summary>Nobody can click on what the picture does not show yet.</summary>
+    private async Task LookAt(GridPoint tile)
+    {
         await NextFrames();
         Shown.Focus(tile);
-        await Click(Shown.ToScreen(tile, above), with, release);
+        await NextFrames();
+        await WaitUntil(() => !Shown.IsMoving);
+    }
+
+    /// <summary>The first right-click shows the way, the second goes.</summary>
+    private async Task SendTo(GridPoint tile)
+    {
+        await ClickOn(tile, with: MouseButton.Right);
+        await ClickOn(tile, with: MouseButton.Right);
+    }
+
+    private async Task SendToArmy(GridPoint tile)
+    {
+        await ClickOnArmy(tile, MouseButton.Right);
+        await ClickOnArmy(tile, MouseButton.Right);
     }
 
     /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
@@ -1466,6 +1829,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task RestMouseOn(Control control)
     {
         Check(control.TooltipText.Length > 0, $"'{control}' has an explanation");
+        await ScrollTo(control);
         await MoveMouse(control.GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
     }
@@ -1503,6 +1867,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Photograph(string name)
     {
         await NextFrames();
+        await WaitUntil(() => main.World is not { Visible: true, IsMoving: true });
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {
@@ -1513,12 +1878,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         if (main.CurrentBattle is { } battle)
         {
-            Arena arena = battle.Battle.Arena;
-            Rect2 field = new Rect2(battle.ToScreen(default), Vector2.Zero).Expand(battle.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile, arena.Height * BattlePoint.Tile)));
-
-            // A pixel less on each side, for the rounding where the field touches a bar.
-            Control? over = main.Panels.FirstOrDefault(panel => panel != main.Dialog.Panel && panel.GetGlobalRect().Intersects(field.Grow(-1)));
-            Check(over is null, $"{name}: the battlefield at {field} lies free of the panel at {over?.GetGlobalRect()}");
+            Check(battle.ShowsEveryone, $"{name}: the view of the battle shows everybody by itself");
+            Rect2[] bars = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
+            foreach (BattleFigure figure in battle.Battle.Figures.Where(figure => figure.IsAlive && !battle.Battle.SquadOf(figure.Id).HasEscaped))
+            {
+                Vector2 feet = battle.ToScreen(figure.Position);
+                Check(screen.HasPoint(feet) && !Array.Exists(bars, bar => bar.HasPoint(feet)), $"{name}: the figure at {feet} is on the screen, and no panel covers it");
+            }
         }
 
         if (pictures is null)

@@ -10,24 +10,59 @@ and maps carry their own format versions.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
-- The world has a finer grid: a tile is half as wide as before, and an army crosses about 13 of them in a turn. The
-  world itself stays the same, with the same places, travel times and sight. Places and armies keep their size on the
-  screen and reach over several tiles. The checker pattern is gone, and a frame shows the tile under the mouse.
-- Armies on the map stand in front of all places, and a click on the name or the crown of something means it, too.
-- Of many ways that cost the same, everybody takes one with few turns.
-- Turns of the computer take less time in worlds for many players, although these have four times as many tiles.
-- Saves have format 24. Games that were saved before cannot go on. Maps of your own still load, but their tiles are half
-  as wide now, so they are small worlds ([what to do](docs/procedures/make-a-map.md)).
+- A Great Temple recruits only magical creatures, no soldiers and no heroes. They come once a town of its owner has a
+  circle for them. The computer recruits there only after its towns and villages.
+- On the world map a left click only selects, and a right-click shows the path and goes. Before, a left click did both.
+- Space ends the turn, and Enter still does. The game asks first while an army can still move, which can be turned off in
+  the new options of the menu.
+- The map shows land, buildings and figures instead of coloured tiles, boxes and round signs: woods, hills, mountains,
+  shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads. Armies walk to
+  their goal, and the view follows those that you send.
+- The tiles of the world are half as wide, so armies march, stop and turn more finely. Distances, sights and the time that
+  a way takes stay as they were. Saves of earlier versions do not open any more, and maps made with them have ways half
+  as long.
+- Lakes and seas have no islands or ponds of a single tile.
+- Behind the first menu a random world drifts by.
+- Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
+  round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
+- Around a battlefield lies what the map shows there: woods, hills, mountains, lakes and roads. The place that is attacked
+  stands beside the field, on the side of those who defend it.
+- The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
+  larger until the player chooses a size.
+- Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
+  guard join the army or sets followers on guard, without a question in between. The small Recruit and Followers buttons
+  there are gone. Those on the world map stay.
+- A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
+  buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
+  there. A click on it opens a district.
+- Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
+- Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
+  it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
+- The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
+  lines of text. A click on a card leaves the squad behind, as the box in front of it did.
+- Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
+  chosen, and dark when they cannot be used, and more of them say why.
 
 ### Added
 
+- A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
+  screen, and a click goes there.
+- Sounds for buttons, orders, news, marches and battles, and for the land around. They come from a free collection and can
+  be made louder and quieter in the options. The game is silent while another program is in front. A content pack can
+  bring its own.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
+- Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never begin
+  a battle that way, and stop when they meet something.
+- The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
+  message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
   shots.
 - Automatic battles that follow exactly the same rules and give the same experience.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
+- A `look` for every unit in the content files, from which the game draws its figures, and a `shape` for land,
+  places and districts.
 - Shooters told to fight hand to hand keep their shots until they are told to shoot again: Swap Weapons in battle, or F.
 - Square buttons right above the orders of a battle for everything that the selected squads can do: Swap Weapons (F),
   and the spells of a selected caster (1 to 9). While the mouse rests on one, it explains itself, with its key in
@@ -40,7 +75,7 @@ and maps carry their own format versions.
   they come, and guard more gold then. Their bands trouble all players alike.
 - Fog: you only see what is close to your armies and places, and remember the rest as you last saw it. An army stops
   when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to see
-  it, and rangers hide from everyone who is not very close to them.
+  it, and rangers hide from everyone who is not right beside them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
   and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
   would in its place.
@@ -54,8 +89,8 @@ and maps carry their own format versions.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
 - Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit
-  troops, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army that stands
-  there. Every game starts close to an occupied temple.
+  troops or creatures, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army
+  that stands there. Every game starts close to an occupied temple.
 - Captured towns keep their own people. The faiths of both decide if recruits cost more, now and every turn, or if nobody
   joins.
 - Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
@@ -63,12 +98,12 @@ and maps carry their own format versions.
 - Districts and guilds in towns: 37 buildings in eight districts, from tier 1 to 5. Guilds unlock the troops that a town
   recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
   the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
-  smaller town has no room for tiers 4 and 5. Villages and temples recruit what the towns of their owner unlock.
+  smaller town has no room for tiers 4 and 5. Villages recruit what the towns of their owner unlock, and temples the
+  creatures among them.
 - Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.
-- A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
-  It stands in for the pictures of the towns.
+- A town screen: a picture of the town, and a panel at the side that buys the buildings of the chosen district.
 - Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
   against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
   lasts. Armour no longer helps against spells.
@@ -101,9 +136,9 @@ and maps carry their own format versions.
 - Merchants carry at most half of the artifacts when they set out, so that the lairs keep the others in worlds for many
   players.
 - Mercenaries and merchants walk the map, along the cheapest way to the place that they visit next, and arrive in the
-  time that chance gave them. Whoever sees their tile sees them, as a pennant for a band and a sack for a merchant, and
-  learns which they are from a click or the mouse. Only the owner of the place where they stay knows more. Saves have
-  format 23.
+  time that chance gave them. Whoever sees their tile sees them, as a soldier for a band and somebody with a sack for a
+  merchant, and learns which they are from a click or the mouse. Only the owner of the place where they stay knows more.
+  Saves have format 23.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.
@@ -115,8 +150,8 @@ and maps carry their own format versions.
   champion can take their place. A champion who falls survives, unless their side loses the battle.
 - Defeat: you are in the game as long as you have an army, or a town whose people would join you.
 - Armies can flee from a battle, but only once between two turns of their own.
-- Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
-  when their army marches. P opens the next place of your own, wherever the armies are.
+- Several armies: Tab selects the next one, a right-click on another army joins it. Squads that you click on stay
+  behind when their army marches. P opens the next place of your own, wherever the armies are.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same towns, temples, villages and lairs at similar distances for everyone. Up to

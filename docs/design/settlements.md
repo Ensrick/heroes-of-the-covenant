@@ -29,14 +29,36 @@ and wild creatures are **not built yet**.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
-**Not built yet**: the picture of each town. Until then a plain screen stands in for it, with a lot for every district
-and a house for each building that can stand there: filled once it is built, framed while it can be bought.
+- The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
+  there. Each kind of district has buildings of its own, larger ones for higher tiers. Stakes stand where something can
+  be built, and a dark plot waits for what it extends. A click on a lot opens the district, and whatever stands there
+  explains itself while the mouse rests on it.
+- The people in the streets are the followers who have nothing to do, up to twelve of them, and at the wall stand the
+  guards. A capital has a keep.
+
+**Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
+in the colour of their owner.
+
+Below the picture the same screen shows two parts side by side, or below each other where there is little room:
+
+- **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
+  Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
+  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one of them at a
+  time.
+- **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
+  A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
+  that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
+  for followers who go by themselves is there too.
+
+Recruit and Followers in the panel of a place on the map offer the same, because villages and temples have no such
+screen.
 
 **Open**
 
 - If you can build and recruit from afar, as you can today, or only during a visit.
 - How far smaller towns grow in the end, and what can be built in a village.
-- What else a Great Temple is good for, now that the buildings have moved to the town.
+- Which creatures a Great Temple has, and what else it is good for, now that the buildings have moved to the town. Until
+  that is decided, those of the mages' guild come there, see [Guilds](#guilds).
 
 ## Villages, towns and cities
 
@@ -136,8 +158,11 @@ end. How sieges work, with walls to fight on.
 
 **Provisional**
 
-- A town recruits those whom its own guilds unlock. A village or a temple recruits the people of its owner, everyone for
-  whom any town of the owner has the guild. Without a town nobody joins there.
+- A town recruits those whom its own guilds unlock. A village recruits the people of its owner, everyone for whom any
+  town of the owner has the guild. Without a town nobody joins there.
+- A Great Temple follows the same rule as a village, but recruits only magical creatures, no soldiers and no heroes. So
+  nobody joins there until a town of the owner has a circle in its mages' guild. A people without creatures recruits
+  nobody there.
 - Every training building gives one level to the recruits of its guild, in its own town. At villages and temples the
   training of all towns of the owner counts, but every building only once.
 
@@ -204,10 +229,10 @@ to what level.
 - A faith that joins opposites, like Life and Death, is still at home in a town of the same faith.
 - A town belongs to the people of the closest start. So everyone finds a smaller town of their own people, and one for
   every rival that is not.
-- The troops of villages and temples come from the people of the ruler. So do the guards of a town whose people join
-  nobody: its own followers do not guard it, and those of the other towns of the ruler come instead, see
-  [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need more,
-  like its recruits.
+- The troops of villages and the creatures of Great Temples come from the people of the ruler. So do the guards of a town
+  whose people join nobody: its own followers do not guard it, and those of the other towns of the ruler come instead,
+  see [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need
+  more, like its recruits.
 - The numbers are in `surcharges` of `content/base/rules.json`.
 
 A few examples:
@@ -260,8 +285,8 @@ The owner hears when their followers arrive, go on, are lost or flee, and can sh
 fall in a battle are the ones who fell in the siege, so nobody else is lost then. [Mercenaries](#travellers) take no
 follower.
 
-**Decided, not built yet**: work, food, deciding yourself who works where, and mines. There are no creatures of a Great
-Temple yet. Villages do not grow into towns yet either, see
+**Decided, not built yet**: work, food, deciding yourself who works where, and mines. A Great Temple has no creatures of
+its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
@@ -278,8 +303,8 @@ Temple yet. Villages do not grow into towns yet either, see
   followers, first to the one that comes first in the map when several have as many. A player without a village gets
   nobody.
 - A village keeps 2 followers. All others set out for the closest town of its owner at the beginning of the turn. They
-  travel 700 movement points per turn, 14 tiles of open ground, and the way costs them what it costs an army. They take
-  at least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
+  travel 700 movement points per turn, 14 tiles of open ground, and the way costs them what it costs an army. They take at
+  least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
 - Whoever arrives at a town that their side has lost goes on to the closest town of their side from there. With none
   left they go back to their village if it is still theirs, and otherwise they are lost.
 - Between a quarter and three quarters of the followers of a conquered place flee, as the dice of the campaign decide.
@@ -290,7 +315,8 @@ Temple yet. Villages do not grow into towns yet either, see
 - Without followers a place can only raise magical creatures. The computer then buys buildings instead. A town without
   followers still keeps its owner in the game.
 - The numbers of the journeys are `followers` in `content/base/rules.json`.
-- The player sends followers with nothing to do from a place of their own, as many as they choose with one order. They
+- The player sends followers with nothing to do from a place of their own, as many as they choose with one order: with
+  Followers in the panel of the place, or on the [screen of a town](#towns), where they also go on guard at once. They
   can go to a place of the player, or to a place of others that the player has seen, but not to a lair, where nobody
   lives. Their journey is that of any other follower. Nobody goes from a town whose people join nobody, because it is
   still open whether followers keep their faith when they move.
@@ -361,7 +387,7 @@ place without a guild gets its guards from a town. At the end of every turn foll
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
 turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
-recruit. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
+recruit, all of it on the [screen of a town](#towns) too. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
 their own need less, and the panel of the place says so. The view of the ways of followers shows those who are on the
 way to stand guard, see [Followers](#followers).
 
@@ -478,8 +504,8 @@ way to stand guard, see [Followers](#followers).
   so whoever takes it can deal with them.
 - Nobody can attack, stop or deal with them on the way. Armies and travellers may share a tile, and armies do not
   block them.
-- The world map shows a pennant on a pole for a band of mercenaries and a sack for a merchant, placeholders drawn by the
-  game. Resting the mouse on them or clicking them says which they are.
+- The world map shows a soldier without a ring for a band of mercenaries and somebody with a sack for a merchant,
+  placeholders drawn by the game. Resting the mouse on them or clicking them says which they are.
 - A band brings 3 squads, drawn by lot from the mercenary troops whenever it arrives somewhere. They have the level of
   creatures that move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever
   is not hired goes on with the band and leaves it. The next band is drawn anew.

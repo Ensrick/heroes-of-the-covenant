@@ -5,7 +5,8 @@ namespace Covenant.Game;
 
 /// <param name="Pressed">Null for something that is not possible now.</param>
 /// <param name="Hint">Shown while the mouse rests on it.</param>
-public readonly record struct Choice(string Text, Action? Pressed, string Hint = "");
+/// <param name="Person">Whose picture stands beside the text, if it is about somebody.</param>
+public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null);
 
 /// <summary>
 /// A question in front of the game. While it is open it takes every click and every key press except saving
@@ -19,6 +20,7 @@ public partial class Dialog : Control
     private readonly VBoxContainer _content = new() { CustomMinimumSize = new Vector2(420, 0) };
     private Action? _onEscape;
     private Action? _onEnter;
+    private Action? _onRepeat;
 
     /// <summary>The visible part. The dialog itself covers the whole screen.</summary>
     public Control Panel => _panel;
@@ -84,13 +86,14 @@ public partial class Dialog : Control
 
         Button ButtonFor(Choice choice)
         {
-            Button button = Widgets.Button(choice.Text, () => Answer(choice.Pressed!));
-            button.Disabled = choice.Pressed is null;
-            button.TooltipText = choice.Hint;
+            Button button = Widgets.Button(choice, Answer);
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             return button;
         }
     }
+
+    /// <summary>For the open question: the key that ends a turn, pressed once more, means this answer. Otherwise no key answers when there are several.</summary>
+    public void AgreeByRepeating(Action pressed) => _onRepeat = pressed;
 
     /// <param name="body">
     /// Goes between the text and the choices. The dialog frees it when it asks the next question. When it can be scrolled, it
@@ -124,7 +127,11 @@ public partial class Dialog : Control
 
         _onEscape = onEscape;
         _onEnter = choices.Length == 1 ? choices[0].Pressed : null;
+        _onRepeat = null;
         Show();
+
+        // Whoever wrote something behind the dialog has stopped now. Otherwise the keys would still go there.
+        GetViewport().GuiReleaseFocus();
 
         Callable.From(FitToScreen).CallDeferred();
         if (body is ScrollContainer)
@@ -137,6 +144,12 @@ public partial class Dialog : Control
             if (!IsInstanceValid(body) || !body.IsInsideTree())
             {
                 return;
+            }
+
+            // With the largest text there is only room for the words.
+            if (_panel.GetCombinedMinimumSize().X > Size.X)
+            {
+                Widgets.RemovePortraits(body);
             }
 
             if (body is ScrollContainer)
@@ -186,7 +199,11 @@ public partial class Dialog : Control
         }
 
         GetViewport().SetInputAsHandled();
-        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape : @event.IsActionPressed("end_turn", exactMatch: true) ? _onEnter : null;
+        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape
+            : !@event.IsActionPressed("end_turn", exactMatch: true) ? null
+
+            // Space also starts and pauses a battle, so it could close the message at the end of one before anybody has read it.
+            : _onRepeat ?? (@event is InputEventKey { PhysicalKeycode: Key.Space } ? null : _onEnter);
         if (answer is not null)
         {
             Answer(answer);
