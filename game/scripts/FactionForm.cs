@@ -11,8 +11,13 @@ namespace Covenant.Game;
 internal sealed partial class FactionForm : VBoxContainer
 {
     private readonly GameContent _content;
+    private readonly Stills _stills;
     private readonly GridContainer _rows = new() { Columns = 2 };
-    private readonly Label _summary = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private readonly Label _summary = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    /// <summary>The first lord of the faction stands beside the summary.</summary>
+    private readonly HBoxContainer _result = new();
+    private Portrait? _lord;
 
     /// <summary>In the order in which they depend on each other.</summary>
     private readonly List<Pick> _picks = [];
@@ -24,9 +29,11 @@ internal sealed partial class FactionForm : VBoxContainer
 
     /// <param name="remembered">What <see cref="Remember"/> said about an earlier form, or anything else to start with the first of everything.</param>
     /// <param name="asksForRival">Whether the player also chooses whom they fight.</param>
-    public FactionForm(GameContent content, string remembered, bool asksForRival)
+    /// <param name="stills">Pictures of units, for the lord of the faction.</param>
+    public FactionForm(GameContent content, string remembered, bool asksForRival, Stills stills)
     {
         _content = content;
+        _stills = stills;
         Queue<string> chosen = new(remembered.Split(' '));
         (string Id, string Name)[] elements = [.. content.Elements.Values.Select(element => (element.Id, element.Name)).OrderBy(element => element.Name, StringComparer.Ordinal)];
         _element = AddPick(AddRow("Faith"), elements, id => content.Faiths.Values.Any(faith => faith.Elements.Contains(id)));
@@ -54,9 +61,10 @@ internal sealed partial class FactionForm : VBoxContainer
             id => content.Factions.TryGetValue(id, out FactionDef? rival) && !rival.IsSamePeopleAs(Faction));
 
         // Wide enough for every sentence of the summary, so that it stays low.
-        CustomMinimumSize = new Vector2(700, 0);
+        _summary.CustomMinimumSize = new Vector2(700, 0);
         AddChild(_rows);
-        AddChild(_summary);
+        AddChild(_result);
+        _result.AddChild(_summary);
         Refresh();
 
         Pick AddPick(HBoxContainer row, IEnumerable<(string Id, string Name)> options, Predicate<string> fits)
@@ -115,6 +123,23 @@ internal sealed partial class FactionForm : VBoxContainer
         }
 
         _summary.Text = EffectText.Describe(_content, Faction);
+        Person? first = Lords.Of(_content, Faction, _content.StartingArmyOf(Faction), _stills);
+        if (first is { } lord)
+        {
+            if (_lord is null)
+            {
+                _result.AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
+                _result.MoveChild(_lord, 0);
+            }
+
+            _lord.Portray(lord);
+        }
+
+        // A people without a champion must not show the lord of those chosen before. The room for one stays, so that nothing jumps.
+        if (_lord is not null)
+        {
+            _lord.Modulate = first is null ? Colors.Transparent : Colors.White;
+        }
     }
 
     /// <summary>Buttons side by side, one of which is chosen.</summary>

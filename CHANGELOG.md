@@ -13,6 +13,14 @@ and maps carry their own format versions.
 - Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
   what it has done. While it is aimed, one sees how far it reaches and whom.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
+- The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
+  "Continue" goes on with the game that was saved last. The options and the controls are there, too.
+- Whoever leads a faction is shown where the player chooses one, and beside a faction of their own.
+- Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
+  has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
+  a turn ends, the window stands at one side and leaves in sight what it is about.
+- The question before a turn ends is shorter. S, or the new button below the army, tells an army to stay where it is, so
+  that nobody asks about it.
 - Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
   and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
   roads bend, and a battlefield ends in stones and tall grass instead of a line.
@@ -77,6 +85,9 @@ and maps carry their own format versions.
 
 ### Added
 
+- The game saves itself when a turn begins and ends, and when the player quits, closes the window or begins another
+  game, in a file of its own beside the one that F5 writes. "Save and quit" in the menu says so if that does not work.
+  In a battle the menu says from when the last save is.
 - In a battle every squad of both sides has a card above the orders, with its health, its mana, how many are left and
   what it has been told. Squads can be selected, attacked and aimed at there. One bar for each hurt squad takes the
   place of one above every head, and gold and goods make room for the hints.

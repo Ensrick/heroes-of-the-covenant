@@ -182,7 +182,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.Dialog.Visible);
         Check(!main.World.IsMarching && !main.IsArriving && state.Pending is not null, "the battle is offered once the army has arrived");
         await SaveAndLoad();
-        Check(main.Dialog.Visible && !main.World.IsMoving, "after loading, the offer is there at once");
+        Check(main.Dialog.Visible && !main.World.IsMarching && !main.IsArriving, "after loading, the offer is there at once");
 
         state = await AttackTheTemple();
         await Press(Key.Space);
