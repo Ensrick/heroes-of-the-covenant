@@ -25,7 +25,9 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Figures on the map are smaller than in battle, but much larger than the land.</summary>
     private const float FigureSize = 0.62f;
+    private const float FigureOutline = 1.9f;
     private const float ArmyHalfWidth = 18;
+    private const float LongHalfWidth = 28;
 
     /// <summary>The flag with the number of squads, from the foot of the army to its upper left corner.</summary>
     private static readonly Rect2 Flag = new(-44, -64, 26, 19);
@@ -61,6 +63,9 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Figures lie in front of all places, because nobody may lose sight of an army behind a wall.</summary>
     private readonly Brush _front = new();
+
+    /// <summary>Those of them whom a content pack shows in pictures.</summary>
+    private readonly MapFigures _pictured = new(FigureSize, FigureOutline);
     private readonly FigureModel _figures;
 
     /// <summary>What the picture shows, from the back to the front, so that a click finds what the player sees.</summary>
@@ -71,6 +76,9 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Numbers and signs. They lie in front of everything that stands on the tiles.</summary>
     private readonly List<Action> _signs = [];
+
+    /// <summary>What they are drawn on, with everything else that lies on top.</summary>
+    private readonly Node2D _over = new();
     private Vector2 _camera;
     private float _zoom = 1;
     private float _dragged;
@@ -82,7 +90,8 @@ public abstract partial class TileView : Node2D
     protected TileView()
     {
         _scenery = new Scenery(_places);
-        _figures = new FigureModel(_front) { Outline = 1.9f };
+        Pen = this;
+        _figures = new FigureModel(_front) { Outline = FigureOutline };
     }
 
     /// <summary>What lies in front of what. All of one comes before all of the next.</summary>
@@ -95,6 +104,12 @@ public abstract partial class TileView : Node2D
 
     protected internal abstract Torus Grid { get; }
 
+    /// <summary>What everything is drawn on at the moment: first the map itself, and then what lies on top of all figures.</summary>
+    protected CanvasItem Pen { get; private set; }
+
+    /// <summary>For the test.</summary>
+    internal MapFigures Pictured => _pictured;
+
     /// <summary>Which place covers a tile, for all tiles that lie under one.</summary>
     protected IReadOnlyDictionary<GridPoint, (GridPoint Tile, PlaceShape Shape)> Covered { get; private set; } = new Dictionary<GridPoint, (GridPoint, PlaceShape)>();
 
@@ -104,6 +119,9 @@ public abstract partial class TileView : Node2D
     public override void _Ready()
     {
         AddChild(_land);
+        AddChild(_pictured);
+        _over.Draw += DrawOver;
+        AddChild(_over);
         AddChild(_edge = new EdgeScroll());
     }
 
@@ -231,11 +249,12 @@ public abstract partial class TileView : Node2D
 
         _land.Show(PatchesIn(seen.Grow(Outside)), LandAt, Version);
 
-        DrawSetTransform(origin, 0, Vector2.One * _zoom);
+        Pen.DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
         _cloth.Clear();
         _banners.Clear();
         _front.Clear();
+        _pictured.Clear();
         _signs.Clear();
         _things.Clear();
         _boxes.Clear();
@@ -257,18 +276,27 @@ public abstract partial class TileView : Node2D
 
         DrawBetween();
         _front.DrawOn(this);
-        foreach (Action sign in _signs)
-        {
-            sign();
-        }
-
-        DrawOnTop();
+        (_pictured.Position, _pictured.Scale) = (origin, Vector2.One * _zoom);
+        _over.QueueRedraw();
 
         Land LandAt(int x, int y)
         {
             GridPoint tile = Grid.Wrap(x, y);
             return LandOf(tile) with { Wave = _waves.At(tile) };
         }
+    }
+
+    private void DrawOver()
+    {
+        Pen = _over;
+        Pen.DrawSetTransform((GetViewportRect().Size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
+        foreach (Action sign in _signs)
+        {
+            sign();
+        }
+
+        DrawOnTop();
+        Pen = this;
     }
 
     /// <summary>Another object whenever land may look different than before.</summary>
@@ -440,9 +468,9 @@ public abstract partial class TileView : Node2D
         const int Corners = 48;
         Vector2[] circle = [.. Enumerable.Range(0, Corners).Select(corner => Vector2.FromAngle(corner * Mathf.Tau / Corners) * radius).Select(way => centre + Ground.ToView(way.X, way.Y))];
         Vector2[] line = [.. circle, circle[0]];
-        DrawColoredPolygon(circle, color with { A = 0.22f });
-        DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(2.5f) + 2.5f, antialiased: true);
-        DrawPolyline(line, color, WidthOf(2.5f), antialiased: true);
+        Pen.DrawColoredPolygon(circle, color with { A = 0.22f });
+        Pen.DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(2.5f) + 2.5f, antialiased: true);
+        Pen.DrawPolyline(line, color, WidthOf(2.5f), antialiased: true);
     }
 
     /// <summary>What stands on a tile, or the tile itself, on the screen.</summary>
@@ -471,7 +499,7 @@ public abstract partial class TileView : Node2D
     protected void DrawFrame(Vector2 centre, Color color, float scale = 0.95f)
     {
         Vector2[] diamond = Diamond(centre, scale);
-        DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
+        Pen.DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
 
     /// <summary>How wide to draw a line. Nothing smooths them, so one that is thinner than a pixel from far away would have gaps.</summary>
@@ -518,11 +546,14 @@ public abstract partial class TileView : Node2D
     /// <param name="isSelected">Gives it a second, white ring.</param>
     /// <param name="walk">Where it looks, and how it moves.</param>
     /// <param name="isLit">Whether the mouse points at it. That gives it a thinner ring.</param>
+    /// <param name="pictures">What a content pack shows instead of the leader, and by which number the map knows them again.</param>
     private protected void DrawArmy(
-        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null, bool isLit = false)
+        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null, bool isLit = false,
+        (int Id, UnitPictures Pictures)? pictures = null)
     {
         float height = -Ground.ToView(0, 0, FigureModel.HeightOf(leader)).Y * FigureSize;
-        _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, height + 5), new Vector2(ArmyHalfWidth * 2, height + 15))));
+        float half = pictures is null || leader is { Mount: null, Body: BodyShape.Person } ? ArmyHalfWidth : LongHalfWidth;
+        _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(half, height + 5), new Vector2(half * 2, height + 15))));
         _front.Move(foot, FigureSize);
         float radius = leader.Mount is null ? 0.48f : 0.62f;
         _front.Disc(Vector2.Zero, radius, new Color(0, 0, 0, 0.35f));
@@ -544,7 +575,16 @@ public abstract partial class TileView : Node2D
         _front.Bar(flag.Grow(1.5f), edge);
         _front.Bar(flag, fill.Darkened(0.15f));
         _front.Move(foot, FigureSize);
-        _figures.Draw(leader, walk ?? new FigurePose { Facing = 0.35f }, Vector2.Zero, fill);
+        FigurePose pose = walk ?? new FigurePose { Facing = 0.35f };
+        if (pictures is { } seen)
+        {
+            _pictured.Add(seen.Id, seen.Pictures, foot, leader, pose, fill);
+        }
+        else
+        {
+            _figures.Draw(leader, pose, Vector2.Zero, fill);
+        }
+
         _front.Move(Vector2.Zero, 1);
         _signs.Add(() =>
         {
@@ -553,8 +593,8 @@ public abstract partial class TileView : Node2D
             {
                 Vector2 brow = foot + (Ground.ToView(0, 0, FigureModel.HeightOf(leader)) * FigureSize) - new Vector2(-2, 1);
                 Vector2[] crown = [.. Crown.Select(point => brow + (point * 0.8f))];
-                DrawColoredPolygon(crown, Colors.Gold);
-                DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
+                Pen.DrawColoredPolygon(crown, Colors.Gold);
+                Pen.DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
             }
         });
     }
@@ -592,8 +632,8 @@ public abstract partial class TileView : Node2D
         _boxes.Add((Depth.Sign, new Rect2(body - new Vector2(Radius, Radius), new Vector2(Radius * 2, Radius * 2))));
         Sign(() =>
         {
-            DrawCircle(body, Radius, edge);
-            DrawCircle(body, Radius - 2, fill);
+            Pen.DrawCircle(body, Radius, edge);
+            Pen.DrawCircle(body, Radius - 2, fill);
             DrawLabel(body + new Vector2(0, 6), text, 17, Colors.White);
         });
     }
@@ -602,8 +642,8 @@ public abstract partial class TileView : Node2D
     {
         Font font = ThemeDB.FallbackFont;
         Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
-        DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
-        DrawString(font, at, text, fontSize: size, modulate: color);
+        Pen.DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
+        Pen.DrawString(font, at, text, fontSize: size, modulate: color);
     }
 
     /// <summary>
@@ -628,8 +668,8 @@ public abstract partial class TileView : Node2D
     protected void DrawStayFrame(Vector2 centre, PlaceShape shape, Color color)
     {
         Vector2[] diamond = Diamond(centre, FrameAround(shape));
-        DrawPolyline([.. diamond, diamond[0]], Colors.Black, WidthOf(3) + 3);
-        DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
+        Pen.DrawPolyline([.. diamond, diamond[0]], Colors.Black, WidthOf(3) + 3);
+        Pen.DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
 
     /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
@@ -661,10 +701,10 @@ public abstract partial class TileView : Node2D
         Vector2 end = to - (along * GapOf(arrive)) + (right * WayAside);
         Vector2 neck = end - (along * ArrowLength);
         Vector2[] head = [end, neck + (right * ArrowWidth), neck - (right * ArrowWidth)];
-        DrawLine(start, neck, Colors.Black, WidthOf(3) + 4);
-        DrawLine(start, neck, color, WidthOf(3));
-        DrawColoredPolygon(head, color);
-        DrawPolyline([.. head, head[0]], Colors.Black, 2);
+        Pen.DrawLine(start, neck, Colors.Black, WidthOf(3) + 4);
+        Pen.DrawLine(start, neck, color, WidthOf(3));
+        Pen.DrawColoredPolygon(head, color);
+        Pen.DrawPolyline([.. head, head[0]], Colors.Black, 2);
         if (lines.Count == 0)
         {
             return;
