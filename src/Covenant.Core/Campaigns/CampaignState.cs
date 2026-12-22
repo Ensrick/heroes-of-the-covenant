@@ -246,6 +246,8 @@ public sealed record JournalEntry(int Turn, string Event);
 /// <summary>What a player has learned about the world.</summary>
 public sealed class Knowledge
 {
+    private readonly List<int> _discoveries = [];
+
     /// <summary>The turn in which the player last saw each tile, or 0: two bytes for every tile, by tile index.</summary>
     public required byte[] Seen { get; init; }
 
@@ -254,6 +256,12 @@ public sealed class Knowledge
 
     /// <summary>Armies of others that the player has seen since their last turn began, where they last saw them.</summary>
     public List<Army> Armies { get; init; } = [];
+
+    /// <summary>
+    /// All tiles that were new to the player since the game began or was loaded, the oldest first. Nothing ever leaves it, so
+    /// whoever remembers how many there were can tell which ones came later. A save does not hold it.
+    /// </summary>
+    internal IReadOnlyList<int> Discoveries => _discoveries;
 
     /// <summary>That of someone who has not seen anything of a world with this many tiles.</summary>
     public static Knowledge None(int tiles) => new() { Seen = new byte[tiles * sizeof(ushort)] };
@@ -268,6 +276,11 @@ public sealed class Knowledge
     {
         bool isNew = !IsExplored(tile);
         BinaryPrimitives.WriteUInt16LittleEndian(Seen.AsSpan(tile * sizeof(ushort)), (ushort)Math.Min(turn, ushort.MaxValue));
+        if (isNew)
+        {
+            _discoveries.Add(tile);
+        }
+
         return isNew;
     }
 

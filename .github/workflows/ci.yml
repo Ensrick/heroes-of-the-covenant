@@ -53,7 +53,7 @@ jobs:
       matrix:
         report: [balance, campaigns]
     runs-on: ubuntu-latest
-    # The campaigns take 20 to 26 minutes, depending on the runner.
+    # The campaigns take 22 to 36 minutes, depending on the runner.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -21,8 +21,10 @@ and maps carry their own format versions.
   shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads. Armies walk to
   their goal, and the view follows those that you send.
 - The tiles of the world are half as wide, so armies march, stop and turn more finely. Distances, sights and the time that
-  a way takes stay as they were. Saves of earlier versions do not open any more, and maps made with them have ways half
-  as long.
+  a way takes stay as they were. Saves of earlier versions do not open any more. Maps that their editor made still open,
+  but have ways half as long ([what to do](docs/procedures/make-a-map.md)). A content pack with land or rules of its own
+  needs [new numbers](docs/procedures/make-a-pack.md#how-far-things-are).
+- The wheel zooms on small maps on large screens too, and thin lines stay whole when the map is far away.
 - Battles run at 1x instead of 2x unless the player changes it, and everybody has half as much health again, so there is
   time to follow them and to give orders. Spells, charges and the spears against them grew with it.
 - Lakes and seas have no islands or ponds of a single tile.
@@ -81,7 +83,7 @@ and maps carry their own format versions.
   they come, and guard more gold then. Their bands trouble all players alike.
 - Fog: you only see what is close to your armies and places, and remember the rest as you last saw it. An army stops
   when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to see
-  it, and rangers hide from everyone who is not right beside them.
+  it, and rangers hide from everyone who is not very close to them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
   and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
   would in its place.

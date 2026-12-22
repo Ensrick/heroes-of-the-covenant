@@ -25,6 +25,21 @@ what is there. It cannot contain code.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
+### How far things are
+
+Distances in the world are counted in movement points, and a step over open ground costs 50 of them. So a `march` of 650
+takes an army over 13 tiles of land with a `moveCost` of 50.
+
+Until December 2026 a tile was twice as wide, and open ground cost 100. If your pack is older than that and has one of
+these files, change it:
+
+- `terrains.json`: halve every `moveCost`. Otherwise armies get only half as far. Nothing warns you when you forget it,
+  because slow land is allowed.
+- `rules.json`: copy the new file and make your changes again. `roam` in `wild` is counted in movement points now, so
+  `validate` refuses the old number.
+
+All other distances, like `sight` and `march`, stay as they are.
+
 ### What a unit looks like
 
 There are no pictures yet. The game draws simple figures itself, and `look` in the record of a unit says how:

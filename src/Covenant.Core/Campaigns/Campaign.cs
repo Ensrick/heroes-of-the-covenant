@@ -18,8 +18,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private readonly HashSet<(int Player, GridPoint Centre, int Distance)> _explored = [];
     private int _turnExplored;
 
-    /// <summary>The world as each player knows it, and what they have explored since it was drawn.</summary>
-    private readonly Dictionary<int, (WorldMap Map, List<int> News)> _drawn = [];
+    /// <summary>
+    /// The world as each player knows it, and how many of their discoveries are on it. Another campaign with the same state may
+    /// have led them there, so this never takes for granted that they were made here.
+    /// </summary>
+    private readonly Dictionary<int, (WorldMap Map, int Discoveries)> _drawn = [];
 
     /// <summary>Shows every player their homeland, and lets the creatures know of the lairs that are still empty. Only a new campaign needs this.</summary>
     public void Begin()
@@ -56,15 +59,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     /// <summary>The world as a player knows it right now. Most of it is as before, so only what is new gets drawn.</summary>
     internal WorldMap MapOf(int player)
     {
-        if (!_drawn.TryGetValue(player, out (WorldMap Map, List<int> News) drawn))
+        Knowledge knowledge = State.Players[player].Knowledge;
+        int discoveries = knowledge.Discoveries.Count;
+        if (!_drawn.TryGetValue(player, out (WorldMap Map, int Discoveries) drawn))
         {
-            Knowledge knowledge = State.Players[player].Knowledge;
-            drawn = (new WorldMap(Map.Grid, [.. Enumerable.Range(0, Map.Grid.Count).Select(tile => knowledge.IsExplored(tile) ? Map.TerrainAt(tile) : PlayerView.Unexplored)]), []);
+            drawn = (new WorldMap(Map.Grid, [.. Enumerable.Range(0, Map.Grid.Count).Select(tile => knowledge.IsExplored(tile) ? Map.TerrainAt(tile) : PlayerView.Unexplored)]), discoveries);
             _drawn[player] = drawn;
         }
-        else if (drawn.News.Count > 0)
+        else if (drawn.Discoveries < discoveries)
         {
-            drawn = (drawn.Map.With([.. drawn.News.Select(tile => (tile, Map.TerrainAt(tile)))]), []);
+            drawn = (drawn.Map.With([.. knowledge.Discoveries.Skip(drawn.Discoveries).Select(tile => (tile, Map.TerrainAt(tile)))]), discoveries);
             _drawn[player] = drawn;
         }
 
@@ -187,15 +191,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         bool isNew = false;
-        List<int>? news = _drawn.TryGetValue(player, out (WorldMap Map, List<int> News) drawn) ? drawn.News : null;
         foreach (GridPoint point in Map.Grid.TilesWithin(centre, distance))
         {
-            int tile = Map.Grid.IndexOf(point);
-            if (State.Players[player].Knowledge.See(State.Turn, tile))
-            {
-                isNew = true;
-                news?.Add(tile);
-            }
+            isNew |= State.Players[player].Knowledge.See(State.Turn, Map.Grid.IndexOf(point));
         }
 
         return isNew;
