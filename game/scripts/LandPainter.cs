@@ -231,35 +231,42 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
             return;
         }
 
-        // Where four of them meet, they are a square and not a net.
-        if (IsRoad(1, 0) && IsRoad(0, 1) && IsRoad(1, 1))
-        {
-            Color stones = land.Color.Darkened(land.Fog);
-            ground.Quad(View(middle), View(middle + new Vector2(step, 0)), View(middle + new Vector2(step, step)), View(middle + new Vector2(0, step)), stones, stones);
-        }
-
         const float Half = 0.085f;
         Color color = land.Color.Darkened(land.Fog);
         Color edge = color.Darkened(0.22f);
         ground.Disc(middle, Half * 1.25f, edge, corners: 10);
-        foreach ((int dx, int dy) in Around)
+        Lines(Half * 1.25f, edge);
+
+        // Where four of them meet, they are a square and not a net. Each paints its own quarter of it, because what lies beside
+        // it is painted later.
+        ReadOnlySpan<(int X, int Y)> ways = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
+        foreach ((int dx, int dy) in ways)
         {
-            // Where two roads meet at a corner, the short way across would only make them wide.
-            if (IsRoad(dx, dy) && (dx == 0 || dy == 0 || (!IsRoad(dx, 0) && !IsRoad(0, dy))))
+            if (IsRoad(dx, 0) && IsRoad(0, dy) && IsRoad(dx, dy))
             {
-                Vector2 way = new Vector2(dx, dy) * step / 2;
-                Vector2 aside = new Vector2(-dy, dx).Normalized();
-                Strip(middle, middle + way, aside * Half * 1.25f, edge);
-                Strip(middle, middle + way, aside * Half, color);
+                Vector2 corner = new Vector2(dx, dy) * step / 2;
+                ground.Quad(View(middle), View(middle + new Vector2(corner.X, 0)), View(middle + corner), View(middle + new Vector2(0, corner.Y)), color, color);
             }
         }
 
+        Lines(Half, color);
         ground.Disc(middle, Half, color, corners: 10);
 
-        bool IsRoad(int dx, int dy) => lands[index + dx + (dy * side)].Shape == LandShape.Road;
+        void Lines(float half, Color paint)
+        {
+            foreach ((int dx, int dy) in Around)
+            {
+                // Where two roads meet at a corner, the short way across would only make them wide.
+                if (IsRoad(dx, dy) && (dx == 0 || dy == 0 || (!IsRoad(dx, 0) && !IsRoad(0, dy))))
+                {
+                    Vector2 to = middle + (new Vector2(dx, dy) * step / 2);
+                    Vector2 aside = new Vector2(-dy, dx).Normalized() * half;
+                    ground.Quad(View(middle - aside), View(middle + aside), View(to + aside), View(to - aside), paint, paint);
+                }
+            }
+        }
 
-        void Strip(Vector2 from, Vector2 to, Vector2 aside, Color paint) =>
-            ground.Quad(View(from - aside), View(from + aside), View(to + aside), View(to - aside), paint, paint);
+        bool IsRoad(int dx, int dy) => lands[index + dx + (dy * side)].Shape == LandShape.Road;
 
         static Vector2 View(Vector2 at) => Ground.ToView(at.X, at.Y);
     }
