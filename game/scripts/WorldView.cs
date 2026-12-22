@@ -226,7 +226,7 @@ public partial class WorldView : TileView
 
         if (view.ArmyAt(tile) is { } army)
         {
-            (Vector2 foot, FigurePose? walk) = _marches.TryGetValue(army.Id, out March? march) ? OnTheMarch(march, centre) : (FootOf(tile, centre), null);
+            (Vector2 foot, FigurePose? walk) = _marches.TryGetValue(army.Id, out March? march) ? OnTheMarch(march, centre) : (FootOf(tile, centre), (FigurePose?)null);
             _shown[army.Id] = tile;
             bool isWild = army.Owner == Player.Nobody;
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
@@ -240,7 +240,7 @@ public partial class WorldView : TileView
 
     /// <summary>Where an army on the march is seen, and how it walks.</summary>
     /// <param name="end">The middle of the tile where it is already.</param>
-    private (Vector2 Foot, FigurePose Walk) OnTheMarch(March march, Vector2 end)
+    private (Vector2 Foot, FigurePose? Walk) OnTheMarch(March march, Vector2 end)
     {
         int last = Math.Min((int)march.Walked, march.Way.Count - 2);
         (Vector2 from, Vector2 to) = (FootOn(last), FootOn(last + 1));
