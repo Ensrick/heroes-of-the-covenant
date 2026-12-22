@@ -1725,6 +1725,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("recruit-dwarves");
         await Choose("Elven troops");
         await Photograph("recruit-elves");
+        Check(ButtonNamed("Elven Archer").TooltipText.Contains("Culture and races: ", StringComparison.Ordinal), "a recruit says what the people of the player change about them");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
         await Choose("Enter town");

@@ -917,7 +917,7 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}",
                 () => Promote(champion),
-                EffectText.Describe(_session.Content.Rules, unit, champion.Level, default),
+                Explain(unit, champion.Level, _session.HumanPlayer),
                 PersonOf(unit));
         }
     }
@@ -986,7 +986,7 @@ public partial class Main : Node
         Choice Offer(UnitDef unit)
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
-            string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs)
+            string hint = Explain(unit, level, _session.HumanPlayer, needs)
                 + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
@@ -1087,7 +1087,7 @@ public partial class Main : Node
         {
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
-            string hint = EffectText.Describe(_session.Content.Rules, unit, guard.Level, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit";
+            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit";
             string name = $"{unit.Name}, level {guard.Level}";
             return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint, PersonOf(unit))
                 : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
@@ -1108,7 +1108,7 @@ public partial class Main : Node
         return campaign.GuardsOffered(from, to).Select(unit => new Choice(
             $"Stand guard as {unit.Name}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
-            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default),
+            Explain(unit, campaign.LevelOfRecruits(to, unit), _session.HumanPlayer),
             PersonOf(unit)));
     }
 
@@ -1253,7 +1253,7 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
                 PersonOf(unit),
                 IsTooDear: price > gold);
         }
@@ -1529,9 +1529,16 @@ public partial class Main : Node
             bool isLord = IsLord(squad, owner);
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord),
-                EffectText.Describe(_session.Content.Rules, unit, now.Level, default, Describe(unit, now, owner, isLord))));
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))));
         }
     }
+
+    /// <summary>What a squad can do, and what the culture and races of its side change about it.</summary>
+    /// <param name="owner">Whom it fights for, or would fight for.</param>
+    /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameRules, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
+    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
+        _session.Content.Rules, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -2377,7 +2384,7 @@ public partial class Main : Node
                 card.SetPressedNoSignal(isMarching);
                 card.Show(StateOf(squad, _session.HumanPlayer));
                 string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
-                card.TooltipText = EffectText.Describe(_session.Content.Rules, unit, squad.Level, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
+                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
                     + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
