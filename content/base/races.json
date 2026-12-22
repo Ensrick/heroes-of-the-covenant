@@ -4,7 +4,7 @@
     "name": "Human",
     "deeper": [
       { "speed": 200, "attack": 100, "armour": 1 },
-      { "speed": 400, "attack": 200, "armour": 2 }
+      { "speed": 300, "attack": 200, "armour": 2 }
     ]
   },
   {
@@ -15,15 +15,15 @@
       "health": 9000,
       "blow": 9000,
       "interval": 7500,
-      "shot": 9200,
+      "shot": 9600,
       "range": 12000,
       "accuracy": 11000,
       "size": 10700,
       "girth": 8800
     },
     "deeper": [
-      { "interval": -300, "range": 500 },
-      { "interval": -600, "range": 1000 }
+      { "interval": -200, "range": 300 },
+      { "interval": -400, "range": 600 }
     ]
   },
   {
@@ -34,7 +34,7 @@
       "health": 11000,
       "blow": 11000,
       "interval": 12500,
-      "shot": 11000,
+      "shot": 10200,
       "range": 8800,
       "accuracy": 9000,
       "size": 7800,
@@ -43,7 +43,7 @@
     },
     "deeper": [
       { "attack": 100, "armour": 1 },
-      { "attack": 200, "armour": 2 }
+      { "attack": 200, "armour": 3 }
     ]
   }
 ]

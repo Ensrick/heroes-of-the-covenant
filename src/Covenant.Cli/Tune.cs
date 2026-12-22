@@ -45,7 +45,7 @@ internal static class Tune
             GameContent content = open with
             {
                 Cultures = new[] { one.Culture, other.Culture }.DistinctBy(culture => culture.Id).ToFrozenDictionary(culture => culture.Id),
-                Races = open.Races.Values.Select(race => race with
+                Races = one.Name.StartsWith("real", StringComparison.Ordinal) ? open.Races : open.Races.Values.Select(race => race with
                 {
                     Deeper = one.Deeper.TryGetValue(race.Id, out SquadChange? change) || other.Deeper.TryGetValue(race.Id, out change) ? [change, change] : null,
                 }).Append(new RaceDef("best", "Best", open.Races.Values.First(race => race.Traits is not null).Traits)).ToFrozenDictionary(race => race.Id),
@@ -70,7 +70,10 @@ internal static class Tune
                     units[race.VersionOf(type.Id)] = (race with { Traits = traits }).VersionOf(type);
                 }
 
-                units[content.Races["best"].VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Infantry ? "base:elf" : "base:dwarf"].VersionOf(type.Id)];
+                if (content.Races.TryGetValue("best", out RaceDef? best))
+                {
+                    units[best.VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Infantry ? "base:elf" : "base:dwarf"].VersionOf(type.Id)];
+                }
             }
 
             content = content with { Units = units.ToFrozenDictionary() };
