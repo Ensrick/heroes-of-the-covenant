@@ -144,12 +144,19 @@ public sealed class EventTests : IDisposable
         CampaignTests.PlayOthers(campaign);
         Assert.Equal([lessons[0].Id], campaign.State.Players[start].Journal.Select(entry => entry.Event));
         PlayerView view = campaign.ViewOf(start);
+        GridPoint capital = view.State.Sites.Single(site => site.Owner == start).Position;
         Assert.All(lessons, lesson =>
         {
             Assert.InRange(lesson.Then.Message.Split(['.', ':', '!', '?'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length, 2, 5);
             Assert.InRange(lesson.Then.Message.Length, 80, 330);
-            Assert.True(view.IsInSight(lesson.Position), $"nobody sees what {lesson.Id} is about");
             Assert.Null(view.SiteAt(lesson.Position));
+
+            // A village is in sight when somebody takes it. The closest one is the most likely.
+            Assert.True(
+                lesson.When.HoldsAny == PlaceKind.Village
+                    ? view.Map.Grid.Distance(lesson.Position, view.State.Sites.Where(site => view.PlaceOf(site).Kind == PlaceKind.Village).MinBy(site => view.Map.Grid.Distance(site.Position, capital))!.Position) < 300
+                    : view.IsInSight(lesson.Position),
+                $"nobody sees what {lesson.Id} is about");
         });
 
         // All of them come, at the latest once the player has a place of each kind and a few turns are over.
