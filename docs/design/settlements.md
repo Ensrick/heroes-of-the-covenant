@@ -58,13 +58,13 @@ screen.
 **Open**
 
 - If you can build and recruit from afar, as you can today, or only during a visit.
-- How far smaller towns grow in the end, and what can be built in a village.
+- How far smaller towns grow in the end, and what else can be built in a village.
 - Which creatures a Great Temple has, and what else it is good for, now that the buildings have moved to the town. Until
   that is decided, those of the mages' guild come there, see [Guilds](#guilds).
 
 ## Villages, towns and cities
 
-**Decided, not built yet**
+**Decided**
 
 - A village can become a town, and a town can become a city. That takes many followers who live there, and many goods.
   The second step asks for even more of both.
@@ -78,10 +78,30 @@ screen.
 - None of this has anything to do with walls, or with how many guards a place can have.
 - Towns are the centres of their region, for its defence and for its [trade](economy.md#local-economies).
 
+**Built**: villages where followers work, and the step from a village to a town, with the numbers above.
+
+**Not built yet**: cities, village halls and town halls that can be seen, and industries that can be extended for more
+workers. The computer lets none of its villages grow.
+
+**Provisional**
+
+- A village can build the first building of every industry, one per turn, and nothing else. It has no guilds, so it still
+  recruits whom the guilds of the realm train.
+- Followers who work in a village stay there. All others leave for a town as before, unless the player lets the village
+  grow. Then nobody leaves it by themselves, and the player can send more people there.
+- The step counts those who live there and uses up nobody. It costs 1,000 gold, and it is what the place builds in that
+  turn. All buildings stay.
+- The new town belongs to the people of the player who let it grow, and [keeps them](#captured-towns) whoever takes it. It
+  has no guilds yet. So it recruits nobody until it has built one, although the village did.
+- New followers only come to villages. Whoever turns their last village into a town gets nobody any more.
+- The numbers are `ceiling`, `workplaces` and `grows` in `content/base/places.json`.
+
 **Open**
 
-- What each step costs besides followers, and if it only counts them or uses them up. Proposal: it counts those who live
-  there, and costs 1,000 gold for a town and 10,000 for a city, with wood and stone once they exist.
+- What each step costs besides followers, and if it only counts them or uses them up. Proposal: as built, and 10,000 gold
+  for a city, with wood and stone once they exist.
+- How a city can come about at all. Today fame brings 3 to 5 followers per turn to a whole realm, so 800 in one town would
+  take far longer than a game lasts.
 - How the steps go together with the five tiers of the [districts](#districts).
 - If a conquered town that becomes a city can grow as far as a capital.
 
@@ -290,9 +310,8 @@ knows how many followers a place has and who is on the way. The owner hears when
 or flee, and can show their ways on the map. Squads that fall in a battle are the ones who fell in the siege, so nobody
 else is lost then. [Mercenaries](#travellers) take no follower.
 
-**Decided, not built yet**: work in villages, and mines. A Great Temple has no creatures of
-its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
-[Villages, towns and cities](#villages-towns-and-cities).
+**Decided, not built yet**: mines. A Great Temple has no creatures of its own yet, so those of the mages' guild come
+there.
 
 **Provisional**
 
@@ -307,7 +326,8 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 - New followers come only to villages, the same number to each. Those left over go to the villages with the fewest
   followers, first to the one that comes first in the map when several have as many. A player without a village gets
   nobody.
-- A village keeps 2 followers. All others set out for the closest town of its owner at the beginning of the turn. They
+- A village keeps 2 followers and all who [work](#work) there. All others set out for the closest town of its owner at the
+  beginning of the turn, unless the player [lets it grow](#villages-towns-and-cities). They
   travel 700 movement points per turn, 14 tiles of open ground, and the way costs them what it costs an army. They take at
   least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
 - Whoever arrives at a town that their side has lost goes on to the closest town of their side from there. With none
@@ -382,7 +402,9 @@ line for each industry. It says what is made there and how many work there, take
 by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves, except that it
 wants a guard at each of its places.
 
-**Decided, not built yet**: work in villages, which have no industries yet, and in cities, which do not exist yet.
+Villages have work too, for 10 in each industry, as soon as one is built there.
+
+**Decided, not built yet**: work in cities, which do not exist yet.
 
 **Provisional**
 
