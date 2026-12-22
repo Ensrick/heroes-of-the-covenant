@@ -40,7 +40,8 @@ The designer played the first builds and found battles over too quickly: units d
 Since then a battle runs at 1x instead of 2x unless the player changes it, and everybody has half as much health again.
 What works only once, for a time or while an enemy comes closer was raised with it, or it would have lost a part of its
 worth: spells that hurt or heal by half, spells that last by a tenth to a half, the collisions of riders by a fifth to a
-half, arrows by a fifth, and the spears that stop riders by a tenth. Prices stayed as they were, but for one spell.
+half, arrows by a fifth, and the spears that stop riders by a tenth. Prices stayed as they were, but for Frenzy: it
+costs 60 mana instead of 55 and adds 80% damage instead of 100%.
 
 Seconds from the first blow to the end, on average of 24 battles that the computer plays on both sides:
 

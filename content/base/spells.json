@@ -106,7 +106,7 @@
     "target": "friend",
     "durationMs": 22000,
     "change": {
-      "attack": 10000,
+      "attack": 8000,
       "armour": -25
     }
   },
