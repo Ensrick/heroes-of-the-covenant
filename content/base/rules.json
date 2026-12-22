@@ -76,7 +76,8 @@
     "squads": 4,
     "seconds": 30,
     "closingSpeed": 2000,
-    "collisions": 2
+    "collisions": 2,
+    "mana": 7000
   },
   "opponent": {
     "siteOdds": 20000,

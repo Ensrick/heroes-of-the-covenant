@@ -111,7 +111,8 @@
   return. A squad that loses its last figure is gone.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
-- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
+- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won. Mana
+  that it has cast is no loss.
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
@@ -417,12 +418,15 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
   or 1.6 times if they hold more gold than half of what they are worth, armies and places of rivals when it has at least
-  90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
+  90% of their strength. Closer fights with creatures cost more squads than they bring. [Strength](balance.md#strength)
+  is what squads are worth with their wounds, and what the mana that they have left and the artifacts of their champions
+  add to that. Of others the computer only counts what it has seen, like the player.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. Each player has a patience of their own for that, from 20 to 35 turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
-  since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
-  it withdraws to a town, village or temple of its own, and without one it goes on.
+  since its turn began. Guards and friends on the same tile count for its own strength. The enemy counts with all of its
+  mana, because it is back when that enemy moves, while its own army defends itself with what it has left. If it is in
+  such danger already, it withdraws to a town, village or temple of its own, and without one it goes on.
 - An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
 - It marches two tiles at a time and thinks again after that, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).

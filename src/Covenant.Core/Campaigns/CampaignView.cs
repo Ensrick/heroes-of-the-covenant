@@ -501,9 +501,40 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Price of a healthy squad of this level.</summary>
     public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);
 
-    /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
-    public int StrengthOf(IEnumerable<Squad> squads) =>
+    /// <summary>What squads are worth with the wounds they have. What one side loses of it in a battle is experience for the other.</summary>
+    public int WorthLeftOf(IEnumerable<Squad> squads) =>
         squads.Sum(squad => Combat.StrengthOf(Content.Rules, Content.Units[squad.Unit], squad.Level, squad.FigureHealth.Sum()));
+
+    /// <summary>
+    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what the
+    /// mana that they have left and the artifacts of their champions add to that. Prices are measured in battles, so this tells
+    /// who should win.
+    /// </summary>
+    public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
+
+    /// <summary>
+    /// How strong an army is at the beginning of its next turn, when all of its mana is back. Of others a player may not know all
+    /// buildings that give mana, but never less than what is there now.
+    /// </summary>
+    public int StrengthWhenRested(Army army) => StrengthWith(army.Squads, squad => Math.Max(squad.Mana, FullMana(army.Owner, squad)));
+
+    private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
+    {
+        int strength = WorthLeftOf(squads)
+            + squads.Sum(squad => Content.Units[squad.Unit] is { Mana: > 0 } unit ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+        foreach (Artifact artifact in State.Artifacts)
+        {
+            if (artifact.Bearer is { } bearer && squads.FirstOrDefault(squad => squad.Id == bearer) is { } champion)
+            {
+                strength += GainFrom(Content.Artifacts[artifact.Id].Army, squads) + GainFrom(Content.Artifacts[artifact.Id].Bearer, [champion]);
+            }
+        }
+
+        return strength;
+
+        int GainFrom(SquadChange? change, IReadOnlyCollection<Squad> changed) => change is null ? 0
+            : changed.Sum(squad => FixedMath.ApplyBasisPoints(WorthLeftOf([squad]), Combat.GainFrom(Content.Units[squad.Unit], change)));
+    }
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
     public int ExperienceShareOf(int owner, Squad squad) =>

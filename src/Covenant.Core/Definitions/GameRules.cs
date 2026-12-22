@@ -157,7 +157,8 @@ public sealed record PoiseRules(
 /// <param name="Seconds">How long a figure fights.</param>
 /// <param name="ClosingSpeed">How fast the enemy of a shooter comes closer, in milli-tiles per second.</param>
 /// <param name="Collisions">Collisions at full momentum that one rider has.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions);
+/// <param name="Mana">Gold that a point of mana is worth to an army on top of the price of its caster, in basis points.</param>
+public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>

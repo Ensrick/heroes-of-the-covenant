@@ -186,11 +186,21 @@ between them a spell that hurts does a fifth more than the report counts.
 
 ## Strength
 
-The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
-nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
-also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
-10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
+The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds, and
+what the mana that they have left and the artifacts of their champions add to that. The computer decides by it, and the
+player sees it before a battle. **Provisional**:
+
+- Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
+  mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
+  larger and the great one 126, 168 and 210. That is close to what the [spells](#spells) of a champion are worth.
+- An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer somebody
+  lives with more armour, because prices are the root of both together. The War Banner makes its army 5% stronger and the
+  Enchanted Armour its bearer about 20%. The Mana Crystal counts as mana. What only helps on the march counts nothing.
+- What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
+
+It says nothing about which troops beat which. It also leaves out cultures and races. They make a usual army 2 to 5%
+better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more than 10%
+weaker, and guards only when it is twice as strong.
 
 ## How often captains are right
 
@@ -216,8 +226,8 @@ really fights each of these battles eight times. In 60 games on First Steps and 
 - The lord falls in 0.2% of the battles that they expect to win.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
-The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
-strength of the army:
+The strength alone, which the swords used to stand for, says much less. It did not count mana and artifacts then. Two
+swords meant defenders with 66 to 110% of the strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|

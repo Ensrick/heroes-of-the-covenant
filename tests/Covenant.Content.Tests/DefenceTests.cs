@@ -38,6 +38,25 @@ public class DefenceTests
         Assert.Equal(new GridPoint(8, 8), campaign.State.Armies[0].Position);
     }
 
+    /// <summary>
+    /// Both enemies are worth less than the army, and neither has any mana left. But the mages have all of theirs back in their
+    /// next turn, and that is when they attack.
+    /// </summary>
+    [Theory]
+    [InlineData("base:mage", 1, true)]
+    [InlineData("base:light-infantry", 2, false)]
+    public void Casters_are_a_danger_even_when_they_have_no_mana_left(string unit, int squads, bool isDanger)
+    {
+        SquadSpec infantry = new("base:light-infantry");
+        GridPoint den = new(20, 8);
+        Campaign campaign = Start(
+            [.. Weak, infantry, infantry, infantry, new SquadSpec("base:archer")], new GridPoint(8, 8),
+            [.. Weak, infantry, .. Enumerable.Repeat(new SquadSpec(unit), squads)], new GridPoint(26, 12), Temple(8, 8), Den(den));
+        campaign.State.Armies.ForEach(army => army.Squads.ForEach(squad => squad.Mana = 0));
+        Assert.True(campaign.StrengthOf(campaign.State.Armies[1].Squads) < campaign.StrengthOf(campaign.State.Armies[0].Squads));
+        Assert.Equal(!isDanger, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+    }
+
     /// <summary>The lair is closer, but it can wait.</summary>
     [Theory]
     [InlineData(18, 4, true)]

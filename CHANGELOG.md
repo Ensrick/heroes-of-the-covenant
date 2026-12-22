@@ -167,6 +167,8 @@ and maps carry their own format versions.
 - Rivals on the easy level only attack who is clearly weaker than they are.
 - Squads of a rival that find no room in its largest army gather at home before they set out, instead of wandering the
   world one by one. Nobody joins it any more where its full army comes to fetch an artifact.
+- The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
+  you and for the computer. So it says more truly who will win.
 
 ### Added
 
