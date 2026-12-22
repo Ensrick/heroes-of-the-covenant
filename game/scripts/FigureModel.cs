@@ -19,6 +19,9 @@ internal struct FigurePose
     /// <summary>From -1, with the weapon drawn back, over 0 at rest to 1, where the blow lands.</summary>
     public float Strike;
 
+    /// <summary>1 right after a blow, and 0 once the way of the weapon cannot be seen any more.</summary>
+    public float Swing;
+
     /// <summary>How far a bow is drawn or a javelin raised.</summary>
     public float Aim;
 
@@ -115,6 +118,44 @@ internal sealed class FigureModel(Brush brush)
         }
 
         Paint();
+        if (pose.Swing > 0 && look is { Body: BodyShape.Person, Weapon: not (WeaponShape.None or WeaponShape.Bow) } && pose.Fall <= 0)
+        {
+            Trail(look.Weapon, look.Mount is not null);
+        }
+    }
+
+    /// <summary>Pale light where the weapon has just gone, from where it was drawn back to where it landed.</summary>
+    private void Trail(WeaponShape weapon, bool isRiding)
+    {
+        const int Steps = 9;
+        bool thrusts = weapon is WeaponShape.Spear or WeaponShape.Lance;
+        (float inner, float outer) = weapon switch
+        {
+            WeaponShape.Spear => (0.9f, 1.05f),
+            WeaponShape.Lance => (1.35f, 1.5f),
+            WeaponShape.Dagger => (0.12f, 0.36f),
+            WeaponShape.Axe => (0.25f, 0.6f),
+            _ => (0.22f, 0.66f),
+        };
+        (float strike, Vector2 low, Vector2 high) = (_pose.Strike, default, default);
+        for (int step = 0; step <= Steps; step++)
+        {
+            float part = (float)step / Steps;
+            _pose.Strike = Mathf.Lerp(-0.8f, 1, part);
+            (Vector3 hand, Vector3 along) = Grip(weapon, isRiding);
+            Vector3 across = thrusts ? new Vector3(0, 0, 0.05f) : Vector3.Zero;
+            (Vector2 nextLow, Vector2 nextHigh) = (Ground.ToView(Place(hand + (along * inner) - across)), Ground.ToView(Place(hand + (along * outer) + across)));
+            if (step > 0)
+            {
+                brush.Quad(low, high, nextHigh, nextLow, Pale(part - (1f / Steps)), Pale(part));
+            }
+
+            (low, high) = (nextLow, nextHigh);
+        }
+
+        _pose.Strike = strike;
+
+        Color Pale(float part) => new(1, 0.98f, 0.9f, 0.75f * _pose.Swing * part * part);
     }
 
     /// <summary>Where the parts of a body are, so that a click on what is drawn finds it, also when it lies on the ground.</summary>
@@ -598,7 +639,7 @@ internal sealed class FigureModel(Brush brush)
 
     private void Add(Color color, int corners, params ReadOnlySpan<Ball> balls)
     {
-        _hulls.Add((_balls.Count, balls.Length, color.Darkened(0.4f * _pose.Shade).Lerp(Colors.White, 0.6f * _pose.Flash), corners));
+        _hulls.Add((_balls.Count, balls.Length, color.Darkened(0.4f * _pose.Shade).Lerp(Colors.White, 0.2f * _pose.Flash), corners));
         _balls.AddRange(balls);
     }
 

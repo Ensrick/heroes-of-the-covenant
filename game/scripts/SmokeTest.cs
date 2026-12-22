@@ -378,6 +378,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await FightHandToHand(view);
         await GiveOrdersThatShow(view);
         await Choose("Automatic");
+        await WatchBlowsAndShots(view);
         int played = main.Sounds.Played;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
@@ -1726,6 +1727,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
             $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
         await MoveMouse(SpotOn(view, target), Vector2.Zero, 0);
+        Check(view.Lit.ToHashSet().SetEquals(view.Battle.AffectedBy(caster.Spells[0], target)), "exactly those are marked whom the spell would reach");
+        Check(view.IsTooFar, "it says that the caster has to walk before the spell reaches them");
         await Photograph("aim");
         await Press(Key.Escape);
         Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
@@ -1743,7 +1746,21 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Space);
         await WaitUntil(() => caster.Mana < mana);
         Check(view.IsPaused && view.Notice == "The first blow has fallen. Paused.", $"a fast battle stops at the first blow and says why, not \"{view.Notice}\"");
+        string[] told = [.. view.Effects.Tellings.Select(telling => telling.Text)];
+        Check(told is [{ } done] && done.StartsWith($"{spell}: ", StringComparison.Ordinal) && done.EndsWith(" hurt", StringComparison.Ordinal), $"it says above them what the spell has done, not \"{string.Join(", ", told)}\"");
         await Photograph("spell");
+    }
+
+    /// <summary>At its usual speed a battle shows every blow and every arrow. What nobody has to see any more goes.</summary>
+    private async Task WatchBlowsAndShots(BattleView view)
+    {
+        double before = Settings.BattleSpeed;
+        Settings.BattleSpeed = 1;
+        await RunUntil(view, () => view.Effects.Bursts >= 3);
+        await Photograph("blows");
+        await RunUntil(view, () => view.Effects.ShotsInTheAir >= 2);
+        await Photograph("arrows");
+        Settings.BattleSpeed = before;
     }
 
     /// <summary>

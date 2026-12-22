@@ -144,6 +144,22 @@ internal sealed class BattleOrders(Brush brush)
         }
     }
 
+    /// <summary>How far somebody can cast a spell.</summary>
+    public void Reach(Vector2 centre, float radius, Color color)
+    {
+        const int Steps = 90;
+        const float Half = 0.035f;
+        for (int step = 0; step < Steps; step++)
+        {
+            (Vector2 from, Vector2 to) = (Vector2.FromAngle(step * Mathf.Tau / Steps), Vector2.FromAngle((step + 1) * Mathf.Tau / Steps));
+            Piece(from, to, Half + 0.035f, new Color(Edge, 0.35f));
+            Piece(from, to, Half, new Color(color, 0.9f));
+        }
+
+        void Piece(Vector2 from, Vector2 to, float half, Color paint) => brush.Quad(
+            View(centre + (from * (radius - half))), View(centre + (from * (radius + half))), View(centre + (to * (radius + half))), View(centre + (to * (radius - half))), paint, paint);
+    }
+
     /// <param name="back">The middle of its blunt end.</param>
     private void Wedge(Vector2 back, Vector2 ahead, float length, Color color, float strength)
     {

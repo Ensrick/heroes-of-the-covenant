@@ -10,6 +10,8 @@ and maps carry their own format versions.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
 - The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
+- Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
+  what it has done. While it is aimed, one sees how far it reaches and whom.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.

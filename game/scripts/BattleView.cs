@@ -15,7 +15,6 @@ public partial class BattleView : Node2D
 {
     private const int MostTicksPerFrame = 40;
     private const float DragThreshold = 8;
-    private const double FlashSeconds = 0.6;
     private const float ScrollSpeed = 900;
     private const float LargestZoom = 2.5f;
 
@@ -41,11 +40,11 @@ public partial class BattleView : Node2D
     private static readonly Color Dark = new(0.08f, 0.08f, 0.1f, 0.88f);
 
     private readonly HashSet<int> _selected = [];
-    private readonly List<Shot> _shots = [];
     private readonly BattleAi _enemy = new(Battle.Defender);
     private readonly BattleAi _ally = new(Battle.Attacker);
     private readonly Brush _brush = new();
     private readonly BattleOrders _orders;
+    private readonly BattleEffects _effects;
     private readonly FigureModel _model;
 
     /// <summary>Only there if a content pack has pictures of somebody.</summary>
@@ -91,13 +90,14 @@ public partial class BattleView : Node2D
     private float _sinceEnd;
     private bool _hasFinished;
 
-    /// <summary>Places where a spell has just worked, in tiles.</summary>
-    private readonly List<(Vector2 At, Color Color, double Age)> _flashes = [];
+    /// <summary>The health of everybody before the last tick, to tell whom a spell has healed.</summary>
+    private int[] _healthBefore = [];
 
     public BattleView()
     {
         _model = new FigureModel(_brush);
         _orders = new BattleOrders(_brush);
+        _effects = new BattleEffects(_brush);
     }
 
     /// <summary>The battle is over, and the player has seen how it ended.</summary>
@@ -171,6 +171,12 @@ public partial class BattleView : Node2D
     /// <summary>What stands over the field after the last blow, or null before it. It takes a moment to appear.</summary>
     internal string? Result => Battle.IsOver && _sinceEnd > FadeSeconds ? ResultOf(Battle.Outcome, Side) : null;
 
+    /// <summary>What is seen for a moment of blows, shots and spells.</summary>
+    internal BattleEffects Effects => _effects;
+
+    /// <summary>Whether the caster has to walk before the spell reaches the squad under the mouse.</summary>
+    internal bool IsTooFar => AimedSpell is { } spell && Pointed is { } target && Caster is { } caster && !IsInReach(caster, caster.Spells[spell], target);
+
     /// <summary>How many orders of the player are being answered on the field at the moment.</summary>
     internal int Answers => _orders.Answers;
 
@@ -193,6 +199,7 @@ public partial class BattleView : Node2D
         _opponent = side == Battle.Attacker ? _enemy : _ally;
         _autopilot = side == Battle.Attacker ? _ally : _enemy;
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
+        _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
             Session.Content.Sprites.GetValueOrDefault(battle.SquadOf(figure.Id).Unit.Id)))];
@@ -207,6 +214,7 @@ public partial class BattleView : Node2D
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
         _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
+        _effects.Dust = _land.Color.Lightened(0.5f);
         SelectAll();
         ShowEveryone();
     }
@@ -366,29 +374,19 @@ public partial class BattleView : Node2D
             }
         }
 
-        if (passed > 0)
-        {
-            for (int index = 0; index < _shots.Count; index++)
-            {
-                _shots[index] = _shots[index] with { Age = _shots[index].Age + passed };
-            }
-
-            _shots.RemoveAll(shot => shot.Age >= shot.Life);
-            for (int index = 0; index < _flashes.Count; index++)
-            {
-                _flashes[index] = _flashes[index] with { Age = _flashes[index].Age + passed };
-            }
-
-            _flashes.RemoveAll(flash => flash.Age >= FlashSeconds);
-        }
-
         // Between two ticks a figure is on its way from where it was to where it is.
         float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
         foreach (BattleActor actor in _actors)
         {
             int id = actor.Figure.Id;
             actor.Move(Battle, BattleActor.TileOf(_previous[id]).Lerp(BattleActor.TileOf(actor.Figure.Position), part), (float)passed);
+            if (actor.HasJustLanded)
+            {
+                _effects.Fall(actor.At);
+            }
         }
+
+        _effects.Age(passed, delta);
 
         if (AimedSpell is { } aimed)
         {
@@ -573,18 +571,14 @@ public partial class BattleView : Node2D
     {
         _brush.Clear();
         _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
+        _effects.Pixel = 1 / _zoom;
         DrawOrders();
         foreach (BattleActor actor in _actors.Where(IsInTheBattle))
         {
             DrawUnder(actor);
         }
 
-        foreach ((Vector2 at, Color color, double age) in _flashes)
-        {
-            float done = (float)(age / FlashSeconds);
-            _brush.Disc(at, 1.6f, new Color(color, 0.5f * (1 - done)), new Color(color, 0));
-            _brush.Ring(at, 1.6f * done, (1.6f * done) + 0.12f, new Color(color, 1 - done));
-        }
+        _effects.DrawBelow();
 
         // The fallen lie flat, so everybody who stands covers them.
         InOrder(number => _actors[number].LiesDead);
@@ -612,11 +606,7 @@ public partial class BattleView : Node2D
             }
         }
 
-        foreach (Shot shot in _shots)
-        {
-            DrawShot(shot);
-        }
-
+        _effects.DrawAbove();
         foreach (BattleActor actor in _actors.Where(IsInTheBattle))
         {
             DrawHealth(actor);
@@ -649,7 +639,7 @@ public partial class BattleView : Node2D
             // What the brush has painted so far lies behind the picture.
             _brush.DrawOn(_field);
             _brush.Clear();
-            if (_sprites.Draw(_field, sprite, Ground.ToView(actor.At.X, actor.At.Y), color, 1 - (0.55f * actor.Pose.Shade) + (0.35f * actor.Pose.Flash)))
+            if (_sprites.Draw(_field, sprite, Ground.ToView(actor.At.X, actor.At.Y), color, 1 - (0.55f * actor.Pose.Shade) + (0.15f * actor.Pose.Flash)))
             {
                 return;
             }
@@ -723,23 +713,6 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>An arrow or a javelin flies in an arc.</summary>
-    private void DrawShot(Shot shot)
-    {
-        float length = 0.55f;
-        float distance = Math.Max(0.1f, shot.From.DistanceTo(shot.To));
-        Vector2 head = At((float)(shot.Age / shot.Life));
-        Vector2 tail = At((float)(shot.Age / shot.Life) - (length / distance));
-        Vector2 aside = (head - tail).Normalized().Orthogonal() * Math.Max(1.2f, 0.9f / _zoom);
-        _brush.Quad(tail - aside, tail + aside, head + aside, head - aside, new Color("3a2c1e"), new Color("1c1814"));
-
-        Vector2 At(float part)
-        {
-            Vector2 at = shot.From.Lerp(shot.To, part);
-            return Ground.ToView(at.X, at.Y, 1.1f - (0.3f * part) + (distance * 0.5f * part * (1 - part)));
-        }
-    }
-
     /// <summary>A bar above the head of whoever is hurt.</summary>
     private void DrawHealth(BattleActor actor)
     {
@@ -778,14 +751,14 @@ public partial class BattleView : Node2D
             }
         }
 
-        if (AimedSpell is { } spell && Pointed is { } target)
+        foreach (BattleEffects.Telling telling in _effects.Tellings)
         {
-            foreach (BattleSquad affected in Battle.AffectedBy(Caster!.Spells[spell], target))
-            {
-                Vector2 centre = BattleActor.TileOf(affected.Centre);
-                Vector2[] ring = [.. Enumerable.Range(0, 33).Select(corner => ToScreen(centre + (Vector2.FromAngle(corner * Mathf.Tau / 32) * 1.3f)))];
-                _marks.DrawPolyline(ring, Colors.White, 3, antialiased: true);
-            }
+            DrawTelling(telling);
+        }
+
+        if (IsTooFar)
+        {
+            DrawBeside(_mouse, "Has to walk closer first");
         }
 
         if (_dragStart is { } start)
@@ -823,6 +796,16 @@ public partial class BattleView : Node2D
             _lit[Pointed!] = BattleOrders.ColorOf(OrderKind.Attack);
         }
 
+        if (AimedSpell is { } aimed && Pointed is { } goal)
+        {
+            // Exactly those whom it would reach if it worked now.
+            SpellDef cast = Caster!.Spells[aimed];
+            foreach (BattleSquad affected in Battle.AffectedBy(cast, goal))
+            {
+                _lit[affected] = BattleEffects.ColorOf(cast);
+            }
+        }
+
         Pointer.Shape = canAttack || AimedSpell is not null ? Input.CursorShape.Cross : Input.CursorShape.Arrow;
     }
 
@@ -843,6 +826,44 @@ public partial class BattleView : Node2D
                 _orders.Draw(Battle, squad, strength);
             }
         }
+
+        if (AimedSpell is { } spell && Caster is { } caster)
+        {
+            Color color = BattleEffects.ColorOf(caster.Spells[spell]);
+            Vector2 from = BattleActor.TileOf(caster.Centre);
+            _orders.Reach(from, (float)(caster.Spells[spell].Range + caster.Unit.Radius) / BattlePoint.Tile, color);
+            if (IsTooFar)
+            {
+                _orders.Dashes(from, BattleActor.TileOf(Pointed!.Centre), 1.1f, color, 1, hasPoint: true);
+            }
+        }
+    }
+
+    /// <summary>What a spell has done, above the squad that it was cast on. It rises a little.</summary>
+    private void DrawTelling(BattleEffects.Telling telling)
+    {
+        const int Size = 17;
+        Font font = ThemeDB.FallbackFont;
+        (float rise, float strength) = BattleEffects.ShapeOf(telling);
+        float half = font.GetStringSize(telling.Text, fontSize: Size).X / 2;
+        Vector2 place = telling.Squad.IsActive
+            ? PlaceAbove(telling.Squad, NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
+            : ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14);
+        Vector2 at = place - new Vector2(half, 4 + (16 * rise));
+        _marks.DrawStringOutline(font, at, telling.Text, fontSize: Size, size: 6, modulate: new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, telling.Text, fontSize: Size, modulate: new Color(telling.Color, strength));
+    }
+
+    /// <summary>A few words right below the mouse, or above it at the lower end of the field.</summary>
+    private void DrawBeside(Vector2 mouse, string text)
+    {
+        const int Size = 14;
+        Font font = ThemeDB.FallbackFont;
+        Rect2 area = Stage();
+        float wide = font.GetStringSize(text, fontSize: Size).X;
+        Vector2 at = new(Math.Clamp(mouse.X + 16, area.Position.X + 4, area.End.X - wide - 4), mouse.Y + (mouse.Y + 40 > area.End.Y ? -14 : 32));
+        _marks.DrawStringOutline(font, at, text, fontSize: Size, size: 5, modulate: Colors.Black);
+        _marks.DrawString(font, at, text, fontSize: Size, modulate: Colors.White);
     }
 
     /// <summary>The sign of a squad that has been told to hold its place.</summary>
@@ -979,9 +1000,10 @@ public partial class BattleView : Node2D
         for (int id = 0; id < _previous.Length; id++)
         {
             _previous[id] = Battle.Figures[id].Position;
+            _healthBefore[id] = Battle.Figures[id].Health;
         }
 
-        // Where a spell hits is known only from before, because it may leave nobody of its target.
+        // Where a squad stood is known only from before, because a spell may leave nobody of it.
         Vector2?[] centres = [.. Battle.Squads.Select(squad => squad.IsActive ? BattleActor.TileOf(squad.Centre) : (Vector2?)null)];
 
         _opponent.Act(Battle);
@@ -998,7 +1020,9 @@ public partial class BattleView : Node2D
                     Vector2 from = BattleActor.TileOf(Battle.Figures[shot.ByFigure].Position);
                     Vector2 to = BattleActor.TileOf(Battle.Figures[shot.AtFigure].Position);
                     Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
-                    _shots.Add(new Shot(from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
+                    _effects.Shoot(
+                        from, shot.WillHit ? to : to + aside, shot.WillHit ? _actors[shot.AtFigure] : null, (double)shot.FlightTicks / Battle.TicksPerSecond,
+                        isJavelin: _actors[shot.ByFigure].Look.Shot == WeaponShape.Javelin);
                     _actors[shot.ByFigure].Shoot();
                     Sound(SoundCue.Shot, shot.ByFigure);
                     break;
@@ -1008,26 +1032,13 @@ public partial class BattleView : Node2D
                         caster.Release();
                     }
 
-                    Color color = cast.Spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple;
-                    float radius = (float)cast.Spell.Radius / BattlePoint.Tile;
-                    if (centres[cast.AtSquad] is { } middle)
-                    {
-                        Heard?.Invoke(SoundCue.Spell, ToScreen(middle));
-                    }
-
-                    foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.Side == Battle.Squads[cast.AtSquad].Side))
-                    {
-                        if (centres[squad.Index] is { } centre && (squad.Index == cast.AtSquad || centres[cast.AtSquad]?.DistanceTo(centre) <= radius))
-                        {
-                            _flashes.Add((centre, color, 0));
-                        }
-                    }
-
+                    ShowSpell(cast, centres);
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
+                        _effects.Hurt(PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At, _actors[hit.Figure].Look.Armoured);
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
@@ -1062,11 +1073,17 @@ public partial class BattleView : Node2D
                     if (avoided.IsSeen)
                     {
                         _actors[avoided.Figure].Shake(stagger: null);
+                        _effects.Parry(PlaceOfBlow(avoided.Figure, avoided.ByFigure));
                     }
 
                     break;
                 case FigureStaggered staggered:
                     _actors[staggered.Figure].Shake(staggered.Stagger);
+                    if (staggered.Stagger >= Stagger.ThrownBack)
+                    {
+                        _effects.Throw(_actors[staggered.Figure].At);
+                    }
+
                     break;
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
@@ -1078,6 +1095,42 @@ public partial class BattleView : Node2D
                     break;
             }
         }
+    }
+
+    /// <summary>Where a blow meets somebody: at the chest, on the side from which it came.</summary>
+    private Vector3 PlaceOfBlow(int figure, int byFigure)
+    {
+        BattleActor actor = _actors[figure];
+        Vector2 at = actor.At + ((_actors[byFigure].At - actor.At).Normalized() * actor.Squad.Unit.Radius * 0.7f / BattlePoint.Tile);
+        return new Vector3(at.X, at.Y, FigureModel.HeightOf(actor.Look) * 0.62f);
+    }
+
+    /// <summary>Lights up everybody whom a spell reaches, and says what it has done.</summary>
+    /// <param name="centres">Where each squad was before the spell, or null for those who had left the battle already.</param>
+    private void ShowSpell(SpellCast cast, Vector2?[] centres)
+    {
+        if (centres[cast.AtSquad] is not { } middle)
+        {
+            return;
+        }
+
+        Heard?.Invoke(SoundCue.Spell, ToScreen(middle));
+        float radius = (float)cast.Spell.Radius / BattlePoint.Tile;
+        BattleSquad target = Battle.Squads[cast.AtSquad];
+        BattleSquad[] reached = [.. Battle.Squads.Where(squad => squad.Side == target.Side && centres[squad.Index] is { } centre && (squad == target || centre.DistanceTo(middle) <= radius))];
+        BattleFigure[] figures = [.. reached.SelectMany(squad => squad.Figures).Where(figure => _healthBefore[figure.Id] > 0)];
+        _effects.Cast(cast.Spell, [.. reached.Select(squad => centres[squad.Index]!.Value)], [.. figures.Select(figure => _actors[figure.Id].At)]);
+        string text = EffectText.Done(
+            cast.Spell, figures.Count(figure => !figure.IsAlive), figures.Count(figure => figure.IsAlive && figure.Health < _healthBefore[figure.Id]),
+            figures.Count(figure => figure.Health > _healthBefore[figure.Id]));
+        _effects.Tell(target, middle, text, BattleEffects.ColorOf(cast.Spell).Lightened(0.35f));
+    }
+
+    /// <summary>Whether a spell reaches a squad from where the caster stands now. The battle counts it in the same way.</summary>
+    private static bool IsInReach(BattleSquad caster, SpellDef spell, BattleSquad target)
+    {
+        long reach = spell.Range + caster.Unit.Radius;
+        return caster.Figures.Any(from => from.IsAlive && target.Figures.Any(to => to.IsAlive && from.Position.SquaredDistanceTo(to.Position) <= reach * reach));
     }
 
     /// <summary>The last blow has fallen. The field stays for a moment, so that the player sees how it ended.</summary>
@@ -1192,7 +1245,4 @@ public partial class BattleView : Node2D
         _orders.Answer(ToTile(screen), null, OrderKind.Move);
         Heard?.Invoke(SoundCue.March, screen);
     }
-
-    /// <param name="From">In tiles, like the end.</param>
-    private readonly record struct Shot(Vector2 From, Vector2 To, double Age, double Life);
 }

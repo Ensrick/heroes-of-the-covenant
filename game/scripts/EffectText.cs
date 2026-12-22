@@ -225,6 +225,33 @@ internal static class EffectText
         return $"{target}: {string.Join(", ", effects)}. It takes {Tenths(spell.CastMs)} s.";
     }
 
+    /// <summary>What a spell has just done, in a few words, like "Smite: 1 fallen, 2 hurt".</summary>
+    public static string Done(SpellDef spell, int fallen, int hurt, int healed)
+    {
+        List<string> effects = [];
+        if (fallen > 0)
+        {
+            effects.Add($"{fallen} fallen");
+        }
+
+        if (hurt > 0 && spell.Damage > 0)
+        {
+            effects.Add($"{hurt} hurt");
+        }
+
+        if (spell.Healing > 0)
+        {
+            effects.Add(healed > 0 ? $"{healed} healed" : "nobody was hurt");
+        }
+
+        if (spell.Change is { } change)
+        {
+            effects.Add(Describe(change));
+        }
+
+        return $"{spell.Name}: {string.Join(", ", effects)}";
+    }
+
     public static string Describe(ArtifactDef artifact)
     {
         (bool IsPresent, string Text)[] effects =
