@@ -201,6 +201,38 @@ internal sealed class Brush
     public void Bar(Rect2 box, Color color) =>
         Quad(box.Position, box.Position + new Vector2(box.Size.X, 0), box.End, box.Position + new Vector2(0, box.Size.Y), color, color);
 
+    /// <summary>Four long points.</summary>
+    public void Star(Vector2 at, float size, float turn, Color color)
+    {
+        for (int point = 0; point < 4; point++)
+        {
+            Vector2 way = Vector2.FromAngle(turn + (point * Mathf.Pi / 2));
+            Vector2 aside = way.Orthogonal() * size * 0.16f;
+            Quad(at - aside, at + aside, at + (way * size), at + (way * size), color, color);
+        }
+    }
+
+    /// <summary>A round spot that fades out, upright on the screen.</summary>
+    public void Puff(Vector2 at, float radius, Color color)
+    {
+        const int Corners = 10;
+        Span<(Vector2 At, Color Color)> rim = stackalloc (Vector2, Color)[Corners];
+        for (int corner = 0; corner < Corners; corner++)
+        {
+            Vector2 way = Vector2.FromAngle(corner * Mathf.Tau / Corners);
+            rim[corner] = (at + new Vector2(way.X * radius, way.Y * radius * 0.75f), new Color(color, 0));
+        }
+
+        Fan(at, color, rim);
+    }
+
+    /// <summary>A straight line that can grow narrower.</summary>
+    public void Ray(Vector2 from, Vector2 to, float half, float end, Color color, Color last)
+    {
+        Vector2 aside = (to - from).Normalized().Orthogonal();
+        Quad(from - (aside * half), from + (aside * half), to + (aside * end), to - (aside * end), color, last);
+    }
+
     /// <summary>Everything that another brush has painted, on top of what is here.</summary>
     public void Append(Brush other)
     {
