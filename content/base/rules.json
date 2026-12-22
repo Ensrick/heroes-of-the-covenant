@@ -112,7 +112,7 @@
     ],
     "fightOdds": 11000,
     "range": 1500,
-    "roam": 10,
+    "roam": 500,
     "artifactTier": 3
   },
   "sight": {

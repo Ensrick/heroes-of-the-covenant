@@ -342,6 +342,17 @@ public sealed class ContentTests : IDisposable
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>It was counted in tiles once, and those were larger. A pack from that time should hear of it.</summary>
+    [Fact]
+    public void How_far_bands_wander_is_counted_in_movement_points()
+    {
+        string rules = File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json"));
+        WritePack();
+        Write("rules.json", Regex.Replace(rules, "\"roam\": \\d+", "\"roam\": 5"));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("rules: wild.roam is 5, outside", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void One_level_of_difficulty_has_to_be_fair()
     {
@@ -408,6 +419,24 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, -5, [])] }), StringComparison.Ordinal);
 
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
+    }
+
+    /// <summary>The editor made maps of 32 tiles when tiles were twice as wide. They are small now, but they still belong to whoever made them.</summary>
+    [Fact]
+    public void Small_maps_that_the_editor_once_made_still_start_a_game()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        IReadOnlyList<MapStart> starts = CampaignTests.Map().Starts;
+        MapFile small = MapEditor.Blank("Small", 32) with { Starts = [starts[0] with { X = 4, Y = 4 }, starts[1] with { X = 20, Y = 20 }] };
+        Assert.Empty(small.Check(content));
+        Campaign campaign = small.StartCampaign(content, 1, humanStart: null);
+        for (int turn = 0; turn < 12; turn++)
+        {
+            CampaignAi.PlayTurn(campaign);
+        }
+
+        MapFile tiny = small with { Rows = [.. small.Rows.Take(31).Select(row => row[..31])] };
+        Assert.Contains("must be 32 to 512 tiles", Assert.Single(tiny.Check(content)), StringComparison.Ordinal);
     }
 
     /// <summary>Half a turn puts one side of the first map on top of the other, so only the peoples and their leaders decide.</summary>

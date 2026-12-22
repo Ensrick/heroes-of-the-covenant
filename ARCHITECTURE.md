@@ -57,6 +57,18 @@ would hide a part of the field, and the rules know nothing about it.
 `OverviewMap` shows the same world small, with one pixel for each tile. It asks the same `TileView` for land and marks, so
 it shows nothing that the player does not know.
 
+## How far somebody goes and sees
+
+`Torus.StraightStep` says how many movement points a step over open ground takes. Marches, sight and nearly all other
+distances are counted in these points, so that they do not depend on how fine the grid is. What does is listed under
+[The grid](docs/design/world.md#the-grid). The battlefield has constants of its own, in `Arena`.
+
+A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the ways
+to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.
+
+What a player has explored is a part of the state. `Knowledge` also lists it in the order of discovery, so that each
+`Campaign` only has to add what is new to the map that it drew before, whoever discovered it.
+
 ## How figures are drawn
 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and

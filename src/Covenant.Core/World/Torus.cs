@@ -10,8 +10,9 @@ namespace Covenant.Core.World;
 public sealed class Torus
 {
     /// <summary>
-    /// How many movement points a straight step over open ground takes. This is the only place that says how fine the grid is:
-    /// everything that is as long as a march, or as far as somebody sees, is counted in movement points and not in tiles.
+    /// How many movement points a straight step over open ground takes. Whatever is as long as a march, or as far as somebody
+    /// sees, is counted in movement points, so it stays the same in a grid with other tiles. What each terrain costs does not, nor
+    /// does the little that is counted in tiles. "The grid" in docs/design/world.md lists all of it.
     /// </summary>
     public const int StraightStep = 50;
     public const int DiagonalStep = 71;

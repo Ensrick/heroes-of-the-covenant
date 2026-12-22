@@ -76,8 +76,25 @@
 - Nobody can tell from outside how much loot a lair holds, or when it fills again.
 - In a battle everyone sees everything.
 
-The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 50 of them, and a
-diagonal step 71.
+The numbers are in `content/base/rules.json` and `content/base/places.json`. They are movement points: a step on open
+ground costs 50 of them, and a diagonal one 71.
+
+## The grid
+
+**Provisional**
+
+- A tile is small. An army crosses about 13 tiles of open ground in a turn, and a place or an army on the map is larger
+  than the tile it stands on. The battlefield has a grid of its own, with larger tiles.
+- How far somebody marches, sees or lives from somebody else is counted in movement points and not in tiles. So all of
+  that stayed the same when the grid became twice as fine. Before, a tile was twice as wide and cost twice as much.
+- Some things still go by tiles, and somebody has to think of them when the grid changes again:
+  - what a step onto each kind of land costs,
+  - how close an army has to come for an [event](events.md), and how much land an event shows,
+  - from how close even the best hidden army is seen, and after how many tiles the computer thinks again,
+  - in random worlds, how much land there is for each player and each lair, how far places are apart, and how large
+    woods, hills and lakes are.
+- One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees,
+  and a new army forms that far from a place where a full one stands. In reports there were about as many battles as before.
 
 ## Victory and defeat
 

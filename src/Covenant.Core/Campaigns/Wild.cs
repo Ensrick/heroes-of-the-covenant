@@ -93,7 +93,8 @@ internal static class Wild
 
         // The direction stays the same for the whole turn. The band follows it for as far as was drawn.
         Rng dice = Rng.ForPurpose(campaign.State.Seed, $"roam-{band.Id}", campaign.State.Turn);
-        GridPoint way = new(dice.Between(-rules.Roam, rules.Roam), dice.Between(-rules.Roam, rules.Roam));
+        int farthest = rules.Roam / Torus.StraightStep;
+        GridPoint way = new(dice.Between(-farthest, farthest), dice.Between(-farthest, farthest));
         GridPoint anywhere = grid.Offset(band.Position, way);
         if (campaign.FullMovement(band.Squads) - CampaignView.MovementLeft(band.Squads) < grid.Distance(default, way)
             && campaign.ArmyAt(anywhere) is null && campaign.SiteAt(anywhere) is null)
