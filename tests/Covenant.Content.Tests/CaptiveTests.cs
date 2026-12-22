@@ -85,6 +85,40 @@ public class CaptiveTests
         Assert.Equal((1, theirs.Id, expected.Unit), (freed.Player, freed.Army, freed.Unit));
     }
 
+    /// <summary>A save does not name them. So whoever loads one before the battle has to meet the same ones.</summary>
+    [Fact]
+    public void A_save_before_the_battle_changes_nothing()
+    {
+        Campaign campaign = Start(Cave, Always);
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, Lair)).IsDone);
+        string file = Path.Combine(Path.GetTempPath(), $"covenant-{Guid.NewGuid():N}.json");
+        try
+        {
+            SaveFile.Write(file, CampaignTests.Map(), campaign.State);
+            Campaign loaded = SaveFile.Load(file, Always).Campaign;
+            CaptiveFreed expected = Assert.Single(FreedIn(campaign.Execute(new FightAutomatically())));
+            Assert.Equal(expected, Assert.Single(FreedIn(loaded.Execute(new FightAutomatically()))));
+            Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>They lead nobody by themselves, not even a faction without a lord. But they can be chosen.</summary>
+    [Fact]
+    public void A_player_without_a_lord_can_choose_a_freed_champion()
+    {
+        Campaign campaign = Start(Keep, Always);
+        Player player = campaign.State.Players[0];
+        campaign.State.Armies[0].Squads.RemoveAt(0);
+        player.Lord = null;
+        CaptiveFreed freed = Assert.Single(FreedIn(Attack(campaign)));
+        Assert.Null(player.Lord);
+        Assert.Equal([new LordPromoted(0, freed.Squad)], campaign.Execute(new PromoteLord(freed.Squad)).Events);
+    }
+
     /// <summary>If the place said anything, or the player could see it, the battle would be no surprise.</summary>
     [Fact]
     public void Nothing_tells_that_somebody_is_there()

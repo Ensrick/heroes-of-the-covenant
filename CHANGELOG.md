@@ -355,4 +355,4 @@ and maps carry their own format versions.
 - Random worlds have one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts or wetlands. You
   choose it or leave it to luck, and the first line of a game names it. In a duel the way to your rival is not always
   equally long any more.
-- Now and then a squad or a champion was held captive in a strong lair, and joins whoever beats the creatures there.
+- The creatures of a strong lair now and then hold a squad or a champion captive, who joins whoever beats them.
