@@ -118,7 +118,7 @@ internal sealed class SquadBanners(Brush brush)
                 bool isFirst = number % 2 == 1;
                 float aside = (number + 1) / 2 * (cloth.X / 2) * (isFirst == isLeft ? -1 : 1);
                 Rect2 place = Inside(new Rect2(usual.Position + new Vector2(aside, 0), usual.Size));
-                while (placed.FindIndex(place.Intersects) is >= 0 and var hit)
+                while (placed.FindIndex(other => place.Intersects(other)) is >= 0 and var hit)
                 {
                     place.Position = new Vector2(place.Position.X, placed[hit].Position.Y - place.Size.Y - 1);
                 }
