@@ -5,39 +5,28 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// The inside of a town. Every district has a lot with a house for each building that can stand there: filled once it is
-/// built, framed while it can be bought, and dark while it waits for what it extends. Until each town has a picture of its
-/// own, this stands in for it. The panel at the side buys what the chosen district offers. Below the districts the player
-/// recruits, and decides what the followers and guards of the town do.
+/// The inside of a town. A picture shows what stands in its districts. The panel at the side buys what the chosen one offers.
+/// Below the picture the player recruits, and decides what the followers and guards of the town do.
 /// </summary>
 public partial class TownScreen : Control
 {
-    private const int HouseSize = 14;
     private const int SideWidth = 250;
 
-    /// <summary>Three lots fit side by side even with the largest text, so that the parts below them come into sight.</summary>
-    private const int LotWidth = 164;
-    private const int LotMargin = 6;
-    private const int HouseGap = 3;
-
-    /// <summary>Between two lots, and between the parts below them.</summary>
+    /// <summary>Between the picture and the parts below it, and between those.</summary>
     private const int Gap = 8;
     private const int GroundMargin = 12;
     private const int PanelMargin = 10;
 
-    /// <summary>The two parts below the lots stand side by side when each of them can be this wide.</summary>
+    /// <summary>The two parts below the picture stand side by side when each of them can be this wide.</summary>
     private const int LeastWidth = 380;
-    private static readonly Color Built = new("d9b46a");
-    private static readonly Color Framed = new("8fa3c2");
-    private static readonly Color Waiting = new("2c3340");
 
-    private readonly GridContainer _lots = new();
+    private readonly TownPicture _picture = new();
     private readonly Label _name = new();
     private readonly Label _about = LongLabel();
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
 
-    // Below the lots: whom the town recruits, and what its followers and guards do.
+    // Below the picture: whom the town recruits, and what its followers and guards do.
     private readonly GridContainer _people = new();
     private readonly Label _aboutRecruits = LongLabel();
     private readonly HFlowContainer _races = new();
@@ -92,6 +81,9 @@ public partial class TownScreen : Control
     /// <summary>The town on show, or nobody while the screen is hidden.</summary>
     public Site? Town => Visible ? _town : null;
 
+    /// <summary>What stands in the town.</summary>
+    internal TownPicture Picture => _picture;
+
     /// <summary>The ground with everything on it that can be scrolled, and the panel beside it. Both have to fit on the screen.</summary>
     public IEnumerable<Control> Panels => [_ground, _side];
 
@@ -103,18 +95,12 @@ public partial class TownScreen : Control
 
         VBoxContainer town = new();
         town.AddThemeConstantOverride("separation", Gap);
-        Label about = LongLabel();
-        about.Text = "What helps your whole realm counts once, however many towns have it. Numbers in brackets are gold per turn.";
-        town.AddChild(about);
-        town.AddChild(_lots);
+        town.AddChild(_picture);
         town.AddChild(_people);
         AddRecruits();
         AddFollowers();
-        foreach (Container separated in (Container[])[_lots, _people])
-        {
-            separated.AddThemeConstantOverride("h_separation", Gap);
-            separated.AddThemeConstantOverride("v_separation", Gap);
-        }
+        _people.AddThemeConstantOverride("h_separation", Gap);
+        _people.AddThemeConstantOverride("v_separation", Gap);
 
         _scroll = Widgets.Scroll(town);
         _ground = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -131,6 +117,8 @@ public partial class TownScreen : Control
         column.AddChild(_name);
         column.AddChild(_about);
         column.AddChild(new HSeparator());
+        _districtName.MouseFilter = MouseFilterEnum.Stop;
+        _districtName.TooltipText = "What helps your whole realm counts once, however many towns have it.\nNumbers in brackets are gold per turn.";
         column.AddChild(_districtName);
         ScrollContainer offers = Widgets.Scroll(_offers);
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
@@ -198,11 +186,15 @@ public partial class TownScreen : Control
         }
 
         IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
-        Clear(_lots);
-        foreach ((DistrictDef district, List<BuildingDef> buildings) in districts)
-        {
-            _lots.AddChild(Lot(town, district, buildings, offers));
-        }
+        _picture.Choose = number => Choose(districts[number].District.Id);
+        _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
+        _picture.Show(
+            [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers)))],
+            districts.FindIndex(district => district.District.Id == _district),
+            Session.ColorOf(town.Owner),
+            campaign.PlaceOf(town).Appearance == PlaceShape.Castle,
+            town.Followers,
+            [.. town.Guards.Select(guard => BattleActor.LookOf(Session.Content.Units[guard.Unit]))]);
 
         _name.Text = town.Name;
         PlaceDef place = campaign.PlaceOf(town);
@@ -217,7 +209,7 @@ public partial class TownScreen : Control
         _districtName.Text = "Nothing can be built here.";
         foreach ((DistrictDef district, List<BuildingDef> buildings) in districts.Where(district => district.District.Id == _district))
         {
-            _districtName.Text = district.Name;
+            _districtName.Text = $"{district.Name}: {buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built";
             foreach (BuildingDef building in buildings)
             {
                 _offers.AddChild(Offer(town, building, offers, gold));
@@ -334,7 +326,7 @@ public partial class TownScreen : Control
 
         // The margins of the ground and room for its scroll bar come off.
         float ground = width - SideWidth - (2 * GroundMargin) - 16;
-        _lots.Columns = Math.Max(1, (int)((ground + Gap) / (LotWidth + Gap)));
+        _picture.Fit(ground);
         _people.Columns = ground >= (2 * LeastWidth) + Gap ? 2 : 1;
         float part = ((ground + Gap) / _people.Columns) - Gap - (2 * PanelMargin);
         foreach (List<Button> choices in _choices.Where(choices => choices.Count > 0))
@@ -347,37 +339,15 @@ public partial class TownScreen : Control
         }
     }
 
-    private PanelContainer Lot(Site town, DistrictDef district, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers)
-    {
-        VBoxContainer lot = new();
-        Button name = Widgets.Toggle($"{district.Name}\n{buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built", () => Choose(district.Id));
-        name.ButtonPressed = district.Id == _district;
-        lot.AddChild(name);
-        HFlowContainer houses = new();
-        houses.AddThemeConstantOverride("h_separation", HouseGap);
-        houses.AddThemeConstantOverride("v_separation", HouseGap);
-        foreach (BuildingDef building in buildings)
-        {
-            bool isBuilt = town.Buildings.Contains(building.Id);
-            bool isOffered = offers.Contains(building);
-            Panel house = new()
-            {
-                CustomMinimumSize = new Vector2(HouseSize, HouseSize),
-                MouseFilter = MouseFilterEnum.Stop,
-                TooltipText = $"{building.Name}: {StateOf(building, isBuilt, isOffered)}\n{EffectsOf(town, building)}".TrimEnd(),
-            };
-            StyleBoxFlat look = new() { BgColor = isBuilt ? Built : isOffered ? Colors.Transparent : Waiting, BorderColor = Framed };
-            look.SetBorderWidthAll(isOffered ? 2 : 0);
-            house.AddThemeStyleboxOverride("panel", look);
-            houses.AddChild(house);
-        }
+    /// <summary>What each plot of a district looks like.</summary>
+    /// <param name="buildings">Everything that can stand there, in the order of the plots.</param>
+    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers) =>
+        [.. buildings.Select(building => new Plot(
+            town.Buildings.Contains(building.Id) ? PlotState.Built : offers.Contains(building) ? PlotState.Offered : PlotState.Waiting,
+            building.Tier, Session.Content.UseOf(building), building.After is not null))];
 
-        lot.AddChild(houses);
-        PanelContainer framed = new() { CustomMinimumSize = new Vector2(LotWidth, 0) };
-        framed.AddThemeStyleboxOverride("panel", Widgets.Background(LotMargin));
-        framed.AddChild(lot);
-        return framed;
-    }
+    private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
+        $"{building.Name}: {StateOf(building, town.Buildings.Contains(building.Id), offers.Contains(building))}\n{EffectsOf(town, building)}".TrimEnd();
 
     private Button Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {

@@ -47,7 +47,7 @@ Without a `look` the game picks something that fits the role of the unit. Inside
 out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth` and
 a `beard`, for all of its troops.
 
-### What land and places look like
+### What land, places and districts look like
 
 The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
 `peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the ground,
@@ -55,6 +55,10 @@ and of the trees and rocks on it. A road becomes a line to the roads beside it, 
 
 `shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
 town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
+
+`shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`, `smithy`,
+`temple` or `guardhouse`. Without it, or with `houses`, they are plain houses. In the first three a building shows what it
+is for: riders come from a barn, `training` happens in a yard, and spells are taught under a dome.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.

@@ -85,7 +85,37 @@ internal static class Widgets
         Button button = Button(choice.Text, () => choose(choice.Pressed!));
         button.Disabled = choice.Pressed is null;
         button.TooltipText = choice.Hint;
+        if (choice.Person is { } person)
+        {
+            AddPortrait(button, person);
+        }
+
         return button;
+    }
+
+    /// <summary>Takes the pictures from all buttons in a part of the screen, where there is not enough room for them.</summary>
+    public static void RemovePortraits(Node within)
+    {
+        foreach (Button button in within.FindChildren("*", nameof(Godot.Button), recursive: true, owned: false).OfType<Button>())
+        {
+            foreach (Portrait portrait in button.GetChildren().OfType<Portrait>())
+            {
+                button.Icon = null;
+                portrait.Hide();
+            }
+        }
+    }
+
+    /// <summary>Puts the picture of somebody at the left end of a button. An empty icon keeps the text away from it.</summary>
+    private static void AddPortrait(Button button, Person person)
+    {
+        Vector2I size = new(40, 48);
+        button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
+        Portrait portrait = new(person);
+        button.AddChild(portrait);
+        portrait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+        portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
+        portrait.Modulate = button.Disabled ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
     }
 
     /// <summary>A button that stays down, for a choice between a few that are all in sight.</summary>

@@ -7,7 +7,7 @@ namespace Covenant.Game;
 /// Draws placeholder land and buildings from simple shapes, seen from the angle of the <see cref="Ground"/>. Real art will
 /// replace it. Everything stands around a point of the ground, and sizes are in tiles.
 /// </summary>
-internal sealed class Scenery(Brush brush)
+internal sealed partial class Scenery(Brush brush)
 {
     private static readonly Color Line = new("1c1814");
     private static readonly Color Bark = new("5b452f");

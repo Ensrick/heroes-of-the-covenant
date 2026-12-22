@@ -1,7 +1,41 @@
 namespace Covenant.Core.Definitions;
 
+/// <summary>What stands in a district, for its picture. No rule asks for it.</summary>
+public enum DistrictShape
+{
+    Houses,
+    Barracks,
+
+    /// <summary>For archers.</summary>
+    Range,
+
+    /// <summary>For magic.</summary>
+    Tower,
+    Vault,
+    Brewery,
+    Smithy,
+    Temple,
+    Guardhouse,
+}
+
+/// <summary>What a building is for, as far as its picture shows it. No rule asks for it. See <see cref="GameContent.UseOf"/>.</summary>
+public enum BuildingUse
+{
+    Other,
+
+    /// <summary>It trains recruits, or extends a building that does.</summary>
+    Practice,
+
+    /// <summary>Riders come from there.</summary>
+    Horses,
+
+    /// <summary>It teaches spells.</summary>
+    Spells,
+}
+
 /// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>
-public sealed record DistrictDef(string Id, string Name);
+/// <param name="Shape">What it looks like.</param>
+public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = DistrictShape.Houses);
 
 /// <summary>
 /// Something that can stand in a town, once and for good. The troops and spells that come with it say so themselves, see

@@ -48,7 +48,8 @@ it. So no tile appears twice, and what stands on a tile is always drawn where it
 
 `LandLayer` holds the land in square patches. `LandPainter` paints each of them once, and after that the graphics card only
 moves them. A patch is painted again when something in it looks different, like land that comes in sight. `TileView` draws
-places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like.
+places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like, also
+those that `TownPainter` puts into the picture of a town.
 
 ## How figures are drawn
 
