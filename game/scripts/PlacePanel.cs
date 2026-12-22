@@ -14,6 +14,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     private readonly Label _name = Widgets.Heading(24);
     private readonly HFlowContainer _signs = new();
     private readonly SignLabel _gold = new(SignShape.Gold);
+    private readonly SignLabel _food = new(SignShape.Food);
     private readonly SignLabel _drink = new(SignShape.Drink);
     private readonly SignLabel _armaments = new(SignShape.Armaments);
     private readonly SignLabel _crystal = new(SignShape.Crystal);
@@ -31,7 +32,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _signs.AddThemeConstantOverride("h_separation", 14);
         _guards.AddThemeConstantOverride("h_separation", 3);
         _guards.AddThemeConstantOverride("v_separation", 3);
-        foreach (SignLabel sign in (SignLabel[])[_gold, _drink, _armaments, _crystal, _fame, _followers, _strength])
+        foreach (SignLabel sign in (SignLabel[])[_gold, _food, _drink, _armaments, _crystal, _fame, _followers, _strength])
         {
             _signs.AddChild(sign);
         }
@@ -63,6 +64,7 @@ internal sealed partial class PlacePanel : VBoxContainer
             : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.";
         Goods yields = campaign.YieldsOf(site);
         ShowPay(_gold, campaign.IncomeOf(site), "gold");
+        ShowPay(_food, yields.Food, "food");
         ShowPay(_drink, yields.Drink, "drink");
         ShowPay(_armaments, yields.Armaments, "armaments");
         ShowPay(_crystal, yields.Crystal, "crystal");

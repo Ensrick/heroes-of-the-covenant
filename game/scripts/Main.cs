@@ -59,6 +59,7 @@ public partial class Main : Node
     private Label _status = null!;
     private SignLabel _gold = null!;
     private SignLabel _drink = null!;
+    private SignLabel _food = null!;
     private SignLabel _armaments = null!;
     private SignLabel _crystal = null!;
     private SignLabel _fame = null!;
@@ -308,7 +309,7 @@ public partial class Main : Node
     internal PlacePanel PlacePanel => _placePanel;
 
     /// <summary>Gold and goods, each with what it changes every turn.</summary>
-    internal IEnumerable<SignLabel> Stores => [_gold, _drink, _armaments, _crystal];
+    internal IEnumerable<SignLabel> Stores => [_gold, _food, _drink, _armaments, _crystal];
 
     /// <summary>The fame of the player, which brings new followers.</summary>
     internal SignLabel Fame => _fame;
@@ -747,7 +748,7 @@ public partial class Main : Node
                 : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
-                        + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
+                        + (needs == default ? string.Empty : $"\n({EffectText.AmountsInLines(needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint, person);
         }
     }
@@ -970,7 +971,7 @@ public partial class Main : Node
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
-                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each."));
+                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that."));
         }
 
         _dialog.Ask(
@@ -1500,7 +1501,10 @@ public partial class Main : Node
     /// <summary>Whether this way ends in a battle that could begin this turn.</summary>
     private static bool IsAttack(TravelPlan plan) => plan.EndsInBattle && plan.ReachableSteps == plan.Path.Steps.Count;
 
-    /// <summary>Everyone with a goal marches on, and then the turn ends. If one of them meets something, the player sees that first.</summary>
+    /// <summary>
+    /// Everyone with a goal marches on, and then the turn ends. If one of them meets something, the player sees that first. The
+    /// game also asks before anyone goes hungry, and only now, because whoever leaves a place of their own needs more food.
+    /// </summary>
     private void FinishTurn()
     {
         foreach (Army army in _session.HumanArmies.Where(army => _goals.ContainsKey(army.Id)).ToArray())
@@ -1511,6 +1515,30 @@ public partial class Main : Node
             }
         }
 
+        if (_session.View.HungerOf(_session.HumanPlayer) is { Missing: > 0 } hunger)
+        {
+            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn", BeginNextTurn), ("Back", Nothing));
+            _dialog.AgreeByRepeating(BeginNextTurn);
+            return;
+        }
+
+        BeginNextTurn();
+    }
+
+    /// <summary>What happens at the beginning of the next turn if there is still too little food and gold.</summary>
+    private string Describe(Hunger hunger)
+    {
+        (bool IsTrue, string Text)[] victims =
+        [
+            (_session.View.FollowersOf(_session.HumanPlayer) > 0, "followers will leave or starve"),
+            (_session.View.EatersOf(_session.HumanPlayer).Any(), "your soldiers will lose health"),
+        ];
+        return $"Your people need {hunger.Needed} food each turn, and there is no gold for {hunger.Missing} of it. Until there is enough again, "
+            + $"{string.Join(" and ", victims.Where(victim => victim.IsTrue).Select(victim => victim.Text))}.";
+    }
+
+    private void BeginNextTurn()
+    {
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
@@ -1971,18 +1999,31 @@ public partial class Main : Node
         _gold.TooltipText = $"Gold: every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
             + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
+        TradeRules rules = view.TradeRulesOf(player);
+        ShowFood();
         ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
         ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
         ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal);
 
         void ShowGood(SignLabel label, string name, string use, int made, int needed)
         {
-            TradeRules rules = view.TradeRulesOf(player);
             int worth = Trade.GoldFor(rules, made - needed);
             label.Text = $"{Signed(made - needed)} ({Signed(worth)})";
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
                 : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
+        }
+
+        void ShowFood()
+        {
+            int left = yields.Food - needs.Food;
+            int worth = Trade.GoldForFood(rules, left);
+            Hunger hunger = view.HungerOf(player);
+            _food.Text = $"{Signed(left)} ({Signed(worth)})";
+            _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
+                + (left == 0 ? "That is just enough."
+                    : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")
+                + (hunger.Missing > 0 ? $"\n{Describe(hunger)}" : string.Empty);
         }
     }
 
@@ -2110,7 +2151,7 @@ public partial class Main : Node
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         _status = new Label();
-        (_gold, _drink, _armaments, _crystal, _fame) = (new(SignShape.Gold), new(SignShape.Drink), new(SignShape.Armaments), new(SignShape.Crystal), new(SignShape.Fame));
+        (_gold, _food, _drink, _armaments, _crystal, _fame) = (new(SignShape.Gold), new(SignShape.Food), new(SignShape.Drink), new(SignShape.Armaments), new(SignShape.Crystal), new(SignShape.Fame));
         _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
         foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _message])
         {

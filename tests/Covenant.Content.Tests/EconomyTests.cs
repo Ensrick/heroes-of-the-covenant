@@ -6,7 +6,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>Drink, armaments and crystal, and what they are worth. The rules are in docs/design/economy.md.</summary>
+/// <summary>Food, drink, armaments and crystal, and what they are worth. The rules are in docs/design/economy.md.</summary>
 public class EconomyTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
@@ -28,6 +28,141 @@ public class EconomyTests
     [InlineData(-20, -32)]
     [InlineData(-30, -60)]
     public void Goods_are_worth_what_the_design_says(int balance, int gold) => Assert.Equal(gold, Trade.GoldFor(Rules, balance));
+
+    /// <summary>Two units of food trade like one of another good, always rounded against the player.</summary>
+    [Theory]
+    [InlineData(200, 30)]
+    [InlineData(100, 30)]
+    [InlineData(50, 21)]
+    [InlineData(40, 18)]
+    [InlineData(20, 10)]
+    [InlineData(5, 2)]
+    [InlineData(1, 0)]
+    [InlineData(-1, -1)]
+    [InlineData(-5, -3)]
+    [InlineData(-10, -5)]
+    [InlineData(-20, -12)]
+    [InlineData(-40, -32)]
+    public void Food_is_the_cheapest_good(int balance, int gold)
+    {
+        Assert.Equal(gold, Trade.GoldForFood(Rules, balance));
+        Assert.Equal(gold, Trade.GoldFor(Rules, new Goods(Food: balance)));
+    }
+
+    /// <summary>Everyone who lives somewhere or travels eats, and those who fight eat by what their squad needs.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(10, 1)]
+    [InlineData(11, 2)]
+    public void Ten_followers_eat_one_food(int followers, int food)
+    {
+        Campaign campaign = WithCapital(Content);
+        campaign.State.Sites.ForEach(site => site.Followers = 0);
+        int before = campaign.NeedsOf(0).Food;
+        campaign.State.Sites[0].Followers = followers / 2;
+        campaign.State.Journeys.Add(new Journey { Owner = 0, Followers = followers - (followers / 2), From = "far", To = campaign.State.Sites[0].Id, Arrives = 99 });
+        campaign.State.Journeys.Add(new Journey { Owner = 1, Followers = 500, From = "far", To = campaign.State.Sites[0].Id, Arrives = 99 });
+        Assert.Equal(before + food, campaign.NeedsOf(0).Food);
+    }
+
+    /// <summary>As long as there is gold, it buys the food, and that comes before everything else.</summary>
+    [Fact]
+    public void Nobody_goes_hungry_while_there_is_gold()
+    {
+        Campaign campaign = Starving(gold: 10_000);
+        int followers = campaign.State.Sites[0].Followers;
+        Assert.Equal(0, campaign.HungerOf(0).Missing);
+        Assert.Empty(CampaignTests.PlayRound(campaign).OfType<HungerStruck>());
+        Assert.Equal(followers, campaign.State.Sites[0].Followers);
+
+        // Without gold, nearly all that is missing stays missing. The little that the capital pays buys some of it.
+        campaign.State.Players[0].Gold = 0;
+        Hunger hunger = campaign.HungerOf(0);
+        Goods balance = campaign.YieldsOf(0) - campaign.NeedsOf(0);
+        Assert.InRange(hunger.Missing, 1, -balance.Food);
+        Assert.Equal(campaign.NeedsOf(0).Food, hunger.Needed);
+        int spent = -Trade.GoldForFood(Rules, balance.Food + hunger.Missing);
+        int spentWithOneMore = -Trade.GoldForFood(Rules, balance.Food + hunger.Missing - 1);
+        int there = campaign.IncomeOf(0) + Trade.GoldFor(Rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
+        Assert.True(spent <= there && spentWithOneMore > there);
+    }
+
+    /// <summary>
+    /// Armaments cost far more than there is, so the turn is not paid and nobody heals. But what gold there is buys food first,
+    /// so nobody goes hungry either.
+    /// </summary>
+    [Fact]
+    public void Gold_buys_food_before_anything_else()
+    {
+        Campaign campaign = Starving(gold: 40);
+        campaign.State.Sites[0].Followers = 0;
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Goods balance = campaign.YieldsOf(0) - campaign.NeedsOf(0);
+        Assert.True(balance.Food < 0 && campaign.State.Players[0].Gold + campaign.NetIncomeOf(0) < 0);
+        Assert.Equal(0, campaign.HungerOf(0).Missing);
+        IReadOnlyList<CampaignEvent> events = CampaignTests.PlayRound(campaign);
+        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), events);
+        Assert.Empty(events.OfType<HungerStruck>());
+    }
+
+    /// <summary>Followers leave and starve by chance, soldiers lose health but live, and the player hears of it. Champions need no food.</summary>
+    [Fact]
+    public void Without_food_and_gold_people_leave_starve_and_grow_weak()
+    {
+        Campaign campaign = Starving(gold: 0);
+        Site capital = campaign.State.Sites[0];
+        Squad guard = Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1);
+        capital.Guards.Add(guard);
+        campaign.State.Journeys.Add(new Journey { Owner = 0, Followers = 1000, From = capital.Id, To = capital.Id, Arrives = 99 });
+        Squad lord = campaign.State.Armies[0].Squads[0];
+        Squad hungry = campaign.State.Armies[0].Squads[1];
+        hungry.FigureHealth[0] = 1;
+        (int followers, int health, int lordly) = (capital.Followers, hungry.FigureHealth[1], lord.FigureHealth[0]);
+        Hunger hunger = campaign.HungerOf(0);
+        IReadOnlyList<CampaignEvent> events = CampaignTests.PlayRound(campaign);
+        HungerStruck struck = Assert.Single(events.OfType<HungerStruck>());
+        Assert.Equal((0, hunger), (struck.Player, struck.Hunger));
+        Assert.Contains(new TurnBegan(2, 0, IsPaid: false), events);
+
+        // Among 2,000 followers, at home and on their way, chance is never far from the average. This allows for four standard deviations.
+        FoodRules rules = Content.Rules.Food;
+        (int left, int starved) = (ShareOf(2 * followers, rules.Leave), ShareOf(2 * followers, rules.Starve));
+        Assert.InRange(struck.Left, left - 60, left + 60);
+        Assert.InRange(struck.Starved, starved - 40, starved + 40);
+        Assert.Equal((2 * followers) - struck.Left - struck.Starved, capital.Followers + campaign.State.Journeys.Single(journey => journey.Arrives == 99).Followers);
+        Assert.InRange(capital.Followers, followers * 3 / 4, followers - 1);
+        Assert.InRange(campaign.State.Journeys.Single(journey => journey.Arrives == 99).Followers, followers * 3 / 4, followers - 1);
+        Assert.Equal(2, struck.Weakened);
+        Assert.Equal(1, hungry.FigureHealth[0]);
+        int lost = ShareOf(Content.Units[hungry.Unit].Health, rules.Weaken);
+        Assert.Equal(health - lost, hungry.FigureHealth[1]);
+        Assert.Equal(health - lost, guard.FigureHealth[1]);
+        Assert.Equal(lordly, lord.FigureHealth[0]);
+        Assert.Equal(0, campaign.State.Players[0].Gold);
+
+        // Whoever lacks only half of the food suffers half as much.
+        int ShareOf(int amount, int basisPoints) => FixedMath.ApplyBasisPoints(amount, FixedMath.MulDiv(basisPoints, hunger.Missing, hunger.Needed));
+    }
+
+    /// <summary>A smithy pays for itself faster than a market here, but there would be no gold left for food.</summary>
+    [Fact]
+    public void The_computer_never_goes_hungry_for_a_building()
+    {
+        Campaign campaign = WithCapital(Content);
+        campaign.State.Players[0].Gold = 75;
+        string[] riders = [.. Enumerable.Repeat("base:light-cavalry", 4), .. Enumerable.Repeat("base:heavy-cavalry", 3)];
+        campaign.State.Armies[0].Squads.AddRange(riders.Select(unit => Squad.Fresh(Content, campaign.State.TakeId(), unit, level: 1)));
+        campaign.State.Armies[0].Position = new GridPoint(20, 16);
+        Site capital = campaign.State.Sites[0];
+        (BuildingDef smithy, BuildingDef market) = (Content.Buildings["base:smithy"], Content.Buildings["base:market"]);
+        Assert.Equal(0, campaign.HungerOf(0).Missing);
+        Assert.True(campaign.NetIncomeOf(capital, smithy) > campaign.NetIncomeOf(capital, market));
+        Assert.True(campaign.HungerOf(capital, smithy).Missing > 0);
+        CampaignAi.PlayTurn(campaign);
+        Assert.DoesNotContain(smithy.Id, capital.Buildings);
+        Assert.Equal(0, campaign.HungerOf(0).Missing);
+    }
 
     [Fact]
     public void More_of_a_good_is_never_worse()
@@ -51,11 +186,14 @@ public class EconomyTests
         // Their lord needs nothing, and the others in the army do without a share.
         Goods needs = (Content.Units["base:archer"].Needs + Content.Units["base:heavy-cavalry"].Needs).Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief));
         Goods balance = places[0].Yields + places[1].Yields - needs;
-        int perTurn = places.Sum(place => place.Income) + Trade.GoldFor(Rules, balance);
+        int gold = Content.Rules.StartingGold;
         for (int turn = 1; turn <= 3; turn++)
         {
+            // Followers eat too, and new ones come to the village.
+            int eaten = (campaign.FollowersOf(0) + 9) / 10;
+            gold += places.Sum(place => place.Income) + Trade.GoldFor(Rules, balance - new Goods(Food: eaten));
             CampaignTests.PlayRound(campaign);
-            Assert.Equal(Content.Rules.StartingGold + (turn * perTurn), campaign.State.Players[0].Gold);
+            Assert.Equal(gold, campaign.State.Players[0].Gold);
         }
     }
 
@@ -114,7 +252,10 @@ public class EconomyTests
         }
     }
 
-    /// <summary>Many figures drink more, and heavy armour has to be repaired. Creatures of magic live on crystal.</summary>
+    /// <summary>
+    /// Many figures drink more, and heavy armour has to be repaired. Creatures of magic live on crystal. Whoever drinks also eats,
+    /// at least as much.
+    /// </summary>
     [Fact]
     public void What_a_squad_needs_follows_its_price()
     {
@@ -124,6 +265,7 @@ public class EconomyTests
             Assert.True(unit.Role == UnitRole.Champion ? unit.Needs == new Goods(Crystal: 5) : Math.Abs((needs * 20) - unit.Price) <= 20, unit.Id);
             bool isMagical = unit.Building is { } building && Content.Buildings.Values.Any(other => other.Mana > 0 && other.District == Content.Buildings[building].District);
             Assert.True(unit.Needs.Crystal > 0 || !isMagical, unit.Id);
+            Assert.True(unit.Needs.Drink > 0 ? unit.Needs.Food >= unit.Needs.Drink : unit.Needs.Food == 0, unit.Id);
         }
     }
 
@@ -135,6 +277,10 @@ public class EconomyTests
             Assert.Single(Content.Places.Values, place => place.Kind == PlaceKind.Village && good(place.Yields) > 0);
             Assert.Single(Content.Buildings.Values.Where(building => good(building.Yields) > 0).Select(building => building.District).Distinct());
         }
+
+        // Food comes from every village and town, and one district makes more of it.
+        Assert.All(Content.Places.Values.Where(place => place.Kind is PlaceKind.Village or PlaceKind.Town), place => Assert.True(place.Yields.Food > 0, place.Id));
+        Assert.Single(Content.Buildings.Values.Where(building => building.Yields.Food > 0).Select(building => building.District).Distinct());
     }
 
     /// <summary>A great brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
@@ -151,6 +297,17 @@ public class EconomyTests
         campaign.State.Sites[0].Buildings.AddRange(["base:brewery", "base:cellars"]);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
+    }
+
+    /// <summary>A capital with far more followers than it can feed, and a lord with one squad of soldiers.</summary>
+    private static Campaign Starving(int gold)
+    {
+        Campaign campaign = WithCapital(Content);
+        campaign.State.Players[0].Gold = gold;
+        campaign.State.Players[0].DirectsFollowers = true;
+        campaign.State.Sites[0].Followers = 1000;
+        campaign.State.Armies[0].Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1));
+        return campaign;
     }
 
     /// <summary>The first player has 100,000 gold and a capital.</summary>

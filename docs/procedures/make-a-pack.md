@@ -40,6 +40,17 @@ these files, change it:
 
 All other distances, like `sight` and `march`, stay as they are.
 
+### Who eats
+
+Since there is food, a pack from before needs a few more numbers:
+
+- `rules.json`: `food`, and `foodPrice` in both `trade` and `travellers.trade`, where it has to be the same. Without
+  them the pack does not load.
+- `places.json`: `food` in the `yields` of places, like 20 for a capital, and 10 for a town or a village.
+- Units: `food` in `needs`, at least as much as `drink` for everyone who drinks.
+
+Nothing warns you when you forget the last two. Then nobody makes food there, or nobody needs any.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record
@@ -135,9 +146,10 @@ ground, and of the trees and rocks on it. A road becomes a line to the roads bes
 `shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
 town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
 
-`shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`, `smithy`,
-`temple` or `guardhouse`. Without it, or with `houses`, they are plain houses. In the first three a building shows what it
-is for: riders come from a barn, `training` happens in a yard, and spells are taught under a dome.
+`shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`,
+`smithy`, `temple`, `guardhouse` or `market`. Without it, or with `houses`, they are plain houses. In the first three a
+building shows what it is for: riders come from a barn, `training` happens in a yard, and spells are taught under a
+dome.
 
 ### What it sounds like
 

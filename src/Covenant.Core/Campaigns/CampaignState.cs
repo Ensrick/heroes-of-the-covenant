@@ -464,7 +464,7 @@ public sealed class Journey
     public required int Owner { get; init; }
 
     /// <summary>How many of them there are.</summary>
-    public required int Followers { get; init; }
+    public required int Followers { get; set; }
 
     /// <summary>The site that they set out from. They go back there when their side has no town left for them.</summary>
     public required string From { get; init; }
