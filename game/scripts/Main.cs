@@ -1231,6 +1231,7 @@ public partial class Main : Node
             return;
         }
 
+        const int LettersOnWares = 32;
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int gold = campaign.State.Players[player].Gold;
@@ -1245,7 +1246,7 @@ public partial class Main : Node
             wares.Add(deal > 0
                 ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.", Look: ChoiceState.NotNow)
                 : new Choice(
-                    $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
+                    $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn\nYour goods bring more gold",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
                     $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
                     Look: ChoiceState.NotNow,
@@ -1273,7 +1274,7 @@ public partial class Main : Node
         }
 
         Choice Sell(ArtifactDef artifact) =>
-            new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
+            new($"{artifact.Name}\n{artifact.Price} gold\n{Capitalized(Widgets.Wrapped(EffectText.EffectOf(artifact), LettersOnWares))}", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
                 $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
     }
 
@@ -2402,7 +2403,7 @@ public partial class Main : Node
             _strength.TooltipText = $"Strength: what this army is worth with the wounds it has. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
-            _noticed.Text = noticed.Split(' ')[0];
+            _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
             _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
         }
 

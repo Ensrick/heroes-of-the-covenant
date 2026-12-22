@@ -230,7 +230,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         int[] rivals = [.. Enumerable.Range(0, Count).Where(start => start != _start)];
         string[] known = [.. rivals.Where(start => _wishes[start].IsComplete).Select(start => all[start].Name)];
         int others = rivals.Length - known.Length;
-        return $"You meet {EffectText.Listed([.. known, .. others == 0 ? Array.Empty<string>() : [others == 1 ? "one whom luck decides about" : $"{others} whom luck decides about"]])}.";
+        string more = known.Length > 0 ? "other " : string.Empty;
+        return $"You meet {EffectText.Listed([.. known, .. others == 0 ? Array.Empty<string>() : [others == 1 ? $"one {more}rival" : $"{others} {more}rivals"]])}.";
     }
 
     /// <summary>Everybody who could take part, or why nobody could play like this.</summary>

@@ -154,6 +154,9 @@ and maps carry their own format versions.
 - You can read during a game who somebody is: a click on the name of your people in the top line shows your creatures,
   spells and customs, and a button at a place of a rival shows theirs. A library says what each of its spells does, and
   while a spell is aimed in battle, its target says whether these people suffer more or less from its element.
+- The names of places lie in front of armies, whose flags rise above them. With large text the marks on the small map no
+  longer hide the land. The top line shows a single number for each good, the buttons of spells show their sign above
+  their name, large creatures keep their arms, and many short texts say more plainly what they mean.
 
 ### Added
 
