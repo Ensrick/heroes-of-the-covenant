@@ -23,6 +23,8 @@ and maps carry their own format versions.
 - The tiles of the world are half as wide, so armies march, stop and turn more finely. Distances, sights and the time that
   a way takes stay as they were. Saves of earlier versions do not open any more, and maps made with them have ways half
   as long.
+- Battles run at 1x instead of 2x unless the player changes it, and everybody has half as much health again, so there is
+  time to follow them and to give orders. Spells, charges and the spears against them grew with it.
 - Lakes and seas have no islands or ponds of a single tile.
 - Behind the first menu a random world drifts by.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being

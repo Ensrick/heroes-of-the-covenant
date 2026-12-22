@@ -43,14 +43,14 @@
     "least": 3000,
     "drain": 4000,
     "braceMs": 500,
-    "braceDamage": 90000
+    "braceDamage": 100000
   },
   "poise": {
     "mass": 6000,
     "health": 2500,
     "defence": 1500,
     "usualMass": 80,
-    "usualHealth": 1000,
+    "usualHealth": 1500,
     "blow": 4500,
     "shot": 2000,
     "charge": 7000,
@@ -67,7 +67,7 @@
   },
   "pricing": {
     "squads": 4,
-    "seconds": 20,
+    "seconds": 30,
     "closingSpeed": 2000,
     "collisions": 2
   },
