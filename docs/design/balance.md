@@ -190,7 +190,8 @@ The strength of an army is the price of its squads, raised by their level as in 
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
 nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
 also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
-10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is 1.6 times as strong.
+10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is 1.6 times as
+strong.
 
 ## How often captains are right
 
@@ -373,6 +374,40 @@ other creatures have moved in.
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
+## How dangerous the wilderness stays
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- wilderness 200 turnsPerLevel=10 squadsPerTier=3
+```
+
+lets the computer play whole campaigns. Every ten turns it takes the player with the strongest army and counts the
+places of nobody that this army could reach within five turns of marching. A place is a match for it when its guards are
+worth 60 to 90% of the army. Against that many an army wins [most battles](#how-often-captains-are-right), but loses a
+third to a half of its strength. Without the last two words the report only measures the rules as they are.
+
+Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Now everybody
+[grows stronger](world.md#lairs-and-roaming-creatures) after every 8 turns, and computers
+[attack them sooner](#the-computer-player). 200 games for each row, places on average:
+
+| World | Turn | Army, before | weaker | a match | stronger | Army, now | weaker | a match | stronger |
+|---|---|---|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,144 | 8.0 | 2.9 | 0.3 | 1,105 | 7.4 | 2.4 | 1.8 |
+| | 20 | 1,732 | 5.8 | 0.4 | 0.2 | 1,711 | 3.5 | 2.2 | 0.7 |
+| | 30 | 2,187 | 8.0 | 0.2 | 0.1 | 2,203 | 6.3 | 1.6 | 0.7 |
+| | 40 | 2,407 | 11.5 | 0.2 | 0.0 | 2,606 | 10.0 | 1.5 | 0.6 |
+| random | 10 | 1,301 | 12.7 | 2.8 | 0.6 | 1,302 | 10.6 | 3.9 | 2.1 |
+| | 20 | 2,053 | 11.5 | 0.4 | 0.1 | 2,032 | 8.3 | 2.7 | 1.3 |
+| | 30 | 2,334 | 14.9 | 0.4 | 0.2 | 2,392 | 10.0 | 2.8 | 2.2 |
+| | 40 | 2,489 | 19.3 | 0.4 | 0.0 | 2,620 | 12.9 | 2.8 | 2.8 |
+
+- Three or four matches on every turn were the aim. Random worlds come close to three. First Steps has only eight
+  dangerous places, two of them towns, so there are about two at most.
+- Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
+  strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
+- When they only grew after every 10 turns, there were 1.9 matches on turn 20 in random worlds instead of 2.7.
+- Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
+  ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule.
+
 ## The computer player
 
 ```
@@ -457,6 +492,19 @@ if a building may take 12 turns to pay for itself, or if being 1.5 times as stro
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
+
+Since the guards of nobody grow stronger with time, whoever waits too long before they attack them falls behind. 400
+games in each world, against somebody who does what stands in the second column:
+
+| Attacks guards of nobody when it is | against | won and lost, First Steps | in random worlds |
+|---|---|---|---|
+| 2.5 times as strong | twice as strong | 98 and 174 | 113 and 178 |
+| 1.6 times as strong | twice as strong | 185 and 112 | 163 and 137 |
+| 1.4 times as strong | 1.6 times as strong | 151 and 150 | 180 and 130 |
+| 1.25 times as strong | 1.6 times as strong | 158 and 136 | 168 and 130 |
+
+So it is 1.6 times now and not twice. Less than that wins a little more often, but hardly more than luck can do: two
+equal players came out at 148 and 145, and at 159 and 145.
 
 ## How far levels reach
 
