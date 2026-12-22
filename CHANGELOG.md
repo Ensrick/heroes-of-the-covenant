@@ -160,6 +160,8 @@ and maps carry their own format versions.
 - Rivals bring troops that fit their people. A computer player mostly buys the troops of its own branch, and Norse people
   go for infantry and medieval Europeans for riders more often than others. Some hunt for you much sooner than others, and
   they dare to attack the richest lairs.
+- A computer player whose towns all hate it builds what calls creatures to its temple, and no guilds for troops who would
+  never join it.
 
 ### Added
 

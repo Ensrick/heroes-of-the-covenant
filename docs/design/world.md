@@ -408,7 +408,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   champion first fetches any artifact that waits at a place of its own.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
-  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.
+  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,
+  that is whatever calls creatures to a temple or troops to a village, even if it belongs to another branch.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

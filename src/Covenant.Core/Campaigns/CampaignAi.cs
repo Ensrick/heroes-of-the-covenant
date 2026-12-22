@@ -144,15 +144,24 @@ public static class CampaignAi
 
         // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
         bool wantsOwn = focus is not null && Rng.ForPurpose(state.Seed, $"own-{player}", owned).Chance(rules.OwnOdds);
-        Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false
-                && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus || (wantsCreatures && LeadsToCreatures(project))))];
-        Project[] guilds = hasTroops ? [] : [.. projects.Where(BringsTroops)];
-        if (!hasTroops && guilds.Length == 0 && focus is not null)
+
+        // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
+        Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
+        Project[] offers = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
+            .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
+                || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
+        Project[] projects = [.. offers.Where(project => !BringsTroops(project) || IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project)))];
+        Project[] guilds = [];
+        if (!hasTroops)
         {
-            // The branch may begin with a building that brings nobody yet.
-            guilds = [.. projects.Where(project => campaign.Content.WayTo(project.Building)[0].Id == focus)];
+            // The own branch comes first, even if it begins with a building that brings nobody yet. If nobody would come of it, any other does.
+            Predicate<Project>[] wishes =
+            [
+                project => BringsTroops(project) && IsOfOwnBranch(project), project => LeadsToTroops(project) && IsOfOwnBranch(project), BringsTroops, LeadsToTroops,
+            ];
+            guilds = wishes.Select(wish => Array.FindAll(offers, wish)).FirstOrDefault(found => found.Length > 0) ?? [];
         }
+
         if (leading is null || guilds.Length > 0)
         {
             projects = guilds;
@@ -256,7 +265,14 @@ public static class CampaignAi
         bool LeadsToCreatures(Project project) => campaign.TroopsOf(project.Town)
             .Any(unit => IsCreature(unit) && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
 
-        bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
+        IReadOnlyList<UnitDef> TroopsFor(Site town) => campaign.AttitudeAt(town, player) == Attitude.Hostile ? elsewhere.Value : campaign.RecruitsAt(town);
+
+        bool BringsTroops(Project project) => TroopsFor(project.Town).Any(unit => unit.Building == project.Building.Id);
+
+        bool LeadsToTroops(Project project) => TroopsFor(project.Town)
+            .Any(unit => unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
+
+        bool IsOfOwnBranch(Project project) => focus is null || campaign.Content.WayTo(project.Building)[0].Id == focus;
 
         // Nobody needs training for troops that do not come yet.
         bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
