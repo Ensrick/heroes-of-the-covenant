@@ -116,9 +116,9 @@ public abstract partial class TileView : Node2D
         QueueRedraw();
     }
 
-    /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
-    public Vector2 ToScreen(GridPoint point, float above = 0) =>
-        ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
+    /// <summary>Where a tile is on the screen, or a point this far above its middle and to its right.</summary>
+    public Vector2 ToScreen(GridPoint point, float above = 0, float aside = 0) =>
+        ((NearestCentreOf(point) + new Vector2(aside, -above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
 
     public override void _Process(double delta)
     {

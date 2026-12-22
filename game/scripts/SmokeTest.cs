@@ -368,9 +368,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.World.Plan is not null, "a right-click on another army shows the way there");
         await ClickOn(army.Position, above: 30);
         Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
-        Vector2 roof = main.World.ToScreen(second.Position, above: 30);
-        await Click(roof + new Vector2((main.World.ToScreen(second.Position).Y - roof.Y) * 0.9f, 0));
-        Check(main.World.Selected == second, "a click on the roof of the temple, beside the army before it, means the temple and not the ground behind it");
+        await LookAt(second.Position);
+        await Click(main.World.ToScreen(second.Position, above: 14, aside: -38));
+        Check(main.World.Selected == second, "a click on the columns of the temple, beside the army before it, means the temple and not the ground behind it");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
         await Photograph("join");
         await ClickOn(army.Position, above: 30, MouseButton.Right);

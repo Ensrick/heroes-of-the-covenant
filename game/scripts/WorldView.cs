@@ -188,8 +188,11 @@ public partial class WorldView : TileView
     }
 
     /// <summary>The middle of the sign of the first traveller on a tile, or of another one, on the screen.</summary>
-    internal Vector2 TravellerOnScreen(GridPoint tile, int number = 0) =>
-        ToScreen(tile) + ((FootOfTraveller(tile, Vector2.Zero, number) - new Vector2(0, 24)) * (ToScreen(tile).Y - ToScreen(tile, above: 1).Y));
+    internal Vector2 TravellerOnScreen(GridPoint tile, int number = 0)
+    {
+        Vector2 foot = FootOfTraveller(tile, Vector2.Zero, number);
+        return ToScreen(tile, above: 24 - foot.Y, aside: foot.X);
+    }
 
     public override void _Draw()
     {
