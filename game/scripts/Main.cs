@@ -826,6 +826,9 @@ public partial class Main : Node
             $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
             DescribeNewGuards(place),
             isHostile ? "Its people do not go anywhere for you."
+                : campaign.PlaceOf(place).Kind == PlaceKind.Village ? place.KeepsEveryone ? "Nobody leaves this village by themselves."
+                    : $"The village keeps {_session.Content.Rules.Followers.VillageKeeps} and all who work here. The others go to your closest town."
+                : campaign.GuardsFrom(place).Count == 0 ? "They stay here until you send them on. Nobody goes on guard from a place without a guild."
                 : isByHand ? "You send all followers yourself."
                 : sent.Length > 0 ? "At the end of your turn, those with nothing to do whom you have not sent go where guards are wanted."
                 : idle < place.Followers ? "At the end of your turn, those with nothing to do go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
@@ -2080,7 +2083,7 @@ public partial class Main : Node
         FollowerRules rules = _session.Content.Rules.Followers;
         _fame.Text = $"{view.FameOf(player)}";
         _fame.TooltipText = $"Fame: your places bring it. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
-            + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
+            + (hasVillage ? $"A village keeps {rules.VillageKeeps} and all who work there. The others go to your closest town, unless you let nobody leave." : "You have no village, so nobody new comes.")
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.WorkOf(player).Sum(industry => industry.Workers)} of them at work, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."

@@ -79,6 +79,9 @@ public partial class TownScreen : Control
     private Button _switch = null!;
     private Button _travellers = null!;
     private Site? _town;
+
+    /// <summary>What kind of place it was when the picture was drawn last.</summary>
+    private string? _place;
     private string? _district;
     private int _chosen = -1;
     private TownPart _part = TownPart.Recruit;
@@ -242,6 +245,13 @@ public partial class TownScreen : Control
             return;
         }
 
+        if (_place != town.Place)
+        {
+            // It has grown, and what stands where is new.
+            _place = town.Place;
+            _picture.Forget();
+        }
+
         PlayerView campaign = Session.View;
         int gold = campaign.State.Players[Session.HumanPlayer].Gold;
         List<(DistrictDef District, List<BuildingDef> Buildings)> districts =
@@ -321,7 +331,8 @@ public partial class TownScreen : Control
             : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
         _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry instead of {now.Workplaces}, and for buildings up to tier {next.Ceiling}.\n"
-            + "All buildings and followers stay. It has no guilds yet, so it recruits nobody until you build one.\nNew followers only come to villages." + missing;
+            + "All buildings and followers stay. It has no guilds yet, so it recruits nobody until you build one.\nNew followers only come to villages.\n"
+            + $"By itself it makes {EffectText.Amounts(next.Income, next.Yields)} per turn then, instead of {EffectText.Amounts(now.Income, now.Yields)}." + missing;
     }
 
     /// <summary>The button that opens a part of the strip.</summary>

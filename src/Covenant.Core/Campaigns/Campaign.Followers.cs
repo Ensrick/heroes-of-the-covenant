@@ -60,7 +60,8 @@ public sealed partial class Campaign
             return;
         }
 
-        int leaving = Math.Min(village.Followers - Content.Rules.Followers.VillageKeeps - village.Settled, IdleAt(village));
+        int keeps = Content.Rules.Followers.VillageKeeps;
+        int leaving = Math.Min(village.Followers - keeps - village.Settled, IdleAt(village) - keeps);
         if (leaving > 0 && ClosestPlace(village.Owner, village.Position, IsTown) is { } town)
         {
             TakeFollowers(village, leaving);

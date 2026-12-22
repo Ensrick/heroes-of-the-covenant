@@ -72,8 +72,7 @@ take turns and the picture comes first.
   that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
   for followers who go by themselves is there too.
 
-Recruit and Followers in the panel of a place on the map offer the same, because villages and temples have no such
-screen.
+Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
 
 **Open**
 
@@ -110,7 +109,8 @@ workers. The computer lets none of its villages grow.
 - Followers who work in a village stay there. All others leave for a town as before, unless the player lets the village
   grow. Then nobody leaves it by themselves, and the player can send more people there.
 - The step counts those who live there and uses up nobody. It costs 1,000 gold, and it is what the place builds in that
-  turn. All buildings stay.
+  turn. All buildings stay. What the village made by itself ends, and the town makes what every town does: a crystal
+  village that grows brings no crystal of its own any more. The button says what changes.
 - The new town belongs to the people of the player who let it grow, and [keeps them](#captured-towns) whoever takes it. It
   has no guilds yet. So it recruits nobody until it has built one, although the village did.
 - New followers only come to villages. Whoever turns their last village into a town gets nobody any more.
@@ -417,7 +417,7 @@ there.
   is work. Only those who are left over guard towns, and then other places.
 - You can decide yourself who works where. That stays as it is.
 
-**Built**: work in capitals and smaller towns, with room for 25 in each industry. The [screen of a town](#towns) has a
+**Built**: work in capitals, smaller towns and villages, with room for 25 in each industry of a town. The [screen of a town](#towns) has a
 line for each industry. It says what is made there and how many work there, takes another number, and lets followers go
 by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves, except that it
 wants a guard at each of its places.

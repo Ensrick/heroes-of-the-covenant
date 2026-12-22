@@ -67,9 +67,8 @@ public sealed class GrowthTests : IDisposable
         campaign.State.Players[0].FameLeftOver = -campaign.FameOf(0);
         CampaignTests.PlayRound(campaign);
 
-        // Those who are left over keep nobody from their work, and at least two are always there.
         int workers = Math.Min(hasWork ? 10 : 0, followers);
-        Assert.Equal(Math.Max(workers, Math.Min(stay, village.Followers)), village.Followers);
+        Assert.Equal(stay, village.Followers);
         Assert.Equal(workers, campaign.WorkAt(village).Sum(industry => industry.Workers));
         Assert.Equal(followers - village.Followers, campaign.ArrivingAt(capital));
     }
