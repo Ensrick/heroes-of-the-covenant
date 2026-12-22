@@ -27,10 +27,10 @@
   like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
 - The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
   after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
-  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An army
-  that has set out already needs none, except to begin a battle. Where
-  nobody can go, a plate says so for two seconds, on the tile that was clicked. Nobody knows today who will stand in the
-  way later, so the turns are what it takes if nobody does.
+  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An
+  army that has set out already needs none, except to begin a battle. Where nobody can go, a plate says so for two
+  seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so the turns are what it
+  takes if nobody does.
 - Whatever the mouse points at lights up. Once the mouse has rested there for a moment, a plate says how strong those
   are who hold it, and when the player saw them last. The pointer is a hand over armies and places, a cross over those
   whom the selected army would have to fight, and a barred circle where nobody can walk.
