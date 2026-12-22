@@ -300,16 +300,19 @@ Preferring buildings that unlock troops, or the most expensive squad that can be
 games each.
 
 The creatures of a people show who it is, but they need a second branch of buildings, and that costs games when it comes
-too early. In 200 games for each number:
+too early: who wanted creatures from the start in a quarter of its purchases won 142 of 350 decided games. Once three
+buildings of its own branch stand, that costs hardly anything. In 200 games for each number in each world, against
+somebody who wants them in a quarter of the purchases after three buildings:
 
-| Wants nothing but creatures | wins of 100 games, First Steps | in random worlds | creatures in a game |
+| Wants nothing but creatures | won and lost, First Steps | in random worlds | creatures in a game |
 |---|---|---|---|
-| never | 49 | 42 | 0.5 and 0.7 |
-| in a quarter of its purchases | 42 | 28 | 2.2 and 2.9 |
-| in a quarter, once its own branch is complete | 45 | 37 | 1.5 and 1.6 |
-| in half of them, once its own branch is complete | 44 | 35 | 2.2 and 2.8 |
+| never | 94 and 78 | 101 and 81 | 0.7 and 0.6 |
+| in a quarter of its purchases, after two buildings | 90 and 89 | 90 and 84 | 2.0 and 2.7 |
+| in a quarter, after three (two equal players) | 79 and 93 | 93 and 90 | 1.8 and 2.1 |
+| in half of them, after three | 93 and 88 | 88 and 95 | 2.5 and 3.2 |
 
-So every computer player does the third. That costs little, and as all of them do it, none has an advantage.
+The row of equals shows how much of that is luck. Every computer player does what the last row says, so none has an
+advantage, and rivals bring about three creatures.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,

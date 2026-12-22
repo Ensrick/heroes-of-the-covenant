@@ -88,7 +88,7 @@
     "dangerOdds": 11000,
     "focusOdds": 10000,
     "guards": 1,
-    "creatureOdds": 2500,
+    "creatureOdds": 5000,
     "creaturesAfter": 3
   },
   "difficulties": [

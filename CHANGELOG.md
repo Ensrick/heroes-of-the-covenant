@@ -12,8 +12,8 @@ and maps carry their own format versions.
   first to a village that you let grow, and a village that was only called after its kind is no longer called a village
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
-  far more of those who joined a mixed people were conventional troops. Once a computer has built all of its own branch,
-  it wants nothing but creatures in a quarter of its purchases, so rivals bring more than twice as many of them.
+  far more of those who joined a mixed people were conventional troops. Once a computer has three buildings of its own
+  branch, it wants nothing but creatures in half of its purchases, so rivals bring about three of them instead of one.
 - An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
   second time nobody got away, so a retreat only put off the end.
 - The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
