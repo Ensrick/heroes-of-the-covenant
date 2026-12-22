@@ -258,6 +258,10 @@ later, below 35% of the enemy instead of half, changes nothing about that: 11 ga
 only wounded champions leave and nobody else, it is 5 on First Steps and 12 on random worlds, but armies are lost as
 often as before.
 
+The report of [whole campaigns](#whole-campaigns) came to nearly the same end before and after, with the creatures that
+rivals call since then: 23 and 19 of 100 games between equals on First Steps had no winner by turn 60, and 15 and 17 on
+random worlds. Half of the games ended by turn 42 and 44, and by turn 39 and 42.
+
 A beginner on First Steps at normal difficulty, played by a simple rule that recruits what stands first in the list or
 what costs the most and lets captains lead every battle, 100 games up to turn 21 for each row:
 
