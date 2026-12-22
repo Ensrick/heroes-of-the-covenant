@@ -62,8 +62,8 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(home);
         Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Hint.Contains("on turn 1", StringComparison.Ordinal) && !Dangers().Any(),
             $"the player remembers what they have seen, and when, not \"{Victory().Text}: {Victory().Hint}\" with {Dangers().Count()} armies in sight");
-        TurnRow strong = main.TurnList.Rows.Single(row => row.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal));
-        Check(strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Weaker than you", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, not \"{strong.Detail}\"");
+        TurnRow strong = main.TurnList.Rows.SkipWhile(row => row != Victory()).ElementAt(1);
+        Check(strong.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal) && strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Weaker than you", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, and comes next, not \"{strong.Text}: {strong.Detail}\"");
         await Photograph("goal-weak");
         await FaceManyRivals();
     }
@@ -88,7 +88,7 @@ internal sealed partial class SmokeTest
         });
         await LookAt(session.HumanArmies.First().Position);
         await ClickOnArmy(session.HumanArmies.First().Position);
-        Check(Victory().Text.StartsWith("Win: take ", StringComparison.Ordinal) && Victory().Detail.EndsWith("2 of 3 rivals left", StringComparison.Ordinal), $"one of them is out of the game: \"{Victory().Text}: {Victory().Detail}\"");
+        Check(Victory().Text.StartsWith("Win: take ", StringComparison.Ordinal) && Victory().Detail == $"Strength {session.View.StrengthOf(session.Truth.DefendersAt(capital.Position))}, yours {session.View.StrengthOf(session.HumanArmies.First().Squads)}. 2 rivals left", $"one of them is out of the game: \"{Victory().Text}: {Victory().Detail}\"");
         await Photograph("goal-rivals");
     }
 
@@ -98,7 +98,7 @@ internal sealed partial class SmokeTest
         GameSession session = NewGame("Order");
         main.StartSession(session);
         await NextFrames();
-        const string Creatures = "Creatures need: Summoning circle";
+        const string Creatures = "Call magical creatures";
         Site capital = session.HumanPlaces.Single();
         Site temple = TempleOf(session);
         PlaceDef place = session.Truth.PlaceOf(temple);
@@ -109,7 +109,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () => (temple.Owner, session.Truth.State.Players[session.HumanPlayer].Gold) = (session.HumanPlayer, 1000));
         await LookAt(capital);
         TurnRow call = main.TurnList.Rows.Single(row => row.Text == Creatures);
-        Check(call.Detail == $"First Mages' tower in {capital.Name}, 75 gold" && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");
+        Check(call.Detail == "Mages' tower, then Summoning circle" && call.Hint.Contains("It costs 75 gold.", StringComparison.Ordinal) && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");
         await Photograph("goal-creatures");
         foreach (string building in (string[])["Mages' tower", "Summoning circle"])
         {
@@ -210,11 +210,25 @@ internal sealed partial class SmokeTest
     private async Task ReadLargeLessons()
     {
         Settings.Explains = true;
-        main.StartSession(NewGame("Order"));
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
         await Photograph("large-lesson");
         Check(Find<Button>(main.Dialog).All(button => main.GetViewport().GetVisibleRect().Encloses(button.GetGlobalRect())), "both answers are on the screen");
         await Press(Key.Enter);
         Settings.Explains = false;
+        await Press(Key.F1);
+        await Choose(HowToPlay.Title);
+        await Photograph("large-how-to-play");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+
+        // Even folded away, the list warns of an army and says how the game is won.
+        GridPoint home = session.HumanArmies.Single().Position;
+        Arrange(session, () => RivalOf(session).Position = StepsFrom(session.Truth, home).Last());
+        await ClickOnArmy(home);
+        await Photograph("large-danger");
+        string[] shown = [.. Find<Button>(main.TurnList).Select(button => button.Text)];
+        Check(shown is [_, "Army of Chaos in sight", "Win: find Chaos"], $"a folded list still shows an army of a rival and how to win, not \"{string.Join(", ", shown)}\"");
     }
 
     /// <summary>The top line says where the gold goes: what armies cost at home, and what they cost on the march.</summary>
@@ -227,12 +241,12 @@ internal sealed partial class SmokeTest
         (int home, int away) = (session.View.NetIncomeWithArmies(player, areAway: false), session.View.NetIncomeWithArmies(player, areAway: true));
         SignLabel gold = main.Stores.First();
         Check(away < home && gold.Text.EndsWith($"({home:+0;-0;0})", StringComparison.Ordinal), "the first army stands in the capital");
-        Check(gold.TooltipText.Contains($"With all of them there you get {home:+0;-0;0} gold per turn, and with all of them away {away:+0;-0;0}. Now it is {home:+0;-0;0}.", StringComparison.Ordinal),
+        Check(gold.TooltipText.Contains($"All armies there: {home:+0;-0;0} gold per turn\nAll armies away: {away:+0;-0;0} gold per turn\nRight now: {home:+0;-0;0}", StringComparison.Ordinal),
             $"the gold says what armies cost at home and away, not \"{gold.TooltipText}\"");
         await RestMouseOn(gold);
         await Photograph("gold-explained");
         await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
-        Check(gold.Text.EndsWith($"({away:+0;-0;0})", StringComparison.Ordinal) && gold.TooltipText.Contains($"Now it is {away:+0;-0;0}.", StringComparison.Ordinal), $"one step out of the capital costs that much, not \"{gold.Text}\"");
+        Check(gold.Text.EndsWith($"({away:+0;-0;0})", StringComparison.Ordinal) && gold.TooltipText.Contains($"Right now: {away:+0;-0;0}", StringComparison.Ordinal), $"one step out of the capital costs that much, not \"{gold.Text}\"");
         Goods needs = session.View.NeedsWithArmies(player, areAway: true);
         SignLabel drink = main.Stores.ElementAt(2);
         Check(drink.TooltipText.Contains($"with all of them away {needs.Drink}.", StringComparison.Ordinal), $"so does the drink, not \"{drink.TooltipText}\"");

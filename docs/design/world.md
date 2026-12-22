@@ -68,8 +68,8 @@
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.
-- When you know no place whose guards are weaker than your army, the list names the closest one with guards, and both
-  strengths, as something to grow strong for.
+- When you know no place whose guards are weaker than your army, the next goal is to grow strong for the closest one with
+  guards, with both strengths.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
@@ -78,7 +78,8 @@
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
-  the newest save. Until then the first map says that it is the place to start.
+  the newest save. Until then the first map says that it is the place to start. It
+  [explains the game](events.md) and begins with one click. The next button leads to the window with every faction.
 - F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
   how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
