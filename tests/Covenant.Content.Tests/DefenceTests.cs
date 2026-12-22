@@ -1,5 +1,6 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
@@ -123,6 +124,41 @@ public class DefenceTests
         campaign.State.Sites[2].Owner = isLast ? 1 : 0;
         campaign.State.Sites[2].People = Content.ReadyMadeFactions().First(people => Content.AttitudeOf(people.Faith, campaign.State.Players[0].Faction.Faith) == (isLast ? Attitude.Hostile : Attitude.Loyal));
         Assert.Equal(isLast, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == lost));
+    }
+
+    /// <summary>Guards of nobody who are too strong are no way back into the game. Then the last battle is one against the rival.</summary>
+    [Theory]
+    [InlineData("base:light-infantry", 1, true)]
+    [InlineData("base:heavy-cavalry", 4, false)]
+    public void The_last_battle_is_not_wasted_on_guards_of_nobody(string guard, int squads, bool isWorthIt)
+    {
+        (GridPoint lost, GridPoint free) = (new(4, 4), new(12, 12));
+        Campaign campaign = Start(Weak, new GridPoint(12, 8), Weak, new GridPoint(28, 28), Capital(lost), Temple(12, 8), new MapSite("town", "base:town", "Town", free.X, free.Y, 0, []));
+        (Site capital, Site town) = (campaign.State.Sites[0], campaign.State.Sites[2]);
+        capital.Owner = 1;
+        capital.Guards.AddRange(Enumerable.Range(0, 4).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)));
+        campaign.State.Sites[1].Owner = 0;
+        town.Guards.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), guard, 1)));
+        town.People = campaign.State.Players[0].Faction;
+        Assert.Equal(isWorthIt ? free : lost, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
+    }
+
+    /// <summary>Lairs pay more than other places, so somebody who is not quite twice as strong already dares to attack them.</summary>
+    [Theory]
+    [InlineData("base:troll-cave", true)]
+    [InlineData("base:village", false)]
+    public void Lairs_are_worth_a_closer_fight(string place, bool isWorthIt)
+    {
+        GridPoint position = new(12, 8);
+        SquadSpec[] ours = [.. Weak, .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 2)];
+        Campaign campaign = Enumerable.Range(1, Content.Rules.ArmyMaximumSquads)
+            .Select(guards => Start(ours, new GridPoint(8, 8), Weak, new GridPoint(28, 28), Temple(8, 8),
+                new MapSite("place", place, "Place", position.X, position.Y, 0, [.. Enumerable.Repeat(new SquadSpec("base:light-infantry"), guards)])))
+            .First(start => OddsAt(start) < Content.Rules.Opponent.SiteOdds);
+        Assert.InRange(OddsAt(campaign), Content.Rules.Opponent.LairOdds, Content.Rules.Opponent.SiteOdds - 1);
+        Assert.Equal(isWorthIt, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == position));
+
+        int OddsAt(Campaign start) => start.StrengthOf(start.State.Armies[0].Squads) * FixedMath.Whole / start.StrengthOf(start.DefendersAt(position));
     }
 
     /// <summary>A village more or less does not end a war.</summary>
