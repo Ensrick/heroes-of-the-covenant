@@ -3,7 +3,8 @@
 **Decided**
 
 - Speed from 0.5x to 10x in steps of 0.5, 2x by default. Pausing is always possible, and orders can be given while paused.
-- Battles are seen from the same angle as the world map, with figures that stand on the ground.
+- Battles are seen from the same angle as the world map, with figures that stand on the ground. The camera looks down from
+  30 degrees above the ground, is turned by 45 degrees and has no perspective, so tiles are twice as wide as high.
 - Drag a box to select several squads.
 - Shots are limited: about 60 on the ground, fewer for flyers.
 - No unavoidable instant kills.
