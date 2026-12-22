@@ -192,6 +192,24 @@ nothing about artifacts or mana: all that a champion has is worth about as much 
 also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
 10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
 
+## How often captains are right
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- forecasts
+```
+
+lets the computer play campaigns, asks its captains again and again [what they expect](battles.md#what-captains-expect) of
+a battle against somebody whom that player knows of, and then really fights that battle eight times. In 40 games on First
+Steps and random worlds, up to turn 40, that made 3,329 battles:
+
+| They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
+|---|---|---|---|---|---|
+| a victory | 3,179 | 100% | 0% | 92%, 91% | 8.1, 8.1 |
+| probably a victory | 18 | 81% | 19% | 27%, 26% | 4.4, 3.7 |
+| it can go either way | 22 | 35% | 65% | 11%, 8% | 1.6, 1.1 |
+| probably a defeat | 12 | 20% | 80% | 0%, 5% | 0, 1.0 |
+| a defeat | 98 | 1% | 99% | 0%, 0% | 0, 0 |
+
 ## Whole campaigns
 
 ```

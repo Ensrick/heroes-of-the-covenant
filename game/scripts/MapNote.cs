@@ -5,26 +5,33 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>A few words on a plate beside a tile: what an order would do there, or who is there.</summary>
-/// <param name="Detail">Goes below, in smaller letters.</param>
-internal sealed record MapNote(string Title, Color Color, string Detail = "")
+/// <param name="Color">That of the title and of what is expected.</param>
+/// <param name="Detail">Goes at the foot, in smaller letters.</param>
+/// <param name="Expected">What the captains expect of a battle there, in one or more lines between the two.</param>
+internal sealed record MapNote(string Title, Color Color, string Detail = "", string Expected = "")
 {
     private const int TitleSize = 17;
     private const int DetailSize = 13;
     private const float DetailHeight = 18;
     private const float PointerSize = 7;
     private static readonly Vector2 Margin = new(12, 7);
+    private static readonly Color Faint = new("c9ced8");
     private static readonly StyleBoxFlat Plate = MakePlate();
 
     /// <summary>How large the plate is on the screen.</summary>
     public Vector2 Size => new Vector2(
-        Math.Max(WidthOf(Title, TitleSize), Detail.Length == 0 ? 0 : WidthOf(Detail, DetailSize)), Detail.Length == 0 ? TitleSize + 4 : TitleSize + 4 + DetailHeight).Ceil() + (Margin * 2);
+        Lines.Select(line => WidthOf(line.Text, DetailSize)).Append(WidthOf(Title, TitleSize)).Max(), TitleSize + 4 + (DetailHeight * Lines.Count())).Ceil() + (Margin * 2);
+
+    /// <summary>All that goes below the title.</summary>
+    private IEnumerable<(string Text, Color Color)> Lines => Expected.Split('\n').Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
 
     private static Font Font => ThemeDB.FallbackFont;
 
     /// <summary>What a way means, for the end of the path on show.</summary>
     /// <param name="stages">How many steps are done at the end of each turn, this one first.</param>
+    /// <param name="expected">What the captains expect of an attack at its end.</param>
     /// <param name="isUnderWay">Whether the army has this goal already, and goes on by itself.</param>
-    public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, bool isUnderWay)
+    public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, string expected, bool isUnderWay)
     {
         string time = stages.Count switch { 1 => "This turn", 2 => "Next turn", _ => $"Takes {stages.Count} turns" };
 
@@ -34,7 +41,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "")
         if (plan.EndsInBattle)
         {
             string attack = $"Attack: {view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";
-            return new MapNote(attack, Banner.ColorOf(danger), stages.Count == 1 ? order : $"{time}. {order}");
+            return new MapNote(attack, Banner.ColorOf(danger), stages.Count == 1 ? order : $"{time}. {order}", expected);
         }
 
         return view.ArmyAt(plan.Path.Destination) is not { } host ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)
@@ -59,9 +66,10 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "")
 
         float foot = box.Position.Y + Margin.Y + TitleSize - 1;
         Write(Title, TitleSize, foot, Color);
-        if (Detail.Length > 0)
+        foreach ((string text, Color color) in Lines)
         {
-            Write(Detail, DetailSize, foot + DetailHeight, new Color("c9ced8"));
+            foot += DetailHeight;
+            Write(text, DetailSize, foot, color);
         }
 
         void Point(float edge, float far)

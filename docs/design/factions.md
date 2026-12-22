@@ -295,6 +295,9 @@ These are the blends:
   in for those of the designer.
 - The same window shows your lord and your first army in front of a castle of your culture, the creatures that can join
   you, and your spells. Each of them says what it does while the mouse points at it.
+- During a game a click on the name of your people in the top line opens the same page, and a button at a place of a rival
+  shows it for that rival. The first army there is the one that everybody of these people starts with, not the one that
+  they have now.
 - Any other faction is named after its faith and wears the colour of it. Each faith has a colour of its own and a line
   that says what it is about, both stand-ins. If that name or that colour is taken, the faction gets the culture or the
   race before its name, and another colour. The window before a game shows that already.

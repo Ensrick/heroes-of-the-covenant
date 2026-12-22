@@ -22,19 +22,21 @@
 - Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
   not see now, is pale. What is drawn there is what was seen last.
 - The name of a place stands on a banner in the colour of its owner. The banner is grey where nobody owns the place, and
-  paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there: one
-  if they have at most 66% of the strength of the army that would attack, two up to 110%, and three above that. Those of
-  the selected army who march are compared, or else the strongest army of the player. They count what the player knows,
-  like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
+  paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there,
+  and for [what the captains of the player expect](battles.md#what-captains-expect) of that fight: one for a victory
+  that costs little, two if it costs much or can go either way, and three for a defeat. It is about those of the
+  selected army who march, or else about the strongest army of the player. While the captains are still weighing it up,
+  without an army, and in the map editor, a single grey sword says that somebody is there.
 - The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
   after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
-  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An
-  army that has set out already needs none, except to begin a battle. Where nobody can go, a plate says so for two
-  seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so the turns are what it
-  takes if nobody does.
+  long the way takes, whom the army joins there, or how strong both sides are and what the captains expect, and that
+  another right-click goes. An army that has set out already needs none, except to begin a battle. Where nobody can go,
+  a plate says so for two seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so
+  the turns are what it takes if nobody does.
 - Whatever the mouse points at lights up. Once the mouse has rested there for a moment, a plate says how strong those
-  are who hold it, and when the player saw them last. The pointer is a hand over armies and places, a cross over those
-  whom the selected army would have to fight, and a barred circle where nobody can walk.
+  are who hold it, what the captains expect of an attack, and when the player saw them last. The pointer is a hand over
+  armies and places, a cross over those whom the selected army would have to fight, and a barred circle where nobody can
+  walk.
 - A small map in the corner shows the whole world with places, armies and what is on the screen. What the player owns is
   larger there and has a white edge, and places that belong to nobody are only a frame. A click goes there. The
   place where the player began is in its middle, because a world without edges has no middle of its own.
@@ -70,9 +72,13 @@
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.
-- When you know no place whose guards are weaker than your army, the next goal is to grow strong for the closest one with
-  guards, with both strengths.
+- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow strong
+  for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
+- The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
+  fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
+  it brings per turn, then who got away and with how much. After a defeat it says what is lost and one thing to do now.
+  A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.
@@ -106,7 +112,8 @@
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
-  beaten attacker stays where it was.
+  beaten attacker stays where it was. [Captains order a retreat](battles.md#when-captains-give-up) from a battle that they
+  cannot win, too.
 - An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
   a battle at once costs nothing, so without this rule a lord could run for ever.
 - An army that has driven another one away stands still until its next turn. Without this it would attack again at once,

@@ -70,7 +70,7 @@ public partial class WorldView
     public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
 
     /// <summary>What the plate at the end of the path says.</summary>
-    internal MapNote? GoalNote => _plan is { } plan ? MapNote.Of(Session.View, plan, _stages, Marching(), DangerAt(plan.Path.Destination), IsUnderWay) : null;
+    internal MapNote? GoalNote => _plan is { } plan ? MapNote.Of(Session.View, plan, _stages, Marching(), DangerAt(plan.Path.Destination), ForecastText.Describe(ForecastAt(plan.Path.Destination)), IsUnderWay) : null;
 
     /// <summary>What the plate says about whoever holds the tile under the mouse, once it has rested there.</summary>
     internal MapNote? HoverNote => _hovered is { } tile && _rested >= HoverSeconds && _plan?.Path.Destination != tile ? NoteOn(tile) : null;
@@ -160,7 +160,7 @@ public partial class WorldView
     private Input.CursorShape CursorOn(GridPoint tile)
     {
         PlayerView view = Session.View;
-        return DangerAt(tile) != Danger.None ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
+        return IsHeldByOthers(tile) ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
             : view.ArmyAt(tile) is not null || view.SiteAt(tile) is not null ? Input.CursorShape.PointingHand
             : Selected is not null && !view.Map.TerrainAt(tile).IsPassable ? Input.CursorShape.Forbidden
             : Input.CursorShape.Arrow;
@@ -170,14 +170,16 @@ public partial class WorldView
     private MapNote? NoteOn(GridPoint tile)
     {
         PlayerView view = Session.View;
-        if (DangerAt(tile) == Danger.None)
+        if (!IsHeldByOthers(tile))
         {
             return view.SiteAt(tile) is { } site && site.Owner != view.Viewer ? new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen()) : null;
         }
 
         string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
-        string[] detail = [StrengthOfAttack is { } ours ? $"Your strength {ours}" : string.Empty, WhenSeen()];
-        return new MapNote($"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)));
+        string[] detail = [StrengthOfAttack is { } ours ? $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}" : string.Empty, WhenSeen()];
+        return new MapNote(
+            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)),
+            StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));
 
         string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty : $"Seen on turn {view.SeenOn(place)}";
     }

@@ -103,6 +103,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await BeAttackedAndLose();
+        await TakeAnOpenPlace();
+        await RetreatInTime();
         await WinTheGame();
         await StartEveryGame();
         await LearnTheGame();
@@ -530,6 +532,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameSession session = await WalkIntoBattle("world");
         CampaignState state = session.Truth.State;
         await Photograph("offer");
+        CheckTheWindowBefore(state.Pending!);
+        Check(SaidInDialog("You can order a retreat during the fight. Your army then stays where it is now."), "the window before a battle says that the player can order a retreat");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
@@ -578,7 +582,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         // The game was saved and loaded in between, so this is another one than at the start.
         Site won = main.Session!.Truth.State.Sites.Single(site => site.Position == target);
-        Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"Yours now: {won.Name}. It brings ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
+        Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
         await Press(Key.Space);
@@ -674,6 +678,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
+        Check(ButtonNamed("Library").TooltipText.Contains(" mana: One ", StringComparison.Ordinal), $"a library explains its spells, not only \"{ButtonNamed("Library").TooltipText}\"");
         await RestMouseOn(ButtonNamed("Mages' tower"));
         await Photograph("town-build");
 
@@ -1501,6 +1506,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
+        await Photograph("taken");
+        Site town = session.Truth.SiteAt(session.HumanArmies.Single().Position)!;
+        Check(SaidInDialog($"{town.Name} is yours: {BattleNews.Brings(session.View, town)}.") && SaidInDialog($"{session.NameOf(rival.Owner)} got away with the whole army. Your army can go on in the next turn."),
+            $"the window after a battle says first what was won, and who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(session.Truth.State.Armies.Contains(rival) && session.Truth.State.Winner is null, "a rival who cannot win gets away once");
+        await Choose("Continue");
+
+        // Another army would not have to rest, and could catch them now.
+        Arrange(session, () => session.HumanArmies.Single().Squads.ForEach(squad => squad.Movement = session.Content.Units[squad.Unit].March));
+        await SendToArmy(rival.Position);
+        await Choose("Automatic");
         Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");
     }
@@ -2195,6 +2211,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             int number = caster.Spells.Index().First(spell => spell.Item.Name == name).Index;
             await Press(Key.Key1 + number);
+            CheckResistance(view, caster, caster.Spells[number], target);
             await Click(SpotOn(view, target));
             Check(caster.Order == SquadOrder.Cast(number, target.Index), $"the caster can cast {name}");
             int mana = caster.Mana;
@@ -2852,6 +2869,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         await WaitUntil(() => !main.Dialog.IsOpening);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)

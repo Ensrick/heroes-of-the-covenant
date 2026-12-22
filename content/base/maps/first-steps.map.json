@@ -896,7 +896,7 @@
         "turn": 3
       },
       "then": {
-        "message": "The swords beside the name of a place stand for its guards: one if they are weaker than your army, three if they are stronger. Right-click weak places twice to take them, one after the other. Space ends your turn."
+        "message": "The swords beside the name of a place say how an attack should end: one for a victory that costs little, three for a defeat. Right-click places with one sword twice to take them, one after the other. Space ends your turn."
       },
       "isLesson": true
     },
@@ -993,7 +993,7 @@
         "turn": 3
       },
       "then": {
-        "message": "The swords beside the name of a place stand for its guards: one if they are weaker than your army, three if they are stronger. Right-click weak places twice to take them, one after the other. Space ends your turn."
+        "message": "The swords beside the name of a place say how an attack should end: one for a victory that costs little, three for a defeat. Right-click places with one sword twice to take them, one after the other. Space ends your turn."
       },
       "isLesson": true
     },

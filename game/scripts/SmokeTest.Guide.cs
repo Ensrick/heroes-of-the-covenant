@@ -50,6 +50,7 @@ internal sealed partial class SmokeTest
         await Photograph("goal-capital");
         await Pick("Win: take the Capital of Chaos");
         Check(main.Place?.Id == capital.Id, "a click shows the capital");
+        await ReadAboutPeople(session);
 
         // Far away again, the player remembers it. Without anybody weaker there is something to grow strong for.
         Arrange(session, () =>
@@ -62,8 +63,9 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(home);
         Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Hint.Contains("on turn 1", StringComparison.Ordinal) && !Dangers().Any(),
             $"the player remembers what they have seen, and when, not \"{Victory().Text}: {Victory().Hint}\" with {Dangers().Count()} armies in sight");
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         TurnRow strong = main.TurnList.Rows.SkipWhile(row => row != Victory()).ElementAt(1);
-        Check(strong.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal) && strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Weaker than you", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, and comes next, not \"{strong.Text}: {strong.Detail}\"");
+        Check(strong.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal) && strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Easy to take", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, and comes next, not \"{strong.Text}: {strong.Detail}\"");
         await Photograph("goal-weak");
 
         // The capital has fallen, but not its lord. A hamlet of theirs does not mean that there is another town.

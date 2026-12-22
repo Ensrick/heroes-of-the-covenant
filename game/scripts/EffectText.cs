@@ -51,23 +51,25 @@ internal static class EffectText
     }
 
     /// <summary>What a player gets who leads this faction.</summary>
-    public static string Describe(GameContent content, FactionDef faction)
+    /// <param name="isYours">Whether the reader leads it, or somebody else.</param>
+    public static string Describe(GameContent content, FactionDef faction, bool isYours = true)
     {
+        string whose = isYours ? "your" : "their";
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
         FaithDef faith = content.Faiths[faction.Faith];
         ILookup<int, string> resistance = content.ResistanceOf(faction).Where(entry => entry.Value != 0).ToLookup(entry => entry.Value, entry => content.Elements[entry.Key].Name);
         (string Who, SquadChange Change)[] changes =
         [
-            .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"Your culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
+            .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"{(isYours ? "Your" : "Their")} culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1)
                 .Select(picks => ($"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
         ];
         string[] lines =
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
-            .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt your troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
-            $"You recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
+            .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
+            $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            .. races.Length > 1 ? [$"The first race leads: {whose} first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
         ];
         return string.Join('\n', lines);

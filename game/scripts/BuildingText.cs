@@ -19,7 +19,7 @@ internal static class BuildingText
         IReadOnlyList<UnitDef> unlocked = campaign.UnlockedBy(town, building);
         string[] troops = NamesOf(unlocked.Where(unit => unit.District is null));
         string[] heroes = NamesOf(unlocked.Where(unit => unit.District is not null));
-        string[] spells = SpellsOf(campaign, town, building);
+        string[] spells = [.. SpellsOf(campaign, town, building).Select(spell => spell.Name)];
         string known = KnownOf(campaign, town, building);
         bool isNews = known.Length == 0;
         (bool IsPresent, string Text)[] effects =
@@ -53,12 +53,12 @@ internal static class BuildingText
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
         string[] troops = NamesOf(campaign.UnlockedBy(town, building));
-        string[] spells = SpellsOf(campaign, town, building);
+        SpellDef[] spells = SpellsOf(campaign, town, building);
         string known = KnownOf(campaign, town, building);
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
-            (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
+            (spells.Length > 0, $"Spells for all your casters:\n{string.Join('\n', spells.Select(spell => $"{spell.Name}, {spell.Mana} mana: {EffectText.Describe(spell, strength => strength)}"))}"),
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
@@ -143,8 +143,8 @@ internal static class BuildingText
     private static bool IsFirst(PlayerView campaign, Site town, BuildingDef building) =>
         building.After is null && !town.Buildings.Exists(id => campaign.Content.Buildings[id].District == building.District);
 
-    private static string[] SpellsOf(PlayerView campaign, Site town, BuildingDef building) =>
-        [.. campaign.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
+    private static SpellDef[] SpellsOf(PlayerView campaign, Site town, BuildingDef building) =>
+        [.. campaign.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id)];
 
     private static string[] NamesOf(IEnumerable<UnitDef> units) => [.. units.Select(unit => unit.Name).Distinct()];
 

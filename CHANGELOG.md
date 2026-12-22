@@ -16,8 +16,6 @@ and maps carry their own format versions.
   branch, it wants nothing but creatures in half of its purchases, so rivals bring about four of them instead of one.
 - An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
   second time nobody got away, so a retreat only put off the end.
-- The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
-  whether a beaten army has got away.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
@@ -147,6 +145,15 @@ and maps carry their own format versions.
   rings of bandits and creatures are broken, so that they are not taken for those of a player.
 - The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
   text is large.
+- The swords beside the name of a place say how a battle there should end, instead of how strong the guards are: one for a
+  victory that costs little, two if it costs much or can go either way, and three for a defeat. Before, two swords stood
+  for anything from a sure victory to the loss of the whole army.
+- Captains order a retreat from a battle that is as good as lost, in automatic battles and against you, so one lost battle
+  does not cost the whole army and the lord any more. Wounded champions leave first. Nobody orders it while you lead your
+  own side, and a line over the field says when a side gives up.
+- You can read during a game who somebody is: a click on the name of your people in the top line shows your creatures,
+  spells and customs, and a button at a place of a rival shows theirs. A library says what each of its spells does, and
+  while a spell is aimed in battle, its target says whether these people suffer more or less from its element.
 
 ### Added
 
@@ -321,3 +328,9 @@ and maps carry their own format versions.
 - One page "How to play", which F1 leads to.
 - A small banner above every squad in a battle, in the colour of its side and cut as its culture likes it. A crown marks a
   lord and a star every other champion. A click on a banner means its squad.
+- Captains play a battle ahead before anybody goes into it. The plate under the mouse, the one at the goal of a path, the
+  list of what is worth doing and the window before a battle say what they expect: who wins, about how many squads that
+  costs or how many would get away, and whether the lord could fall.
+- The window after a battle says first what was won or lost: a place and what it brings per turn, and who got away with
+  how much. After a defeat it says what to do now. A place that is taken without a fight is told in the same words.
+- The window before a battle says if you can order a retreat during the fight, and where your army goes then.
