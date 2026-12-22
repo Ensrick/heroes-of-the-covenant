@@ -26,8 +26,9 @@
   if they have at most 66% of the strength of the army that would attack, two up to 110%, and three above that. Those of
   the selected army who march are compared, or else the strongest army of the player. They count what the player knows,
   like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
-- The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
-  after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
+  Names lie in front of everything that stands on the land. An army that stands behind one raises its flag above it.
+- The path on show is a line of dots, in front of buildings and behind names: white as far as this turn reaches, and
+  amber after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
   long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An
   army that has set out already needs none, except to begin a battle. Where nobody can go, a plate says so for two
   seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so the turns are what it

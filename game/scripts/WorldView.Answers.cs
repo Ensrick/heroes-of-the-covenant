@@ -182,7 +182,7 @@ public partial class WorldView
         string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty : $"Seen on turn {view.SeenOn(place)}";
     }
 
-    /// <summary>The path lies in front of buildings and names, and behind figures.</summary>
+    /// <summary>The path lies in front of buildings, and behind figures and names.</summary>
     protected override void DrawBetween()
     {
         if (_plan is not { } plan)
