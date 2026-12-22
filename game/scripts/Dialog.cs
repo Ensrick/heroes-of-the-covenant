@@ -6,11 +6,15 @@ namespace Covenant.Game;
 /// <param name="Pressed">Null for something that is not possible now.</param>
 /// <param name="Hint">Shown while the mouse rests on it.</param>
 /// <param name="Person">Whose picture stands beside the text, if it is about somebody.</param>
-/// <param name="Look">For something that is not possible now: whether it waits for something else, or is done.</param>
+/// <param name="Look">
+/// What it looks like while it is not possible: whether it waits for something else, or is done. Without this and without a
+/// person, it looks like every other button. That is for menus, where no colours have to say what the player can have.
+/// </param>
 /// <param name="IsTooDear">Whether there is too little gold for the price in the second line.</param>
-public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null, ChoiceState Look = ChoiceState.NotNow, bool IsTooDear = false)
+public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null, ChoiceState? Look = null, bool IsTooDear = false)
 {
-    public ChoiceState State => Pressed is null ? Look : ChoiceState.Now;
+    /// <summary>Null for a step in a menu.</summary>
+    public ChoiceState? State => Look is null && Person is null ? null : Pressed is null ? Look ?? ChoiceState.NotNow : ChoiceState.Now;
 }
 
 /// <summary>

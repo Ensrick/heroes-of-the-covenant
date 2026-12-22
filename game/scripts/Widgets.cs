@@ -10,6 +10,9 @@ internal static class Widgets
     /// <summary>The kind of button that the Enter key presses. It has a thicker frame.</summary>
     public const string UsualButton = "UsualButton";
 
+    /// <summary>All buttons with a look of their own.</summary>
+    private static IEnumerable<string> KindsOfButtons => Enum.GetValues<ChoiceState>().Select(ChoiceButton.KindOf).Prepend(UsualButton);
+
     /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
     public static void MakeExplanationsReadable()
     {
@@ -60,8 +63,11 @@ internal static class Widgets
             theme.SetColor("font_disabled_color", type, new Color("8b8f99"));
         }
 
-        theme.SetTypeVariation(UsualButton, nameof(Godot.Button));
-        FrameButtons(theme, UsualButton, usual, Vector2.Zero);
+        foreach (string kind in KindsOfButtons)
+        {
+            theme.SetTypeVariation(kind, nameof(Godot.Button));
+            FrameButtons(theme, kind, usual, Vector2.Zero);
+        }
 
         // The same for a line or a number to write.
         theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
@@ -72,8 +78,9 @@ internal static class Widgets
     {
         Theme usual = ThemeDB.GetDefaultTheme();
         Theme theme = new();
+        Vector2 wide = new(10, 3);
         foreach ((string type, Vector2 more) in ((string, Vector2)[])
-            [(nameof(Godot.Button), new(10, 3)), (UsualButton, new(10, 3)), (nameof(OptionButton), Vector2.Zero), (nameof(CheckButton), Vector2.Zero)])
+            [(nameof(Godot.Button), wide), .. KindsOfButtons.Select(kind => (kind, wide)), (nameof(OptionButton), Vector2.Zero), (nameof(CheckButton), Vector2.Zero)])
         {
             FrameButtons(theme, type, usual.GetStylebox("normal", type), more);
         }
@@ -98,6 +105,14 @@ internal static class Widgets
             {
                 box.SetBorderWidthAll(2);
                 box.BorderColor = state == "normal" ? Gilt : box.BorderColor;
+            }
+
+            if (state is "normal" or "disabled")
+            {
+                foreach (ChoiceState choice in Enum.GetValues<ChoiceState>().Where(choice => type == ChoiceButton.KindOf(choice)))
+                {
+                    ChoiceButton.Paint(box, choice);
+                }
             }
 
             theme.SetStylebox(state, type, box);

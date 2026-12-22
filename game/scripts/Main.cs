@@ -1172,7 +1172,7 @@ public partial class Main : Node
             AskAgain,
             [
                 [
-                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")],
+                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.", Look: ChoiceState.NotNow)],
                     .. WaysToGuard(from, to, followers, () => followers),
                 ],
             ],
@@ -1229,11 +1229,12 @@ public partial class Main : Node
         if (merchants.Length > 0)
         {
             wares.Add(deal > 0
-                ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.")
+                ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.", Look: ChoiceState.NotNow)
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
                     $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
+                    Look: ChoiceState.NotNow,
                     IsTooDear: rules.TradePrice > gold));
         }
 
@@ -1259,7 +1260,7 @@ public partial class Main : Node
 
         Choice Sell(ArtifactDef artifact) =>
             new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
-                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", IsTooDear: artifact.Price > gold);
+                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
     }
 
     private void HireMercenary(Site place, Squad squad)

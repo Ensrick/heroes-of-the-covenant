@@ -648,7 +648,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         Check(picture.Plate == "Barracks\nbuilt", $"and says what it is, not \"{picture.Plate}\"");
         await MoveMouse(picture.PlotOnScreen(guild, 1), Vector2.One, 0);
-        Check(Find<Button>(main.TownScreen).OfType<ChoiceButton>().SingleOrDefault(button => button.IsLit)?.Text.StartsWith("Stables\n", StringComparison.Ordinal) == true, "the mouse on a plot lights up its button in the list");
+        Check(Lit() == "Stables", "the mouse on a plot lights up its button in the list");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
@@ -657,7 +657,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         // In the picture the first click says what a building costs, and the second builds it. A double click is only the first.
         Vector2 tower = picture.PlotOnScreen(NumberOf("Mages' guild"), 0);
+        await MoveMouse(tower, Vector2.One, 0);
         await Click(tower);
+        Check(Lit() == "Mages' tower", $"the click opens the district with the button of the plot lit up, not '{Lit()}'");
+        CheckPlateOf(picture);
         Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
         main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
         await Photograph("town-plot");
@@ -667,6 +670,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
         Check(picture.Plate == "Library\n75 gold\nNot this turn", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
+        CheckPlateOf(picture);
+        CheckNamesOf(picture);
         gold = player.Gold;
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
         Check(player.Gold == gold && capital.Buildings.Count(building => session.Content.Buildings[building].District == "base:mages-guild") == 1, "another click on one of them does nothing");
@@ -722,6 +727,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
 
         int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
+
+        string? Lit() => Find<Button>(main.TownScreen).OfType<ChoiceButton>().SingleOrDefault(button => button.IsLit)?.Text.Split('\n')[0];
     }
 
     /// <summary>A content pack can have any number of districts, with any number of buildings. Their lots never cover each other, nor the square.</summary>
@@ -742,6 +749,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
     }
 
+    /// <summary>The plate beside a plot is about that plot, so it hides neither the plot nor the name of any district.</summary>
+    private static void CheckPlateOf(TownPicture picture)
+    {
+        Rect2 plate = picture.PlaceOfPlate;
+        Check(picture.Plate.Length > 0 && picture.GetGlobalRect().Encloses(plate), $"the plate at {plate} is inside of the picture");
+        foreach (Button name in picture.Names)
+        {
+            Check(!plate.Intersects(name.GetGlobalRect()), $"the plate at {plate} does not hide the name '{name.Text}' at {name.GetGlobalRect()}");
+        }
+    }
+
     /// <summary>The picture of a town shows all of it at once, so the name of every district can be read and clicked.</summary>
     private static void CheckNamesOf(TownPicture picture)
     {
@@ -751,6 +769,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             Check(shown.Encloses(name), $"the name at {name} is inside of the picture at {shown}");
             Check(names.Count(other => other.Intersects(name)) == 1, $"no other name covers the one at {name}");
+            Check(picture.Buildings.All(building => building.Intersection(name).Area <= name.Area / 3), $"the name at {name} does not stand on a building like a sign");
         }
     }
 
@@ -903,7 +922,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
         await Open(TownPart.Recruit);
-        ChoiceState[] states = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Select(button => button.State)];
+        ChoiceState[] states = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Select(button => button.State).OfType<ChoiceState>()];
         Check(states.Contains(ChoiceState.Now) && states.Contains(ChoiceState.Locked) && states.SequenceEqual(states.Order()), "whoever can join now comes first, and whoever waits for a building last");
         await Photograph($"{pictures}town-people");
         await RestMouseOn(main.TownScreen.TabOf(TownPart.Recruit));
@@ -1093,14 +1112,33 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () =>
         {
             capital.Buildings.AddRange([.. campaign.BuildingsFor(capital).Select(building => building.Id).Except(capital.Buildings)]);
-            capital.Followers = 80;
+            capital.Followers = 130;
         });
         await Choose("Enter town");
         CheckNamesOf(main.TownScreen.Picture);
+        Rect2 seen = main.TownScreen.Picture.GetGlobalRect();
+        Check(main.TownScreen.TabRow.GetChildren().OfType<Control>().Where(part => part.Visible).All(part => !part.GetGlobalRect().Intersects(seen)), "the picture leaves room for the buttons above it, however large the numbers are");
         await Photograph($"{pictures}town-full");
         await Open(TownPart.Work);
         Check(main.TownScreen.Work.Fields.Count() == campaign.WorkAt(capital).Count, "every industry has its line");
         await Photograph($"{pictures}work-full");
+
+        // Nothing has to be built for anybody any more, so every recruit shows a price and what they need.
+        await Open(TownPart.Recruit);
+        Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen all recruits are in sight even then");
+        await Photograph($"{pictures}recruits-full");
+        await Press(Key.Escape);
+
+        // Whoever wants more workers than there are followers is told so, and the cards still fit into the strip.
+        Arrange(session, () =>
+        {
+            capital.Followers = 25;
+            capital.Work.AddRange(campaign.WorkAt(capital).Select((industry, number) => new WorkOrder(industry.District, number == 0 ? 6 : industry.Places)));
+        });
+        await Choose("Enter town");
+        await Open(TownPart.Work);
+        Check(Find<Label>(main.TownScreen.Work).Any(words => words.Text.EndsWith(" wanted", StringComparison.Ordinal)), "the town says how many the player wants where there are too few");
+        await Photograph($"{pictures}work-short");
         await Press(Key.Escape);
         await SaveAndLoad();
 

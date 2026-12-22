@@ -27,17 +27,13 @@ internal sealed partial class ChoiceButton : Button
 {
     private const int SmallText = 14;
 
+    /// <summary>For lines that need more room than there is.</summary>
+    private const int SmallestText = 12;
+
     /// <summary>In a list, the check mark of what is done has a column of its own.</summary>
     private const int RoomForMark = 24;
     private static readonly Color TooDear = new("ff8a70");
     private static readonly Color Clear = new(0, 0, 0, 0);
-    private static readonly Dictionary<ChoiceState, StyleBoxFlat> Grounds = new()
-    {
-        [ChoiceState.Now] = Ground("38445a", "dcbb74", 2),
-        [ChoiceState.NotNow] = Ground("282d38", "6a5e48", 1),
-        [ChoiceState.Locked] = Ground("1b1c20", "3d3a37", 1),
-        [ChoiceState.Done] = Ground("2a3a30", "6d8f66", 1),
-    };
 
     private readonly Choice _choice;
     private bool _isLit;
@@ -52,13 +48,18 @@ internal sealed partial class ChoiceButton : Button
         // Without focus, Space and Enter always reach the game instead of the last button used.
         FocusMode = FocusModeEnum.None;
         Pressed += pressed;
+        if (choice.State is not { } state)
+        {
+            return;
+        }
+
+        ThemeTypeVariation = KindOf(state);
         foreach (string color in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"])
         {
             AddThemeColorOverride(color, Clear);
         }
 
-        AddThemeStyleboxOverride(Disabled ? "disabled" : "normal", Grounds[choice.State]);
-        if (choice.State == ChoiceState.Done)
+        if (state == ChoiceState.Done)
         {
             Sign done = new(SignShape.Done);
             AddChild(done);
@@ -68,8 +69,8 @@ internal sealed partial class ChoiceButton : Button
         }
     }
 
-    /// <summary>What a click means now.</summary>
-    public ChoiceState State => _choice.State;
+    /// <summary>What a click means now, or null for a step in a menu.</summary>
+    public ChoiceState? State => _choice.State;
 
     /// <summary>Whether the mouse is on what this button is about, somewhere else on the screen.</summary>
     public bool IsLit
@@ -82,9 +83,43 @@ internal sealed partial class ChoiceButton : Button
         }
     }
 
+    /// <summary>How wide it has to be at least, so that every line fits. A button that clips its text does not know that by itself.</summary>
+    public float LeastWidth
+    {
+        get
+        {
+            Font font = GetThemeFont("font");
+            StyleBox ground = GetThemeStylebox("normal");
+            return MathF.Ceiling(LeftOf(ground) + ground.GetMargin(Side.Right) + Text.Split('\n').Select((line, number) => WidthOf(font, line, SizesOf(number).Least)).Max());
+        }
+    }
+
+    /// <summary>The kind of button that a theme knows for each state. See <see cref="Paint"/>.</summary>
+    public static string KindOf(ChoiceState state) => $"Choice{state}";
+
+    /// <summary>Gives a box around a button the colours of a state, and leaves the room inside of it as it is.</summary>
+    public static void Paint(StyleBoxFlat box, ChoiceState state)
+    {
+        (string fill, string frame, int width) = state switch
+        {
+            ChoiceState.Now => ("38445a", "dcbb74", 2),
+            ChoiceState.NotNow => ("282d38", "6a5e48", 1),
+            ChoiceState.Done => ("2a3a30", "6d8f66", 1),
+            _ => ("1b1c20", "3d3a37", 1),
+        };
+        (box.BgColor, box.BorderColor) = (new Color(fill), new Color(frame));
+        box.SetBorderWidthAll(width);
+    }
+
     public override void _Draw()
     {
-        (Color name, Color second, Color rest) = _choice.State switch
+        if (_choice.State is not { } state)
+        {
+            // The engine writes the text, like that of every other button.
+            return;
+        }
+
+        (Color name, Color second, Color rest) = state switch
         {
             ChoiceState.Now => (Colors.White, Widgets.Gilt, new Color("c6cbd6")),
             ChoiceState.NotNow => (new Color("dadde3"), new Color("bdb193"), new Color("9ea3ad")),
@@ -97,12 +132,10 @@ internal sealed partial class ChoiceButton : Button
         }
 
         Font font = GetThemeFont("font");
-        int usual = GetThemeFontSize("font_size");
-        string[] lines = Text.Split('\n');
-        (string Text, int Size, Color Color)[] written = [.. lines.Select((line, number) => (line, number < 2 ? usual : Math.Min(usual, SmallText), number == 0 ? name : number == 1 ? second : rest))];
         StyleBox ground = GetThemeStylebox("normal");
-        float left = ground.GetMargin(Side.Left) + (Icon is not null ? Icon.GetWidth() + GetThemeConstant("h_separation") : Alignment == HorizontalAlignment.Left ? RoomForMark : 0);
+        float left = LeftOf(ground);
         float room = Size.X - left - ground.GetMargin(Side.Right);
+        (string Text, int Size, Color Color)[] written = [.. Text.Split('\n').Select((line, number) => (line, SizeOf(line, number), number == 0 ? name : number == 1 ? second : rest))];
         float top = (Size.Y - written.Sum(line => font.GetHeight(line.Size))) / 2;
         HorizontalAlignment side = Icon is null && Alignment == HorizontalAlignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         foreach ((string line, int size, Color color) in written)
@@ -116,21 +149,31 @@ internal sealed partial class ChoiceButton : Button
         {
             DrawRect(new Rect2(Vector2.One, Size - (2 * Vector2.One)), Colors.White, filled: false, width: 2);
         }
-    }
 
-    private static StyleBoxFlat Ground(string fill, string frame, int width)
-    {
-        StyleBoxFlat ground = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
-        ground.SetBorderWidthAll(width);
-        ground.SetCornerRadiusAll(3);
-
-        // As much room around the text as every button has.
-        StyleBox usual = ThemeDB.GetDefaultTheme().GetStylebox("normal", nameof(Button));
-        foreach (Side side in Enum.GetValues<Side>())
+        // The largest that fits.
+        int SizeOf(string line, int number)
         {
-            ground.SetContentMargin(side, usual.GetMargin(side));
-        }
+            (int least, int size) = SizesOf(number);
+            while (size > least && WidthOf(font, line, size) > room)
+            {
+                size--;
+            }
 
-        return ground;
+            return size;
+        }
     }
+
+    private static float WidthOf(Font font, string line, int size) => font.GetStringSize(line, fontSize: size).X;
+
+    /// <summary>Where the text begins: beside the picture or the check mark, if there is room for one.</summary>
+    private float LeftOf(StyleBox ground) =>
+        ground.GetMargin(Side.Left) + (Icon is not null ? Icon.GetWidth() + GetThemeConstant("h_separation") : Alignment == HorizontalAlignment.Left ? RoomForMark : 0);
+
+    /// <summary>How small and how large a line can be written.</summary>
+    private (int Least, int Most) SizesOf(int line)
+    {
+        int usual = GetThemeFontSize("font_size");
+        return line < 2 ? (usual, usual) : (Math.Min(usual, SmallestText), Math.Min(usual, SmallText));
+    }
+
 }

@@ -39,11 +39,12 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   picture. Two clicks without a pause build nothing, because nobody can read the price that fast. The mouse on a plot
   lights up its button in the list, and the other way round. Whatever stands there explains itself while the mouse rests
   on it.
-- In the list, what stands has a check mark, what can be built now a gilt frame, and the rest is dark and says what is
-  missing: gold in red, or another building.
+- In the list, what stands has a check mark, and what can be built now a gilt frame. Whatever waits for gold or for the
+  next turn is duller, with a price in red if there is too little gold. What needs another building is dark and says
+  which.
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
   goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
-  along the walls show how many followers live in the town. They are not for sale and take no click.
+  along the walls show how many followers live in the town, and are only there to look at.
 
 - On the map, beside a battlefield and in the picture of a town, every culture builds its villages and towns in its own
   way. Celts live in round houses under thatch, behind a round wall of rubble, and a capital has a tall tower that grows

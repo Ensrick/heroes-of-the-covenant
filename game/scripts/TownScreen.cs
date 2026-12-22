@@ -28,7 +28,10 @@ public partial class TownScreen : Control
     /// <summary>With less room than this, the picture and the strip would both be too low, so they take turns.</summary>
     private const float LowScreen = 540;
     private const float LeastStrip = 236;
-    private const float MostStrip = 292;
+    private const float MostStrip = 360;
+
+    /// <summary>Of the height of the screen.</summary>
+    private const float ShareOfStrip = 0.35f;
 
     /// <summary>More buttons in a row would be hard to find one's way in.</summary>
     private const int MostColumns = 5;
@@ -54,6 +57,7 @@ public partial class TownScreen : Control
 
     // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
     private readonly Dictionary<TownPart, Button> _tabs = [];
+    private readonly HFlowContainer _tabRow = new();
     private readonly HBoxContainer _races = new();
     private readonly SignLabel _living = new(SignShape.Followers);
     private readonly VBoxContainer _recruiting = new();
@@ -140,17 +144,21 @@ public partial class TownScreen : Control
     /// <summary>How many followers go on guard or elsewhere.</summary>
     internal SpinBox HowMany => _howMany;
 
+    /// <summary>The buttons above it, with the number of followers who have nothing to do.</summary>
+    internal Control TabRow => _tabRow;
+
     /// <summary>The part of the strip that scrolls when there is not enough room.</summary>
     internal ScrollContainer Strip => _scroll;
 
-    /// <summary>The picture with the strip below it, and the panel beside them. Both have to fit on the screen.</summary>
-    public IEnumerable<Control> Panels => [_ground, _side];
+    /// <summary>The picture, the strip below it, and the panel beside them. On a low screen the picture lies on the strip.</summary>
+    public IEnumerable<Control> Panels => _room.Y < LowScreen ? [_strip, _side] : [_picture, _strip, _side];
 
     public override void _Ready()
     {
         _strip = Widgets.Panel();
         VBoxContainer lines = new();
-        lines.AddChild(TabRow());
+        FillTabRow();
+        lines.AddChild(_tabRow);
         VBoxContainer parts = new();
         AddRecruits();
         AddWork();
@@ -309,11 +317,7 @@ public partial class TownScreen : Control
         }
 
         _choices.Clear();
-        int idle = campaign.IdleAt(town);
-
-        // On a low screen this has to fit in one line with everything else, and the explanation has the rest.
-        _living.Text = FreeArea().Size.Y < LowScreen ? $"{idle} idle" : $"{idle} of {town.Followers} idle";
-        _living.TooltipText = $"Followers here: {town.Followers}, and {idle} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
+        _living.TooltipText = $"Followers here: {town.Followers}, and {campaign.IdleAt(town)} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
         ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
         ShowFollowers(town, FollowersOf(town));
@@ -345,21 +349,28 @@ public partial class TownScreen : Control
     internal Button TabOf(TownPart part) => _tabs[part];
 
     /// <summary>What the strip can show, and on the right who lives here.</summary>
-    private HFlowContainer TabRow()
+    private void FillTabRow()
     {
-        HFlowContainer row = new();
         foreach (TownPart part in Enum.GetValues<TownPart>())
         {
             Button tab = Widgets.Toggle(part == TownPart.Picture ? "Town" : string.Empty, () => Open(part));
             _tabs[part] = tab;
-            row.AddChild(tab);
+            _tabRow.AddChild(tab);
         }
 
         // With several races the second row of buttons belongs to the recruits.
-        row.AddChild(_races);
-        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        row.AddChild(_living);
-        return row;
+        _tabRow.AddChild(_races);
+        _tabRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _tabRow.AddChild(_living);
+
+        // Large numbers can need a second line, and on a low screen the picture has to leave room for it.
+        _tabRow.Resized += () =>
+        {
+            if (Town is not null)
+            {
+                Fit();
+            }
+        };
     }
 
     private void Open(TownPart part)
@@ -429,7 +440,7 @@ public partial class TownScreen : Control
         Button tab = _tabs[TownPart.Recruit];
         tab.Text = $"Recruit: {Session.View.RecruitsLeftAt(town)} left";
         tab.TooltipText = recruits.Rules;
-        Choice[] all = [.. recruits.Troops.Append(recruits.Heroes).SelectMany(group => group).OrderBy(choice => choice.State)];
+        Choice[] all = [.. recruits.Troops.Append(recruits.Heroes).SelectMany(group => group).OrderBy(choice => choice.State).Select(InThreeLines)];
         _aboutRecruits.Text = recruits.Text;
         _aboutRecruits.Visible = all.Length == 0;
         Clear(_races);
@@ -477,6 +488,13 @@ public partial class TownScreen : Control
         _switch.TooltipText = followers.Switch.Hint;
     }
 
+    /// <summary>What a squad needs has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>
+    private static Choice InThreeLines(Choice choice)
+    {
+        string[] lines = choice.Text.Split('\n');
+        return lines.Length <= 3 ? choice : choice with { Text = string.Join('\n', [lines[0], lines[1], string.Join(' ', lines[2..])]) };
+    }
+
     /// <summary>Puts a button for each choice into a row, in place of those that were there.</summary>
     private static List<ChoiceButton> Fill(HFlowContainer row, IEnumerable<Choice> choices)
     {
@@ -484,6 +502,8 @@ public partial class TownScreen : Control
         List<ChoiceButton> buttons = [.. choices.Select(choice => Widgets.Button(choice, pressed => pressed()))];
         foreach (ChoiceButton button in buttons)
         {
+            // They get their width from here, see Fit.
+            button.ClipText = true;
             row.AddChild(button);
         }
 
@@ -492,8 +512,8 @@ public partial class TownScreen : Control
     }
 
     /// <summary>
-    /// Gives everything its place. The strip gets a third of the height, which is enough for three rows of recruits on a usual
-    /// screen, and the picture gets the rest. On a low screen each of them gets the whole room in turn.
+    /// Gives everything its place. The strip gets about a third of the height, which is enough for three rows of recruits on a
+    /// usual screen, and the picture gets the rest. On a low screen each of them gets the whole room in turn.
     /// </summary>
     private void Fit()
     {
@@ -512,9 +532,13 @@ public partial class TownScreen : Control
         (_recruiting.Visible, _working.Visible, _guarding.Visible) = (_part == TownPart.Recruit, _part == TownPart.Work, _part == TownPart.Guards);
         _races.Visible = _scroll.Visible && _part == TownPart.Recruit && _races.GetChildCount() > 0;
 
-        float strip = isLow ? _room.Y : Mathf.Clamp(_room.Y / 3, LeastStrip, MostStrip);
+        // On a low screen this should fit in one line with everything else, and the explanation has the rest.
+        int idle = Session.View.IdleAt(_town!);
+        _living.Text = isLow ? $"{idle} idle" : $"{idle} of {_town!.Followers} idle";
+
+        float strip = isLow ? _room.Y : Mathf.Clamp(_room.Y * ShareOfStrip, LeastStrip, MostStrip);
         (_strip.Position, _strip.Size) = (new Vector2(0, _room.Y - strip), new Vector2(_ground.Size.X, strip));
-        float above = isLow ? PanelMargin + _tabs[TownPart.Recruit].GetCombinedMinimumSize().Y + Gap : 0;
+        float above = isLow ? PanelMargin + Math.Max(_tabRow.Size.Y, _tabs[TownPart.Recruit].GetCombinedMinimumSize().Y) + Gap : 0;
         Vector2 margin = isLow ? new Vector2(PanelMargin, above) : Vector2.Zero;
         (_picture.Position, _picture.Size) = (margin, isLow ? _ground.Size - margin - new Vector2(PanelMargin, PanelMargin) : new Vector2(_ground.Size.X, _room.Y - strip));
 
@@ -522,11 +546,11 @@ public partial class TownScreen : Control
         float inside = _ground.Size.X - (2 * PanelMargin) - 12;
         bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
         _guarding.Columns = hasHalves ? 2 : 1;
-        _work.Columns = hasHalves ? 2 : 1;
+        _work.Columns = inside >= (2 * _work.LeastWidth) + Gap ? 2 : 1;
         foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
         {
             float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;
-            float widest = choices.Max(choice => choice.GetMinimumSize().X);
+            float widest = choices.Max(choice => choice.LeastWidth);
             int columns = Math.Clamp((int)((room + Gap) / (widest + Gap)), 1, MostColumns);
             float each = MathF.Floor((room + Gap) / columns) - Gap;
             choices.ForEach(choice => choice.CustomMinimumSize = new Vector2(each, 0));

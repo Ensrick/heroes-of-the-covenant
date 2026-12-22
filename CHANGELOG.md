@@ -69,6 +69,7 @@ and maps carry their own format versions.
 - That picture shows the whole town at once: the guilds on large lots in front, a paved street from the gate to the well
   and the keep, and houses that become more with the followers. Ropes stand only where a click builds right now. The first
   click on such a plot says what it costs, and the second builds. The mouse on a plot lights up its button in the list.
+  Neither the price nor a tower hides the name of a district as long as there is room beside it.
 - The buttons of whatever can be built, recruited, hired or bought show by their colours if that is possible now, waits
   for gold or another turn, or needs a building first. What stands already has a check mark.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
