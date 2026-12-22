@@ -1,10 +1,11 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>The creatures that belong to nobody. They move into empty lairs, set out from them in bands, and roam the world.</summary>
+/// <summary>The creatures that belong to nobody. They move into empty lairs, grow stronger there, set out from them in bands, and roam the world.</summary>
 internal static class Wild
 {
     /// <summary>Turns until creatures move into a lair that is empty now.</summary>
@@ -14,6 +15,46 @@ internal static class Wild
         Rng dice = Rng.ForPurpose(campaign.State.Seed, $"refill-{lair.Id}", campaign.State.Turn);
         int faces = ((campaign.Content.Rules.Wild.RefillTurns - 1) / 3) + 1;
         return 1 + dice.Next(faces) + dice.Next(faces) + dice.Next(faces);
+    }
+
+    /// <summary>
+    /// Now and then, all who hold a place that belongs to nobody gain a level, and in the more dangerous lairs somebody joins
+    /// them, until it is crowded. They guard as much more gold as they are worth more, like newcomers. All of it happens on the
+    /// same day everywhere, and the same creatures join in lairs of the same kind, so that no start is better off than others.
+    /// Nobody hears of it: whoever wants to know has to look.
+    /// </summary>
+    internal static void GrowStronger(Campaign campaign)
+    {
+        CampaignState state = campaign.State;
+        GameContent content = campaign.Content;
+        WildRules rules = content.Rules.Wild;
+        bool isWiser = state.Turn % rules.TurnsPerLevel == 0;
+        bool isJoined = state.Turn % rules.TurnsPerSquad == 0;
+        if (!isWiser && !isJoined)
+        {
+            return;
+        }
+
+        foreach (Site site in state.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0))
+        {
+            PlaceDef place = campaign.PlaceOf(site);
+            int before = site.Guards.Sum(campaign.WorthOf);
+            if (isWiser)
+            {
+                site.Guards.ForEach(squad => campaign.Strengthen(squad, Math.Min(squad.Level + 1, Combat.MaximumLevel)));
+            }
+
+            if (isJoined && place.Kind == PlaceKind.Lair && site.Guards.Count < rules.SquadsPerTier * (place.Tier - 1))
+            {
+                Rng dice = Rng.ForPurpose(state.Seed, $"growth-{place.Id}", state.Turn);
+                IReadOnlyList<SquadSpec> kin = place.DrawGuards(dice);
+                site.Guards.Add(Squad.Fresh(content, state.TakeId(), kin[dice.Next(kin.Count)].Unit, site.Guards.Min(squad => squad.Level)));
+            }
+
+            // What is new counts, and not what is there by now. Or those whom an army has nearly beaten would bring the most.
+            int usual = place.Guards.Sum(squad => Combat.WorthOf(content.Rules, content.Units[squad.Unit], squad.Level));
+            site.Loot += FixedMath.MulDiv(site.Guards.Sum(campaign.WorthOf) - before, place.UsualLoot, usual);
+        }
     }
 
     /// <summary>What happens at the lairs once per round: creatures move into some of them, and set out from others.</summary>

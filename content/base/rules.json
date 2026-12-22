@@ -129,7 +129,9 @@
     "fightOdds": 11000,
     "range": 1500,
     "roam": 500,
-    "artifactTier": 3
+    "artifactTier": 3,
+    "turnsPerSquad": 10,
+    "squadsPerTier": 4
   },
   "sight": {
     "army": 600,
