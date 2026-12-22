@@ -1731,10 +1731,17 @@ public partial class Main : Node
         };
         PlayResult(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
         _session.DeleteAutoSave();
+        int? ruler = state.Winner switch
+        {
+            Player.Nobody => null,
+            { } winner => winner,
+            _ => state.Players.FindIndex(player => !player.IsDefeated) is >= 0 and int standing ? standing : null,
+        };
         _dialog.Ask(
             title,
             $"{text} The game ended on turn {state.Turn}.",
             null,
+            new EndPicture(_session.Content, state.Players, ruler, isBright: state.Winner == _session.HumanPlayer),
             [
                 .. BackToTheEditor,
                 ("New game", () => NewGame(GoOn)),
