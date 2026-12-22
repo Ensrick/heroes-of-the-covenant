@@ -62,6 +62,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         _landscapes = [.. content.Landscapes.Values.OrderBy(landscape => landscape.Name, StringComparer.Ordinal)];
         _land = Widgets.Choice([FactionPicks.Open, .. _landscapes.Select(landscape => landscape.Name)], _landscapes.FindIndex(landscape => landscape.Id == Settings.Landscape) + 1);
         _land.TooltipText = AboutLand;
+        _land.ItemSelected += entry => ChooseLand((int)entry);
+        ChooseLand(_land.Selected);
 
         AddFirstRow(starts);
         FactionTable you = new();
@@ -104,8 +106,8 @@ internal sealed partial class NewGameForm : VBoxContainer
     public static DifficultyDef UsualDifficulty(GameContent content) =>
         content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.IsFair).First();
 
-    /// <summary>What most of the random world looks like. Null when luck shall decide.</summary>
-    private LandscapeDef? Landscape => _land.Selected == 0 ? null : _landscapes[_land.Selected - 1];
+    /// <summary>What most of the random world looks like. Null when luck shall decide. It outlives the list like the difficulty.</summary>
+    private LandscapeDef? Landscape { get; set; }
 
     /// <summary>How many take part, with the player.</summary>
     private int Count { get; set; }
@@ -160,6 +162,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         row.AddChild(_surprise);
         AddChild(row);
     }
+
+    private void ChooseLand(int entry) => Landscape = entry == 0 ? null : _landscapes[entry - 1];
 
     private void AddRules()
     {
