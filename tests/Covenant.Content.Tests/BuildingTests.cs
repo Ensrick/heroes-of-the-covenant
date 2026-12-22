@@ -52,7 +52,7 @@ public class BuildingTests
         Assert.Equal(BuildingDef.HighestTier, campaign.BuildingsFor(capital).Max(building => building.Tier));
         Assert.InRange(campaign.BuildingsFor(town).Count, 1, campaign.BuildingsFor(capital).Count - 1);
         Assert.All(campaign.BuildingsFor(town), building => Assert.InRange(building.Tier, 1, campaign.PlaceOf(town).Ceiling));
-        Assert.Empty(campaign.BuildingsFor(village));
+        Assert.All(campaign.BuildingsFor(village), building => Assert.Equal((1, true), (building.Tier, building.Pays)));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Refuse(campaign, "refusal.nothing-to-build", "test:nothing");
-        Refuse(campaign, "refusal.nothing-to-build", House, site: "village");
+        Refuse(campaign, "refusal.nothing-to-build", "base:barracks", site: "village");
         Refuse(campaign, "refusal.not-your-place", House, site: "nowhere");
         campaign.State.Players[0].Gold = Content.Buildings[House].Price - 1;
         Refuse(campaign, "refusal.no-gold", House);

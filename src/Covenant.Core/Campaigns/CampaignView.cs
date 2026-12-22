@@ -252,7 +252,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// </summary>
     public IReadOnlyList<UnitDef> GuardsFrom(Site site)
     {
-        if (PlaceOf(site).Ceiling == 0)
+        if (!PlaceOf(site).HasGuilds)
         {
             return [];
         }
@@ -334,8 +334,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Everything that stands at a site, the oldest first.</summary>
     public IEnumerable<BuildingDef> BuildingsAt(Site site) => site.Buildings.Select(building => Content.Buildings[building]);
 
+    /// <summary>What a settlement can become when enough followers live there. Null when it stays what it is.</summary>
+    public GrowthDef? GrowthOf(Site site) => PlaceOf(site).Grows;
+
     /// <summary>
-    /// Everything that can stand in a town one day, district by district. What it has no room for is left out, and so is
+    /// Everything that can stand in a town or a village one day, district by district. What it has no room for is left out, and so is
     /// what nobody would have any use for: some faiths have no spells yet, and some peoples no creatures.
     /// </summary>
     public IReadOnlyList<BuildingDef> BuildingsFor(Site town)
@@ -343,7 +346,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         FactionDef owner = State.Players[town.Owner].Faction;
         IReadOnlyList<SpellDef> spells = Content.SpellsOf(owner.Faith);
         IReadOnlyList<UnitDef> troops = TroopsOf(town);
-        return [.. Content.Buildings.Values.Where(building => building.Tier <= PlaceOf(town).Ceiling && IsOfUse(building))
+        return [.. Content.Buildings.Values.Where(building => PlaceOf(town).HasRoomFor(building) && IsOfUse(building))
             .OrderBy(building => building.District, StringComparer.Ordinal).ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
 
         bool IsOfUse(BuildingDef building) => building.Pays || building.Room > 0 || (building.Mana > 0 && spells.Count > 0)
@@ -616,7 +619,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     private HashSet<string> BuildingsOf(int player) => [.. State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];
 
     /// <summary>Ids of everything that counts for the recruits of a place. A town has to do with its own buildings, and all other places with those of the realm.</summary>
-    private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).Ceiling > 0 ? site.Buildings : BuildingsOf(site.Owner);
+    private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).HasGuilds ? site.Buildings : BuildingsOf(site.Owner);
 
     private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
 

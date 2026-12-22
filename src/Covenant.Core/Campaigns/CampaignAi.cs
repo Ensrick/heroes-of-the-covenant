@@ -106,11 +106,11 @@ public static class CampaignAi
             return null;
         }
 
-        Site[] givers = [.. places.Where(site => site.Followers > 0 && campaign.PlaceOf(site).Ceiling > 0 && campaign.AttitudeAt(site, player) != Attitude.Hostile)];
+        Site[] givers = [.. places.Where(site => site.Followers > 0 && campaign.PlaceOf(site).HasGuilds && campaign.AttitudeAt(site, player) != Attitude.Hostile)];
         TravelField[] costs = [.. givers.Select(town => new TravelField(campaign.Map, town.Position))];
         return wanting.SelectMany(place => givers.Select((town, number) => (Town: town, Place: place, Cost: costs[number].CostOf(place.Position))))
             .Where(way => way.Cost != Pathfinder.Unreachable && campaign.GuardsOffered(way.Town, way.Place).Count > 0)
-            .OrderBy(way => campaign.PlaceOf(way.Place).Ceiling > 0 ? 0 : 1).ThenBy(way => way.Cost)
+            .OrderBy(way => campaign.PlaceOf(way.Place).HasGuilds ? 0 : 1).ThenBy(way => way.Cost)
             .Select(way => new SendFollowers(way.Town.Id, way.Place.Id, 1, campaign.ChooseGuard(campaign.GuardsOffered(way.Town, way.Place), way.Place).Id))
             .FirstOrDefault();
     }
@@ -159,7 +159,7 @@ public static class CampaignAi
         else
         {
             // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
-            Site? home = towns.OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
+            Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
         }
 

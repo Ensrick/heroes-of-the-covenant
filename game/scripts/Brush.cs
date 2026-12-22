@@ -63,6 +63,21 @@ internal sealed class Brush
         return false;
     }
 
+    /// <summary>What shows of something that was painted between two marks, without shadows and other thin colours.</summary>
+    public Rect2 BoundsOf((int From, int To) part)
+    {
+        (Vector2 least, Vector2 most) = (Vector2.Inf, -Vector2.Inf);
+        for (int corner = part.From; corner < part.To; corner++)
+        {
+            if (_colors[_corners[corner]].A >= 0.5f)
+            {
+                (least, most) = (least.Min(_points[_corners[corner]]), most.Max(_points[_corners[corner]]));
+            }
+        }
+
+        return least.X <= most.X ? new Rect2(least, most - least) : default;
+    }
+
     public void DrawOn(CanvasItem item) => DrawOn(item.GetCanvasItem());
 
     public void DrawOn(Rid item)
