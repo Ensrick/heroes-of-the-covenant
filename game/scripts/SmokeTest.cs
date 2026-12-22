@@ -72,6 +72,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnWhatOverlaps();
         await ReadTheBanners();
         await AskTheMap();
+        await FollowTheList();
         await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();
