@@ -54,7 +54,7 @@ internal sealed class FactionScenePainter(Brush brush)
         brush.Quad(Vector2.Zero, new Vector2(border, 0), new Vector2(border - 40, size.Y), new Vector2(0, size.Y), far, near);
         brush.Quad(new Vector2(border, 0), new Vector2(size.X, 0), size, new Vector2(border - 40, size.Y), farWild, nearWild);
         Scenery scenery = new(brush) { Outline = 1, Fog = 0 };
-        brush.Move(new Vector2(size.X * ArmyShare * 0.56f, 72), 1.3f);
+        brush.Move(new Vector2(size.X * ArmyShare * 0.56f, 92), 0.98f);
         scenery.Place(PlaceShape.Castle, Vector2.Zero, cloth, kind: 0, houses);
     }
 }
