@@ -139,6 +139,7 @@ and maps carry their own format versions.
   same for all places. The explanation of fame has three lines now. A town whose people do not join says why,
   and what it is still good for. On the map, what is known about a way of followers lies on a plate at its own arrow, or a
   thin line leads back to it.
+- The explanations in a town, for recruits, for work and for sending followers are shorter and use plainer words.
 
 ### Added
 

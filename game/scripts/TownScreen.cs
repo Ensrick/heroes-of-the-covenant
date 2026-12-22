@@ -201,14 +201,14 @@ public partial class TownScreen : Control
         column.AddChild(_about);
         column.AddChild(new HSeparator());
         _districtName.MouseFilter = MouseFilterEnum.Stop;
-        _districtName.TooltipText = "What helps your whole realm counts once, however many towns have it.";
+        _districtName.TooltipText = "Spells and mana are for your whole realm.\nOne town that has them is enough.";
         column.AddChild(_districtName);
         ScrollContainer offers = Widgets.Scroll(_offers);
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         offers.AddToGroup(ExplanationMover.OnTheLeft);
         column.AddChild(offers);
         _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
-        _keep.TooltipText = "Usually followers with nothing to do leave a village for work elsewhere or for the closest town.\nWhile this is on all of them stay, and new ones come here first, so that the village grows.";
+        _keep.TooltipText = "Off: followers with nothing to do leave for work elsewhere, or for your closest town.\nOn: everyone stays and new ones come here first, so the village grows.";
         _grow = Widgets.Button(string.Empty, () => Grow(_town!));
         foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
         {
@@ -319,7 +319,7 @@ public partial class TownScreen : Control
         ShowGrowth(town, place, gold);
         _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
-        _about.TooltipText = $"A building stands as soon as it is paid. Every place builds once per turn.\nThis one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
+        _about.TooltipText = $"Every place can build once per turn, and the building is ready at once.\nBuildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
         _offered.Clear();
@@ -337,7 +337,7 @@ public partial class TownScreen : Control
         }
 
         _choices.Clear();
-        _living.TooltipText = $"Followers here: {town.Followers}, and {campaign.IdleAt(town)} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
+        _living.TooltipText = $"Followers here: {town.Followers}. With nothing to do: {campaign.IdleAt(town)}.\nEvery recruit and every guard takes one. Magical creatures do not.";
         ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
         ShowFollowers(town, FollowersOf(town));
@@ -360,9 +360,9 @@ public partial class TownScreen : Control
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
             : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
-        _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry instead of {now.Workplaces}, and for buildings up to tier {next.Ceiling}.\n"
-            + "All buildings and followers stay. It has no guilds yet, so it recruits nobody until you build one.\nNew followers only come to villages.\n"
-            + $"By itself it makes {EffectText.Amounts(next.Income, next.Yields)} per turn then, instead of {EffectText.Amounts(now.Income, now.Yields)}." + missing;
+        _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry, not only {now.Workplaces}.\nRoom for buildings up to tier {next.Ceiling}.\n"
+            + $"Pays {EffectText.Amounts(next.Income, next.Yields)} per turn by itself, not {EffectText.Amounts(now.Income, now.Yields)}.\n"
+            + "But it recruits nobody until you build a guild, and new followers only come to villages.\nEverything here stays." + missing;
     }
 
     /// <summary>The button that opens a part of the strip.</summary>
@@ -482,10 +482,10 @@ public partial class TownScreen : Control
         bool isByHand = campaign.State.Players[Session.HumanPlayer].DirectsFollowers;
         Button tab = _tabs[TownPart.Work];
         tab.Text = $"Work: {industries.Sum(industry => industry.Workers)} of {town.Followers}";
-        tab.TooltipText = "Followers with nothing to do go to work by themselves: first where something is short, then where they bring the most gold. "
-            + "You can decide yourself how many work in a district. Recruits take those who have nothing to do first.";
-        _aboutWork.Text = industries.Count == 0 ? $"There is no work here yet. Followers find it once something stands in one of these districts: {string.Join(", ", kinds)}."
-            : isByHand ? "You send all followers yourself, so nobody else begins to work until you say so." : string.Empty;
+        tab.TooltipText = "How many of your followers here have work.\nThey go first where something is short, then where they bring the most gold. "
+            + "Or you write how many should work in a district.";
+        _aboutWork.Text = industries.Count == 0 ? $"No work here yet. Build something in one of these districts first: {string.Join(", ", kinds)}."
+            : isByHand ? "Nobody else begins to work until you say so here." : string.Empty;
         _aboutWork.Visible = _aboutWork.Text.Length > 0;
         _work.Fill(Session.Content, industries, town.Followers, isByHand);
     }

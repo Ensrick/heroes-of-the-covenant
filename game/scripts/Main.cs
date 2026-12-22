@@ -980,8 +980,8 @@ public partial class Main : Node
 
         return new RecruitChoices(
             left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
-            "How many squads can still be recruited here this turn. Each of them takes a follower, except magical creatures. "
-                + "A new squad joins the army at this place if there is room, or forms a new one.\nWhat is missing for the others can be built in your towns.",
+            "How many squads you can still recruit here this turn.\nEach takes one follower. Magical creatures take none.\n"
+                + "They join the army here if it has room, or form a new one.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
             [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
@@ -996,7 +996,7 @@ public partial class Main : Node
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
-                + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
+                + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string goodFor = UnitText.GoodForInLines(_session.Content, unit);
             Person person = PersonOf(unit);
@@ -1071,8 +1071,8 @@ public partial class Main : Node
         bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
         return new FollowerChoices(
             FollowerText.About(campaign, place),
-            "How many squads stand guard here, and for how many there is room. Each of them is one follower.\n"
-                + "Instead of a recruit, a guard can join the army here for the same price.",
+            "How many squads stand guard here, and how many there is room for.\nEach of them is one follower.\n"
+                + "A guard can join your army here instead of a recruit, for the same price.",
             place.Followers > 0 && !isHostile,
             [.. place.Guards.Select(Offer)],
             !isByHand,
@@ -1116,9 +1116,9 @@ public partial class Main : Node
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
         _dialog.Ask(
             $"Send followers: {from.Name}",
-            $"Followers here: {from.Followers}, and {campaign.IdleAt(from)} of them have nothing to do. When more go, others leave their work. "
-                + "At a place of yours they live and stay, or each stands guard as one squad. "
-                + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
+            $"Followers here: {from.Followers}. {campaign.IdleAt(from)} of them have nothing to do and go first. "
+                + "At your own places they can live or stand guard. "
+                + "At any other place they are lost to you, and help whoever holds it.",
             back,
             Widgets.Form(("How many", count)),
             [
@@ -1150,7 +1150,7 @@ public partial class Main : Node
         {
             _dialog.Ask(
                 $"Send away: {to.Name}",
-                $"{who} of {from.Name} leave your side for good. They make whoever holds {to.Name} stronger when they arrive.",
+                $"{who} of {from.Name} leave your side for good, and will help whoever holds {to.Name}.",
                 AskAgain,
                 ("Send them away", () => Send(from, to, followers, null)),
                 ("Back", AskAgain));
@@ -1159,11 +1159,11 @@ public partial class Main : Node
 
         _dialog.Ask(
             $"Send {who}: {to.Name}",
-            $"Room for guards there: {campaign.FreeRoomAt(to)} of {campaign.RoomAt(to)} free. Each of them who stands guard is one squad, at the level of recruits there.",
+            $"Each follower who stands guard is one squad. There is room for {campaign.FreeRoomAt(to)} more.",
             AskAgain,
             [
                 [
-                    .. to == from || !campaign.PlaceOf(to).IsSettled ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.", Look: ChoiceState.NotNow)],
+                    .. to == from || !campaign.PlaceOf(to).IsSettled ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay and work there until you send them on.", Look: ChoiceState.NotNow)],
                     .. WaysToGuard(from, to, followers, () => followers),
                 ],
             ],
@@ -1244,7 +1244,7 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one",
                 PersonOf(unit),
                 IsTooDear: price > gold);
         }
