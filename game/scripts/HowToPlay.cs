@@ -8,6 +8,9 @@ internal static class HowToPlay
     /// <summary>What the page is called, and the button that opens it.</summary>
     public const string Title = "How to play";
 
+    /// <summary>With the largest text there is just enough room for it, and otherwise the page needs no scrolling.</summary>
+    private const int Width = 720;
+
     private static readonly (string About, string Text)[] Paragraphs =
     [
         ("How to win", "You win when no rival is left. A rival is out of the game without an army and without a town whose people join them. The line with the red flag at the left says what comes next."),
@@ -28,7 +31,7 @@ internal static class HowToPlay
         foreach ((string about, string text) in Paragraphs)
         {
             column.AddChild(Widgets.Heading(20, about));
-            column.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) });
+            column.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width, 0) });
             column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
         }
 
