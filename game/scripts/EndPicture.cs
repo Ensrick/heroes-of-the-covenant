@@ -60,7 +60,7 @@ internal sealed class EndPainter(Brush brush)
 {
     /// <summary>Height of the box for which everything has its usual size.</summary>
     private const float UsualHeight = 240;
-    private const float CastleSize = 1.5f;
+    private const float CastleSize = 1.32f;
     private const float RulerSize = 1.15f;
     private const float PeopleSize = 0.78f;
     private const float OthersSize = 0.82f;
