@@ -15,7 +15,7 @@ internal static class HowToPlay
     [
         ("How to win", "You win when no rival is left. A rival is out of the game without an army and without a town whose people join them. The line with the red flag at the left says what comes next."),
         ("Your turn", "Send your armies, build in your towns and recruit. Every town builds once and raises one squad per turn. The list at the left says what is left to do, and Space ends the turn."),
-        ("Take places", "Right-click a place to see the way of the selected army, and again to go. One sword beside its name means guards who are weaker than your army, three mean stronger ones."),
+        ("Take places", "Right-click a place to see the path of the selected army, and again to go. One sword beside its name means guards who are weaker than your army, three mean stronger ones."),
         ("Towns", "Double-click a town of yours with the left button to enter it. Some buildings bring gold and goods, others new kinds of troops, spells or room for guards. Esc leads back to the map."),
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
         ("Followers", "New followers come to your villages, more of them the more places you own. They work, stand guard and become recruits."),

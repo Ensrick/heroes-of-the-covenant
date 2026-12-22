@@ -1143,9 +1143,13 @@ public partial class Main : Node
         {
             Site to = place.Site;
             int turns = campaign.JourneyTurns(place.Cost);
+
+            // Whoever cannot live there needs room to stand guard.
+            bool isFull = to.Owner == player && (to == from || !campaign.PlaceOf(to).IsSettled) && campaign.FreeRoomAt(to) == 0;
+            string when = $"{turns} {(turns == 1 ? "turn" : "turns")}";
             return new Choice(
-                to == from ? $"{to.Name}, as guards\nready in {turns} {(turns == 1 ? "turn" : "turns")}" : $"{to.Name}, {WhoseIs(to)}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
-                () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
+                (to == from ? $"{to.Name}, as guards\n" : $"{to.Name}, {WhoseIs(to)}\n") + (isFull ? "not enough room" : to == from ? $"ready in {when}" : $"{when} away"),
+                isFull ? null : () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
                 to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
     }
@@ -2708,7 +2712,7 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
-        _ways = Widgets.Toggle("Ways (W)", Nothing);
+        _ways = Widgets.Toggle("On the way (W)", Nothing);
         _ways.Toggled += ShowWays;
         _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"

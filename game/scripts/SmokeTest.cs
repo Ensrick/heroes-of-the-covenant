@@ -485,7 +485,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int played = main.Sounds.Played;
         await Choose("Controls (F1)");
         Check(main.Sounds.Played > played, "a button can be heard");
-        Check(WordsInDialog().Any(text => text.StartsWith("Show the way of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
+        Check(WordsInDialog().Any(text => text.StartsWith("Show the path of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
         await Photograph("controls");
         await Choose("Back");
         await Choose("Options");
@@ -605,7 +605,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         UnitDef cheapest = campaign.RecruitableTroops(capital)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
-        Check(main.PlacePanel.Guards.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
+        Check(main.PlacePanel.Guards.Contains($". Room for {EffectText.Rooms(campaign.RoomAt(temple))}.", StringComparison.Ordinal)
             && main.PlacePanel.Guards.StartsWith(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
             $"the panel of a place tells who guards it and how much room it has, not \"{main.PlacePanel.Guards}\"");
         await Photograph("place");
@@ -892,6 +892,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Owner = session.HumanPlayer;
             temple.Guards.Clear();
             player.Gold += 1000;
+            while (campaign.FreeRoomAt(capital) > 0)
+            {
+                capital.Guards.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), capital.Guards[0].Unit, level: 1));
+            }
         });
         int followers = capital.Followers;
         UnitDef guard = campaign.GuardsOffered(capital, temple)[0];
@@ -901,6 +905,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Send followers");
         await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
         await Photograph("send-followers");
+        Check(ButtonNamed($"{capital.Name}, as guards") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody is offered to stand guard where there is no room");
         await Choose($"{temple.Name}, yours");
         await Photograph("send-how");
         await Choose($"Stand guard as {guard.Name}");
@@ -910,6 +915,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Followers");
         await TurnTheSwitchForFollowers(player);
         Check(player.DirectsFollowers && main.Dialog.Visible, "the player sends all followers themselves now, and still sees them");
+        Check(WordsInDialog().Any(text => text.Contains($"Guards: {capital.Guards.Count} of {campaign.RoomAt(capital)}. The followers wait until you send them.", StringComparison.Ordinal)), "the words say who waits: the followers, and not the guards");
         await Photograph("followers-by-hand");
         await Choose("Back");
         await EndTurn();
@@ -1369,11 +1375,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         Check(!campaign.State.Journeys.Contains(coming), "the guard of the computer has arrived in the turns of the others");
-        Check(main.Message.Contains($"Followers arrived: 2 at {temple.Name}.", StringComparison.Ordinal)
+        Check(main.Message.Contains($"Arrived: 2 at {temple.Name}.", StringComparison.Ordinal)
             && !main.Message.Contains(" at Capital", StringComparison.Ordinal) && !main.Message.Contains("a place", StringComparison.Ordinal),
             $"the player hears of their own followers who arrived, and of nobody else, not \"{main.Message}\"");
         await Photograph("followers-arrived");
-        await Choose("Ways (W)");
+        Button[] news = [.. Find<Button>(main.TurnList).Where(row => row.Text.StartsWith("Arrived: ", StringComparison.Ordinal) || row.Text.StartsWith("New guards: ", StringComparison.Ordinal))];
+        Check(news.Length == 2 && Array.TrueForAll(news, row => row.GetThemeFont("font").GetStringSize(row.Text, fontSize: row.GetThemeFontSize("font_size")).X <= row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X),
+            $"the list tells who arrived and who stands guard, and nothing is cut off, not \"{string.Join(", ", news.Select(row => row.Text))}\"");
+        await Choose("On the way (W)");
         Check(!main.World.ShowsWays && !main.Ways.ButtonPressed, "the button hides the ways again");
     }
 
