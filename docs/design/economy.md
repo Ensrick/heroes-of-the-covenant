@@ -55,10 +55,11 @@ The numbers are in `trade` of `content/base/rules.json`.
 | Smithing village | 5 | 10 | | 15 | |
 | Crystal village | 5 | 10 | | | 15 |
 
-- Everything else comes from followers who [work](settlements.md#work) in the districts of a town. With the first building
-  of the brewing, smithing or temple district each of them makes 2 units per turn, and 1 more with each of the two
-  others. The treasury does the same for gold. In provisions it is twice as much food, because food is worth half as
-  much. So the first building pays for itself in 8 turns with 5 workers, and in 2 turns with 25.
+- Everything else comes from followers who [work](settlements.md#work) in the districts of a town. With the first
+  building of the brewing, smithing or temple district each of them makes 2 units per turn, and 1 more with each of the
+  two others. The treasury does the same for gold. In provisions it is twice as much food, because food is worth half as
+  much. So a counting house pays for itself in 8 turns with 5 followers who had nothing to do before, and in 2 turns
+  with 25. Goods take longer once there is more of them than the realm needs.
 - A place makes what the table says without anybody working there. That lasts until [hamlets](#local-economies) make
   the raw goods.
 - In random worlds every player finds one village of each kind.
@@ -131,13 +132,14 @@ numbers are in the files of the units.
 - The computer buys no building that would leave too little gold for food. Whoever is short of gold looks for places
   that pay first, see [the computer player](world.md#the-computer-player).
 
-The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` and `yields` of
-units, places and buildings.
+The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` of units and
+buildings, in `yields` of places and in `yieldsPerWorker` of buildings.
 
 ## Local economies
 
 Today there is one treasury and one balance of each good for a whole realm, and places make food, drink, armaments and
-crystal out of nothing. **Nothing of what follows is built yet.**
+crystal out of nothing. **Nothing of what follows is built yet**, except that followers [work](settlements.md#work) in
+the districts of towns.
 
 **Decided**
 
@@ -244,8 +246,8 @@ crystal out of nothing. **Nothing of what follows is built yet.**
 **Decided.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard places, and all of
 them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
 
-**Built**: fame, the followers that it brings, the follower that every recruit takes, and the food that they eat. Work,
-and drink for followers, are **not built yet**.
+**Built**: fame, the followers that it brings, the follower that every recruit takes, their work in the districts of
+towns, and the food that they eat. Drink for followers is **not built yet**.
 
 **Provisional**
 

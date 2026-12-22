@@ -234,8 +234,8 @@ public sealed class Player
     public int FameLeftOver { get; set; }
 
     /// <summary>
-    /// Whether the player has turned off where followers with nothing to do go by themselves at the end of each turn, and
-    /// sends all of them on their own. The computer never does. Nobody else knows.
+    /// Whether the player has turned off that followers go to work and on guard by themselves, and sends all of them on their
+    /// own. The computer never does. Nobody else knows.
     /// </summary>
     public bool DirectsFollowers { get; set; }
 

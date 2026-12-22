@@ -32,7 +32,7 @@ public class BattleTests
         Charge = new ChargeRules(5000, 3000, 4000, 500, 40000),
         Poise = new PoiseRules(6000, 2500, 1500, 80, 1000, 4500, 2000, 7000, 2000, [5000, 8500, 12500, 17500, 25000], 500, 800, 1500, 4000, 600, 500, 1500, 3),
         Pricing = new PricingRules(4, 20, 2000, 2),
-        Opponent = new OpponentRules(13000, 10000, 10, 10, 3000, 15, 13000, 0),
+        Opponent = new OpponentRules(13000, 10000, 10, 10, 3000, 15, 13000, 0, 0),
         Wild = new WildRules(40, 0, 0, 1, 1, [], 10000, 0, 1, 3),
         Sight = new SightRules(600, 1000, 200, 100),
         Resistance = new ResistanceRules(1000, 8000),

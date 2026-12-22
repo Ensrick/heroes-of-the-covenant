@@ -262,6 +262,20 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     }
 
     /// <summary>
+    /// The unit as whom the next follower guards a place: one who fights hand to hand and one who shoots in turn, counting those
+    /// who stand there and those on the way, and the best of each that the guilds offer. Prices are measured in battles, so the
+    /// best is the dearest. Whoever comes first among the recruits wins a tie.
+    /// </summary>
+    public UnitDef ChooseGuard(IReadOnlyList<UnitDef> offered, Site place)
+    {
+        string[] guards = [.. place.Guards.Select(squad => squad.Unit), .. GuardsComingTo(place)];
+        int shooters = guards.Count(unit => Content.Units[unit].Ranged is not null);
+        bool wantsShooter = shooters < guards.Length - shooters;
+        UnitDef[] wanted = [.. offered.Where(unit => (unit.Ranged is not null) == wantsShooter)];
+        return (wanted.Length > 0 ? wanted : offered).MaxBy(unit => unit.Price)!;
+    }
+
+    /// <summary>
     /// Level of a squad that is recruited at a place. Whatever trains a district trains everyone who comes from there, and so
     /// does a hero of its guild who stays there, in an army of the owner.
     /// </summary>

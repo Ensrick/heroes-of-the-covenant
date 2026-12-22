@@ -1051,7 +1051,7 @@ public partial class Main : Node
     {
         CommandResult result = _session.Execute(new DirectFollowers(isByHand));
         Say(!result.IsDone ? Text(result.Refusal!)
-            : isByHand ? "From now on you send all followers yourself." : "Followers with nothing to do go where guards are wanted again.");
+            : isByHand ? "From now on you send all followers yourself. Whoever works goes on until you decide otherwise." : "All followers go to work and on guard by themselves again.");
         RefreshStatus();
         show();
     }
@@ -2142,7 +2142,7 @@ public partial class Main : Node
         "refusal.unknown-place" => "You do not know that place.",
         "refusal.nobody-lives-there" => "Nobody can live there.",
         "refusal.already-there" => "They are there already.",
-        "refusal.not-enough-followers" => "Not that many followers here have nothing to do.",
+        "refusal.not-enough-followers" => "There are not that many followers here.",
         "refusal.cannot-guard" => "The guilds cannot train them as these troops.",
         "refusal.no-room" => "There is not enough room for that many guards there.",
         "refusal.no-work" => "Nobody finds work there.",

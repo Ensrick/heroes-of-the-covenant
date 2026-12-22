@@ -158,8 +158,20 @@ internal static class Widgets
     public static ScrollContainer LongText(string text) => Scroll(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
 
     /// <summary>A whole number that can be written, or changed with two arrows. Read it with <see cref="NumberIn"/>.</summary>
-    public static SpinBox NumberField(int number, int minimum, int maximum, int step = 1) =>
-        new() { MinValue = minimum, MaxValue = maximum, CustomArrowStep = step, Rounded = true, Value = number, SelectAllOnFocus = true };
+    public static SpinBox NumberField(int number, int minimum, int maximum, int step = 1)
+    {
+        SpinBox field = new() { MinValue = minimum, MaxValue = maximum, CustomArrowStep = step, Rounded = true, Value = number, SelectAllOnFocus = true };
+
+        // The wheel moves what is around the field. While somebody writes in it, it would change the number instead.
+        field.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown })
+            {
+                field.GetLineEdit().ReleaseFocus();
+            }
+        };
+        return field;
+    }
 
     public static int NumberIn(SpinBox field)
     {

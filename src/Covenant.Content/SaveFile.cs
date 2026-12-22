@@ -94,6 +94,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "an army or a site is where it cannot be.";
         }
 
+        if (state.Sites.DistinctBy(site => site.Id).Count() < state.Sites.Count)
+        {
+            yield return "two places have the same id.";
+        }
+
         if (state.Armies.Exists(army => army.Squads.Count == 0))
         {
             yield return "an army has no squads.";

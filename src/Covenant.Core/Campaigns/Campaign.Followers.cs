@@ -141,7 +141,7 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// Followers with nothing to do set out because their player has sent them. Each of those who come to guard is a journey of
+    /// Followers set out because their player has sent them, those with nothing to do first. Each of those who come to guard is a journey of
     /// their own, because each of them becomes a squad. Those who go to a place of others leave their side at once, so they
     /// belong to nobody on the way. Whatever is refused changes nothing.
     /// </summary>
@@ -219,7 +219,10 @@ public sealed partial class Campaign
         return null;
     }
 
-    /// <summary>The player decides on their own where followers with nothing to do go, or lets them go by themselves again.</summary>
+    /// <summary>
+    /// The player decides on their own where followers work and stand guard, or lets them go by themselves again. Nobody stops
+    /// working because of it: how many work in each district now is what the player has decided then.
+    /// </summary>
     private string? Direct(DirectFollowers order)
     {
         if (State.ActivePlayer == Player.Nobody)
@@ -227,7 +230,26 @@ public sealed partial class Campaign
             return "refusal.not-your-place";
         }
 
-        State.Players[State.ActivePlayer].DirectsFollowers = order.ByHand;
+        Player player = State.Players[State.ActivePlayer];
+        if (player.DirectsFollowers == order.ByHand)
+        {
+            return null;
+        }
+
+        IReadOnlyList<Industry> industries = WorkOf(State.ActivePlayer);
+        player.DirectsFollowers = order.ByHand;
+        foreach (Industry industry in industries)
+        {
+            if (!order.ByHand)
+            {
+                industry.Site.Work.Clear();
+            }
+            else if (industry.Wanted is null)
+            {
+                industry.Site.Work.Add(new WorkOrder(industry.District, industry.Workers));
+            }
+        }
+
         return null;
     }
 

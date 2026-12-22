@@ -133,20 +133,6 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// The unit as whom the next follower guards a place: one who fights hand to hand and one who shoots in turn, counting those
-    /// who stand there and those on the way, and the best of each that the guilds offer. Prices are measured in battles, so the
-    /// best is the dearest. Whoever comes first among the recruits wins a tie.
-    /// </summary>
-    private UnitDef ChooseGuard(IReadOnlyList<UnitDef> offered, Site place)
-    {
-        string[] guards = [.. place.Guards.Select(squad => squad.Unit), .. GuardsComingTo(place)];
-        int shooters = guards.Count(unit => Content.Units[unit].Ranged is not null);
-        bool wantsShooter = shooters < guards.Length - shooters;
-        UnitDef[] wanted = [.. offered.Where(unit => (unit.Ranged is not null) == wantsShooter)];
-        return (wanted.Length > 0 ? wanted : offered).MaxBy(unit => unit.Price)!;
-    }
-
-    /// <summary>
     /// Guards have the level that recruits of the same unit would have at their place, and rise with it: when its guilds train
     /// better, and while a hero of their guild teaches there. They never fall back.
     /// </summary>

@@ -49,6 +49,7 @@ and maps carry their own format versions.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 
+- The computer sends a guard to each of its places that has none.
 - Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
@@ -56,7 +57,8 @@ and maps carry their own format versions.
 ### Added
 
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
-  screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves.
+  screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
+  sends all followers themselves also decides who works.
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
   lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs

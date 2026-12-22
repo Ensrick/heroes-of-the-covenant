@@ -636,6 +636,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("started where nobody can be", Problem(state => state.Starts.RemoveAt(0)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(198, 4)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = state.Armies[1].Position), StringComparison.Ordinal);
+        Assert.Contains("two places have the same id", Problem(state => state.Sites.Add(Twin(state.Sites[0]))), StringComparison.Ordinal);
         Assert.Contains("no squads", Problem(state => state.Armies[0].Squads.Clear()), StringComparison.Ordinal);
         Assert.Contains("the artifact 'mod:stone'", Problem(state => state.Artifacts.Add(new Artifact { Id = "mod:stone" })), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Level = int.MaxValue), StringComparison.Ordinal);
@@ -685,6 +686,9 @@ public sealed class ContentTests : IDisposable
             SaveFile.Write(file, map, campaign.State);
             return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
         }
+
+        // Beside the other, where nobody stands.
+        static Site Twin(Site site) => new() { Id = site.Id, Place = site.Place, Name = site.Name, Position = site.Position with { X = site.Position.X + 1 }, Guards = [] };
 
         static Player OfTheComputer(Player player) => new() { Faction = player.Faction, IsHuman = false, Knowledge = player.Knowledge, Income = player.Income };
     }

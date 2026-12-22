@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -77,22 +78,57 @@ public class WorkTests
         Assert.True(order.IndexOf(Brewing) < order.IndexOf(Treasury));
     }
 
-    /// <summary>What nobody buys any more is not worth the work. Those who are left over have nothing to do, and go on guard.</summary>
+    /// <summary>
+    /// The capital could end the shortage too, but whoever forges there leaves the vaults. In the town nobody has anything
+    /// better to do.
+    /// </summary>
     [Fact]
-    public void Nobody_works_for_less_than_a_gold_piece()
+    public void A_shortage_is_ended_where_that_costs_the_least()
+    {
+        MapFile map = MapWithCapital();
+        Campaign campaign = (map with { Sites = [map.Sites[0], new MapSite("town", "base:town", "Town", 14, 16, 0, [])] }).StartCampaign(Content, seed: 1, humanStart: 0);
+        Site[] towns = [.. campaign.State.Sites];
+        foreach (Site town in towns)
+        {
+            (town.Owner, town.Followers) = (0, 20);
+            town.Buildings.Add("base:smithy");
+        }
+
+        towns[0].Buildings.AddRange(["base:counting-house", "base:vaults"]);
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        Assert.Equal((0, 20), (campaign.WorkAt(towns[0]).Single(industry => industry.District == Smithing).Workers, campaign.WorkAt(towns[0]).Single(industry => industry.District == Treasury).Workers));
+        Assert.True(campaign.YieldsOf(0).Armaments >= campaign.NeedsOf(0).Armaments);
+
+        // Nobody could do better by hand.
+        int perTurn = campaign.NetIncomeOf(0);
+        for (int smiths = 1; smiths <= 20; smiths++)
+        {
+            Assert.True(campaign.Execute(new AssignWorkers("capital", Smithing, smiths)).IsDone);
+            Assert.True(campaign.NetIncomeOf(0) < perTurn, $"{smiths} smiths in the capital");
+        }
+    }
+
+    /// <summary>
+    /// What nobody buys any more is not worth the work. Those who are left over have nothing to do, and go on guard. The level of
+    /// difficulty can leave a player less than a whole unit of what one follower makes, and that counts too.
+    /// </summary>
+    [Theory]
+    [InlineData(10_000)]
+    [InlineData(7000)]
+    [InlineData(20_000)]
+    public void Nobody_works_for_less_than_a_gold_piece(int share)
     {
         (Campaign campaign, Site capital) = WithCapital(["base:brewery"], followers: 40);
+        campaign.State.Players[0].Income = share;
         Industry brewing = Assert.Single(campaign.WorkAt(capital));
         Assert.InRange(brewing.Workers, 1, brewing.Places - 1);
         int idle = campaign.IdleAt(capital);
         Assert.Equal(40 - brewing.Workers, idle);
 
-        // Five less of them would lose at least five gold, and five more bring less than that.
-        int perTurn = campaign.NetIncomeOf(0);
-        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, brewing.Workers - 5)).IsDone);
-        Assert.True(campaign.NetIncomeOf(0) <= perTurn - 5);
-        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, brewing.Workers + 5)).IsDone);
-        Assert.True(campaign.NetIncomeOf(0) < perTurn + 5);
+        // The next one would bring less than that, and the last one who works brings as much.
+        Assert.True(GainOfOneMore() < FixedMath.Whole);
+        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, brewing.Workers - 1)).IsDone);
+        Assert.True(GainOfOneMore() >= FixedMath.Whole);
 
         Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, null)).IsDone);
         capital.Guards.Clear();
@@ -100,6 +136,24 @@ public class WorkTests
         int room = campaign.RoomAt(capital);
         Assert.Equal((room, 40 - room), (campaign.GuardsComingTo(capital).Count, capital.Followers));
         Assert.Equal((brewing.Workers, idle - room), (campaign.WorkAt(capital)[0].Workers, campaign.IdleAt(capital)));
+
+        long GainOfOneMore() => Trade.GainOf(campaign.TradeRulesOf(0), campaign.YieldsOf(0) - campaign.NeedsOf(0), brewing.Yields, share);
+    }
+
+    /// <summary>Ten who make one unit each for a player who gets seven of ten bring what seven units are worth.</summary>
+    [Theory]
+    [InlineData(-20)]
+    [InlineData(-3)]
+    [InlineData(0)]
+    [InlineData(17)]
+    public void A_part_of_a_unit_is_worth_its_part(int drink)
+    {
+        TradeRules rules = Content.Rules.Trade;
+        Goods balance = new(Drink: drink, Food: 5);
+        long worth = Trade.WorthOf(rules, balance);
+        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 7 }) - worth, Trade.GainOf(rules, balance, new Goods(Drink: 10), 7000));
+        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 1 }) - worth, 2 * Trade.GainOf(rules, balance, new Goods(Drink: 1), 5000));
+        Assert.Equal(0, Trade.GainOf(rules, balance, default, 7000));
     }
 
     /// <summary>Work comes before the defence, so nobody leaves it at the end of the turn to stand guard.</summary>
@@ -135,9 +189,9 @@ public class WorkTests
         Assert.Equal((1, 4), Working());
         Assert.Equal(4, campaign.IdleAt(capital));
 
-        // When there are too few, the order still holds for when there are enough again.
+        // When there are too few, the older industry gets its workers first, and not the older order. The order still holds for when there are enough again.
         capital.Followers = 2;
-        Assert.Equal(2, campaign.WorkAt(capital).Sum(industry => industry.Workers));
+        Assert.Equal((1, 1), Working());
         capital.Followers = 30;
         Assert.Equal((1, 4), Working());
         Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Treasury, null)).IsDone);
@@ -145,6 +199,49 @@ public class WorkTests
         Assert.Equal([new WorkOrder(Brewing, 4)], capital.Work);
 
         (int, int) Working() => (campaign.WorkAt(capital).Single(industry => industry.District == Treasury).Workers, campaign.WorkAt(capital).Single(industry => industry.District == Brewing).Workers);
+    }
+
+    /// <summary>Whoever sends all followers on their own decides about work too, and begins with what everyone does at that moment.</summary>
+    [Fact]
+    public void Nobody_begins_to_work_while_the_player_sends_all_followers()
+    {
+        (Campaign campaign, Site capital) = WithCapital(["base:counting-house"], followers: 10);
+        int perTurn = campaign.NetIncomeOf(0);
+        Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
+        Assert.Equal((perTurn, 0), (campaign.NetIncomeOf(0), campaign.IdleAt(capital)));
+        Assert.Equal([new WorkOrder(Treasury, 10)], capital.Work);
+
+        // Nobody moves to a new building, nor do new followers find work, until the player says so.
+        capital.Followers = 15;
+        capital.Buildings.Add("base:brewery");
+        Assert.Equal([(Treasury, 10), (Brewing, 0)], campaign.WorkAt(capital).Select(industry => (industry.District, industry.Workers)));
+        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, 3)).IsDone);
+        Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
+        Assert.Equal([(Treasury, 10), (Brewing, 3)], campaign.WorkAt(capital).Select(industry => (industry.District, industry.Workers)));
+        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Brewing, null)).IsDone);
+        Assert.Equal(5, campaign.IdleAt(capital));
+
+        Assert.True(campaign.Execute(new DirectFollowers(ByHand: false)).IsDone);
+        Assert.Empty(capital.Work);
+        Assert.Equal(0, campaign.IdleAt(capital));
+    }
+
+    /// <summary>Those whom the player has sent to live in a town work like all others. The end of the turn only sends on others who have nothing to do.</summary>
+    [Theory]
+    [InlineData(10, 4, 10, 0)]
+    [InlineData(10, 4, 8, 2)]
+    [InlineData(10, 9, 8, 1)]
+    [InlineData(10, 10, 8, 0)]
+    public void Followers_who_were_sent_to_live_in_a_town_work_there(int followers, int settled, int workers, int guards)
+    {
+        (Campaign campaign, Site capital) = WithCapital(["base:counting-house"], followers);
+        capital.Settled = settled;
+        capital.Guards.Clear();
+        Assert.Equal(followers, campaign.WorkAt(capital)[0].Workers);
+        Assert.True(campaign.Execute(new AssignWorkers(capital.Id, Treasury, workers)).IsDone);
+        campaign.Execute(new EndTurn());
+        Assert.Equal((guards, followers - guards, settled), (campaign.GuardsComingTo(capital).Count, capital.Followers, capital.Settled));
+        Assert.Equal(workers, campaign.WorkAt(capital)[0].Workers);
     }
 
     [Fact]
@@ -200,6 +297,39 @@ public class WorkTests
         campaign.State.Players[0].Income = 15_000;
         Assert.Equal(FixedMath.ApplyBasisPoints(income, 15_000), campaign.IncomeOf(0));
         Assert.Equal(yields.Each(amount => FixedMath.ApplyBasisPoints(amount, 15_000)), campaign.YieldsOf(0));
+    }
+
+    /// <summary>Even where a follower makes less than half a unit for the player, many of them end a shortage.</summary>
+    [Fact]
+    public void A_shortage_is_ended_however_little_is_left_of_the_work()
+    {
+        (Campaign campaign, Site capital) = WithCapital(["base:brewery"], followers: 20);
+        campaign.State.Players[0].Income = 2000;
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        Assert.True(campaign.YieldsOf(0).Drink < campaign.NeedsOf(0).Drink);
+        Assert.Equal(20, campaign.WorkAt(capital)[0].Workers);
+    }
+
+    /// <summary>Work comes before the defence, so the computer sends somebody itself where nobody stands guard.</summary>
+    [Fact]
+    public void The_computer_wants_a_guard_at_each_of_its_places()
+    {
+        MapFile map = MapWithCapital();
+        Campaign campaign = (map with { Sites = [map.Sites[0], new MapSite("village", "base:village", "Village", 14, 16, 0, [])] }).StartCampaign(Content, seed: 1, humanStart: 0);
+        (Site capital, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        (capital.Owner, village.Owner, capital.Followers, village.Followers, campaign.State.Players[0].Gold) = (0, 0, 10, 0, 0);
+        capital.Buildings.Add("base:counting-house");
+        capital.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1));
+        CampaignAi.PlayTurn(campaign);
+        Assert.Equal((0, 1), (campaign.GuardsComingTo(capital).Count, campaign.GuardsComingTo(village).Count));
+        Assert.Equal((9, 9), (capital.Followers, campaign.WorkAt(capital)[0].Workers));
+
+        // One is enough, also while they are on their way.
+        capital.Guards.Clear();
+        campaign.State.ActivePlayer = 0;
+        CampaignAi.PlayTurn(campaign);
+        Assert.Equal((1, 1), (campaign.GuardsComingTo(capital).Count, campaign.GuardsComingTo(village).Count));
+        Assert.Equal(8, capital.Followers);
     }
 
     /// <summary>A building without anybody to work in it is worth nothing yet, so the computer does not buy it.</summary>

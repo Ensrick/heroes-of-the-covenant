@@ -284,11 +284,11 @@ When a place is conquered, whatever kind of place it is:
 follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food
 that all of them eat, and [work](#work) in the districts of towns. At the end of each turn followers with nothing to do
 go to the defence of towns, and last to that of other places, see [Garrisons](#garrisons). The player can also send
-followers with nothing to do themselves: to live at or guard a place of their own, or away to a place of others. What
-the player has decided stays as it is, and the player can turn off where followers go at the end of the turn. Only the
-owner knows how many followers a place has and who is on the way. The owner hears when their followers arrive, go on,
-are lost or flee, and can show their ways on the map. Squads that fall in a battle are the ones who fell in the siege,
-so nobody else is lost then. [Mercenaries](#travellers) take no follower.
+followers themselves: to live at or guard a place of their own, or away to a place of others. What the player has
+decided stays as it is, and the player can turn off that followers go to work and on guard by themselves. Only the owner
+knows how many followers a place has and who is on the way. The owner hears when their followers arrive, go on, are lost
+or flee, and can show their ways on the map. Squads that fall in a battle are the ones who fell in the siege, so nobody
+else is lost then. [Mercenaries](#travellers) take no follower.
 
 **Decided, not built yet**: work in villages, and mines. A Great Temple has no creatures of
 its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
@@ -320,11 +320,11 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 - Without followers a place can only raise magical creatures. The computer then buys buildings instead. A town without
   followers still keeps its owner in the game.
 - The numbers of the journeys are `followers` in `content/base/rules.json`.
-- The player sends followers with nothing to do from a place of their own, as many as they choose with one order: with
-  Followers in the panel of the place, or on the [screen of a town](#towns), where they also go on guard at once. They
-  can go to a place of the player, or to a place of others that the player has seen, but not to a lair, where nobody
-  lives. Their journey is that of any other follower. Nobody goes from a town whose people join nobody, because it is
-  still open whether followers keep their faith when they move.
+- The player sends followers from a place of their own, as many as they choose with one order, and those with nothing to
+  do go first: with Followers in the panel of the place, or on the [screen of a town](#towns), where they also go on
+  guard at once. They can go to a place of the player, or to a place of others that the player has seen, but not to a
+  lair, where nobody lives. Their journey is that of any other follower. Nobody goes from a town whose people join
+  nobody, because it is still open whether followers keep their faith when they move.
 - Followers whom the player sends to live at a place of their own stay there: neither the end of the turn nor a village
   that keeps only a few sends them on, and recruits take them last. That is what "whatever you have decided yourself
   stays as it is" means for now. When the place changes hands, or their side loses it while they are on the way, the
@@ -335,10 +335,12 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
   when a new turn begins, before anybody's turn, and live at the place for whoever holds it then: the side that it
   belonged to, a side that has taken it on the way, the side that sent them, or nobody. They never stand guard there.
   So sending them tells nobody who holds a place by now.
-- The player can turn off where followers with nothing to do go at the end of each turn, and send all of them
-  themselves. Guards still rise with their guilds then. It is only the end of the turn: followers still go to work,
-  villages still send new followers to the towns, followers still flee from a conquered place, and those whose place is
-  lost still go on. The game saves the switch, and nobody else knows of it. The computer always leaves it on.
+- The player can turn off that followers go to work and on guard by themselves, and send all of them. Whoever works at
+  that moment goes on, as if the player had decided it, and nobody begins to work until the player says so. When the
+  player turns it on again, those numbers end, also the ones from before, and everyone goes by themselves. Guards still
+  rise with their guilds in the meantime, villages still send new followers to the towns, followers still flee from a
+  conquered place, and those whose place is lost still go on. The game saves the switch, and nobody else knows of it. The
+  computer always leaves it on.
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
@@ -377,7 +379,8 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 
 **Built**: work in capitals and smaller towns, with room for 25 in each industry. The [screen of a town](#towns) has a
 line for each industry. It says what is made there and how many work there, takes another number, and lets followers go
-by themselves again. The computer goes by the same rules, and leaves all of them to go by themselves.
+by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves, except that it
+wants a guard at each of its places.
 
 **Decided, not built yet**: work in villages, which have no industries yet, and in cities, which do not exist yet.
 
@@ -392,8 +395,11 @@ by themselves again. The computer goes by the same rules, and leaves all of them
 - When nothing is short, followers work where the next one brings the most gold, at the prices that the realm gets right
   now. That is often the treasury, because gold is always worth the same, while goods that are left over bring less and
   less. Nobody works for less than one gold piece per turn. They have nothing to do then, and can stand guard.
+- When something is short and more than one town could make it, those go who lose the least by it: the smiths of a small
+  town rather than those who work in the vaults of the capital.
 - Work comes before the defence, as decided. So a realm with few followers has few guards at the places that it takes,
-  until its treasury is full. A player who wants guards sooner sends them, or decides that fewer work.
+  until its treasury is full. A player who wants guards sooner sends them, or decides that fewer work. The computer sends
+  one follower to each of its places without guards, even from their work, so that nobody can simply walk in.
 - When you have decided how many work in an industry, the others go around that. If there are too few followers for all of
   your numbers, the oldest industry of the town gets its workers first. The numbers still hold when there are enough
   again. They end when the town changes hands.
@@ -435,12 +441,12 @@ The guilds of a town decide whom its followers guard as, at the level of its rec
 place without a guild gets its guards from a town. At the end of every turn followers with nothing to do set out to
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves, turn
-off where followers go at the end of the turn, and let a guard join the army at its place for the price of a recruit,
-all of it on the [screen of a town](#towns) too. The computer goes by the same rules, but does not send followers itself
-yet. Armies that stay at a place of their own need less, and the panel of the place says so. The view of the ways of
-followers shows those who are on the way to stand guard, see [Followers](#followers).
+off that they go by themselves, and let a guard join the army at its place for the price of a recruit, all of it on the
+[screen of a town](#towns) too. The computer goes by the same rules, and sends a follower itself to each of its places
+without guards. Armies that stay at a place of their own need less, and the panel of the place says so. The view of the
+ways of followers shows those who are on the way to stand guard, see [Followers](#followers).
 
-**Decided, not built yet**: heroes and creatures as guards. Workers.
+**Decided, not built yet**: heroes and creatures as guards.
 
 **Provisional**
 
@@ -454,10 +460,11 @@ followers shows those who are on the way to stand guard, see [Followers](#follow
   basis points. With half of it the computer recruited a fifth fewer squads, because the gold went to the guards, and
   whole campaigns changed more than chance explains. With a tenth they are as before, except that a player without
   villages near its start loses more often, see [Balance](balance.md#whole-campaigns).
-- At the end of each turn of their side, the followers of a town fill its free room, one squad each, unless others are
-  on their way there already. Then the followers that towns have left go to the places that cannot raise guards
-  themselves, from the closest of those towns: first to other towns, then to all other places, each kind in the order of
-  the map. Their journeys are those of other [followers](#followers), and they stand guard when they arrive.
+- At the end of each turn of their side, the followers of a town who have no [work](#work) fill its free room, one squad
+  each, unless others are on their way there already. Then the followers that towns have left go to the places that
+  cannot raise guards themselves, from the closest of those towns: first to other towns, then to all other places, each
+  kind in the order of the map. Their journeys are those of other [followers](#followers), and they stand guard when
+  they arrive.
 - Only towns have guilds. Villages, Great Temples, towns without a guild and towns whose people join nobody get their
   guards from other towns. A town that has guilds but no followers gets them too, and then its own guilds train them.
 - The followers of a town guard as the troops that it could recruit now, in the version of the leading race of its

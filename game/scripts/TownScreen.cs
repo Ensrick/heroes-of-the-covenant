@@ -318,10 +318,12 @@ public partial class TownScreen : Control
         IReadOnlyList<Industry> industries = campaign.WorkAt(town);
         int working = industries.Sum(industry => industry.Workers);
         string[] kinds = [.. campaign.BuildingsFor(town).Where(building => building.Pays).Select(building => Session.Content.Districts[building.District].Name).Distinct()];
+        bool isByHand = campaign.State.Players[Session.HumanPlayer].DirectsFollowers;
         _aboutWork.Text = industries.Count > 0
-            ? $"{working} of {town.Followers} followers work. Recruits take those who have nothing to do first."
+            ? $"{working} of {town.Followers} followers work. "
+                + (isByHand ? "You send all followers yourself, so nobody else begins to work until you say so." : "Recruits take those who have nothing to do first.")
             : $"There is no work here yet. Followers find it once something stands in one of these districts: {string.Join(", ", kinds)}.";
-        _work.Fill(Session.Content, industries, town.Followers);
+        _work.Fill(Session.Content, industries, town.Followers, isByHand);
     }
 
     private void ShowFollowers(Site town, FollowerChoices followers)
