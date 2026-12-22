@@ -7,7 +7,14 @@ This repository holds the open engine of the game, with a small open set of cont
 maps and mods, or to build something of your own. The story, art and music of the finished game will not be open. See
 [what is open and what is not](docs/licensing.md).
 
-**Status: early prototype.** The core loop can be played. All graphics are placeholders.
+![The world around a capital, with a temple, villages, camps and forts in woods and hills](docs/pictures/world.webp)
+
+**Status: early prototype.** Whole games can be played. All graphics are placeholders, which the game draws itself.
+
+| | |
+|---|---|
+| ![A town with its districts, its buildings and its recruits](docs/pictures/town.webp) | ![Two armies face each other in front of a temple](docs/pictures/battle.webp) |
+| Towns grow building by building, and followers work there, join your armies or stand guard. | Battles run in real time, and you can pause them whenever you like. |
 
 | Part | State |
 |---|---|
@@ -21,7 +28,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Mercenaries and merchants who walk the map and visit every player in turn | Works. Patrols and legendary creatures are planned |
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |
-| Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
+| Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
 | Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
