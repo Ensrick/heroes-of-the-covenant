@@ -109,6 +109,8 @@ internal sealed partial class SquadCard : Button
 
         if (_squad.IsLord)
         {
+            // On a narrow card a crown of the usual size would hide the face.
+            scale *= _isLarge ? 1 : 0.74f;
             Vector2 foot = inside.Position + (new Vector2(9, 11) * scale);
             DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f * scale))], Colors.Black);
             DrawColoredPolygon([.. Crown.Select(point => foot + ((new Vector2(0, -1) + point) * scale))], Gold);
