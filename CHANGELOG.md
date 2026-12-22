@@ -7,6 +7,12 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
+  Each new one is answered where it was given. H tells the selected squads to hold.
+- The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
+- Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
+  what it has done. While it is aimed, one sees how far it reaches and whom.
+- A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
   and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
   roads bend, and a battlefield ends in stones and tall grass instead of a line.
@@ -71,6 +77,9 @@ and maps carry their own format versions.
 
 ### Added
 
+- In a battle every squad of both sides has a card above the orders, with its health, its mana, how many are left and
+  what it has been told. Squads can be selected, attacked and aimed at there. One bar for each hurt squad takes the
+  place of one above every head, and gold and goods make room for the hints.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
