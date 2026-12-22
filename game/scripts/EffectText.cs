@@ -43,7 +43,7 @@ internal static class EffectText
         static string Offence(int offence) => offence > 0 ? $", goes through {offence} defence" : string.Empty;
     }
 
-    /// <summary>What a player gets who leads this faction.</summary>
+    /// <summary>What a player gets who leads this faction. Keep it short: with large text a window has room for few lines.</summary>
     public static string Describe(GameContent content, FactionDef faction)
     {
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
@@ -54,13 +54,13 @@ internal static class EffectText
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
         string[] lines =
         [
-            $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
+            $"Your {string.Join(" and ", races)} troops keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience."
+                + (races.Length > 1 ? $" Garrisons are {races[0]}." : string.Empty),
             .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => $"Your culture: {(custom.Role is { } role ? Name(role) : "troops")} {Does(custom.Change)}."),
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1 && content.Races[picks.Key].Deeper is not null)
                 .Select(picks => $"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops {Does(content.Races[picks.Key].Deeper![picks.Count() - 2])}."),
-            creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
-            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.",
+            (creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.")
+                + (spells.Length > 0 ? $"\nSpells of your faith: {string.Join(", ", spells)}." : " No spells yet."),
         ];
         return string.Join('\n', lines);
     }
