@@ -98,7 +98,7 @@ the champion of one side has the mana for one spell. The margin says what that i
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
 any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
-12 to 15% below the one that gets the most.
+12 to 17% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60 more
 from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
@@ -113,8 +113,9 @@ To stay within a few minutes, the report leaves out some things:
   unit. That is wrong by 2 or 3 gold.
 - One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
   levels, and two in one army are not measured.
-- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Mend, Gust,
-  Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is worth its mana.
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Gust,
+  Mend, Shield, Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is
+  worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
