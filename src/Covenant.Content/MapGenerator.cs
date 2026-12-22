@@ -7,8 +7,8 @@ namespace Covenant.Content;
 
 /// <param name="Size">Width and height in tiles, a multiple of 32.</param>
 /// <param name="Factions">One start per faction.</param>
-/// <param name="SeaPercent">Share of the world that is open sea.</param>
-public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, int SeaPercent = 18)
+/// <param name="Landscape">What most of it looks like. Null leaves that to the seed.</param>
+public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, LandscapeDef? Landscape = null)
 {
     internal const int Smallest = 64;
     internal const int Step = 32;
@@ -38,6 +38,15 @@ public static class MapGenerator
     private const int Attempts = 40;
     private const int MaximumUnfairnessPercent = 25;
 
+    /// <summary>Where no fair world comes of a landscape this often, luck chooses another one. Whoever has chosen it keeps it.</summary>
+    private const int AttemptsPerLandscape = 10;
+
+    /// <summary>
+    /// How far apart two players begin, in percent of the longest way that their world allows. For more of them there is only one
+    /// distance that is fair to all.
+    /// </summary>
+    private const int ClosestStarts = 65;
+
     /// <summary>Places are at least this many tiles apart, so that each of them can be seen as one.</summary>
     private const int SiteSpacing = 6;
 
@@ -46,6 +55,9 @@ public static class MapGenerator
 
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
+
+    /// <summary>Share of every world that is shallow water around its sea, in percent.</summary>
+    private const int Shallows = 5;
 
     /// <summary>So many tiles of open ground lie around a start in all directions.</summary>
     private const int StartClearing = 4;
@@ -96,9 +108,11 @@ public static class MapGenerator
             throw new ContentException(missing);
         }
 
+        LandscapeDef[] landscapes = [.. content.Landscapes.Values.OrderBy(landscape => landscape.Id, StringComparer.Ordinal)];
         for (int attempt = 0; attempt < Attempts; attempt++)
         {
-            MapFile? map = TryGenerate(content, settings, seed, Rng.ForPurpose(seed, "map", attempt));
+            LandscapeDef landscape = settings.Landscape ?? landscapes[Rng.ForPurpose(seed, "landscape", attempt / AttemptsPerLandscape).Next(landscapes.Length)];
+            MapFile? map = TryGenerate(content, settings, landscape, seed, Rng.ForPurpose(seed, "map", attempt));
             if (map is not null && map.Check(content).Count == 0)
             {
                 return map;
@@ -108,10 +122,10 @@ public static class MapGenerator
         throw new InvalidOperationException($"No fair map was found for seed {seed} in {Attempts} attempts. Try a larger size or fewer players.");
     }
 
-    private static MapFile? TryGenerate(GameContent content, MapSettings settings, ulong seed, Rng rng)
+    private static MapFile? TryGenerate(GameContent content, MapSettings settings, LandscapeDef landscape, ulong seed, Rng rng)
     {
         Torus grid = new(settings.Size, settings.Size);
-        char[] tiles = PaintTerrain(grid, settings, rng);
+        char[] tiles = PaintTerrain(grid, landscape, rng);
         List<GridPoint> starts = PlaceStarts(grid, settings.Factions.Count, rng);
         foreach (GridPoint start in starts)
         {
@@ -132,7 +146,7 @@ public static class MapGenerator
             : new MapFile(
                 MapFile.CurrentVersion,
                 $"random:{settings.Size}-{seed}",
-                $"Random world {seed}",
+                $"Random world {seed}: {landscape.Name}",
                 MapLegend.Default,
                 [.. Enumerable.Range(0, grid.Height).Select(y => new string(tiles, y * grid.Width, grid.Width))],
                 [.. starts.Zip(settings.Factions, (start, faction) => new MapStart(
@@ -140,16 +154,17 @@ public static class MapGenerator
                 sites);
     }
 
-    private static char[] PaintTerrain(Torus grid, MapSettings settings, Rng rng)
+    private static char[] PaintTerrain(Torus grid, LandscapeDef landscape, Rng rng)
     {
         int[] height = Noise(grid, rng);
         int[] moisture = Noise(grid, rng);
-        int sea = AtPercent(height, settings.SeaPercent);
-        int shallows = AtPercent(height, settings.SeaPercent + 5);
-        int lowland = AtPercent(height, settings.SeaPercent + 25);
-        int hills = AtPercent(height, 82);
-        int mountains = AtPercent(height, 93);
-        int wet = AtPercent(moisture, 68);
+        int shore = landscape.Sea + Shallows;
+        int sea = AtPercent(height, landscape.Sea);
+        int shallows = AtPercent(height, shore);
+        int lowland = AtPercent(height, shore + landscape.Marshes);
+        int hills = AtPercent(height, 100 - landscape.Mountains - landscape.Hills);
+        int mountains = AtPercent(height, 100 - landscape.Mountains);
+        int wet = AtPercent(moisture, 100 - landscape.Woods);
         char[] tiles = new char[grid.Count];
         for (int index = 0; index < tiles.Length; index++)
         {
@@ -226,6 +241,13 @@ public static class MapGenerator
             }
 
             int Solitude(GridPoint point) => starts.Where((_, other) => other != moving).Min(other => grid.Distance(point, other));
+        }
+
+        if (count == 2)
+        {
+            // Two of them have the same way to each other wherever they are, so in some worlds they meet much sooner.
+            int wanted = grid.Distance(starts[0], starts[1]) * rng.Between(ClosestStarts, 100) / 100;
+            starts[1] = Enumerable.Range(0, 100).Select(_ => grid.PointAt(rng.Next(grid.Count))).MinBy(point => Math.Abs(grid.Distance(starts[0], point) - wanted));
         }
 
         return starts;

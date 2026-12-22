@@ -207,8 +207,10 @@ public partial class TownScreen : Control
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         offers.AddToGroup(ExplanationMover.OnTheLeft);
         column.AddChild(offers);
-        _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
-        _keep.TooltipText = "Off: followers with nothing to do leave for work elsewhere, or for your closest town.\nOn: everyone stays and new ones come here first, so the village grows.";
+        _keep = Widgets.Switch(
+            "Keep everyone here",
+            "Off: followers with nothing to do leave for work elsewhere, or for your closest town.\nOn: everyone stays and new ones come here first, so the village grows.",
+            () => KeepEveryone(_town!, _keep.ButtonPressed));
         _grow = Widgets.Button(string.Empty, () => Grow(_town!));
         foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
         {
@@ -356,7 +358,7 @@ public partial class TownScreen : Control
 
         PlaceDef next = Session.Content.Places[growth.Into];
         _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
-        _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
+        _grow.Text = $"Grow into a {next.Name.ToLowerInvariant()}: {EffectText.Gold(growth.Price)} gold";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
             : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;

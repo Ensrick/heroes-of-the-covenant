@@ -41,6 +41,36 @@ public class MapGeneratorTests
         });
     }
 
+    /// <summary>Whoever chooses a kind of land gets a fair world of it with nearly every seed, and can tell it from all others.</summary>
+    [Fact]
+    public void Every_landscape_gives_fair_worlds_that_look_like_it()
+    {
+        Dictionary<string, int[]> shares = [];
+        foreach (LandscapeDef landscape in Content.Landscapes.Values)
+        {
+            MapFile[] worlds = [.. Enumerable.Range(0, 24).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Landscape = landscape }, (ulong)seed))];
+            Assert.All(worlds, world => Assert.Empty(world.Check(Content)));
+            Assert.All(worlds, world => Assert.EndsWith($": {landscape.Name}", world.Name, StringComparison.Ordinal));
+            shares[landscape.Id] = [.. "~hmfw.".Select(kind => worlds.Sum(world => world.Rows.Sum(row => row.Count(tile => tile == kind))) * 100 / (worlds.Length * 128 * 128))];
+            Assert.InRange(shares[landscape.Id][0], landscape.Sea - 3, landscape.Sea + 1);
+        }
+
+        // At least one kind of ground takes up more than twice as much of the world, or five more tiles of a hundred than in any other.
+        Assert.All(shares, one => Assert.All(shares.Where(other => other.Key != one.Key), other => Assert.True(
+            one.Value.Zip(other.Value).Any(pair => Math.Abs(pair.First - pair.Second) >= 5), $"{one.Key} looks like {other.Key}: {string.Join(", ", one.Value)}")));
+    }
+
+    /// <summary>In some worlds two rivals are neighbours, and in others they need much longer to meet.</summary>
+    [Fact]
+    public void Two_players_do_not_always_begin_equally_far_apart()
+    {
+        Torus grid = new(128, 128);
+        int[] distances = [.. Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings, (ulong)seed))
+            .Select(map => grid.Distance(new GridPoint(map.Starts[0].X, map.Starts[0].Y), new GridPoint(map.Starts[1].X, map.Starts[1].Y)) / Torus.StraightStep).Order()];
+        Assert.True(distances[^6] >= distances[5] * 13 / 10, $"from {distances[5]} to {distances[^6]} tiles");
+        Assert.True(distances[0] > 40, $"nobody begins in the arms of a rival, {distances[0]} tiles away");
+    }
+
     /// <summary>There is something to find everywhere, but not everything is dangerous from the beginning.</summary>
     [Theory]
     [InlineData(128, 11)]
@@ -146,7 +176,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(5735154198623911377UL, hash.Value);
+        Assert.Equal(7260957464197229769UL, hash.Value);
     }
 
     [Fact]

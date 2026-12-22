@@ -28,6 +28,8 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, PlaceDef> Places { get; init; }
 
+    public required FrozenDictionary<string, LandscapeDef> Landscapes { get; init; }
+
     public required FrozenDictionary<string, DistrictDef> Districts { get; init; }
 
     public required FrozenDictionary<string, BuildingDef> Buildings { get; init; }

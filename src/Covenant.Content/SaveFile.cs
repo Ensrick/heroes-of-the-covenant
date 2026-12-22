@@ -50,13 +50,24 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
     public static (MapFile Map, Campaign Campaign) Load(string file, GameContent content)
     {
-        List<string> problems = [];
-        SaveFile? save = ContentLoader.Read<SaveFile>(file, problems, CurrentVersion);
+        SaveFile save;
+        try
+        {
+            save = ContentLoader.Parse<SaveFile>(file, CurrentVersion);
+        }
+        catch (JsonException error)
+        {
+            // Where the file breaks off helps nobody who only wants to play. The log has it.
+            throw new ContentException(["This saved game is damaged and cannot be loaded."], error);
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            throw new ContentException([$"{Path.GetFileName(file)}: {error.Message}"], error);
+        }
 
         // Only the land still matters. The armies and guards the map began with may long be gone.
-        problems.AddRange(save?.Map.CheckLand(content) ?? []);
-
-        if (save is null || problems.Count > 0)
+        List<string> problems = [.. save.Map.CheckLand(content)];
+        if (problems.Count > 0)
         {
             throw new ContentException(problems);
         }

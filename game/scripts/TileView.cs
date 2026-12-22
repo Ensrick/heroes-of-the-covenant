@@ -54,7 +54,7 @@ public abstract partial class TileView : Node2D
     private readonly Brush _places = new();
     private readonly Scenery _scenery;
 
-    /// <summary>The names of places lie in front of all buildings, and behind all figures.</summary>
+    /// <summary>The names of places lie in front of everything that stands on the land. Whoever loses a name loses the place.</summary>
     private readonly Brush _cloth = new();
     private readonly List<Banner> _banners = [];
 
@@ -75,7 +75,13 @@ public abstract partial class TileView : Node2D
     private readonly List<(Vector2 From, Vector2 To, IReadOnlyList<string> Lines, Color Color)> _arrows = [];
     private readonly List<(WayNote Note, Color Color)> _wayNotes = [];
 
-    /// <summary>Numbers and signs. They lie in front of everything that stands on the tiles.</summary>
+    /// <summary>The numbers and crowns of armies, and round signs. They lie in front of all figures, and behind the names of places.</summary>
+    private readonly List<Action> _marks = [];
+
+    /// <summary>Where the flags of armies are.</summary>
+    private readonly List<Rect2> _flags = [];
+
+    /// <summary>Signs lie in front of everything that stands on the tiles.</summary>
     private readonly List<Action> _signs = [];
 
     /// <summary>What they are drawn on, with everything else that lies on top.</summary>
@@ -101,6 +107,7 @@ public abstract partial class TileView : Node2D
         Place,
         Figure,
         Sign,
+        Name,
     }
 
     protected internal abstract Torus Grid { get; }
@@ -259,6 +266,8 @@ public abstract partial class TileView : Node2D
         _banners.Clear();
         _front.Clear();
         _pictured.Clear();
+        _marks.Clear();
+        _flags.Clear();
         _signs.Clear();
         _things.Clear();
         _boxes.Clear();
@@ -272,12 +281,6 @@ public abstract partial class TileView : Node2D
         }
 
         _places.DrawOn(this);
-        _cloth.DrawOn(this);
-        foreach (Banner banner in _banners)
-        {
-            banner.WriteOn(this);
-        }
-
         DrawBetween();
         _front.DrawOn(this);
         (_pictured.Position, _pictured.Scale) = (origin, Vector2.One * _zoom);
@@ -294,6 +297,9 @@ public abstract partial class TileView : Node2D
     {
         Pen = _over;
         Pen.DrawSetTransform((GetViewportRect().Size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
+        _marks.ForEach(mark => mark());
+        _cloth.DrawOn(Pen);
+        _banners.ForEach(banner => banner.WriteOn(Pen));
         foreach (Action sign in _signs)
         {
             sign();
@@ -318,7 +324,7 @@ public abstract partial class TileView : Node2D
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
 
-    /// <summary>Draws what lies in front of buildings and names, and behind figures.</summary>
+    /// <summary>Draws what lies in front of buildings, and behind figures and names.</summary>
     protected virtual void DrawBetween()
     {
     }
@@ -357,13 +363,13 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// The tile that a click means. Places and armies are drawn larger than their tile, so a click on any part of them that shows
-    /// means them: armies first, because they are drawn in front of all places, and of several
+    /// means them: names first, then armies, because they are drawn in front of all places, and of several
     /// the one closest to it, or in front of the others.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
-        foreach (Depth depth in (Depth[])[Depth.Sign, Depth.Figure, Depth.Place])
+        foreach (Depth depth in (Depth[])[Depth.Name, Depth.Sign, Depth.Figure, Depth.Place])
         {
             Thing[] hits = [.. _things.Where(thing => IsOn(thing, depth, point)).Reverse()];
             if (hits.Length > 0)
@@ -426,8 +432,12 @@ public abstract partial class TileView : Node2D
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
 
     /// <summary>Which names of places show, and where on the screen.</summary>
-    internal IEnumerable<(string Name, Rect2 Box)> Names =>
-        _banners.Select(banner => (banner.Name, new Rect2(((banner.Box.Position - _camera) * _zoom) + (GetViewportRect().Size / 2), banner.Box.Size * _zoom)));
+    internal IEnumerable<(string Name, Rect2 Box)> Names => _banners.Select(banner => (banner.Name, OnScreen(banner.Box)));
+
+    /// <summary>Where on the screen the flags of armies are.</summary>
+    internal IEnumerable<Rect2> Flags => _flags.Select(OnScreen);
+
+    private Rect2 OnScreen(Rect2 box) => new(((box.Position - _camera) * _zoom) + (GetViewportRect().Size / 2), box.Size * _zoom);
 
     /// <summary>Whether whatever stands on the tile under a point of the screen is drawn there, and not where another copy of that tile lies.</summary>
     internal bool IsDrawnAt(Vector2 screen) => ToScreen(GroundAt(screen)).DistanceTo(screen) <= TileWidth * _zoom;
@@ -543,7 +553,7 @@ public abstract partial class TileView : Node2D
         banner.KeepClearOf(_banners);
         banner.PaintOn(_cloth);
         _banners.Add(banner);
-        _boxes.Add((Depth.Place, banner.Box.Grow(2)));
+        _boxes.Add((Depth.Name, banner.Box.Grow(2)));
     }
 
     /// <summary>An army is its leader on a ring in the colour of its side, beside a flag with the number of its squads.</summary>
@@ -585,6 +595,8 @@ public abstract partial class TileView : Node2D
 
         // A troll is wider than a man, and would stand in front of its own flag.
         Rect2 flag = Flag with { Position = Flag.Position - new Vector2(Math.Max(0, height - 60) * 0.4f, 0) };
+        flag = walk?.Pace > 0 ? flag : AboveNames(foot, flag);
+        _flags.Add(new Rect2(foot + flag.Position, flag.Size));
         _front.Bar(new Rect2(flag.End.X - 1, flag.Position.Y - 3, 3, -flag.Position.Y + 3), Colors.Black);
         _front.Bar(flag.Grow(1.5f), edge);
         _front.Bar(flag, fill.Darkened(0.15f));
@@ -601,7 +613,7 @@ public abstract partial class TileView : Node2D
         }
 
         _front.Move(Vector2.Zero, 1);
-        _signs.Add(() =>
+        _marks.Add(() =>
         {
             DrawLabel(foot + flag.GetCenter() + new Vector2(0, 6), squads.ToString(System.Globalization.CultureInfo.InvariantCulture), 16, Colors.White);
             if (hasLord)
@@ -612,6 +624,21 @@ public abstract partial class TileView : Node2D
                 Pen.DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
             }
         });
+    }
+
+    /// <summary>
+    /// Raises the flag of an army above every name that would cover it. All of those belong to places further back, so they are
+    /// known already. While somebody walks past names, their flag does not jump up and down.
+    /// </summary>
+    private Rect2 AboveNames(Vector2 foot, Rect2 flag)
+    {
+        const float Gap = 5;
+        for (int tries = 0; tries < 6 && _banners.Find(banner => banner.Box.Grow(Gap - 1).Intersects(new Rect2(foot + flag.Position, flag.Size))) is { } name; tries++)
+        {
+            flag.Position = new Vector2(flag.Position.X, name.Box.Position.Y - foot.Y - Gap - flag.Size.Y);
+        }
+
+        return flag;
     }
 
     /// <summary>Somebody who stands on the map without being an army.</summary>
@@ -638,16 +665,16 @@ public abstract partial class TileView : Node2D
     protected static UnitDef LeaderOf(IReadOnlyList<(UnitDef Unit, int Level)> squads, int lord = -1) =>
         lord >= 0 ? squads[lord].Unit : squads.MaxBy(squad => (squad.Unit.Role == UnitRole.Champion, (long)squad.Unit.Price * squad.Level)).Unit;
 
-    /// <summary>Something that is drawn in front of all places and armies.</summary>
+    /// <summary>Something that is drawn in front of all places, armies and names.</summary>
     protected void Sign(Action draw) => _signs.Add(draw);
 
-    /// <summary>A round sign in the middle of a tile.</summary>
+    /// <summary>A round sign in the middle of a tile. It is higher than a name, so that it shows behind one, too.</summary>
     protected void DrawSign(Vector2 centre, string text, Color fill, Color edge)
     {
         const float Radius = 18;
         Vector2 body = centre - new Vector2(0, 16);
         _boxes.Add((Depth.Sign, new Rect2(body - new Vector2(Radius, Radius), new Vector2(Radius * 2, Radius * 2))));
-        Sign(() =>
+        _marks.Add(() =>
         {
             Pen.DrawCircle(body, Radius, edge);
             Pen.DrawCircle(body, Radius - 2, fill);

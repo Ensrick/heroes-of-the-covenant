@@ -6,8 +6,8 @@ namespace Covenant.Game;
 internal static class FollowerNews
 {
     /// <summary>
-    /// A sentence for everyone who fled, went on or was lost, in the order in which it happened, and one line for everyone who
-    /// arrived, place by place. Whatever happened to the followers of others is left out.
+    /// A sentence for everyone who fled, went on or was lost, in the order in which it happened, one for all who arrived to live
+    /// somewhere, and one for all new guards, place by place. Whatever happened to the followers of others is left out.
     /// </summary>
     public static IEnumerable<string> Describe(GameSession session, IEnumerable<CampaignEvent> events)
     {
@@ -30,21 +30,16 @@ internal static class FollowerNews
             }
         }
 
+        // Each of them fits into a row of the list at the left.
         FollowersArrived[] arrived = [.. heard.OfType<FollowersArrived>()];
-        List<string> line = [];
         if (Places(arrived.Where(arrival => arrival.Guard is null)) is { Length: > 0 } living)
         {
-            line.Add($"Followers arrived: {living}.");
+            yield return $"Arrived: {living}.";
         }
 
         if (Places(arrived.Where(arrival => arrival.Guard is not null)) is { Length: > 0 } guarding)
         {
-            line.Add($"New guards: {guarding}.");
-        }
-
-        if (line.Count > 0)
-        {
-            yield return string.Join(' ', line);
+            yield return $"New guards: {guarding}.";
         }
 
         // Whoever comes or goes knows their places, even those that their side has lost since.

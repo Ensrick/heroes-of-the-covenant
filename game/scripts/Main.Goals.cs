@@ -177,7 +177,9 @@ public partial class Main
     /// <summary>What a recruit waits for at a place of the player. Few come to a temple, so there is room to say where that has to stand.</summary>
     private string MissingFor(Site place, UnitDef unit)
     {
-        BuildingDef? building = unit.Building is { } id ? _session.Content.Buildings[id] : null;
+        // Any building of a guild is enough for its champion, and the first one is what the town offers to build.
+        BuildingDef? building = unit.Building is { } id ? _session.Content.Buildings[id]
+            : _session.Content.Buildings.Values.Where(house => house.District == unit.District).OrderBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault();
         string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
         return $"needs {building?.Name ?? $"the {district}"}"
             + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");

@@ -413,19 +413,19 @@ there.
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
-  to stand guard apart from those who came to live there. The result of a battle of the player, fought by them or by
-  their captains, tells at once who fled. Nobody hears of the followers of others, and nobody of those whom a player has
-  sent away, not even when they arrive.
+  to stand guard in another. The result of a battle of the player, fought by them or by their captains, tells at once who
+  fled. Nobody hears of the followers of others, and nobody of those whom a player has sent away, not even when they
+  arrive.
 - There is no view of the economy yet, so the ways of followers are a view of the world map of their own. The player
-  turns it on and off with W anywhere on the map, or with the Ways button next to Followers in the panel of a place of
-  theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow in the
-  colour of their side from where followers set out to where they go, the short way round, and says how many come to
-  live there, as whom the others come to guard it, and in which turn they arrive. Those who set out from the same place
-  and arrive together share a line. Every text lies on a plate right beside its own arrow, or a thin line leads back to
-  it, and covers no place, no army and no other text. Followers who come to guard the place where they already are get a
-  frame around it instead. The view shows neither where they are now nor which way they take, because that is still
-  open. Those who go on from a lost place show from where they first set out. Those whom the player sends away never
-  show.
+  turns it on and off with W anywhere on the map, or with the button "On the way" next to Followers in the panel of a
+  place of theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow
+  in the colour of their side from where followers set out to where they go, the short way round, and says how many come
+  to live there, as whom the others come to guard it, and in which turn they arrive. Those who set out from the same
+  place and arrive together share a line. Every text lies on a plate right beside its own arrow, or a thin line leads
+  back to it, and covers no place, no army and no other text. Followers who come to guard the place where they already
+  are get a frame around it instead. The view shows neither where they are now nor which way they take, because that is
+  still open. Those who go on from a lost place show from where they first set out. Those whom the player sends away
+  never show.
 
 **Open**
 

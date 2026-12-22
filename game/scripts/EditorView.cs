@@ -18,6 +18,9 @@ internal sealed partial class EditorView : TileView
     private MapFile _map = null!;
     private Torus _grid = null!;
     private GridPoint _mouse;
+
+    /// <summary>What the mouse points at, which can be the sign or the roof above the tile where it is.</summary>
+    private GridPoint? _pointed;
     private int _reach;
 
     public EditorView(GameContent content, MapFile map)
@@ -118,14 +121,40 @@ internal sealed partial class EditorView : TileView
             Sign(() => DrawLabel(name, start.Faction.Name, 14, Colors.White));
         }
 
-        if (_events.TryGetValue(tile, out MapEvent? planned))
+        if (_events.ContainsKey(tile))
         {
             DrawSign(centre, "!", Colors.RebeccaPurple, Colors.White);
-            Sign(() => DrawLabel(centre + new Vector2(0, 18), planned.Name, 14, Colors.White));
         }
     }
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Appearance : null;
+
+    /// <summary>The part of the screen that no bar covers.</summary>
+    public required Func<Rect2> FreeArea { get; init; }
+
+    /// <summary>
+    /// The name of the event that the mouse points at, and where it is on the screen. If the names of all of them showed at once,
+    /// they would cover places, armies and each other.
+    /// </summary>
+    internal (MapNote Note, Rect2 Box, Rect2 About)? EventUnderMouse
+    {
+        get
+        {
+            if (_pointed is not { } tile || !_events.TryGetValue(tile, out MapEvent? planned))
+            {
+                return null;
+            }
+
+            // Above the event, or below it where the bar at the top is too close.
+            const float Gap = 8;
+            MapNote note = new(planned.Name, Colors.White);
+            Rect2 about = ExtentOf(tile);
+            Rect2 free = FreeArea().Grow(-Gap);
+            float left = Math.Clamp(about.GetCenter().X - (note.Size.X / 2), free.Position.X, Math.Max(free.Position.X, free.End.X - note.Size.X));
+            float above = about.Position.Y - Gap - note.Size.Y;
+            return (note, new Rect2(new Vector2(left, above >= free.Position.Y ? above : about.End.Y + Gap), note.Size), about);
+        }
+    }
 
     /// <summary>What a click would change, in front of everything.</summary>
     protected override void DrawOnTop()
@@ -141,6 +170,12 @@ internal sealed partial class EditorView : TileView
             {
                 DrawFrame(centre, Colors.White);
             }
+        }
+
+        if (EventUnderMouse is { } planned)
+        {
+            Pen.DrawSetTransform(Vector2.Zero);
+            planned.Note.DrawOn(Pen, planned.Box, planned.About);
         }
     }
 
@@ -158,6 +193,7 @@ internal sealed partial class EditorView : TileView
             }
         }
 
+        _pointed = TileAt(now);
         MoveBrush(PointedAt(now));
     }
 

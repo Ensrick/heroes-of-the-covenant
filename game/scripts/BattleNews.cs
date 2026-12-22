@@ -20,7 +20,7 @@ internal static class BattleNews
             {
                 string brings = Brings(session.View, site);
                 yield return brings.Length > 0 ? $"{site.Name} is yours: {brings}."
-                    : place.Raw is { } raw && session.View.MarketOf(site) is { } market ? $"{site.Name} is yours. Its {raw.Name} goes to {market.Name}."
+                    : place.Raw is { } raw && session.View.MarketOf(site) is { } market ? $"{site.Name} is yours. {market.Name} gets its {raw.Name}."
                     : $"{site.Name} is yours.";
             }
         }

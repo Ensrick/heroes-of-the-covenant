@@ -138,7 +138,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.F9);
         await Photograph("broken-save");
         await Choose("Back");
-        await FailToContinue("JSON");
+        await FailToContinue("This saved game is damaged and cannot be loaded.");
         File.Delete(GameSession.QuickSave);
         await Press(Key.F9);
         await Photograph("no-save");
@@ -487,7 +487,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int played = main.Sounds.Played;
         await Choose("Controls (F1)");
         Check(main.Sounds.Played > played, "a button can be heard");
-        Check(WordsInDialog().Any(text => text.StartsWith("Show the way of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
+        Check(WordsInDialog().Any(text => text.StartsWith("Show the path of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
         await Photograph("controls");
         await Choose("Back");
         await Choose("Options");
@@ -609,7 +609,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         UnitDef cheapest = campaign.RecruitableTroops(capital)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
-        Check(main.PlacePanel.Guards.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
+        Check(main.PlacePanel.Guards.Contains($". Room for {EffectText.Rooms(campaign.RoomAt(temple))}.", StringComparison.Ordinal)
             && main.PlacePanel.Guards.StartsWith(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
             $"the panel of a place tells who guards it and how much room it has, not \"{main.PlacePanel.Guards}\"");
         await Photograph("place");
@@ -619,7 +619,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)\n", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
-        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor heroes join at a temple");
+        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor champions join at a temple");
         await Choose("Back");
 
         Arrange(session, () => army.Position = capital.Position);
@@ -627,7 +627,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("recruit");
         Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
-            && ButtonNamed("Mage").Text.Contains("\nneeds the Mages' guild\n", StringComparison.Ordinal), "the capital's barracks and range let two heroes join");
+            && ButtonNamed("Mage").Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);
@@ -640,6 +640,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string[] stores = [.. main.Stores.Select(store => store.Text)];
         Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.Skip(1).Select(store => store.TooltipText.Split(' ')[0]).SequenceEqual(["Food", "Drink", "Armaments", "Crystal"]),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
+        Check(stores.Skip(1).All(store => int.TryParse(store, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out _)),
+            $"every good has a single number there, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
         Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
@@ -895,6 +897,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Owner = session.HumanPlayer;
             temple.Guards.Clear();
             player.Gold += 1000;
+            while (campaign.FreeRoomAt(capital) > 0)
+            {
+                capital.Guards.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), capital.Guards[0].Unit, level: 1));
+            }
         });
         int followers = capital.Followers;
         UnitDef guard = campaign.GuardsOffered(capital, temple)[0];
@@ -904,6 +910,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Send followers");
         await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
         await Photograph("send-followers");
+        Check(ButtonNamed($"{capital.Name}, as guards") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody is offered to stand guard where there is no room");
         await Choose($"{temple.Name}, yours");
         await Photograph("send-how");
         await Choose($"Stand guard as {guard.Name}");
@@ -913,6 +920,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Followers");
         await TurnTheSwitchForFollowers(player);
         Check(player.DirectsFollowers && main.Dialog.Visible, "the player sends all followers themselves now, and still sees them");
+        Check(WordsInDialog().Any(text => text.Contains($"Guards: {capital.Guards.Count} of {campaign.RoomAt(capital)}. The followers wait until you send them.", StringComparison.Ordinal)), "the words say who waits: the followers, and not the guards");
         await Photograph("followers-by-hand");
         await Choose("Back");
         await EndTurn();
@@ -1168,7 +1176,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await Choose("Enter town");
         await Open(TownPart.Work);
-        Check(Find<Label>(main.TownScreen.Work).Any(words => words.Text.EndsWith(" wanted", StringComparison.Ordinal)), "the town says how many the player wants where there are too few");
+        Label[] about = [.. Find<Label>(main.TownScreen.Work)];
+        Check(about.Any(words => words.Text.EndsWith("workers wanted", StringComparison.Ordinal)), "the town says how many the player wants where there are too few");
+        Check(about.All(words => words.GetThemeFont("font").GetMultilineStringSize(words.Text, fontSize: words.GetThemeFontSize("font_size")).X <= words.Size.X + 1), "and nothing of that is cut off");
         await Photograph($"{pictures}work-short");
         await Press(Key.Escape);
         await SaveAndLoad();
@@ -1195,13 +1205,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             village.Guards.Clear();
         });
         await DoubleClickOn(village.Position);
-        Check(main.TownScreen.Town == village && ButtonNamed($"{session.Content.Places[growth.Into].Name}: {EffectText.Gold(growth.Price)} gold") is { Disabled: true }, "a small village cannot become a town yet");
+        string grow = $"Grow into a town: {EffectText.Gold(growth.Price)} gold";
+        Check(main.TownScreen.Town == village && ButtonNamed(grow) is { Disabled: true }, "a small village cannot become a town yet");
         BuildingDef house = session.Content.Buildings["base:counting-house"];
         await Choose("Treasury");
         await Choose(house.Name);
         Check(village.Buildings.SequenceEqual([house.Id]) && campaign.WorkAt(village).Single() is { Workers: 10, Places: 10 }, $"ten followers work in the village, not \"{main.Message}\"");
         await Photograph($"{pictures}village");
-        await Choose("Nobody leaves");
+        await Choose("Keep everyone here");
         await Press(Key.Escape);
         await EndTurn();
         Check(village.KeepsEveryone && village.Followers >= 14, $"nobody leaves the village, so {village.Followers} live there");
@@ -1209,8 +1220,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () => village.Followers = growth.Followers);
         await LookAt(village);
         await Choose("Enter village");
-        await Choose($"{session.Content.Places[growth.Into].Name}: {EffectText.Gold(growth.Price)} gold");
-        Check(village.Place == growth.Into && village.Followers == growth.Followers && main.TownScreen.Town == village, $"the village is a town now, not \"{main.Message}\"");
+        string name = village.Name;
+        await Choose(grow);
+        Check(village.Place == growth.Into && village.Followers == growth.Followers && main.TownScreen.Town == village && main.Message.Contains($"{name} is a town now.", StringComparison.Ordinal), $"the village is a town now, not \"{main.Message}\"");
         await Photograph($"{pictures}village-grown");
         await Press(Key.Escape);
         await SaveAndLoad();
@@ -1256,6 +1268,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
             "the travellers show whom the player can hire and what the merchant sells");
+        Check(ButtonNamed(artifact.Name).Text.Replace('\n', ' ').EndsWith($" gold {EffectText.EffectOf(artifact)}", StringComparison.OrdinalIgnoreCase), $"what it does stands on the button too, not \"{ButtonNamed(artifact.Name).Text}\"");
         (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
         Check(ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
         await Choose("Wolf Rider, level 2");
@@ -1372,11 +1385,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         Check(!campaign.State.Journeys.Contains(coming), "the guard of the computer has arrived in the turns of the others");
-        Check(main.Message.Contains($"Followers arrived: 2 at {temple.Name}.", StringComparison.Ordinal)
+        Check(main.Message.Contains($"Arrived: 2 at {temple.Name}.", StringComparison.Ordinal)
             && !main.Message.Contains(" at Capital", StringComparison.Ordinal) && !main.Message.Contains("a place", StringComparison.Ordinal),
             $"the player hears of their own followers who arrived, and of nobody else, not \"{main.Message}\"");
         await Photograph("followers-arrived");
-        await Choose("Ways (W)");
+        Button[] news = [.. Find<Button>(main.TurnList).Where(row => row.Text.StartsWith("Arrived: ", StringComparison.Ordinal) || row.Text.StartsWith("New guards: ", StringComparison.Ordinal))];
+        Check(news.Length == 2 && Array.TrueForAll(news, row => row.GetThemeFont("font").GetStringSize(row.Text, fontSize: row.GetThemeFontSize("font_size")).X <= row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X),
+            $"the list tells who arrived and who stands guard, and nothing is cut off, not \"{string.Join(", ", news.Select(row => row.Text))}\"");
+        await Choose("On the way (W)");
         Check(!main.World.ShowsWays && !main.Ways.ButtonPressed, "the button hides the ways again");
     }
 
@@ -1528,14 +1544,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("no-maps");
         await Choose("New map");
         await Photograph("new-map");
-        await Choose("Random world, 64");
+        await Choose("Random world, 64 by 64");
         await Press(Key.Escape);
         await Choose("Leave the editor");
         Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
         await GoOnWithTheLastGame();
         await Choose("Your own maps");
         await Choose("New map");
-        await Choose("Open grass, 64");
+        await Choose("Open grass, 64 by 64");
         EditorScreen editor = main.Editor!;
         Check(editor.IsOpen && ButtonNamed("Play").Disabled && !Directory.Exists(GameSession.OwnMaps), "a new map cannot be played, and leaves no file before it changes");
 
@@ -1558,6 +1574,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOn(new GridPoint(16, 24));
         await Choose("Another faction");
         await Photograph("another-faction");
+        await Choose("Cancel");
+        Check(!main.Dialog.Visible, "whoever wants no other faction gets back to the map");
+        await Choose("Another faction");
         await Choose("Choose");
         await ClickOn(new GridPoint(48, 48));
         await Choose("Brewing village");
@@ -1729,6 +1748,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Choose your rivals");
         Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
+        Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == GameSession.LoadContent().Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
@@ -1756,16 +1776,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
         Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
-        Check(WordsInDialog().Contains("You meet Chaos and 2 whom luck decides about."), "one line says whom the player meets");
+        Check(WordsInDialog().Contains("You meet Chaos and 2 other rivals."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         FactionDef shown = Summary().Faction!;
+        Select(Land!, "Highlands");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
         GameSession session = main.Session!;
+        Check(session.Map.Name.EndsWith(": Highlands", StringComparison.Ordinal) && main.Message.StartsWith(session.Map.Name, StringComparison.Ordinal), $"the world has the land that the player chose, and says so, not \"{main.Message}\"");
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
         Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
         Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
@@ -1774,7 +1796,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
         string described = EffectText.Describe(session.Content, player.Faction);
-        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
+        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("Elf chosen twice: Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
@@ -1894,7 +1916,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         MapEvent[] lessons = [.. GameSession.LoadMaps(GameSession.LoadContent())[0].Events];
         Check(main.Editor!.Map.Events.SequenceEqual(lessons), "nothing is left of an event that nobody has planned");
         await LookAt(lessons[0].Position);
-        await ClickOn(lessons[0].Position, above: 10, MouseButton.Right);
+        Check(main.Editor.View.EventUnderMouse is null, "no event shows its name, so that none covers anything");
+        await MoveMouse(main.Editor.View.ToScreen(lessons[0].Position, above: 24), by: Vector2.One, held: 0);
+        Check(main.Editor.View.EventUnderMouse is { } named && named.Note.Title == lessons[0].Name && main.Editor.View.FreeArea().Encloses(named.Box), "the event under the mouse does, where no bar covers it");
+        await Photograph("large-event-name");
+        await ClickOn(lessons[0].Position, above: 24, MouseButton.Right);
         await ScrollTo(Find<CheckButton>(main.Dialog).Single());
         await Photograph("large-lesson-form");
         await Choose("Done");
@@ -1906,6 +1932,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ReadLargeLessons();
         GameSession session = NewGame("Order");
         main.StartSession(session);
+        await NextFrames();
+        Check(main.Overview.WidestMark < main.Overview.Size.X / 25, $"marks hide no land on the small map, which is only {main.Overview.Size.X} points wide with large text");
         await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
@@ -2287,6 +2315,28 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is null && main.World.Visible, "and the map comes back");
     }
 
+    /// <summary>The buttons of all spells, side by side for whoever looks at the pictures: no sign may lie across a name.</summary>
+    private async Task LookAtAllSpells()
+    {
+        GameContent content = GameSession.LoadContent();
+        GridContainer buttons = new() { Columns = 10 };
+        foreach (SpellDef spell in content.Spells.Values.OrderBy(spell => spell.Name, StringComparer.Ordinal))
+        {
+            ActionButton button = new(() => { });
+            ActionBar.Picture(button, spell, content.Elements[spell.Element]);
+            button.Explain("1", spell.Name);
+            buttons.AddChild(button);
+        }
+
+        PanelContainer panel = Widgets.Panel();
+        panel.AddChild(buttons);
+        CanvasLayer above = new() { Layer = 100 };
+        above.AddChild(panel);
+        main.AddChild(above);
+        await Photograph("all-spells");
+        above.QueueFree();
+    }
+
     /// <summary>
     /// Everybody who is no ordinary soldier, side by side for whoever looks at the pictures. After that the creatures of the
     /// circles fight each other, half of them on each side, however large or strange they are.
@@ -2299,6 +2349,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.AddChild(above);
         await Photograph("all-creatures");
         above.QueueFree();
+        await LookAtAllSpells();
+
+        // Those who are as tall as a house still fit into a narrow picture, where the edges would cut off their arms.
+        PortraitPainter painter = new();
+        Rect2 narrow = new(0, 0, 100, 160);
+        foreach (UnitDef giant in units.Where(unit => unit.Look is { Mount: null, Size: >= 14000 }))
+        {
+            painter.Paint(new Person(giant.Look!, Colors.White), narrow, usual: 1);
+            Check(painter.Shown.Position.X >= -5 && painter.Shown.End.X <= narrow.End.X + 5, $"the arms of {giant.Name} fit into a narrow picture, not {painter.Shown} into {narrow}");
+        }
 
         GameSession session = await WalkIntoBattle("circle-creatures-world");
         List<Squad> army = session.HumanArmies.Single().Squads;
@@ -2755,7 +2815,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private static IEnumerable<T> Find<T>(Node within)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
 
-    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+    /// <summary>All lists in the open window but that for the land, which only random worlds have.</summary>
+    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog).Where(list => list != Land);
+
+    /// <summary>The list that says what most of a random world looks like.</summary>
+    private OptionButton? Land => Find<OptionButton>(main.Dialog).SingleOrDefault(list => list.TooltipText == NewGameForm.AboutLand);
 
     /// <summary>What the window before a game says about the faction of the player.</summary>
     private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(VBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();

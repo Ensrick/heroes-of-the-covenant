@@ -854,7 +854,7 @@
         "player": 0
       },
       "then": {
-        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the way of your army, and right-click it again to go. Its guards are weaker than your army, so you can let the computer lead that battle."
+        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, so you can let the computer lead that battle."
       },
       "isLesson": true
     },
@@ -951,7 +951,7 @@
         "player": 1
       },
       "then": {
-        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the way of your army, and right-click it again to go. Its guards are weaker than your army, so you can let the computer lead that battle."
+        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, so you can let the computer lead that battle."
       },
       "isLesson": true
     },

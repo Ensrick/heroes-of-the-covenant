@@ -62,14 +62,14 @@ internal static class EffectText
         [
             .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"{(isYours ? "Your" : "Their")} culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1)
-                .Select(picks => ($"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
+                .Select(picks => ($"{content.Races[picks.Key].Name} chosen {(picks.Count() == 2 ? "twice" : "three times")}: {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
         ];
         string[] lines =
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            .. races.Length > 1 ? [$"The first race leads: {whose} first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
+            .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
         ];
         return string.Join('\n', lines);
@@ -84,7 +84,7 @@ internal static class EffectText
         $"{spell.Name}, {spell.Mana} mana\n{Describe(spell, strength => strength)}\n{Needs(content, spell.Building, district: null)}";
 
     private static string Needs(GameContent content, string? building, string? district) =>
-        building is not null ? $"Needs: {content.Buildings[building].Name}" : district is not null ? $"Needs: {content.Districts[district].Name}" : "Needs no building";
+        building is not null ? $"Needs: {content.Buildings[building].Name}" : district is not null ? $"Needs: any building of the {content.Districts[district].Name}" : "Needs no building";
 
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>
     public static string Describe(GameContent content, FactionDef people, Attitude attitude) => content.Rules.Surcharges.For(attitude) switch
@@ -295,18 +295,21 @@ internal static class EffectText
         return effects.Count == 0 ? $"{spell.Name}: no effect" : $"{spell.Name}: {string.Join(", ", effects)}";
     }
 
-    public static string Describe(ArtifactDef artifact)
+    public static string Describe(ArtifactDef artifact) => $"{artifact.Name}: {EffectOf(artifact)}";
+
+    /// <summary>What an artifact does, like "the army goes 4 tiles farther".</summary>
+    public static string EffectOf(ArtifactDef artifact)
     {
         (bool IsPresent, string Text)[] effects =
         [
             (artifact.Army is not null, $"{Describe(artifact.Army)} for the whole army"),
             (artifact.Bearer is not null, Describe(artifact.Bearer)),
-            (artifact.March > 0, $"+{artifact.March} movement for the army"),
+            (artifact.March > 0, $"the army goes {Tiles(artifact.March)} tiles farther"),
             (artifact.Sight > 0, $"the army sees {Tiles(artifact.Sight)} tiles farther"),
             (artifact.Healing > 0, $"the army heals {artifact.Healing / 100}% more per turn"),
             (artifact.Mana > 0, $"+{artifact.Mana} mana"),
         ];
-        return $"{artifact.Name}: {string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text))}";
+        return string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
 
     private static string Describe(SquadChange? change)

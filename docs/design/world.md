@@ -27,7 +27,8 @@
   that costs little, two if it costs much or can go either way, and three for a defeat. It is about those of the
   selected army who march, or else about the strongest army of the player. While the captains are still weighing it up,
   without an army, and in the map editor, a single grey sword says that somebody is there.
-- The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
+  Names lie in front of everything that stands on the land. An army that stands behind one raises its flag above it.
+- The path on show is a line of dots, in front of buildings and behind names: white as far as this turn reaches, and amber
   after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
   long the way takes, whom the army joins there, or how strong both sides are and what the captains expect, and that
   another right-click goes. An army that has set out already needs none, except to begin a battle. Where nobody can go,
@@ -38,10 +39,11 @@
   armies and places, a cross over those whom the selected army would have to fight, and a barred circle where nobody can
   walk.
 - A small map in the corner shows the whole world with places, armies and what is on the screen. What the player owns is
-  larger there and has a white edge, and places that belong to nobody are only a frame. A click goes there. The
-  place where the player began is in its middle, because a world without edges has no middle of its own.
+  larger there and has a white edge, and places that belong to nobody are only a frame. With large text the map is
+  smaller, and so are its marks and lines. A click goes there. The place where the player began is in its middle, because
+  a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
-  in front of buildings. A click on any part of something that shows means it: armies first, and of several
+  in front of buildings. A click on any part of something that shows means it: names first, then armies, and of several
   things the one in front.
 - An army is seen walking its way, about eight tiles in a second, and a long way takes little more than two seconds. The
   view goes with it when the player sends it, and stays where it is when the army marches on by itself at the end of the
@@ -72,8 +74,9 @@
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.
-- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow strong
-  for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says nothing.
+- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow
+  strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
+  nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
   fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
@@ -431,6 +434,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
   everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself joins
   by chance: first the ready-made factions, then others, each of another faith.
+- **Provisional.** Every random world has one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts
+  or wetlands. You choose it, or leave it to luck. It says how much of the world is sea, hills, mountains, forest and
+  marsh, so it changes how fast armies are, which creatures live there and which hamlets there are. The first line of the
+  game names it. The numbers are in `content/base/landscapes.json`, and a pack can add others.
+- **Provisional.** In a duel the two of you begin between two thirds and all of the longest distance apart that the
+  world allows, so in some worlds rivals meet much sooner. With more players everyone begins as far from all others as
+  possible, because nothing else would be fair.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
@@ -443,7 +453,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
-`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, and
-`mapcheck 100 8` a hundred worlds for eight players.
+`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, `mapcheck 100 8` a hundred
+worlds for eight players, and `mapcheck 100 2 base:coasts` a hundred with that kind of land.
 
 **Wanted, not built yet** (decided): legendary creatures that can join an army.

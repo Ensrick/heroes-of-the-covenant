@@ -1152,9 +1152,13 @@ public partial class Main : Node
         {
             Site to = place.Site;
             int turns = campaign.JourneyTurns(place.Cost);
+
+            // Whoever cannot live there needs room to stand guard.
+            bool isFull = to.Owner == player && (to == from || !campaign.PlaceOf(to).IsSettled) && campaign.FreeRoomAt(to) == 0;
+            string when = $"{turns} {(turns == 1 ? "turn" : "turns")}";
             return new Choice(
-                to == from ? $"{to.Name}, as guards\nready in {turns} {(turns == 1 ? "turn" : "turns")}" : $"{to.Name}, {WhoseIs(to)}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
-                () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
+                (to == from ? $"{to.Name}, as guards\n" : $"{to.Name}, {WhoseIs(to)}\n") + (isFull ? "not enough room" : to == from ? $"ready in {when}" : $"{when} away"),
+                isFull ? null : () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
                 to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
     }
@@ -1227,6 +1231,7 @@ public partial class Main : Node
             return;
         }
 
+        const int LettersOnWares = 32;
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int gold = campaign.State.Players[player].Gold;
@@ -1241,7 +1246,7 @@ public partial class Main : Node
             wares.Add(deal > 0
                 ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.", Look: ChoiceState.NotNow)
                 : new Choice(
-                    $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
+                    $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn\nYour goods bring more gold",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
                     $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
                     Look: ChoiceState.NotNow,
@@ -1269,7 +1274,7 @@ public partial class Main : Node
         }
 
         Choice Sell(ArtifactDef artifact) =>
-            new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
+            new($"{artifact.Name}\n{artifact.Price} gold\n{Capitalized(Widgets.Wrapped(EffectText.EffectOf(artifact), LettersOnWares))}", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
                 $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
     }
 
@@ -1367,8 +1372,10 @@ public partial class Main : Node
 
     private void Grow(Site place)
     {
+        // A place that is only called by its kind gets another name with it.
+        string name = place.Name;
         CommandResult result = _session.Execute(new GrowSettlement(place.Id));
-        Say(result.IsDone ? $"{place.Name} has grown: {_session.View.PlaceOf(place).Name}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"{name} is a {_session.View.PlaceOf(place).Name.ToLowerInvariant()} now." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
@@ -1482,7 +1489,7 @@ public partial class Main : Node
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            $"Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
+            $"Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
             null,
             Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
@@ -2396,7 +2403,7 @@ public partial class Main : Node
             _strength.TooltipText = $"Strength: what this army is worth with the wounds it has. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
-            _noticed.Text = noticed.Split(' ')[0];
+            _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
             _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
         }
 
@@ -2444,7 +2451,7 @@ public partial class Main : Node
 
     private int FullHealth(UnitDef unit, int level) => Combat.AtLevel(_session.Content.Rules, unit, unit.Health, level) * unit.Figures;
 
-    /// <summary>Every balance with its worth in gold, and how the gold changes every turn with all of that in it.</summary>
+    /// <summary>Every balance, and how the gold changes every turn with all of them in it. What each is worth in gold stands in its explanation.</summary>
     private void RefreshGoods(int gold)
     {
         PlayerView view = _session.View;
@@ -2469,7 +2476,7 @@ public partial class Main : Node
         void ShowGood(SignLabel label, string name, string use, int made, int needed, string compared)
         {
             int worth = Trade.GoldFor(rules, made - needed);
-            label.ShowBalance(made - needed, worth);
+            label.ShowBalance(made - needed);
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
                 : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.") + compared;
@@ -2480,7 +2487,7 @@ public partial class Main : Node
             int left = yields.Food - needs.Food;
             int worth = Trade.GoldForFood(rules, left);
             Hunger hunger = view.HungerOf(player);
-            _food.ShowBalance(left, worth);
+            _food.ShowBalance(left);
             _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
                 + (left == 0 ? "That is just enough."
                     : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")
@@ -2695,7 +2702,7 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
-        _ways = Widgets.Toggle("Ways (W)", Nothing);
+        _ways = Widgets.Toggle("On the way (W)", Nothing);
         _ways.Toggled += ShowWays;
         _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"

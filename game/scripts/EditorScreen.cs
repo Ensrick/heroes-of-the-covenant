@@ -63,7 +63,7 @@ internal sealed partial class EditorScreen : Node
     {
         (_content, _folder, _file, _dialog, _stills, _written) = (content, folder, file, dialog, stills, map);
         _editor = new MapEditor(content, map);
-        _view = new EditorView(content, map);
+        _view = new EditorView(content, map) { FreeArea = AreaBetweenBars };
         _view.Touched += Use;
         _view.Opened += Open;
         if (map.Starts is [MapStart first, ..])
@@ -412,6 +412,12 @@ internal sealed partial class EditorScreen : Node
         return tool;
     }
 
+    private Rect2 AreaBetweenBars()
+    {
+        Vector2 screen = _view.GetViewportRect().Size;
+        return new Rect2(0, _top.Size.Y, screen.X, screen.Y - _top.Size.Y - _bottom.Size.Y);
+    }
+
     private void AskWhoStarts(Tool tool)
     {
         FactionForm form = new(_content, _lastFaction, _stills);
@@ -420,7 +426,7 @@ internal sealed partial class EditorScreen : Node
             _lastFaction = form.Wish;
             FactionDef faction = Factions.Distinguish(_content, form.Faction, _editor.Map.Starts.Select(start => start.Faction));
             Choose(tool with { Use = tile => _editor.PutStart(tile, faction) });
-        }));
+        }), ("Cancel", Nothing));
     }
 
     /// <param name="IsBrush">Whether it paints with the brush and while the mouse moves. Everything else is placed once for every click.</param>
