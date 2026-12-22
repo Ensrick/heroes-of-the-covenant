@@ -1,3 +1,4 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
@@ -63,6 +64,27 @@ public static class Appraiser
 
         margin /= battles / 2;
         return (int)(((2 * Stake) + caster.Price) * margin / (10L * Math.Max(1, edge)));
+    }
+
+    /// <summary>
+    /// How much better the army of a people is than one of the same types of troops as they are in the unit files. It is in
+    /// basis points: 1000 is as much as an army whose figures are all 10% better. Every squad is of one of the races that the
+    /// people have picked.
+    /// </summary>
+    /// <param name="types">The conventional types to choose from, in the version of the race without traits.</param>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed)
+    {
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            Rng rng = Rng.ForPurpose(seed, "people", number);
+            List<UnitDef> army = Draw(types, 3 * Stake, rng);
+            IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.Units[content.Races[people.Races[rng.Next(people.Races.Count)]].VersionOf(type.Id)])];
+            margin += Duels.Play(content.Rules, Duels.Setups(versions, changesOf: unit => content.ChangesOf(people, unit)), Duels.Setups(army), 2, seed + (ulong)number).Margin;
+        }
+
+        return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>

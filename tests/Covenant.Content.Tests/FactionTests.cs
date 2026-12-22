@@ -209,6 +209,39 @@ public sealed class FactionTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Everybody can recruit light infantry, a creature and two heroes here, so a quarter of all recruits are light infantry. With
+    /// several races there are more versions of it to choose from, and still no more of it.
+    /// </summary>
+    [Theory]
+    [InlineData("human human human")]
+    [InlineData("dwarf elf elf")]
+    [InlineData("human elf dwarf")]
+    public void The_computer_calls_creatures_and_heroes_as_often_for_every_mix_of_races(string races)
+    {
+        const int Games = 400;
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with
+        {
+            Sites = [new MapSite("capital", "base:capital", "Capital", 6, 4, 0, [])],
+        };
+        map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races(races) } }, map.Starts[1]] };
+        UnitDef[] recruits = [.. Enumerable.Range(0, Games).Select(RecruitOf)];
+        UnitDef[] soldiers = [.. recruits.Where(unit => unit.Conventional)];
+        Assert.InRange(soldiers.Length, Games / 5, Games * 3 / 10);
+        Assert.All(Races(races).GroupBy(race => race), picks =>
+            Assert.InRange(soldiers.Count(unit => unit.Race == picks.Key), soldiers.Length * picks.Count() / 4, soldiers.Length * picks.Count() * 5 / 12));
+
+        UnitDef RecruitOf(int seed)
+        {
+            Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: null);
+            Site capital = campaign.State.Sites[0];
+            (capital.Owner, capital.Followers) = (0, 10);
+            capital.Buildings.AddRange(["base:barracks", "base:mages-tower", "base:summoning-circle"]);
+            campaign.State.Players[0].Gold = 10_000;
+            return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
+        }
+    }
+
     private static CommandResult Finish(Campaign campaign, bool isPlayed)
     {
         if (!isPlayed)
