@@ -162,6 +162,8 @@ public partial class BattleView : Node2D
     public Func<Rect2> SeenArea { get; set; } = null!;
 
     /// <summary>All figures for whom a content pack has pictures.</summary>
+    internal IReadOnlyList<BattleActor> Actors => _actors;
+
     internal IEnumerable<SpritePlayer> SpritePlayers => _actors.Select(actor => actor.Sprite).OfType<SpritePlayer>();
 
     /// <summary>Whether the pictures that the battle needs so far have been loaded.</summary>
