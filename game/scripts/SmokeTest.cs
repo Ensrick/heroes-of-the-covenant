@@ -2312,6 +2312,28 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is null && main.World.Visible, "and the map comes back");
     }
 
+    /// <summary>The buttons of all spells, side by side for whoever looks at the pictures: no sign may lie across a name.</summary>
+    private async Task LookAtAllSpells()
+    {
+        GameContent content = GameSession.LoadContent();
+        GridContainer buttons = new() { Columns = 10 };
+        foreach (SpellDef spell in content.Spells.Values.OrderBy(spell => spell.Name, StringComparer.Ordinal))
+        {
+            ActionButton button = new(() => { });
+            ActionBar.Picture(button, spell, content.Elements[spell.Element]);
+            button.Explain("1", spell.Name);
+            buttons.AddChild(button);
+        }
+
+        PanelContainer panel = Widgets.Panel();
+        panel.AddChild(buttons);
+        CanvasLayer above = new() { Layer = 100 };
+        above.AddChild(panel);
+        main.AddChild(above);
+        await Photograph("all-spells");
+        above.QueueFree();
+    }
+
     /// <summary>
     /// Everybody who is no ordinary soldier, side by side for whoever looks at the pictures. After that the creatures of the
     /// circles fight each other, half of them on each side, however large or strange they are.
@@ -2324,6 +2346,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.AddChild(above);
         await Photograph("all-creatures");
         above.QueueFree();
+        await LookAtAllSpells();
 
         // Those who are as tall as a house still fit into a narrow picture, where the edges would cut off their arms.
         PortraitPainter painter = new();
