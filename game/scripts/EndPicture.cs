@@ -59,7 +59,10 @@ internal sealed partial class EndPicture : Control
 internal sealed class EndPainter(Brush brush)
 {
     /// <summary>Height of the box for which everything has its usual size.</summary>
-    private const float UsualHeight = 240;
+    private const float UsualHeight = 256;
+
+    /// <summary>Room for the flag of the castle, which is the highest thing.</summary>
+    private const float Sky = 16;
     private const float CastleSize = 1.32f;
     private const float RulerSize = 1.15f;
     private const float PeopleSize = 0.78f;
@@ -77,7 +80,7 @@ internal sealed class EndPainter(Brush brush)
     public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, HouseShape houses, float time)
     {
         float scale = size.Y / UsualHeight;
-        Vector2 middle = new(size.X / 2, 0);
+        Vector2 middle = new(size.X / 2, Sky * scale);
         (Color far, Color near, Color glow) = isBright
             ? (new Color("8fae5c"), new Color("4d7034"), new Color("ffe9a3"))
             : (new Color("4a4a42"), new Color("23251f"), new Color("c2502a"));

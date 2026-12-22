@@ -29,7 +29,12 @@ internal sealed partial class JournalPage : VBoxContainer
             foreach ((_, string name, string text) in told[turn])
             {
                 lines.AddChild(new StoryLine(SignShape.Spells, name, Widgets.Gilt));
-                lines.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+
+                // Below its name, not below the sign.
+                MarginContainer below = new();
+                below.AddThemeConstantOverride("margin_left", StoryLine.TextBegins);
+                below.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+                lines.AddChild(below);
             }
 
             foreach (ChronicleEntry entry in written[turn])

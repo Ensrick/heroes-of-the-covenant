@@ -22,10 +22,10 @@ internal sealed partial class EndPage : VBoxContainer
 
         Chronicle chronicle = session.View.State.Players[session.HumanPlayer].Chronicle;
         HBoxContainer numbers = new();
-        numbers.AddChild(Number(session.View.State.Turn, "turns", string.Empty));
-        numbers.AddChild(Number(chronicle.BattlesWon, "battles won", string.Empty));
-        numbers.AddChild(Number(chronicle.BattlesLost, "battles lost", string.Empty));
-        numbers.AddChild(Number(chronicle.MostPlaces, "places held", "The most towns, temples, villages and hamlets that you had at the same time."));
+        numbers.AddChild(Number(session.View.State.Turn, session.View.State.Turn == 1 ? "turn" : "turns", string.Empty));
+        numbers.AddChild(Number(chronicle.BattlesWon, chronicle.BattlesWon == 1 ? "battle won" : "battles won", string.Empty));
+        numbers.AddChild(Number(chronicle.BattlesLost, chronicle.BattlesLost == 1 ? "battle lost" : "battles lost", string.Empty));
+        numbers.AddChild(Number(chronicle.MostPlaces, chronicle.MostPlaces == 1 ? "place held" : "places held", "The most towns, temples, villages and hamlets that you had at the same time."));
         numbers.AddChild(Number(
             chronicle.StrongestArmy?.Strength ?? 0, "strongest army", chronicle.StrongestArmy is { } army ? $"The strength of the strongest army that you ever had. It had {army.Squads} squads." : string.Empty));
         AddChild(numbers);
