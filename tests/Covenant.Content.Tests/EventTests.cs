@@ -87,6 +87,86 @@ public sealed class EventTests : IDisposable
     }
 
     [Fact]
+    public void Taking_any_place_of_a_kind_can_set_it_off()
+    {
+        MapFile map = CampaignTests.Map(new MapSite("mill", "base:village", "Mill", 8, 4, 0, []));
+        Campaign campaign = CampaignTests.Start(map with
+        {
+            Events = [Plan(new EventCause(HoldsAny: PlaceKind.Village), Nothing), Plan(new EventCause(HoldsAny: PlaceKind.Temple), Nothing) with { Id = "temple" }],
+        });
+        Assert.Empty(campaign.State.Players[0].Journal);
+        Assert.Equal([new EventHappened(0, "event")], StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(8, 4))).Events));
+    }
+
+    /// <summary>The second player is led by the computer.</summary>
+    [Fact]
+    public void Explanations_are_for_people_and_hold_no_army_up()
+    {
+        GridPoint goal = new(4, 14);
+        Campaign campaign = Start(
+            Plan(new EventCause(Within: 2), new EventEffect("Look around!")) with { IsLesson = true },
+            Plan(new EventCause(Turn: 2), new EventEffect("Spring has come")) with { Id = "spring" },
+            Plan(new EventCause(After: "spring"), new EventEffect("Take a village.")) with { Id = "village", IsLesson = true });
+        Assert.Equal([new EventHappened(0, "event")], StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, goal)).Events));
+        Assert.Equal(goal, campaign.State.Armies[0].Position);
+        Assert.Equal([new EventHappened(0, "spring"), new EventHappened(0, "village")], StoryOf(CampaignTests.PlayRound(campaign)));
+        Assert.Equal([new EventHappened(1, "spring")], StoryOf(CampaignTests.PlayRound(campaign)));
+    }
+
+    /// <summary>The map that explains the game is also one of those on which the computer plays against itself.</summary>
+    [Fact]
+    public void Explanations_change_no_game()
+    {
+        MapFile map = FirstSteps();
+        Assert.All(map.Events, planned => Assert.True(planned.IsLesson));
+        MapFile silent = map with { Events = [.. map.Events.Select(planned => planned with { When = new EventCause(Turn: 1000) })] };
+        Campaign[] games = [.. ((MapFile[])[map, silent]).Select(each => each.StartCampaign(Content, 5, humanStart: null))];
+        while (games[0].State.Turn < 12)
+        {
+            Array.ForEach(games, game => CampaignAi.PlayTurn(game));
+            Assert.Equal(games[1].State.Hash(), games[0].State.Hash());
+        }
+
+        Assert.All(games[0].State.Players, player => Assert.Empty(player.Journal));
+    }
+
+    /// <summary>Whoever plays there for the first time reads a few short texts, each at the right moment, about something that they can see.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void The_first_map_explains_the_game_to_whoever_starts_there(int start)
+    {
+        MapFile map = FirstSteps();
+        MapEvent[] lessons = [.. map.Events.Where(planned => planned.When.Player == start)];
+        Assert.InRange(lessons.Length, 5, 7);
+        Assert.Equal(map.Events.Count / map.Starts.Count, lessons.Length);
+        Campaign campaign = map.StartCampaign(Content, 1, humanStart: start);
+        CampaignTests.PlayOthers(campaign);
+        Assert.Equal([lessons[0].Id], campaign.State.Players[start].Journal.Select(entry => entry.Event));
+        PlayerView view = campaign.ViewOf(start);
+        Assert.All(lessons, lesson =>
+        {
+            Assert.InRange(lesson.Then.Message.Split(['.', ':', '!', '?'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length, 2, 5);
+            Assert.InRange(lesson.Then.Message.Length, 80, 330);
+            Assert.True(view.IsInSight(lesson.Position), $"nobody sees what {lesson.Id} is about");
+            Assert.Null(view.SiteAt(lesson.Position));
+        });
+
+        // All of them come, at the latest once the player has a place of each kind and a few turns are over.
+        foreach (PlaceKind kind in (PlaceKind[])[PlaceKind.Temple, PlaceKind.Village, PlaceKind.Hamlet])
+        {
+            campaign.State.Sites.First(site => campaign.PlaceOf(site).Kind == kind).Owner = start;
+        }
+
+        while (campaign.State.Turn < 10)
+        {
+            Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        }
+
+        Assert.Equal(lessons.Select(lesson => lesson.Id).Order(), campaign.State.Players[start].Journal.Select(entry => entry.Event).Order());
+    }
+
+    [Fact]
     public void One_thing_can_wait_for_another()
     {
         Campaign campaign = Start(
@@ -233,6 +313,17 @@ public sealed class EventTests : IDisposable
         Assert.Contains("turn", ProblemOf(new EventCause(Turn: 0), Nothing), StringComparison.Ordinal);
         Assert.Contains("unknown unit", ProblemOf(AtOnce, new EventEffect(Troops: [new SquadSpec("base:nobody")])), StringComparison.Ordinal);
 
+        // An explanation that gave something away would be for people alone.
+        MapEvent lesson = Plan(AtOnce, new EventEffect("Look around!")) with { IsLesson = true };
+        Assert.Empty((CampaignTests.Map() with { Events = [lesson] }).Check(Content));
+        Assert.All(
+            (EventEffect[])[Nothing, new("Gold!", Gold: 5), new("Land!", Reveals: 3), new("Help!", Troops: [new SquadSpec("base:archer")]), new("The end", Ending: EventEnding.Victory)],
+            then => Assert.Contains("explains the game", Assert.Single((CampaignTests.Map() with { Events = [lesson with { Then = then }] }).Check(Content)), StringComparison.Ordinal));
+        Assert.Contains(
+            "never happens to the computer",
+            Assert.Single((CampaignTests.Map() with { Events = [lesson, Plan(new EventCause(After: "event"), Nothing) with { Id = "later" }] }).Check(Content)),
+            StringComparison.Ordinal);
+
         MapEvent planned = Plan(AtOnce, new EventEffect(Creatures: [new SquadSpec("base:wolf")]));
         MapFile map = CampaignTests.Map() with { Events = [planned] };
         MapFile sea = map with
@@ -275,6 +366,8 @@ public sealed class EventTests : IDisposable
             Assert.All(campaign.State.Players, player => Assert.Equal(player.Journal.Count, player.Journal.Select(entry => entry.Event).Distinct().Count()));
         }
     }
+
+    private static MapFile FirstSteps() => MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content);
 
     private static MapEvent Plan(EventCause when, EventEffect then) => new("event", "Event", Here.X, Here.Y, when, then);
 

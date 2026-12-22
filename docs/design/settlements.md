@@ -39,9 +39,19 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   picture. Two clicks without a pause build nothing, because nobody can read the price that fast. The mouse on a plot
   lights up its button in the list, and the other way round. Whatever stands there explains itself while the mouse rests
   on it.
-- In the list, what stands has a check mark, and what can be built now a gilt frame. Whatever waits for gold or for the
+- In the list, every building has a card with its name, its price and one short line about what it does for you, made from
+  the content and from the town as it is now. One that trains troops names them, and shows the picture of the first. One
+  where followers work says what it brings right now and what every new worker adds, like "+8 gold per turn now, +2 for
+  every new worker", and one that stands what its workers make. Others say how many levels, guards, spells or how much
+  mana come with them, and one that does nothing by itself what it is needed for.
+- What stands is green with a check mark, and what can be built now has a gilt frame. Whatever waits for gold or for the
   next turn is duller, with a price in red if there is too little gold. What needs another building is dark and says
-  which.
+  which, but it can be read as well as the others, so that the player can plan.
+- The first time that you look into a town it shows the district whose next building brings the most gold right now, with
+  goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
+  the price. After that the town shows the district that it showed last.
+- The explanation of a card opens beside the list, and that of a recruit or a guard above the strip, so that the cards
+  next to it stay in sight.
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
   goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
   along the walls show how many followers live in the town, and are only there to look at.
@@ -63,10 +73,10 @@ take turns and the picture comes first.
 
 - **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
   for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
-  the same way stand together, with the heroes last. Each of them is a button with their picture, the price, what the
-  squad changes every turn and what it needs, or with what is missing. A gilt frame means that a click recruits at once,
-  a price in red that there is too little gold, and a dark picture that a building is missing. A town of several races
-  shows one of them at a time.
+  the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
+  squad changes every turn, or with what is missing, and with a few words about what they are good for, like "Shoots far,
+  weak hand to hand". A gilt frame means that a click recruits at once, a price in red that there is too little gold, and
+  a dark picture that a building is missing. A town of several races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
 - **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
@@ -75,6 +85,12 @@ take turns and the picture comes first.
   for followers who go by themselves is there too.
 
 Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
+
+What troops are good for comes from their numbers. The game compares how far and how often they shoot, how fast, tough
+and strong they are for their price, and what they have an advantage over, with all other troops of the content. Only
+what stands out is worth a word, so nobody writes it down for each unit, and it holds for the units of any pack. The
+explanation under the mouse begins with the same words. Its numbers are for one figure, and it also lists the goods that
+the squad needs and what the culture and the races of its side change.
 
 **Open**
 
@@ -210,7 +226,8 @@ end. How sieges work, with walls to fight on.
   town of the owner has the guild. Without a town nobody joins there.
 - A Great Temple follows the same rule as a village, but recruits only magical creatures, no soldiers and no heroes. So
   nobody joins there until a town of the owner has a circle in its mages' guild. A people without creatures recruits
-  nobody there.
+  nobody there. The list at the left says so: it leads from the free temple to the next building that the first
+  creatures need, and the window for recruits names the building, its guild and that it stands in a town.
 - Every training building gives one level to the recruits of its guild, in its own town. At villages and temples the
   training of all towns of the owner counts, but every building only once.
 
@@ -282,6 +299,8 @@ to what level.
   see [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need
   more, like its recruits.
 - The numbers are in `surcharges` of `content/base/rules.json`.
+- Where nobody joins, the panel of the town and its list of recruits say why, with the names of both faiths, and what the
+  town is still good for: its people work and pay all the same, and it can build.
 
 A few examples:
 
@@ -344,7 +363,8 @@ there.
   as many squads as the computer recruits in a game. Games between equals hardly changed with twice as many in the towns,
   but with these numbers anyone who recruits more needs villages sooner.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
-  village. They are `fame` in `places.json`. The top line shows it.
+  village. They are `fame` in `places.json`. The top line shows it and explains it in three lines: how much of it brings a
+  new follower, where they come to, and what the followers of the player do now.
 - At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
   the next turn, so nothing is lost. Nobody comes in the first turn.
 - New followers come only to villages, the same number to each. Those left over go to the villages that the player
@@ -382,10 +402,11 @@ there.
   So sending them tells nobody who holds a place by now.
 - The player can turn off that followers go to work and on guard by themselves, and send all of them. Whoever works at
   that moment goes on, as if the player had decided it, and nobody begins to work until the player says so. When the
-  player turns it on again, those numbers end, also the ones from before, and everyone goes by themselves. Guards still
-  rise with their guilds in the meantime, villages still send new followers to the towns, followers still flee from a
-  conquered place, and those whose place is lost still go on. The game saves the switch, and nobody else knows of it. The
-  computer always leaves it on.
+  player turns it on again, those numbers end, also the ones from before, and everyone goes by themselves. The switch
+  shows which of both is true, wherever it stands, and says that it is the same for all places. Guards still rise with
+  their guilds in the meantime, villages still send new followers to the towns, followers still flee from a conquered
+  place, and those whose place is lost still go on. The game saves the switch, and nobody else knows of it. The computer
+  always leaves it on.
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
@@ -397,9 +418,11 @@ there.
   theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow in the
   colour of their side from where followers set out to where they go, the short way round, and says how many come to
   live there, as whom the others come to guard it, and in which turn they arrive. Those who set out from the same place
-  and arrive together share a line. Followers who come to guard the place where they already are get a frame around it
-  instead. The view shows neither where they are now nor which way they take, because that is still open. Those who go
-  on from a lost place show from where they first set out. Those whom the player sends away never show.
+  and arrive together share a line. Every text lies on a plate right beside its own arrow, or a thin line leads back to
+  it, and covers no place, no army and no other text. Followers who come to guard the place where they already are get a
+  frame around it instead. The view shows neither where they are now nor which way they take, because that is still
+  open. Those who go on from a lost place show from where they first set out. Those whom the player sends away never
+  show.
 
 **Open**
 

@@ -19,8 +19,8 @@ public enum ChoiceState
 }
 
 /// <summary>
-/// The button of a <see cref="Choice"/>. Its first line is a name, the second the price or what is missing, and the others are
-/// about the price too. Each has a colour of its own, so the text is drawn here. It stands beside the picture if there is one,
+/// The button of a <see cref="Choice"/>. Its first line is a name, the second the price or what is missing, and the others say
+/// more in small words. Each has a colour of its own, so the text is drawn here. It stands beside the picture if there is one,
 /// and in a list, where it begins on the left, beside a check mark.
 /// </summary>
 internal sealed partial class ChoiceButton : Button
@@ -32,7 +32,6 @@ internal sealed partial class ChoiceButton : Button
 
     /// <summary>In a list, the check mark of what is done has a column of its own.</summary>
     private const int RoomForMark = 24;
-    private static readonly Color TooDear = new("ff8a70");
     private static readonly Color Clear = new(0, 0, 0, 0);
 
     private readonly Choice _choice;
@@ -53,12 +52,7 @@ internal sealed partial class ChoiceButton : Button
             return;
         }
 
-        ThemeTypeVariation = KindOf(state);
-        foreach (string color in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"])
-        {
-            AddThemeColorOverride(color, Clear);
-        }
-
+        Dress(this, state);
         if (state == ChoiceState.Done)
         {
             Sign done = new(SignShape.Done);
@@ -94,6 +88,28 @@ internal sealed partial class ChoiceButton : Button
         }
     }
 
+    /// <summary>Of a price that is higher than what the player has.</summary>
+    public static Color TooDear { get; } = new("ff8a70");
+
+    /// <summary>Gives a button the box of a state. The engine no longer shows its text, because every line has a colour of its own.</summary>
+    public static void Dress(Button button, ChoiceState state)
+    {
+        button.ThemeTypeVariation = KindOf(state);
+        foreach (string color in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"])
+        {
+            button.AddThemeColorOverride(color, Clear);
+        }
+    }
+
+    /// <summary>The colours of the name, of the price or whatever is missing, and of everything else. What has to wait can still be read well.</summary>
+    public static (Color Name, Color Second, Color Others) ColorsOf(ChoiceState state) => state switch
+    {
+        ChoiceState.Now => (Colors.White, Widgets.Gilt, new Color("c6cbd6")),
+        ChoiceState.NotNow => (new Color("dadde3"), new Color("bdb193"), new Color("aeb3bd")),
+        ChoiceState.Done => (new Color("e8f0e2"), new Color("a5c896"), new Color("a5c896")),
+        _ => (new Color("a9adb7"), new Color("aba07f"), new Color("979ba5")),
+    };
+
     /// <summary>The kind of button that a theme knows for each state. See <see cref="Paint"/>.</summary>
     public static string KindOf(ChoiceState state) => $"Choice{state}";
 
@@ -119,13 +135,7 @@ internal sealed partial class ChoiceButton : Button
             return;
         }
 
-        (Color name, Color second, Color rest) = state switch
-        {
-            ChoiceState.Now => (Colors.White, Widgets.Gilt, new Color("c6cbd6")),
-            ChoiceState.NotNow => (new Color("dadde3"), new Color("bdb193"), new Color("9ea3ad")),
-            ChoiceState.Done => (new Color("e8f0e2"), new Color("a5c896"), new Color("a5c896")),
-            _ => (new Color("90949e"), new Color("94896f"), new Color("80838b")),
-        };
+        (Color name, Color second, Color rest) = ColorsOf(state);
         if (_choice.IsTooDear)
         {
             second = TooDear;

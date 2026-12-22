@@ -91,6 +91,12 @@ internal static class ContentChecks
             {
                 yield return problem;
             }
+
+            // It never happens to a computer player, so it would be unfair.
+            if (planned.IsLesson && (then.Message.Length == 0 || then.Gold != 0 || then.Reveals != 0 || then.Troops is { Count: > 0 } || then.Creatures is { Count: > 0 } || then.Ending != EventEnding.None))
+            {
+                yield return $"{id} explains the game, so it needs a message and cannot do anything else.";
+            }
         }
     }
 
@@ -108,6 +114,11 @@ internal static class ContentChecks
             if (when.Holds is { } place && !sites.Contains(place))
             {
                 yield return $"event '{planned.Name}' waits for a place that is not on the map.";
+            }
+
+            if (!planned.IsLesson && events.FirstOrDefault(other => other.Id == when.After) is { IsLesson: true })
+            {
+                yield return $"event '{planned.Name}' waits for one that explains the game, which never happens to the computer.";
             }
 
             // A chain with more links than there are events goes round in a circle.
@@ -199,6 +210,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.focusOdds", rules.Opponent.FocusOdds, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.guards", rules.Opponent.Guards, 0, 100),
         .. InRange("rules", "opponent.creatureOdds", rules.Opponent.CreatureOdds, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.creaturesAfter", rules.Opponent.CreaturesAfter, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]

@@ -314,9 +314,11 @@ public partial class WorldView : TileView
     /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
     protected override void DrawOnTop()
     {
+        ForgetWayNotes();
         if (ShowsWays)
         {
             DrawWays();
+            DrawWayNotes();
         }
 
         // The map may have moved under a mouse that rests. What is new there shows in the next picture.
@@ -345,7 +347,9 @@ public partial class WorldView : TileView
     {
         PlayerView view = Session.View;
         Color color = Session.ColorOf(view.Viewer);
-        foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)))
+
+        // What stands right above a place comes first, because only what belongs to an arrow can make room for others.
+        foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)).OrderBy(way => way.Key.From != way.Key.To))
         {
             if (view.State.Sites.Find(site => site.Id == way.Key.From) is not { } from || view.State.Sites.Find(site => site.Id == way.Key.To) is not { } to)
             {
@@ -355,7 +359,7 @@ public partial class WorldView : TileView
             string[] lines = [.. way.Select(Describe)];
             if (from.Id == to.Id)
             {
-                DrawStay(to.Position, lines);
+                DrawStay(to.Position, lines, color);
             }
             else
             {

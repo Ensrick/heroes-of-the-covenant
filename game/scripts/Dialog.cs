@@ -26,6 +26,9 @@ public partial class Dialog : Control
     /// <summary>The answers that leave the game.</summary>
     internal const string Quit = "Quit";
     internal const string SaveAndQuit = "Save and quit";
+
+    /// <summary>The answer that ends all explanations. It is as small as the one that goes on.</summary>
+    internal const string NoMoreLessons = "No more explanations";
     private const int MostProblemsShown = 6;
 
     /// <summary>With less height than this, large text needs the room that windows have around it otherwise.</summary>
@@ -181,6 +184,13 @@ public partial class Dialog : Control
         MarkWhatEnterDoes();
     }
 
+    /// <summary>For the open question: Enter means this answer, although there is another one.</summary>
+    public void AnswerByEnter(Action pressed)
+    {
+        _onEnter = pressed;
+        MarkWhatEnterDoes();
+    }
+
     /// <summary>For the open question: it stands at a side of the screen, so that what it is about can be seen beside it.</summary>
     /// <param name="placed">Gets the part of the screen that stays free, once the size of the window is known and whenever it changes.</param>
     public void StandAside(bool isOnTheLeft, Action<Rect2> placed)
@@ -283,7 +293,7 @@ public partial class Dialog : Control
         {
             Button button = Widgets.Button(text, () => Answer(pressed));
             _choices.Add((button, pressed));
-            if (pressed != onEscape && text is not (Quit or SaveAndQuit))
+            if (pressed != onEscape && text is not (Quit or SaveAndQuit or NoMoreLessons))
             {
                 column.AddChild(button);
                 continue;

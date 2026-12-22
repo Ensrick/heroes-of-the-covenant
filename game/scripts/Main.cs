@@ -641,13 +641,21 @@ public partial class Main : Node
         }
 
         _sounds.Play(SoundCue.Message);
-        _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
+        (string, Action)[] answers = [("Continue", Next), .. news.IsLesson ? [(Dialog.NoMoreLessons, StopExplaining)] : ((string, Action)[])[]];
+        _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), answers);
+        _dialog.AnswerByEnter(Next);
         if (news.Place is { } place)
         {
             KeepInView(place);
         }
 
         void Next() => TellNews(goOn);
+
+        void StopExplaining()
+        {
+            Settings.Explains = false;
+            Next();
+        }
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
@@ -943,7 +951,7 @@ public partial class Main : Node
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (takesFollowers ? string.Empty : " Only magical creatures come here, once one of your towns has the building for them."),
+                + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}"),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
@@ -966,13 +974,14 @@ public partial class Main : Node
         UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
         if (offered.Length == 0)
         {
-            return new RecruitChoices(Text("refusal.hostile"), Text("refusal.hostile"), [], [], []);
+            string why = FollowerText.WhyNobodyJoins(_session.Content, people, campaign.State.Players[_session.HumanPlayer].Faction) ?? Text("refusal.hostile");
+            return new RecruitChoices($"{why} {FollowerText.StillGoodFor}", why, [], [], []);
         }
 
         return new RecruitChoices(
             left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
-            "How many squads can still be recruited here this turn. Each of them takes a follower, except magical creatures. "
-                + "A new squad joins the army at this place if there is room, or forms a new one.\nWhat is missing for the others can be built in your towns.",
+            "How many squads you can still recruit here this turn.\nEach takes one follower. Magical creatures take none.\n"
+                + "They join the army here if it has room, or form a new one.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
             [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
@@ -987,15 +996,16 @@ public partial class Main : Node
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
-                + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
+                + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
-            string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
+
+            // The few cards of a temple are wide, those of a town are not.
+            string goodFor = campaign.PlaceOf(place).Kind == PlaceKind.Temple ? UnitText.GoodFor(_session.Content, unit) : UnitText.GoodForInLines(_session.Content, unit);
             Person person = PersonOf(unit);
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person, ChoiceState.Locked)
-                : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
-                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
-                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
-                        + (needs == default ? string.Empty : $"\n({EffectText.AmountsInLines(needs)})"),
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\n{MissingFor(place, unit)}\n{goodFor}", null, hint, person, ChoiceState.Locked)
+                : left == 0 ? new Choice($"{name}\ncan join next turn\n{goodFor}", null, hint, person)
+                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower\n{goodFor}", null, hint, person)
+                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn\n{goodFor}",
                     price > gold ? null : () => Recruit(place, unit), hint, person, IsTooDear: price > gold);
         }
     }
@@ -1036,14 +1046,18 @@ public partial class Main : Node
 
         // The orders stay below the guards, so that they can be seen even when the guards have to be scrolled.
         FollowerChoices followers = FollowersFor(place, AskAboutFollowers);
+        CheckButton byThemselves = Widgets.Switch(FollowerText.Switch, FollowerText.AboutSwitch, followers.Flip);
+        byThemselves.ButtonPressed = followers.GoByThemselves;
+        byThemselves.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         _dialog.Ask(
             $"Followers: {place.Name}",
             followers.Text,
             Nothing,
+            byThemselves,
             [followers.Guards],
+            [],
             [
                 .. followers.CanSend ? [("Send followers", () => AskWhereToSend(place, Math.Max(1, _session.View.IdleAt(place)), AskAboutFollowers))] : ((string, Action)[])[],
-                (followers.Switch.Text, followers.Switch.Pressed!),
                 ("Back", Nothing),
             ]);
     }
@@ -1057,44 +1071,14 @@ public partial class Main : Node
         int gold = campaign.State.Players[player].Gold;
         bool isByHand = campaign.State.Players[player].DirectsFollowers;
         bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
-        int arriving = campaign.ArrivingAt(place);
-        int idle = campaign.IdleAt(place);
-        string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
-        string[] text =
-        [
-            idle < place.Followers ? $"Followers here: {place.Followers}{sent}. {idle} of them have nothing to do." : $"Here with nothing to do: {idle}{sent}.",
-            arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
-            $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
-            DescribeNewGuards(place),
-            isHostile ? "Its people do not go anywhere for you." : WhereTheyGo(),
-        ];
         return new FollowerChoices(
-            string.Join(' ', text.Where(part => part.Length > 0)),
-            "How many squads stand guard here, and for how many there is room. Each of them is one follower.\n"
-                + "Instead of a recruit, a guard can join the army here for the same price.",
+            FollowerText.About(campaign, place),
+            "How many squads stand guard here, and how many there is room for.\nEach of them is one follower.\n"
+                + "A guard can join your army here instead of a recruit, for the same price.",
             place.Followers > 0 && !isHostile,
             [.. place.Guards.Select(Offer)],
-            new Choice(isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand, show), isByHand
-                ? "At the end of your turns, all followers go to work and on guard by themselves again."
-                : "From then on nobody begins to work or goes on guard anywhere until you say so."));
-
-        // Where those go whom nobody has sent.
-        string WhereTheyGo()
-        {
-            PlaceKind kind = campaign.PlaceOf(place).Kind;
-            bool hasTown = campaign.State.Sites.Exists(site => site.Owner == player && campaign.PlaceOf(site).Kind == PlaceKind.Town);
-            string toWork = isByHand ? string.Empty : hasTown ? "to work at your closest place that has some for them, or else " : "to work at your closest place that has some for them";
-            return kind switch
-            {
-                PlaceKind.Village when place.KeepsEveryone => "Nobody leaves this village by themselves.",
-                PlaceKind.Village when toWork.Length == 0 && !hasTown => "They stay here, because you have no town.",
-                PlaceKind.Village => $"The village keeps {_session.Content.Rules.Followers.VillageKeeps}, all who work here and all whom you have sent here. The others go {toWork}{(hasTown ? "to your closest town" : string.Empty)}.",
-                _ when isByHand => "You send all followers yourself.",
-                PlaceKind.Town => $"At the end of your turn, those with nothing to do{(sent.Length > 0 ? " whom you have not sent here" : string.Empty)} go to work at your closest place that has some for them"
-                    + (campaign.GuardsFrom(place).Count > 0 ? ", and then where guards are wanted." : ". Nobody goes on guard from a place that trains no troops."),
-                _ => "They stay here until you send them on.",
-            };
-        }
+            !isByHand,
+            () => LeaveFollowersTo(!isByHand, show));
 
         Choice Offer(Squad guard)
         {
@@ -1106,10 +1090,6 @@ public partial class Main : Node
                 : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
         }
     }
-
-    /// <summary>The followers of the player who come to guard a place. Empty when there are none.</summary>
-    private string DescribeNewGuards(Site place) => _session.View.GuardsComingTo(place) is { Count: > 0 } guards
-        ? $"On their way to stand guard: {EffectText.Squads(_session.Content, guards)}." : string.Empty;
 
     /// <summary>As whom followers of one place can stand guard at a place of the player, or what is missing.</summary>
     /// <param name="fewest">How many go at least. Without room for so many nobody can.</param>
@@ -1136,11 +1116,12 @@ public partial class Main : Node
         (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site) is var place && (place.IsSettled || (place.Kind == PlaceKind.Hamlet && site.Owner == player)))
             .Select(site => (site, costs[campaign.Map.Grid.IndexOf(site.Position)])).Where(place => place.Item2 != Pathfinder.Unreachable).OrderBy(place => place.Item2)];
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
+        int idle = campaign.IdleAt(from);
         _dialog.Ask(
             $"Send followers: {from.Name}",
-            $"Followers here: {from.Followers}, and {campaign.IdleAt(from)} of them have nothing to do. When more go, others leave their work. "
-                + "At a place of yours they live and stay, or each stands guard as one squad. "
-                + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
+            $"Followers here: {from.Followers}. {(idle == 0 ? "Whoever goes leaves their work. " : idle < from.Followers ? $"The {idle} with nothing to do go first. " : string.Empty)}"
+                + "At your own places they can live or stand guard. "
+                + "At any other place they are lost to you, and help whoever holds it.",
             back,
             Widgets.Form(("How many", count)),
             [
@@ -1153,10 +1134,9 @@ public partial class Main : Node
         Choice Offer((Site Site, int Cost) place)
         {
             Site to = place.Site;
-            string whose = to == from ? "here" : WhoseIs(to);
             int turns = campaign.JourneyTurns(place.Cost);
             return new Choice(
-                $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
+                to == from ? $"{to.Name}, as guards\nready in {turns} {(turns == 1 ? "turn" : "turns")}" : $"{to.Name}, {WhoseIs(to)}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
                 () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
                 to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
@@ -1172,7 +1152,7 @@ public partial class Main : Node
         {
             _dialog.Ask(
                 $"Send away: {to.Name}",
-                $"{who} of {from.Name} leave your side for good. They make whoever holds {to.Name} stronger when they arrive.",
+                $"{who} of {from.Name} leave your side for good, and will help whoever holds {to.Name}.",
                 AskAgain,
                 ("Send them away", () => Send(from, to, followers, null)),
                 ("Back", AskAgain));
@@ -1181,11 +1161,11 @@ public partial class Main : Node
 
         _dialog.Ask(
             $"Send {who}: {to.Name}",
-            $"Room for guards there: {campaign.FreeRoomAt(to)} of {campaign.RoomAt(to)} free. Each of them who stands guard is one squad, at the level of recruits there.",
+            $"Each follower who stands guard is one squad. There is room for {campaign.FreeRoomAt(to)} more.",
             AskAgain,
             [
                 [
-                    .. to == from || !campaign.PlaceOf(to).IsSettled ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.", Look: ChoiceState.NotNow)],
+                    .. to == from || !campaign.PlaceOf(to).IsSettled ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay and work there until you send them on.", Look: ChoiceState.NotNow)],
                     .. WaysToGuard(from, to, followers, () => followers),
                 ],
             ],
@@ -1264,9 +1244,9 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[squad.Unit];
             int price = campaign.WorthOf(squad);
             return new Choice(
-                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
+                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower, and joins the army here or forms a new one",
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one",
                 PersonOf(unit),
                 IsTooDear: price > gold);
         }
@@ -1312,7 +1292,7 @@ public partial class Main : Node
     {
         CommandResult result = _session.Execute(new DirectFollowers(isByHand));
         Say(!result.IsDone ? Text(result.Refusal!)
-            : isByHand ? "From now on you send all followers yourself. Whoever works goes on until you decide otherwise." : "All followers go to work and on guard by themselves again.");
+            : isByHand ? "From now on, followers in all your places wait until you send them. Whoever works goes on." : "Followers in all your places find work and go on guard by themselves again.");
         RefreshStatus();
         show();
     }
@@ -1353,32 +1333,6 @@ public partial class Main : Node
         _place = next.Id;
         _world.Focus(next.Position);
         _townScreen.Show(next);
-    }
-
-    private string EffectsOf(Site town, BuildingDef building)
-    {
-        PlayerView campaign = _session.View;
-        FactionDef people = campaign.PeopleOf(town);
-
-        // What stands already is part of the income, so a second one would not bring the same.
-        string change = town.Buildings.Contains(building.Id) ? string.Empty : $" ({Change(campaign.NetIncomeOf(town, building))})";
-        // The first building of a guild also brings its hero.
-        bool isFirst = !town.Buildings.Exists(id => _session.Content.Buildings[id].District == building.District);
-        string[] troops = [.. campaign.TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District))
-            && (unit.Race is null || unit.Race == people.LeadingRace)).Select(unit => unit.Name)];
-        string[] spells = [.. _session.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
-        (bool IsPresent, string Text)[] effects =
-        [
-            (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district{change}"),
-            (building.Pays && isFirst, $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
-            (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
-            (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
-            (building.Training > 0, $"Recruits of this district start {building.Training} level higher"),
-            (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
-            (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
-            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn{change}"),
-        ];
-        return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
 
     /// <summary>How much more or less gold the player would have every turn than now, like "-6".</summary>
@@ -1549,9 +1503,9 @@ public partial class Main : Node
     /// <summary>What a squad can do, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameRules, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
     private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
-        _session.Content.Rules, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
+        _session.Content, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -2246,7 +2200,15 @@ public partial class Main : Node
         ShowOptions(back);
     }
 
-    private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
+    private void ShowControls(Action back)
+    {
+        _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), (HowToPlay.Title, ShowHowToPlay), ("Back", back));
+        _dialog.AnswerByEnter(back);
+
+        void ShowHowToPlay() => _dialog.Ask(HowToPlay.Title, string.Empty, Again, HowToPlay.Show(), ("Back", Again));
+
+        void Again() => ShowControls(back);
+    }
 
     private void ShowOptions(Action back)
     {
@@ -2260,6 +2222,7 @@ public partial class Main : Node
             ("Quieter", () => Change(() => Settings.Volume -= 10)),
             ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
             ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
+            ($"Explain the game while you play: {OnOrOff(Settings.Explains)}", () => Change(() => Settings.Explains = !Settings.Explains)),
             ("Back", back));
 
         static string OnOrOff(bool isOn) => isOn ? "on" : "off";
@@ -2472,22 +2435,28 @@ public partial class Main : Node
         int player = _session.HumanPlayer;
         (int net, int income, int deal) = (view.NetIncomeOf(player), view.IncomeOf(player), view.State.Players[player].TradeDeal);
         _gold.ShowStore(EffectText.Gold(gold), net);
+        (Goods away, Goods atHome) = (view.NeedsWithArmies(player, areAway: true), view.NeedsWithArmies(player, areAway: false));
         _gold.TooltipText = $"Gold: every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
+            + (away == atHome ? string.Empty
+                : $"\nArmies need {100 - (_session.Content.Rules.Garrisons.ArmyNeeds / 100)}% less food and other goods while they stay at a town, village, temple or hamlet of yours."
+                    + $"\nAll armies there: {Signed(view.NetIncomeWithArmies(player, areAway: false))} gold per turn\nAll armies away: {Signed(view.NetIncomeWithArmies(player, areAway: true))} gold per turn\nRight now: {Signed(net)}")
             + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
         TradeRules rules = view.TradeRulesOf(player);
         ShowFood();
-        ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
-        ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
-        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal);
+        ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink, Compared(atHome.Drink, away.Drink));
+        ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments, Compared(atHome.Armaments, away.Armaments));
+        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal, Compared(atHome.Crystal, away.Crystal));
 
-        void ShowGood(SignLabel label, string name, string use, int made, int needed)
+        static string Compared(int atHome, int away) => atHome == away ? string.Empty : $"\nWith all armies at places of yours you need {atHome}, and with all of them away {away}.";
+
+        void ShowGood(SignLabel label, string name, string use, int made, int needed, string compared)
         {
             int worth = Trade.GoldFor(rules, made - needed);
             label.ShowBalance(made - needed, worth);
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
-                : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
+                : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.") + compared;
         }
 
         void ShowFood()
@@ -2499,6 +2468,7 @@ public partial class Main : Node
             _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
                 + (left == 0 ? "That is just enough."
                     : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")
+                + Compared(atHome.Food, away.Food)
                 + (hunger.Missing > 0 ? $"\n{Describe(hunger)}" : string.Empty);
         }
     }
@@ -2508,17 +2478,8 @@ public partial class Main : Node
     {
         PlayerView view = _session.View;
         int player = _session.HumanPlayer;
-        Site[] places = [.. view.State.Sites.Where(site => site.Owner == player)];
-        bool hasVillage = Array.Exists(places, site => view.PlaceOf(site).Kind == PlaceKind.Village);
-        FollowerRules rules = _session.Content.Rules.Followers;
         _fame.Text = $"{view.FameOf(player)}";
-        _fame.TooltipText = $"Fame: your places bring it. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
-            + (hasVillage ? $"A village keeps {rules.VillageKeeps} and all who work there. The others go to work elsewhere or to your closest town, unless you let nobody leave." : "You have no village, so nobody new comes.")
-            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.WorkOf(player).Sum(industry => industry.Workers)} of them at work, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
-            + " W shows where they are going."
-            + " Every squad and hero that you recruit takes one, except magical creatures."
-            + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, inside a town or with the Followers button of a place."
-                : "\nAt the end of your turn, followers with nothing to do go to work elsewhere, and then where guards are wanted. You can also send them yourself, inside a town or with the Followers button of a place.");
+        _fame.TooltipText = FollowerText.AboutFame(view, player);
     }
 
     /// <summary>What there is of a squad, to go on after its name and level.</summary>
@@ -2765,7 +2726,6 @@ public partial class Main : Node
         _townScreen = new TownScreen
         {
             FreeArea = AreaBelowTopBar,
-            EffectsOf = EffectsOf,
             PersonOf = PersonOf,
             Build = Build,
             Grow = Grow,

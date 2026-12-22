@@ -57,9 +57,22 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     /// <param name="isFirstGame">Whether to tell the player where to start.</param>
     private Choice[] WorldsOf(GameContent content, IReadOnlyList<MapFile> maps, Action back, bool isFirstGame) =>
     [
-        .. maps.Select(map => new Choice(isFirstGame && map.Id == FirstMap ? $"{map.Name}\nStart here" : map.Name, () => Prepare(content, map, back))),
+        .. maps.SelectMany(map => map.Id == FirstMap ? WaysInto(content, map, back, isFirstGame) : [new Choice(map.Name, () => Prepare(content, map, back))]),
         new Choice("Random world", () => Prepare(content, map: null, back)),
         new Choice("Your own maps", () => ChooseMap(back)),
+    ];
+
+    /// <summary>
+    /// The map that explains the game begins at once, because whoever plays for the first time knows nothing yet about what there
+    /// is to choose. Whoever does chooses on the way beside it.
+    /// </summary>
+    private Choice[] WaysInto(GameContent content, MapFile map, Action back, bool isFirstGame) =>
+    [
+        new Choice(
+            isFirstGame ? $"{map.Name}\nStart here, it explains the game" : map.Name,
+            () => dialog.Try(CannotStart, () => GameSession.OnMap(content, map, start: 0, GameSession.NewSeed(), NewGameForm.UsualDifficulty(content)), start, back),
+            $"You lead {map.Starts[0].Faction.Name}, and the game begins at once."),
+        new Choice($"{map.Name} with other factions", () => Prepare(content, map, back), "Choose who you are and whom you meet, and how hard it is."),
     ];
 
     /// <summary>Asks which map of their own the player wants to play or to change.</summary>

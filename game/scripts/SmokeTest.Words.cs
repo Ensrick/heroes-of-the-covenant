@@ -1,0 +1,123 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Whether the screens say in plain words what things do for the player.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// A town that is seen for the first time shows where the next building brings the most. The card of every building says what
+    /// it does, whether it can be built or not, and its explanation leaves the cards around it free.
+    /// </summary>
+    private async Task ReadTheCardsOfBuildings(Campaign campaign, Site town)
+    {
+        string best = campaign.Content.Districts[campaign.BestDistrictAt(town)!].Name;
+        Check(ButtonNamed(best).ButtonPressed, $"the town opens on '{best}', where the next building brings the most");
+        await Photograph("town-first");
+        foreach (string district in main.TownScreen.Picture.Names.Select(name => name.Text).ToArray())
+        {
+            await Choose(district);
+            BuildingCard[] cards = [.. Find<Button>(main.TownScreen).OfType<BuildingCard>()];
+            foreach (BuildingCard card in cards)
+            {
+                BuildingDef building = campaign.BuildingsFor(town).Single(building => building.Name == card.Text);
+                string[] lines = card.Words.Split('\n');
+                Check(lines.Length > 1 && lines.All(line => line.Length > 0), $"the card of '{building.Name}' says what it does, not only \"{card.Words}\"");
+                UnitDef[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == campaign.PeopleOf(town).LeadingRace))];
+                Check(troops.Length > 3 || troops.All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
+                Check(card.Size.Y >= card.CustomMinimumSize.Y, $"all words fit on the card of '{building.Name}'");
+            }
+
+            BuildingCard middle = cards[cards.Length / 2];
+            await RestMouseOn(middle);
+            Rect2 explanation = OpenExplanation();
+            Check(cards.All(card => !card.GetGlobalRect().Intersects(explanation)), $"the explanation of '{middle.Text}' at {explanation} covers no card of the list");
+        }
+
+        // What a building brings now is what the top line shows once it stands.
+        BuildingDef house = campaign.OffersAt(town).First(building => building.IncomePerWorker > 0);
+        await Choose(campaign.Content.Districts[house.District].Name);
+        BuildingGain gain = campaign.GainOf(town, house);
+        string words = Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == house.Name).Words;
+        Check(gain.Net <= 0 ? words.EndsWith($"+{house.IncomePerWorker} gold per turn for every new worker", StringComparison.Ordinal)
+            : words.EndsWith($"+{gain.Net} gold per turn now, +{house.IncomePerWorker} for every new worker", StringComparison.Ordinal),
+            $"the card of '{house.Name}' says what it brings now and later, not \"{words}\"");
+    }
+
+    /// <summary>
+    /// The card of every recruit says in a few words what the troops are good for, whether they can join or not, and their
+    /// explanation begins with the same words.
+    /// </summary>
+    private async Task ReadTheCardsOfRecruits(Campaign campaign)
+    {
+        ChoiceButton[] cards = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>()];
+        foreach (ChoiceButton card in cards)
+        {
+            string[] lines = card.Text.Split('\n');
+            UnitDef unit = campaign.Content.Units.Values.First(unit => lines[0] == unit.Name || lines[0].StartsWith($"{unit.Name}, level ", StringComparison.Ordinal));
+            string words = UnitText.GoodFor(campaign.Content, unit);
+            Check(lines.Length == 3 && lines[2] == words, $"the card of '{unit.Name}' says what the troops are good for, not \"{card.Text}\"");
+            Check(card.TooltipText.StartsWith($"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}\nLevel ", StringComparison.Ordinal), $"the explanation of '{unit.Name}' begins with the same words, not \"{card.TooltipText}\"");
+            Check(card.LeastWidth <= card.Size.X, $"the words fit on the card of '{unit.Name}'");
+        }
+
+        // On a low screen there is no room above the strip.
+        await RestMouseOn(cards[^1]);
+        Rect2 explanation = OpenExplanation();
+        Rect2 strip = main.TownScreen.Strip.GetGlobalRect();
+        Check(strip.Position.Y < explanation.Size.Y + 20 || !strip.Intersects(explanation), $"the explanation at {explanation} covers no recruits in the strip at {strip}");
+    }
+
+    /// <summary>
+    /// Turns on or off that followers go by themselves. The switch shows which of both is true, before and after, and says that
+    /// it is the same everywhere.
+    /// </summary>
+    private async Task TurnTheSwitchForFollowers(Player player)
+    {
+        foreach (bool isDone in (bool[])[false, true])
+        {
+            CheckButton button = Find<CheckButton>(main).Single(button => button.Text == FollowerText.Switch);
+            Check(button.ButtonPressed != player.DirectsFollowers, $"the switch for followers shows its state, not {button.ButtonPressed}");
+            Check(button.Text.Contains("all your places", StringComparison.Ordinal), $"the switch for followers says that it holds everywhere, not \"{button.Text}\"");
+            if (!isDone)
+            {
+                await Choose(button.Text);
+            }
+        }
+    }
+
+    /// <summary>A town whose people do not join its ruler tells why, and what it is still good for.</summary>
+    /// <param name="within">Where it says so.</param>
+    private static void ReadWhyNobodyJoins(Node within, Campaign campaign, Site town)
+    {
+        string[] texts = [.. Find<Label>(within).Select(label => label.Text)];
+        string faith = campaign.Content.Faiths[campaign.PeopleOf(town).Faith].Name;
+        Check(texts.Any(text => text.Contains(faith, StringComparison.Ordinal) && text.Contains(FollowerText.StillGoodFor, StringComparison.Ordinal)),
+            $"'{town.Name}' says that its people follow {faith}, and what it is still good for, not \"{string.Join(" | ", texts)}\"");
+    }
+
+    /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
+    /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
+    private void ReadTheWays(int notes)
+    {
+        (IReadOnlyList<WayNote> shown, IReadOnlyList<Rect2> taken) = main.World.WayNotes;
+        Check(shown.Count >= notes, $"{notes} notes about the ways of followers show, not {shown.Count}");
+        foreach (WayNote note in shown)
+        {
+            string text = string.Join(", ", note.Lines);
+            Check(!taken.Any(box => box.Intersects(note.Box)), $"\"{text}\" covers no place and no army");
+            Check(!shown.Any(other => other != note && other.Box.Intersects(note.Box)), $"\"{text}\" covers no other note");
+            Check(note.IsAside || note.Gap <= 20, $"\"{text}\" is at its own arrow, and not {note.Gap} away without a line");
+        }
+    }
+
+    /// <summary>Where the only explanation is that shows now.</summary>
+    private Rect2 OpenExplanation()
+    {
+        PopupPanel open = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+            .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel");
+        return new Rect2(open.Position, open.Size);
+    }
+}

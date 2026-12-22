@@ -55,6 +55,22 @@
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
+  in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
+  into one button.
+- The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
+  - as long as nobody knows a place of a rival, to find them. A click shows the way to where an army would see the most
+    new land for its way,
+  - when only a hamlet, a village or a temple of theirs is known, to find their town. The click then leads to new land
+    around that place,
+  - after that, which town to take, with the strength of those who guard it and that of your army. It is a town that
+    keeps its owner in the game: of the closest rival, the one with the most fame,
+  - and with several rivals, how many of them are left.
+- An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
+  of your places it could attack in its next turn.
+- When you know no place whose guards are weaker than your army, the next goal is to grow strong for the closest one with
+  guards, with both strengths.
+- All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.
@@ -62,7 +78,10 @@
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
-  the newest save. Until then the first map says that it is the place to start.
+  the newest save. Until then the first map says that it is the place to start. It
+  [explains the game](events.md) and begins with one click. The next button leads to the window with every faction.
+- F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
+  how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
   another game as well. It has a file of its own for that and never touches the one that F5 writes and F9 reads. A new
   game, or an old one that was loaded with F9, takes the place of another one in that file only from its next turn on, or
@@ -360,7 +379,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
-  the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
+  the archery range or the mages' tower, and what extends them. It still recruits whoever else it can. Once three
+  buildings of that branch stand, it wants nothing but the creatures of its people in half of its purchases, and
+  builds what calls them. Then they come before mercenaries, too.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures

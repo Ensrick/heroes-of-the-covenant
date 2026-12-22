@@ -120,7 +120,7 @@ public static class CampaignAi
     /// artifact that a merchant sells, if a champion can carry it. Everything else is drawn by lot: a squad, or now and then a
     /// building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left only
     /// wants a new one, and whoever can recruit nobody needs a building for that, unless mercenaries are there. Squads only come
-    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first.
+    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first unless it wants creatures.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -134,9 +134,12 @@ public static class CampaignAi
         string? focus = FocusOf(campaign, player);
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
 
-        // Whom a people calls shows who they are, so now and then it wants nothing else. A second branch too early makes it much
-        // weaker, so its own one has to be complete.
-        bool hasBranch = focus is null || !towns.SelectMany(town => campaign.OffersAt(town)).Any(building => campaign.Content.WayTo(building)[0].Id == focus);
+        // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
+        Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
+
+        // Whom a people calls shows who they are, so now and then it wants nothing else, once some of its own branch stands.
+        bool hasBranch = focus is null
+            || home?.Buildings.Count(building => campaign.Content.WayTo(campaign.Content.Buildings[building])[0].Id == focus) >= rules.CreaturesAfter;
         bool wantsCreatures = hasTroops && hasBranch && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
         Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false
@@ -165,8 +168,6 @@ public static class CampaignAi
         }
         else
         {
-            // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
-            Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
             if (wantsCreatures && Array.Exists(projects, LeadsToCreatures))
             {
@@ -188,6 +189,7 @@ public static class CampaignAi
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
+        UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
@@ -200,9 +202,9 @@ public static class CampaignAi
             perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
-        else if (mercenaries.Length > 0 && heroes.Length == 0)
+        else if (mercenaries.Length > 0 && heroes.Length == 0 && creatures.Length == 0)
         {
-            // They take neither a follower nor a recruit of the place, so they come before recruits.
+            // They take neither a follower nor a recruit of the place, so they come before other recruits.
             (Site site, Squad squad) = mercenaries[dice.Next(mercenaries.Length)];
             price = campaign.WorthOf(squad);
             perTurn = campaign.NetIncomeOnTheMarch(player, squad);
@@ -211,7 +213,7 @@ public static class CampaignAi
         else if (place is not null)
         {
             IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes
-                : wantsCreatures && ready.Any(IsCreature) ? [.. ready.Where(IsCreature)]
+                : creatures.Length > 0 ? creatures
                 : OfOneRace(ready, campaign.PeopleOf(place));
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);

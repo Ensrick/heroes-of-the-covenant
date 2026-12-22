@@ -62,8 +62,8 @@ public sealed partial class WorkTable : GridContainer
             string each = EffectText.Amounts(industry.Income, industry.Yields);
             bool isShort = industry.Wanted > industry.Workers;
             row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(isShort ? $", {industry.Wanted} wanted" : string.Empty)}";
-            row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}."
-                + (isShort ? $"\nYou want {industry.Wanted} here, but there are not enough followers for that." : string.Empty);
+            row.About.TooltipText = $"Everyone who works here makes {each} per turn.\nThere is room for {industry.Places} workers."
+                + (isShort ? $"\nYou want {industry.Wanted} here, but you have too few followers." : string.Empty);
             words = Math.Max(words, row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size")).X);
 
             // Whom the player has sent to work elsewhere in the town cannot work here too.
@@ -74,10 +74,10 @@ public sealed partial class WorkTable : GridContainer
             row.Places.Show(industry.Workers, industry.Places);
             row.Free.SetPressedNoSignal(industry.Wanted is null && !isByHand);
             row.Free.Disabled = isByHand;
-            row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button under Guards lets all of them go by themselves again."
+            row.Free.TooltipText = isByHand ? "Followers wait until you send them.\nThe switch for that is under Guards."
                 : industry.Wanted is null
-                ? "Followers go to work here by themselves:\nfirst where something is short, then where they bring the most gold."
-                : "You have decided how many work here.\nPress this to let them go to work by themselves again.";
+                ? "Followers decide how many of them work here.\nThey go first where something is short,\nthen where they bring the most gold."
+                : "You have decided how many work here.\nPress this to let them decide again.";
         }
 
         _rows.ForEach(row => row.About.CustomMinimumSize = new Vector2(Math.Min(MathF.Ceiling(words), MostWords), 0));

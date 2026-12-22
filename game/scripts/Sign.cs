@@ -18,6 +18,15 @@ internal enum SignShape
 
     /// <summary>A check mark.</summary>
     Done,
+
+    /// <summary>A book.</summary>
+    Spells,
+
+    /// <summary>What spells cost.</summary>
+    Mana,
+
+    /// <summary>Levels that recruits begin with.</summary>
+    Training,
 }
 
 /// <summary>A small picture of something that the game counts, drawn by the game itself.</summary>
@@ -113,6 +122,31 @@ internal sealed partial class Sign : Control
                 Vector2[] mark = [new(3, 9.4f), new(7, 13.6f), new(15, 4.2f)];
                 DrawPolyline(mark, Dark, 5, antialiased: true);
                 DrawPolyline(mark, new Color("9fdc86"), 2.6f, antialiased: true);
+                break;
+            case SignShape.Spells:
+                // An open book.
+                Shape(new Color("8a4b3a"), new(0.8f, 4), new(17.2f, 4), new(17.2f, 15.6f), new(0.8f, 15.6f));
+                DrawColoredPolygon([new(2.2f, 3.4f), new(6, 2.4f), new(9, 3.8f), new(9, 14.2f), new(6, 13), new(2.2f, 13.8f)], new Color("efe6cf"));
+                DrawColoredPolygon([new(9, 3.8f), new(12, 2.4f), new(15.8f, 3.4f), new(15.8f, 13.8f), new(12, 13), new(9, 14.2f)], new Color("d9cdb0"));
+                foreach (float line in (float[])[5.6f, 8, 10.4f])
+                {
+                    DrawLine(new Vector2(3.4f, line + 0.4f), new Vector2(7.6f, line + 0.2f), new Color("8c7f66"), 0.9f, antialiased: true);
+                    DrawLine(new Vector2(10.4f, line + 0.2f), new Vector2(14.6f, line + 0.4f), new Color("8c7f66"), 0.9f, antialiased: true);
+                }
+
+                break;
+            case SignShape.Mana:
+                // A drop.
+                Shape(new Color("5b7fe0"), new(9, 0.8f), new(12.6f, 6.4f), new(14.4f, 10.4f), new(13, 14.6f), new(9, 16.8f), new(5, 14.6f), new(3.6f, 10.4f), new(5.4f, 6.4f));
+                DrawColoredPolygon([new(8.4f, 4.4f), new(8.2f, 13.6f), new(6, 12.4f), new(5.4f, 10)], new Color("b8caff"));
+                break;
+            case SignShape.Training:
+                // Two steps up.
+                foreach (float top in (float[])[8.4f, 2.4f])
+                {
+                    Shape(Gold, new(9, top), new(16, top + 5.4f), new(16, top + 8.6f), new(9, top + 3.4f), new(2, top + 8.6f), new(2, top + 5.4f));
+                }
+
                 break;
             default:
                 // A shield.

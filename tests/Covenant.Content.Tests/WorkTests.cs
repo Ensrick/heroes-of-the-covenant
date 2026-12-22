@@ -441,6 +441,45 @@ public class WorkTests
         }
     }
 
+    /// <summary>What the list of buildings tells the player: what comes of it right away, and how many more could still work there.</summary>
+    [Theory]
+    [InlineData(0, 0, 25)]
+    [InlineData(4, 4, 21)]
+    [InlineData(40, 25, 0)]
+    public void A_building_tells_what_it_would_bring_now(int followers, int workers, int left)
+    {
+        (Campaign campaign, Site capital) = WithCapital([], followers);
+        Assert.Equal(new BuildingGain(2 * workers, default, left), campaign.GainOf(capital, Content.Buildings["base:counting-house"]));
+
+        // A good is worth what the player would pay for it, or get. More of it than anybody wants brings nobody there.
+        BuildingGain market = campaign.GainOf(capital, Content.Buildings["base:market"]);
+        Assert.Equal(campaign.NetIncomeOf(capital, Content.Buildings["base:market"]) - campaign.NetIncomeOf(0), market.Net);
+        Assert.Equal((followers > 0, default), (market.Yields.Food > 0, market.Yields with { Food = 0 }));
+        Assert.Equal(followers > 25 ? 0 : 25 - (market.Yields.Food / 4), market.FreePlaces);
+
+        // Nobody works in barracks, and a tower uses crystal up.
+        Assert.Equal(default, campaign.GainOf(capital, Content.Buildings["base:light-armoury"]));
+        Assert.True(campaign.GainOf(capital, Content.Buildings["base:mages-tower"]) is { Net: < 0, FreePlaces: 0 });
+    }
+
+    /// <summary>A player who looks into a town for the first time sees what is worth the most there now.</summary>
+    [Fact]
+    public void The_best_district_is_the_one_whose_next_building_brings_the_most()
+    {
+        (Campaign campaign, Site capital) = WithCapital([], followers: 6);
+        int GainIn(string district) => campaign.OffersAt(capital).Where(building => building.District == district).Max(building => campaign.GainOf(capital, building).Net);
+        string best = campaign.BestDistrictAt(capital)!;
+        Assert.True(GainIn(best) > 0);
+        Assert.All(campaign.OffersAt(capital), building => Assert.True(campaign.GainOf(capital, building).Net <= GainIn(best), building.Id));
+
+        // Without anybody to work no building brings anything now, so what the next follower could do decides.
+        capital.Followers = 0;
+        Assert.True(Content.Buildings.Values.First(building => building.District == campaign.BestDistrictAt(capital)).Pays);
+
+        capital.Buildings.AddRange(Content.Buildings.Keys.Except(capital.Buildings));
+        Assert.Null(campaign.BestDistrictAt(capital));
+    }
+
     private static MapFile MapWithCapital() =>
         CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with { Sites = [new MapSite("capital", "base:capital", "Capital", 8, 16, 0, [])] };
 

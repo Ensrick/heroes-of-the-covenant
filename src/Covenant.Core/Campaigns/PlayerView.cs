@@ -40,6 +40,13 @@ public sealed class PlayerView : CampaignView
     /// <summary>The turn in which a place looked like this.</summary>
     public int SeenOn(Site site) => site.Owner == Viewer ? State.Turn : _knowledge.Sites.Find(seen => seen.Site == site)?.Turn ?? State.Turn;
 
+    /// <summary>
+    /// Where an army would see the most land that is new to the player, for its way there. Null when nothing new is left that
+    /// anybody could walk to.
+    /// </summary>
+    /// <param name="from">Where the army is, or the place around which the player wants to know more.</param>
+    public GridPoint? WhereToLook(GridPoint from) => Scout.FindLookout(this, new TravelField(Map, from, HostileTo(Viewer)), isOnlyForNewLand: true);
+
     private protected override Realm RealmOf(int player)
     {
         if (!_realms.TryGetValue(player, out Realm? realm))

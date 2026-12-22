@@ -12,8 +12,8 @@ and maps carry their own format versions.
   first to a village that you let grow, and a village that was only called after its kind is no longer called a village
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
-  far more of those who joined a mixed people were conventional troops.
-  hardly anybody else than conventional troops joined a mixed people.
+  far more of those who joined a mixed people were conventional troops. Once a computer has three buildings of its own
+  branch, it wants nothing but creatures in half of its purchases, so rivals bring about three of them instead of one.
 - An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
   second time nobody got away, so a retreat only put off the end.
 - The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
@@ -115,6 +115,31 @@ and maps carry their own format versions.
 - Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
+- The list at the left always says how the game is won, as the first of its goals: to find a rival, with a click that
+  shows land nobody has seen, and then which town to take, with its strength and that of your army. With several rivals
+  it says how many are left. An army of a rival in sight comes before everything else, and without a weaker place around
+  there is one to grow strong for.
+- The list and the window for recruits say what a Great Temple pays and what its creatures wait for. Once the temple is
+  free, a new goal leads to the buildings that call the first of them, and opens the town where they can be built.
+- "First Steps" begins with one click, as Order against Chaos, and explains the game: seven short texts, each at the
+  moment when it is of use, say what to do next and with which button of the mouse. Enter passes over them, one click
+  turns them off, and the options turn them on again. "First Steps with other factions" leads to the window with every
+  faction.
+- The explanations of gold and goods in the top line say that armies away from your places need more, and how much gold
+  and goods that is for the armies that you have.
+- The card of every building in a town says in one short line what it does for you: whom it trains, with a picture, what
+  it brings now and with every new worker, or what else comes with it. What cannot be built yet can be read, too. A town
+  opens on the district whose next building brings the most, and explanations open beside the cards instead of on top of
+  them.
+- The card of every recruit says in a few words what the troops are good for, like "Shoots far, weak hand to hand". The
+  explanation begins with the same words, and says which numbers are for each figure. The game finds the words by
+  itself, so they hold for the units of content packs, too. What a squad needs of each good moved from the card to the
+  explanation.
+- The switch that decides if followers go to work and on guard by themselves shows its state now, and says that it is the
+  same for all places. The explanation of fame has three lines now. A town whose people do not join says why,
+  and what it is still good for. On the map, what is known about a way of followers lies on a plate at its own arrow, or a
+  thin line leads back to it.
+- The explanations in a town, for recruits, for work and for sending followers are shorter and use plainer words.
 
 ### Added
 
@@ -284,3 +309,6 @@ and maps carry their own format versions.
   or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
+- Events that only explain the game: the computer never gets them, no army stops for them, and players can turn them off.
+  Every event can also wait until any place of a kind belongs to the player, like any village.
+- One page "How to play", which F1 leads to.

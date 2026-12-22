@@ -161,7 +161,7 @@ internal sealed partial class PlacePanel : VBoxContainer
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
                 card.TooltipText = EffectText.Describe(
-                    campaign.Content.Rules, unit, guard.Level, default, changes: site.Owner == Player.Nobody ? null : campaign.Content.ChangesOf(campaign.State.Players[site.Owner].Faction, unit));
+                    campaign.Content, unit, guard.Level, default, changes: site.Owner == Player.Nobody ? null : campaign.Content.ChangesOf(campaign.State.Players[site.Owner].Faction, unit));
             }
         }
 
@@ -184,7 +184,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _followers.TooltipText = working > 0 ? $"Followers: {site.Followers}{sent}{coming}. {working} of them work." : $"Followers with nothing to do: {site.Followers}{sent}{coming}.";
         if (site.Followers == 0 && recruits)
         {
-            lines.Add($"No followers{coming}. Nobody joins without one, except magical creatures.");
+            lines.Add($"No followers{coming}. Every recruit needs one, except magical creatures.");
         }
     }
 
@@ -199,7 +199,8 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[campaign.Viewer].Faction))
         {
-            lines.Add(EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)));
+            string? why = FollowerText.WhyNobodyJoins(content, people, campaign.State.Players[campaign.Viewer].Faction, wouldBe: !isOurs);
+            lines.Add(why is null ? EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)) : isOurs ? $"{why} {FollowerText.StillGoodFor}" : why);
         }
 
         // A captured town keeps buildings that its new owner could not build, and they cost as much as before.
@@ -210,16 +211,16 @@ internal sealed partial class PlacePanel : VBoxContainer
                 .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
-        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } newGuards)
+        if (isOurs && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
         {
-            lines.Add($"On their way to stand guard: {EffectText.Squads(content, newGuards)}.");
+            lines.Add(newGuards);
         }
 
         // Also one that was bought here, and waits for a champion of the player.
         string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => content.Artifacts[artifact.Id].Name)];
         if (waiting.Length > 0)
         {
-            lines.Add($"Here lies an artifact that only a champion can take: {string.Join(", ", waiting)}.");
+            lines.Add($"An artifact lies here for a champion to take: {string.Join(", ", waiting)}.");
         }
         else if (campaign.CanHoldArtifact(site) && site.Guards.Count > 0)
         {
