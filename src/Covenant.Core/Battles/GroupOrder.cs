@@ -34,7 +34,13 @@ public static class GroupOrder
     public static bool Attack(Battle battle, IReadOnlyCollection<BattleSquad> squads, BattleSquad target)
     {
         int pace = PaceOf(squads);
-        return squads.Count(squad => battle.Give(new BattleCommand(squad.Side, squad.Index, SquadOrder.AttackSquad(target.Index), pace))) > 0;
+        bool isTold = false;
+        foreach (BattleSquad squad in squads)
+        {
+            isTold |= battle.Give(new BattleCommand(squad.Side, squad.Index, SquadOrder.AttackSquad(target.Index), pace));
+        }
+
+        return isTold;
     }
 
     private static void Send(Battle battle, IReadOnlyCollection<BattleSquad> squads, BattlePoint point, Func<BattlePoint, SquadOrder> order, int pace)
