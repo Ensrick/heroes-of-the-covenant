@@ -22,6 +22,9 @@
 
 - The view shows everybody by itself, and gives way when somebody would leave it. The wheel, the arrow keys, the middle
   mouse button and an edge of the screen move it, and Home shows everybody again.
+- The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
+  lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
+  Only the rocks change the fight.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
   Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
 - You command whole squads. Each figure moves, fights and dies on its own.

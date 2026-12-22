@@ -25,9 +25,6 @@ public partial class BattleView : Node2D
     /// <summary>A click this close to somebody means them, on the screen.</summary>
     private const float ClickDistance = 18;
 
-    /// <summary>The land goes on around the field, in tiles, although nobody can go there.</summary>
-    private const int Surroundings = 70;
-
     private static readonly Color Rock = new("857d74");
 
     private readonly HashSet<int> _selected = [];
@@ -45,6 +42,7 @@ public partial class BattleView : Node2D
     private BattlePoint[] _previous = [];
     private BattleActor[] _actors = [];
     private GridPoint[] _rocks = [];
+    private BattleGround _land = null!;
     private EdgeScroll _edge = null!;
     private double _pendingTicks;
     private Vector2? _dragStart;
@@ -96,8 +94,11 @@ public partial class BattleView : Node2D
 
     public (int Attacker, int Defender) Owners { get; set; }
 
-    /// <summary>Colour of the land where the battle takes place.</summary>
-    public Color Land { get; set; } = new("6f9a4d");
+    /// <summary>What the map shows around the battle, in tiles from there.</summary>
+    internal Func<int, int, Land> LandAround { get; set; } = null!;
+
+    /// <summary>What the attacked place looks like, or null for a battle in the open.</summary>
+    public PlaceShape? Place { get; set; }
 
     /// <summary>The part of the screen that no bar covers.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
@@ -118,6 +119,7 @@ public partial class BattleView : Node2D
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi))];
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
+        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
         SelectAll();
         ShowEveryone();
     }
@@ -125,7 +127,9 @@ public partial class BattleView : Node2D
     public override void _Ready()
     {
         AddChild(_edge = new EdgeScroll());
-        _ground.Draw += DrawGround;
+
+        // Nothing on it ever changes, so it is drawn once.
+        _ground.Draw += () => _land.Paint(ColorOf(Battle.Defender)).DrawOn(_ground);
         _field.Draw += DrawField;
         _marks.Draw += DrawMarks;
         AddChild(_ground);
@@ -331,60 +335,6 @@ public partial class BattleView : Node2D
         MoveCamera(move);
     }
 
-    /// <summary>Nothing on it ever changes, so it is drawn once.</summary>
-    private void DrawGround()
-    {
-        (int width, int height) = (Battle.Arena.Width, Battle.Arena.Height);
-        Brush brush = new();
-        Tiles(-Surroundings, -Surroundings, width + Surroundings, height + Surroundings, Land.Darkened(0.38f));
-        Tiles(-0.12f, -0.12f, width + 0.12f, height + 0.12f, Land.Darkened(0.55f));
-        Tiles(0, 0, width, height, Land);
-
-        // Patches and tufts, so that one can see how the view and the figures move over the ground.
-        Rng dice = Rng.ForPurpose(0, "ground", (_rocks.Length * 1000) + _rocks.Sum(rock => rock.X + rock.Y));
-        for (int patch = 0; patch < 70; patch++)
-        {
-            (Vector2 at, bool isInside) = Somewhere(2);
-            Color color = isInside ? Land : Land.Darkened(0.38f);
-            Color middle = patch % 2 == 0 ? color.Lightened(0.09f) : color.Darkened(0.09f);
-            brush.Disc(at, 1 + (dice.Next(200) / 100f), middle, new Color(middle, 0));
-        }
-
-        for (int tuft = 0; tuft < 900; tuft++)
-        {
-            (Vector2 at, bool isInside) = Somewhere(0.3f);
-            Color color = (isInside ? Land : Land.Darkened(0.38f)).Darkened(0.2f);
-            Vector2 foot = Ground.ToView(at.X, at.Y);
-            for (int blade = -1; blade <= 1; blade++)
-            {
-                Vector2 root = foot + new Vector2(blade * 2.5f, 0);
-                Vector2 tip = foot + new Vector2(blade * 5, -5 - dice.Next(5));
-                brush.Quad(root - new Vector2(1, 0), root + new Vector2(1, 0), tip, tip, color, color);
-            }
-        }
-
-        brush.DrawOn(_ground);
-
-        void Tiles(float left, float top, float right, float bottom, Color color) =>
-            brush.Quad(Ground.ToView(left, top), Ground.ToView(right, top), Ground.ToView(right, bottom), Ground.ToView(left, bottom), color, color);
-
-        // Nothing lies across the edge of the field.
-        (Vector2 At, bool IsInside) Somewhere(float room)
-        {
-            while (true)
-            {
-                const int Around = 14;
-                Vector2 at = new(dice.Next((width + (2 * Around)) * 100) / 100f, dice.Next((height + (2 * Around)) * 100) / 100f);
-                at -= new Vector2(Around, Around);
-                Rect2 field = new(0, 0, width, height);
-                if (field.Grow(-room).HasPoint(at) || !field.Grow(room).HasPoint(at))
-                {
-                    return (at, field.HasPoint(at));
-                }
-            }
-        }
-    }
-
     /// <summary>Everyone, those in front last.</summary>
     private void DrawField()
     {
@@ -455,7 +405,9 @@ public partial class BattleView : Node2D
         }
     }
 
-    private Color ColorOf(BattleSquad squad) => Session.ColorOf(squad.Side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
+    private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
+
+    private Color ColorOf(int side) => Session.ColorOf(side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
 
     /// <summary>What lies on the ground around the feet: a shadow, a ring in the colour of the side, a white one if it is selected.</summary>
     private void DrawUnder(BattleActor actor)
@@ -468,7 +420,7 @@ public partial class BattleView : Node2D
             // Dust behind a rider, the longer the faster it is.
             Vector2 back = -Vector2.FromAngle(actor.Pose.Facing) * 2.4f * Battle.MomentumShare(actor.Figure) / FixedMath.Whole;
             Vector2 aside = back.Normalized().Orthogonal() * radius * 0.8f;
-            Color dust = new(Land.Lightened(0.45f), 0.6f);
+            Color dust = new(_land.Color.Lightened(0.45f), 0.6f);
             _brush.Quad(View(actor.At - aside), View(actor.At + aside), View(actor.At + back + (aside * 0.4f)), View(actor.At + back - (aside * 0.4f)), dust, new Color(dust, 0));
         }
 
@@ -492,7 +444,7 @@ public partial class BattleView : Node2D
         // Each one looks a little different, but always the same.
         int kind = ((cell.X * 7) + (cell.Y * 13)) % 5;
         Vector3 middle = new(cell.X + 0.5f, cell.Y + 0.5f, 0);
-        Color color = Rock.Lerp(Land, 0.12f).Darkened(0.05f * (kind % 3));
+        Color color = Rock.Lerp(_land.Color, 0.12f).Darkened(0.05f * (kind % 3));
         _brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
         Stone(new Vector3(-0.12f, -0.1f, 0.2f), 0.32f, new Vector3(0.1f, 0.05f, 0.55f + (0.08f * kind)), 0.2f);
         Stone(new Vector3(0.2f, 0.12f, 0.12f), 0.22f, new Vector3(0.22f, 0.2f, 0.3f + (0.04f * kind)), 0.13f);
