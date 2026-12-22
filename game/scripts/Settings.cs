@@ -19,18 +19,31 @@ public static class Settings
         set => Set("game", "battle_speed", Math.Clamp(Math.Round(value / SpeedStep) * SpeedStep, SlowestSpeed, FastestSpeed));
     }
 
-    /// <summary>Size of text and buttons. It follows the screen until the player chooses.</summary>
+    /// <summary>
+    /// Size of text and buttons. Until the player chooses, everything is as large as on a screen of 1080 lines, or as large as
+    /// Windows shows its own text, whichever is larger.
+    /// </summary>
     public static double InterfaceScale
     {
-        get => Math.Clamp(File.GetValue("video", "interface_scale", Math.Max(1, DisplayServer.ScreenGetDpi() / 96.0)).AsDouble(), 0.75, 2.5);
+        get => Math.Clamp(File.GetValue("video", "interface_scale", UsualInterfaceScale).AsDouble(), 0.75, 2.5);
         set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
     }
 
-    /// <summary>Whether the game fills the whole screen. F11 and Alt+Enter switch it.</summary>
+    /// <summary>
+    /// Whether the game fills the whole screen, as a window without a frame, so that it is quick to switch to other programs.
+    /// F11 and Alt+Enter change it.
+    /// </summary>
     public static bool IsFullScreen
     {
-        get => File.GetValue("video", "full_screen", false).AsBool();
+        get => File.GetValue("video", "full_screen", true).AsBool();
         set => Set("video", "full_screen", value);
+    }
+
+    /// <summary>Whether the game asks before the player ends a turn in which armies of theirs could still move.</summary>
+    public static bool AsksBeforeEndTurn
+    {
+        get => File.GetValue("game", "ask_before_end_turn", true).AsBool();
+        set => Set("game", "ask_before_end_turn", value);
     }
 
     /// <summary>The faction that the player put together last, as <see cref="FactionForm.Remember"/> wrote it.</summary>
@@ -46,7 +59,13 @@ public static class Settings
         _isTest = true;
         File.Clear();
         InterfaceScale = 1;
+        IsFullScreen = false;
+
+        // The tests end many turns, and turn this on where they look at it.
+        AsksBeforeEndTurn = false;
     }
+
+    private static double UsualInterfaceScale => Math.Max(1, Math.Max(DisplayServer.ScreenGetDpi() / 96.0, DisplayServer.ScreenGetSize().Y / 1080.0));
 
     private static ConfigFile Open()
     {

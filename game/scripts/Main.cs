@@ -13,13 +13,16 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string Introduction = "Click a tile to see the path, again to go. Build in your capital and free your temple.";
+    private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
+
+    /// <summary>Why an order is refused when an army has too little movement left.</summary>
+    private const string TooFar = "refusal.no-movement";
 
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
@@ -78,6 +81,12 @@ public partial class Main : Node
     private bool _isWatching;
     private double _untilNextMove;
 
+    /// <summary>
+    /// Where armies of the player are going, by their ids. An army with a goal marches on by itself when the turn ends, until it
+    /// is there. One whose goal is the tile where it stands stays there on purpose.
+    /// </summary>
+    private readonly Dictionary<int, GridPoint> _goals = [];
+
     /// <summary>Squads of the selected army that stay behind when it marches.</summary>
     private readonly HashSet<int> _staying = [];
 
@@ -106,11 +115,7 @@ public partial class Main : Node
 
         Widgets.MakeExplanationsReadable();
         BuildInterface();
-        if (Settings.IsFullScreen)
-        {
-            ShowWindowMode();
-        }
-
+        ShowWindowMode();
         FitToWindow();
         GetTree().Root.SizeChanged += FitToWindow;
         GoOn();
@@ -122,6 +127,7 @@ public partial class Main : Node
 
     public override void _Process(double delta)
     {
+        KeepMouse();
         if (_battleView is not null)
         {
             // A spell is put away once it is given, at a right-click or Esc, and when its caster falls, runs out of mana
@@ -303,6 +309,7 @@ public partial class Main : Node
         // Everything begins in the capital, so that is what the player sees first.
         _place = session.HumanPlaces.FirstOrDefault()?.Id;
         _isPaid = true;
+        _goals.Clear();
         _news.Clear();
         _heard.Clear();
         _isWatching = false;
@@ -368,6 +375,7 @@ public partial class Main : Node
             if (Selected is { } army)
             {
                 _world.Focus(army.Position);
+                ShowGoal();
             }
 
             string[] news = [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news, .. FollowerNews.Describe(_session, _heard)];
@@ -429,32 +437,62 @@ public partial class Main : Node
             return;
         }
 
-        _place = _session.View.SiteAt(tile)?.Id;
-        bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (_session.View.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
+        if (isOrder)
         {
-            // This also puts away the path on show, so a click on the selected army itself is never pointless.
-            Select(army);
-            Say($"{Message} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".Trim());
+            OrderTo(tile);
         }
-        else if (Selected is { } selected)
+        else
         {
-            if (isConfirmed)
-            {
-                Travel(selected, tile);
-            }
-            else
-            {
-                ShowPath(selected, tile);
-            }
-        }
-        else if (EffectText.PassersThere(_session.View.TravellersOn(tile)) is { Length: > 0 } passers)
-        {
-            // Without an army, a click on travellers at least says who they are.
-            Say(passers);
+            LookAt(tile);
         }
 
         RefreshStatus();
+    }
+
+    /// <summary>A left click selects and tells what is there. It never sends anybody anywhere, and it puts away the path on show.</summary>
+    private void LookAt(GridPoint tile)
+    {
+        PlayerView view = _session.View;
+        _place = view.SiteAt(tile)?.Id;
+        _world.Plan = null;
+        string found = string.Empty;
+        if (view.ArmyAt(tile) is { } army)
+        {
+            if (army.Owner == _session.HumanPlayer)
+            {
+                Select(army);
+                found = Message;
+            }
+            else
+            {
+                found = $"{_session.NameOf(army.Owner)}, strength {view.StrengthOf(army.Squads)}.";
+            }
+        }
+
+        Say($"{found} {EffectText.PassersThere(view.TravellersOn(tile))}".Trim());
+    }
+
+    /// <summary>A right click shows the way of the selected army. A second one on the same tile sends it there.</summary>
+    private void OrderTo(GridPoint tile)
+    {
+        if (Selected is not { } army)
+        {
+            Say(_session.HumanArmies.Any() ? "Select an army first: click it, or press Tab." : string.Empty);
+        }
+        else if (tile == army.Position)
+        {
+            _goals[army.Id] = tile;
+            _world.Plan = null;
+            Say("This army stays here until you send it somewhere.");
+        }
+        else if (_world.Plan?.Path.Destination == tile)
+        {
+            Travel(army, tile);
+        }
+        else
+        {
+            ShowPath(army, tile);
+        }
     }
 
     private void Select(Army army)
@@ -466,6 +504,16 @@ public partial class Main : Node
             _session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty,
         ];
         Say(string.Join(' ', hints).Trim());
+        ShowGoal();
+    }
+
+    /// <summary>The way that the selected army still has to go, if it has a goal.</summary>
+    private void ShowGoal()
+    {
+        if (Selected is { } army && _goals.TryGetValue(army.Id, out GridPoint goal) && goal != army.Position)
+        {
+            _world.Plan = _session.View.PlanTravel(army, goal);
+        }
     }
 
     private void ShowPath(Army army, GridPoint tile)
@@ -512,9 +560,7 @@ public partial class Main : Node
 
         // Without a selected army the search gives -1, so the first one comes next.
         Army next = armies[(armies.FindIndex(army => army.Id == Selected?.Id) + 1) % armies.Count];
-        Select(next);
-        _world.Focus(next.Position);
-        RefreshStatus();
+        ShowArmy(next);
     }
 
     /// <summary>Opens one place of the player after another, wherever their armies are.</summary>
@@ -936,7 +982,7 @@ public partial class Main : Node
         }
 
         PlayerView view = _session.View;
-        string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn.";
+        string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
         return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
             : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
                 + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
@@ -952,6 +998,14 @@ public partial class Main : Node
     {
         CommandResult result = _session.Execute(new MoveArmy(army.Id, tile, [.. Marching.Select(squad => squad.Id)]));
         _world.Plan = null;
+        _goals.Remove(army.Id);
+        if (result.Refusal == TooFar && _staying.Count == 0)
+        {
+            // It has marched as far as it can, and goes on when the turn ends.
+            _goals[army.Id] = tile;
+            ShowGoal();
+        }
+
         if (!result.IsDone)
         {
             Say(Text(result.Refusal!));
@@ -960,9 +1014,16 @@ public partial class Main : Node
 
         FollowSelected(result);
         _world.Focus(Selected!.Position);
+        _place = _session.View.SiteAt(Selected.Position)?.Id ?? _place;
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
+        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile)
+        {
+            _goals[Selected.Id] = tile;
+            ShowGoal();
+        }
+
         Say(string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), stop]));
         if (_session.View.State.Pending is { } battle)
         {
@@ -1192,15 +1253,149 @@ public partial class Main : Node
         }
     }
 
+    /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
     {
-        if (!_isWatching && _session.View.IsHumanTurn && _session.Execute(new EndTurn()).IsDone)
+        if (_isWatching || !_session.View.IsHumanTurn)
+        {
+            return;
+        }
+
+        List<Army> idle = Settings.AsksBeforeEndTurn ? [.. _session.HumanArmies.Where(IsIdle)] : [];
+        if (idle.Count == 0)
+        {
+            FinishTurn();
+            return;
+        }
+
+        _dialog.Ask(
+            "End the turn?",
+            (idle.Count == 1 ? "One of your armies can still move." : $"{idle.Count} of your armies can still move.")
+                + " Space ends the turn. An army that you right-click while it is selected stays where it is, and nobody asks about it again.",
+            Nothing,
+            ("End the turn", FinishTurn),
+            ("Show me", () => ShowArmy(idle[0])),
+            ("End it, and never ask again", () =>
+            {
+                Settings.AsksBeforeEndTurn = false;
+                FinishTurn();
+            }),
+            ("Back", Nothing));
+        _dialog.AgreeByRepeating(FinishTurn);
+    }
+
+    /// <summary>
+    /// Whether an army waits for an order. One that has a goal does not, because it marches on by itself or cannot get any closer
+    /// this turn. Only an attack waits for the player.
+    /// </summary>
+    private bool IsIdle(Army army)
+    {
+        PlayerView view = _session.View;
+        if (_goals.TryGetValue(army.Id, out GridPoint goal))
+        {
+            return goal != army.Position && view.PlanTravel(army, goal) is { } plan && IsAttack(plan);
+        }
+
+        // The same goes for a way that is only shown so far, and begins with a step for which too little movement is left.
+        bool isMarkedTooFar = army.Id == Selected?.Id && _world.Plan is { ReachableSteps: 0 };
+        return !isMarkedTooFar && CampaignView.MovementLeft(army.Squads) > 0
+            && Torus.Directions.Select(step => view.Map.Grid.Offset(army.Position, step))
+                .Any(tile => view.Map.TerrainAt(tile).IsPassable && view.PlanTravel(army, tile) is { Path.Steps.Count: 1, ReachableSteps: 1 });
+    }
+
+    /// <summary>Whether this way ends in a battle that could begin this turn.</summary>
+    private static bool IsAttack(TravelPlan plan) => plan.EndsInBattle && plan.ReachableSteps == plan.Path.Steps.Count;
+
+    /// <summary>Everyone with a goal marches on, and then the turn ends. If one of them meets something, the player sees that first.</summary>
+    private void FinishTurn()
+    {
+        foreach (Army army in _session.HumanArmies.Where(army => _goals.ContainsKey(army.Id)).ToArray())
+        {
+            if (!MarchesOn(army.Id))
+            {
+                return;
+            }
+        }
+
+        if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
             _news.Clear();
             _heard.Clear();
             GoOn();
         }
+    }
+
+    /// <summary>Lets an army go on to its goal, as far as it gets. Never into a battle, because that is for the player to decide.</summary>
+    /// <returns>Whether the turn can end. False if something happened that the player has to see first.</returns>
+    private bool MarchesOn(int id)
+    {
+        PlayerView view = _session.View;
+        if (view.FindArmy(id) is not { } army)
+        {
+            _goals.Remove(id);
+            return true;
+        }
+
+        if (_goals[id] == army.Position)
+        {
+            return true;
+        }
+
+        GridPoint goal = _goals[id];
+        if (view.PlanTravel(army, goal) is not { } plan)
+        {
+            _goals.Remove(id);
+            ShowArmy(army);
+            Say($"This army cannot go on. {Text("refusal.no-path")}");
+            return false;
+        }
+
+        if (plan.ReachableSteps == 0 || IsAttack(plan))
+        {
+            return true;
+        }
+
+        CommandResult result = _session.Execute(new MoveArmy(id, goal, [.. army.Squads.Select(squad => squad.Id)]));
+        if (!result.IsDone)
+        {
+            return true;
+        }
+
+        FollowSelected(result);
+        if (_session.View.FindArmy(id) is not { } there || there.Position == goal)
+        {
+            _goals.Remove(id);
+        }
+
+        ArmyHalted? halted = result.Events.OfType<ArmyHalted>().SingleOrDefault();
+        string news = string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), halted is null ? string.Empty : Explain(halted)]).Trim();
+        if (halted is not null)
+        {
+            // It goes on only when the player means it.
+            _goals.Remove(id);
+        }
+
+        if (news.Length > 0)
+        {
+            if (_session.View.FindArmy(id) is { } stopped)
+            {
+                ShowArmy(stopped);
+            }
+
+            Say(news);
+        }
+
+        RefreshWorld();
+        SeeWhatHappened();
+        return news.Length == 0 && !_dialog.Visible;
+    }
+
+    private void ShowArmy(Army army)
+    {
+        Select(army);
+        _world.Focus(army.Position);
+        RefreshStatus();
     }
 
     /// <summary>Lets the others move until there is something to look at, or the player is needed.</summary>
@@ -1312,8 +1507,7 @@ public partial class Main : Node
                 "The battle is paused.",
                 Nothing,
                 ("Back to the battle", Nothing),
-                ("Larger text", () => ScaleInterface(0.25)),
-                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Options", ShowOptions),
                 ("Quit", Quit));
             return;
         }
@@ -1327,8 +1521,7 @@ public partial class Main : Node
                 Nothing,
                 ("Back to the map", Nothing),
                 ("Your own maps", () => _menu.ChooseMap(Nothing)),
-                ("Larger text", () => ScaleInterface(0.25)),
-                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Options", ShowOptions),
                 ("Leave the editor", LeaveEditor),
                 ("Quit", Quit));
             return;
@@ -1337,8 +1530,7 @@ public partial class Main : Node
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
-                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.")
-            + "\nText and button size is saved as soon as you change it. F11 or Alt+Enter switches to full screen and back.",
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you."),
             Nothing,
             [
                 ("Back", Nothing),
@@ -1347,8 +1539,7 @@ public partial class Main : Node
                 ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
-                ("Larger text", () => ScaleInterface(0.25)),
-                ("Smaller text", () => ScaleInterface(-0.25)),
+                ("Options", ShowOptions),
                 ("Quit", Quit),
             ]);
     }
@@ -1358,7 +1549,28 @@ public partial class Main : Node
         // Starts from the size on the screen, so that every press shows an effect when the window limits it.
         Settings.InterfaceScale = GetTree().Root.ContentScaleFactor + by;
         FitToWindow();
-        OpenMenu();
+        ShowOptions();
+    }
+
+    private void ShowOptions()
+    {
+        _dialog.Ask(
+            "Options",
+            "Everything is saved as soon as you change it.",
+            OpenMenu,
+            ("Larger text", () => ScaleInterface(0.25)),
+            ("Smaller text", () => ScaleInterface(-0.25)),
+            ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
+            ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
+            ("Back", OpenMenu));
+
+        static string OnOrOff(bool isOn) => isOn ? "on" : "off";
+
+        void Change(Action change)
+        {
+            change();
+            ShowOptions();
+        }
     }
 
     private static void ToggleFullScreen()
@@ -1367,8 +1579,22 @@ public partial class Main : Node
         ShowWindowMode();
     }
 
+    /// <summary>This full screen is a window without a frame. The other kind, which the computer calls exclusive, makes switching to other programs slow.</summary>
     private static void ShowWindowMode() =>
         DisplayServer.WindowSetMode(Settings.IsFullScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+
+    /// <summary>
+    /// On a full screen the mouse stays inside while the player looks at the map or a battle, because it would leave for a second
+    /// screen where it should move the view. Any message or menu sets it free, and so does switching to another program.
+    /// </summary>
+    private void KeepMouse()
+    {
+        Input.MouseModeEnum wanted = Settings.IsFullScreen && !_dialog.Visible ? Input.MouseModeEnum.Confined : Input.MouseModeEnum.Visible;
+        if (Input.MouseMode != wanted && DisplayServer.HasFeature(DisplayServer.Feature.Mouse))
+        {
+            Input.MouseMode = wanted;
+        }
+    }
 
     private void FitToWindow()
     {
@@ -1643,7 +1869,7 @@ public partial class Main : Node
 
     private static string Text(string key) => key switch
     {
-        "refusal.no-movement" => "This army cannot get any closer this turn.",
+        TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
@@ -1733,7 +1959,7 @@ public partial class Main : Node
         HBoxContainer buttons = new();
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
-        foreach (Button button in (Button[])[Widgets.Button("End turn (Enter)", EndTurn), _nextArmy, _nextPlace])
+        foreach (Button button in (Button[])[Widgets.Button("End turn (Space)", EndTurn), _nextArmy, _nextPlace])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             buttons.AddChild(button);

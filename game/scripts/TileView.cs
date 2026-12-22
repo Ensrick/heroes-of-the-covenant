@@ -46,8 +46,11 @@ public abstract partial class TileView : Node2D
     private Vector2 _camera;
     private float _zoom = 1;
     private float _dragged;
+    private EdgeScroll _edge = null!;
 
     protected abstract Torus Grid { get; }
+
+    public override void _Ready() => AddChild(_edge = new EdgeScroll());
 
     public void Focus(GridPoint point)
     {
@@ -63,6 +66,7 @@ public abstract partial class TileView : Node2D
     {
         // The arrow keys belong to a text while somebody writes it.
         Vector2 direction = GetViewport().GuiGetFocusOwner() is null ? Input.GetVector("camera_left", "camera_right", "camera_up", "camera_down") : Vector2.Zero;
+        direction = (direction + _edge.Direction).LimitLength();
         if (direction != Vector2.Zero)
         {
             _camera += direction * ScrollSpeed * (float)delta / _zoom;
