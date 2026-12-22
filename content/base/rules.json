@@ -119,7 +119,7 @@
     "bandOdds": 1000,
     "bandsPerStart": 2,
     "turnsPerTier": 5,
-    "turnsPerLevel": 10,
+    "turnsPerLevel": 8,
     "levels": [
       { "distance": 0, "lowest": 1, "highest": 1 },
       { "distance": 800, "lowest": 1, "highest": 2 },
