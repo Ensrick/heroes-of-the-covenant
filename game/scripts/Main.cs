@@ -49,6 +49,7 @@ public partial class Main : Node
     // Null on the start screen, before the first game.
     private GameSession _session = null!;
     private WorldView _world = null!;
+    private Captains _captains = null!;
 
     /// <summary>What lies behind the first menu, until a game begins.</summary>
     private StartPicture? _picture;
@@ -513,13 +514,17 @@ public partial class Main : Node
         _picture?.QueueFree();
         _picture = null;
         _world?.QueueFree();
+        _captains?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
         _townScreen.Session = session;
         _townScreen.Hide();
+        AddChild(_captains = new Captains());
+        _captains.Told += HearTheCaptains;
         _world = new WorldView
         {
             Session = session,
+            Captains = _captains,
             Marching = () => Marching,
             FreeArea = AreaBelowTopBar,
             Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
@@ -869,7 +874,7 @@ public partial class Main : Node
             ShowGoal();
         }
 
-        // The swords at the places compare their guards with those who march.
+        // The swords at the places are about those who march.
         _world.QueueRedraw();
         RefreshStatus();
     }
@@ -1475,7 +1480,7 @@ public partial class Main : Node
             "Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
                 + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
             null,
-            Above(_fighters.Select(side => side.Show())),
+            Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
         KeepInView(battle.Target);
@@ -2413,7 +2418,7 @@ public partial class Main : Node
             int tiles = movement / Torus.StraightStep;
             string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
             _strength.Text = $"{_session.View.StrengthOf(marching)}";
-            _strength.TooltipText = "Strength: who has more of it should win a battle. Swords beside the name of a place compare its guards with your army: one if they are weaker, two if they are about as strong, three if they are stronger.";
+            _strength.TooltipText = $"Strength: what this army is worth with the wounds it has. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _noticed.Text = noticed.Split(' ')[0];
@@ -2561,6 +2566,7 @@ public partial class Main : Node
             site,
             WhoseIs(site),
             isOurs ? null : _world.StrengthOfAttack,
+            ForecastText.Describe(_world.ForecastAt(site.Position)),
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower));
     }

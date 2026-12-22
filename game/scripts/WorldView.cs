@@ -13,10 +13,6 @@ public partial class WorldView : TileView
     /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
     private const float HintHeight = TravellerHeight + 20;
 
-    /// <summary>Up to which part of the strength of an army guards count as weaker, and up to which as about as strong.</summary>
-    private const float WeakerUpTo = 0.66f;
-    private const float EvenUpTo = 1.1f;
-
     /// <summary>How far apart travellers stand on the same tile.</summary>
     private const float TravellerWidth = 34;
 
@@ -268,31 +264,6 @@ public partial class WorldView : TileView
         }
 
         DrawTravellers(tile, centre);
-    }
-
-    /// <summary>
-    /// How those whom the player would have to fight on a tile compare with the army that would attack them, as far as the
-    /// player knows. Strengths say who should win, so close to each other nobody can be sure.
-    /// </summary>
-    internal Danger DangerAt(GridPoint tile)
-    {
-        PlayerView view = Session.View;
-        List<Squad> defenders = view.OwnerAt(tile) == view.Viewer ? [] : view.DefendersAt(tile);
-        return defenders.Count == 0 ? Danger.None
-            : StrengthOfAttack is not { } ours ? Danger.Unknown
-            : (view.StrengthOf(defenders) / (float)Math.Max(1, ours)) switch { <= WeakerUpTo => Danger.Weaker, <= EvenUpTo => Danger.Even, _ => Danger.Stronger };
-    }
-
-    /// <summary>The strength of those of the selected army who march, or else of the strongest army of the player. Null without any.</summary>
-    internal int? StrengthOfAttack
-    {
-        get
-        {
-            PlayerView view = Session.View;
-            IReadOnlyCollection<Squad> marching = Marching();
-            return marching.Count > 0 ? view.StrengthOf(marching)
-                : view.State.Armies.Where(army => army.Owner == view.Viewer).Select(army => (int?)view.StrengthOf(army.Squads)).Max();
-        }
     }
 
     /// <summary>Where an army on the march is seen, and how it walks.</summary>

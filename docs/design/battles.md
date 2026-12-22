@@ -371,6 +371,26 @@ automatic battles, and the prices that they measure, stay as they were.
 - Which spells people with two different elements in their faith know. For now three of each element, see
   [Factions](factions.md#spells).
 
+## What captains expect
+
+**Provisional**. The swords on the world map, the plates there and the window before a battle say how it should end.
+
+- The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
+  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts and peoples.
+- They know what the player knows, and no more. Guards are those that the player saw last, and spells that a rival has
+  learned somewhere out of sight are missing. Their battlefields and dice are not those of the real battle, so nobody
+  can find out beforehand how that one goes.
+- If a side wins all nine battles, they expect a victory. If it wins seven or eight, they expect one "probably", and the
+  same goes for defeats. Everything between that can go either way.
+- Behind it stands what the end that came most often costs: how many squads are lost, or how many get away. If the lord
+  of the player fell in any of the nine, they say that they could fall, and in most of them, that they would.
+- One sword is a victory that leaves at least 70% of the strength of the army. Two swords are one that costs more, or
+  nothing certain, three a defeat. Swords and words come from the same nine battles, so they always agree.
+- The captains think in the background, and first about what the mouse points at. They remember what they have found out
+  until somebody is hurt, comes or goes. If the same two sides are still there, the old swords stay until then.
+- They do not know how the player leads. Whoever leads well does better than they say.
+- [How often they are right](balance.md#how-often-captains-are-right) is measured.
+
 ## How the computer leads squads
 
 **Provisional**. It plays its own side, and both sides of an automatic battle.

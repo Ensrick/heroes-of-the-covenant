@@ -57,9 +57,10 @@ public readonly record struct WeaponChoice(int Side, int Squad, bool HandToHand)
 /// <param name="Spells">What the caster knows, or null.</param>
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf"/>. Null for nobody who resists anything.</param>
+/// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
-    IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null);
+    IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false);
 
 public sealed class BattleSquad
 {
@@ -70,6 +71,7 @@ public sealed class BattleSquad
     private readonly int _meleeAttack;
     private readonly int _rangedAttack;
     private readonly int _impact;
+    private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
 
@@ -84,6 +86,8 @@ public sealed class BattleSquad
         Spells = setup.Spells ?? [];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
+        _worth = Combat.WorthOf(rules, Unit, Level);
+        CanFlee = setup.CanFlee;
         MaximumHealth = AtLevel(Unit.Health);
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
@@ -154,9 +158,15 @@ public sealed class BattleSquad
     /// <summary>Whether any of its living figures can still shoot. A squad without shots fights hand to hand anyway.</summary>
     public bool HasShotsLeft => FigureList.Exists(figure => figure.IsAlive && figure.ShotsLeft > 0);
 
+    /// <summary>See <see cref="SquadSetup.CanFlee"/>.</summary>
+    public bool CanFlee { get; }
+
     public bool HasEscaped { get; internal set; }
 
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
+
+    /// <summary>What it is worth with the wounds that it has now, see <see cref="Combat.StrengthOf"/>.</summary>
+    public int Strength => FixedMath.MulDiv(_worth, FigureList.Sum(figure => Math.Max(0, figure.Health)), (long)MaximumHealth * Unit.Figures);
 
     internal List<(SpellDef Spell, int EndsAt)> ChangeList { get; } = [];
 

@@ -16,7 +16,9 @@ internal sealed partial class SmokeTest
         CampaignState state = session.Truth.State;
         Site capital = session.HumanPlaces.Single();
         Site temple = TempleOf(session);
-        Check(main.World.DangerAt(capital.Position) == Danger.None && main.World.DangerAt(temple.Position) == Danger.Weaker, "places of the player are not dangerous, and the army is stronger than the guards of the temple");
+        await NextFrames();
+        await WaitUntil(() => main.HaveCaptainsAnswered);
+        Check(main.World.DangerAt(capital.Position) == Danger.None && main.World.DangerAt(temple.Position) == Danger.Weaker, "places of the player are not dangerous, and the army takes the temple at little cost");
         await ClickOn(temple.Position, above: 28);
         Check(main.PlacePanel.Guards.Contains($"Your strength {main.World.StrengthOfAttack}, theirs ", StringComparison.Ordinal), $"the panel of a place compares both sides, not \"{main.PlacePanel.Guards}\"");
 
@@ -26,6 +28,7 @@ internal sealed partial class SmokeTest
             await Click(card.GetGlobalRect().GetCenter());
         }
 
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         Check(main.World.DangerAt(temple.Position) is Danger.Even or Danger.Stronger, "a place is more dangerous for those who march without the others");
         Site[] neighbours =
         [
@@ -39,6 +42,7 @@ internal sealed partial class SmokeTest
         });
         await LookAt(temple.Position);
         await Photograph("banners");
+        CheckSignsAgree();
         (string Name, Rect2 Box)[] names = [.. main.World.Names];
         foreach (Site site in (Site[])[temple, .. neighbours])
         {
@@ -70,6 +74,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote is { } note && note.Title == $"Guards: strength {theirs}" && note.Detail == $"Your strength {ours}", $"the map compares both sides, not \"{main.World.HoverNote}\"");
         await Photograph("under-the-mouse");
+        Check(main.World.HoverNote!.Expected.StartsWith("Your captains expect: a victory, ", StringComparison.Ordinal), $"and says what the captains expect, not \"{main.World.HoverNote.Expected}\"");
         await ClickOn(temple.Position, above: 28, MouseButton.Right);
         Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
@@ -264,6 +269,7 @@ internal sealed partial class SmokeTest
     private async Task UnfoldTheList()
     {
         await NextFrames();
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         string title = $"To do: {main.TurnList.Rows.Count}";
         await Photograph("large-goal");
         Check(ButtonNamed(Victory().Text).IsVisibleInTree(), "how to win stays in sight while the list is folded away");

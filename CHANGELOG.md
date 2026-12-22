@@ -147,6 +147,9 @@ and maps carry their own format versions.
   rings of bandits and creatures are broken, so that they are not taken for those of a player.
 - The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
   text is large.
+- The swords beside the name of a place say how a battle there should end, instead of how strong the guards are: one for a
+  victory that costs little, two if it costs much or can go either way, and three for a defeat. Before, two swords stood
+  for anything from a sure victory to the loss of the whole army.
 
 ### Added
 
@@ -321,3 +324,6 @@ and maps carry their own format versions.
 - One page "How to play", which F1 leads to.
 - A small banner above every squad in a battle, in the colour of its side and cut as its culture likes it. A crown marks a
   lord and a star every other champion. A click on a banner means its squad.
+- Captains play a battle ahead before anybody goes into it. The plate under the mouse, the one at the goal of a path, the
+  list of what is worth doing and the window before a battle say what they expect: who wins, about how many squads that
+  costs or how many would get away, and whether the lord could fall.

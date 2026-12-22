@@ -66,6 +66,16 @@ public sealed partial class Battle
 
     public BattleSquad SquadOf(int figure) => _squadOfFigure[figure];
 
+    /// <summary>Whether the other side has won. A battle without a decision has no loser.</summary>
+    public bool HasLost(int side) => Outcome == (side == Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins);
+
+    /// <summary>
+    /// Whether a champion who fell in a battle that is over is carried off the field, barely alive. Only those who have to leave in
+    /// a hurry leave theirs behind.
+    /// </summary>
+    public bool IsCarried(BattleSquad fallen) => fallen.Unit.Role == UnitRole.Champion && !HasLost(fallen.Side)
+        && _squads.Exists(squad => squad.Side == fallen.Side && squad.FigureList.Exists(figure => figure.IsAlive));
+
     /// <returns>False when the order makes no sense, for example for a dead squad or a friendly target.</returns>
     public bool Give(BattleCommand command)
     {

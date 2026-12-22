@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Covenant.Cli;
 using Covenant.Content;
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
@@ -22,6 +23,8 @@ const string Usage = """
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+    covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
+                                                 times, and how long that takes.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -41,6 +44,7 @@ try
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
+        ["forecasts", .. string[] rest] => Foresee(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
@@ -285,6 +289,15 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    return 0;
+}
+
+static int Foresee(string[] options)
+{
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    new ForecastReport(content, MapFile.LoadAll(content, packs))
+        .Print(options.Length > 0 ? int.Parse(options[0]) : 40, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [Encounter.UsualForecast]);
     return 0;
 }
 

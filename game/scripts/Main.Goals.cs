@@ -53,14 +53,15 @@ public partial class Main
             yield return victory;
         }
 
-        Site[] prey = [.. others.Where(site => _world.DangerAt(site.Position) == Danger.Weaker)];
-        if (prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
+        Site[] prey = [.. EasyPrey(others, out bool isCertain)];
+        if (isCertain && prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
         {
             named.Add(strong.Id);
             yield return new TurnRow(
                 TurnRowKind.Goal,
                 $"Grow strong for: {strong.Name}",
-                "You know of no place whose guards are weaker than your army, and this is the closest one. Recruit in your town, and let armies join each other."
+                "Your captains know of no place that this army could take at little cost, and this is the closest one. Recruit in your town, and let armies join each other."
+                    + $"\n{ExpectedAt(strong)}"
                     + (view.PlaceOf(strong).Kind is PlaceKind.Temple or PlaceKind.Village or PlaceKind.Hamlet ? $"\n{Pays(strong)}" : string.Empty),
                 () => ShowPlace(strong))
             {
@@ -92,7 +93,7 @@ public partial class Main
             {
                 if (named.Add(closest.Id))
                 {
-                    yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {StrengthsAt(closest)}", () => ShowPlace(closest));
+                    yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {ExpectedAt(closest)}", () => ShowPlace(closest));
                 }
             }
             else if (find is not null)
@@ -103,7 +104,7 @@ public partial class Main
 
         foreach (Site site in prey.Where(site => !named.Contains(site.Id)).Take(MostPrey))
         {
-            yield return new TurnRow(TurnRowKind.Goal, $"Weaker than you: {site.Name}", $"As far as you know, your army is stronger than whoever is there. {StrengthsAt(site)}", () => ShowPlace(site));
+            yield return new TurnRow(TurnRowKind.Goal, $"Easy to take: {site.Name}", ExpectedAt(site), () => ShowPlace(site));
         }
     }
 
@@ -289,5 +290,8 @@ public partial class Main
     /// <summary>The strength of somebody against that of the army that would attack.</summary>
     private string Against(int theirs) => _world.StrengthOfAttack is { } ours ? $"Strength {theirs}, your army {ours}" : $"Strength {theirs}, and you have no army";
 
-    private string StrengthsAt(Site site) => _world.DangerAt(site.Position) == Danger.None ? "Nobody guards it." : $"{Against(_session.View.StrengthOf(_session.View.DefendersAt(site.Position)))}.";
+    /// <summary>What an attack on a place would lead to, as far as the player can know.</summary>
+    private string ExpectedAt(Site site) => _world.DangerAt(site.Position) == Danger.None ? "Nobody guards it."
+        : _world.StrengthOfAttack is null ? $"{Against(_session.View.StrengthOf(_session.View.DefendersAt(site.Position)))}."
+        : $"{ForecastText.Describe(_world.ForecastAt(site.Position))}.";
 }
