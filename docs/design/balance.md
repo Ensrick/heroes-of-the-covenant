@@ -414,7 +414,8 @@ first, so an army of cheap troops is larger early on. Patience and rich lairs ma
 
 With 800 games for each number, half of them in random worlds, whoever prefers its own troops in half of its purchases
 won 345 and lost 319 against the same rival, and in a third of them 356 and 303. So it is half of them now: that costs
-hardly more than luck can do, and a rival still brings four or five such squads.
+hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
+whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
