@@ -123,18 +123,23 @@ internal sealed partial class FactionForm : VBoxContainer
         }
 
         _summary.Text = EffectText.Describe(_content, Faction);
-        if (Lords.Of(_content, Faction, _content.StartingArmyOf(Faction), _stills) is not { } lord)
+        Person? first = Lords.Of(_content, Faction, _content.StartingArmyOf(Faction), _stills);
+        if (first is { } lord)
         {
-            return;
+            if (_lord is null)
+            {
+                _result.AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
+                _result.MoveChild(_lord, 0);
+            }
+
+            _lord.Portray(lord);
         }
 
-        if (_lord is null)
+        // A people without a champion must not show the lord of those chosen before. The room for one stays, so that nothing jumps.
+        if (_lord is not null)
         {
-            _result.AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
-            _result.MoveChild(_lord, 0);
+            _lord.Modulate = first is null ? Colors.Transparent : Colors.White;
         }
-
-        _lord.Portray(lord);
     }
 
     /// <summary>Buttons side by side, one of which is chosen.</summary>
