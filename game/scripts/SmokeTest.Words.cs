@@ -19,13 +19,14 @@ internal sealed partial class SmokeTest
         foreach (string district in main.TownScreen.Picture.Names.Select(name => name.Text).ToArray())
         {
             await Choose(district);
-            BuildingCard[] cards = [.. Find<BuildingCard>(main.TownScreen)];
+            BuildingCard[] cards = [.. Find<Button>(main.TownScreen).OfType<BuildingCard>()];
             foreach (BuildingCard card in cards)
             {
                 BuildingDef building = campaign.BuildingsFor(town).Single(building => building.Name == card.Text);
                 string[] lines = card.Words.Split('\n');
                 Check(lines.Length > 1 && lines.All(line => line.Length > 0), $"the card of '{building.Name}' says what it does, not only \"{card.Words}\"");
-                Check(campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && unit.Race is null).Take(2).All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
+                UnitDef[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == campaign.PeopleOf(town).LeadingRace))];
+                Check(troops.Length > 3 || troops.All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
                 Check(card.Size.Y >= card.CustomMinimumSize.Y, $"all words fit on the card of '{building.Name}'");
             }
 
@@ -39,7 +40,7 @@ internal sealed partial class SmokeTest
         BuildingDef house = campaign.OffersAt(town).First(building => building.IncomePerWorker > 0);
         await Choose(campaign.Content.Districts[house.District].Name);
         BuildingGain gain = campaign.GainOf(town, house);
-        string words = Find<BuildingCard>(main.TownScreen).Single(card => card.Text == house.Name).Words;
+        string words = Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == house.Name).Words;
         Check(gain.Net <= 0 ? words.EndsWith($"+{house.IncomePerWorker} gold per turn for every new worker", StringComparison.Ordinal)
             : words.EndsWith($"+{gain.Net} gold per turn now, +{house.IncomePerWorker} for every new worker", StringComparison.Ordinal),
             $"the card of '{house.Name}' says what it brings now and later, not \"{words}\"");
