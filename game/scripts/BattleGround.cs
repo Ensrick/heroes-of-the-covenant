@@ -13,8 +13,9 @@ internal sealed class BattleGround
     /// <summary>How many tiles of the battle one tile of the map measures here.</summary>
     public const int Scale = 3;
 
-    /// <summary>Everything outside of the field is a little darker, so that one sees where it ends.</summary>
+    /// <summary>Everything outside of the field is a little darker, so that one sees where it ends. The shade begins softly over so many tiles.</summary>
     private const float Shade = 0.24f;
+    private const float Dusk = 3.6f;
 
     /// <summary>Roads are drawn for the map. This makes them wide enough for a cart beside the figures.</summary>
     private const float Closer = 6;
@@ -24,6 +25,9 @@ internal sealed class BattleGround
     /// sees more of it, unless their screen is far wider or higher than usual. There it ends in bare ground.
     /// </summary>
     private static readonly Vector2 Seen = new(3900, 1900);
+
+    /// <summary>In tiles. Beyond that there is only bare ground, and nobody sees it.</summary>
+    private const float Farthest = 100;
 
     /// <summary>The land is painted in squares of this many tiles of the map, and only those that can be seen.</summary>
     private const int Patch = 8;
@@ -36,6 +40,7 @@ internal sealed class BattleGround
 
     /// <summary>The place that is attacked, and how far it reaches.</summary>
     private readonly (PlaceShape Shape, Vector2 At, float Reach)? _place;
+    private readonly HouseShape _houses;
 
     /// <param name="width">Of the field, in tiles.</param>
     /// <param name="height">Of the field, in tiles.</param>
@@ -44,9 +49,11 @@ internal sealed class BattleGround
     /// like the land of the battle.
     /// </param>
     /// <param name="place">Whose people defend it, or null for a fight in the open.</param>
-    public BattleGround(int width, int height, Func<int, int, Land> landAt, PlaceShape? place)
+    /// <param name="houses">How they build.</param>
+    public BattleGround(int width, int height, Func<int, int, Land> landAt, PlaceShape? place, HouseShape houses)
     {
         _scenery = new Scenery(_brush) { Fog = Shade * 0.6f };
+        _houses = houses;
         _field = new Rect2(0, 0, width, height);
         _here = FieldFrom(landAt);
         Land unknown = _here with { Shape = _here.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain };
@@ -69,15 +76,14 @@ internal sealed class BattleGround
         // The corners of what can be seen, in tiles of the map.
         int side = Patch * Mathf.CeilToInt(((Seen.X / Ground.TileWidth) + (Seen.Y / Ground.TileHeight)) / Scale / Patch);
 
-        const float Farthest = 100;
-        Color far = _here.Color.Darkened(Shade);
+        Color far = _here.Color;
         Rect2 all = _field.Grow(Farthest);
         _brush.Quad(
             Ground.ToView(all.Position.X, all.Position.Y), Ground.ToView(all.End.X, all.Position.Y), Ground.ToView(all.End.X, all.End.Y), Ground.ToView(all.Position.X, all.End.Y), far, far);
 
         // Growth is painted here instead, because close by it has another size than on the map.
         Brush flat = new();
-        LandPainter land = new(_brush, flat, new Brush(), Scale / Closer);
+        LandPainter land = new(_brush, flat, growth: new Brush(), veil: new Brush(), mist: new Brush(), Scale / Closer);
         Vector2 middle = Ground.ToView(_field.GetCenter().X, _field.GetCenter().Y);
         _brush.Move(middle, Closer);
         flat.Move(middle, Closer);
@@ -94,8 +100,9 @@ internal sealed class BattleGround
 
         _brush.Append(flat);
         _brush.Move(Vector2.Zero, 1);
-        Border();
         Patches();
+        Surroundings();
+        Edge();
         List<(float Depth, Action Draw)> things = [];
         if (_place is { } place)
         {
@@ -141,7 +148,7 @@ internal sealed class BattleGround
             land = _here;
         }
 
-        return land with { Hash = LandPainter.HashOf(x, y), Fog = isInside ? 0 : Shade, IsBare = true };
+        return land with { Hash = LandPainter.HashOf(x, y), IsBare = land.Shape != LandShape.Road };
     }
 
     /// <summary>A battle on a road takes place on the land that the road leads through.</summary>
@@ -152,28 +159,97 @@ internal sealed class BattleGround
         return here.Shape == LandShape.Road ? beside.FirstOrDefault(land => !land.IsUnknown && land.Shape is not (LandShape.Road or LandShape.Water), here with { Shape = LandShape.Plain }) : here;
     }
 
-    /// <summary>A line on the ground that nobody crosses.</summary>
-    private void Border()
+    /// <summary>The shade outside of the field.</summary>
+    private void Surroundings()
     {
-        const float Half = 0.05f;
-        Color line = new(0, 0, 0, 0.35f);
-        Rect2 inner = _field.Grow(Half);
-        Rect2 outer = _field.Grow(3 * Half);
-        Strip(outer.Position, new Vector2(outer.End.X, inner.Position.Y));
-        Strip(new Vector2(outer.Position.X, inner.End.Y), outer.End);
-        Strip(new Vector2(outer.Position.X, inner.Position.Y), new Vector2(inner.Position.X, inner.End.Y));
-        Strip(new Vector2(inner.End.X, inner.Position.Y), new Vector2(outer.End.X, inner.End.Y));
+        const int Steps = 5;
+        for (int step = 0; step <= Steps; step++)
+        {
+            // From nothing to all of it, and then the same as far as anybody can see.
+            Vector2[] inner = Around(Dusk * step / Steps);
+            Vector2[] outer = Around(step < Steps ? Dusk * (step + 1) / Steps : Farthest);
+            Color from = new(0, 0, 0, Shade * Mathf.SmoothStep(0, Steps, step));
+            Color to = new(0, 0, 0, Shade * Mathf.SmoothStep(0, Steps, Math.Min(step + 1, Steps)));
+            for (int point = 0; point < inner.Length; point++)
+            {
+                int next = (point + 1) % inner.Length;
+                _brush.Quad(inner[point], inner[next], outer[next], outer[point], from, to);
+            }
+        }
 
-        void Strip(Vector2 from, Vector2 to) => _brush.Quad(
-            Ground.ToView(from.X, from.Y), Ground.ToView(to.X, from.Y), Ground.ToView(to.X, to.Y), Ground.ToView(from.X, to.Y), line, line);
+        // The corners of the field, so far away from it and round.
+        Vector2[] Around(float far)
+        {
+            const int Parts = 6;
+            Vector2[] corners = [_field.Position, new(_field.End.X, _field.Position.Y), _field.End, new(_field.Position.X, _field.End.Y)];
+            return [.. corners.SelectMany((corner, side) => Enumerable.Range(0, Parts + 1).Select(part =>
+            {
+                Vector2 at = corner + (Vector2.FromAngle((Mathf.Pi / 2 * (side + 2 + ((float)part / Parts)))) * far);
+                return Ground.ToView(at.X, at.Y);
+            }))];
+        }
+    }
+
+    /// <summary>Tall grass and flat stones where the field ends, and in water only stones. Nobody goes farther.</summary>
+    private void Edge()
+    {
+        (Vector2 From, Vector2 To, Vector2 Out)[] sides =
+        [
+            (_field.Position, new(_field.End.X, _field.Position.Y), Vector2.Up),
+            (new(_field.End.X, _field.Position.Y), _field.End, Vector2.Right),
+            (_field.End, new(_field.Position.X, _field.End.Y), Vector2.Down),
+            (new(_field.Position.X, _field.End.Y), _field.Position, Vector2.Left),
+        ];
+        int number = 0;
+        foreach ((Vector2 from, Vector2 to, Vector2 way) in sides)
+        {
+            float length = from.DistanceTo(to);
+            for (float along = 0.2f; along < length; along += 0.42f)
+            {
+                uint hash = LandPainter.HashOf(++number, 7);
+                Vector2 at = from.MoveToward(to, along + (hash % 7 * 0.03f)) + (way * (0.12f + (hash / 7 % 9 * 0.025f)));
+                Land land = LandUnder(at);
+                bool isWet = land.Shape == LandShape.Water;
+                if (land.Shape == LandShape.Road || isWet != (_here.Shape == LandShape.Water))
+                {
+                    continue;
+                }
+
+                Vector2 foot = Ground.ToView(at.X, at.Y);
+                if (hash / 63 % 4 == 0)
+                {
+                    float size = 1 + (hash / 252 % 5 / 5f);
+                    Color stone = new Color("8d857a").Lerp(land.Color, 0.25f);
+                    _brush.Disc(at + new Vector2(0.04f, 0.02f), 0.12f * size, new Color(0, 0, 0, 0.3f), new Color(0, 0, 0, 0), corners: 10);
+                    _brush.Fan(foot + (new Vector2(-1, -5) * size), stone.Lightened(0.2f), [
+                        (foot + (new Vector2(-7, -1) * size), stone.Lightened(0.05f)), (foot + (new Vector2(-4, -6) * size), stone.Lightened(0.25f)), (foot + (new Vector2(3, -7) * size), stone.Lightened(0.1f)),
+                        (foot + (new Vector2(7, -2) * size), stone.Darkened(0.25f)), (foot + (new Vector2(3, 2) * size), stone.Darkened(0.35f)), (foot + (new Vector2(-4, 2) * size), stone.Darkened(0.2f))]);
+                    continue;
+                }
+
+                if (isWet)
+                {
+                    continue;
+                }
+
+                Color grass = land.Color.Darkened(0.28f);
+                for (int blade = -2; blade <= 2; blade++)
+                {
+                    Vector2 root = foot + new Vector2(blade * 2.6f, 1 - Math.Abs(blade));
+                    Vector2 tip = root + new Vector2((blade * 2.2f) + (hash % 5) - 2, -9 - ((hash >> (blade + 4)) % 6));
+                    _brush.Quad(root - new Vector2(1.3f, 0), root + new Vector2(1.3f, 0), tip, tip, grass, grass.Lightened(0.18f));
+                }
+            }
+        }
     }
 
     /// <summary>Lighter and darker spots, grass, flowers and small stones, so that one sees how the view and the figures move over the ground.</summary>
     private void Patches()
     {
         const int Beyond = 14;
+        const int Spots = 170;
         bool isWet = _here.Shape == LandShape.Water;
-        for (int number = 0; number < 1500; number++)
+        for (int number = 0; number < Spots + 2400; number++)
         {
             uint hash = LandPainter.HashOf(number, 5);
             Vector2 at = new Vector2(hash % 9973 / 9973f, hash / 9973 % 9941 / 9941f) * (_field.Size + (2 * Beyond * Vector2.One)) - (Beyond * Vector2.One);
@@ -182,17 +258,17 @@ internal sealed class BattleGround
             Land land = LandUnder(at);
 
             // Nothing lies across the border, on a road or on the water.
-            float room = number < 90 ? 2.2f : 0.3f;
+            float room = number < Spots ? 2.2f : 0.3f;
             if (land.Shape is LandShape.Road || (land.Shape == LandShape.Water && !(isWet && isInside)) || (isInside ? !_field.Grow(-room).HasPoint(at) : _field.Grow(room).HasPoint(at)))
             {
                 continue;
             }
 
             Color color = land.Color.Darkened(land.Fog);
-            if (number < 90)
+            if (number < Spots)
             {
-                Color middle = number % 2 == 0 ? color.Lightened(0.08f) : color.Darkened(0.09f);
-                float radius = 1 + (kind % 100 / 80f);
+                Color middle = number % 2 == 0 ? color.Lightened(0.07f) : color.Darkened(0.08f);
+                float radius = 1 + (kind % 100 / 60f);
                 if (((Vector2[])[Vector2.Left, Vector2.Right, Vector2.Up, Vector2.Down]).All(way => IsAlike(LandUnder(at + (way * radius)), land)))
                 {
                     _brush.Disc(at, radius, middle, new Color(middle, 0));
@@ -230,8 +306,8 @@ internal sealed class BattleGround
                 for (int blade = -1; blade <= 1; blade++)
                 {
                     Vector2 root = foot + new Vector2(blade * 2.5f, 0);
-                    Vector2 tip = foot + new Vector2(blade * 5, -5 - (kind / 7 % 5));
-                    _brush.Quad(root - new Vector2(1, 0), root + new Vector2(1, 0), tip, tip, grass, grass);
+                    Vector2 tip = foot + new Vector2(blade * 6, -6 - (kind / 7 % 7));
+                    _brush.Quad(root - new Vector2(1.2f, 0), root + new Vector2(1.2f, 0), tip, tip, grass, grass.Lightened(0.1f));
                 }
             }
         }
@@ -250,7 +326,7 @@ internal sealed class BattleGround
     {
         _brush.Move(Ground.ToView(at.X, at.Y), Closer);
         _scenery.Outline = 0.35f;
-        _scenery.Place(shape, Vector2.Zero, owner, 3);
+        _scenery.Place(shape, Vector2.Zero, owner, 3, _houses);
         _scenery.Outline = 1.2f;
         _brush.Move(Vector2.Zero, 1);
     }
@@ -275,7 +351,7 @@ internal sealed class BattleGround
                 break;
             case LandShape.Hills when hash % 3 != 0:
                 float wide = 4 + (2 * Part(8));
-                Color color = land.Color.Lightened(0.08f * Part(12));
+                Color color = LandPainter.HillColor(land.Color, Part(12) / 2);
                 Add(new Vector2(Part(0), Part(4)), 0.3f * wide, 0.45f * wide, at => _scenery.Hill(at, wide, color));
                 break;
             case LandShape.Peaks:

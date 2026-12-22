@@ -103,6 +103,9 @@ public partial class BattleView : Node2D
     /// <summary>What the attacked place looks like, or null for a battle in the open.</summary>
     public PlaceShape? Place { get; set; }
 
+    /// <summary>How the people of the place build.</summary>
+    public HouseShape Houses { get; set; }
+
     /// <summary>Told what can be heard, and where on the screen.</summary>
     public Action<SoundCue, Vector2>? Heard { get; set; }
 
@@ -130,7 +133,7 @@ public partial class BattleView : Node2D
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
-            Session.Content.Sprites.GetValueOrDefault(battle.SquadOf(figure.Id).Unit.Id)))];
+            PicturesOf(battle.SquadOf(figure.Id))))];
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites();
@@ -141,10 +144,12 @@ public partial class BattleView : Node2D
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
-        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
+        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place, Houses);
         SelectAll();
         ShowEveryone();
     }
+
+    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.CultureOf(OwnerOf(squad.Side)));
 
     public override void _Ready()
     {
@@ -460,7 +465,9 @@ public partial class BattleView : Node2D
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
 
-    private Color ColorOf(int side) => Session.ColorOf(side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
+    private Color ColorOf(int side) => Session.ColorOf(OwnerOf(side));
+
+    private int OwnerOf(int side) => side == Battle.Attacker ? Owners.Attacker : Owners.Defender;
 
     /// <summary>What lies on the ground around the feet: a shadow, a ring in the colour of the side, a white one if it is selected.</summary>
     private void DrawUnder(BattleActor actor)

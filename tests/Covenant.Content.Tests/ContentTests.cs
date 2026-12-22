@@ -293,6 +293,35 @@ public sealed class ContentTests : IDisposable
         Assert.All(sprites.Motions.SelectMany(motion => motion.Views), sheet => Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "sheets", "any.png")), sheet.File));
     }
 
+    /// <summary>The same unit can look different in every culture. Races without pictures borrow them, in their own size.</summary>
+    [Fact]
+    public void Pictures_can_be_made_for_one_culture_and_borrowed_by_a_race()
+    {
+        WritePack();
+        WritePng("sheets/any.png", width: 40, height: 30);
+        string everybody = Sprites("base:light-infantry", FourMotions());
+        string norse = everybody.Replace("\"unit\"", "\"culture\": \"base:norse\", \"unit\"", StringComparison.Ordinal);
+        string elves = Sprites("base:elf-light-infantry", FourMotions());
+        Write("sprites.json", $"[{string.Join(", ", ((string[])[everybody, norse, elves]).Select(list => list.Trim()[1..^1]))}]");
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal(3, content.Sprites.Count);
+
+        UnitDef human = content.Units["base:light-infantry"];
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")]), content.PicturesOf(human, "base:norse"));
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, "base:celtic"));
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, culture: null));
+
+        UnitDef dwarf = content.Units["base:dwarf-light-infantry"];
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, "base:norse"));
+        Assert.Equal(new UnitPictures(content.Sprites[("base:elf-light-infantry", null)]), content.PicturesOf(content.Units["base:elf-light-infantry"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:archer"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:dwarf-archer"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:wolf"], "base:norse"));
+
+        Write("sprites.json", norse.Replace("base:norse", "base:nobody", StringComparison.Ordinal));
+        Assert.Equal(["sprites.json: unknown culture 'base:nobody'."], Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
+    }
+
     /// <summary>The game shows a picture without asking whether it can, so every mistake has to be found before.</summary>
     [Fact]
     public void Pictures_that_cannot_be_shown_are_named()
@@ -376,6 +405,20 @@ public sealed class ContentTests : IDisposable
             """);
         GameContent changed = ContentLoader.Load(Folders.BaseContent, _folder);
         Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
+    }
+
+    /// <summary>Every culture of the open set builds in its own way, and a place looks like those who lived closest when the world began.</summary>
+    [Fact]
+    public void Cultures_say_how_they_build()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(Enum.GetValues<HouseShape>(), content.Cultures.Values.Select(culture => culture.Houses).Order());
+
+        FactionDef[] factions = [.. content.ReadyMadeFactions().Zip(["base:norse", "base:celtic"], (faction, culture) => faction with { Culture = culture })];
+        MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Length), factions), seed: 5);
+        CampaignState state = map.StartCampaign(content, seed: 5, humanStart: 0).State;
+        Assert.All(state.Sites.Where(site => site.People is not null), site => Assert.Equal(content.Cultures[site.People!.Culture].Houses, site.Houses));
+        Assert.Equal([HouseShape.Longhouse, HouseShape.Roundhouse], state.Sites.Where(site => content.Places[site.Place].Kind == PlaceKind.Village).Select(site => site.Houses).Distinct().Order());
     }
 
     /// <summary>The picture of a town shows a kind of building for each of them.</summary>

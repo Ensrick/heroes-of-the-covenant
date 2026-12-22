@@ -7,6 +7,11 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
+  and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
+  roads bend, and a battlefield ends in stones and tall grass instead of a line.
+- Celtic, Norse and medieval European villages and towns look different on the map. A place keeps the houses of the
+  faction that started closest to it.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
@@ -65,7 +70,8 @@ and maps carry their own format versions.
   [new numbers](docs/procedures/make-a-pack.md#who-eats).
 - Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in
   battles and gives the colour of the side. Cards and buttons show them too. A command presses them into a quarter of
-  the memory. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
+  the memory. A unit can look different in every culture, and dwarves and elves borrow the pictures of humans in their own
+  size until they have others. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
 - Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.

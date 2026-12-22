@@ -173,8 +173,10 @@ pressed pictures already and give them another size, write the names with `.png`
 
 Cards and buttons show the first frame of the second view of `idle`.
 
-The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
-`base:dwarf-light-infantry`.
+**Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
+Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A second record
+for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
+everybody else.
 
 ### What land, places and districts look like
 
@@ -184,6 +186,9 @@ ground, and of the trees and rocks on it. A road becomes a line to the roads bes
 
 `shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
 town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
+
+`houses` in the record of a culture says how its people build their villages and towns: `gabled`, `longhouse` or
+`roundhouse`. Without it their houses are `gabled`.
 
 `shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`,
 `smithy`, `temple`, `guardhouse` or `market`. Without it, or with `houses`, they are plain houses. In the first three a
