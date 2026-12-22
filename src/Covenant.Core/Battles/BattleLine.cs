@@ -12,6 +12,12 @@ internal sealed class BattleLine
     /// <summary>Whoever is this much closer to the enemy than the slowest waits for them.</summary>
     private const int FarAhead = 3 * BattlePoint.Tile / 2;
 
+    /// <summary>
+    /// Defenders go to meet an attacker who has come this close. That is before anybody charges, so that their riders do not
+    /// stand still when it happens.
+    /// </summary>
+    private const int Welcome = 12 * BattlePoint.Tile;
+
     private readonly Battle _battle;
     private readonly bool _hasMet;
     private readonly bool _letsThemCome;
@@ -25,7 +31,7 @@ internal sealed class BattleLine
     {
         _battle = battle;
         _hasMet = squads.Any(battle.IsNear);
-        _letsThemCome = side == Battle.Defender && !_hasMet && !IsOutshot(battle, side);
+        _letsThemCome = side == Battle.Defender && squads.All(squad => WayToEnemy(squad) > Welcome) && !IsOutshot(battle, side);
         _slowest = squads.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
     }

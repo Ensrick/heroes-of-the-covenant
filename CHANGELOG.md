@@ -157,6 +157,11 @@ and maps carry their own format versions.
 - The names of places lie in front of armies, whose flags rise above them. With large text the marks on the small map no
   longer hide the land. The top line shows a single number for each good, the buttons of spells show their sign above
   their name, large creatures keep their arms, and many short texts say more plainly what they mean.
+- A squad that you send at somebody no longer runs past others who strike at it: it fights them first, and then goes on.
+  Squads that you send out together stay together until an enemy is near. After a spell, a champion goes on with what
+  you told them before.
+- In battle the computer keeps its squads together instead of sending them in one after the other, and defenders let you
+  come, unless you shoot farther or more than they do.
 
 ### Added
 
@@ -340,3 +345,9 @@ and maps carry their own format versions.
 - Random worlds have one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts or wetlands. You
   choose it or leave it to luck, and the first line of a game names it. In a duel the way to your rival is not always
   equally long any more.
+- Your champions cast spells by themselves while you lead a battle, as well as your captains would. What you tell them
+  comes first. The switch Cast Alone beside their spells, or C, turns that off and on.
+- Squads can advance: a right-click on the ground towards an enemy sends them there, and they fight whoever is closest
+  on the way. Away from the enemy, or with Ctrl held down, they only walk. A sign beside the mouse shows which it will
+  be, and the ground shows an advance as an orange row of arrowheads.
+- A report measures how far simple ways to lead a battle by hand get against the computer.

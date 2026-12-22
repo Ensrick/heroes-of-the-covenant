@@ -78,7 +78,7 @@ public class BattleAiTests
         BattlePoint[] places = [.. battle.Squads.Skip(2).Select(squad => squad.Centre)];
         PlayWhile(battle, () =>
         {
-            if (battle.Squads.Skip(2).Any(battle.IsNear))
+            if (battle.Squads.Take(2).Any(attacker => battle.Squads.Skip(2).Any(squad => squad.Centre.SquaredDistanceTo(attacker.Centre) < 169L * BattlePoint.Tile * BattlePoint.Tile)))
             {
                 return false;
             }
@@ -88,9 +88,9 @@ public class BattleAiTests
         });
         Assert.False(battle.IsOver);
 
-        // As soon as one of them can be reached, all of them fight.
+        // They go to meet them before the first blow, and not when it is too late.
         PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind != OrderKind.Attack));
-        Assert.Contains(battle.Squads.Skip(2), battle.IsNear);
+        Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
     }
 
     /// <summary>Whoever waited for somebody who shoots farther or more would only be shot.</summary>

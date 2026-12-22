@@ -58,10 +58,15 @@
   card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks, and an aimed spell
   can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the
   other way round.
-- What the selected squads have been told shows on the ground: a white line of dashes to where they go, a red one to those
-  whom they attack, a golden one to the target of a spell, and a grey one to the edge where they leave. The rings of those
-  whom they go for are red or golden. A shield stands above a squad that holds its place. While the battle is paused, the
-  orders of the other squads show too, only paler. While the captains lead, none do.
+- A right-click on the ground towards an enemy tells the selected squads to advance: they go there, fight whoever is
+  closest on the way, and choose again all the time. Away from the enemy it tells them to walk, and then they fight
+  nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
+  now. With Ctrl they always only walk. A small sign beside the mouse shows before the click what it will mean.
+- What the selected squads have been told shows on the ground: a white line of dashes to where they walk, an orange row
+  of arrowheads to where they advance, a red line to those whom they attack, a golden one to the target of a spell, and a
+  grey one to the edge where they leave. The rings of those whom they go for are orange, red or golden. A shield stands
+  above a squad that holds its place. While the battle is paused, the orders of the other squads show too, only paler.
+  While the captains lead, none do.
 - Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
   Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
   right-click says so.
@@ -73,7 +78,14 @@
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
 - A squad told to hold never leaves its place and fights only what is in reach. Only a charge, or a blow that throws
   its figures back, can move it.
-- A move ends when every living figure has reached its place. Then the squad waits.
+- A move or an advance ends when every living figure has reached its place. Then the squad waits.
+- On an advance squads go for enemies within 6 tiles, and archers also shoot at everybody in range. Spearmen stop for a
+  charge.
+- Nobody runs past somebody who fights them. A squad that was told to attack somebody first fights whoever strikes at it
+  on the way, and whoever stands within one and a half tiles of it while its target is still more than three tiles away.
+  Then it goes on. Riders in the middle of a charge do not stop.
+- Squads that are sent out together to advance or to attack stay together: they go as fast as the slowest of them who
+  fights hand to hand, until an enemy is within 8 tiles. Whoever only walks goes as fast as they can.
 - After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when
   both sides lose their last squad at the same moment.
 - At speeds above 2x, the battle pauses once when the first blow falls.
@@ -298,6 +310,12 @@ automatic battles, and the prices that they measure, stay as they were.
 - Champions cast. They need mana, and their realm has to know the spell.
 - The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
   the keys 1 to 9 choose them in the same order.
+- Champions also cast alone, and choose [as the captains do](#how-the-computer-leads-squads). What the player tells them
+  comes first: while they walk, retreat or cast a spell of the player, they choose none. Without an order, and on an
+  advance, they go up to 3 tiles closer for a spell. Whoever holds a place or attacks somebody only casts on those in
+  reach. Afterwards they go on with what they were told.
+- The switch Cast Alone beside the spells, and the key C, turn that off and on for the selected champions. It is on at the
+  start, shines while it is on, and says On or Off. Captains respect it too when they take over.
 - While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.
@@ -311,7 +329,8 @@ automatic battles, and the prices that they measure, stay as they were.
 - For two seconds a line above the target says what a spell has done, like "Smite: 1 fallen, 2 hurt". What others do to
   them at the same moment does not count.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
-  does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
+  does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again. Afterwards the squad goes
+  on with what it was told before the spell.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but
   never the other side.
 - What damage from a spell does beyond a kill carries over to the next figure. A spell cannot miss. A waiting squad goes
@@ -422,6 +441,13 @@ one of the player. Captains give this order too, in automatic battles and agains
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
+- It keeps its squads together until one of them has an enemy within 8 tiles. They go as fast as the slowest of those who
+  fight hand to hand, and whoever is more than one and a half tiles closer to the enemy waits for that squad. Then
+  everybody fights.
+- Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
+  is within 12 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
+  farther or do more damage in the same time.
+- Mounted archers do not wait for anybody. They get away from whoever comes.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.

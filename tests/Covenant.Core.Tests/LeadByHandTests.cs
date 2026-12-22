@@ -183,7 +183,7 @@ public class LeadByHandTests
     [Fact]
     public void Whoever_advances_always_fights_the_closest()
     {
-        Battle battle = Start([Wall], [Wall, Wall], At(4, 13), At(16, 13), At(30, 2));
+        Battle battle = Start([Wall], [Wall, Wall with { Speed = 4000 }], At(4, 13), At(16, 13), At(30, 2));
         Give(battle, 0, SquadOrder.AdvanceTo(At(34, 13)));
         Give(battle, 1, SquadOrder.Hold);
         RunWhile(battle, 20, () => battle.Squads[0].Quarry != 1);
@@ -192,7 +192,7 @@ public class LeadByHandTests
         // Somebody else comes, while the one that it goes for walks away.
         Give(battle, 2, SquadOrder.AttackSquad(0));
         Give(battle, 1, SquadOrder.MoveTo(At(38, 24)));
-        RunWhile(battle, 20, () => battle.Squads[0].Quarry != 2);
+        RunWhile(battle, 12, () => battle.Squads[0].Quarry != 2);
         Assert.Equal(2, battle.Squads[0].Quarry);
     }
 
