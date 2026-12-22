@@ -172,6 +172,11 @@ and maps carry their own format versions.
   says how to win names it, and a click shows it.
 - What extends a market, a brewery, a smithy or a temple is worth its price now. These buildings cost a third less, and
   the drink, weapons, crystals and food that they add are twice as much. The mint costs 200 gold instead of 225.
+- The wilderness stays dangerous. Guards of places that belong to nobody, and creatures in lairs, gain a level after
+  every 8 turns until somebody beats them. In the more dangerous lairs another squad joins them each time, and their
+  gold grows as well. So late in a game there is still somebody who is a match for your main army. The panel of a place
+  and the page "How to play" say so, and a place that you have not seen for a while says that its guards are probably
+  stronger now.
 
 ### Added
 
