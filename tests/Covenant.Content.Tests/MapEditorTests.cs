@@ -142,24 +142,28 @@ public sealed class MapEditorTests : IDisposable
     }
 
     [Fact]
-    public void Players_can_bring_their_own_people_to_every_open_start()
+    public void Players_can_put_other_people_on_every_open_start()
     {
-        FactionDef order = Content.Factions["base:order"];
-        FactionDef others = order with { Id = "own:faction", Name = "Others", Culture = "base:celtic" };
         MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
-        Assert.Equal([0, 1], map.StartsFor(others));
-        Assert.Equal([0], map.StartsFor(order));
+        FactionDef[] before = [.. map.Starts.Select(start => start.Faction)];
+        FactionWish[] same = [.. before.Select(faction => FactionWish.For(Content, faction))];
+        FactionWish others = same[0] with { Culture = "base:celtic" };
+        Assert.Equal(map, map.WithFactions(Content, same, seed: 1));
+
+        MapFile played = map.WithFactions(Content, [same[0], others], seed: 1);
+        Assert.Empty(played.Check(Content));
+        Assert.Equal((map.Starts[0], "Celtic Order"), (played.Starts[0], played.Starts[1].Faction.Name));
+        Assert.Equal((map.Starts[1].X, map.Starts[1].Y), (played.Starts[1].X, played.Starts[1].Y));
+        Assert.Equal(Content.StartingArmyOf(played.Starts[1].Faction), played.Starts[1].Squads);
+
+        // Those who change places are still the people whom everybody knows.
+        Assert.Equal(before.Reverse(), map.WithFactions(Content, [same[1], same[0]], seed: 1).Starts.Select(start => start.Faction));
 
         (map with { Starts = [map.Starts[0] with { Kind = StartKind.Fixed }, map.Starts[1]] }).Write(_file);
-        MapFile fixedMap = MapFile.Load(_file, Content);
-        Assert.Equal([1], fixedMap.StartsFor(others));
-        Assert.Empty(fixedMap.StartsFor(order));
-
-        MapFile played = map.WithFaction(Content, 1, others);
-        Assert.Empty(played.Check(Content));
-        Assert.Equal(["Order", "Others"], played.Starts.Select(start => start.Faction.Name));
-        Assert.Equal((map.Starts[1].X, map.Starts[1].Y), (played.Starts[1].X, played.Starts[1].Y));
-        Assert.Equal(Content.StartingArmyOf(others), played.Starts[1].Squads);
+        MapFile story = MapFile.Load(_file, Content).WithFactions(Content, [others, FactionWish.Any], seed: 1);
+        Assert.Equal(before[0].Name, story.Starts[0].Faction.Name);
+        Assert.False(story.Starts[1].Faction.IsSamePeopleAs(before[0]));
+        Assert.Throws<ContentException>(() => map.WithFactions(Content, [others, others], seed: 1));
     }
 
     [Fact]
@@ -215,7 +219,6 @@ public sealed class MapEditorTests : IDisposable
         MapFile story = map with { Starts = [map.Starts[0], starts[1]] };
         Assert.Empty(story.Check(Content));
         Assert.Equal([0], story.StartsForPlayers());
-        Assert.Equal([0], story.StartsFor(Content.Factions["base:order"]));
         Assert.Contains("only the computer", Assert.Single((map with { Starts = starts }).Check(Content)), StringComparison.Ordinal);
     }
 

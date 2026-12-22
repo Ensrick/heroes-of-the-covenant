@@ -89,18 +89,17 @@ public sealed class GameSession
     public static IReadOnlyList<MapFile> LoadMaps(GameContent content) => MapFile.LoadAll(content, ContentLoader.PacksIn(ContentFolder));
 
     /// <param name="start">Number of the start that the player leads.</param>
-    public static GameOffer OnMap(GameContent content, MapFile map, int start) =>
-        Offer(content, map.Starts[start].Faction, map.Name, start, _ => map);
+    /// <param name="difficulty">How hard the rivals are.</param>
+    public static GameSession OnMap(GameContent content, MapFile map, int start, ulong seed, DifficultyDef difficulty) =>
+        new(content, map, map.StartCampaign(content, seed, start, difficulty));
 
-    /// <summary>A random world that is large enough for everyone.</summary>
-    /// <param name="chosen">The faction that the player leads, and then those whom they want to fight.</param>
-    /// <param name="rivals">How many there are. Others join until it is enough.</param>
-    public static GameOffer RandomWorld(GameContent content, IReadOnlyList<FactionDef> chosen, int rivals) => Offer(
-        content,
-        chosen[0],
-        "random world",
-        start: 0,
-        seed => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(rivals + 1), Factions.ForGame(content, chosen, rivals + 1, seed)), seed));
+    /// <summary>In a random world that is large enough for everyone.</summary>
+    /// <param name="wishes">Who takes part, the player first.</param>
+    public static GameSession InRandomWorld(GameContent content, IReadOnlyList<FactionWish> wishes, ulong seed, DifficultyDef difficulty)
+    {
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(content, wishes, content.ReadyMadeFactions(), seed);
+        return OnMap(content, MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), seed), 0, seed, difficulty);
+    }
 
     /// <summary>Short enough to tell a friend.</summary>
     public static ulong NewSeed() => GD.Randi() % 1_000_000;
@@ -229,13 +228,6 @@ public sealed class GameSession
     /// <summary>Whatever belongs to nobody is led by creatures.</summary>
     public string NameOf(int owner) => owner < 0 ? "Creatures" : View.State.Players[owner].Faction.Name;
 
-    private static GameOffer Offer(GameContent content, FactionDef leader, string world, int start, Func<ulong, MapFile> mapOf) =>
-        new(leader.Name, world, content.Rules.Difficulties, (seed, difficulty) =>
-        {
-            MapFile map = mapOf(seed);
-            return new GameSession(content, map, map.StartCampaign(content, seed, start, difficulty));
-        });
-
     /// <summary>Beside the program in an exported game, beside the project folder while developing.</summary>
     private static string FindContentFolder()
     {
@@ -243,10 +235,3 @@ public sealed class GameSession
         return Directory.Exists(exported) ? exported : ProjectSettings.GlobalizePath("res://../content");
     }
 }
-
-/// <summary>A game that is ready to play.</summary>
-/// <param name="Leader">Name of the faction that the player leads.</param>
-/// <param name="World">Name of the world where they play.</param>
-/// <param name="Difficulties">How hard the rivals can be, the easiest first.</param>
-/// <param name="Start">Starts the game with this seed, against rivals that are this hard.</param>
-public sealed record GameOffer(string Leader, string World, IReadOnlyList<DifficultyDef> Difficulties, Func<ulong, DifficultyDef, GameSession> Start);

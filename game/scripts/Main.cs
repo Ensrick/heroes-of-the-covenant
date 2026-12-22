@@ -1528,7 +1528,7 @@ public partial class Main : Node
     private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
     {
         CloseEditor();
-        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
+        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.Prepare(content, played, Nothing), OpenMenu);
         AddChild(_editor);
         ShowEditor();
     }

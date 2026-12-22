@@ -1,0 +1,210 @@
+using System.Globalization;
+using Covenant.Content;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>All that somebody chooses before a game, in one window: who they are, whom they meet and how hard it shall be.</summary>
+internal sealed partial class NewGameForm : VBoxContainer
+{
+    /// <summary>In a random world. A map says itself how many there are.</summary>
+    private const int MostRivals = 7;
+
+    private readonly GameContent _content;
+    private readonly MapFile? _map;
+
+    /// <summary>Who has a name already, if somebody chooses these people.</summary>
+    private readonly IReadOnlyList<FactionDef> _known;
+
+    /// <summary>One for every start, of which the player leads one.</summary>
+    private readonly FactionWish[] _wishes;
+    private int _start;
+
+    /// <summary>The first one is the player, and the others are the rivals in the order of their starts.</summary>
+    private readonly List<(FactionPicks Picks, IReadOnlyList<Control> Parts)> _rows = [];
+    private readonly FactionSummary _summary;
+    private readonly Button _surprise;
+    private readonly OptionButton _rivals;
+    private readonly OptionButton _difficulty;
+    private readonly Label _income = new();
+    private readonly Label _problem = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, Modulate = new Color("ff9a86") };
+
+    /// <param name="map">Where to play, or null for a random world.</param>
+    /// <param name="before">What to begin with, or null for the usual choices.</param>
+    /// <param name="stills">Pictures of units, for the lord of the player.</param>
+    public NewGameForm(GameContent content, MapFile? map, Choices? before, Stills stills)
+    {
+        (_content, _map) = (content, map);
+        _known = map is null ? content.ReadyMadeFactions() : [.. map.Starts.Select(start => start.Faction)];
+        _wishes = before is not null ? [.. before.Wishes] : map is null ? Remembered(content) : [.. _known.Select(faction => FactionWish.For(content, faction))];
+        IReadOnlyList<int> starts = map?.StartsForPlayers() ?? [0];
+        _start = before?.Start ?? starts[0];
+        _summary = new FactionSummary(content, stills);
+        _surprise = Widgets.Button("Surprise me", Surprise);
+        _surprise.TooltipText = "Chooses a random faction for you.";
+        _rivals = Widgets.Choice(Enumerable.Range(1, MostRivals).Select(count => count.ToString(CultureInfo.InvariantCulture)), Math.Clamp(Settings.Rivals, 1, MostRivals) - 1);
+        _rivals.ItemSelected += _ => Refresh();
+        IReadOnlyList<DifficultyDef> levels = content.Rules.Difficulties;
+        _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().OrderByDescending(level => level.Item.Id == Settings.Difficulty).ThenByDescending(level => level.Item.IsFair).First().Index);
+        _difficulty.ItemSelected += _ => Refresh();
+
+        AddFirstRow(starts);
+        FactionTable you = new();
+        AddRow(you, "You");
+        AddChild(you);
+        AddChild(_summary);
+        AddChild(new HSeparator());
+        AddRules();
+        FactionTable others = new();
+        for (int rival = 1; rival < _wishes.Length; rival++)
+        {
+            AddRow(others, $"Rival {rival}");
+        }
+
+        AddChild(others);
+        AddChild(_problem);
+        ShowWishes();
+    }
+
+    /// <summary>Who takes part, also after the window has closed.</summary>
+    public Choices Chosen => new(_start, _wishes);
+
+    private DifficultyDef Difficulty => _content.Rules.Difficulties[_difficulty.Selected];
+
+    /// <summary>How many take part, with the player.</summary>
+    private int Count => _map is null ? _rivals.Selected + 2 : _wishes.Length;
+
+    /// <summary>Begins the game, and remembers all choices for the next one.</summary>
+    public GameSession Start()
+    {
+        ulong seed = GameSession.NewSeed();
+        Settings.Difficulty = Difficulty.Id;
+        if (_map is not null)
+        {
+            return GameSession.OnMap(_content, _map.WithFactions(_content, _wishes, seed), _start, seed, Difficulty);
+        }
+
+        Settings.Rivals = Count - 1;
+        Settings.Factions = [.. _wishes.Select(wish => wish.ToString())];
+        return GameSession.InRandomWorld(_content, _wishes[..Count], seed, Difficulty);
+    }
+
+    /// <summary>In a random world: what was chosen the last time, and at first the ready-made factions, with everybody else left to luck.</summary>
+    private static FactionWish[] Remembered(GameContent content)
+    {
+        IReadOnlyList<string> before = Settings.Factions;
+        FactionWish[] wishes = [.. before.Count > 0 ? before.Select(FactionWish.Parse) : content.ReadyMadeFactions().Reverse().Select(faction => FactionWish.For(content, faction))];
+        return [.. wishes.Concat(Enumerable.Repeat(FactionWish.Any, MostRivals + 1)).Take(MostRivals + 1)];
+    }
+
+    /// <summary>On a map with several starts for players it asks whose place they take.</summary>
+    private void AddFirstRow(IReadOnlyList<int> starts)
+    {
+        HBoxContainer row = new();
+        if (_map is not null && starts.Count > 1)
+        {
+            OptionButton leader = Fixed(Widgets.Choice(starts.Select(start => _known[start].Name), starts.ToList().IndexOf(_start)), 172);
+            leader.ItemSelected += entry =>
+            {
+                _start = starts[(int)entry];
+                ShowWishes();
+            };
+            row.AddChild(new Label { Text = "You take the place of" });
+            row.AddChild(leader);
+        }
+
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        row.AddChild(_surprise);
+        AddChild(row);
+    }
+
+    private void AddRules()
+    {
+        HBoxContainer row = new();
+        row.AddChild(new Label { Text = "Rivals", Visible = _map is null });
+        row.AddChild(Fixed(_rivals, 60));
+        _rivals.Visible = _map is null;
+        row.AddChild(new Label { Text = "How hard" });
+        row.AddChild(Fixed(_difficulty, 100));
+        row.AddChild(_income);
+        AddChild(row);
+    }
+
+    private static OptionButton Fixed(OptionButton list, int width)
+    {
+        (list.SizeFlagsHorizontal, list.CustomMinimumSize) = (SizeFlags.Fill, new Vector2(width, 0));
+        return list;
+    }
+
+    private void AddRow(FactionTable table, string name)
+    {
+        int row = _rows.Count;
+        FactionPicks picks = null!;
+        picks = new FactionPicks(_content, FactionWish.Any, canStayOpen: row > 0, () =>
+        {
+            _wishes[StartOf(row)] = picks.Wish;
+            Refresh();
+        });
+        _rows.Add((picks, table.Add(name, picks)));
+    }
+
+    /// <summary>The number of the start that a row is about.</summary>
+    private int StartOf(int row) => row == 0 ? _start : row <= _start ? row - 1 : row;
+
+    private bool IsOpen(int start) => _map is null || _map.Starts[start].Kind == StartKind.Open;
+
+    private void ShowWishes()
+    {
+        foreach ((int row, (FactionPicks picks, _)) in _rows.Index())
+        {
+            int start = StartOf(row);
+            picks.Show(_wishes[start], isLocked: !IsOpen(start));
+            _wishes[start] = picks.Wish;
+        }
+
+        Refresh();
+    }
+
+    private void Surprise()
+    {
+        _wishes[_start] = FactionWish.For(_content, Factions.ForGame(_content, [FactionWish.Any], [], GameSession.NewSeed())[0]);
+        ShowWishes();
+    }
+
+    private void Refresh()
+    {
+        foreach ((int row, (_, IReadOnlyList<Control> parts)) in _rows.Index())
+        {
+            foreach (Control part in parts)
+            {
+                part.Visible = row < Count;
+            }
+        }
+
+        FactionDef faction = Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
+        _summary.Show(faction, _map is not null && faction == _known[_start] ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
+        _surprise.Disabled = !IsOpen(_start);
+        _income.Text = Difficulty.IsFair ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.";
+        _problem.Text = ProblemOf(_wishes[..Count]);
+        _problem.Visible = _problem.Text.Length > 0;
+    }
+
+    /// <param name="Start">Number of the start that the player leads.</param>
+    /// <param name="Wishes">One for every start.</param>
+    public sealed record Choices(int Start, IReadOnlyList<FactionWish> Wishes);
+
+    /// <summary>Why nobody could play like this, or nothing.</summary>
+    private string ProblemOf(FactionWish[] wishes)
+    {
+        try
+        {
+            Factions.ForGame(_content, wishes, _known, seed: 0);
+            return string.Empty;
+        }
+        catch (ContentException problem)
+        {
+            return problem.Problems[0];
+        }
+    }
+}

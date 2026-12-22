@@ -47,5 +47,5 @@ Good to know:
   as much of them. To give such a map its old size, paint it again on a larger one.
 - A map has to be at least 32 tiles wide and high. Before the grid became finer, 16 were enough for a file that somebody
   wrote by hand. The game refuses those now.
-- Every start is open: players can lead the people there, or bring a faction of their own. A map with a story can keep a
-  start for its own people, or for the computer.
+- Every start is open: before a game, players can put other people there, for themselves and for their rivals. A map with
+  a story can keep a start for its own people, or for the computer.

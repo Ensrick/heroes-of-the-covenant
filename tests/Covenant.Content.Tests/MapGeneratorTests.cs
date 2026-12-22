@@ -67,7 +67,7 @@ public class MapGeneratorTests
         Assert.Equal(size, MapSettings.SizeFor(players));
         Parallel.For(0, 20, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
         {
-            MapFile map = MapGenerator.Generate(Content, new MapSettings(size, Factions.ForGame(Content, [], players, (ulong)seed)), (ulong)seed);
+            MapFile map = MapGenerator.Generate(Content, new MapSettings(size, Factions.ForGame(Content, players, (ulong)seed)), (ulong)seed);
             Assert.Empty(map.Check(Content));
             Assert.Equal(players, map.Starts.Count);
             Assert.All(map.Sites.Chunk(players), sites => Assert.Single(sites.Select(site => (site.Place, site.Loot, site.Guards.Count)).Distinct()));
