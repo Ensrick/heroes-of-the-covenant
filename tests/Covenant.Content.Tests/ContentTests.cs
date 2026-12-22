@@ -226,6 +226,23 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:hamlet: 'base:vaults' cannot stand there from the beginning.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:farm", "name": "Farm", "kind": "hamlet", "tier": 1, "recruits": 1, "raw": { "name": "hay" }, "beside": ["mod:lava"], "pull": 0,
+           "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:farm: nobody builds, recruits or lives in a hamlet",
+        "mod:farm: something has to come of its 'raw' goods.",
+        "mod:farm: unknown terrain 'mod:lava'.",
+        "mod:farm: pull is 0, outside")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "raw": { "name": "flour", "yields": { "food": 5 } }, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:mill: only a hamlet can have 'raw' goods.")]
     public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();

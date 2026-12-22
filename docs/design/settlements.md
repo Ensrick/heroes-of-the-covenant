@@ -94,13 +94,13 @@ Recruit and Followers in the panel of a place on the map offer the same, because
   step to a city costs about ten times as much as the step to a town. Few villages become towns, and only a very long
   game sees more than one city for the home of a faction.
 - Hamlets are the places where raw goods come from. They never grow into villages, see
-  [Local economies](economy.md#local-economies).
+  [Hamlets](economy.md#hamlets).
 - Village hall, town hall and city hall show how far a settlement has come. They decide how many followers find work in
   each industry: 10 in a village, 25 in a town and 60 in a city. Every industry can be extended to have room for more.
 - None of this has anything to do with walls, or with how many guards a place can have.
 - Towns are the centres of their region, for its defence and for its [trade](economy.md#local-economies).
 
-**Built**: villages where followers work, and the step from a village to a town, with the numbers above.
+**Built**: villages where followers work, the step from a village to a town, with the numbers above, and hamlets.
 
 **Not built yet**: cities, village halls and town halls that can be seen, and industries that can be extended for more
 workers. The computer lets none of its villages grow.
@@ -423,7 +423,7 @@ there.
 **Built**: work in capitals, smaller towns and villages, with room for 25 in each industry of a town. The
 [screen of a town](#towns) has a card for each industry. It says what is made there, shows how many of its places are
 taken, takes another number, and lets followers go by themselves again. The computer goes by the same rules. It leaves
-all of them to go by themselves, except that it wants a guard at each of its places.
+all of them to go by themselves, except that it wants a guard at each of its towns, villages and temples.
 
 Villages have work too, for 10 in each industry, as soon as one is built there.
 
@@ -443,8 +443,9 @@ Villages have work too, for 10 in each industry, as soon as one is built there.
 - When something is short and more than one town could make it, those go who lose the least by it: the smiths of a small
   town rather than those who work in the vaults of the capital.
 - Work comes before the defence, as decided. So a realm with few followers has few guards at the places that it takes,
-  until its treasury is full. A player who wants guards sooner sends them, or decides that fewer work. The computer sends
-  one follower to each of its places without guards, even from their work, so that nobody can simply walk in.
+  until its treasury is full. A player who wants guards sooner sends them, or decides that fewer work. The computer
+  sends one follower to each of its towns, villages and temples without guards, even from their work, so that nobody can
+  simply walk in. Hamlets only get those who have nothing to do.
 - When you have decided how many work in an industry, the others go around that. If there are too few followers for all of
   your numbers, the oldest industry of the town gets its workers first. The numbers still hold when there are enough
   again. They end when the town changes hands.
@@ -487,9 +488,9 @@ place without a guild gets its guards from a town. At the end of every turn foll
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves, turn
 off that they go by themselves, and let a guard join the army at its place for the price of a recruit, all of it on the
-[screen of a town](#towns) too. The computer goes by the same rules, and sends a follower itself to each of its places
-without guards. Armies that stay at a place of their own need less, and the panel of the place says so. The view of the
-ways of followers shows those who are on the way to stand guard, see [Followers](#followers).
+[screen of a town](#towns) too. The computer goes by the same rules, and sends a follower itself to each of its towns,
+villages and temples without guards. Armies that stay at a place of their own need less, and the panel of the place says
+so. The view of the ways of followers shows those who are on the way to stand guard, see [Followers](#followers).
 
 **Decided, not built yet**: heroes and creatures as guards.
 

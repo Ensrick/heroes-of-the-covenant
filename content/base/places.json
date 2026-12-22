@@ -17,6 +17,7 @@
     "fame": 4,
     "room": 4,
     "workplaces": 25,
+    "pull": 3,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -89,6 +90,7 @@
     "fame": 2,
     "room": 3,
     "workplaces": 25,
+    "pull": 3,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -189,7 +191,7 @@
     "workplaces": 10,
     "grows": { "into": "base:town", "followers": 100, "price": 1000 },
     "income": 5,
-    "yields": { "food": 10, "drink": 15 },
+    "yields": { "food": 10, "drink": 10 },
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
@@ -228,7 +230,7 @@
     "workplaces": 10,
     "grows": { "into": "base:town", "followers": 100, "price": 1000 },
     "income": 5,
-    "yields": { "food": 10, "armaments": 15 },
+    "yields": { "food": 10, "armaments": 10 },
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
@@ -267,7 +269,7 @@
     "workplaces": 10,
     "grows": { "into": "base:town", "followers": 100, "price": 1000 },
     "income": 5,
-    "yields": { "food": 10, "crystal": 15 },
+    "yields": { "food": 10, "crystal": 10 },
     "recruits": 1,
     "healing": 1500,
     "sight": 700,
@@ -296,6 +298,122 @@
         "level": 1
       }
     ]
+  },
+  {
+    "id": "base:fields",
+    "name": "Fields and mill",
+    "kind": "hamlet",
+    "shape": "fields",
+    "tier": 1,
+    "terrains": ["base:grass"],
+    "income": 2,
+    "raw": { "name": "flour", "yields": { "food": 12 } },
+    "healing": 1500,
+    "sight": 500,
+    "room": 1,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      }
+    ],
+    "garrison": []
+  },
+  {
+    "id": "base:pasture",
+    "name": "Pasture",
+    "kind": "hamlet",
+    "shape": "pasture",
+    "tier": 1,
+    "terrains": ["base:grass", "base:hills"],
+    "income": 2,
+    "yields": { "food": 6 },
+    "healing": 1500,
+    "sight": 500,
+    "room": 1,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:wolf",
+        "level": 1
+      }
+    ],
+    "garrison": []
+  },
+  {
+    "id": "base:fishery",
+    "name": "Fishing huts",
+    "kind": "hamlet",
+    "shape": "fishery",
+    "tier": 1,
+    "terrains": ["base:grass", "base:forest", "base:hills", "base:marsh"],
+    "beside": ["base:sea", "base:shallows"],
+    "income": 2,
+    "yields": { "food": 6 },
+    "healing": 1500,
+    "sight": 500,
+    "room": 1,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      }
+    ],
+    "garrison": []
+  },
+  {
+    "id": "base:vineyard",
+    "name": "Vineyard",
+    "kind": "hamlet",
+    "shape": "vineyard",
+    "tier": 1,
+    "terrains": ["base:hills"],
+    "income": 2,
+    "raw": { "name": "grapes", "yields": { "drink": 8 } },
+    "healing": 1500,
+    "sight": 500,
+    "room": 1,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ],
+    "garrison": []
+  },
+  {
+    "id": "base:mine",
+    "name": "Mine",
+    "kind": "hamlet",
+    "shape": "mine",
+    "tier": 1,
+    "terrains": ["base:hills", "base:grass", "base:forest"],
+    "beside": ["base:mountain"],
+    "income": 2,
+    "raw": { "name": "ore", "income": 4, "yields": { "armaments": 4, "crystal": 4 } },
+    "healing": 1500,
+    "sight": 500,
+    "room": 1,
+    "lootMinimum": 0,
+    "lootMaximum": 0,
+    "guards": [
+      {
+        "unit": "base:bandit",
+        "level": 1
+      },
+      {
+        "unit": "base:outlaw-archer",
+        "level": 1
+      }
+    ],
+    "garrison": []
   },
   {
     "id": "base:bandit-camp",

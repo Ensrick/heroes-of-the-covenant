@@ -74,11 +74,16 @@ internal sealed partial class SmokeTest
         Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
 
-        GridPoint lake = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland).First(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile) && view.SiteAt(tile) is null);
-        await LookAt(lake);
-        await MoveMouse(main.World.ToScreen(lake), by: Vector2.One, held: 0);
+        // Whatever stands close by is larger than its tile, and so is its name, and a click there means the place. So somebody has
+        // been at the lake before, and knows more of it than what lies behind the closest place.
+        GridPoint home = army.Position;
+        GridPoint shore = BlockedTiles().First();
+        Arrange(session, () => army.Position = shore);
+        Arrange(session, () => army.Position = home);
+        GridPoint blocked = await LookAtOpen(BlockedTiles().OrderByDescending(tile => session.View.State.Sites.Min(site => session.View.Map.Grid.Distance(site.Position, tile))));
+        await MoveMouse(main.World.ToScreen(blocked), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
-        await ClickOn(lake, with: MouseButton.Right);
+        await ClickOn(blocked, with: MouseButton.Right);
         Check(main.World.Plan is null && main.World.Refusal?.Title == "No way there", "an order that nobody can follow is answered where it was given");
         await Photograph("no-way");
         await WaitUntil(() => main.World.Refusal is null);
@@ -101,6 +106,9 @@ internal sealed partial class SmokeTest
         await StayOnTheWay(session, afar);
         await LoseSightOfTheMouse(session, temple);
         await AttackOneTurnLater();
+
+        IEnumerable<GridPoint> BlockedTiles() => session.View.Map.Grid.TilesWithin(home, 2 * session.Content.Rules.Sight.Homeland)
+            .Where(tile => !session.View.Map.TerrainAt(tile).IsPassable && session.View.IsExplored(tile));
     }
 
     /// <summary>An army marches on by itself, but only the player can begin a battle. So the map asks for that.</summary>
@@ -302,6 +310,48 @@ internal sealed partial class SmokeTest
         Check(main.World.Plates is [{ } plate] && !plate.Intersects(words), $"the plate at {string.Join(", ", main.World.Plates)} does not cover the words at {words}");
         Arrange(session, () => army.Position = home);
         main.World.Plan = null;
+    }
+
+    /// <summary>Hamlets of every kind around the capital. The panel says where their raw goods go, and what is still missing there.</summary>
+    private async Task OwnHamlets()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Check(main.TurnList.Rows.Any(row => row.Text.Contains("a hamlet", StringComparison.Ordinal)), "the list names hamlets");
+        Site[] hamlets = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Hamlet).DistinctBy(site => site.Place)];
+        Check(hamlets.Length == 5, $"the first map has hamlets of all kinds, not {hamlets.Length}");
+        Arrange(session, () =>
+        {
+            capital.Buildings.Clear();
+            foreach (Site hamlet in hamlets)
+            {
+                hamlet.Owner = session.HumanPlayer;
+            }
+        });
+        foreach (Site hamlet in hamlets)
+        {
+            await LookAt(hamlet);
+            Check(
+                !ButtonsNamed("Enter town").Any() && !ButtonsNamed("Enter village").Any() && !ButtonsNamed("Followers").Any(),
+                $"nobody lives in {hamlet.Name}, so nobody enters it like a town");
+            await Photograph($"hamlet-{campaign.PlaceOf(hamlet).Id.Split(':')[^1]}");
+        }
+
+        Site mine = hamlets.Single(site => campaign.PlaceOf(site).Appearance == PlaceShape.Mine);
+        await LookAt(mine);
+        Check(main.PlacePanel.Words.Contains($"goes to {capital.Name}. Still to build there: ", StringComparison.Ordinal), $"the panel says what the ore needs, not \"{main.PlacePanel.Words}\"");
+        Arrange(session, () => mine.Owner = Player.Nobody);
+        await LookAt(mine.Position);
+        await ClickOn(mine.Position);
+        Check(main.PlacePanel.Words.Contains("comes from here", StringComparison.Ordinal), $"the panel says what others could make of the ore, not \"{main.PlacePanel.Words}\"");
+        await Photograph("hamlet-of-others");
+        Arrange(session, () => mine.Owner = session.HumanPlayer);
+        int armaments = campaign.YieldsOf(session.HumanPlayer).Armaments;
+        Arrange(session, () => capital.Buildings.Add("base:smithy"));
+        Check(campaign.YieldsOf(session.HumanPlayer).Armaments > armaments, "a smithy makes armaments of the ore, even if nobody works there");
     }
 
     /// <summary>The occupied temple that is closest to the capital of the player.</summary>

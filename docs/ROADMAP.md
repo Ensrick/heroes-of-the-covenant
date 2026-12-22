@@ -37,7 +37,8 @@ factions share. Step 16 is built. Of step 17, fame brings followers to the villa
 recruit takes one, and they guard the places of their side, also where the player sends them. The player hears what
 happens to them on the way and can show their ways. Everybody eats, and goes hungry without food and gold. Followers
 work in the districts of towns and villages, by themselves or where the player wants them, and a large village can
-become a town. Cities come later. Of step 20, mercenaries and merchants visit every player in turn, and the campaigns
+become a town. Cities come later. Of step 18, there are hamlets, whose raw goods a settlement of their owner works up.
+Of step 20, mercenaries and merchants visit every player in turn, and the campaigns
 report counts the visits of each. Patrols and legendary creatures come later. What is decided about steps 14 to 23 is
 told under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and

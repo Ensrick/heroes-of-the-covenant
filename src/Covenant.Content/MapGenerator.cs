@@ -68,6 +68,12 @@ public static class MapGenerator
         (PlaceKind.Lair, 4, 1500, 2800),
     ];
 
+    /// <summary>
+    /// How far away the hamlets of each start are. They come last, on land that suits them, and where not every start has such land
+    /// at that distance, nobody gets one.
+    /// </summary>
+    private static readonly (int Nearest, int Farthest)[] HamletPlan = [(300, 600), (400, 900), (600, 1200), (900, 1600), (1200, 2000)];
+
     /// <summary>What the content has to offer, so that random worlds are possible.</summary>
     internal static IEnumerable<(PlaceKind Kind, int Tier)> WantedPlaces => SitePlan.Select(plan => (plan.Kind, plan.Tier)).Distinct();
 
@@ -350,12 +356,30 @@ public static class MapGenerator
             }
         }
 
+        foreach ((int nearest, int farthest) in HamletPlan)
+        {
+            // One distance can suit nobody, so it looks at a few of them.
+            for (int attempt = 0; attempt < 3 && !TryPlace(PlaceKind.Hamlet, 1, rng.Between(nearest, farthest), isEmpty: false); attempt++)
+            {
+            }
+        }
+
         return sites;
 
         bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty)
         {
             // Everything has its turn before anything comes twice. So all starts get a village of every kind.
             List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
+            if (kind == PlaceKind.Hamlet)
+            {
+                // Nobody grows wine on a beach.
+                choices.RemoveAll(place => !Enumerable.Range(0, starts.Count).All(owner => lands[owner].Where(tile => IsRight(owner, tile)).Any(tile => IsFree(world, tile, taken) && Suits(world, tile, place))));
+                if (choices.Count == 0)
+                {
+                    return false;
+                }
+            }
+
             if (choices.Exists(place => !used.Contains(place.Id)))
             {
                 choices.RemoveAll(place => used.Contains(place.Id));
@@ -365,14 +389,10 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(world, lands[owner].Where(IsRight), [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], chosen, rng) is not { } point)
                 {
                     return false;
                 }
-
-                // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
-                bool IsRight(int tile) => Math.Abs(costs[owner][tile] - way) <= way / 10
-                    && (kind != PlaceKind.Town || world.Grid.ClosestTo(world.Grid.PointAt(tile), starts) == owner);
 
                 found.Add(point);
             }
@@ -395,17 +415,47 @@ public static class MapGenerator
             }
 
             return true;
+
+            // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
+            bool IsRight(int owner, int tile) => Math.Abs(costs[owner][tile] - way) <= way / 10
+                && (kind != PlaceKind.Town || world.Grid.ClosestTo(world.Grid.PointAt(tile), starts) == owner);
         }
     }
 
     /// <summary>One of these tiles that is free, on land that the place likes if there is some.</summary>
     private static GridPoint? FindPlace(WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
-        Torus grid = world.Grid;
-        List<GridPoint> candidates = [.. tiles.Select(grid.PointAt).Where(point => taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))];
-        List<GridPoint> liked = candidates.FindAll(point => place.Terrains?.Contains(world.TerrainAt(point).Id) == true);
-        List<GridPoint> choices = liked.Count > 0 ? liked : candidates;
-        return choices.Count == 0 ? null : choices[rng.Next(choices.Count)];
+        List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken))];
+        List<int> liked = candidates.FindAll(tile => Suits(world, tile, place));
+        List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates;
+        return choices.Count == 0 ? null : world.Grid.PointAt(choices[rng.Next(choices.Count)]);
+    }
+
+    private static bool IsFree(WorldMap world, int tile, List<GridPoint> taken) =>
+        taken.TrueForAll(other => world.Grid.StepsBetween(other, world.Grid.PointAt(tile)) >= SiteSpacing);
+
+    /// <summary>Whether a place belongs on such land.</summary>
+    private static bool Suits(WorldMap world, int tile, PlaceDef place)
+    {
+        if (place.Terrains?.Contains(world.TerrainAt(world.Grid.PointAt(tile)).Id) == false)
+        {
+            return false;
+        }
+
+        if (place.Beside is null)
+        {
+            return true;
+        }
+
+        foreach (int neighbour in world.Grid.NeighboursOf(tile))
+        {
+            if (place.Beside.Contains(world.TerrainAt(world.Grid.PointAt(neighbour)).Id))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 
