@@ -42,8 +42,8 @@ internal sealed class Threats
 
     private sealed class Enemy(CampaignView campaign, Army army)
     {
-        /// <summary>What it costs to get to every tile. All that lies further away than a whole march is unreachable. It takes long, and few enemies need it.</summary>
-        private readonly Lazy<int[]> _costs = new(() => campaign.TravelCosts(army, campaign.FullMovement(army.Squads)));
+        /// <summary>What it costs to get anywhere. All that lies further away than a whole march is unreachable. Few enemies need it.</summary>
+        private readonly Lazy<TravelField> _costs = new(() => campaign.TravelCosts(army, campaign.FullMovement(army.Squads)));
 
         public GridPoint Position => army.Position;
 
@@ -51,6 +51,6 @@ internal sealed class Threats
 
         /// <summary>Nobody needs more than a step for a neighbour, however much it costs.</summary>
         public bool CanReach(GridPoint tile) =>
-            campaign.Map.Grid.AreAdjacent(Position, tile) || _costs.Value[campaign.Map.Grid.IndexOf(tile)] < Pathfinder.Unreachable;
+            campaign.Map.Grid.AreAdjacent(Position, tile) || _costs.Value.CostOf(tile) < Pathfinder.Unreachable;
     }
 }

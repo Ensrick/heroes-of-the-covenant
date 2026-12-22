@@ -14,7 +14,7 @@ public sealed class FollowerTests : IDisposable
     private static readonly FollowerRules Rules = Content.Rules.Followers;
 
     /// <summary>At the start of the first player.</summary>
-    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 2, 2, 0, []);
+    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 4, 4, 0, []);
 
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-followers-").FullName;
 
@@ -64,7 +64,7 @@ public sealed class FollowerTests : IDisposable
     {
         // Without a town they all stay where they are.
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(
-            new MapSite("temple", "base:temple", "Temple", 4, 4, 0, []), Village("first", 4, 8), Village("second", 8, 4), Village("third", 8, 8)));
+            new MapSite("temple", "base:temple", "Temple", 8, 8, 0, []), Village("first", 8, 16), Village("second", 16, 8), Village("third", 16, 16)));
         campaign.State.Sites.ForEach(site => site.Owner = 0);
         Site[] villages = [.. campaign.State.Sites.Skip(1)];
         villages[1].Followers += 2;
@@ -89,7 +89,7 @@ public sealed class FollowerTests : IDisposable
     [Fact]
     public void Without_a_village_nobody_new_comes()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Town("town", 2, 12)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Town("town", 4, 24)));
         campaign.State.Sites[1].Owner = 0;
         Assert.True(campaign.FameOf(0) > Rules.Fame);
         int[] before = [.. campaign.State.Sites.Select(site => site.Followers + site.Guards.Count)];
@@ -103,14 +103,14 @@ public sealed class FollowerTests : IDisposable
         Assert.Equal(0, campaign.State.Players[0].FameLeftOver);
     }
 
-    /// <summary>The village lies ten tiles of open ground from the capital, and eleven from the other town.</summary>
+    /// <summary>The village lies 20 tiles of open ground from the capital, and 22 from the other town.</summary>
     [Fact]
     public void Followers_whom_a_village_does_not_keep_walk_to_the_closest_town()
     {
         (Campaign campaign, Site capital, Site village, _) = WithVillage();
         CampaignTests.PlayRound(campaign);
         Journey journey = Assert.Single(campaign.State.Journeys);
-        Assert.Equal((0, village.Id, capital.Id, campaign.State.Turn + TurnsFor(10)), (journey.Owner, journey.From, journey.To, journey.Arrives));
+        Assert.Equal((0, village.Id, capital.Id, campaign.State.Turn + TurnsFor(20)), (journey.Owner, journey.From, journey.To, journey.Arrives));
         Assert.True(journey.Followers >= 5);
         Assert.Equal(Rules.VillageKeeps, village.Followers);
 
@@ -138,7 +138,7 @@ public sealed class FollowerTests : IDisposable
         }
 
         Journey onward = Assert.Single(campaign.State.Journeys);
-        Assert.Equal((journey.Followers, village.Id, town.Id, journey.Arrives + TurnsFor(3)), (onward.Followers, onward.From, onward.To, onward.Arrives));
+        Assert.Equal((journey.Followers, village.Id, town.Id, journey.Arrives + TurnsFor(6)), (onward.Followers, onward.From, onward.To, onward.Arrives));
         int waiting = town.Followers;
         CampaignTests.PlayRound(campaign);
         Assert.Equal(waiting + journey.Followers, town.Followers);
@@ -167,7 +167,7 @@ public sealed class FollowerTests : IDisposable
         }
 
         Journey back = Assert.Single(campaign.State.Journeys);
-        Assert.Equal((journey.Followers, village.Id, journey.Arrives + TurnsFor(10)), (back.Followers, back.To, back.Arrives));
+        Assert.Equal((journey.Followers, village.Id, journey.Arrives + TurnsFor(20)), (back.Followers, back.To, back.Arrives));
         int waiting = village.Followers;
         while (campaign.State.Turn < back.Arrives)
         {
@@ -189,7 +189,7 @@ public sealed class FollowerTests : IDisposable
 
         static int Conquer(ulong seed)
         {
-            MapFile map = CampaignTests.Map(Town("town", 8, 2), Village("village", 2, 8));
+            MapFile map = CampaignTests.Map(Town("town", 16, 4), Village("village", 4, 16));
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: 0);
             (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
             (town.Owner, village.Owner) = (0, 0);
@@ -198,7 +198,7 @@ public sealed class FollowerTests : IDisposable
             campaign.Execute(new EndTurn());
             town.Followers = 100;
             Army conqueror = campaign.State.Armies[1];
-            conqueror.Position = new GridPoint(9, 2);
+            conqueror.Position = new GridPoint(18, 4);
             Assert.Contains(new SiteTaken(town.Id, 0, 1), campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).Events);
             Journey flight = Assert.Single(campaign.State.Journeys, journey => journey.Guard is null);
             Assert.Equal((0, town.Id, village.Id), (flight.Owner, flight.From, flight.To));
@@ -211,7 +211,7 @@ public sealed class FollowerTests : IDisposable
     [Fact]
     public void Whoever_frees_a_place_finds_all_its_followers()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Village("village", 3, 2)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Village("village", 6, 4)));
         Site village = campaign.State.Sites[0];
         Assert.Contains(new SiteTaken(village.Id, Player.Nobody, 0), campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, village.Position)).Events);
         Assert.Equal(Content.Places[village.Place].Followers, village.Followers);
@@ -221,7 +221,7 @@ public sealed class FollowerTests : IDisposable
     [Fact]
     public void Followers_and_their_journeys_are_saved()
     {
-        MapFile map = CampaignTests.Map(Capital, Village("village", 2, 12));
+        MapFile map = CampaignTests.Map(Capital, Village("village", 4, 24));
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Sites[1].Owner = 0;
         CampaignTests.PlayRound(campaign);
@@ -248,17 +248,17 @@ public sealed class FollowerTests : IDisposable
     }
 
     /// <summary>
-    /// The first player owns a village, the capital ten tiles away and a town eleven tiles away. The village has followers to
+    /// The first player owns a village, the capital 20 tiles away and a town 22 tiles away. The village has followers to
     /// spare, and the army is elsewhere, so that the capital can change hands. All three are guarded already, so that nobody
     /// is needed as a guard.
     /// </summary>
     private static (Campaign Campaign, Site Capital, Site Village, Site Town) WithVillage()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Village("village", 2, 12), Town("town", 2, 23)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Village("village", 4, 24), Town("town", 4, 46)));
         (Site capital, Site village, Site town) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         (village.Owner, town.Owner) = (0, 0);
         village.Followers = Rules.VillageKeeps + 5;
-        campaign.State.Armies[0].Position = new GridPoint(8, 6);
+        campaign.State.Armies[0].Position = new GridPoint(16, 12);
         foreach (Site site in campaign.State.Sites)
         {
             while (site.Guards.Count < campaign.RoomAt(site))

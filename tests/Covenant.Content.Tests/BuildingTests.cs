@@ -76,7 +76,7 @@ public class BuildingTests
         campaign.Execute(new ConstructBuilding(site.Id, House));
         (int ours, int theirs) = (campaign.IncomeOf(0), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
-        (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(2, 7));
+        (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
         Assert.Contains(new SiteTaken(site.Id, 0, 1), campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, site.Position)).Events);
         Assert.Equal((ours - campaign.IncomeOf(site), theirs + campaign.IncomeOf(site)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
 
@@ -305,13 +305,13 @@ public class BuildingTests
     }
 
     private static MapFile Map(string first) =>
-        CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 12) with
+        CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 24) with
         {
             Sites =
             [
-                new MapSite("first", first, "First town", 2, 6, 0, []),
-                new MapSite("second", "base:capital", "Second town", 8, 6, 0, []),
-                new MapSite("village", "base:village", "Village", 12, 6, 0, []),
+                new MapSite("first", first, "First town", 4, 12, 0, []),
+                new MapSite("second", "base:capital", "Second town", 16, 12, 0, []),
+                new MapSite("village", "base:village", "Village", 24, 12, 0, []),
             ],
         };
 }

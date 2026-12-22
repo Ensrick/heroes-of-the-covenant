@@ -22,6 +22,10 @@ public readonly record struct BattlePoint(int X, int Y)
 /// <summary>A battlefield. Unlike the world it has edges.</summary>
 public sealed class Arena
 {
+    /// <summary>How long a straight and a diagonal step count on the battlefield. The world has steps of its own, see <see cref="Torus"/>.</summary>
+    public const int StraightStep = 100;
+    public const int DiagonalStep = 141;
+
     private readonly bool[] _blocked;
 
     public Arena(int width, int height, IEnumerable<GridPoint>? blocked = null)
@@ -89,7 +93,7 @@ public sealed class Arena
 
                 int next = IndexOf(new GridPoint(cell.X + direction.X, cell.Y + direction.Y));
                 bool isDiagonal = direction.X != 0 && direction.Y != 0;
-                int total = entry.Distance + (isDiagonal ? Torus.DiagonalStep : Torus.StraightStep);
+                int total = entry.Distance + (isDiagonal ? DiagonalStep : StraightStep);
                 if (total < distance[next])
                 {
                     distance[next] = total;

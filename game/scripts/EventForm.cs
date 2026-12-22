@@ -35,7 +35,7 @@ internal sealed partial class EventForm : VBoxContainer
             (when.Player, when.Player is null && when.IsForFirst));
         _turn = Widgets.NumberField(when.Turn, 1, 10_000);
         _within = new(
-            [(Anything, null), ("comes here", 0), ("comes next to it", 1), .. ((int[])[2, 3, 5, 8, 12]).Select(steps => ($"comes within {steps} steps", (int?)steps))],
+            [(Anything, null), ("comes here", 0), ("comes next to it", 1), .. ((int[])[2, 4, 6, 10, 16, 24]).Select(steps => ($"comes within {steps} steps", (int?)steps))],
             when.Within);
         _holds = new([(Anything, null), .. map.Sites.Select(site => (NameOf(site), (string?)site.Id))], when.Holds);
         _fallen = new([(Anything, null), .. starts.Select(start => (start.Name, (int?)start.Number))], when.Fallen);
@@ -44,7 +44,7 @@ internal sealed partial class EventForm : VBoxContainer
         _gold = Widgets.NumberField(then.Gold, -100_000, 100_000, step: 10);
         _troops = new SquadList(content, then.Troops ?? []);
         _creatures = new SquadList(content, then.Creatures ?? []);
-        _reveals = Widgets.NumberField(then.Reveals, 0, 128);
+        _reveals = Widgets.NumberField(then.Reveals, 0, MapFile.LargestSize / 2);
         _reveals.TooltipText = "How many tiles around it";
         _ending = new([("goes on", EventEnding.None), ("is won", EventEnding.Victory), ("is lost", EventEnding.Defeat)], then.Ending);
         AddChild(Widgets.Form(

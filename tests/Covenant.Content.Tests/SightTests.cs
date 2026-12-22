@@ -73,23 +73,23 @@ public class SightTests
     }
 
     [Fact]
-    public void Rangers_among_themselves_are_only_seen_from_the_next_tile()
+    public void Rangers_among_themselves_are_only_seen_from_two_tiles_away()
     {
-        (Campaign campaign, Army rangers) = Facing(2, "base:ranger", "base:ranger");
+        (Campaign campaign, Army rangers) = Facing(3, "base:ranger", "base:ranger");
         Assert.DoesNotContain(rangers, campaign.ViewOf(0).State.Armies);
-        (campaign, rangers) = Facing(1, "base:ranger", "base:ranger");
+        (campaign, rangers) = Facing(2, "base:ranger", "base:ranger");
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
-        rangers.Position = new GridPoint(3, 3);
+        rangers.Position = new GridPoint(6, 6);
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
     }
 
     [Fact]
     public void An_army_stops_when_it_sees_another_one_for_the_first_time()
     {
-        (Campaign campaign, Army other) = Facing(Sight + 4, Crowd);
+        (Campaign campaign, Army other) = Facing(Sight + 8, Crowd);
         Army army = campaign.State.Armies[0];
         army.Squads[0].Movement = 10_000;
-        GridPoint goal = new(2 + Sight, 2);
+        GridPoint goal = new(4 + Sight, 4);
         CommandResult result = campaign.Execute(new MoveArmy(army.Id, goal));
         Assert.Contains(new ArmyHalted(army.Id, other.Position), result.Events);
         Assert.Equal(Sight * Torus.StraightStep, campaign.Map.Grid.Distance(army.Position, other.Position));
@@ -102,7 +102,7 @@ public class SightTests
     [Fact]
     public void An_army_stops_when_its_goal_is_better_guarded_than_its_player_knew()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 4 + Sight, 2, 100, [new SquadSpec("base:wolf")])));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 8 + Sight, 4, 100, [new SquadSpec("base:wolf")])));
         (Army army, Site den) = (campaign.State.Armies[0], campaign.State.Sites[0]);
         army.Squads[0].Movement = 10_000;
         den.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:ogre", level: 1));
@@ -118,12 +118,12 @@ public class SightTests
     [Fact]
     public void An_army_finds_its_way_around_what_it_discovers()
     {
-        // A wall of water beyond the known land. The only gap is five tiles to the south.
-        Campaign campaign = WithWater(tile => tile.X == 4 + Sight && tile.Y != 7);
+        // A wall of water beyond the known land. The only gap is ten tiles to the south.
+        Campaign campaign = WithWater(tile => tile.X == 8 + Sight && tile.Y != 14);
         Army army = campaign.State.Armies[0];
-        GridPoint goal = new(5 + Sight, 2);
+        GridPoint goal = new(10 + Sight, 4);
         TravelPlan guess = campaign.ViewOf(0).PlanTravel(army, goal)!;
-        Assert.Equal(3 + Sight, guess.Path.Steps.Count);
+        Assert.Equal(6 + Sight, guess.Path.Steps.Count);
 
         ArmyMoved[] steps = [.. campaign.Execute(new MoveArmy(army.Id, goal)).Events.OfType<ArmyMoved>()];
         Assert.Equal(goal, army.Position);
@@ -134,19 +134,19 @@ public class SightTests
     [Fact]
     public void An_order_into_the_unknown_ends_where_the_land_does()
     {
-        Campaign campaign = WithWater(tile => tile.X >= 4 + Sight && tile.X < 20);
+        Campaign campaign = WithWater(tile => tile.X >= 8 + Sight && tile.X < 40);
         Army army = campaign.State.Armies[0];
-        GridPoint goal = new(8 + Sight, 2);
+        GridPoint goal = new(16 + Sight, 4);
         Assert.False(campaign.ViewOf(0).IsExplored(goal));
         Assert.True(campaign.Execute(new MoveArmy(army.Id, goal)).IsDone);
-        Assert.True(campaign.ViewOf(0).IsExplored(goal) && army.Position.X > 2);
+        Assert.True(campaign.ViewOf(0).IsExplored(goal) && army.Position.X > 4);
         Assert.Equal("refusal.no-path", campaign.Execute(new MoveArmy(army.Id, goal)).Refusal);
     }
 
     [Fact]
     public void Players_remember_places_as_they_last_saw_them()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 3 + Sight, 2, 100, [new SquadSpec("base:wolf")])));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("den", "base:wolf-den", "Den", 6 + Sight, 4, 100, [new SquadSpec("base:wolf")])));
         (Army army, Site den) = (campaign.State.Armies[0], campaign.State.Sites[0]);
         campaign.State.Turn = 5;
         (den.Owner, den.EmptyUntil) = (1, 9);
@@ -155,7 +155,7 @@ public class SightTests
         Site remembered = view.SiteAt(den.Position)!;
         Assert.Equal((Player.Nobody, 1, 1), (remembered.Owner, remembered.Guards.Count, view.SeenOn(remembered)));
 
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(3, 2)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4)));
         view = campaign.ViewOf(0);
         remembered = view.SiteAt(den.Position)!;
         Assert.Equal((1, 0, 5), (remembered.Owner, remembered.Guards.Count, view.SeenOn(remembered)));
@@ -173,13 +173,13 @@ public class SightTests
         (Army army, GridPoint last) = (campaign.State.Armies[0], other.Position);
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
 
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 8)));
         Army seen = Assert.Single(campaign.ViewOf(0).OutOfSight);
         Assert.Equal((other.Id, last), (seen.Id, seen.Position));
         Assert.NotSame(other, seen);
         Assert.Empty(campaign.OutOfSight);
 
-        other.Position = new GridPoint(14, 14);
+        other.Position = new GridPoint(28, 28);
         Assert.Equal(last, Assert.Single(campaign.ViewOf(0).OutOfSight).Position);
         CampaignTests.PlayRound(campaign);
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
@@ -190,10 +190,10 @@ public class SightTests
     {
         (Campaign campaign, Army other) = Facing(Sight, Crowd);
         Army army = campaign.State.Armies[0];
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
-        other.Position = new GridPoint(14, 14);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 8)));
+        other.Position = new GridPoint(28, 28);
         Assert.Single(campaign.ViewOf(0).OutOfSight);
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 2)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 4)));
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
     }
 
@@ -201,9 +201,9 @@ public class SightTests
     [Fact]
     public void Players_do_not_forget_a_small_army_that_they_can_no_longer_make_out()
     {
-        (Campaign campaign, Army other) = Facing(3, "base:goblin");
+        (Campaign campaign, Army other) = Facing(6, "base:goblin");
         (Army army, GridPoint last) = (campaign.State.Armies[0], other.Position);
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(1, 2)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 4)));
         PlayerView view = campaign.ViewOf(0);
         Assert.True(view.IsInSight(last));
         Assert.Equal(last, Assert.Single(view.OutOfSight).Position);
@@ -212,10 +212,10 @@ public class SightTests
     [Fact]
     public void Word_of_a_loss_reaches_the_last_owner_wherever_they_are()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 14, 10, 0, [])));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 28, 20, 0, [])));
         (Army thief, Site village) = (campaign.State.Armies[1], campaign.State.Sites[0]);
         village.Owner = 0;
-        thief.Position = new GridPoint(14, 11);
+        thief.Position = new GridPoint(28, 22);
         campaign.Execute(new EndTurn());
         Assert.Contains(thief, campaign.ViewOf(0).State.Armies);
 
@@ -230,7 +230,7 @@ public class SightTests
     [Fact]
     public void A_view_gives_nothing_away_that_its_player_cannot_see()
     {
-        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(128, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
         while (campaign.State.Turn < 12 || campaign.State.ActivePlayer != 0)
         {
             CampaignAi.Step(campaign);
@@ -287,11 +287,28 @@ public class SightTests
         }
     }
 
+    /// <summary>The map of a player is only drawn once, and grows with what they explore. After a save is loaded it is drawn anew.</summary>
+    [Fact]
+    public void The_map_of_a_player_is_the_same_however_it_was_drawn()
+    {
+        Campaign campaign = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content).StartCampaign(Content, seed: 3, humanStart: null);
+        for (int turn = 0; turn < 12; turn++)
+        {
+            CampaignAi.PlayTurn(campaign);
+            Campaign loaded = new(Content, campaign.Map, campaign.State);
+            for (int player = 0; player < campaign.State.Players.Count; player++)
+            {
+                (WorldMap grown, WorldMap drawn) = (campaign.ViewOf(player).Map, loaded.ViewOf(player).Map);
+                Assert.All(Enumerable.Range(0, grown.Grid.Count).Select(grown.Grid.PointAt), tile => Assert.Same(drawn.TerrainAt(tile), grown.TerrainAt(tile)));
+            }
+        }
+    }
+
     /// <summary>Whoever only looks at the closest unknown tile, or counts what cannot be seen from there, paces up and down.</summary>
     [Fact]
     public void A_scouting_army_never_walks_in_circles_on_the_same_day()
     {
-        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(128, Content.ReadyMadeFactions()), seed: 2).StartCampaign(Content, 2, humanStart: null);
         campaign.State.Sites.Clear();
         campaign.State.Armies.RemoveAll(army => army.Owner != 0);
         Army army = campaign.State.Armies.Single();

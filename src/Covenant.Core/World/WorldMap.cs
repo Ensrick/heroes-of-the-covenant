@@ -21,6 +21,20 @@ public sealed class WorldMap
         MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
     }
 
+    /// <summary>The same world with other terrain on some of its tiles.</summary>
+    private WorldMap(WorldMap other, IReadOnlyCollection<(int Tile, TerrainDef Terrain)> changes)
+    {
+        Grid = other.Grid;
+        _tiles = [.. other._tiles];
+        _moveCosts = [.. other._moveCosts];
+        foreach ((int tile, TerrainDef terrain) in changes)
+        {
+            (_tiles[tile], _moveCosts[tile]) = (terrain, terrain.MoveCost);
+        }
+
+        MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
+    }
+
     public Torus Grid { get; }
 
     /// <summary>No step on this map costs more than this.</summary>
@@ -28,17 +42,27 @@ public sealed class WorldMap
 
     public TerrainDef TerrainAt(GridPoint point) => _tiles[Grid.IndexOf(point)];
 
+    /// <param name="tile">Its number, see <see cref="Torus.IndexOf"/>.</param>
+    internal TerrainDef TerrainAt(int tile) => _tiles[tile];
+
+    /// <summary>This map with other terrain on some of its tiles. This one stays as it is.</summary>
+    internal WorldMap With(IReadOnlyCollection<(int Tile, TerrainDef Terrain)> changes) => new(this, changes);
+
     /// <param name="direction">One of the <see cref="Torus.Directions"/>.</param>
     public bool CanStep(GridPoint from, GridPoint direction) => CanStep(Grid.NeighboursOf(Grid.IndexOf(from)), Torus.Directions.IndexOf(direction));
 
     /// <summary>A diagonal step may not cut the corner of an impassable tile.</summary>
     /// <param name="around">See <see cref="Torus.NeighboursOf"/>.</param>
     /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
-    internal bool CanStep(ReadOnlySpan<int> around, int direction)
+    internal bool CanStep(ReadOnlySpan<int> around, int direction) => _moveCosts[around[direction]] > 0 && !CutsCorner(around, direction);
+
+    /// <summary>Whether a step would go over the corner of an impassable tile. The step back does so too.</summary>
+    /// <param name="around">See <see cref="Torus.NeighboursOf"/>.</param>
+    /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
+    internal bool CutsCorner(ReadOnlySpan<int> around, int direction)
     {
         const int Straight = Torus.StraightDirections;
-        return _moveCosts[around[direction]] > 0
-            && (direction < Straight || (_moveCosts[around[direction - Straight]] > 0 && _moveCosts[around[(direction + 1) % Straight]] > 0));
+        return direction >= Straight && (_moveCosts[around[direction - Straight]] == 0 || _moveCosts[around[(direction + 1) % Straight]] == 0);
     }
 
     /// <summary>What it costs to step onto a tile, if that is possible.</summary>

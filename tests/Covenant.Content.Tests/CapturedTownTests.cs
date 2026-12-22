@@ -56,7 +56,7 @@ public class CapturedTownTests
         Assert.Equal((gold - price, foreseen), (player.Gold, campaign.NetIncomeOf(0)));
 
         // Away from a place of their own they need the full amount.
-        campaign.Execute(new MoveArmy(campaign.State.Armies.Single(army => army.Position == town.Position).Id, new GridPoint(12, 12)));
+        campaign.Execute(new MoveArmy(campaign.State.Armies.Single(army => army.Position == town.Position).Id, new GridPoint(24, 24)));
         Goods more = campaign.NeedsOf(0) - usual - knights.Needs;
         Assert.Equal(knights.Needs.Each(amount => FixedMath.ApplyBasisPoints(amount, surcharge)), more);
         Assert.Equal(surcharge > 0, more != default);
@@ -109,14 +109,14 @@ public class CapturedTownTests
     [Fact]
     public void A_town_belongs_to_the_people_of_the_closest_start()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 12) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 24) with
         {
             // East of Chaos it is closer to Order, because the world is round.
-            Sites = [Town("west", 4), Town("east", 11), Town("beyond", 21)],
+            Sites = [Town("west", 8), Town("east", 22), Town("beyond", 42)],
         };
         Campaign campaign = CampaignTests.Start(map);
         Assert.Equal(["Order", "Chaos", "Order"], campaign.State.Sites.Select(site => site.People!.Name));
-        static MapSite Town(string id, int x) => new(id, "base:town", "Town", x, 5, 0, []);
+        static MapSite Town(string id, int x) => new(id, "base:town", "Town", x, 10, 0, []);
     }
 
     /// <summary>If the closest town asks for more, the computer recruits in another one.</summary>
@@ -138,11 +138,11 @@ public class CapturedTownTests
     /// <summary>Order has plenty of gold, a town of other people right beside its army, and one of its own farther away. Both have stables for knights.</summary>
     private static Campaign OrderRules(FactionDef others, GameContent? content = null)
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 12);
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 24);
         Campaign campaign = (map with
         {
             Starts = [map.Starts[0], map.Starts[1] with { Faction = others }],
-            Sites = [new MapSite("town", "base:town", "Town", 14, 8, 0, []), new MapSite("home", "base:town", "Home", 2, 8, 0, [])],
+            Sites = [new MapSite("town", "base:town", "Town", 28, 16, 0, []), new MapSite("home", "base:town", "Home", 4, 16, 0, [])],
         }).StartCampaign(content ?? Content, seed: 1, humanStart: null);
         foreach (Site site in campaign.State.Sites)
         {
@@ -150,7 +150,7 @@ public class CapturedTownTests
             site.Buildings.AddRange(["base:stables", "base:destriers"]);
         }
 
-        campaign.State.Armies[0].Position = new GridPoint(14, 10);
+        campaign.State.Armies[0].Position = new GridPoint(28, 20);
         campaign.State.Players[0].Gold = 10_000;
         return campaign;
     }
