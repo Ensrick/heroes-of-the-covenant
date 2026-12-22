@@ -25,6 +25,16 @@ what is there. It cannot contain code.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
+### Who waits in a lair
+
+`captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,
+and who it can be. Chance picks one of the `units`. Conventional types come from any race. Without `captives`, or for a
+tier that is not in it, nobody ever is.
+
+```json
+"captives": [{ "tier": 4, "odds": 5000, "units": ["marsh:heron-knight"] }]
+```
+
 ### How far things are
 
 Distances in the world are counted in movement points, and a step over open ground costs 50 of them. So a `march` of 650

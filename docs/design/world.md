@@ -146,7 +146,8 @@
   nobody but rangers is only seen from two tiles away.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
-- Nobody can tell from outside how much loot a lair holds, or when it fills again.
+- Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there, or when it fills
+  again.
 - In a battle everyone sees everything.
 
 The numbers are in `content/base/rules.json` and `content/base/places.json`. They are movement points: a step on open
@@ -289,6 +290,7 @@ side wins clearly less often, so villages do matter.
 
 - Lairs stay for the whole game, and no new ones appear. Some are empty at first, so that there is not too much to fear.
 - Whoever beats the creatures in a lair gets its loot.
+- Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
 - Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.
@@ -296,8 +298,7 @@ side wins clearly less often, so villages do matter.
   lairs there are around it, and a large world does not fill up with them.
 
 **Decided, not built yet**: loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types,
-see [Equipment](equipment.md). Now and then a hero or a squad joins as the reward of a lair. Gold is the only resource
-that can be looted, see [Plunder](economy.md#plunder).
+see [Equipment](equipment.md). Gold is the only resource that can be looted, see [Plunder](economy.md#plunder).
 
 **Provisional**
 
@@ -343,6 +344,28 @@ that can be looted, see [Plunder](economy.md#plunder).
 - Creatures that take any other place stay there as its guards. Its owner has to free it again.
 
 So clearing the lairs near your villages keeps them safer, for a while.
+
+### Captives
+
+That somebody joins as the reward of a lair is decided. All of this is **provisional**, a stand-in until the designer
+says who can join and whether a place may hint at it:
+
+- The creatures of some strong lairs hold somebody captive: a squad in one of three lairs of the third tier, a champion
+  in every second one of the fourth tier. They join whoever beats the creatures. Where an artifact lies, nobody is.
+- Nobody knows of them before. Neither the place nor the window before the battle says anything, and computer players do
+  not know either. The window after the battle tells who has joined, and so does the list at the left until the turn
+  ends.
+- The squad is of one of the better [conventional types](factions.md#troops), as any of the races has it. The champion
+  is a warrior, a rogue or a mage, like those of the guild, and leads nobody until the player chooses them as a lord.
+- They have the level of the strongest creature there, so they are worth more the farther out the lair is and the later
+  it is.
+- They cost no gold and no follower, but need goods every turn like everybody else.
+- They join the army that has won. If it is full, they form a new one on a free tile beside the lair. Without such a
+  tile they go their own way, and nobody hears of them.
+- Who is there depends on the lair and on its creatures, not on the turn or on who comes. So nobody gains anything by
+  waiting. When other creatures have moved in, they may hold somebody again.
+
+The numbers and the types are `captives` in `content/base/rules.json`.
 
 ## Artifacts
 
