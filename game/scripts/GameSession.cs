@@ -46,6 +46,9 @@ public sealed class GameSession
     public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Owner == HumanPlayer);
 
     /// <summary>All places of the human but lairs. An empty one is not worth a look.</summary>
+    /// <summary>Where the player began.</summary>
+    public GridPoint HumanStart => Truth.State.Starts.ElementAtOrDefault(HumanPlayer);
+
     public IEnumerable<Site> HumanPlaces =>
         View.State.Sites.Where(site => site.Owner == HumanPlayer && View.PlaceOf(site).Kind != PlaceKind.Lair);
 

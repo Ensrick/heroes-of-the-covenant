@@ -54,6 +54,9 @@ those that `TownPainter` puts into the picture of a town.
 `BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
 would hide a part of the field, and the rules know nothing about it.
 
+`OverviewMap` shows the same world small, with one pixel for each tile. It asks the same `TileView` for land and marks, so
+it shows nothing that the player does not know.
+
 ## How figures are drawn
 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and

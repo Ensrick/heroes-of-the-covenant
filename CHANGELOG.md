@@ -45,6 +45,8 @@ and maps carry their own format versions.
 
 ### Added
 
+- A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
+  screen, and a click goes there.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
 - Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never begin
   a battle that way, and stop when they meet something.

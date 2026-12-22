@@ -30,11 +30,11 @@ internal sealed partial class StartPicture : TileView
         Cover([.. _places.Select(place => (place.Key, place.Value))]);
     }
 
-    protected override Torus Grid => _grid;
+    protected internal override Torus Grid => _grid;
 
     protected override IEnumerable<GridPoint> Occupied => _places.Keys;
 
-    protected override object Version => _map;
+    protected internal override object Version => _map;
 
     /// <summary>Some world for the players of the open set. Null if the content is broken, which the menu says by itself.</summary>
     public static StartPicture? TryMake()
@@ -62,7 +62,7 @@ internal sealed partial class StartPicture : TileView
 
     public override void _Process(double delta) => Move(Drift * (float)delta);
 
-    private protected override Land LandOf(GridPoint tile)
+    internal override Land LandOf(GridPoint tile)
     {
         (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
         return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));

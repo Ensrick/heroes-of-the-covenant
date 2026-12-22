@@ -46,6 +46,7 @@ public partial class Main : Node
     private StartPicture? _picture;
     private BattleView? _battleView;
     private TownScreen _townScreen = null!;
+    private OverviewMap _overview = null!;
 
     /// <summary>Stays here, out of sight, while the player tries the map in a game.</summary>
     private EditorScreen? _editor;
@@ -272,6 +273,8 @@ public partial class Main : Node
 
     internal TownScreen TownScreen => _townScreen;
 
+    internal OverviewMap Overview => _overview;
+
     /// <summary>The squads of the selected army.</summary>
     internal IEnumerable<SquadCard> Squads => _squads.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
 
@@ -344,6 +347,7 @@ public partial class Main : Node
         _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
+        _overview.Begin(_world, session.HumanStart);
         _dialog.Hide();
         _topBar.Show();
         ShowWorld();
@@ -1765,6 +1769,7 @@ public partial class Main : Node
     {
         _world.Hide();
         _world.ProcessMode = ProcessModeEnum.Disabled;
+        _overview.Hide();
         _worldBar.Hide();
         _placeBar.Hide();
     }
@@ -1773,6 +1778,7 @@ public partial class Main : Node
     {
         _world.Show();
         _world.ProcessMode = ProcessModeEnum.Inherit;
+        _overview.Show();
         _worldBar.Show();
         _battleBar.Hide();
         _actions.Hide();
@@ -2023,6 +2029,11 @@ public partial class Main : Node
         }
 
         _topBar.AddChild(topRow);
+
+        // The panels at the bottom may lie in front of it in a small window.
+        _overview = new OverviewMap { FreeArea = AreaBelowTopBar };
+        _interface.AddChild(_overview);
+        _overview.Hide();
 
         _worldBar = AddBar(Control.LayoutPreset.BottomLeft);
         HBoxContainer sideRow = new();
