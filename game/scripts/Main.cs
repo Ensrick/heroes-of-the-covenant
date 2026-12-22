@@ -1338,6 +1338,21 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
+    private void Grow(Site place)
+    {
+        CommandResult result = _session.Execute(new GrowSettlement(place.Id));
+        Say(result.IsDone ? $"{place.Name} has grown: {_session.View.PlaceOf(place).Name}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void KeepEveryone(Site place, bool everyone)
+    {
+        CommandResult result = _session.Execute(new KeepFollowers(place.Id, everyone));
+        Say(result.IsDone ? string.Empty : Text(result.Refusal!));
+        RefreshStatus();
+    }
+
     private string DescribePlan(List<Squad> marching, GridPoint tile)
     {
         if (_world.Plan is not { } plan)
@@ -2396,6 +2411,7 @@ public partial class Main : Node
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
         _placePanel.Show(
             campaign,
@@ -2436,7 +2452,9 @@ public partial class Main : Node
         "refusal.nothing-to-build" => "This cannot be built here.",
         "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",
         "refusal.has-lord" => "You have a lord already.",
-        "refusal.has-built" => "This town has already built something this turn.",
+        "refusal.has-built" => "This place has already built something this turn.",
+        "refusal.cannot-grow" => "This place stays as large as it is.",
+        "refusal.nobody-leaves" => "Followers only leave villages by themselves.",
         "refusal.unknown-place" => "You do not know that place.",
         "refusal.nobody-lives-there" => "Nobody can live there.",
         "refusal.already-there" => "They are there already.",
@@ -2601,6 +2619,8 @@ public partial class Main : Node
             FreeArea = AreaBelowTopBar,
             EffectsOf = EffectsOf,
             Build = Build,
+            Grow = Grow,
+            KeepEveryone = KeepEveryone,
             RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
             Assign = AssignWork,
             FollowersOf = town => FollowersFor(town, Nothing),
