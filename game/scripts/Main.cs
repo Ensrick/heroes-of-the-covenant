@@ -741,7 +741,7 @@ public partial class Main : Node
                 : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
-                        + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
+                        + (needs == default ? string.Empty : $"\n({EffectText.AmountsInLines(needs)})"),
                     price > gold ? null : () => Recruit(place, unit), hint, person);
         }
     }

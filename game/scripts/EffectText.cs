@@ -102,6 +102,13 @@ internal static class EffectText
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
     }
 
+    /// <summary>The same for a button, where three or more of them take two lines.</summary>
+    public static string AmountsInLines(Goods goods)
+    {
+        string[] all = Amounts(0, goods).Split(", ");
+        return all.Length < 3 ? string.Join(", ", all) : $"{string.Join(", ", all[..2])},\n{string.Join(", ", all[2..])}";
+    }
+
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
 
