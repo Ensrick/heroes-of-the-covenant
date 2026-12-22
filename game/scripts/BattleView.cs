@@ -31,6 +31,9 @@ public partial class BattleView : Node2D
 
     /// <summary>How long the field stays after the last blow, and how long rings, bars and lines take to fade there.</summary>
     private const float EndSeconds = 2.5f;
+
+    /// <summary>How long a line over the field says that captains have given up the battle.</summary>
+    private const float GivenUpSeconds = 4;
     private const float FadeSeconds = 0.5f;
 
     /// <summary>What a spell has done stands in letters of this size, and rises so far until it is gone.</summary>
@@ -65,6 +68,10 @@ public partial class BattleView : Node2D
     private readonly Dictionary<BattleSquad, Color> _lit = [];
     private BattleAi _opponent = null!;
     private BattleAi _autopilot = null!;
+
+    /// <summary>What to say about the side whose captains have given up the battle, once they have, and since when.</summary>
+    private string? _givenUp;
+    private float _sinceGivenUp;
     private BattlePoint[] _previous = [];
     private BattleActor[] _actors = [];
     private GridPoint[] _rocks = [];
@@ -170,8 +177,9 @@ public partial class BattleView : Node2D
     /// <summary>How large everything is drawn. 1 shows a tile as wide as <see cref="Ground.TileWidth"/>.</summary>
     internal float Zoom => _zoom;
 
-    /// <summary>What stands over the field while the battle is paused, or null.</summary>
-    internal string? Notice => !IsPaused || Battle.IsOver ? null
+    /// <summary>What stands over the field while the battle is paused, and for a moment when captains give it up. Otherwise null.</summary>
+    internal string? Notice => Battle.IsOver ? null
+        : !IsPaused ? (_sinceGivenUp < GivenUpSeconds ? _givenUp : null)
         : _hasStoppedByItself ? "The first blow has fallen. Paused."
         : "Paused. Give orders, then press Space.";
 
@@ -447,6 +455,7 @@ public partial class BattleView : Node2D
         else if (!IsPaused)
         {
             passed = delta * Settings.BattleSpeed;
+            _sinceGivenUp += (float)delta;
             _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), MostTicksPerFrame);
             while (_pendingTicks >= 1 && !Battle.IsOver && !IsPaused)
             {
@@ -1010,7 +1019,11 @@ public partial class BattleView : Node2D
         int size = NoticeSize(area);
         float half = (Widgets.HeadingFont.GetStringSize(notice, fontSize: size).X / 2) + 12;
         (float middle, float top, float bottom) = (area.GetCenter().X, area.Position.Y, area.Position.Y + LineOf(size));
-        _marks.DrawRect(SeenArea().Grow(-1.5f), Widgets.Gilt, filled: false, width: 3);
+        if (IsPaused)
+        {
+            _marks.DrawRect(SeenArea().Grow(-1.5f), Widgets.Gilt, filled: false, width: 3);
+        }
+
         Vector2[] plate = [new(middle - half - Slant, top), new(middle - half, bottom), new(middle + half, bottom), new(middle + half + Slant, top)];
         _marks.DrawColoredPolygon(plate, Dark);
         _marks.DrawPolyline(plate, Widgets.Gilt, 2, antialiased: true);
@@ -1124,6 +1137,25 @@ public partial class BattleView : Node2D
         return place.Clamp(area.Position + new Vector2(half + 4, 18), area.End - new Vector2(half + 4, 8));
     }
 
+    /// <summary>Somebody who only sees backs would not know that the captains have ordered it. The player knows their own orders.</summary>
+    private void TellWhoGivesUp()
+    {
+        if (_givenUp is not null)
+        {
+            return;
+        }
+
+        foreach (int side in IsAutomatic ? (int[])[1 - Side, Side] : [1 - Side])
+        {
+            BattleSquad[] able = [.. Battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.CanFlee)];
+            if (able.Length > 0 && Array.TrueForAll(able, squad => squad.Order.Kind == OrderKind.Retreat))
+            {
+                _givenUp = side == Side ? "Your captains give up the battle and retreat." : $"{Session.NameOf(OwnerOf(side))} gives up the battle and retreats.";
+                _sinceGivenUp = 0;
+            }
+        }
+    }
+
     private BattleSquad? TargetAt(Vector2 screen, int spell) =>
         SquadAt(screen, isOurs: Caster!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
 
@@ -1152,6 +1184,7 @@ public partial class BattleView : Node2D
             _autopilot.Act(Battle);
         }
 
+        TellWhoGivesUp();
         IReadOnlyList<BattleEvent> events = Battle.Step();
         foreach (BattleEvent happened in events)
         {

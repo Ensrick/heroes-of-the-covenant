@@ -5,8 +5,8 @@ using Covenant.Core.World;
 namespace Covenant.Core.Battles;
 
 /// <summary>
-/// Picks targets for one side. It only issues orders a player could issue. It does not tell shooters to fight hand to
-/// hand yet, and leaves them as the player told them when it takes over.
+/// Picks targets for one side, and gives up a battle that is as good as lost. It only issues orders a player could issue. It does
+/// not tell shooters to fight hand to hand yet, and leaves them as the player told them when it takes over.
 /// </summary>
 public sealed class BattleAi(int side)
 {
@@ -34,6 +34,18 @@ public sealed class BattleAi(int side)
     /// <summary>Whoever has kept their place for this long is not on the way to anybody.</summary>
     private const int StandingMs = 500;
 
+    /// <summary>
+    /// A side gives up once it is worth less than this share of the enemy, in basis points and without those who are leaving.
+    /// Hardly anybody has ever won from there, while half of an army can still get away.
+    /// </summary>
+    private const int AsGoodAsLost = 5000;
+
+    /// <summary>
+    /// Everybody goes for champions, and most of them fall long before that. So they leave once their side is worth less than this
+    /// share of the enemy and they have lost half of their health.
+    /// </summary>
+    private const int DangerousForChampions = 7500;
+
     public void Act(Battle battle)
     {
         if (battle.Tick % ThinkTicks != 0)
@@ -41,14 +53,15 @@ public sealed class BattleAi(int side)
             return;
         }
 
+        long share = ShareOf(battle);
         foreach (BattleSquad squad in battle.Squads)
         {
-            if (squad.Side != side || !squad.IsActive || squad.Order.Kind == OrderKind.Retreat)
+            if (squad.Side != side || !IsFighting(squad))
             {
                 continue;
             }
 
-            SquadOrder order = Decide(battle, squad);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad);
             if (squad.Order != order)
             {
                 battle.Give(new BattleCommand(side, squad.Index, order));
@@ -72,6 +85,25 @@ public sealed class BattleAi(int side)
             }
         }
     }
+
+    /// <param name="share">See <see cref="ShareOf"/>.</param>
+    private static bool ShouldLeave(BattleSquad squad, long share) => share < AsGoodAsLost
+        || (share < DangerousForChampions && squad.Unit.Role == UnitRole.Champion && squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * 2 < FullHealth(squad));
+
+    /// <summary>What everybody on this side who goes on fighting is worth, in basis points of what the enemy has.</summary>
+    private long ShareOf(Battle battle)
+    {
+        long ours = 0;
+        long theirs = 0;
+        foreach (BattleSquad squad in battle.Squads.Where(IsFighting))
+        {
+            (ours, theirs) = squad.Side == side ? (ours + squad.Strength, theirs) : (ours, theirs + squad.Strength);
+        }
+
+        return theirs == 0 ? long.MaxValue : ours * FixedMath.Whole / theirs;
+    }
+
+    private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
     private static SquadOrder Decide(Battle battle, BattleSquad squad)
     {

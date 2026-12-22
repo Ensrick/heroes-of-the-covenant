@@ -32,6 +32,36 @@ internal sealed partial class SmokeTest
         Check(guarded > 0, "the player knows somebody to fight");
     }
 
+    /// <summary>Captains know when a battle is lost. Whoever leads by themselves decides by themselves.</summary>
+    private async Task RetreatInTime()
+    {
+        double before = Settings.BattleSpeed;
+        Settings.BattleSpeed = 1;
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Army ours = session.HumanArmies.Single();
+        Army rival = RivalOf(session);
+        Meet(session, strong: rival, weak: ours);
+        await SendToArmy(rival.Position);
+        await Photograph("hopeless");
+        CheckTheWindowBefore(session.Truth.State.Pending!);
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        await Press(Key.Space);
+        await WaitUntil(() => view.Battle.Tick > Battle.TicksPerSecond);
+        BattleSquad lord = view.Battle.Squads.Single(squad => squad.Side == view.Side);
+        Check(lord.Order.Kind != OrderKind.Retreat && view.Notice is null, "nobody orders a retreat for a player who leads the battle");
+        await Choose("Automatic");
+        await WaitUntil(() => view.Notice is not null);
+        Check(lord.Order.Kind == OrderKind.Retreat && view.Notice == "Your captains give up the battle and retreat.", $"captains order a retreat from a lost battle and say so, not \"{view.Notice}\"");
+        await Photograph("captains-give-up");
+        await WaitUntil(() => view.ResultStrength == 1);
+        await Click(view.FreeArea().GetCenter());
+        await Photograph("got-away");
+        Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
+        Settings.BattleSpeed = before;
+    }
+
     /// <summary>It says the same as the plate before it, because nothing has changed in between.</summary>
     private void CheckTheWindowBefore(PendingBattle battle)
     {

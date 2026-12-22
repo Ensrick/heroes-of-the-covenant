@@ -105,6 +105,9 @@ and maps carry their own format versions.
 - The swords beside the name of a place say how a battle there should end, instead of how strong the guards are: one for a
   victory that costs little, two if it costs much or can go either way, and three for a defeat. Before, two swords stood
   for anything from a sure victory to the loss of the whole army.
+- Captains order a retreat from a battle that is as good as lost, in automatic battles and against you, so one lost battle
+  does not cost the whole army and the lord any more. Wounded champions leave first. Nobody orders it while you lead your
+  own side, and a line over the field says when a side gives up.
 
 ### Added
 
