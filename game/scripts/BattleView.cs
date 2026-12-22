@@ -1122,14 +1122,24 @@ public partial class BattleView : Node2D
         _marks.DrawString(font, at, text, fontSize: size, modulate: color);
     }
 
+    /// <summary>Where something stands that belongs to a squad: above its banner, or beside it at the upper edge.</summary>
     /// <param name="line">How many lines of text are below it.</param>
     /// <param name="half">Half of how wide it is, whatever stands there.</param>
-    private Vector2 PlaceAbove(BattleSquad squad, int line, float half)
+    internal Vector2 PlaceAbove(BattleSquad squad, int line, float half)
     {
         const int LineHeight = 16;
         Vector2 top = _banners.Of(squad.Index) is { } banner ? banner.Top - new Vector2(0, 6)
             : ToScreen(BattleActor.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14);
-        return KeepInside(top - new Vector2(0, line * LineHeight), half);
+        Vector2 place = KeepInside(top - new Vector2(0, line * LineHeight), half);
+        if (_banners.Of(squad.Index) is not { } shown || place.Y <= shown.Top.Y)
+        {
+            return place;
+        }
+
+        // At the upper edge there is no room above the banner. So it stands beside that instead of on it.
+        float aside = (shown.Cloth.Size.X / 2) + half + 6;
+        float middle = shown.Cloth.GetCenter().X;
+        return KeepInside(new Vector2(middle + aside + half + 4 < Stage().End.X ? middle + aside : middle - aside, shown.Cloth.End.Y - 5 - (line * LineHeight)), half);
     }
 
     /// <summary>Every squad has a banner above it. They fade away after the last blow, like everything else that helps to lead.</summary>

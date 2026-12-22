@@ -477,11 +477,12 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         uint kind = chance / 7 % 10;
         switch (shape)
         {
-            case LandShape.Hills when kind < 5:
+            case LandShape.Hills when kind < 4:
                 Pebbles(at, chance, Rock);
                 break;
-            case LandShape.Hills when kind < 8:
-                Slab(at, 0.4f + (0.5f * Part(chance, 2)), Rock.Lerp(here.Color, 0.2f), chance);
+            case LandShape.Hills:
+                Slab(at, 0.45f + (0.6f * Part(chance, 2)), Rock.Lerp(here.Color, 0.2f), chance);
+                Pebbles(at + new Vector2(0.9f, 0.5f), chance, Rock.Darkened(0.1f));
                 break;
             case LandShape.Peaks:
                 if (kind < 6)
