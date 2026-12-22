@@ -52,6 +52,11 @@ public sealed record GameContent
     /// <param name="culture">Id of the <see cref="CultureDef"/> of its people, or null if it belongs to nobody.</param>
     public UnitPictures? PicturesOf(UnitDef unit, string? culture)
     {
+        if (Sprites.Count == 0)
+        {
+            return null;
+        }
+
         if (Find(unit.Id) is { } own)
         {
             return new UnitPictures(own);

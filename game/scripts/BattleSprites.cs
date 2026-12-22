@@ -3,7 +3,7 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>Draws those in a battle for whom a content pack has pictures.</summary>
+/// <summary>Draws those for whom a content pack has pictures, in a battle and on the world map.</summary>
 internal sealed class BattleSprites : IDisposable
 {
     /// <summary>
@@ -35,10 +35,15 @@ internal sealed class BattleSprites : IDisposable
         }
         """;
 
-    private readonly SpriteStore _sheets = new();
+    private readonly SpriteStore _sheets;
     private readonly Shader _shader = new() { Code = Dye };
 
-    public BattleSprites() => Material = new ShaderMaterial { Shader = _shader };
+    /// <param name="room">See <see cref="SpriteStore"/>.</param>
+    public BattleSprites(long room = SpriteStore.UsualRoom)
+    {
+        _sheets = new SpriteStore(room);
+        Material = new ShaderMaterial { Shader = _shader };
+    }
 
     /// <summary>For whatever the sprites are drawn on.</summary>
     public ShaderMaterial Material { get; }
@@ -63,12 +68,24 @@ internal sealed class BattleSprites : IDisposable
         }
     }
 
+    /// <summary>The same for somebody who only stands and goes.</summary>
+    public void Prepare(MapFigure figure)
+    {
+        foreach (SpriteMotion motion in figure.Motions)
+        {
+            for (int aside = -1; aside <= 1; aside++)
+            {
+                _sheets.Prepare(motion.Views[(figure.View + aside + motion.Views.Count) % motion.Views.Count].File);
+            }
+        }
+    }
+
     public void Update() => _sheets.Update();
 
     /// <param name="feet">Where it stands, in points of the view.</param>
     /// <param name="light">How bright it is. One is as in the picture, and more than two is not possible.</param>
     /// <returns>Whether there was a picture. In the first moments there may be none.</returns>
-    public bool Draw(CanvasItem field, SpritePlayer player, Vector2 feet, Color side, float light)
+    public bool Draw(CanvasItem field, ISpriteState player, Vector2 feet, Color side, float light)
     {
         SpriteSheet wanted = player.Motion.Views[player.View];
         Texture2D? texture = _sheets.Find(wanted.File);
