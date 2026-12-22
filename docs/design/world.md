@@ -88,6 +88,8 @@
   beaten attacker stays where it was.
 - An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
   a battle at once costs nothing, so without this rule a lord could run for ever.
+- An army that has driven another one away stands still until its next turn. Without this it would attack again at once,
+  and the second time nobody gets away, so that a retreat would save nobody. Another army can still catch them.
 
 ## What you know
 
