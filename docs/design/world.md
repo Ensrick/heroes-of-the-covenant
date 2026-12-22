@@ -40,8 +40,8 @@
   the newest save. Until then the first map says that it is the place to start.
 - The game saves itself when a turn of the player begins, and when they leave in the middle of one. It has a file of its
   own for that and never touches the one that F5 writes and F9 reads. A new game takes the place of the one before in
-  that file only from its second turn on, and a game that only tries a map from the editor never does. When a game is
-  over, its file goes away.
+  that file only from its second turn on, or when the player says so, and a game that only tries a map from the editor
+  never does. When a game is over, its file goes away.
 - Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
   the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.

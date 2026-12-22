@@ -11,15 +11,22 @@ internal sealed partial class TitlePage : Control
     /// <summary>The name of the game, as it stands on a screen with enough room for two lines.</summary>
     public const string NameOfTheGame = "Heroes of\nthe Covenant";
 
-    /// <summary>How wide the choices are.</summary>
-    public const float ColumnWidth = 300;
+    /// <summary>How wide the choices are on a small screen, and with enough room, where their text is larger as well.</summary>
+    private const float SmallColumn = 300;
+    private const float WideColumn = 340;
+    private const int LargeText = 20;
 
     /// <summary>The name is this large on a small screen in one line, and at most this large in two.</summary>
     private const int SmallName = 40;
     private const int LargestName = 88;
 
-    /// <summary>How dark it is on the way from the left edge to the right one.</summary>
-    private static readonly (float Across, float Darkness)[] Shade = [(0, 0.82f), (0.2f, 0.72f), (0.34f, 0.42f), (0.46f, 0.13f), (0.56f, 0)];
+    /// <summary>How dark it is at the left edge, and from where to where it gets light, in parts of the width.</summary>
+    private const float Darkest = 0.82f;
+    private const float FadesFrom = 0.08f;
+    private const float FadesTo = 0.56f;
+
+    /// <summary>In so many steps, so that nobody sees where one ends.</summary>
+    private const int Steps = 24;
 
     public override void _Ready()
     {
@@ -30,13 +37,35 @@ internal sealed partial class TitlePage : Control
 
     public override void _Draw()
     {
-        for (int part = 1; part < Shade.Length; part++)
+        for (int step = 0; step < Steps; step++)
         {
-            (float from, float dark) = Shade[part - 1];
-            (float to, float light) = Shade[part];
-            (from, to) = (from * Size.X, to * Size.X);
-            (Color left, Color right) = (new Color(0.02f, 0.02f, 0.04f, dark), new Color(0.02f, 0.02f, 0.04f, light));
+            (float from, Color left) = At(step);
+            (float to, Color right) = At(step + 1);
             DrawPolygon([new(from, 0), new(to, 0), new(to, Size.Y), new(from, Size.Y)], [left, right, right, left]);
+        }
+
+        (float X, Color Shade) At(int step)
+        {
+            float across = FadesTo * step / Steps;
+            return (across * Size.X, new Color(0.02f, 0.02f, 0.04f, Darkest * (1 - Mathf.SmoothStep(FadesFrom, FadesTo, across))));
+        }
+    }
+
+    /// <summary>The choices, one below the other.</summary>
+    public static void Arrange(Control column, bool isWide)
+    {
+        column.CustomMinimumSize = new Vector2(isWide ? WideColumn : SmallColumn, 0);
+        column.AddThemeConstantOverride("separation", isWide ? 8 : 4);
+        foreach (Button button in column.GetChildren().OfType<Button>())
+        {
+            if (isWide)
+            {
+                button.AddThemeFontSizeOverride("font_size", LargeText);
+            }
+            else
+            {
+                button.RemoveThemeFontSizeOverride("font_size");
+            }
         }
     }
 
@@ -56,7 +85,7 @@ internal sealed partial class TitlePage : Control
         name.HorizontalAlignment = HorizontalAlignment.Left;
         name.Text = isWide ? NameOfTheGame : NameOfTheGame.Replace('\n', ' ');
         name.AddThemeFontSizeOverride("font_size", size);
-        name.AddThemeConstantOverride("line_spacing", -size / 6);
+        name.AddThemeConstantOverride("line_spacing", -size * 3 / 8);
         name.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.65f));
         name.AddThemeConstantOverride("shadow_offset_x", 2);
         name.AddThemeConstantOverride("shadow_offset_y", 3);

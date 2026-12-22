@@ -164,9 +164,9 @@ internal static class Widgets
     /// <summary>Puts the picture of somebody at the left end of a button. An empty icon keeps the text away from it.</summary>
     private static void AddPortrait(Button button, Person person)
     {
-        Vector2I size = new(40, 48);
+        Vector2I size = person.IsLeader ? new(56, 64) : new(40, 48);
         button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
-        Portrait portrait = new(person);
+        Portrait portrait = person.IsLeader ? new(person, largest: 0.7f) : new(person);
         button.AddChild(portrait);
         portrait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
 

@@ -1837,16 +1837,33 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>Whoever asked for a save does not leave without one, unless they say so.</summary>
+    /// <summary>Whoever asked for a save does not leave without one, unless they say so. Nor does a look at a new world cost them a long game.</summary>
     private void SaveAndQuit()
     {
-        if (_session.Save(GameSession.AutoSave) is not { } problem)
+        if (!_session.MaySaveItself && SaveFile.Describe(GameSession.AutoSave) is { } before)
         {
-            GetTree().Quit();
+            _dialog.Ask(
+                "Save over another game?",
+                $"The game that you played before is saved: {before.Leader}, turn {before.Turn}. This one would take its place.",
+                OpenMenu,
+                ("Save this game and quit", SaveOrAsk),
+                ("Quit without saving", () => GetTree().Quit()),
+                ("Back", OpenMenu));
             return;
         }
 
-        _dialog.Ask("Saving failed", $"{problem}\n{LastSave}", OpenMenu, ("Try again", SaveAndQuit), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
+        SaveOrAsk();
+
+        void SaveOrAsk()
+        {
+            if (_session.Save(GameSession.AutoSave) is not { } problem)
+            {
+                GetTree().Quit();
+                return;
+            }
+
+            _dialog.Ask("Saving failed", $"{problem}\n{LastSave}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
+        }
     }
 
     /// <summary>Where somebody who leaves without a save can go on.</summary>
@@ -1865,7 +1882,7 @@ public partial class Main : Node
             battle.SetPaused(true);
             _dialog.Ask(
                 "Menu",
-                $"The battle is paused. {LastSave}",
+                $"The battle is paused.\n{LastSave}",
                 Nothing,
                 ("Back to the battle", Nothing),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
@@ -1893,7 +1910,7 @@ public partial class Main : Node
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
-                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd ? string.Empty : $" {LastSave}"),
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd ? string.Empty : $"\n{LastSave}"),
             Nothing,
             [
                 ("Back", Nothing),

@@ -35,11 +35,15 @@ public partial class Dialog : Control
     /// <summary>How much of something that can be scrolled has to show at least.</summary>
     private const float LeastScrolled = 200;
 
+    /// <summary>How wide a text is at least, and in the middle of a screen with enough room, where one more word often saves a line.</summary>
+    private const float UsualText = 420;
+    private const float WideText = 480;
+
     /// <summary>A short text stands in the middle, below its heading. Longer ones are easier to read from the left.</summary>
     private const int ShortText = 90;
 
     private readonly PanelContainer _panel = Widgets.Panel();
-    private readonly VBoxContainer _content = new() { CustomMinimumSize = new Vector2(420, 0) };
+    private readonly VBoxContainer _content = new();
     private readonly PanelFrame _narrow = new();
     private readonly PanelFrame _wide = new(margin: 22);
     private readonly TitlePage _title = new();
@@ -51,6 +55,9 @@ public partial class Dialog : Control
     private Control? _body;
     private Label? _heading;
     private Control? _line;
+
+    /// <summary>A little more room between the text and what follows it, if anything does.</summary>
+    private Control? _gap;
     private MarginContainer? _answers;
     private readonly List<(Button Button, Action Pressed)> _choices = [];
     private Action? _onEscape;
@@ -181,7 +188,7 @@ public partial class Dialog : Control
     /// <param name="usual">What the first choice does if Enter shall do it too, or null.</param>
     public void AskOnThePicture(IReadOnlyList<Choice> choices, Action? usual)
     {
-        VBoxContainer column = new() { CustomMinimumSize = new Vector2(TitlePage.ColumnWidth, 0) };
+        VBoxContainer column = new();
         foreach (Choice choice in choices)
         {
             column.AddChild(Widgets.Button(choice, Answer));
@@ -222,7 +229,7 @@ public partial class Dialog : Control
             {
                 Text = text,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                HorizontalAlignment = text.Length <= ShortText && !text.Contains('\n') ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+                HorizontalAlignment = text.Length <= ShortText && text.Count(letter => letter == '\n') < 2 ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             };
             _content.AddChild(words);
 
@@ -230,6 +237,7 @@ public partial class Dialog : Control
             words.MinimumSizeChanged += Reconsider;
         }
 
+        _content.AddChild(_gap = new Control { MouseFilter = MouseFilterEnum.Ignore });
         _body = body;
         _content.AddChild(body);
         _content.AddChild(_answers = new MarginContainer());
@@ -361,13 +369,15 @@ public partial class Dialog : Control
             _line!.Hide();
             _answers!.Hide();
             TitlePage.Write(_heading!, Size, _isWide);
+            TitlePage.Arrange(_body!.GetChild<Control>(0), _isWide);
             _content.AddThemeConstantOverride("separation", between);
-            _body!.GetChild<Control>(0).AddThemeConstantOverride("separation", between);
             return;
         }
 
         _panel.AddThemeStyleboxOverride("panel", _isWide ? _wide : _narrow);
         _line!.Visible = _isWide;
+        _gap!.Visible = _isWide && (_body is not ScrollContainer || _body.GetChild<Control>(0).GetCombinedMinimumSize().Y > 0);
+        _content.CustomMinimumSize = new Vector2(_isWide && _aside is null ? WideText : UsualText, 0);
         _content.AddThemeConstantOverride("separation", between);
         _answers!.AddThemeConstantOverride("margin_top", _isWide ? 14 : 0);
         foreach (BoxContainer row in _answers.FindChildren("*", nameof(BoxContainer), recursive: true, owned: false).OfType<BoxContainer>())
