@@ -75,6 +75,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendFollowersByHand();
         await LeadThePeopleOfATown(string.Empty);
         await SendFollowersToWork(string.Empty);
+        await LetAVillageGrow(string.Empty);
         await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
@@ -898,6 +899,45 @@ internal sealed class SmokeTest(Main main, string? pictures)
         bool InTown() => main.TownScreen.Town == capital && !main.Dialog.Visible;
     }
 
+    /// <summary>A village gets its first industry, whose workers stay there. Then nobody leaves it any more, until it is a town.</summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task LetAVillageGrow(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site village = campaign.State.Sites.First(site => campaign.PlaceOf(site).Kind == PlaceKind.Village);
+        GrowthDef growth = campaign.GrowthOf(village)!;
+        Arrange(session, () =>
+        {
+            (village.Owner, village.Followers, player.Gold) = (session.HumanPlayer, 14, 5000);
+            village.Guards.Clear();
+        });
+        await LookAt(village);
+        await Choose("Enter village");
+        Check(main.TownScreen.Town == village && ButtonNamed($"{session.Content.Places[growth.Into].Name}: {growth.Price} gold") is { Disabled: true }, "a small village cannot become a town yet");
+        BuildingDef house = session.Content.Buildings["base:counting-house"];
+        await Choose("Treasury");
+        await Choose(house.Name);
+        Check(village.Buildings.SequenceEqual([house.Id]) && campaign.WorkAt(village).Single() is { Workers: 10, Places: 10 }, $"ten followers work in the village, not \"{main.Message}\"");
+        await Photograph($"{pictures}village");
+        await Choose("Nobody leaves");
+        await Press(Key.Escape);
+        await EndTurn();
+        Check(village.KeepsEveryone && village.Followers >= 14, $"nobody leaves the village, so {village.Followers} live there");
+
+        Arrange(session, () => village.Followers = growth.Followers);
+        await LookAt(village);
+        await Choose("Enter village");
+        await Choose($"{session.Content.Places[growth.Into].Name}: {growth.Price} gold");
+        Check(village.Place == growth.Into && village.Followers == growth.Followers && main.TownScreen.Town == village, $"the village is a town now, not \"{main.Message}\"");
+        await Photograph($"{pictures}village-grown");
+        await Press(Key.Escape);
+        await SaveAndLoad();
+    }
+
     /// <summary>
     /// Mercenaries and a merchant stay at the capital. The player hires a squad, buys the artifact and better trade, sees the
     /// next band on its way, and hears when it comes.
@@ -1582,6 +1622,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
+        await LetAVillageGrow("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");

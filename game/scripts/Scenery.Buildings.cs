@@ -371,7 +371,7 @@ internal sealed partial class Scenery
         }
     }
 
-    private void Fence(Vector2 from, Vector2 to, float size)
+    public void Fence(Vector2 from, Vector2 to, float size)
     {
         const int Posts = 5;
         foreach (float high in (float[])[0.09f, 0.17f])

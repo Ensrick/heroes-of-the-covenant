@@ -1137,6 +1137,21 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
+    private void Grow(Site place)
+    {
+        CommandResult result = _session.Execute(new GrowSettlement(place.Id));
+        Say(result.IsDone ? $"{place.Name} has grown: {_session.View.PlaceOf(place).Name}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void KeepEveryone(Site place, bool everyone)
+    {
+        CommandResult result = _session.Execute(new KeepFollowers(place.Id, everyone));
+        Say(result.IsDone ? string.Empty : Text(result.Refusal!));
+        RefreshStatus();
+    }
+
     private string DescribePlan(List<Squad> marching, GridPoint tile)
     {
         if (_world.Plan is not { } plan)
@@ -2109,6 +2124,7 @@ public partial class Main : Node
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
         _placePanel.Show(
             campaign,
@@ -2294,6 +2310,8 @@ public partial class Main : Node
             FreeArea = AreaBelowTopBar,
             EffectsOf = EffectsOf,
             Build = Build,
+            Grow = Grow,
+            KeepEveryone = KeepEveryone,
             RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
             Assign = AssignWork,
             FollowersOf = town => FollowersFor(town, Nothing),
