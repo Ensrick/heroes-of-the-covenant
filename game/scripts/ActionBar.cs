@@ -103,11 +103,11 @@ internal sealed partial class ActionBar : PanelContainer
         Visible = _swap.Visible || caster is not null;
     }
 
-    /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than leave the screen.</summary>
+    /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than cover the cards beside it.</summary>
     public void Place(Control below)
     {
         float wanted = ((Control[])[_swap, _caster, .. _spells]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
-        _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, below.Size.X - (2 * (Gap + Margin))), 0);
+        _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, below.Size.X - (2 * (Gap + Margin + BattleCards.LeastWidth))), 0);
 
         // Shrinks it to what it holds now.
         Size = Vector2.Zero;
