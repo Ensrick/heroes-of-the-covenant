@@ -7,6 +7,10 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Followers with nothing to do go by themselves to the closest town or village that has work for them, before they go on
+  guard. The computer counts on it, so it builds in its villages, too. New followers that cannot be spread evenly come
+  first to a village that you let grow, and a village that was only called after its kind is no longer called a village
+  once it has become a town.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
