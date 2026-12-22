@@ -1697,7 +1697,7 @@ public partial class Main : Node
             .. DescribeFinds(result),
             .. FollowerNews.Describe(_session, result.Events),
         ];
-        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above([.. _fighters.Select(side => side.ShowWith(left)), .. CardsOfCaptives(result)]), ("Continue", GoOn));
+        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above([.. CardsOfCaptives(result), .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
         NoteCaptives(result);
         KeepInView(battle.Target);
     }

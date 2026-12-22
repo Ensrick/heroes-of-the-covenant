@@ -17,7 +17,7 @@ public partial class Main
         return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}. {where}";
     });
 
-    /// <summary>Their card, below those of the squads that have fought.</summary>
+    /// <summary>Their card, above those of the squads that have fought, because nobody expects it.</summary>
     private IEnumerable<Control> CardsOfCaptives(CommandResult result) => FreedIn(result).Select(freed =>
     {
         Squad squad = _session.View.FindArmy(freed.Army)!.Squads.Single(squad => squad.Id == freed.Squad);
