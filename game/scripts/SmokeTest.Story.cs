@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -54,6 +55,24 @@ internal sealed partial class SmokeTest
         await Choose("Journal");
         Check(StoryLines.Length == 0 && WordsInDialog().Contains("Nothing worth telling has happened yet."), $"the journal is always there, even before anything has happened, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Choose("Back");
+
+        // The same game as an earlier version would have saved it, forty turns later.
+        Arrange(main.Session!, () => main.Session!.Truth.State.Turn = 41);
+        await Press(Key.F5);
+        JsonNode save = JsonNode.Parse(await File.ReadAllTextAsync(GameSession.QuickSave))!;
+        foreach (JsonNode? player in save["state"]!["players"]!.AsArray())
+        {
+            player!.AsObject().Remove("chronicle");
+        }
+
+        await File.WriteAllTextAsync(GameSession.QuickSave, save.ToJsonString());
+        await Press(Key.F9);
+        Check(Of(main.Session!).Since == 0, "a game from an earlier version has no story");
+        await Press(Key.Escape);
+        await Choose("Journal");
+        Check(StoryLines.Length == 0 && WordsInDialog().Any(text => text.EndsWith("wrote nothing down before turn 41.", StringComparison.Ordinal)), $"the journal says why it is empty, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph("journal-of-an-old-game");
+        await Choose("Back");
     }
 
     private async Task WinALongGame(GameSession session, string pictures)
@@ -93,16 +112,7 @@ internal sealed partial class SmokeTest
             return;
         }
 
-        // The window is made for the screen that it opens on.
-        Window window = main.GetTree().Root;
-        Vector2I size = window.Size;
-        await Choose("See the world");
-        window.Size = LeastScreen;
-        await NextFrames();
-        await Choose("Back to the end (Space)");
-        await CheckTheEnd("small-won-long");
-        window.Size = size;
-        await NextFrames();
+        await SeeTheEndOnTheLeastScreen("small-won-long");
     }
 
     /// <summary>The player has lost their capital some turns ago, and now attacks with nobody but their lord.</summary>
@@ -117,7 +127,7 @@ internal sealed partial class SmokeTest
         {
             Site lost = session.Truth.State.Sites.Single(site => site.Id == capital.Id);
             lost.Owner = rival.Owner;
-            Of(session).Entries.Add(new ChronicleEntry(TurnsOfALongGame - 3, ChronicleKind.TownLost, [new ChroniclePlace(lost.Position, lost.Name, IsPlain: true)], rival.Owner, IsFirstTown: true));
+            LoseHome(session, lost, rival.Owner);
 
             // Out of the town, so that they stand on open ground.
             ours.Position = StepsFrom(session.Truth, rival.Position).First(tile => session.Truth.SiteAt(tile) is null && session.Truth.ArmyAt(tile) is null);
@@ -130,9 +140,49 @@ internal sealed partial class SmokeTest
         await CheckTheEnd($"{pictures}lost-long");
         Check(WordsInDialog().Any(text => text.EndsWith($"It was decided on turn {TurnsOfALongGame - 3}: You lost your {capital.Name} to {session.NameOf(rival.Owner)}.", StringComparison.Ordinal)),
             $"whoever has lost reads what decided it, not \"{string.Join(" | ", WordsInDialog())}\"");
+        if (pictures.Length > 0)
+        {
+            return;
+        }
+
+        await SeeTheEndOnTheLeastScreen("small-lost-long");
+        await SeeARivalReachTheGoal();
     }
 
-    /// <summary>The picture, the numbers and a few lines, and every answer in sight. On a usual screen nobody has to scroll.</summary>
+    /// <summary>The window is made for the screen that it opens on.</summary>
+    private async Task SeeTheEndOnTheLeastScreen(string picture)
+    {
+        Window window = main.GetTree().Root;
+        Vector2I size = window.Size;
+        await Choose("See the world");
+        window.Size = LeastScreen;
+        await NextFrames();
+        await Choose("Back to the end (Space)");
+        await CheckTheEnd(picture);
+        window.Size = size;
+        await NextFrames();
+    }
+
+    /// <summary>The player still has an army and a town, so nothing that they have lost before is why this game is over.</summary>
+    private async Task SeeARivalReachTheGoal()
+    {
+        GameSession session = await LiveThroughALongGame();
+        int rival = 1 - session.HumanPlayer;
+        Arrange(session, () =>
+        {
+            LoseHome(session, session.HumanPlaces.Single(), rival);
+            session.Truth.State.Winner = rival;
+        });
+        await Press(Key.Space);
+        CheckTitle("You have lost");
+        Check(WordsInDialog().Contains($"{session.NameOf(rival)} has reached the goal of this map first."), $"a rival can win while the player still stands, and nothing else decided that, not \"{string.Join(" | ", WordsInDialog())}\"");
+    }
+
+    /// <summary>Some turns ago.</summary>
+    private static void LoseHome(GameSession session, Site home, int to) =>
+        Of(session).Entries.Add(new ChronicleEntry(TurnsOfALongGame - 3, ChronicleKind.TownLost, [new ChroniclePlace(home.Position, home.Name, IsPlain: true, IsHome: true)], to, IsFirstTown: true));
+
+    /// <summary>The picture, the numbers and a few lines, and every answer in sight. Nobody has to scroll, not even with the largest text.</summary>
     private async Task CheckTheEnd(string picture)
     {
         await Photograph(picture);
@@ -146,7 +196,7 @@ internal sealed partial class SmokeTest
         Check(((string[])["turns", "battles won", "battles lost", "places held", "strongest army"]).All(number => WordsInDialog().Contains(number)), $"{picture}: the end counts what the game was");
         ScrollContainer page = Find<ScrollContainer>(main.Dialog).Single();
         float height = page.GetChild<Control>(0).Size.Y;
-        Check(screen.Size.Y < LeastScreen.Y || height <= page.Size.Y, $"{picture}: all {height} points of the end show at once in {page.Size.Y}");
+        Check(height <= page.Size.Y, $"{picture}: all {height} points of the end show at once in {page.Size.Y}");
     }
 
     private void CheckTitle(string title) => Check(main.Dialog.Visible && WordsInDialog().First() == title, $"the window says \"{title}\"");
@@ -205,7 +255,7 @@ internal sealed partial class SmokeTest
         chronicle.Entries.AddRange(all.OrderBy(entry => entry.Turn));
         (chronicle.BattlesWon, chronicle.BattlesLost, chronicle.MostPlaces, chronicle.StrongestArmy) = (23, 4, 17, new ArmyForce(3480, 8, 74));
 
-        ChroniclePlace Named(Site site) => new(site.Position, site.Name, IsPlain: site.Name == session.Truth.PlaceOf(site).Name);
+        ChroniclePlace Named(Site site) => new(site.Position, site.Name, IsPlain: site.Name == session.Truth.PlaceOf(site).Name, IsHome: site.Owner == session.HumanPlayer);
 
         static ChronicleEntry Battle(int turn, ChroniclePlace place, int who, bool isAttack, bool isWon, ArmyForce ours, ArmyForce theirs) =>
             new(turn, ChronicleKind.Battle, [place], who, Battle: new ChronicleBattle(isAttack, isWon, ours, theirs));

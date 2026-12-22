@@ -9,6 +9,9 @@ internal sealed partial class EndPage : VBoxContainer
     /// <summary>What else the window needs, so that all of it shows at once on a usual screen.</summary>
     private const float RoomForOthers = 530;
     private const float LowestPicture = 100;
+
+    /// <summary>With the largest text, one more line of words has to fit above it.</summary>
+    private const float LowestPictureOfALoss = 80;
     private const float HighestPicture = 240;
 
     /// <param name="besides">What the words above tell already.</param>
@@ -17,7 +20,7 @@ internal sealed partial class EndPage : VBoxContainer
     {
         AddThemeConstantOverride("separation", 8);
         CustomMinimumSize = new Vector2(Math.Min(700, screen.X - 60), 0);
-        picture.CustomMinimumSize = new Vector2(0, Math.Clamp(screen.Y - RoomForOthers, LowestPicture, HighestPicture));
+        picture.CustomMinimumSize = new Vector2(0, Math.Clamp(screen.Y - RoomForOthers, besides is null ? LowestPicture : LowestPictureOfALoss, HighestPicture));
         AddChild(picture);
 
         Chronicle chronicle = session.View.State.Players[session.HumanPlayer].Chronicle;

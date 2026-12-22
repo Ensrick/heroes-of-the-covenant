@@ -2075,7 +2075,7 @@ public partial class Main : Node
     /// <summary>Not in the middle of a battle or of what the others do. The news at the beginning of a turn belong to the turn.</summary>
     private bool CanSave => _session is { IsOver: false, IsWaiting: false } && _battleView is null;
 
-    private void Save() => Say(!CanSave ? "You can save on your own turn and before a battle."
+    private void Save() => Say(_session is { IsOver: true } ? "This game is over, so there is nothing to save." : !CanSave ? "You can save on your own turn and before a battle."
         : _session.Save(GameSession.QuickSave) is { } problem ? $"Saving failed: {problem}"
         : "Saved.");
 
@@ -2336,7 +2336,7 @@ public partial class Main : Node
         _people.Text = _session.NameOf(_session.HumanPlayer);
         RefreshGoods(human.Gold);
         RefreshFame();
-        _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
+        _chooseLord.Visible = human.Lord is null && !_session.IsOver && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
         _stay.Visible = Selected is not null && !_session.IsOver;
         _stay.Disabled = Selected is { } waiting && _goals.TryGetValue(waiting.Id, out GridPoint goal) && goal == waiting.Position;
