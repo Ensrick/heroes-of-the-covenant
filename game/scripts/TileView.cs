@@ -189,6 +189,9 @@ public abstract partial class TileView : Node2D
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
                 ZoomBy(1 / 1.1f);
                 break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: true } button:
+                OnDoubleClick(button.Position);
+                break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
                 OnLeftClick(button.Position);
                 break;
@@ -300,6 +303,9 @@ public abstract partial class TileView : Node2D
     protected abstract PlaceShape? PlaceOn(GridPoint tile);
 
     protected abstract void OnLeftClick(Vector2 at);
+
+    /// <summary>The second of two quick clicks. The first one was a usual click.</summary>
+    protected virtual void OnDoubleClick(Vector2 at) => OnLeftClick(at);
 
     protected virtual void OnRightClick(Vector2 at)
     {

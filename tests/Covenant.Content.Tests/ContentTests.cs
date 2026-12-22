@@ -148,6 +148,27 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:ford: something can be built here, so followers need 'workplaces'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
+           "grows": { "into": "base:nowhere", "followers": 100, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:mill: cannot grow into 'base:nowhere'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
+           "grows": { "into": "base:smithing-village", "followers": 100, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:mill: cannot grow into 'base:smithing-village'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
+           "grows": { "into": "base:town", "followers": 0, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:mill: grows.followers is 0, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
     [InlineData(
         "units/heroes.json",

@@ -60,7 +60,9 @@ of its own needs these numbers:
   who works in the district makes that much each turn, and all buildings of a district add up. The open set has 2 for the
   first building of a district and 1 for each further one, and twice as much for food. With the old names the pack does
   not load.
-- `places.json`: `workplaces` for every place with a `ceiling`, like 25. So many followers find work in each district.
+- `places.json`: `workplaces` for every place with a `ceiling`, like 25. So many followers find work in each district. A
+  village with a `ceiling` can only build what gives work. `grows` says what a settlement can become:
+  `{ "into": "base:town", "followers": 100, "price": 1000 }`.
 
 ### Who knows a spell
 

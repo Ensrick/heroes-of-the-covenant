@@ -3,10 +3,16 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>What a plot of a district looks like: nothing yet, stakes, or the building.</summary>
+/// <summary>What a plot of a district looks like: bare ground, pegs, pegs with a rope around them, or the building.</summary>
 internal enum PlotState
 {
+    /// <summary>Waits for another building.</summary>
     Waiting,
+
+    /// <summary>Can be built, but not now: there is not enough gold, or the town has built already.</summary>
+    Later,
+
+    /// <summary>Can be built right now.</summary>
     Offered,
     Built,
 }
@@ -15,65 +21,31 @@ internal enum PlotState
 /// <param name="Extends">Whether it extends another building.</param>
 internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends);
 
-/// <summary>Where the lots of a town lie, in points of the view.</summary>
-/// <param name="RowHeight">From one row to the next. There is a street between them, with room for the names of the lots.</param>
-internal readonly record struct TownPlan(int Columns, float RowHeight)
-{
-    /// <summary>The middle of a lot. Those of every second row lie between those of the row before.</summary>
-    public Vector2 CentreOf(int lot)
-    {
-        int row = lot / Columns;
-        return new Vector2(((lot % Columns) + 0.5f + (row % 2 * 0.5f)) * TownPainter.LotWidth, row * RowHeight);
-    }
-
-    /// <summary>The corners of a lot: at the back, on the right, in front and on the left.</summary>
-    public Vector2[] CornersOf(int lot)
-    {
-        Vector2 centre = CentreOf(lot);
-        Vector2 half = new(TownPainter.Reach * Ground.TileWidth, TownPainter.Reach * Ground.TileHeight);
-        return [centre - new Vector2(0, half.Y), centre + new Vector2(half.X, 0), centre + new Vector2(0, half.Y), centre - new Vector2(half.X, 0)];
-    }
-
-    /// <summary>The middle of a plot.</summary>
-    /// <param name="count">How many plots the lot has.</param>
-    public Vector2 PlotCentre(int lot, int plot, int count)
-    {
-        Vector2 place = TownPainter.PlotsFor(count).Places[plot];
-        return CentreOf(lot) + Ground.ToView(place.X, place.Y);
-    }
-
-    /// <summary>How far down the last row reaches.</summary>
-    public float BottomOf(int lots) => ((((lots + Columns - 1) / Columns) - 1) * RowHeight) + TownPainter.Below;
-}
-
 /// <summary>
-/// Draws a town from inside of its walls: a lot for every district, which fills with what is built there, and the people who
+/// Draws a town between its walls: a lot for every district, which fills with what is built there, the keep, and the people who
 /// live there. Distances are in points of the view, as large as the <see cref="Ground"/> says. Real art will replace it.
 /// </summary>
 internal sealed class TownPainter
 {
-    /// <summary>From one lot to the next in a row.</summary>
-    public const float LotWidth = 336;
-    public const float LotHeight = LotWidth / 2;
-
-    /// <summary>See <see cref="TownPlan"/>. Large names need more.</summary>
-    public const float LeastRowHeight = 116;
-
-    /// <summary>What lies above the middle of the first row, and below that of the last one.</summary>
-    public const float Above = 184;
-    public const float Below = 118;
-
-    /// <summary>How far a lot reaches from its middle along the ground, in tiles.</summary>
-    public const float Reach = 1.62f;
-    private const float WallFoot = -LotHeight / 2;
     private const float WallHeight = 34;
-    private const float PersonSize = 0.27f;
-    private static readonly Color Meadow = new("5f8a45");
-    private static readonly Color Street = new("8f8468");
-    private static readonly Color Lawn = new("6f9a4d");
-    private static readonly Color Paving = new("a0957a");
+    private const float PersonSize = 0.3f;
+    private const float TreeSize = 0.62f;
+
+    /// <summary>How far the crown of a tree reaches up, in tiles for every tile that it is large.</summary>
+    private const float Crown = 0.85f;
+
+    /// <summary>The houses of a town in which nobody lives any more.</summary>
+    private const int FewestHouses = 9;
+    private static readonly Color Meadow = new("5b8542");
+    private static readonly Color Earth = new("988964");
+    private static readonly Color Lawn = new("5f8f45");
+    private static readonly Color Paving = new("a89d80");
+    private static readonly Color Slab = new("b9ae95");
     private static readonly Color WallColor = new("a39c90");
     private static readonly Color Line = new("1c1814");
+
+    /// <summary>Nobody can do anything with the houses, so they are nearly as dull as the ground.</summary>
+    private const float Dull = 0.45f;
 
     private readonly Brush _ground = new();
     private readonly Brush _things = new();
@@ -83,8 +55,11 @@ internal sealed class TownPainter
 
     /// <summary>The bare earth of plots where nothing stands yet, which is on the ground.</summary>
     private readonly List<(int Lot, int Plot, int From, int To)> _squares = [];
+    private readonly List<(int Lot, int Plot, Rect2 Place)> _buildings = [];
     private Vector2 _origin;
     private float _scale = 1;
+    private bool _isVillage;
+    private HouseShape _houses;
 
     public TownPainter()
     {
@@ -92,43 +67,65 @@ internal sealed class TownPainter
         _figures = new FigureModel(_things) { Outline = 1.2f };
     }
 
-    /// <summary>The land, the wall and the lots.</summary>
+    /// <summary>The land, the streets and the lots.</summary>
     public Brush Under => _ground;
 
     /// <summary>What stands on it.</summary>
     public Brush Over => _things;
 
-    /// <param name="origin">Where the middle of the first row begins on the screen.</param>
+    /// <summary>Every building on the lots, and what it covers of the screen.</summary>
+    public IReadOnlyList<(int Lot, int Plot, Rect2 Place)> Buildings => _buildings;
+
+    /// <param name="origin">Where zero of the plan is on the screen.</param>
     /// <param name="scale">Points of the screen for one of the view.</param>
-    /// <param name="sides">Where the picture begins and ends on the left and on the right, in points of the view.</param>
+    /// <param name="view">What the picture shows, in points of the view.</param>
+    /// <param name="houses">How its people build.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
-    /// <param name="hasKeep">Capitals have one.</param>
+    /// <param name="shape">Capitals have a keep. Villages have no walls.</param>
+    /// <param name="followers">The more people live here, the more houses there are.</param>
     /// <param name="people">Those who stand around, one figure for each.</param>
-    /// <param name="guards">Those who stand at the wall.</param>
+    /// <param name="guards">Those who stand at the keep and at the walls.</param>
     public void Paint(
-        Vector2 origin, float scale, Vector2 sides, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, Color owner, bool hasKeep,
-        IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards)
+        Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, HouseShape houses, Color owner,
+        PlaceShape shape, int followers, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards)
     {
+        bool hasKeep = shape == PlaceShape.Castle;
+        _isVillage = shape == PlaceShape.Village;
         _ground.Clear();
         _things.Clear();
         _parts.Clear();
         _squares.Clear();
-        (_origin, _scale) = (origin, scale);
+        _buildings.Clear();
+        (_origin, _scale, _houses, _scenery.Houses) = (origin, scale, houses, houses);
         _ground.Move(origin, scale);
         _things.Move(origin, scale);
-        Land(sides.X, sides.Y, plan.BottomOf(lots.Count));
-        Wall(sides.X, sides.Y, plan.Columns, owner, hasKeep);
+        Land(view, plan);
+        Streets(view, plan);
+        BackWall(view, plan, owner, hasKeep);
         List<(float Depth, Action Draw)> things = [];
         for (int lot = 0; lot < lots.Count; lot++)
         {
-            AddLot(lot, plan.CentreOf(lot), lots[lot].Shape, lots[lot].Plots, owner, things);
+            AddLot(lot, plan, lots[lot].Shape, lots[lot].Plots, owner, things);
         }
 
-        AddPeople(plan.Columns, people, guards, owner, things);
+        AddHouses(view, plan, hasKeep, followers, things);
+        AddPeople(plan, hasKeep, people, guards, owner, things);
+
+        // Not in the middle of the square, because whatever stands on the lot in front of it would hide it.
+        Vector2 square = Ground.FromView(plan.Square + new Vector2(0, -14));
+        things.Add((square.X + square.Y, () => _scenery.Well(square, 1)));
+        if (hasKeep)
+        {
+            Vector2 keep = Ground.FromView(plan.Keep);
+            things.Add((keep.X + keep.Y, () => _scenery.Keep(houses, keep, 1.35f, owner)));
+        }
+
         foreach ((float _, Action draw) in things.OrderBy(thing => thing.Depth))
         {
             draw();
         }
+
+        FrontWall(view, plan, owner);
     }
 
     /// <summary>What was painted at a point of the screen: a lot and one of its plots.</summary>
@@ -153,113 +150,246 @@ internal sealed class TownPainter
         return null;
     }
 
-    /// <summary>Where the buildings of a lot stand, in tiles from its middle, and how large they are.</summary>
-    public static (Vector2[] Places, float Size) PlotsFor(int count)
+    private static float ShadeOf(int number) => 0.02f * (((number * 7) % 5) - 2);
+
+    /// <summary>The land behind the town, and its bare earth.</summary>
+    private void Land(Rect2 view, TownPlan plan)
     {
-        // As many rows as columns, so that they stay on the lot however many there are.
-        int side = Mathf.CeilToInt(Mathf.Sqrt(count));
-        const float Across = 2.12f;
-        return count switch
+        (float left, float right, float foot) = (view.Position.X, view.End.X, plan.WallFoot);
+        _ground.Quad(view.Position, new Vector2(right, view.Position.Y), new Vector2(right, foot), new Vector2(left, foot), Meadow.Darkened(0.42f), Meadow.Darkened(0.05f));
+        Color earth = _isVillage ? Lawn.Lerp(Earth, 0.25f) : Earth;
+        _ground.Quad(new Vector2(left, foot), new Vector2(right, foot), view.End, new Vector2(left, view.End.Y), earth.Darkened(_isVillage ? 0.08f : 0.2f), earth);
+
+        // Grass grows wherever nobody walks, and there are stones everywhere.
+        Vector2 size = new(right - left, view.End.Y - foot);
+        for (int patch = 0; patch < (int)(size.X * size.Y / 5200); patch++)
         {
-            <= 1 => ([Vector2.Zero], 2.1f),
-            2 => ([new(-0.6f, 0.3f), new(0.6f, -0.3f)], 1.7f),
-            3 => ([new(-0.72f, -0.72f), new(0.92f, -0.5f), new(-0.5f, 0.92f)], 1.35f),
-            4 => ([new(-0.75f, -0.75f), new(0.75f, -0.75f), new(-0.75f, 0.75f), new(0.75f, 0.75f)], 1.4f),
-            5 => ([new(-1, -1), new(1, -1), Vector2.Zero, new(-1, 1), new(0.95f, 0.95f)], 1.12f),
-            _ => ([.. Enumerable.Range(0, count).Select(plot => (new Vector2(plot % side, plot / side) * Across / (side - 1)) - (Vector2.One * Across / 2))], 0.9f * Across / (side - 1)),
-        };
-    }
+            uint hash = LandPainter.HashOf(patch, 11);
+            Vector2 at = new(left + (hash % 4093 / 4093f * size.X), foot + 10 + (hash / 4093 % 1021 / 1021f * size.Y));
+            _ground.Disc(Ground.FromView(at), 0.3f + (hash % 7 * 0.07f), new Color(Lawn.Darkened(0.12f), 0.5f), new Color(Lawn.Darkened(0.12f), 0), corners: 10);
+        }
 
-    private static float ShadeOf(int number) => 0.03f * (((number * 7) % 5) - 2);
-
-    private void Land(float left, float right, float bottom)
-    {
-        const float Top = -Above;
-        _ground.Quad(new Vector2(left, Top), new Vector2(right, Top), new Vector2(right, WallFoot), new Vector2(left, WallFoot), Meadow.Darkened(0.3f), Meadow);
-
-        // The picture can be higher than that, for the names of the last row.
-        _ground.Quad(new Vector2(left, WallFoot), new Vector2(right, WallFoot), new Vector2(right, bottom), new Vector2(left, bottom), Street.Darkened(0.12f), Street);
-        _ground.Quad(new Vector2(left, bottom), new Vector2(right, bottom), new Vector2(right, bottom + Below), new Vector2(left, bottom + Below), Street, Street);
-
-        // Stones in the streets.
-        for (int stone = 0; stone < (int)((right - left) * (bottom - WallFoot) / 900); stone++)
+        for (int stone = 0; stone < (int)(size.X * size.Y / (_isVillage ? 4000 : 1000)); stone++)
         {
             uint hash = LandPainter.HashOf(stone, 3);
-            Vector2 at = new(left + (hash % 4093 / 4093f * (right - left)), WallFoot + (hash / 4093 % 1021 / 1021f * (bottom - WallFoot)));
-            Color tone = stone % 2 == 0 ? Street.Lightened(0.09f) : Street.Darkened(0.16f);
-            _ground.Quad(at - new Vector2(5, 0), at - new Vector2(0, 2.5f), at + new Vector2(5, 0), at + new Vector2(0, 2.5f), tone, tone);
+            Vector2 at = new(left + (hash % 4093 / 4093f * size.X), foot + (hash / 4093 % 1021 / 1021f * size.Y));
+            Color tone = stone % 2 == 0 ? Earth.Lightened(0.12f) : Earth.Darkened(0.2f);
+            _ground.Quad(at - new Vector2(4, 0), at - new Vector2(0, 2), at + new Vector2(4, 0), at + new Vector2(0, 2), tone, tone);
         }
     }
 
-    /// <summary>The far side of the wall, with towers, and what grows behind it.</summary>
-    private void Wall(float left, float right, int columns, Color owner, bool hasKeep)
+    /// <summary>Slabs of stone from the gate to the keep, and on the square before it.</summary>
+    private void Streets(Rect2 view, TownPlan plan)
     {
-        for (int tree = Mathf.FloorToInt(left / 34); tree * 34 < right; tree++)
+        const float Side = 0.25f;
+        Vector2[] corners = [.. ((Vector2[])[view.Position, new(view.End.X, view.Position.Y), view.End, new(view.Position.X, view.End.Y)]).Select(Ground.FromView)];
+        for (int x = Mathf.FloorToInt(corners.Min(corner => corner.X) / Side); x * Side < corners.Max(corner => corner.X); x++)
         {
-            uint hash = LandPainter.HashOf(tree, 77);
-            Vector2 at = new((tree + (hash % 97 / 97f)) * 34, WallFoot - 22 - (hash / 97 % 40));
-            if (hash % 3 != 0)
+            for (int y = Mathf.FloorToInt(corners.Min(corner => corner.Y) / Side); y * Side < corners.Max(corner => corner.Y); y++)
             {
-                _scenery.Tree(Ground.FromView(at), 0.62f, new Color("3e6b3a"), (int)(hash % 12));
+                Vector2 at = new((x + 0.5f) * Side, (y + 0.5f) * Side);
+                Vector2 seen = Ground.ToView(at.X, at.Y);
+                if (!view.HasPoint(seen) || seen.Y < plan.WallFoot || !plan.IsPaved(at))
+                {
+                    continue;
+                }
+
+                uint hash = LandPainter.HashOf(x, y);
+                if (_isVillage)
+                {
+                    // Nobody has paved it. It is only where everybody walks.
+                    Tile(at, 0.56f * Side, Earth.Darkened(0.04f + (hash % 5 * 0.02f)));
+                    continue;
+                }
+
+                Color tone = hash % 3 == 0 ? Slab.Darkened(0.1f) : hash % 3 == 1 ? Slab.Lightened(0.06f) : Slab;
+                Tile(at, 0.5f * Side, Slab.Darkened(0.38f));
+                Tile(at, 0.43f * Side, tone);
             }
         }
 
-        if (hasKeep)
+        void Tile(Vector2 at, float half, Color color) => _ground.Quad(
+            Ground.ToView(at.X - half, at.Y - half), Ground.ToView(at.X + half, at.Y - half), Ground.ToView(at.X + half, at.Y + half), Ground.ToView(at.X - half, at.Y + half), color, color);
+    }
+
+    /// <summary>The far side of the wall, with towers, and what grows behind it. Without a keep the main street leaves the town there.</summary>
+    private void BackWall(Rect2 view, TownPlan plan, Color owner, bool hasKeep)
+    {
+        float foot = plan.WallFoot;
+        const float Row = 21;
+        for (int row = Mathf.CeilToInt((foot - view.Position.Y) / Row); row > 0; row--)
         {
-            Vector2 keep = Ground.FromView(new Vector2(((columns / 2) - 0.5f) * LotWidth, WallFoot - 22));
-            _scenery.Tower(keep, 0.44f, 0.56f, WallColor.Lightened(0.08f), null);
-            _scenery.Flag(keep, 0.78f, 0.36f, owner);
+            for (int tree = Mathf.FloorToInt(view.Position.X / 52); tree * 52 < view.End.X; tree++)
+            {
+                uint hash = LandPainter.HashOf(tree, 77 + row);
+                Vector2 at = new((tree + (hash % 97 / 97f)) * 52, foot - 8 - ((row + (hash / 97 % 5 * 0.2f)) * Row));
+                if (hash % 4 != 0)
+                {
+                    _scenery.Tree(Ground.FromView(at), 0.62f + (hash % 5 * 0.05f), new Color("3a6437"), (int)(hash % 12));
+                }
+            }
         }
 
-        // Straight across the view, so its front is as high everywhere.
-        Vector2 top = new(left, WallFoot - WallHeight);
-        Vector2 foot = new(left, WallFoot);
+        if (_isVillage)
+        {
+            FenceAcross(view.Position.X, -30, foot);
+            FenceAcross(30, view.End.X, foot);
+            return;
+        }
+
+        WallAcross(view.Position.X, view.End.X, foot);
+        float apart = Math.Abs(plan.Gate) * 2 / 1.5f;
+        for (int tower = Mathf.CeilToInt((view.Position.X - 30) / apart); tower * apart < view.End.X + 30; tower++)
+        {
+            if (tower != 0)
+            {
+                TowerAt(new Vector2(tower * apart, foot + 3), 0.27f, 0.86f, tower % 2 == 0 ? owner : null);
+            }
+        }
+
+        if (!hasKeep)
+        {
+            Gatehouse(new Vector2(0, foot + 3), owner);
+        }
+    }
+
+    /// <summary>The wall in front of the town, which hides no more of it than has to be.</summary>
+    private void FrontWall(Rect2 view, TownPlan plan, Color owner)
+    {
+        float foot = plan.FrontWallFoot;
+        if (_isVillage)
+        {
+            FenceAcross(view.Position.X, plan.Gate - 30, foot);
+            FenceAcross(plan.Gate + 30, view.End.X, foot);
+            return;
+        }
+
+        WallAcross(view.Position.X, plan.Gate - 30, foot);
+        WallAcross(plan.Gate + 30, view.End.X, foot);
+        float apart = Math.Abs(plan.Gate) * 2;
+        for (int tower = Mathf.CeilToInt((view.Position.X - 30 - plan.Gate) / apart); (tower * apart) + plan.Gate < view.End.X + 30; tower++)
+        {
+            if (tower != 0)
+            {
+                TowerAt(new Vector2((tower * apart) + plan.Gate, foot + 6), 0.27f, 0.78f, null);
+            }
+        }
+
+        Gatehouse(new Vector2(plan.Gate, foot + 6), owner);
+    }
+
+    /// <summary>Two towers with an arch between them, wide enough for the main street.</summary>
+    private void Gatehouse(Vector2 foot, Color owner)
+    {
+        Vector2 aside = new(38, 0);
+        _things.Bar(new Rect2(foot - aside - new Vector2(0, 54), new Vector2(aside.X * 2, 21)), Line);
+        _things.Bar(new Rect2(foot - aside - new Vector2(0, 52.6f), new Vector2(aside.X * 2, 18)), OfWalls.Darkened(0.12f));
+        _things.Bar(new Rect2(foot - aside - new Vector2(0, 52.6f), new Vector2(aside.X * 2, 4)), OfWalls.Lightened(0.14f));
+        TowerAt(foot - aside, 0.26f, 0.98f, owner);
+        TowerAt(foot + aside, 0.26f, 0.98f, owner);
+    }
+
+    private Color OfWalls => _houses switch { HouseShape.Longhouse => new Color("6d563f"), HouseShape.Roundhouse => new Color("8d8878"), _ => WallColor };
+
+    /// <param name="foot">In points of the view.</param>
+    /// <param name="roof">Null for one that has none, or only a plain one.</param>
+    private void TowerAt(Vector2 foot, float radius, float high, Color? roof)
+    {
+        Vector2 at = Ground.FromView(foot);
+        switch (_houses)
+        {
+            case HouseShape.Longhouse:
+                _scenery.WoodenTower(at, 0.85f * radius, high, roof ?? new Color("6b5138"));
+                break;
+            case HouseShape.Roundhouse:
+                _scenery.Tower(at, radius, 0.75f * high, OfWalls, roof ?? new Color("a07f45"));
+                break;
+            default:
+                _scenery.Tower(at, radius, high, WallColor, roof);
+                break;
+        }
+    }
+
+    /// <summary>All that a village has instead of a wall.</summary>
+    private void FenceAcross(float left, float right, float foot)
+    {
+        const float Piece = 110;
+        int pieces = Math.Max(1, Mathf.CeilToInt((right - left) / Piece));
+        for (int piece = 0; piece < pieces; piece++)
+        {
+            float from = left + ((right - left) * piece / pieces);
+            _scenery.Fence(Ground.FromView(new Vector2(from, foot)), Ground.FromView(new Vector2(from + ((right - left) / pieces), foot)), 1.3f);
+        }
+    }
+
+    /// <summary>Straight across the view, so its front is as high everywhere.</summary>
+    private void WallAcross(float left, float right, float bottom)
+    {
+        if (right <= left)
+        {
+            return;
+        }
+
+        if (_houses == HouseShape.Longhouse)
+        {
+            _scenery.Palisade(new Vector2(left, bottom), new Vector2(right, bottom), 0.6f, (right - left) / 11);
+            return;
+        }
+
+        Color wall = OfWalls;
+        Vector2 top = new(left, bottom - WallHeight);
+        Vector2 foot = new(left, bottom);
         Vector2 across = new(right - left, 0);
-        Color light = WallColor.Lightened(0.14f);
+        Color light = wall.Lightened(0.14f);
         _things.Quad(top - new Vector2(0, 9), top - new Vector2(0, 9) + across, foot + across + new Vector2(0, 1.4f), foot + new Vector2(0, 1.4f), Line, Line);
         _things.Quad(top - new Vector2(0, 7), top - new Vector2(0, 7) + across, top + across, top, light, light);
-        _things.Quad(top, top + across, foot + across, foot, WallColor.Darkened(0.08f), WallColor.Darkened(0.3f));
+        _things.Quad(top, top + across, foot + across, foot, wall.Darkened(0.08f), wall.Darkened(0.3f));
         for (int stone = 0; stone < (int)((right - left) / 14); stone++)
         {
             uint hash = LandPainter.HashOf(stone, 5);
             Vector2 at = top + new Vector2((stone + (hash % 13 / 13f)) * 14, 5 + (hash / 13 % 4 * 7));
-            Color tone = new(hash % 2 == 0 ? WallColor.Lightened(0.05f) : WallColor.Darkened(0.32f), 0.5f);
+            Color tone = new(hash % 2 == 0 ? wall.Lightened(0.05f) : wall.Darkened(0.32f), 0.5f);
             _things.Bar(new Rect2(at, new Vector2(9, 4)), tone);
         }
 
-        for (float tooth = 4; tooth < right - left; tooth += 17)
+        // Only walls of hewn stone have teeth.
+        for (float tooth = _houses == HouseShape.Gabled ? 4 : float.MaxValue; tooth < right - left - 9; tooth += 17)
         {
             Vector2 at = top + new Vector2(tooth, -5);
             _things.Bar(new Rect2(at - new Vector2(1.2f, 1.2f), new Vector2(11.4f, 11)), Line);
             _things.Bar(new Rect2(at, new Vector2(9, 9)), WallColor);
             _things.Bar(new Rect2(at, new Vector2(9, 3)), light);
         }
-
-        for (int tower = Mathf.FloorToInt(left / LotWidth); (tower - 1) * LotWidth < right; tower++)
-        {
-            _scenery.Tower(Ground.FromView(new Vector2(tower * LotWidth, WallFoot + 3)), 0.27f, 0.86f, WallColor, tower % 2 == 0 ? owner : null);
-        }
     }
 
-    private void AddLot(int lot, Vector2 centre, DistrictShape shape, IReadOnlyList<Plot> plots, Color owner, List<(float Depth, Action Draw)> things)
+    private void AddLot(int lot, TownPlan plan, DistrictShape shape, IReadOnlyList<Plot> plots, Color owner, List<(float Depth, Action Draw)> things)
     {
-        Vector2 middle = Ground.FromView(centre);
-        Vector2[] corners = [new(-Reach, -Reach), new(Reach, -Reach), new(Reach, Reach), new(-Reach, Reach)];
-        Vector2 At(int corner, float grown) => centre + (Ground.ToView(corners[corner].X, corners[corner].Y) * grown);
+        Vector2 centre = plan.CentreOf(lot);
+        Vector2[] corners = plan.CornersOf(lot);
         bool isAlive = plots.Any(plot => plot.State == PlotState.Built);
-        Color floor = (isAlive ? Paving.Lerp(Lawn, 0.45f) : Lawn.Darkened(0.12f)).Lightened(0.04f + ShadeOf(lot));
-        _ground.Quad(At(0, 1.02f), At(1, 1.02f), At(2, 1.03f), At(3, 1.02f), Street.Darkened(0.45f), Street.Darkened(0.45f));
-        _ground.Quad(At(0, 1), At(1, 1), At(2, 1), At(3, 1), floor.Lightened(0.05f), floor.Darkened(0.05f));
-        (Vector2[] places, float size) = PlotsFor(plots.Count);
+        Color floor = (isAlive ? Paving.Lerp(Lawn, 0.4f) : Lawn).Lightened(0.03f + ShadeOf(lot));
+
+        // A kerb with light on its far sides, and the ground of the lot inside of it.
+        Grown(3, Line, Line);
+        Grown(1.5f, Slab.Lightened(0.1f), Slab.Darkened(0.12f));
+        Grown(-3, floor.Darkened(0.28f), floor.Darkened(0.2f));
+        Grown(-5, floor.Lightened(0.05f), floor.Darkened(0.05f));
+        Vector2[] places = plan.PlotsOf(lot);
+        float size = plan.SizeOn(lot);
         for (int number = 0; number < plots.Count; number++)
         {
             Plot plot = plots[number];
-            Vector2 at = middle + places[number];
-            Color earth = plot.State == PlotState.Waiting ? floor.Darkened(0.1f) : new Color("8d7650");
+            Vector2 at = Ground.FromView(places[number]);
             if (plot.State != PlotState.Built)
             {
                 int before = _ground.Mark;
-                Square(at, 0.42f * size, earth);
+                Color earth = plot.State switch
+                {
+                    PlotState.Offered => new Color("9a7d4c"),
+                    PlotState.Later => floor.Lerp(new Color("8d7650"), 0.55f),
+                    _ => floor.Darkened(0.12f),
+                };
+                Square(at, TownPlan.PlotReach * size, earth);
                 _squares.Add((lot, number, before, _ground.Mark));
             }
 
@@ -270,14 +400,22 @@ internal sealed class TownPainter
                 if (plot.State == PlotState.Built)
                 {
                     _scenery.Building(shape, at, size, plot.Tier, plot.Use, plot.Extends, owner);
+                    _buildings.Add((lot, own, _things.BoundsOf((from, _things.Mark))));
                 }
-                else if (plot.State == PlotState.Offered)
+                else if (plot.State != PlotState.Waiting)
                 {
-                    _scenery.Stakes(at, size);
+                    _scenery.Stakes(at, size, hasRope: plot.State == PlotState.Offered);
                 }
 
                 _parts.Add((lot, own, from, _things.Mark));
             }));
+        }
+
+        // The colours are of the two sides at the back and the two in front.
+        void Grown(float by, Color back, Color front)
+        {
+            Vector2 At(int corner) => corners[corner] + ((corners[corner] - centre) * by / (centre.DistanceTo(corners[0]) * 2));
+            _ground.Quad(At(0), At(1), At(2), At(3), back, front);
         }
     }
 
@@ -287,27 +425,59 @@ internal sealed class TownPainter
         _ground.Quad(Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1), color.Lightened(0.06f), color.Darkened(0.06f));
     }
 
-    /// <summary>People stand on the squares between two lots of a row, and guards beside the towers of the wall, where no house hides them.</summary>
+    /// <summary>Where the people live. The more there are, the more houses, as far as there is room. Here and there a tree grows on what is left.</summary>
+    private void AddHouses(Rect2 view, TownPlan plan, bool hasKeep, int followers, List<(float Depth, Action Draw)> things)
+    {
+        int houses = (_isVillage ? FewestHouses / 2 : FewestHouses) + ((followers + 1) / 2);
+        foreach ((Vector2 spot, int number) in plan.HousesIn(view, hasKeep).Select((spot, number) => (spot, number)))
+        {
+            uint hash = LandPainter.HashOf(Mathf.RoundToInt(spot.X), Mathf.RoundToInt(spot.Y));
+            Vector2 at = Ground.FromView(spot);
+            if (number < houses)
+            {
+                things.Add((at.X + at.Y, () => Quietly(() => _scenery.Home(_houses, at, 1.12f + (hash % 5 * 0.05f), (int)(hash % 3), Dull))));
+            }
+            else if (hash / 97 % 5 < 3)
+            {
+                // Houses stand in rows. Trees do not, and none of them hides what lies on a lot behind it.
+                Vector2 foot = spot + new Vector2((hash / 7 % 29) - 14, (hash / 211 % 13) - 6);
+                float size = TreeSize + (hash % 7 * 0.03f);
+                if (!plan.IsOnLot(foot + Ground.ToView(0, 0, Crown * size)))
+                {
+                    Vector2 grows = Ground.FromView(foot);
+                    things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, size, new Color("4d7a3c"), (int)(hash % 4 * 4)))));
+                }
+            }
+        }
+
+        // Thinner lines than around whatever can be clicked.
+        void Quietly(Action draw)
+        {
+            float usual = _scenery.Outline;
+            _scenery.Outline = 0.9f;
+            draw();
+            _scenery.Outline = usual;
+        }
+    }
+
+    /// <summary>People stand around the well. Guards stand before the keep, or where the main street leaves a town without one, and then on both sides of the gate at the front.</summary>
     private void AddPeople(
-        int columns, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards, Color owner, List<(float Depth, Action Draw)> things)
+        TownPlan plan, bool hasKeep, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards, Color owner, List<(float Depth, Action Draw)> things)
     {
         for (int number = 0; number < people.Count; number++)
         {
             uint hash = LandPainter.HashOf(number, 31);
-            int square = number % Math.Max(1, columns - 1);
-            Vector2 spread = new((((number / Math.Max(1, columns - 1)) * 37 % 96) - 48) + (hash % 9), (hash / 9 % 26) - 13f);
-            Vector2 at = new Vector2((square + 1) * LotWidth, -46) + (spread * new Vector2(0.8f, 1));
-            Add(people[number], at, hash % 628 / 100f);
+            Vector2 way = Vector2.FromAngle((number * 2.4f) + (hash % 10 / 20f)) * (0.48f + (hash / 10 % 10 * 0.04f));
+            Vector2 at = Ground.FromView(plan.Square + new Vector2(0, -8)) + way;
+            Add(people[number], Ground.ToView(at.X, at.Y), hash % 628 / 100f);
         }
 
-        // One on each side of every tower, and the next ones farther from it.
-        int posts = 2 * columns;
         for (int number = 0; number < guards.Count; number++)
         {
-            int turn = number / posts;
-            int post = number % posts * posts / Math.Min(posts, guards.Count - (turn * posts));
-            float aside = (post % 2 == 0 ? 1 : -1) * (42 + (24 * turn));
-            Add(guards[number], new Vector2(((post + 1) / 2 * LotWidth) + aside, WallFoot + 12), Mathf.Pi / 4);
+            float side = number % 2 == 0 ? -1 : 1;
+            int turn = number / 2;
+            Vector2 post = turn > 0 ? new Vector2(plan.Gate + (side * (34 + (30 * turn))), plan.FrontWallFoot - 52) : hasKeep ? plan.Keep + new Vector2(side * 74, 40) : new Vector2(side * 42, plan.WallFoot + 16);
+            Add(guards[number], post, Mathf.Pi / 4);
         }
 
         void Add(LookDef look, Vector2 view, float facing)
