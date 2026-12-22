@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        report: [balance, campaigns]
+        report: [balance, campaigns, peoples]
     runs-on: ubuntu-latest
     # The campaigns take 22 to 36 minutes, depending on the runner.
     timeout-minutes: 45
