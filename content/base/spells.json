@@ -353,9 +353,9 @@
     "castMs": 300,
     "range": 12000,
     "target": "foe",
-    "radius": 3300,
+    "radius": 3200,
     "durationMs": 9000,
-    "change": { "attack": -6500 }
+    "change": { "attack": -6000 }
   },
   {
     "id": "base:fair-wind",

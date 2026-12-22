@@ -228,7 +228,8 @@ internal static class EffectText
 
         if (spell.Change is { } change)
         {
-            effects.Add($"{Describe(change)} for {Tenths(spell.DurationMs)} s");
+            // The space that does not break keeps the "s" from standing alone on a line.
+            effects.Add($"{Describe(change)} for {Tenths(spell.DurationMs)}\u00a0s");
         }
 
         return $"{target}: {string.Join(", ", effects)}.";
