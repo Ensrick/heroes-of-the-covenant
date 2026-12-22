@@ -7,11 +7,11 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>
-    /// Whom these creatures hold captive. Nothing in the state of the game tells that anybody is there, so nobody can know it
-    /// before the battle. It only depends on the lair and on the creatures, so waiting or loading a game changes nothing.
+    /// Whom these creatures hold captive. Nothing that a player can see tells that anybody is there, so nobody knows it before
+    /// the battle. It only depends on the lair and on the creatures, so waiting or loading a game changes nothing.
     /// </summary>
     /// <returns>Null for nobody.</returns>
-    private SquadSpec? CaptiveOf(Site lair)
+    public SquadSpec? CaptiveOf(Site lair)
     {
         PlaceDef place = PlaceOf(lair);
         if (place.Kind != PlaceKind.Lair || lair.Owner != Player.Nobody || lair.Guards.Count == 0 || State.Artifacts.Exists(artifact => artifact.Site == lair.Id)
