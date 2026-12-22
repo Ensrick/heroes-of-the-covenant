@@ -70,9 +70,21 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
         Parallel.For(0, faiths.Length * _libraries.Length, Threads, cell =>
         {
             (int faith, int library) = Math.DivRem(cell, _libraries.Length);
-            int mana = Combat.ManaOf(content.Rules, _caster, 1, standing[library].Sum(building => building.Mana));
-            worth[faith][library] = Measure(mana, books[faith][library], battles);
+            if (FirstLike(faith, library) == faith)
+            {
+                int mana = Combat.ManaOf(content.Rules, _caster, 1, standing[library].Sum(building => building.Mana));
+                worth[faith][library] = Measure(mana, books[faith][library], battles);
+            }
         });
+        for (int cell = 0; cell < faiths.Length * _libraries.Length; cell++)
+        {
+            (int faith, int library) = Math.DivRem(cell, _libraries.Length);
+            worth[faith][library] = worth[FirstLike(faith, library)][library];
+        }
+
+        // Many faiths know the same spell without a library. It is measured once for all of them.
+        int FirstLike(int faith, int library) => Array.FindIndex(books, book => book[library].SequenceEqual(books[faith][library]));
+
         known = books;
         if (faiths.Length == 0)
         {

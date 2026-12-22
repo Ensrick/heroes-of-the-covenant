@@ -67,8 +67,8 @@ static int Balance(IReadOnlyList<string> packs)
 {
     const int MixedBattles = 400;
     const int PairBattles = 40;
-    const int SpellBattles = 400;
-    const int FaithBattles = 300;
+    const int SpellBattles = 300;
+    const int FaithBattles = 250;
     const int Tolerance = 10;
     GameContent content = ContentLoader.Load(packs);
     List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
