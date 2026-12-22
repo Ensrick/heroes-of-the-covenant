@@ -10,7 +10,9 @@ public static class Settings
     public const double SpeedStep = 0.5;
     private const string FilePath = "user://settings.cfg";
     private static readonly ConfigFile File = Open();
-    private static bool _isTest;
+
+    /// <summary>Whether the game tests itself. See <see cref="UseForTest"/>.</summary>
+    public static bool IsTest { get; private set; }
 
     /// <summary>Battle speed, where 1.0 is real time.</summary>
     public static double BattleSpeed
@@ -77,7 +79,7 @@ public static class Settings
     /// <summary>Forgets and never writes the player's options, so a test is the same everywhere and leaves them alone.</summary>
     public static void UseForTest()
     {
-        _isTest = true;
+        IsTest = true;
         File.Clear();
         InterfaceScale = 1;
         IsFullScreen = false;
@@ -103,7 +105,7 @@ public static class Settings
     private static void Set(string section, string key, Variant value)
     {
         File.SetValue(section, key, value);
-        Error error = _isTest ? Error.Ok : File.Save(FilePath);
+        Error error = IsTest ? Error.Ok : File.Save(FilePath);
         if (error != Error.Ok)
         {
             GD.PushError($"Options could not be saved: {error}");

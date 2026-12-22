@@ -394,6 +394,20 @@ public sealed class ContentTests : IDisposable
         Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
     }
 
+    /// <summary>Every culture of the open set builds in its own way, and a place looks like those who lived closest when the world began.</summary>
+    [Fact]
+    public void Cultures_say_how_they_build()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(Enum.GetValues<HouseShape>(), content.Cultures.Values.Select(culture => culture.Houses).Order());
+
+        FactionDef[] factions = [.. content.ReadyMadeFactions().Zip(["base:norse", "base:celtic"], (faction, culture) => faction with { Culture = culture })];
+        MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Length), factions), seed: 5);
+        CampaignState state = map.StartCampaign(content, seed: 5, humanStart: 0).State;
+        Assert.All(state.Sites.Where(site => site.People is not null), site => Assert.Equal(content.Cultures[site.People!.Culture].Houses, site.Houses));
+        Assert.Equal([HouseShape.Longhouse, HouseShape.Roundhouse], state.Sites.Where(site => content.Places[site.Place].Kind == PlaceKind.Village).Select(site => site.Houses).Distinct().Order());
+    }
+
     /// <summary>The picture of a town shows a kind of building for each of them.</summary>
     [Fact]
     public void Districts_say_what_they_look_like()
@@ -641,7 +655,7 @@ public sealed class ContentTests : IDisposable
         (string file, MapFile map, Campaign campaign) = NewGame();
         campaign.State.Turn = 12;
         SaveFile.Write(file, map, campaign.State);
-        Assert.Equal(new SaveSummary(campaign.State.Players[0].Faction.Name, 12), SaveFile.Describe(file));
+        Assert.Equal(new SaveSummary(campaign.State.Players[0].Faction.Name, 12, campaign.State.Seed), SaveFile.Describe(file));
 
         string json = File.ReadAllText(file);
         string older = json.Replace($"\"formatVersion\": {SaveFile.CurrentVersion},", "\"formatVersion\": 1,", StringComparison.Ordinal);

@@ -33,7 +33,8 @@ public enum Attitude
 }
 
 /// <param name="Races">Races that fit this culture.</param>
-public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races);
+/// <param name="Houses">What its villages and towns look like.</param>
+public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled);
 
 /// <param name="Traits">What sets its troops apart from those in the unit files. Null for the one race that has exactly those.</param>
 public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)

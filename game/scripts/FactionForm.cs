@@ -32,5 +32,41 @@ internal sealed partial class FactionForm : VBoxContainer
     {
         FactionDef faction = Faction;
         _summary.Show(faction, _content.StartingArmyOf(faction));
+||||||| 1f672cd
+        foreach (Pick pick in _picks)
+        {
+            if (!pick.Fits(pick.Chosen))
+            {
+                pick.Chosen = pick.Buttons.Select(button => button.Id).FirstOrDefault(id => pick.Fits(id)) ?? pick.Chosen;
+            }
+
+            foreach ((string id, Button button) in pick.Buttons)
+            {
+                button.Disabled = !pick.Fits(id);
+                button.SetPressedNoSignal(id == pick.Chosen);
+            }
+        }
+
+        _summary.Text = EffectText.Describe(_content, Faction);
+        if (Lords.Of(_content, Faction, _content.StartingArmyOf(Faction), _stills) is not { } lord)
+        {
+            return;
+        }
+
+        if (_lord is null)
+        {
+            _result.AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
+            _result.MoveChild(_lord, 0);
+        }
+
+        _lord.Portray(lord);
+    }
+
+    /// <summary>Buttons side by side, one of which is chosen.</summary>
+    private sealed record Pick(Predicate<string> Fits)
+    {
+        public required string Chosen { get; set; }
+
+        public List<(string Id, Button Button)> Buttons { get; } = [];
     }
 }
