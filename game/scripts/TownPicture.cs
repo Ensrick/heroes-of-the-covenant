@@ -19,6 +19,9 @@ internal sealed partial class TownPicture : Control
     private const float RoomForNames = 220;
     private const int SmallText = 12;
 
+    /// <summary>A name that moves so far away from its usual place loses as much as if a building covered all of it.</summary>
+    private const float FarAway = 240;
+
     /// <summary>Between the lots and the sides, in points of the screen.</summary>
     private const float Beside = 10;
 
@@ -211,9 +214,9 @@ internal sealed partial class TownPicture : Control
             PlaceName(number);
         }
 
-        foreach (Button name in _names)
+        for (int number = 0; number < _names.Count; number++)
         {
-            MoveAside(name);
+            MoveAside(number);
         }
 
         ShowPlate();
@@ -228,6 +231,11 @@ internal sealed partial class TownPicture : Control
         {
             name.AddThemeFontSizeOverride("font_size", SmallText);
         }
+        else
+        {
+            // The window can have grown since.
+            name.RemoveThemeFontSizeOverride("font_size");
+        }
 
         name.Size = name.GetCombinedMinimumSize();
         Vector2 middle = OnScreen(_plan.CentreOf(lot));
@@ -239,30 +247,31 @@ internal sealed partial class TownPicture : Control
     }
 
     /// <summary>
-    /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name stands
-    /// beside it, unless something else is in the way there.
+    /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name moves
+    /// to the nearest place on its lot where less stands behind it.
     /// </summary>
-    private void MoveAside(Button name)
+    private void MoveAside(int lot)
     {
+        Button name = _names[lot];
         Rect2 usual = name.GetRect();
-        Rect2[] behind = [.. _painter.Buildings.Select(building => building.Place).Where(place => place.Intersection(usual).Area > usual.Area / 4)];
-        if (behind.Length == 0)
+        if (_painter.Buildings.All(building => building.Place.Intersection(usual).Area <= usual.Area / 5))
         {
             return;
         }
 
-        const float Gap = 3;
+        const int Step = 4;
+        const int MostUp = 4;
+        const int MostDown = 6;
+        int most = (int)(_plan.ReachOf(lot) * Ground.TileWidth * _scale / 2 / Step);
         Rect2 shown = new(Vector2.Zero, Size);
         Rect2[] others = [.. _names.Where(other => other != name).Select(other => other.GetRect())];
-        foreach (float x in (float[])[behind.Min(place => place.Position.X) - Gap - usual.Size.X, behind.Max(place => place.End.X) + Gap])
-        {
-            Rect2 aside = new(new Vector2(x, usual.Position.Y).Round(), usual.Size);
-            if (shown.Encloses(aside) && !Array.Exists(others, other => aside.Intersects(other)) && _painter.Buildings.All(building => building.Place.Intersection(aside).Area < aside.Area / 4))
-            {
-                name.Position = aside.Position;
-                return;
-            }
-        }
+        name.Position = Enumerable.Range(-most, (2 * most) + 1)
+            .SelectMany(across => Enumerable.Range(-MostUp, MostUp + MostDown + 1).Select(down => new Vector2(across, down) * Step))
+            .Where(way => shown.Encloses(Moved(way)) && !Array.Exists(others, other => other.Intersects(Moved(way))))
+            .Append(Vector2.Zero)
+            .MinBy(way => _painter.Buildings.Sum(building => building.Place.Intersection(Moved(way)).Area) + (way.Length() * usual.Area / FarAway)) + usual.Position;
+
+        Rect2 Moved(Vector2 way) => new(usual.Position + way, usual.Size);
     }
 
     private void Press(InputEventMouseButton click)
@@ -324,20 +333,25 @@ internal sealed partial class TownPicture : Control
             plot = plot.Merge(place);
         }
 
+        // It can slide along each side of the plot, but stays in the middle of it if nothing is in the way there.
         const float Gap = 4;
+        const int Steps = 6;
         Vector2 middle = plot.GetCenter() - (size / 2);
-        (Vector2 At, float Last)[] sides =
-        [
-            (new Vector2(middle.X, plot.Position.Y - size.Y - Gap), 0),
-            (new Vector2(plot.Position.X - size.X - Gap, middle.Y), 0),
-            (new Vector2(plot.End.X + Gap, middle.Y), 0.25f),
-            (new Vector2(middle.X, plot.End.Y + Gap), 0.5f),
-        ];
+        Vector2 slide = (plot.Size + size) * 0.4f / Steps;
         Vector2 edge = new(2, 2);
-        _plate.Position = sides.Select(side => (At: side.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), side.Last))
-            .MinBy(side => Hidden(new Rect2(side.At, size)) + (side.Last * size.X * size.Y)).At;
+        _plate.Position = Enumerable.Range(-Steps, (2 * Steps) + 1)
+            .SelectMany(step => ((Vector2 At, float Last)[])
+            [
+                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.02f),
+                (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.02f),
+                (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.02f)),
+                (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.02f)),
+            ])
+            .Select(place => (At: place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))
+            .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;
 
-        float Hidden(Rect2 plate) => (3 * plate.Intersection(plot).Area) + _names.Sum(label => 3 * plate.Intersection(label.GetRect()).Area)
+        // Names are small, but a district without its name is lost.
+        float Hidden(Rect2 plate) => (3 * plate.Intersection(plot).Area) + _names.Sum(label => 40 * plate.Intersection(label.GetRect()).Area)
             + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
     }
 

@@ -15,6 +15,7 @@ public partial class Main : Node
 {
     private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+    private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
@@ -75,6 +76,7 @@ public partial class Main : Node
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
     private Button _nextArmy = null!;
+    private Button _stay = null!;
     private Button _nextPlace = null!;
     private Control _placeBar = null!;
     private PlacePanel _placePanel = null!;
@@ -102,6 +104,12 @@ public partial class Main : Node
     private bool _isWatching;
     private double _untilNextMove;
 
+    /// <summary>Whether the turn of the player has yet to be saved by itself.</summary>
+    private bool _isNewTurn;
+
+    /// <summary>Whether the player only tries a map that they are making. Such a game never takes the place of a real one.</summary>
+    private bool _isTrial;
+
     /// <summary>
     /// Where armies of the player are going, by their ids. An army with a goal marches on by itself when the turn ends, until it
     /// is there. One whose goal is the tile where it stands stays there on purpose.
@@ -126,7 +134,7 @@ public partial class Main : Node
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
 
-    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit);
+    public Main() => _menu = new GameMenu(_dialog, ChangeTo, Edit, _stills);
 
     public override void _Ready()
     {
@@ -141,6 +149,7 @@ public partial class Main : Node
         if (isTest)
         {
             Settings.UseForTest();
+            SmokeTest.KeepAwayFromSaves();
         }
 
         Widgets.MakeExplanationsReadable();
@@ -161,6 +170,15 @@ public partial class Main : Node
     }
 
     public override void _ExitTree() => _stills.Dispose();
+
+    /// <summary>Whoever closes the window in the middle of a turn can go on there.</summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            SaveQuietly();
+        }
+    }
 
     public override void _Process(double delta)
     {
@@ -235,7 +253,7 @@ public partial class Main : Node
         else if (!IsEditing && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F1 })
         {
             _battleView?.SetPaused(true);
-            ShowControls(Nothing);
+            ShowControls(_session is null ? GoOn : Nothing);
         }
         else if (IsEditing)
         {
@@ -292,6 +310,10 @@ public partial class Main : Node
         else if (@event.IsActionPressed("next_place"))
         {
             ShowNextPlace();
+        }
+        else if (@event.IsActionPressed("stay", exactMatch: true))
+        {
+            Stay();
         }
         else if (@event.IsActionPressed("show_ways"))
         {
@@ -373,6 +395,13 @@ public partial class Main : Node
     /// <summary>Those of the selected army who follow the next order.</summary>
     private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
 
+    /// <summary>The player begins another game. The one that they leave for it can go on where it is.</summary>
+    private void ChangeTo(GameSession session)
+    {
+        SaveQuietly();
+        StartSession(session);
+    }
+
     internal void StartSession(GameSession session)
     {
         _session = session;
@@ -394,6 +423,10 @@ public partial class Main : Node
         _news.Clear();
         _heard.Clear();
         _isWatching = false;
+        _isNewTurn = session.LastSaved is null;
+
+        // While the editor waits, the player can also load a real game or begin one on another map.
+        _isTrial = _editor is { } editor && editor.Map.Id == session.Map.Id;
         if (_editor is not null)
         {
             _editor.IsOpen = false;
@@ -409,6 +442,7 @@ public partial class Main : Node
         _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
+        _world.Focus(session.HumanArmies.FirstOrDefault()?.Position ?? session.HumanStart);
         _overview.Begin(_world, session.HumanStart);
         _dialog.Hide();
         _topBar.Show();
@@ -422,7 +456,7 @@ public partial class Main : Node
         if (_session is null)
         {
             ShowPicture();
-            _menu.ChooseWorld("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
+            ShowFirstScreen();
             return;
         }
 
@@ -436,9 +470,23 @@ public partial class Main : Node
         {
             AddChild(_picture = picture);
             _sounds.Load(picture.Content);
+            _stills.Prepare(picture.Content.Sprites.Values);
         }
 
         _picture?.Show();
+    }
+
+    private void ShowFirstScreen()
+    {
+        Choice? resume = GameSession.Newest() is not { } last ? null
+            : new Choice(last.About is { } game ? $"Continue\n{game.Leader}, turn {game.Turn}" : "Continue", () => Load(last.File));
+        bool canLoad = File.Exists(GameSession.QuickSave);
+        _menu.Begin(
+            resume,
+            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : NothingToLoad),
+            new Choice("Options", () => ShowOptions(GoOn)),
+            new Choice("Controls (F1)", () => ShowControls(GoOn)),
+            new Choice(Dialog.Quit, Quit));
     }
 
     private void LeadOn()
@@ -450,6 +498,7 @@ public partial class Main : Node
             {
                 Say("The others are moving.");
                 _isWatching = true;
+                _isNewTurn = true;
                 _untilNextMove = 0;
             }
 
@@ -463,15 +512,20 @@ public partial class Main : Node
         }
         else if (state.Pending is { } battle)
         {
-            _world.Focus(battle.Target);
             OfferBattle(battle);
         }
         else
         {
             if (Selected is { } army)
             {
-                _world.Focus(army.Position);
+                _world.Show(army.Position);
                 ShowGoal();
+            }
+
+            if (_isNewTurn)
+            {
+                _isNewTurn = false;
+                SaveQuietly(hasJustBegun: true);
             }
 
             string[] news = [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news, .. FollowerNews.Describe(_session, _heard)];
@@ -491,8 +545,26 @@ public partial class Main : Node
 
         _sounds.Play(SoundCue.Message);
         _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
+        if (news.Place is { } place)
+        {
+            KeepInView(place);
+        }
 
         void Next() => TellNews(goOn);
+    }
+
+    /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
+    private void KeepInView(GridPoint place)
+    {
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        float across = _world.ToScreen(place).X;
+        _dialog.StandAside(isOnTheLeft: across > screen.X * 0.55f && across < screen.X, beside =>
+        {
+            Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
+            float top = _topBar.Size.Y;
+            float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
+            _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
+        });
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
@@ -578,9 +650,7 @@ public partial class Main : Node
         }
         else if (tile == army.Position)
         {
-            _goals[army.Id] = tile;
-            _world.Plan = null;
-            Say("This army stays here until you send it somewhere.");
+            Stay();
         }
         else if (_world.Plan?.Path.Destination == tile)
         {
@@ -590,6 +660,20 @@ public partial class Main : Node
         {
             ShowPath(army, tile);
         }
+    }
+
+    /// <summary>The selected army stays where it is, even if it was on its way, and nobody asks about it when the turn ends.</summary>
+    private void Stay()
+    {
+        if (_isWatching || Selected is not { } army)
+        {
+            return;
+        }
+
+        _goals[army.Id] = army.Position;
+        _world.Plan = null;
+        Say("This army stays here until you send it somewhere.");
+        RefreshStatus();
     }
 
     private void Select(Army army)
@@ -956,7 +1040,7 @@ public partial class Main : Node
             AskAgain,
             [
                 [
-                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")],
+                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.", Look: ChoiceState.NotNow)],
                     .. WaysToGuard(from, to, followers, () => followers),
                 ],
             ],
@@ -1013,11 +1097,12 @@ public partial class Main : Node
         if (merchants.Length > 0)
         {
             wares.Add(deal > 0
-                ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.")
+                ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.", Look: ChoiceState.NotNow)
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
                     $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
+                    Look: ChoiceState.NotNow,
                     IsTooDear: rules.TradePrice > gold));
         }
 
@@ -1043,7 +1128,7 @@ public partial class Main : Node
 
         Choice Sell(ArtifactDef artifact) =>
             new($"{artifact.Name}\n{artifact.Price} gold", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
-                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", IsTooDear: artifact.Price > gold);
+                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
     }
 
     private void HireMercenary(Site place, Squad squad)
@@ -1271,6 +1356,7 @@ public partial class Main : Node
             Above(_fighters.Select(side => side.Show())),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
+        KeepInView(battle.Target);
     }
 
     /// <summary>First the side of the player.</summary>
@@ -1430,6 +1516,7 @@ public partial class Main : Node
             .. FollowerNews.Describe(_session, result.Events),
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
+        KeepInView(battle.Target);
     }
 
     /// <summary>Nobody hears the same result twice, on the battlefield and in the window after it.</summary>
@@ -1476,6 +1563,7 @@ public partial class Main : Node
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
         PlayResult(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
+        _session.DeleteAutoSave();
         _dialog.Ask(
             title,
             $"{text} The game ended on turn {state.Turn}.",
@@ -1484,11 +1572,11 @@ public partial class Main : Node
                 .. BackToTheEditor,
                 ("New game", () => NewGame(GoOn)),
                 ("Load (F9)", Load),
-                ("Quit", Quit),
+                (Dialog.Quit, Quit),
             ]);
     }
 
-    private void NewGame(Action back) => _menu.ChooseWorld("New game", back, ("Back", back));
+    private void NewGame(Action back) => _menu.ChooseWorld(back);
 
     /// <summary>The way back for someone who only tries their map.</summary>
     private (string Text, Action Pressed)[] BackToTheEditor => _editor is null ? [] : [("Back to the editor", ShowEditor)];
@@ -1496,7 +1584,7 @@ public partial class Main : Node
     private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
     {
         CloseEditor();
-        _editor = new EditorScreen(content, folder, map, file, _dialog, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
+        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.Prepare(content, played, Nothing), OpenMenu);
         AddChild(_editor);
         ShowEditor();
     }
@@ -1539,13 +1627,15 @@ public partial class Main : Node
     {
         if (File.Exists(GameSession.QuickSave))
         {
-            _dialog.Try("Loading failed", () => GameSession.Load(GameSession.QuickSave), StartSession, GoOn);
+            Load(GameSession.QuickSave);
         }
         else
         {
-            _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
+            _dialog.Ask("No saved game", NothingToLoad, GoOn, ("Back", GoOn));
         }
     }
+
+    private void Load(string file) => _dialog.Try("Loading failed", () => GameSession.Load(file), StartSession, GoOn);
 
     /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
@@ -1562,13 +1652,14 @@ public partial class Main : Node
             return;
         }
 
+        // The one that the player looks at already, if it is one of them.
+        Army shown = idle.Find(army => army.Id == Selected?.Id) ?? idle[0];
         _dialog.Ask(
             "End the turn?",
-            (idle.Count == 1 ? "One of your armies can still move." : $"{idle.Count} of your armies can still move.")
-                + " Space ends the turn. An army that you right-click while it is selected stays where it is, and nobody asks about it again.",
+            idle.Count == 1 ? "One army can still move." : $"{idle.Count} armies can still move.",
             Nothing,
-            ("End the turn", FinishTurn),
-            ("Show me", () => ShowArmy(idle[0])),
+            ("End the turn (Space)", FinishTurn),
+            ("Show me", () => ShowArmy(shown)),
             ("End it, and never ask again", () =>
             {
                 Settings.AsksBeforeEndTurn = false;
@@ -1576,6 +1667,7 @@ public partial class Main : Node
             }),
             ("Back", Nothing));
         _dialog.AgreeByRepeating(FinishTurn);
+        KeepInView(shown.Position);
     }
 
     /// <summary>
@@ -1616,7 +1708,7 @@ public partial class Main : Node
 
         if (_session.View.HungerOf(_session.HumanPlayer) is { Missing: > 0 } hunger)
         {
-            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn", BeginNextTurn), ("Back", Nothing));
+            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn (Space)", BeginNextTurn), ("Back", Nothing));
             _dialog.AgreeByRepeating(BeginNextTurn);
             return;
         }
@@ -1638,6 +1730,8 @@ public partial class Main : Node
 
     private void BeginNextTurn()
     {
+        // Nobody can save while the others move, so whoever leaves then can go on here.
+        SaveQuietly();
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
@@ -1731,7 +1825,7 @@ public partial class Main : Node
     private void ShowArmy(Army army)
     {
         Select(army);
-        _world.Focus(army.Position);
+        _world.Show(army.Position);
         RefreshStatus();
     }
 
@@ -1815,25 +1909,60 @@ public partial class Main : Node
         }
     }
 
-    private void Save()
+    /// <summary>Not in the middle of a battle or of what the others do. The news at the beginning of a turn belong to the turn.</summary>
+    private bool CanSave => _session is { IsOver: false, IsWaiting: false } && _battleView is null;
+
+    private void Save() => Say(!CanSave ? "You can save on your own turn and before a battle."
+        : _session.Save(GameSession.QuickSave) is { } problem ? $"Saving failed: {problem}"
+        : "Saved.");
+
+    /// <summary>The game saves itself, if it can. What goes wrong is only in the log, because the player has not asked for it.</summary>
+    /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
+    private void SaveQuietly(bool hasJustBegun = false)
     {
-        if (_session is null or { IsOver: true } || _isWatching)
+        if (CanSave && !_isTrial && _session.WouldReplace is null)
         {
-            Say("You can save on your own turn and before a battle.");
+            _session.Save(GameSession.AutoSave, hasJustBegun);
+        }
+    }
+
+    /// <summary>Whoever asked for a save does not leave without one, unless they say so. Nor does a look at a new world cost them a long game.</summary>
+    private void SaveAndQuit()
+    {
+        if (_session.WouldReplace is { } before)
+        {
+            _dialog.Ask(
+                "Save over another game?",
+                $"The game that you played before is saved: {before.Leader}, turn {before.Turn}. This one would take its place.",
+                OpenMenu,
+                ("Save this game and quit", SaveOrAsk),
+                ("Quit without saving", () => GetTree().Quit()),
+                ("Back", OpenMenu));
             return;
         }
 
-        try
+        SaveOrAsk();
+
+        void SaveOrAsk()
         {
-            _session.Save(GameSession.QuickSave);
-            Say("Saved.");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushError(error.ToString());
-            Say($"Saving failed: {error.Message}");
+            if (_session.Save(GameSession.AutoSave) is not { } problem)
+            {
+                GetTree().Quit();
+                return;
+            }
+
+            _dialog.Ask("Saving failed", $"You can go on playing. {LastSave}\n{problem}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
         }
     }
+
+    /// <summary>Where somebody who leaves without a save can go on.</summary>
+    private string LastSave => _isTrial ? "A game that only tries a map does not save itself." : _session.LastSaved switch
+    {
+        null => "This game has not been saved yet.",
+        var (turn, _) when turn != _session.View.State.Turn => $"The last save is from turn {turn}.",
+        (_, true) => "The last save is from the beginning of this turn.",
+        _ => "The last save is from this turn.",
+    };
 
     private void OpenMenu()
     {
@@ -1842,12 +1971,12 @@ public partial class Main : Node
             battle.SetPaused(true);
             _dialog.Ask(
                 "Menu",
-                "The battle is paused.",
+                $"The battle is paused.\n{LastSave}",
                 Nothing,
                 ("Back to the battle", Nothing),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
-                ("Options", ShowOptions),
-                ("Quit", Quit));
+                ("Options", () => ShowOptions(OpenMenu)),
+                (Dialog.Quit, Quit));
             return;
         }
 
@@ -1860,16 +1989,17 @@ public partial class Main : Node
                 Nothing,
                 ("Back to the map", Nothing),
                 ("Your own maps", () => _menu.ChooseMap(Nothing)),
-                ("Options", ShowOptions),
+                ("Options", () => ShowOptions(OpenMenu)),
                 ("Leave the editor", LeaveEditor),
-                ("Quit", Quit));
+                (Dialog.Quit, Quit));
             return;
         }
 
+        bool savesAtTheEnd = CanSave && !_isTrial;
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
-                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you."),
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd ? string.Empty : $"\n{LastSave}"),
             Nothing,
             [
                 ("Back", Nothing),
@@ -1879,41 +2009,41 @@ public partial class Main : Node
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
-                ("Options", ShowOptions),
-                ("Quit", Quit),
+                ("Options", () => ShowOptions(OpenMenu)),
+                savesAtTheEnd ? (Dialog.SaveAndQuit, SaveAndQuit) : (Dialog.Quit, Quit),
             ]);
     }
 
-    private void ScaleInterface(double by)
+    private void ScaleInterface(double by, Action back)
     {
         // Starts from the size on the screen, so that every press shows an effect when the window limits it.
         Settings.InterfaceScale = GetTree().Root.ContentScaleFactor + by;
         FitToWindow();
-        ShowOptions();
+        ShowOptions(back);
     }
 
     private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
 
-    private void ShowOptions()
+    private void ShowOptions(Action back)
     {
         _dialog.Ask(
             "Options",
             "Everything is saved as soon as you change it.",
-            OpenMenu,
-            ("Larger text", () => ScaleInterface(0.25)),
-            ("Smaller text", () => ScaleInterface(-0.25)),
+            back,
+            ("Larger text", () => ScaleInterface(0.25, back)),
+            ("Smaller text", () => ScaleInterface(-0.25, back)),
             ($"Louder, now {Settings.Volume}%", () => Change(() => Settings.Volume += 10)),
             ("Quieter", () => Change(() => Settings.Volume -= 10)),
             ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
             ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
-            ("Back", OpenMenu));
+            ("Back", back));
 
         static string OnOrOff(bool isOn) => isOn ? "on" : "off";
 
         void Change(Action change)
         {
             change();
-            ShowOptions();
+            ShowOptions(back);
         }
     }
 
@@ -2034,6 +2164,10 @@ public partial class Main : Node
         RefreshFame();
         _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
+        _stay.Visible = Selected is not null;
+        _stay.Disabled = Selected is { } waiting && _goals.TryGetValue(waiting.Id, out GridPoint goal) && goal == waiting.Position;
+        _stay.TooltipText = _stay.Disabled ? "This army stays here until you send it somewhere."
+            : "The army stays here until you send it somewhere, even if it was on its way. Nobody asks about it when you end the turn.";
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
         _townScreen.Refresh();
@@ -2293,16 +2427,23 @@ public partial class Main : Node
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
         sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);
-        HBoxContainer buttons = new();
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
+        _stay = Widgets.Button("Stay here (S)", Stay);
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
-        foreach (Button button in (Button[])[Widgets.Button("End turn (Space)", EndTurn), _nextArmy, _nextPlace])
+
+        // Whatever is about armies stands right below the army.
+        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [Widgets.Button("End turn (Space)", EndTurn), _nextPlace]])
         {
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            buttons.AddChild(button);
+            HBoxContainer buttons = new();
+            foreach (Button button in row)
+            {
+                button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                buttons.AddChild(button);
+            }
+
+            sideColumn.AddChild(buttons);
         }
 
-        sideColumn.AddChild(buttons);
         sideRow.AddChild(_movement);
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);
@@ -2398,7 +2539,11 @@ public partial class Main : Node
         return bar;
     }
 
-    private void Quit() => GetTree().Quit();
+    private void Quit()
+    {
+        SaveQuietly();
+        GetTree().Quit();
+    }
 
     /// <summary>For the test.</summary>
     internal SoundPlayer Sounds => _sounds;

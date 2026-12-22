@@ -135,8 +135,8 @@ public partial class TownScreen : Control
     /// <summary>The part of the strip that scrolls when there is not enough room.</summary>
     internal ScrollContainer Strip => _scroll;
 
-    /// <summary>The picture with the strip below it, and the panel beside them. Both have to fit on the screen.</summary>
-    public IEnumerable<Control> Panels => [_ground, _side];
+    /// <summary>The picture, the strip below it, and the panel beside them. On a low screen the picture lies on the strip.</summary>
+    public IEnumerable<Control> Panels => _room.Y < LowScreen ? [_strip, _side] : [_picture, _strip, _side];
 
     public override void _Ready()
     {
@@ -492,7 +492,7 @@ public partial class TownScreen : Control
         float inside = _ground.Size.X - (2 * PanelMargin) - 12;
         bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
         _guarding.Columns = hasHalves ? 2 : 1;
-        _work.Columns = hasHalves ? 2 : 1;
+        _work.Columns = inside >= (2 * _work.LeastWidth) + Gap ? 2 : 1;
         foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
         {
             float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;

@@ -37,6 +37,9 @@ public sealed partial class WorkTable : GridContainer
     /// <summary>Sends so many followers to work in a district, or lets them go by themselves without a number.</summary>
     public Action<string, int?> Assign { get; set; } = null!;
 
+    /// <summary>How wide the widest card has to be at least.</summary>
+    public float LeastWidth => GetChildren().OfType<Control>().Select(card => card.GetCombinedMinimumSize().X).DefaultIfEmpty().Max();
+
     /// <summary>The numbers of the player, in the order of the lines.</summary>
     public IEnumerable<SpinBox> Fields => _rows.Select(row => row.Count);
 
@@ -103,7 +106,7 @@ public sealed partial class WorkTable : GridContainer
             free.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             free.Toggled += isFree => Decide(district, isFree ? null : (int)count.Value);
             HBoxContainer line = new();
-            line.AddThemeConstantOverride("separation", 10);
+            line.AddThemeConstantOverride("separation", 8);
             foreach (Control part in (Control[])[new Sign(SignOf(lines.Single(industry => industry.District == district))), about, places, count, free])
             {
                 line.AddChild(part);
@@ -160,7 +163,10 @@ public sealed partial class WorkTable : GridContainer
         return ground;
     }
 
-    /// <summary>A mark for every place in an industry, bright where a follower works.</summary>
+    /// <summary>
+    /// A mark for every place in an industry, bright where a follower works. It takes what the numbers leave over, and shows
+    /// nothing where that is too little to tell the marks apart.
+    /// </summary>
     private sealed partial class PlacesBar : Control
     {
         private static readonly Color Empty = new("3b404d");
@@ -173,7 +179,7 @@ public sealed partial class WorkTable : GridContainer
             MouseFilter = MouseFilterEnum.Ignore;
             SizeFlagsHorizontal = SizeFlags.ExpandFill;
             SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            CustomMinimumSize = new Vector2(40, 14);
+            CustomMinimumSize = new Vector2(0, 14);
         }
 
         public void Show(int workers, int places)
@@ -185,7 +191,13 @@ public sealed partial class WorkTable : GridContainer
         public override void _Draw()
         {
             const float Widest = 10;
+            const float Narrowest = 1.6f;
             float each = Math.Min(Widest, Size.X / Math.Max(1, _places));
+            if (each < Narrowest)
+            {
+                return;
+            }
+
             for (int place = 0; place < _places; place++)
             {
                 DrawRect(new Rect2(place * each, 0, each - (each < 5 ? 1 : 2), Size.Y), place < _workers ? Widgets.Gilt : Empty);
