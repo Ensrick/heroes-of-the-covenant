@@ -3,6 +3,17 @@ using Godot;
 
 namespace Covenant.Game;
 
+/// <summary>Whose a place or an army on a small map is.</summary>
+internal enum MarkKind
+{
+    Nobody,
+    Other,
+    Own,
+}
+
+/// <summary>A place or an army on a small map.</summary>
+internal readonly record struct Mark(GridPoint Tile, Color Color, MarkKind Whose, bool IsArmy = false);
+
 /// <summary>
 /// The whole world, small and in a corner, seen from the same angle as the large map. A frame shows which part of it is on the
 /// screen, and a click goes there. The world has no edges, so the picture has to be cut somewhere: as far as possible from
@@ -98,20 +109,9 @@ internal sealed partial class OverviewMap : Control
         Vector2[] picture = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
         DrawPolygon(corners, unchanged, picture, _land);
         DrawPolyline([.. corners, corners[0]], Edge, 2, antialiased: true);
-        foreach ((GridPoint tile, Color color, bool isArmy) in _view.Marks.OrderBy(mark => mark.IsArmy))
+        foreach (Mark mark in _view.Marks.OrderBy(mark => mark.IsArmy).ThenBy(mark => mark.Whose))
         {
-            Vector2 at = PointOf(tile);
-            if (isArmy)
-            {
-                DrawCircle(at, 4.2f, Colors.Black, antialiased: true);
-                DrawCircle(at, 3.4f, Colors.White, antialiased: true);
-                DrawCircle(at, 2.4f, color, antialiased: true);
-            }
-            else
-            {
-                DrawRect(new Rect2(at - new Vector2(3, 3), 6, 6), Colors.Black);
-                DrawRect(new Rect2(at - new Vector2(2, 2), 4, 4), color);
-            }
+            DrawMark(mark, PointOf(mark.Tile));
         }
 
         // The part on the screen can reach over an edge of the picture, and then the rest of it is on the other side.
@@ -126,6 +126,35 @@ internal sealed partial class OverviewMap : Control
                 DrawPolyline(line, Colors.White, 1.5f);
             }
         }
+    }
+
+    /// <summary>What belongs to the player is the largest and has a white edge, and places of nobody are only a frame.</summary>
+    private void DrawMark(Mark mark, Vector2 at)
+    {
+        bool isOwn = mark.Whose == MarkKind.Own;
+        if (mark.IsArmy)
+        {
+            DrawCircle(at, isOwn ? 5 : 4, Colors.Black, antialiased: true);
+            if (isOwn)
+            {
+                DrawCircle(at, 4, Colors.White, antialiased: true);
+            }
+
+            DrawCircle(at, 2.8f, mark.Color, antialiased: true);
+        }
+        else if (mark.Whose == MarkKind.Nobody)
+        {
+            DrawRect(Square(6), Colors.Black, filled: false, width: 3);
+            DrawRect(Square(6), new Color("c3c7ce"), filled: false, width: 1);
+        }
+        else
+        {
+            DrawRect(Square(isOwn ? 10 : 8), Colors.Black);
+            DrawRect(Square(isOwn ? 8 : 6), isOwn ? Colors.White : mark.Color);
+            DrawRect(Square(6), mark.Color);
+        }
+
+        Rect2 Square(float side) => new((at - (Vector2.One * side / 2)).Round(), new Vector2(side, side));
     }
 
     /// <summary>Where a tile is on the screen.</summary>

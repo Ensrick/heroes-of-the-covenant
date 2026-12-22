@@ -52,9 +52,10 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <summary>Everything that it says in words.</summary>
     public string Words => _words.Text;
 
+    /// <param name="attack">The strength of the army that would attack it. Null for a place of the player, or without an army.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    public void Show(PlayerView campaign, Site site, string owner, Func<Squad, SquadState> stateOf, bool recruits)
+    public void Show(PlayerView campaign, Site site, string owner, int? attack, Func<Squad, SquadState> stateOf, bool recruits)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
@@ -71,7 +72,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.Visible = place.Fame > 0 && !isLair;
         _fame.Text = $"{place.Fame}";
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
-        ShowGuards(campaign, site, stateOf);
+        ShowGuards(campaign, site, attack, stateOf);
         List<string> lines = [];
         ShowFollowers(campaign, site, isOurs && !isLair, recruits, lines);
         AddNews(campaign, site, isOurs, lines);
@@ -87,14 +88,16 @@ internal sealed partial class PlacePanel : VBoxContainer
         }
     }
 
-    private void ShowGuards(PlayerView campaign, Site site, Func<Squad, SquadState> stateOf)
+    private void ShowGuards(PlayerView campaign, Site site, int? attack, Func<Squad, SquadState> stateOf)
     {
         bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
         int strength = campaign.StrengthOf(site.Guards);
         _strength.Visible = site.Guards.Count > 0 || !isLair;
         _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
         _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
-            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.");
+            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.")
+            + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
+                : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : "."));
         while (_guards.GetChildCount() < site.Guards.Count)
         {
             _guards.AddChild(new SquadCard(isChoice: false, isLarge: false));

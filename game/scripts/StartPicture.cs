@@ -76,7 +76,7 @@ internal sealed partial class StartPicture : TileView
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(
-        centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : new Color(Factions.ColorOfNobody), isDangerous: false,
+        centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : null, Danger.None,
         (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _places.TryGetValue(tile, out PlaceShape shape) ? shape : null;
