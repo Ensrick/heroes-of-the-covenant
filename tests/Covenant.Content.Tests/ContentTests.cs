@@ -280,6 +280,35 @@ public sealed class ContentTests : IDisposable
         Assert.All(sprites.Motions.SelectMany(motion => motion.Views), sheet => Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "sheets", "any.png")), sheet.File));
     }
 
+    /// <summary>The same unit can look different in every culture. Races without pictures borrow them, in their own size.</summary>
+    [Fact]
+    public void Pictures_can_be_made_for_one_culture_and_borrowed_by_a_race()
+    {
+        WritePack();
+        WritePng("sheets/any.png", width: 40, height: 30);
+        string everybody = Sprites("base:light-infantry", FourMotions());
+        string norse = everybody.Replace("\"unit\"", "\"culture\": \"base:norse\", \"unit\"", StringComparison.Ordinal);
+        string elves = Sprites("base:elf-light-infantry", FourMotions());
+        Write("sprites.json", $"[{string.Join(", ", ((string[])[everybody, norse, elves]).Select(list => list.Trim()[1..^1]))}]");
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal(3, content.Sprites.Count);
+
+        UnitDef human = content.Units["base:light-infantry"];
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")]), content.PicturesOf(human, "base:norse"));
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, "base:celtic"));
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, culture: null));
+
+        UnitDef dwarf = content.Units["base:dwarf-light-infantry"];
+        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, "base:norse"));
+        Assert.Equal(new UnitPictures(content.Sprites[("base:elf-light-infantry", null)]), content.PicturesOf(content.Units["base:elf-light-infantry"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:archer"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:dwarf-archer"], "base:norse"));
+        Assert.Null(content.PicturesOf(content.Units["base:wolf"], "base:norse"));
+
+        Write("sprites.json", norse.Replace("base:norse", "base:nobody", StringComparison.Ordinal));
+        Assert.Equal(["sprites.json: unknown culture 'base:nobody'."], Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
+    }
+
     /// <summary>The game shows a picture without asking whether it can, so every mistake has to be found before.</summary>
     [Fact]
     public void Pictures_that_cannot_be_shown_are_named()

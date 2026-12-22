@@ -29,15 +29,15 @@ internal static class SpriteFiles
     /// <summary>The signature of a .png file, and that its first part has the measures.</summary>
     private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
 
-    /// <summary>A pack replaces the pictures that packs before it have for the same unit.</summary>
-    public static void Collect(string pack, Dictionary<string, SpriteDef> into, List<string> problems)
+    /// <summary>A pack replaces the pictures that packs before it have for the same unit and culture.</summary>
+    public static void Collect(string pack, Dictionary<(string Unit, string? Culture), SpriteDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sprites.json");
-        HashSet<string> seen = [];
+        HashSet<(string, string?)> seen = [];
         foreach (SpriteDef sprites in File.Exists(list) ? ContentLoader.Read<List<SpriteDef>>(list, problems) ?? [] : [])
         {
-            string name = $"sprites.json: {sprites.Unit}";
-            if (!seen.Add(sprites.Unit))
+            string name = $"sprites.json: {sprites.Unit}{(sprites.Culture is null ? string.Empty : $" of {sprites.Culture}")}";
+            if (!seen.Add((sprites.Unit, sprites.Culture)))
             {
                 problems.Add($"{name} appears twice in this pack.");
             }
@@ -50,7 +50,7 @@ internal static class SpriteFiles
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);
-            into[sprites.Unit] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, pack, problems))] };
+            into[(sprites.Unit, sprites.Culture)] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, pack, problems))] };
         }
     }
 
