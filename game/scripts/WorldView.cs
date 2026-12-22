@@ -262,9 +262,9 @@ public partial class WorldView : TileView
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             UnitDef leader = LeaderOf([.. army.Squads.Select(squad => (Session.Content.Units[squad.Unit], squad.Level))], lord);
             DrawArmy(
-                foot, leader.Look ?? LookDef.Of(leader.Role), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
+                foot, Session.Content.LookOf(leader, Session.FactionOf(army.Owner)), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
                 isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered, GoalColorOf(tile),
-                Session.Content.PicturesOf(leader, Session.CultureOf(army.Owner)) is { } pictures ? (army.Id, pictures) : null);
+                Session.Content.PicturesOf(leader, Session.FactionOf(army.Owner)) is { } pictures ? (army.Id, pictures) : null);
         }
 
         DrawTravellers(tile, centre);

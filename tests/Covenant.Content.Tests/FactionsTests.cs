@@ -114,6 +114,34 @@ public class FactionsTests
         }
     }
 
+    /// <summary>Whoever chooses a faith gets its colour, and not another one because that is taken by nobody's grey.</summary>
+    [Fact]
+    public void Every_faith_has_a_colour_of_its_own_and_says_what_it_is_about()
+    {
+        Assert.All(Content.Faiths.Values, faith => Assert.EndsWith(".", faith.Text, StringComparison.Ordinal));
+        Assert.Equal(Content.Faiths.Count, Content.Faiths.Values.Select(faith => faith.Text).Distinct().Count());
+        Assert.Equal(Content.Faiths.Count, Content.Faiths.Values.Select(faith => faith.Color).Distinct().Count());
+        foreach (FaithDef faith in Content.Faiths.Values)
+        {
+            FactionDef faction = Factions.Distinguish(Content, Factions.Create(Content, "game:0", faith, Content.Cultures["base:norse"], ["base:human", "base:human", "base:human"]), []);
+            Assert.Equal(faith.Color, faction.Color);
+        }
+    }
+
+    /// <summary>They are as strong as ever, so this is only about what one sees.</summary>
+    [Fact]
+    public void The_captains_of_a_people_look_like_its_leading_race()
+    {
+        UnitDef captain = Content.Units["base:captain"];
+        FactionDef dwarves = Create("base:order", "base:earth", "base:norse", "base:dwarf");
+        FactionDef humans = Create("base:order", "base:earth", "base:norse", "base:human");
+        Assert.Equal(captain.Look, Content.LookOf(captain, humans));
+        Assert.Equal(captain.Look, Content.LookOf(captain, owner: null));
+        LookDef dwarf = Content.LookOf(captain, dwarves);
+        Assert.True(dwarf.Size < captain.Look!.Size && dwarf.Girth > captain.Look.Girth && dwarf.Mane, "a dwarf is smaller and broader, and has a beard");
+        Assert.All(Content.CreaturesOf(dwarves), creature => Assert.Equal(creature.Look, Content.LookOf(creature, dwarves)));
+    }
+
     [Fact]
     public void A_seed_brings_the_same_rivals_again_and_another_one_others()
     {

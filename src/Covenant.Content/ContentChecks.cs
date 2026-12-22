@@ -316,6 +316,7 @@ internal static class ContentChecks
                 ? (string[])[$"{faith.Id}: another faith joins the same two elements."]
                 : [],
             .. faith.StartingArmy is { } army ? CheckStartingArmy(faith.Id, army, content) : [],
+            .. faith.Color is { } color ? IsColor(faith.Id, color) : [],
         ];
     }
 

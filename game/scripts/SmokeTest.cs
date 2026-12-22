@@ -1689,9 +1689,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        Label brings = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Single(label => label.Text.Contains("Spells of your faith: Flame, ", StringComparison.Ordinal));
-        await RestMouseOn(brings);
-        Check(brings.TooltipText.StartsWith("Flame. One enemy squad: ", StringComparison.Ordinal) && brings.TooltipText.Split('\n').Length == 6, $"the text explains all spells, not \"{brings.TooltipText}\"");
+        HBoxContainer[] explained = [.. Find<HBoxContainer>(Summary()).Where(thing => thing.TooltipText.Length > 0)];
+        Check(explained.Length == GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows every creature and every spell of the faction");
+        await RestMouseOn(explained[^6]);
+        Check(explained[^6].TooltipText.StartsWith("Flame, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
         await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
@@ -1713,6 +1714,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        FactionDef shown = Summary().Faction!;
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
@@ -1722,6 +1724,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
+        Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
         string brings = EffectText.Describe(session.Content, player.Faction);
         Check(brings.Contains("Your culture: ", StringComparison.Ordinal) && brings.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{brings}\"");
@@ -2681,6 +2684,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
 
     private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+
+    /// <summary>What the window before a game says about the faction of the player.</summary>
+    private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(HBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();
 
     /// <summary>All lists of a faction in the window before a random world. Between the player and the first rival are two others.</summary>
     /// <param name="row">0 is the player.</param>

@@ -185,11 +185,14 @@ internal sealed partial class NewGameForm : VBoxContainer
             }
         }
 
-        FactionDef faction = Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
+        (IReadOnlyList<FactionDef>? all, string problem) = Everyone();
+
+        // Whoever has to look different from somebody else shows it here already.
+        FactionDef faction = all?[_start] ?? Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
         _summary.Show(faction, _map is not null && faction == _known[_start] ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
         _surprise.Disabled = !IsOpen(_start);
         _income.Text = Difficulty.IsFair ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.";
-        _problem.Text = ProblemOf(_wishes[..Count]);
+        _problem.Text = problem;
         _problem.Visible = _problem.Text.Length > 0;
     }
 
@@ -197,17 +200,16 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <param name="Wishes">One for every start.</param>
     public sealed record Choices(int Start, IReadOnlyList<FactionWish> Wishes);
 
-    /// <summary>Why nobody could play like this, or nothing.</summary>
-    private string ProblemOf(FactionWish[] wishes)
+    /// <summary>Everybody who could take part, or why nobody could play like this.</summary>
+    private (IReadOnlyList<FactionDef>? Factions, string Problem) Everyone()
     {
         try
         {
-            Factions.ForGame(_content, wishes, _known, seed: 0);
-            return string.Empty;
+            return (Factions.ForGame(_content, _wishes[..Count], _known, seed: 0), string.Empty);
         }
         catch (ContentException problem)
         {
-            return problem.Problems[0];
+            return (null, problem.Problems[0]);
         }
     }
 }

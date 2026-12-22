@@ -113,6 +113,19 @@ all of its spells are worth together.
 Until December 2026 a spell had one `faith` instead of `faiths`. With the old name a pack does not load: write
 `"faiths": ["base:order"]` in place of `"faith": "base:order"`.
 
+### A faith of your own
+
+```json
+[{ "id": "marsh:mist", "name": "Mist", "text": "What hides and waits.", "color": "8fb7a8", "elements": ["base:air", "base:water"] }]
+```
+
+- It joins two `elements`, or names the same one twice. No other faith may join the same two: a pack that wants to
+  change a faith keeps its id.
+- `text` says in a few words what it is about, for whoever chooses a faction.
+- `color` is that of its factions as RRGGBB, and without it they wear one between those of the elements. Grey like
+  `696969` means that a place belongs to nobody, so keep away from it.
+- `startingArmy` is a list like the `guards` of a place. Without it, its people start like most others.
+
 ### Whom a unit follows
 
 Every faction has the nine types with `"conventional": true`. Anybody else joins those whom `follows` names:

@@ -38,8 +38,10 @@ public enum SpellLook
 }
 
 /// <summary>What two elements mean together, in either order. The same element twice is a pure faith.</summary>
+/// <param name="Text">What it is about, in a few words for whoever chooses it.</param>
+/// <param name="Color">Colour of its factions as RRGGBB. Null for one that lies between those of its elements.</param>
 /// <param name="StartingArmy">Null for a faith that starts like most others, see <see cref="GameRules.StartingArmy"/>.</param>
-public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elements, IReadOnlyList<SquadSpec>? StartingArmy = null)
+public sealed record FaithDef(string Id, string Name, IReadOnlyList<string> Elements, IReadOnlyList<SquadSpec>? StartingArmy = null, string Text = "", string? Color = null)
 {
     public bool Joins(string one, string other) =>
         (Elements[0] == one && Elements[1] == other) || (Elements[0] == other && Elements[1] == one);
@@ -98,13 +100,17 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
             Range = FixedMath.ApplyBasisPoints(ranged.Range, traits.Range),
             Accuracy = Math.Min(FixedMath.Whole, FixedMath.ApplyBasisPoints(ranged.Accuracy, traits.Accuracy)),
         },
-        Look = VersionOf(type.Look ?? LookDef.Of(type.Role), traits),
+        Look = LookOf(type),
     };
 
     /// <summary>The id of that version.</summary>
     public string VersionOf(string type) => Traits is null ? type : $"{Id}-{type[(type.IndexOf(':') + 1)..]}";
 
-    private static LookDef VersionOf(LookDef look, RaceTraits traits) => look with
+    /// <summary>
+    /// What somebody of this race looks like. It holds for those as well who are no better or worse in it, like the lord of
+    /// its people.
+    /// </summary>
+    public LookDef LookOf(UnitDef unit) => (unit.Look ?? LookDef.Of(unit.Role)) is var look && Traits is not { } traits ? look : look with
     {
         Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
         Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),

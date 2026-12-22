@@ -5,8 +5,9 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>How one figure of a battle moves on the screen: it turns, walks, draws back its weapon, strikes, reels and falls.</summary>
+/// <param name="look">What the game draws for it.</param>
 /// <param name="pictures">Its pictures, or null if the game draws it.</param>
-internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing, UnitPictures? pictures)
+internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing, LookDef look, UnitPictures? pictures)
 {
     private const float StrikeSeconds = 0.08f;
     private const float RecoverSeconds = 0.4f;
@@ -22,7 +23,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not walk.</summary>
     public const float SlowestWalk = 0.35f;
 
-    private readonly bool _isFourLegged = LookOf(squad.Unit) is { Mount: not null } or { Body: not BodyShape.Person };
+    private readonly bool _isFourLegged = look is { Mount: not null } or { Body: not BodyShape.Person };
     private FigurePose _pose = new() { Facing = facing, Breath = figure.Id * 1.7f, Stride = figure.Id * 2.1f, Shoots = true };
     private float _sinceStrike = float.MaxValue;
     private float _sinceShot = float.MaxValue;
@@ -40,7 +41,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public BattleSquad Squad => squad;
 
-    public LookDef Look { get; } = LookOf(squad.Unit);
+    public LookDef Look => look;
 
     /// <summary>Where it stands, in tiles.</summary>
     public Vector2 At { get; private set; } = at;
@@ -58,8 +59,6 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     public bool LiesDead => IsDead && (Sprite?.HasFallen ?? _pose.Fall >= 1);
 
     public bool IsShown => IsDead || !squad.HasEscaped;
-
-    public static LookDef LookOf(UnitDef unit) => unit.Look ?? LookDef.Of(unit.Role);
 
     public void Strike()
     {

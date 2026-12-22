@@ -361,6 +361,9 @@ public sealed class ContentTests : IDisposable
         UnitDef dwarf = content.Units["base:dwarf-light-infantry"];
         Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, "base:norse"));
         Assert.Equal(new UnitPictures(content.Sprites[("base:elf-light-infantry", null)]), content.PicturesOf(content.Units["base:elf-light-infantry"], "base:norse"));
+        FactionDef dwarves = new("mod:dwarves", "Dwarves", "ffffff", "base:order", "base:norse", ["base:dwarf", "base:dwarf", "base:dwarf"]);
+        Assert.Equal(content.PicturesOf(dwarf, "base:norse"), content.PicturesOf(dwarf, dwarves));
+        Assert.Null(content.PicturesOf(content.Units["base:captain"], dwarves));
         Assert.Null(content.PicturesOf(content.Units["base:archer"], "base:norse"));
         Assert.Null(content.PicturesOf(content.Units["base:dwarf-archer"], "base:norse"));
         Assert.Null(content.PicturesOf(content.Units["base:wolf"], "base:norse"));

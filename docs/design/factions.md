@@ -101,6 +101,7 @@ needs.
   so that one race is no better choice than a mixed people that picks the best from each. None of them is armour, which
   is the same for all races.
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
+- Its lord and its heroes look like the leading race, too, but they are equally strong in every race.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
@@ -292,7 +293,10 @@ These are the blends:
   except where the map keeps a start for its own people.
 - Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
   in for those of the designer.
-- Any other faction is named after its faith and wears the mixed colours of its elements. If that name or that colour is
-  taken, it gets the culture or the race before its name, and another colour.
+- The same window shows the creatures and the spells of your faction. Each of them says what it does while the mouse
+  points at it.
+- Any other faction is named after its faith and wears the colour of it. Each faith has a colour of its own and a line
+  that says what it is about, both stand-ins. If that name or that colour is taken, the faction gets the culture or the
+  race before its name, and another colour. The window before a game shows that already.
 - Everyone starts with a champion and four squads, at the same total price.
 - Nobody meets their own people: the same faith, culture and races cannot be in a game twice.

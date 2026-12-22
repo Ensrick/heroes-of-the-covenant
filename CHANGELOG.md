@@ -19,6 +19,10 @@ and maps carry their own format versions.
 - The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
 - Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
   what it has done. While it is aimed, one sees how far it reaches and whom.
+- Each of the 36 faiths has a colour of its own and says what it is about. Before, many of them wore nearly the same mix.
+  The lord and the heroes of a people look like its first race: those of dwarves are short, broad and bearded.
+- The window before a game shows the creatures and the spells of your faction with a small picture each. What they do
+  stands beside the mouse, and the window says which spells hurt your troops more or less.
 - Every spell looks like its element: light, wild lightning, thorns, smoke, flames, rocks, ice or a storm. The buttons
   show a sign of it, too.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
