@@ -95,7 +95,9 @@
     "creaturesAfter": 3,
     "ownOdds": 6700,
     "favouredLots": 3,
-    "reserve": 3
+    "reserve": 3,
+    "rearm": 6,
+    "rearmAfter": 15
   },
   "difficulties": [
     {

@@ -169,6 +169,8 @@ and maps carry their own format versions.
   world one by one. Nobody joins it any more where its full army comes to fetch an artifact.
 - The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
   you and for the computer. So it says more truly who will win. The window before a battle tells who carries an artifact.
+- A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
+  it comes back more often.
 
 ### Added
 

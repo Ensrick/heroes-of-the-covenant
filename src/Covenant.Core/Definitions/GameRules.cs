@@ -185,17 +185,15 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
 /// <param name="RichOdds">What <paramref name="SiteOdds"/> is for a lair that holds more gold than half of what its guards are worth.</param>
 /// <param name="Reserve">
-/// Squads that find no room in the leading army gather at home until there are this many of them. Then they are an army of their
-/// own. With one of them, everybody sets out alone.
+/// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
+/// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
-/// <param name="FewOdds">How strong such a small group has to be to attack a rival on its way, compared with the defenders. With 0 it attacks nobody at all.</param>
 /// <param name="Rearm">With fewer squads than this a leading army is broken: squads come before buildings that do not pay soon.</param>
 /// <param name="RearmAfter">Nobody's army counts as broken in the first turns, up to this one.</param>
-/// <param name="Rally">A leading army with fewer squads than this first goes to meet its other squads, after the same turn.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int RichOdds = 20_000, int Reserve = 1, int FewOdds = 0,
-    int Rearm = 0, int RearmAfter = 0, int Rally = 0);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int RichOdds = 20_000, int Reserve = 1, int Rearm = 0,
+    int RearmAfter = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
