@@ -326,9 +326,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that it has now, less what they would no longer make in their old work. Then it draws lots: in seven of ten cases it
   wants another building and otherwise a squad, as long as its gold lasts for ten more turns. New squads march to the
   army of their lord when the way is safe.
-- At the end of its turn it sends a follower to guard each place of its own that has no guards, from the closest town
-  and even from their work. Against each other, computers win as often without that, but a human could walk into place
-  after place.
+- At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
+  the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
+  computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
@@ -353,7 +353,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   first, and after turn 25 every army does.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
-  it withdraws to a place of its own, and without one it goes on.
+  it withdraws to a town, village or temple of its own, and without one it goes on.
 - An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
 - It marches two tiles at a time and thinks again after that, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).

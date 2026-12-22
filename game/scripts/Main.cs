@@ -1093,7 +1093,7 @@ public partial class Main : Node
             back,
             Widgets.Form(("How many", count)),
             [
-                [.. places.Where(place => place.Site.Owner == player && (place.Site != from || campaign.GuardsOffered(from, from).Count > 0)).Select(Offer)],
+                [.. places.Where(place => place.Site.Owner == player && ((place.Site != from && campaign.PlaceOf(place.Site).IsSettled) || campaign.GuardsOffered(from, place.Site).Count > 0)).Select(Offer)],
                 [.. places.Where(place => place.Site.Owner != player).Select(Offer)],
             ],
             [],

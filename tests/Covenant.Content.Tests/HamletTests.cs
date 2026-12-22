@@ -127,6 +127,18 @@ public class HamletTests
         Assert.True(pairs.Count(count => count >= 4) * 100 >= pairs.Length * 80, string.Join(' ', pairs));
     }
 
+    /// <summary>A hamlet that likes no land in particular can lie anywhere, and does not take the turn of the others.</summary>
+    [Fact]
+    public void A_hamlet_can_lie_on_any_land()
+    {
+        PlaceDef camp = Vineyard with { Id = "test:camp", Terrains = null, Beside = null };
+        GameContent content = Content with { Places = Content.Places.Values.Append(camp).ToFrozenDictionary(place => place.Id) };
+        MapSettings settings = new(128, [Content.Factions["base:order"], Content.Factions["base:chaos"]]);
+        int[] camps = [.. Enumerable.Range(0, 8).Select(seed => MapGenerator.Generate(content, settings, (ulong)seed).Sites.Count(site => site.Place == camp.Id))];
+        Assert.Contains(camps, count => count > 0);
+        Assert.All(camps, count => Assert.True(count % 2 == 0, string.Join(' ', camps)));
+    }
+
     /// <summary>A pack can do without hamlets.</summary>
     [Fact]
     public void Nobody_needs_hamlets()

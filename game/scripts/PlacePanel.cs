@@ -99,7 +99,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         PlaceDef place = campaign.PlaceOf(site);
         if (place.Raw is not { } raw)
         {
-            return "Nobody has to work on what they make here before it is eaten.";
+            return "What they make here needs no more work. It comes to its owner every turn.";
         }
 
         (string Name, int Amount, Func<BuildingDef, int> PerWorker)[] parts =
@@ -143,7 +143,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _strength.Visible = site.Guards.Count > 0 || !isLair;
         _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
         _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
-            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.")
+            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {EffectText.Rooms(campaign.RoomAt(site))} of guards." : $", room for {campaign.RoomAt(site)}.")
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : "."));
         while (_guards.GetChildCount() < site.Guards.Count)
