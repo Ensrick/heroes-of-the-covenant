@@ -10,10 +10,15 @@ and maps carry their own format versions.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
+- On the world map a left click only selects, and a right-click shows the path and goes. Before, a left click did both.
+- The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
+  larger until the player chooses a size.
 
 ### Added
 
 - A world map that wraps around in both directions, with a path preview and a second click to go.
+- The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
+  message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
   shots.
 - Automatic battles that follow exactly the same rules and give the same experience.

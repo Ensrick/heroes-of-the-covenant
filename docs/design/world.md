@@ -2,7 +2,9 @@
 
 **Decided**
 
-- One click shows the path and how far this turn reaches. A second click on the same tile goes.
+- A left click selects an army or a place, and never sends anybody anywhere. A right-click shows the path of the selected
+  army and how far this turn reaches. A second right-click on the same tile goes.
+- The mouse at an edge of the screen moves the view.
 - Nobody is ever locked in: a rested army can always take one step, however rough the ground.
 - The camera follows what computer players do, as far as you can see it.
 - Rough ground and shallow water are slow, not impassable. Only open sea is closed, until there are ships.

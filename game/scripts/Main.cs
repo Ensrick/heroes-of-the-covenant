@@ -13,7 +13,7 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string Introduction = "Click a tile to see the path, again to go. Build in your capital and free your temple.";
+    private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
@@ -106,11 +106,7 @@ public partial class Main : Node
 
         Widgets.MakeExplanationsReadable();
         BuildInterface();
-        if (Settings.IsFullScreen)
-        {
-            ShowWindowMode();
-        }
-
+        ShowWindowMode();
         FitToWindow();
         GetTree().Root.SizeChanged += FitToWindow;
         GoOn();
@@ -122,6 +118,7 @@ public partial class Main : Node
 
     public override void _Process(double delta)
     {
+        KeepMouse();
         if (_battleView is not null)
         {
             // A spell is put away once it is given, at a right-click or Esc, and when its caster falls, runs out of mana
@@ -429,32 +426,60 @@ public partial class Main : Node
             return;
         }
 
-        _place = _session.View.SiteAt(tile)?.Id;
-        bool isConfirmed = _world.Plan?.Path.Destination == tile;
-        if (_session.View.ArmyAt(tile) is { } army && army.Owner == _session.HumanPlayer && (!isOrder || army == Selected))
+        if (isOrder)
         {
-            // This also puts away the path on show, so a click on the selected army itself is never pointless.
-            Select(army);
-            Say($"{Message} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".Trim());
+            OrderTo(tile);
         }
-        else if (Selected is { } selected)
+        else
         {
-            if (isConfirmed)
-            {
-                Travel(selected, tile);
-            }
-            else
-            {
-                ShowPath(selected, tile);
-            }
-        }
-        else if (EffectText.PassersThere(_session.View.TravellersOn(tile)) is { Length: > 0 } passers)
-        {
-            // Without an army, a click on travellers at least says who they are.
-            Say(passers);
+            LookAt(tile);
         }
 
         RefreshStatus();
+    }
+
+    /// <summary>A left click selects and tells what is there. It never sends anybody anywhere, and it puts away the path on show.</summary>
+    private void LookAt(GridPoint tile)
+    {
+        PlayerView view = _session.View;
+        _place = view.SiteAt(tile)?.Id;
+        _world.Plan = null;
+        string found = string.Empty;
+        if (view.ArmyAt(tile) is { } army)
+        {
+            if (army.Owner == _session.HumanPlayer)
+            {
+                Select(army);
+                found = Message;
+            }
+            else
+            {
+                found = $"{_session.NameOf(army.Owner)}, strength {view.StrengthOf(army.Squads)}.";
+            }
+        }
+
+        Say($"{found} {EffectText.PassersThere(view.TravellersOn(tile))}".Trim());
+    }
+
+    /// <summary>A right click shows the way of the selected army. A second one on the same tile sends it there.</summary>
+    private void OrderTo(GridPoint tile)
+    {
+        if (Selected is not { } army)
+        {
+            Say(_session.HumanArmies.Any() ? "Select an army first: click it, or press Tab." : string.Empty);
+        }
+        else if (tile == army.Position)
+        {
+            Select(army);
+        }
+        else if (_world.Plan?.Path.Destination == tile)
+        {
+            Travel(army, tile);
+        }
+        else
+        {
+            ShowPath(army, tile);
+        }
     }
 
     private void Select(Army army)
@@ -960,6 +985,7 @@ public partial class Main : Node
 
         FollowSelected(result);
         _world.Focus(Selected!.Position);
+        _place = _session.View.SiteAt(Selected.Position)?.Id ?? _place;
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
@@ -1367,8 +1393,22 @@ public partial class Main : Node
         ShowWindowMode();
     }
 
+    /// <summary>This full screen is a window without a frame. The other kind, which the computer calls exclusive, makes switching to other programs slow.</summary>
     private static void ShowWindowMode() =>
         DisplayServer.WindowSetMode(Settings.IsFullScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+
+    /// <summary>
+    /// On a full screen the mouse stays inside while the player looks at the map or a battle, because it would leave for a second
+    /// screen where it should move the view. Any message or menu sets it free, and so does switching to another program.
+    /// </summary>
+    private void KeepMouse()
+    {
+        Input.MouseModeEnum wanted = Settings.IsFullScreen && !_dialog.Visible ? Input.MouseModeEnum.Confined : Input.MouseModeEnum.Visible;
+        if (Input.MouseMode != wanted && DisplayServer.HasFeature(DisplayServer.Feature.Mouse))
+        {
+            Input.MouseMode = wanted;
+        }
+    }
 
     private void FitToWindow()
     {
