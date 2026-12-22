@@ -132,8 +132,13 @@ public static class CampaignAi
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
         bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
         string? focus = FocusOf(campaign, player);
+        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
+
+        // Whom a people calls shows who they are, so now and then it wants nothing else. That comes on top of its own branch.
+        bool wantsCreatures = hasTroops && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
         Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus))];
+            .Where(project => builds?.Invoke(project.Building) != false
+                && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus || (wantsCreatures && LeadsToCreatures(project))))];
         Project[] guilds = hasTroops ? [] : [.. projects.Where(BringsTroops)];
         if (!hasTroops && guilds.Length == 0 && focus is not null)
         {
@@ -161,9 +166,12 @@ public static class CampaignAi
             // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
             Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
+            if (wantsCreatures && Array.Exists(projects, LeadsToCreatures))
+            {
+                projects = Array.FindAll(projects, LeadsToCreatures);
+            }
         }
 
-        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
         // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
@@ -200,7 +208,9 @@ public static class CampaignAi
         }
         else if (place is not null)
         {
-            IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes : OfOneRace(ready, campaign.PeopleOf(place));
+            IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes
+                : wantsCreatures && ready.Any(IsCreature) ? [.. ready.Where(IsCreature)]
+                : OfOneRace(ready, campaign.PeopleOf(place));
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
@@ -221,6 +231,11 @@ public static class CampaignAi
             string? drawn = picks.Length == 0 ? null : picks[Rng.ForPurpose(state.Seed, $"race-{player}", owned).Next(picks.Length)];
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
         }
+
+        static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
+
+        bool LeadsToCreatures(Project project) => campaign.TroopsOf(project.Town)
+            .Any(unit => IsCreature(unit) && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
 
         bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
 
