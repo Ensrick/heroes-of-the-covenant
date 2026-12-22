@@ -102,7 +102,7 @@ internal sealed partial class ChoiceButton : Button
     }
 
     /// <summary>The colours of the name, of the price or whatever is missing, and of everything else. What has to wait can still be read well.</summary>
-    public static (Color Name, Color Second, Color Rest) ColorsOf(ChoiceState state) => state switch
+    public static (Color Name, Color Second, Color Others) ColorsOf(ChoiceState state) => state switch
     {
         ChoiceState.Now => (Colors.White, Widgets.Gilt, new Color("c6cbd6")),
         ChoiceState.NotNow => (new Color("dadde3"), new Color("bdb193"), new Color("aeb3bd")),
