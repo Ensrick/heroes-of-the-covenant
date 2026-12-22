@@ -38,7 +38,7 @@ internal sealed partial class SquadCard : Button
         ClipContents = true;
         CustomMinimumSize = isLarge ? new Vector2(52, 72) : new Vector2(40, 54);
         foreach ((string state, string fill, string frame) in ((string, string, string)[])
-            [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3"), ("disabled", "262b35", "3f434c")])
+            [("normal", "17181c", "45403a"), ("hover", "2a2f39", "a5854c"), ("pressed", "343c4b", "a5854c"), ("hover_pressed", "4b5a73", "f3dfa8"), ("disabled", "262b35", "5f5138")])
         {
             StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
             box.SetBorderWidthAll(1);

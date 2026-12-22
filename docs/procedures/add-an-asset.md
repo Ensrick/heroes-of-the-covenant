@@ -12,7 +12,9 @@
    licences that are not allowed here.
 4. Add an entry to the pack's `SOURCES.toml`: title, author, address, date, licence, what was changed, and which AI tools
    were used, if any.
-5. Files above 2 MB need an agreement first. Git keeps them forever.
+5. Typefaces of the program itself are the exception: they lie in `game/fonts`, are named in the `REUSE.toml` and the
+   `export.ps1` of the repository, and have their entry in `game/fonts/SOURCES.toml`.
+6. Files above 2 MB need an agreement first. Git keeps them forever.
 
 ## The camera for sprites
 
