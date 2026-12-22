@@ -69,22 +69,24 @@ internal sealed partial class SmokeTest
         Check(strong.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal) && strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Easy to take", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, and comes next, not \"{strong.Text}: {strong.Detail}\"");
         await Photograph("goal-weak");
 
-        // The capital has fallen, but not its lord. A hamlet of theirs does not mean that there is another town.
+        // The capital has fallen, but not its lord. The army in front of it is all that is left to beat, as far as the player knows.
         Arrange(session, () =>
         {
             capital.Owner = session.HumanPlayer;
             capital.Guards.Clear();
         });
         await ClickOnArmy(home);
-        Check(Victory().Text == "Win: beat the last of Chaos" && Victory().Hint.Contains("Their first town is yours", StringComparison.Ordinal), $"without a town that the player knows, somebody is still left to beat, not \"{Victory().Text}: {Victory().Hint}\"");
-
-        // Once their last army is in sight, that is what is left to beat.
-        Arrange(session, () => rival.Position = grid.TilesWithin(home, 5 * Torus.StraightStep)
-            .Where(tile => session.Truth.Map.TerrainAt(tile).IsPassable && session.Truth.SiteAt(tile) is null && session.Truth.ArmyAt(tile) is null).MaxBy(tile => grid.Distance(tile, home)));
-        await ClickOnArmy(home);
         Check(Victory().Text == "Win: beat the army of Chaos" && Victory().Detail.StartsWith($"Strength {session.View.StrengthOf(rival.Squads)}, your army ", StringComparison.Ordinal),
             $"their last army is the way to victory, not \"{Victory().Text}: {Victory().Detail}\"");
         await Photograph("goal-army");
+
+        // Out of sight, somebody is still left to beat. A hamlet of theirs does not mean that there is another town.
+        GridPoint[] watched = [.. session.HumanArmies.Select(own => own.Position), .. session.HumanPlaces.Select(site => site.Position)];
+        Arrange(session, () => rival.Position = Enumerable.Range(0, grid.Count).Select(grid.PointAt)
+            .Where(tile => session.Truth.Map.TerrainAt(tile).IsPassable && session.Truth.SiteAt(tile) is null && session.Truth.ArmyAt(tile) is null)
+            .MaxBy(tile => watched.Min(own => grid.Distance(own, tile))));
+        await ClickOnArmy(home);
+        Check(Victory().Text == "Win: beat the last of Chaos" && Victory().Hint.Contains("Their first town is yours", StringComparison.Ordinal), $"without a town that the player knows, somebody is still left to beat, not \"{Victory().Text}: {Victory().Hint}\"");
         await FaceManyRivals();
     }
 
