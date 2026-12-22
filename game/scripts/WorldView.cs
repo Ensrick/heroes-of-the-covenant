@@ -241,7 +241,7 @@ public partial class WorldView : TileView
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, site.Name, Session.ColorOf(site.Owner), isDangerous: site.Guards.Count > 0 && site.Owner != Session.HumanPlayer,
+                centre, shape, site.Houses, site.Name, Session.ColorOf(site.Owner), isDangerous: site.Guards.Count > 0 && site.Owner != Session.HumanPlayer,
                 (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
         }
 
