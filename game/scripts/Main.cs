@@ -408,6 +408,7 @@ public partial class Main : Node
         _townScreen.Hide();
         _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
+        _world.TileDoubleClicked += tile => OpenTile(new GridPoint(tile.X, tile.Y));
         AddChild(_world);
         _overview.Begin(_world, session.HumanStart);
         _dialog.Hide();
@@ -544,6 +545,16 @@ public partial class Main : Node
         }
 
         RefreshStatus();
+    }
+
+    /// <summary>A double click enters a town or a village of the player. Anywhere else it does what a click does.</summary>
+    private void OpenTile(GridPoint tile)
+    {
+        ClickTile(tile, isOrder: false);
+        if (_build.IsVisibleInTree() && Place?.Position == tile)
+        {
+            EnterTown();
+        }
     }
 
     /// <summary>A left click selects and tells what is there. It never sends anybody anywhere, and it puts away the path on show.</summary>

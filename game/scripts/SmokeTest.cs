@@ -968,8 +968,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             (village.Owner, village.Followers, player.Gold) = (session.HumanPlayer, 14, 5000);
             village.Guards.Clear();
         });
-        await LookAt(village);
-        await Choose("Enter village");
+        await DoubleClickOn(village.Position);
         Check(main.TownScreen.Town == village && ButtonNamed($"{session.Content.Places[growth.Into].Name}: {EffectText.Gold(growth.Price)} gold") is { Disabled: true }, "a small village cannot become a town yet");
         BuildingDef house = session.Content.Buildings["base:counting-house"];
         await Choose("Treasury");
@@ -2386,6 +2385,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
             main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, Position = at, GlobalPosition = at }, inLocalCoords: true);
         }
 
+        await NextFrames();
+    }
+
+    /// <summary>The second of two quick clicks says that it is one.</summary>
+    private async Task DoubleClickOn(GridPoint tile)
+    {
+        await ClickOn(tile);
+        Vector2 at = Shown.ToScreen(tile);
+        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
         await NextFrames();
     }
 

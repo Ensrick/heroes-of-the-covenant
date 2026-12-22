@@ -74,15 +74,15 @@ and maps carry their own format versions.
 
 ### Added
 
-- Villages have work for followers too: they can build the first building of every industry, with room for 10 in each, and
-  whoever works there stays. Tell a village to grow and nobody leaves it. With 100 followers and 1,000 gold it becomes a
-  town. Saves of earlier versions do not open any more.
 - In a battle every squad of both sides has a card above the orders, with its health, its mana, how many are left and
   what it has been told. Squads can be selected, attacked and aimed at there. One bar for each hurt squad takes the
   place of one above every head, and gold and goods make room for the hints.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
+- Villages have work for followers too: they can build the first building of every industry, with room for 10 in each, and
+  whoever works there stays. Tell a village to grow and nobody leaves it. With 100 followers and 1,000 gold it becomes a
+  town. Saves of earlier versions do not open any more.
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
   lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
@@ -100,6 +100,7 @@ and maps carry their own format versions.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
 - Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never
   begin a battle that way, and stop when they meet something.
+- A double click on a town or a village of your own enters it.
 - The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
   message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
