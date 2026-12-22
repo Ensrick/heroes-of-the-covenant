@@ -174,17 +174,19 @@ internal sealed class BattleOrders(Brush brush)
             View(centre + (from * (radius - half))), View(centre + (from * (radius + half))), View(centre + (to * (radius + half))), View(centre + (to * (radius - half))), paint, paint);
     }
 
-    /// <param name="back">The middle of its blunt end.</param>
-    private void Wedge(Vector2 back, Vector2 ahead, float length, Color color, float strength)
+    /// <param name="end">The middle of its blunt end.</param>
+    private void Wedge(Vector2 end, Vector2 ahead, float length, Color color, float strength)
     {
-        Triangle(back - (ahead * 0.06f), length + 0.16f, length + 0.14f, new Color(Edge, 0.45f * strength));
-        Triangle(back, length, length, new Color(color, strength));
+        Triangle(end - (ahead * 0.06f), length + 0.16f, length + 0.14f, new Color(Edge, 0.45f * strength));
+        Triangle(end, length, length, new Color(color, strength));
 
         void Triangle(Vector2 middle, float high, float wide, Color paint)
         {
-            Vector2 aside = ahead.Orthogonal() * wide * 0.42f;
+            // Flat on the tilted ground it would lean to one side, and nobody could see where it points.
+            Vector2 back = View(middle);
             Vector2 tip = View(middle + (ahead * high));
-            brush.Quad(View(middle - aside), View(middle + aside), tip, tip, paint, paint);
+            Vector2 aside = (tip - back).Orthogonal() * (wide / high * 0.42f);
+            brush.Quad(back - aside, back + aside, tip, tip, paint, paint);
         }
     }
 
