@@ -100,7 +100,7 @@
     "faith": "base:chaos",
     "element": "base:chaos",
     "building": "base:library",
-    "mana": 55,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
