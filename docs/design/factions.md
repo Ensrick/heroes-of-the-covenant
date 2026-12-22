@@ -202,10 +202,10 @@ names are working titles, and all numbers are in `content/base/spells.json`.
 |---|---|---|---|
 | **Life** heals, shelters, and holds enemies in roots | none | Soothe | heals, and gives a little armour |
 | | library | Roots | an enemy hardly moves and has less armour |
-| | library | Shelter | some armour for everyone nearby, for long |
+| | library | Shelter | armour for everyone nearby |
 | | larger | Thorns | a little damage to all enemies nearby, and they are slow |
 | | larger | Vigour | heals, and gives more damage |
-| | great | Renewal | heals everyone nearby and gives them armour |
+| | great | Renewal | heals everyone nearby, and gives them much armour for a short time |
 | **Death** withers and frightens | none | Wither | damage, and the enemy hits less hard |
 | | library | Fear | an enemy hits far less hard and has less armour |
 | | library | Rot | a little damage, and far less armour for long |
@@ -230,7 +230,7 @@ names are working titles, and all numbers are in `content/base/spells.json`.
 | | larger | Fair Wind | speed and a little armour for everyone in a very wide circle |
 | | larger | Squall | a little damage to all enemies nearby, who are slow and weak for a moment |
 | | great | Storm | damage in a very wide circle, from very far |
-| **Earth** is slow, hard and heavy | none | Boulder | much damage from not so far, slow to cast |
+| **Earth** is slow, hard and heavy | none | Boulder | damage, and the enemy is dazed for a moment. Only from not so far, and slow to cast |
 | | library | Harden | very much armour for long, but slow |
 | | library | Mud | all enemies nearby are very slow and have less armour |
 | | larger | Stand Firm | much armour for everyone nearby, who are slower |
@@ -245,7 +245,7 @@ names are working titles, and all numbers are in `content/base/spells.json`.
 | **Water** heals, slows and chills | none | Frost | damage, and the enemy is slow |
 | | library | Fresh Water | heals, and gives speed |
 | | library | Chill | all enemies nearby are slow and weaker |
-| | larger | Healing Rain | heals everyone nearby |
+| | larger | Spring Rain | heals everyone nearby |
 | | larger | Freeze | all enemies close together can do hardly anything for a moment |
 | | great | Flood | damage in a wide circle, and all there are very slow |
 
@@ -259,7 +259,7 @@ These are the blends:
 | Life and Air | Soothe | Shelter, Swift Wind | Vigour, Fair Wind | Storm | the breath of life and the winds of spring |
 | Life and Earth | Boulder | Roots, Harden | Thorns, Stand Firm | Renewal | the fertile land, slow and patient |
 | Life and Fire | Flame | Shelter, Kindle | Vigour, Blaze | Renewal | the holy sun, which warms its own and burns the others |
-| Life and Water | Soothe | Roots, Fresh Water | Vigour, Healing Rain | Flood | the river that all life drinks from |
+| Life and Water | Soothe | Roots, Fresh Water | Vigour, Spring Rain | Flood | the river that all life drinks from |
 | Death and Order | Wither | Fear, Shield | Last Stand, Bind | Judgement | honours the dead and guards their rest, and leaves necromancy alone |
 | Death and Chaos | Wild Bolt | Rot, Frenzy | Grave Hands, Panic | Plague | violates the dead, and lets them rise against the living |
 | Death and Air | Sky Bolt | Fear, Gust | Grave Hands, Squall | Plague | the sick wind that carries fear and plague |
@@ -276,10 +276,10 @@ These are the blends:
 | Chaos and Fire | Wild Bolt | Frenzy, Fire Burst | Panic, Blaze | Fire Rain | the natural home of demons: terror and flames |
 | Chaos and Water | Wild Bolt | Rust, Chill | Rush, Freeze | Flood | the raging sea, with salt that eats iron |
 | Air and Earth | Boulder | Gust, Harden | Fair Wind, Tremor | Storm | the high mountains, where both meet |
-| Air and Fire | Sky Bolt | Swift Wind, Fire Burst | Squall, Blaze | Fire Rain | the wildfire that the wind drives on |
-| Air and Water | Frost | Gust, Fresh Water | Squall, Healing Rain | Storm | the weather: rain, squalls and storm |
+| Air and Fire | Sky Bolt | Swift Wind, Fire Burst | White Heat, Blaze | Storm | the wildfire, which lightning starts and the wind drives on |
+| Air and Water | Frost | Gust, Fresh Water | Squall, Spring Rain | Storm | the weather: rain, squalls and storm |
 | Earth and Fire | Boulder | Harden, Kindle | Tremor, White Heat | Fire Rain | the forge, and the mountain that spits fire |
-| Earth and Water | Boulder | Mud, Fresh Water | Stand Firm, Healing Rain | Flood | the marsh and the river, which wear everybody down |
+| Earth and Water | Boulder | Mud, Fresh Water | Stand Firm, Spring Rain | Flood | the marsh and the river, which wear everybody down |
 | Fire and Water | Flame | Fire Burst, Chill | Blaze, Freeze | Flood | burns and freezes by turns |
 
 ## In the prototype
@@ -288,7 +288,7 @@ These are the blends:
 - One window before a game asks for everything: who you are, who each of your rivals is, how many there are in a random
   world, and how hard it shall be. Every faction has six lists: Faith 1, Faith 2, primary, secondary and tertiary race,
   and culture. For a rival each of them can say "Any", which is different in every game. The window says what your choice
-  brings, and what is still missing.
+  brings, and explains the spells while the mouse rests on it.
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
 - Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
