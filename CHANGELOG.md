@@ -10,6 +10,14 @@ and maps carry their own format versions.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
+- The world has a finer grid: a tile is half as wide as before, and an army crosses about 13 of them in a turn. The
+  world itself stays the same, with the same places, travel times and sight. Places and armies keep their size on the
+  screen and reach over several tiles. The checker pattern is gone, and a frame shows the tile under the mouse.
+- Armies on the map stand in front of all places, and a click on the name or the crown of something means it, too.
+- Of many ways that cost the same, everybody takes one with few turns.
+- Turns of the computer take less time in worlds for many players, although these have four times as many tiles.
+- Saves have format 24. Games that were saved before cannot go on. Maps of your own still load, but their tiles are half
+  as wide now, so they are small worlds ([what to do](docs/procedures/make-a-map.md)).
 
 ### Added
 
@@ -32,7 +40,7 @@ and maps carry their own format versions.
   they come, and guard more gold then. Their bands trouble all players alike.
 - Fog: you only see what is close to your armies and places, and remember the rest as you last saw it. An army stops
   when it meets something that you did not know of. The fewer squads an army has, the closer others have to be to see
-  it, and rangers hide from everyone who is not right beside them.
+  it, and rangers hide from everyone who is not very close to them.
 - A first computer opponent, whose moves the camera follows as far as you see them. It explores, expands, recruits
   and builds up before it hunts for you. It avoids stronger enemies and protects its places. It knows no more than you
   would in its place.

@@ -1,7 +1,8 @@
 # Make a map
 
 Choose "Your own maps" where you start a game, and then "New map". A map begins with open grass, with a random world, or
-as a copy of a map of the game. Only its size can never be changed later.
+as a copy of a map of the game. Only its size can never be changed later. An army crosses about 13 tiles of open ground
+in a turn, and two players have enough room on a map that is 96 to 128 tiles wide.
 
 1. **Paint the land.** Choose a terrain and a brush below the map, and draw with the left mouse button. The world has no
    edge: what leaves the map on one side comes back on the other. Nobody can enter the sea, and mountains are slow. Roads
@@ -29,7 +30,7 @@ Three events to begin with:
 
 | When | Then |
 |---|---|
-| An army comes next to it | A stranger warns of the ogres, and the ogres appear |
+| An army comes within 2 steps of it | A stranger warns of the ogres, and the ogres appear |
 | After that one, and they hold the village | The villagers pay 100 gold and send two squads of archers |
 | Only Order, from turn 30 on | The game is lost |
 
@@ -41,5 +42,8 @@ Good to know:
   half a turn.
 - `dotnet run --project src/Covenant.Cli -c Release -- campaigns` lets the computer play all maps in
   `content/base/maps` against itself and shows who wins.
+- Maps from before the grid became finer still load and can be played, and nothing in them is changed. But a tile is
+  half as wide now, so they are small worlds: everything on them is twice as close, and armies see twice as much of
+  them. To give such a map its old size, paint it again on a larger one.
 - Every start is open: players can lead the people there, or bring a faction of their own. A map with a story can keep a
   start for its own people, or for the computer.

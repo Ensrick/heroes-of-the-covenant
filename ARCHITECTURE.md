@@ -45,7 +45,20 @@ bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to ke
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
 like any other place. The furthest zoom is limited so that no tile can appear twice on screen.
 
+A tile is much smaller than what stands on it. So the ground is drawn first, then all places, then all armies, each
+from the back to the front. A click goes through the same layers the other way round and means the first thing that
+covers it, its name included, and otherwise the ground.
+
+## How far somebody goes and sees
+
+`Torus.StraightStep` says how many movement points a step over open ground takes, and nothing else says how fine the
+grid is. Marches, sight and all other distances are counted in movement points. The battlefield has constants of its
+own.
+
+A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the
+ways to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.
+
 ## Known limits
 
-- The world is redrawn tile by tile whenever it changes. That is fine for placeholders, not for final art.
+- All of the world on the screen is drawn again whenever it changes. That is fine for placeholders, not for final art.
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.
