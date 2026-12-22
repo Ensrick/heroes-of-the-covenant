@@ -79,8 +79,38 @@ equal price. CI prints it for every pull request and fails unless
 - the version that each race has of them is also worth the price, give or take 10%. It fights the same battles as the
   standard one for that.
 
-Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. The
-unicorn is the farthest off, worth 9% more than it costs, and all others are within 6%.
+Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
+whom somebody can recruit are within 8% of their price. The check leaves out those whom nobody recruits: outlaw archers,
+who can only be hired, are worth 13% less than their price, and restless dead 13% more.
+
+Prices hold for the way in which the computer leads, so they moved when it began to keep
+[its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
+one squad after the other, and whoever fights hand to hand is worth more, because nobody arrives alone. These were too
+far from their worth, or stood in the way of the others:
+
+| | price before | worth in line | price now | worth now |
+|---|---|---|---|---|
+| Archers | 100 | 92 | 90 | 88 |
+| Armoured archers | 180 | 166 | 170 | 161 |
+| Mounted archers | 180 | 156 | 160 | 158 |
+| Rangers | 245 | 209 | 220 | 211 |
+| Light cavalry | 185 | 220 | 205 | 221 |
+| Heavy infantry | 280 | 319 | 310 | 324 |
+| Goblins | 140 | 148 | 145 | 148 |
+| Wolf riders | 185 | 189 | 190 | 201 |
+| Wild hunters | 225 | 193 | 200 | 188 |
+| Sun riders | 280 | 251 | 260 | 253 |
+| Water horses | 270 | 304 | 300 | 310 |
+| Cave trolls | 285 | 306 | 305 | 294 |
+| Living armours | 270 | 308 | 305 | 293 |
+| Marble guardians | 270 | 308 | 310 | 302 |
+| Walking trees | 290 | 339 | 350 | 368 |
+
+Goblins and wolf riders changed only so that all starting armies still cost the same. When armoured archers cost 165,
+five of their squads met four of light cavalry in the report, and nobody of the nine beat them any more. So they strike
+with 150 instead of 200 hand to hand, and shoot with 250 instead of 234. Now riders beat them again. What a squad needs
+every turn follows its price, so heavy infantry and light cavalry need one more armament, and four creatures more
+crystal.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
@@ -103,6 +133,10 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 | humans | 3.1% | 4.7% | 4.6% | 5.0% |
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
+
+Since the computer keeps its line, the 800 battles of the balance report say 3.2% for Celtic, 2.4% for Norse and 2.0%
+for medieval European, and 4.0%, 3.7% and 3.3% for three picks of humans, elves and dwarves. All of that is still within
+the 2% that CI allows. What follows was measured before.
 
 - **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
   brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
@@ -158,9 +192,9 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
-any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
-12 to 17% below the one that gets the most.
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 100 gold without
+any library, and 130, 150 and 170 gold with the library, the larger and the great one. The faith that gets the least is
+15 to 18% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
 more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
@@ -168,7 +202,13 @@ others.
 
 Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
 before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
-costs 60 instead of 65 and takes 55 armour instead of 60.
+costs 60 instead of 65.
+
+When armies began to stay together, half of all spells were worth too much or too little by more than 20%. What
+strengthens a squad for a time is worth more now, because everybody fights at once. All kept their mana, and 29 of them
+do something else for it: Kindle, Frenzy and Swift Wind add 63%, 65% and 45% damage instead of 90%, 80% and 60%, Stand
+Firm gives 28 armour instead of 55, Spring Rain heals 1,450 instead of 2,400, Storm hurts by 2,000 instead of 2,450, and
+Fire Burst by 3,200 instead of 2,250. The numbers of all of them are in `content/base/spells.json`.
 
 To stay within a few minutes, the report leaves out some things:
 
@@ -176,8 +216,8 @@ To stay within a few minutes, the report leaves out some things:
   unit. That is wrong by 2 or 3 gold.
 - One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
   levels, and two in one army are not measured.
-- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Gust,
-  Mend, Shield, Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Gust, Stand Firm and
+  Shelter, because at that moment another one does more for its mana. Alone each of them is
   worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
@@ -225,24 +265,25 @@ are battles won out of 400, so they are off by less than 5.
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
 | uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
-| advances into the middle of the enemies | 51% | 53% | 51% | | | |
-| sends each squad at the closest enemy | 28% | 17% | 14% | 32% | 24% | 19% |
-| sends everybody at the same enemy | 48% | 39% | 25% | 30% | 19% | 12% |
-| walks into the middle of the enemies | 1% | 1% | 0% | 0% | 0% | 0% |
-| waits until they are close, then uses "Automatic" | 42% | 50% | 45% | 73% | 83% | 83% |
-| gives no order at all | 17% | 21% | 17% | 43% | 44% | 26% |
+| advances into the middle of the enemies | 53% | 45% | 48% | | | |
+| sends each squad at the closest enemy | 30% | 17% | 16% | 32% | 24% | 19% |
+| sends everybody at the same enemy | 50% | 47% | 32% | 30% | 19% | 12% |
+| walks into the middle of the enemies | 0% | 1% | 1% | 0% | 0% | 0% |
+| waits until they are close, then uses "Automatic" | 31% | 41% | 43% | 73% | 83% | 83% |
+| gives no order at all | 18% | 22% | 20% | 43% | 44% | 26% |
 
 "Before" is the same report before squads could advance, when the computer sent its squads in one after the other. Then
 the best that a player could do was to wait for them. Now it keeps [its line](battles.md#how-the-computer-leads-squads),
-and to advance is as good as what the captains do. Who sends squads one by one still loses, because they arrive one by
-one.
+and to advance is about as good as what the captains do. Who sends squads one by one still loses, because they arrive
+one by one.
 
-In both columns champions choose their spells alone. Without that a player who never casts wins at most 10% of these
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 3% of these
 battles whatever else they do, because the other side does cast. Before, every battle that was led by hand was like that
 unless the player aimed each spell.
 
-Whoever attacks and only waits cannot win any more: about half of these battles end undecided with three squads, and 15
-to 25% of those with more, and then the attacker withdraws.
+Whoever attacks and only waits rarely wins any more, because the defenders wait too. Of these battles 78% end undecided
+with three squads, and about 45% with more, and then the attacker withdraws. Whoever waits as the defender wins as often
+as the captains do.
 
 ## Whole campaigns
 

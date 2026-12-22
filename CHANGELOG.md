@@ -162,6 +162,10 @@ and maps carry their own format versions.
   you told them before.
 - In battle the computer keeps its squads together instead of sending them in one after the other, and defenders let you
   come, unless you shoot farther or more than they do.
+- Archers cost less, and light cavalry and heavy infantry more, because an army that stays together is hard to shoot
+  down piece by piece. Some creatures cost more or less, too. Armoured archers strike less hard hand to hand and shoot a
+  little harder, and more than half of the spells do a little more or less for the same mana. Heavy infantry and light
+  cavalry need one more armament every turn.
 
 ### Added
 
