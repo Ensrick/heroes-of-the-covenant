@@ -956,7 +956,7 @@ public partial class Main : Node
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}"),
+                + (!takesFollowers ? $" {WhoComesHere(place)}" : _session.View.PlaceOf(place).HasGuilds ? string.Empty : " What the others need has to stand in a town of yours."),
             Nothing,
             recruits.Troops,
             recruits.Heroes,

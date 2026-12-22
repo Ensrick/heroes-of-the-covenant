@@ -65,6 +65,15 @@ internal sealed partial class SmokeTest
         TurnRow strong = main.TurnList.Rows.SkipWhile(row => row != Victory()).ElementAt(1);
         Check(strong.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal) && strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Weaker than you", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, and comes next, not \"{strong.Text}: {strong.Detail}\"");
         await Photograph("goal-weak");
+
+        // The capital has fallen, but not its lord. A hamlet of theirs does not mean that there is another town.
+        Arrange(session, () =>
+        {
+            capital.Owner = session.HumanPlayer;
+            capital.Guards.Clear();
+        });
+        await ClickOnArmy(home);
+        Check(Victory().Text == "Win: beat the last of Chaos" && Victory().Hint.Contains("Their first town is yours", StringComparison.Ordinal), $"without a town that the player knows, somebody is still left to beat, not \"{Victory().Text}: {Victory().Hint}\"");
         await FaceManyRivals();
     }
 
@@ -90,6 +99,17 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(session.HumanArmies.First().Position);
         Check(Victory().Text.StartsWith("Win: take ", StringComparison.Ordinal) && Victory().Detail == $"Strength {session.View.StrengthOf(session.Truth.DefendersAt(capital.Position))}, yours {session.View.StrengthOf(session.HumanArmies.First().Squads)}. 2 rivals left", $"one of them is out of the game: \"{Victory().Text}: {Victory().Detail}\"");
         await Photograph("goal-rivals");
+
+        // The player remembers that town, but its owner has lost everything since then.
+        Arrange(session, () =>
+        {
+            state.Players[1].IsDefeated = true;
+            state.Armies.RemoveAll(army => army.Owner == 1);
+            session.HumanArmies.First().Position = StepsFrom(session.Truth, session.HumanStart).Last();
+        });
+        await LookAt(session.HumanArmies.First().Position);
+        await ClickOnArmy(session.HumanArmies.First().Position);
+        Check(Victory().Text == $"Win: find {session.NameOf(3)}" && Victory().Detail.EndsWith("1 rival left", StringComparison.Ordinal), $"nobody has to take a town of someone who is out of the game: \"{Victory().Text}: {Victory().Detail}\"");
     }
 
     /// <summary>A temple alone calls nobody. The list leads to the buildings that do, one after the other, until somebody can join.</summary>
@@ -220,6 +240,15 @@ internal sealed partial class SmokeTest
         await Choose(HowToPlay.Title);
         await Photograph("large-how-to-play");
         await Press(Key.Escape);
+        await Press(Key.Escape);
+
+        // At a village everybody waits for a building in a town, and nobody has a line to spare for that.
+        Site village = session.Truth.State.Sites.Where(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Village).MinBy(site => session.Truth.Map.Grid.Distance(site.Position, session.HumanStart))!;
+        Arrange(session, () => village.Owner = session.HumanPlayer);
+        await LookAt(village);
+        await Choose("Recruit");
+        await Photograph("large-recruit-village");
+        Check(WordsInDialog().Any(text => text.EndsWith("What the others need has to stand in a town of yours.", StringComparison.Ordinal)), "the window of a village says where to build what is missing");
         await Press(Key.Escape);
 
         // Even folded away, the list warns of an army and says how the game is won.
