@@ -1,0 +1,284 @@
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What stands on a banner beside the colour of the side.</summary>
+internal enum SquadRank
+{
+    None,
+    Champion,
+    Lord,
+}
+
+/// <summary>
+/// A small banner above every squad in the colour of its side, so that one sees at a glance who belongs to whom. Every way to
+/// build has a cut of its own, and creatures and bandits carry a torn cloth. All sizes are in points of the screen.
+/// </summary>
+internal sealed class SquadBanners(Brush brush)
+{
+    /// <summary>From the head to the cloth. The bar of a squad that is hurt fits in between.</summary>
+    private const float Pole = 11;
+
+    /// <summary>One banner that is this much closer to the back of the squad takes over from another one.</summary>
+    private const float Better = 26;
+    private static readonly Color Dark = new("15120f");
+    private static readonly Color Wood = new("6e5236");
+    private static readonly Color Gold = new("f2c94c");
+    private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
+    private readonly Dictionary<int, Banner> _banners = [];
+
+    /// <summary>Where the pole of a banner begins, how large its cloth is, and how high everything is that stands there.</summary>
+    /// <param name="Top">Of the cloth or the sign over it, in its middle.</param>
+    internal readonly record struct Shown(Vector2 Head, Rect2 Cloth, Vector2 Top);
+
+    /// <summary>How the cloth of a side is cut. Null is for those who belong to nobody.</summary>
+    internal static readonly HouseShape?[] Cuts = [HouseShape.Gabled, HouseShape.Longhouse, HouseShape.Roundhouse, null];
+
+    /// <summary>The banner of a squad as it was drawn last, or null if it is not seen.</summary>
+    public Shown? Of(int squad) => _banners.TryGetValue(squad, out Banner? banner) && banner.IsSeen ? banner.Place : null;
+
+    /// <summary>Whose banner is at a point of the screen, or null.</summary>
+    public int? At(Vector2 screen, Predicate<int> isWanted)
+    {
+        foreach ((int squad, Banner banner) in _banners)
+        {
+            if (banner.IsSeen && isWanted(squad) && banner.Place.Cloth.Grow(3).HasPoint(screen))
+            {
+                return squad;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds places for all banners, each above somebody of its squad and none on another one.</summary>
+    /// <param name="squads">The heads of whoever is left of each squad, on the screen, and how it is ranked.</param>
+    /// <param name="area">In it everything has to stay.</param>
+    /// <param name="size">1 for the usual size.</param>
+    /// <param name="seconds">Of the player, since the last picture.</param>
+    public void Place(IReadOnlyList<(int Squad, SquadRank Rank, IReadOnlyList<(int Figure, Vector2 Head)> Heads)> squads, Rect2 area, float size, float seconds)
+    {
+        foreach (Banner banner in _banners.Values)
+        {
+            banner.IsSeen = false;
+        }
+
+        foreach ((int squad, SquadRank rank, IReadOnlyList<(int Figure, Vector2 Head)> heads) in squads)
+        {
+            if (heads.Count == 0)
+            {
+                continue;
+            }
+
+            if (!_banners.TryGetValue(squad, out Banner? banner))
+            {
+                _banners.Add(squad, banner = new Banner());
+            }
+
+            banner.Follow(heads, seconds);
+            banner.IsSeen = area.Grow(30).HasPoint(banner.Head);
+            banner.High = (22 * size) + (rank == SquadRank.None ? 0 : 15 * size);
+        }
+
+        // Whoever stands in front keeps the lowest place, and the poles of the others grow above it.
+        Vector2 cloth = new(24 * size, 22 * size);
+        List<Banner> placed = [];
+        foreach (Banner banner in _banners.Values.Where(banner => banner.IsSeen).OrderByDescending(banner => banner.Head.Y + (banner.Head.X * 0.001f)))
+        {
+            float up = 0;
+            for (int tries = 0; tries < 5; tries++)
+            {
+                Rect2 wanted = RectOf(banner, up);
+                if (placed.Find(other => wanted.Intersects(RectOf(other, other.Goal))) is not { } hit)
+                {
+                    break;
+                }
+
+                up += wanted.End.Y - RectOf(hit, hit.Goal).Position.Y + 1;
+            }
+
+            banner.Goal = up;
+            banner.Up = banner.IsNew ? up : Mathf.Lerp(banner.Up, up, 1 - MathF.Exp(-9 * seconds));
+            banner.IsNew = false;
+            placed.Add(banner);
+            Rect2 room = RectOf(banner, banner.Up);
+            Vector2 inside = room.Position.Clamp(area.Position + new Vector2(3, 3), (area.End - room.Size - new Vector2(3, 3)).Max(area.Position + new Vector2(3, 3)));
+            banner.Place = new Shown(banner.Head, new Rect2(inside.X, inside.Y + room.Size.Y - cloth.Y, cloth), new Vector2(inside.X + (cloth.X / 2), inside.Y));
+        }
+
+        Rect2 RectOf(Banner banner, float up) => new(banner.Head.X - (cloth.X / 2), banner.Head.Y - Pole - up - banner.High, cloth.X, banner.High);
+    }
+
+    /// <param name="edge">Of the cloth, or null for the usual one.</param>
+    /// <param name="strength">From 0 to 1.</param>
+    public void Draw(int squad, SquadRank rank, HouseShape? cut, Color color, Color? edge, float strength)
+    {
+        if (Of(squad) is not { } shown)
+        {
+            return;
+        }
+
+        float size = shown.Cloth.Size.X / 24;
+        Vector2 middle = shown.Cloth.GetCenter();
+
+        // The pole ends at the head, and stands a little beside the cloth if that carries a flag.
+        float pole = cut is HouseShape.Gabled ? 0 : -9 * size;
+        Vector2 foot = new(shown.Head.X, Math.Max(shown.Head.Y - 1, shown.Cloth.End.Y));
+        Vector2 top = new(middle.X + pole, shown.Cloth.Position.Y - (1 * size));
+        Line(foot, top, 4, new Color(Dark, 0.85f * strength));
+        Line(foot, top, 2, new Color(Wood.Lightened(0.2f), strength));
+        Cloth(middle, size, cut, color, edge, strength);
+        if (rank != SquadRank.None)
+        {
+            Sign(new Vector2(middle.X, shown.Cloth.Position.Y - (2 * size)), size, rank, strength);
+        }
+    }
+
+    /// <summary>The ring around the feet of somebody, with a dark edge, so that it is seen on every ground. Those of nobody are broken.</summary>
+    /// <param name="at">In tiles.</param>
+    public static void Ring(Brush brush, Vector2 at, float radius, Color color, bool isBroken, float strength)
+    {
+        brush.Ring(at, radius - 0.125f, radius + 0.03f, new Color(0.05f, 0.04f, 0.03f, 0.62f * strength));
+        if (!isBroken)
+        {
+            brush.Ring(at, radius - 0.1f, radius, new Color(color, strength));
+            return;
+        }
+
+        const int Pieces = 6;
+        color = new Color(color.Lightened(0.25f), strength);
+        for (int piece = 0; piece < Pieces; piece++)
+        {
+            for (int step = 0; step < 3; step++)
+            {
+                Vector2 from = Vector2.FromAngle((piece + (step * 0.21f)) * Mathf.Tau / Pieces);
+                Vector2 to = Vector2.FromAngle((piece + ((step + 1) * 0.21f)) * Mathf.Tau / Pieces);
+                brush.Quad(On(from, radius - 0.1f), On(from, radius), On(to, radius), On(to, radius - 0.1f), color, color);
+            }
+        }
+
+        Vector2 On(Vector2 way, float far) => Ground.ToView(at.X + (way.X * far), at.Y + (way.Y * far));
+    }
+
+    /// <summary>A crown for the lord and a star for every other champion.</summary>
+    /// <param name="foot">The middle of its lower edge.</param>
+    public void Sign(Vector2 foot, float size, SquadRank rank, float strength)
+    {
+        Color dark = new(Dark, strength);
+        Color gold = new(Gold, strength);
+        if (rank == SquadRank.Lord)
+        {
+            // Fans need a point from which all of the edge is seen.
+            foreach ((float larger, Color color, Color high) in ((float, Color, Color)[])[(1.3f, dark, dark), (1, gold, new Color(Gold.Lightened(0.45f), strength))])
+            {
+                Vector2 middle = foot + new Vector2(0, -3 * size);
+                brush.Fan(middle, high, [.. Crown.Select(point => (middle + ((point + new Vector2(0, 3)) * size * larger), color))]);
+            }
+
+            return;
+        }
+
+        Vector2 centre = foot - new Vector2(0, 6 * size);
+        foreach ((float larger, Color color, Color high) in ((float, Color, Color)[])[(1.35f, dark, dark), (1, gold, new Color(Gold.Lightened(0.5f), strength))])
+        {
+            brush.Fan(centre, high, [.. Enumerable.Range(0, 10).Select(corner =>
+                (centre + (Vector2.FromAngle((corner * Mathf.Tau / 10) - (Mathf.Pi / 2)) * size * larger * (corner % 2 == 0 ? 7.2f : 3.1f)), color))]);
+        }
+    }
+
+    private void Cloth(Vector2 middle, float size, HouseShape? cut, Color color, Color? edge, float strength)
+    {
+        // Each of these is seen as a whole from the middle of the cloth. All of them are 24 wide and 22 high.
+        Vector2[] shape = cut switch
+        {
+            // Hangs from a bar and ends in two points.
+            HouseShape.Gabled => [new(-9, -10), new(9, -10), new(9, 3), new(8, 10.5f), new(4, 7), new(0, 3.5f), new(-4, 7), new(-8, 10.5f), new(-9, 3)],
+
+            // A long triangle that flies to the side.
+            HouseShape.Longhouse => [new(-9, -10), new(0, -8.5f), new(12, -5), new(7, 0), new(3, 4), new(-3, 8), new(-9, 10)],
+
+            // Round, with two streamers.
+            HouseShape.Roundhouse => [new(-9, -10), new(2, -10), new(6, -8), new(8.5f, -4), new(12, -1), new(8, 1.5f), new(11, 6), new(5, 6), new(1, 8), new(-9, 8.5f)],
+
+            // Torn.
+            _ => [new(-9, -10), new(-1, -8.5f), new(10, -9.5f), new(7, -5), new(11, -1), new(6, 1), new(9, 7), new(3, 5), new(0, 10), new(-3, 6), new(-9, 9)],
+        };
+        Color light = new(edge ?? color.Lightened(0.42f), strength);
+        Layer(2.4f, new Color(Dark, strength), new Color(Dark, strength));
+        Layer(edge is null ? 0.5f : 1.1f, light, light);
+        Layer(-1.4f, new Color(color.Lightened(0.08f), strength), new Color(color.Darkened(0.16f), strength));
+        if (cut is HouseShape.Gabled)
+        {
+            Vector2 bar = middle + (new Vector2(0, -10.5f) * size);
+            Line(bar - new Vector2(11.5f * size, 0), bar + new Vector2(11.5f * size, 0), 4.4f, new Color(Dark, strength));
+            Line(bar - new Vector2(10.5f * size, 0), bar + new Vector2(10.5f * size, 0), 2.2f, new Color(Wood.Lightened(0.35f), strength));
+        }
+
+        // Folds, so that it looks like cloth.
+        Color fold = new(0, 0, 0, 0.16f * strength);
+        Line(middle + (new Vector2(-3.2f, -7.5f) * size), middle + (new Vector2(-3.8f, 5) * size), 2 * size, fold);
+        Line(middle + (new Vector2(2.6f, -7) * size), middle + (new Vector2(2.2f, 2.5f) * size), 1.6f * size, fold);
+
+        void Layer(float wider, Color inner, Color outer)
+        {
+            Vector2 centre = new(-1, -2.5f);
+            brush.Fan(middle + (centre * size), inner, [.. shape.Select(corner => (middle + ((corner + ((corner - centre).Normalized() * wider)) * size), outer))]);
+        }
+    }
+
+    private void Line(Vector2 from, Vector2 to, float wide, Color color)
+    {
+        Vector2 aside = (to - from).Normalized().Orthogonal() * wide / 2;
+        brush.Quad(from - aside, from + aside, to + aside, to - aside, color, color);
+    }
+
+    /// <summary>Follows the head that is seen highest near the middle of the squad, so that it covers nobody of its own.</summary>
+    private sealed class Banner
+    {
+        private int _bearer = -1;
+        private Vector2 _lag;
+
+        public Vector2 Head { get; private set; }
+
+        public float High { get; set; }
+
+        /// <summary>How much longer its pole should be, because another one stands in the way.</summary>
+        public float Goal { get; set; }
+
+        public float Up { get; set; }
+
+        public bool IsNew { get; set; } = true;
+
+        public bool IsSeen { get; set; }
+
+        public Shown Place { get; set; }
+
+        public void Follow(IReadOnlyList<(int Figure, Vector2 Head)> heads, float seconds)
+        {
+            float middle = heads.Average(one => one.Head.X);
+            (int Figure, Vector2 Head) best = heads.MinBy(one => ValueOf(one.Head));
+            int now = -1;
+            for (int number = 0; number < heads.Count; number++)
+            {
+                now = heads[number].Figure == _bearer ? number : now;
+            }
+
+            if (now < 0 || ValueOf(heads[now].Head) > ValueOf(best.Head) + Better)
+            {
+                // It goes over to somebody else within a moment, and does not jump.
+                _lag = _bearer < 0 ? Vector2.Zero : Head - best.Head;
+                _bearer = best.Figure;
+            }
+            else
+            {
+                best = heads[now];
+            }
+
+            _lag *= MathF.Exp(-7 * seconds);
+            Head = best.Head + _lag;
+
+            float ValueOf(Vector2 head) => head.Y + (0.6f * Math.Abs(head.X - middle));
+        }
+    }
+}
