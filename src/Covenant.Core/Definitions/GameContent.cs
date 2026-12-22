@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
 
