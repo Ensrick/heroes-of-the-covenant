@@ -87,6 +87,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 MoveArmy move => Move(move),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
+                GrowSettlement order => Grow(order),
+                KeepFollowers order => Keep(order),
                 PromoteLord order => Promote(order),
                 SendFollowers order => Send(order),
                 EnlistGuard order => Enlist(order),
@@ -385,6 +387,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.Recruited = 0;
         site.HasBuilt = false;
         site.Settled = 0;
+        site.KeepsEveryone = false;
         site.Work.Clear();
     }
 
@@ -488,6 +491,59 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.HasBuilt = true;
         site.Buildings.Add(building.Id);
         _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id));
+        return null;
+    }
+
+    /// <summary>The new town belongs to the people of whoever let it grow. Its guilds are still to be built.</summary>
+    private string? Grow(GrowSettlement order)
+    {
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (GrowthOf(site) is not { } growth)
+        {
+            return "refusal.cannot-grow";
+        }
+
+        if (site.Followers < growth.Followers)
+        {
+            return "refusal.not-enough-followers";
+        }
+
+        if (site.HasBuilt)
+        {
+            return "refusal.has-built";
+        }
+
+        Player player = State.Players[site.Owner];
+        if (player.Gold < growth.Price)
+        {
+            return "refusal.no-gold";
+        }
+
+        player.Gold -= growth.Price;
+        string before = site.Place;
+        (site.Place, site.HasBuilt, site.KeepsEveryone) = (growth.Into, true, false);
+        site.People ??= player.Faction;
+        _events.Add(new SettlementGrew(site.Owner, site.Id, before, growth.Into));
+        return null;
+    }
+
+    private string? Keep(KeepFollowers order)
+    {
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (PlaceOf(site).Kind != PlaceKind.Village)
+        {
+            return "refusal.nobody-leaves";
+        }
+
+        site.KeepsEveryone = order.Everyone;
         return null;
     }
 

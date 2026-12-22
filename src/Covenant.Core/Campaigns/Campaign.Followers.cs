@@ -50,12 +50,17 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// A village keeps a few followers, and those whom its owner has sent there. All others set out for the closest town of its
-    /// owner, if there is one.
+    /// A village keeps a few followers, those whom its owner has sent there, and everyone who works there. All others set out for
+    /// the closest town of its owner, if there is one, unless the owner lets the village grow.
     /// </summary>
     private void SendToTown(Site village)
     {
-        int leaving = village.Followers - Content.Rules.Followers.VillageKeeps - village.Settled;
+        if (village.KeepsEveryone)
+        {
+            return;
+        }
+
+        int leaving = Math.Min(village.Followers - Content.Rules.Followers.VillageKeeps - village.Settled, IdleAt(village));
         if (leaving > 0 && ClosestPlace(village.Owner, village.Position, IsTown) is { } town)
         {
             TakeFollowers(village, leaving);

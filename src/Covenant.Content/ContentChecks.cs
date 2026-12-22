@@ -380,15 +380,26 @@ internal static class ContentChecks
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
+        .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
         .. (place.Terrains ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
     ];
 
+    /// <summary>A step has to lead to something larger that can keep everything that stands there, and it always takes more followers than the one before.</summary>
+    private static IEnumerable<string> CheckGrowth(PlaceDef place, GrowthDef growth, GameContent content) =>
+    [
+        .. InRange(place.Id, "grows.followers", growth.Followers, 1, 10_000),
+        .. InRange(place.Id, "grows.price", growth.Price, 0, 1_000_000),
+        .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Town && place.Kind is PlaceKind.Village or PlaceKind.Town
+            && larger.Ceiling >= place.Ceiling && larger.Room >= place.Room && (larger.Grows is not { } next || next.Followers > growth.Followers)
+            ? (string[])[] : [$"{place.Id}: cannot grow into '{growth.Into}'. It takes a town with as much room for buildings and guards, which needs more followers for its own next step."],
+    ];
+
     private static bool CanStandAt(PlaceDef place, string id, GameContent content) => content.Buildings.TryGetValue(id, out BuildingDef? building)
-        && building.Tier <= place.Ceiling && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
+        && place.HasRoomFor(building) && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
 
     /// <summary>Guards fight together, so a place with all buildings that could stand there must not have room for more than an army.</summary>
     private static int LargestRoom(PlaceDef place, GameContent content) =>
-        place.Room + content.Buildings.Values.Where(building => building.Tier <= place.Ceiling).Sum(building => building.Room);
+        place.Room + content.Buildings.Values.Where(place.HasRoomFor).Sum(building => building.Room);
 
     /// <summary>A building can only extend one of a lower tier. So none of them can wait for itself, and every town has room for what it begins.</summary>
     private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
