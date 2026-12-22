@@ -104,6 +104,7 @@ internal static class EffectText
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
+            (place.OtherGuards is { Count: > 0 }, $"In random worlds they can also be: {string.Join("; ", (place.OtherGuards ?? []).Select(guards => Squads(content, guards.Select(squad => squad.Unit))))}"),
             (place.Room > 0, $"Its owner has room for {Rooms(place.Room)} of guards, each of them a follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
