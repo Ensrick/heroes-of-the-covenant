@@ -32,17 +32,20 @@ public sealed partial class Campaign
             return;
         }
 
+        // Whoever leaves had nothing to do, so nobody else begins or stops to work because of it.
         IReadOnlyList<UnitDef>[] guilds = [.. places.Select(GuardsFrom)];
+        int[] idle = [.. places.Select((place, number) => guilds[number].Count > 0 ? FreeToGoFrom(place) : 0)];
         for (int town = 0; town < places.Length; town++)
         {
-            for (int free = guilds[town].Count > 0 ? FreeRoomAt(places[town]) : 0; free > 0 && FreeToGoFrom(places[town]) > 0; free--)
+            for (int going = Math.Min(idle[town], FreeRoomAt(places[town])); going > 0; going--)
             {
                 SendGuard(places[town], guilds[town], (places[town], 0));
+                idle[town]--;
             }
         }
 
         // Only towns whose own room is full give followers away.
-        int[] givers = [.. Enumerable.Range(0, places.Length).Where(town => guilds[town].Count > 0 && FreeToGoFrom(places[town]) > 0 && FreeRoomAt(places[town]) == 0)];
+        int[] givers = [.. Enumerable.Range(0, places.Length).Where(town => idle[town] > 0 && FreeRoomAt(places[town]) == 0)];
         int[] wanting = [.. Enumerable.Range(0, places.Length).Where(place => FreeRoomAt(places[place]) > 0).OrderBy(place => IsTown(places[place]) ? 0 : 1)];
         if (givers.Length == 0 || wanting.Length == 0)
         {
@@ -58,7 +61,7 @@ public sealed partial class Campaign
                 for (int giver = 0; giver < givers.Length; giver++)
                 {
                     int cost = costs[giver].CostOf(places[place].Position);
-                    if (FreeToGoFrom(places[givers[giver]]) > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
+                    if (idle[givers[giver]] > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
                     {
                         closest = (givers[giver], cost);
                     }
@@ -71,6 +74,7 @@ public sealed partial class Campaign
 
                 // A town with guilds of its own trains whoever comes to guard it.
                 SendGuard(places[nearest.Town], guilds[place].Count > 0 ? guilds[place] : guilds[nearest.Town], (places[place], nearest.Cost));
+                idle[nearest.Town]--;
             }
         }
     }

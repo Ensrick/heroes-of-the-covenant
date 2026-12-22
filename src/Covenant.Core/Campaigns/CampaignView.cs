@@ -10,7 +10,7 @@ namespace Covenant.Core.Campaigns;
 /// A campaign as it is, or as somebody knows it, with everything that follows from it by the rules. Nothing here changes
 /// it: only <see cref="Campaign"/> carries out commands.
 /// </summary>
-public class CampaignView(GameContent content, WorldMap map, CampaignState state)
+public partial class CampaignView(GameContent content, WorldMap map, CampaignState state)
 {
     /// <summary>From here everyone is seen, even those who hide best: from two tiles away in any direction.</summary>
     public const int SmallestVisibility = 2 * Torus.DiagonalStep;
@@ -39,18 +39,17 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// <summary>The army on a tile, side by side with the guards of the site there. Empty when nobody would defend it.</summary>
     public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Guards ?? []];
 
-    /// <summary>Gold that the places of a player pay every turn.</summary>
-    public int IncomeOf(int player) =>
-        FixedMath.ApplyBasisPoints(State.Sites.Where(site => site.Owner == player).Sum(IncomeOf), State.Players[player].Income);
+    /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
+    public int IncomeOf(int player) => RealmOf(player).Income;
 
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + BuildingsAt(site).Sum(building => building.Income);
+    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income);
 
-    /// <summary>Goods that the places of a player make every turn.</summary>
-    public Goods YieldsOf(int player) => ShareOf(player, Goods.Sum(State.Sites.Where(site => site.Owner == player).Select(YieldsOf)));
+    /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
+    public Goods YieldsOf(int player) => RealmOf(player).Yields;
 
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(BuildingsAt(site).Select(building => building.Yields));
+    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)));
 
     /// <summary>
     /// Goods that the armies, guards, followers and buildings of a player need every turn. Guards need less, and so do armies
@@ -69,61 +68,51 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     }
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
-    public int NetIncomeOf(int player) => IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player));
+    public int NetIncomeOf(int player) => RealmOf(player).Net;
 
-    /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
+    /// <summary>The same for the owner of a place when one more squad has been recruited there. Whoever joins no longer works.</summary>
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
-        int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsAt(place, recruit), place, leaving: TakenBy(recruit)));
+        (int player, int leaving) = (place.Owner, TakenBy(recruit));
+        return RealmOf(player, TradeRulesOf(player), NeedsOf(player, NeedsAt(place, recruit), place, leaving: leaving), place, leaving: leaving).Net;
     }
 
     /// <summary>The same for the owner of a place when one of its guards, or mercenaries who stay there, have joined the army there.</summary>
     public int NetIncomeOf(Site place, Squad guard)
     {
         int player = place.Owner;
-        return IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, NeedsOf(player, guard), place, guard));
+        return RealmOf(player, TradeRulesOf(player), NeedsOf(player, NeedsOf(player, guard), place, guard)).Net;
     }
 
-    /// <summary>The same for the owner of a town when one more building stands there.</summary>
-    public int NetIncomeOf(Site town, BuildingDef building)
-    {
-        int player = town.Owner;
-        return IncomeOf(player) + FixedMath.ApplyBasisPoints(building.Income, State.Players[player].Income)
-            + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) + ShareOf(player, building.Yields) - NeedsOf(player) - building.Needs);
-    }
+    /// <summary>The same for the owner of a town when one more building stands there. It pays only as far as there are followers to work in it.</summary>
+    public int NetIncomeOf(Site town, BuildingDef building) => RealmWith(town, building).Net;
 
     /// <summary>What goods are worth to a player right now: more while they trade with a merchant.</summary>
     public TradeRules TradeRulesOf(int player) => State.Players[player].TradeDeal > 0 ? Content.Rules.Travellers.Trade : Content.Rules.Trade;
 
     /// <summary>What <see cref="NetIncomeOf(int)"/> of a player would be while they trade with a merchant.</summary>
-    public int NetIncomeWithDeal(int player) => IncomeOf(player) + Trade.GoldFor(Content.Rules.Travellers.Trade, YieldsOf(player) - NeedsOf(player));
+    public int NetIncomeWithDeal(int player) => RealmOf(player, Content.Rules.Travellers.Trade, NeedsOf(player)).Net;
 
     /// <summary>
     /// The same when one more squad has joined, and all armies of the player are away from their places, where nobody needs
     /// less. This is what everyone needs once they march.
     /// </summary>
-    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining), leaving: 0);
+    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining), null, leaving: 0);
 
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
-    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), TakenBy(recruit));
+    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, TakenBy(recruit));
 
-    private int NetIncomeOnTheMarch(int player, Goods joining, int leaving) =>
-        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true, leaving: leaving) - joining);
+    private int NetIncomeOnTheMarch(int player, Goods joining, Site? place, int leaving) =>
+        RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, marching: true, leaving: leaving) + joining, place, leaving: leaving).Net;
 
     /// <summary>
     /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
     /// does anyone go hungry.
     /// </summary>
-    public Hunger HungerOf(int player) => HungerOf(player, State.Players[player].Gold + IncomeOf(player), YieldsOf(player), NeedsOf(player));
+    public Hunger HungerOf(int player) => HungerOf(RealmOf(player), State.Players[player].Gold);
 
     /// <summary>The same for the owner of a town who has just bought a building there.</summary>
-    public Hunger HungerOf(Site town, BuildingDef building)
-    {
-        int player = town.Owner;
-        int gold = State.Players[player].Gold - building.Price + IncomeOf(player) + FixedMath.ApplyBasisPoints(building.Income, State.Players[player].Income);
-        return HungerOf(player, gold, YieldsOf(player) + ShareOf(player, building.Yields), NeedsOf(player) + building.Needs);
-    }
+    public Hunger HungerOf(Site town, BuildingDef building) => HungerOf(RealmWith(town, building), State.Players[town.Owner].Gold - building.Price);
 
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
@@ -131,12 +120,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
             .Concat(State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
             .Where(squad => NeedsOf(player, squad).Food > 0);
 
-    /// <param name="gold">All that the player has, with what their places pay.</param>
-    private Hunger HungerOf(int player, int gold, Goods yields, Goods needs)
+    /// <summary>What the owner of a town gets and needs every turn when one more building stands there.</summary>
+    private Realm RealmWith(Site town, BuildingDef building) => RealmOf(town.Owner, TradeRulesOf(town.Owner), NeedsOf(town.Owner) + building.Needs, town, building);
+
+    /// <param name="gold">What the player has before their places pay.</param>
+    private static Hunger HungerOf(Realm realm, int gold)
     {
-        TradeRules rules = TradeRulesOf(player);
-        Goods balance = yields - needs;
-        gold += Trade.GoldFor(rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
+        TradeRules rules = realm.Rules;
+        Goods balance = realm.Yields - realm.Needs;
+        gold += realm.Income + Trade.GoldFor(rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
         int missing = Math.Max(0, -balance.Food);
         int bought = missing;
         while (bought > 0 && gold + Trade.GoldForFood(rules, -bought) < 0)
@@ -144,7 +136,7 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
             bought--;
         }
 
-        return new Hunger(needs.Food, missing - bought);
+        return new Hunger(realm.Needs.Food, missing - bought);
     }
 
     /// <summary>All followers of a player who live somewhere or are on their way. Those who guard a place or fight are squads, and not among them.</summary>
@@ -231,11 +223,8 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
                 [.. way.Select(journey => journey.Guard).OfType<string>()]))
             .OrderBy(way => way.Arrives)];
 
-    /// <summary>
-    /// The followers of a place whom the end of the turn and a village that keeps only a few may send on: all with nothing to do
-    /// but those whom the owner has sent there.
-    /// </summary>
-    public static int FreeToGoFrom(Site site) => site.Followers - site.Settled;
+    /// <summary>The followers of a place whom the end of the turn may send on: all with nothing to do but those whom the owner has sent there.</summary>
+    public int FreeToGoFrom(Site site) => Math.Min(site.Followers - site.Settled, IdleAt(site));
 
     /// <summary>How many turns followers take on a way that costs this much: as long as the way is, and at least one.</summary>
     public int JourneyTurns(int cost)
@@ -591,9 +580,6 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
 
     private Goods WithSurcharge(Goods goods, Attitude attitude) => goods.Each(amount => WithSurcharge(amount, attitude));
-
-    /// <summary>What the difficulty leaves a player of what their places make.</summary>
-    private Goods ShareOf(int player, Goods goods) => goods.Each(amount => FixedMath.ApplyBasisPoints(amount, State.Players[player].Income));
 
     /// <summary>Ids of everything that stands in any town of a player. What helps the whole realm does so once, however many towns have it.</summary>
     private HashSet<string> BuildingsOf(int player) => [.. State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];

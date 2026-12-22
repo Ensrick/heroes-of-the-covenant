@@ -138,6 +138,7 @@ public partial class Main : Node
         Widgets.MakeButtonsStandOut();
         Widgets.MakeHeadings();
         AddChild(_sounds);
+        AddChild(new ExplanationMover());
         GetTree().NodeAdded += LetHear;
         BuildInterface();
         ShowWindowMode();
@@ -788,7 +789,7 @@ public partial class Main : Node
             Nothing,
             [followers.Guards],
             [
-                .. followers.CanSend ? [("Send followers", () => AskWhereToSend(place, place.Followers, AskAboutFollowers))] : ((string, Action)[])[],
+                .. followers.CanSend ? [("Send followers", () => AskWhereToSend(place, Math.Max(1, _session.View.IdleAt(place)), AskAboutFollowers))] : ((string, Action)[])[],
                 (followers.Switch.Text, followers.Switch.Pressed!),
                 ("Back", Nothing),
             ]);
@@ -804,16 +805,18 @@ public partial class Main : Node
         bool isByHand = campaign.State.Players[player].DirectsFollowers;
         bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
         int arriving = campaign.ArrivingAt(place);
+        int idle = campaign.IdleAt(place);
         string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
         string[] text =
         [
-            $"Here with nothing to do: {place.Followers}{sent}.",
+            idle < place.Followers ? $"Followers here: {place.Followers}{sent}. {idle} of them have nothing to do." : $"Here with nothing to do: {idle}{sent}.",
             arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
             $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
             DescribeNewGuards(place),
             isHostile ? "Its people do not go anywhere for you."
                 : isByHand ? "You send all followers yourself."
-                : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
+                : sent.Length > 0 ? "At the end of your turn, those with nothing to do whom you have not sent go where guards are wanted."
+                : idle < place.Followers ? "At the end of your turn, those with nothing to do go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
             place.Guards.Count > 0 ? "Instead of a recruit, a guard can join the army here for the same price." : string.Empty,
         ];
         return new FollowerChoices(
@@ -864,7 +867,8 @@ public partial class Main : Node
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
         _dialog.Ask(
             $"Send followers: {from.Name}",
-            $"{from.Followers} here have nothing to do. At a place of yours they live and stay, or each stands guard as one squad. "
+            $"Followers here: {from.Followers}, and {campaign.IdleAt(from)} of them have nothing to do. When more go, others leave their work. "
+                + "At a place of yours they live and stay, or each stands guard as one squad. "
                 + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
             back,
             Widgets.Form(("How many", count)),
@@ -1041,6 +1045,14 @@ public partial class Main : Node
         show();
     }
 
+    /// <summary>Sends so many followers to work in a district of a town, or lets them go by themselves without a number.</summary>
+    private void AssignWork(Site town, string district, int? workers)
+    {
+        CommandResult result = _session.Execute(new AssignWorkers(town.Id, district, workers));
+        Say(result.IsDone ? string.Empty : Text(result.Refusal!));
+        RefreshStatus();
+    }
+
     /// <summary>Shows the inside of the chosen town, where the player builds.</summary>
     private void EnterTown()
     {
@@ -1085,8 +1097,8 @@ public partial class Main : Node
         string[] spells = [.. _session.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
         (bool IsPresent, string Text)[] effects =
         [
-            (building.Income > 0, $"+{building.Income} gold per turn"),
-            (building.Yields != default, $"+{EffectText.Amounts(0, building.Yields)} per turn{change}"),
+            (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district{change}"),
+            (building.Pays && isFirst, $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
             (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
             (building.Training > 0, $"Recruits of this district start {building.Training} level higher"),
@@ -2038,7 +2050,7 @@ public partial class Main : Node
         _fame.Text = $"{view.FameOf(player)}";
         _fame.TooltipText = $"Fame: your places bring it. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
             + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
-            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
+            + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.WorkOf(player).Sum(industry => industry.Workers)} of them at work, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."
             + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, inside a town or with the Followers button of a place."
@@ -2122,6 +2134,8 @@ public partial class Main : Node
         "refusal.not-enough-followers" => "Not that many followers here have nothing to do.",
         "refusal.cannot-guard" => "The guilds cannot train them as these troops.",
         "refusal.no-room" => "There is not enough room for that many guards there.",
+        "refusal.no-work" => "Nobody finds work there.",
+        "refusal.no-workplace" => "There is not enough room for that many workers.",
         "refusal.not-a-guard" => "They do not guard this place.",
         "refusal.no-mercenary" => "These mercenaries are not here to be hired.",
         "refusal.not-for-sale" => "Nobody here sells that.",
@@ -2263,6 +2277,7 @@ public partial class Main : Node
             EffectsOf = EffectsOf,
             Build = Build,
             RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
+            Assign = AssignWork,
             FollowersOf = town => FollowersFor(town, Nothing),
             WaysToGuard = (town, followers) => WaysToGuard(town, town, fewest: 1, followers),
             SendElsewhere = (town, followers) => AskWhereToSend(town, followers, Nothing),

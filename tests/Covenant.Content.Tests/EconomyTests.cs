@@ -275,12 +275,12 @@ public class EconomyTests
         foreach (Func<Goods, int> good in (Func<Goods, int>[])[goods => goods.Drink, goods => goods.Armaments, goods => goods.Crystal])
         {
             Assert.Single(Content.Places.Values, place => place.Kind == PlaceKind.Village && good(place.Yields) > 0);
-            Assert.Single(Content.Buildings.Values.Where(building => good(building.Yields) > 0).Select(building => building.District).Distinct());
+            Assert.Single(Content.Buildings.Values.Where(building => good(building.YieldsPerWorker) > 0).Select(building => building.District).Distinct());
         }
 
         // Food comes from every village and town, and one district makes more of it.
         Assert.All(Content.Places.Values.Where(place => place.Kind is PlaceKind.Village or PlaceKind.Town), place => Assert.True(place.Yields.Food > 0, place.Id));
-        Assert.Single(Content.Buildings.Values.Where(building => building.Yields.Food > 0).Select(building => building.District).Distinct());
+        Assert.Single(Content.Buildings.Values.Where(building => building.YieldsPerWorker.Food > 0).Select(building => building.District).Distinct());
     }
 
     /// <summary>A great brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
@@ -295,6 +295,7 @@ public class EconomyTests
             Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } },
         });
         campaign.State.Sites[0].Buildings.AddRange(["base:brewery", "base:cellars"]);
+        campaign.State.Sites[0].Followers = 25;
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
     }

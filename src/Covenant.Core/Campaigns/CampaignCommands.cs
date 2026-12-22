@@ -62,6 +62,13 @@ public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand
 /// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
+/// <summary>
+/// Decides how many followers work in a district of a town of one's own. They stay until the owner decides something else, or
+/// loses the town. Recruits take those with nothing to do first.
+/// </summary>
+/// <param name="Workers">Null lets them go to work there by themselves again.</param>
+public sealed record AssignWorkers(string Site, string District, int? Workers) : CampaignCommand;
+
 /// <summary>Turns off where followers with nothing to do go by themselves at the end of each turn, or on again.</summary>
 /// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
 public sealed record DirectFollowers(bool ByHand) : CampaignCommand;

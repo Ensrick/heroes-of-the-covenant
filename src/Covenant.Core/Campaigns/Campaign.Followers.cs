@@ -231,6 +231,32 @@ public sealed partial class Campaign
         return null;
     }
 
+    private string? Assign(AssignWorkers order)
+    {
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (WorkAt(site).FirstOrDefault(industry => industry.District == order.District) is not { } industry)
+        {
+            return "refusal.no-work";
+        }
+
+        if (order.Workers is { } workers && (workers < 0 || workers > industry.Places))
+        {
+            return "refusal.no-workplace";
+        }
+
+        site.Work.RemoveAll(other => other.District == order.District);
+        if (order.Workers is { } wanted)
+        {
+            site.Work.Add(new WorkOrder(order.District, wanted));
+        }
+
+        return null;
+    }
+
     /// <summary>Followers leave a place. Those whom the owner has sent there are the last to go, because nothing else sends them on.</summary>
     private static void TakeFollowers(Site site, int leaving)
     {

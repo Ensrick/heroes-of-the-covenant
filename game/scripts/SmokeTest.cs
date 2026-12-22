@@ -74,6 +74,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await RuleOtherPeople();
         await SendFollowersByHand();
         await LeadThePeopleOfATown(string.Empty);
+        await SendFollowersToWork(string.Empty);
         await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
@@ -714,7 +715,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph($"{pictures}town-guard-joined");
 
         // The number that the player writes counts at once. More than there is room for do not go.
-        LineEdit howMany = Find<SpinBox>(main.TownScreen).Single().GetLineEdit();
+        LineEdit howMany = main.TownScreen.HowMany.GetLineEdit();
         await ScrollTo(howMany);
         await WriteInto(howMany, "2");
         await Choose($"Stand guard as {recruit.Name}");
@@ -753,6 +754,55 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
 
         bool InTown(Site town) => main.TownScreen.Town == town && !main.Dialog.Visible;
+    }
+
+    /// <summary>
+    /// Followers of a capital go to work by themselves as soon as something stands there. The player decides how many brew, and
+    /// then leaves it to them again. The top line shows at once what that changes.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task SendFollowersToWork(string pictures)
+    {
+        const string Brewing = "base:brewing";
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () => (player.Gold, capital.Followers) = (1000, 20));
+        await LookAt(capital);
+        await Choose("Enter town");
+        Check(!main.TownScreen.Work.Fields.Any(), "without a building nobody finds work");
+        BuildingDef house = session.Content.Buildings["base:counting-house"];
+        int before = campaign.NetIncomeOf(session.HumanPlayer);
+        await Choose("Treasury");
+        await Choose(house.Name);
+        Check(main.TownScreen.Work.Fields.Single() is { Value: 20 } && campaign.NetIncomeOf(session.HumanPlayer) == before + (20 * house.IncomePerWorker),
+            "everyone with nothing to do works in the first building that has work for them");
+
+        Arrange(session, () => capital.Buildings.AddRange(["base:brewery", "base:market"]));
+        await Press(Key.Escape);
+        await Choose("Enter town");
+        SpinBox[] fields = [.. main.TownScreen.Work.Fields];
+        Check(fields.Length == 3 && fields.Sum(field => field.Value) == 20, "the town shows who works in every industry");
+        await ScrollTo(fields[0]);
+        await WriteInto(fields[0].GetLineEdit(), "7");
+        await Press(Key.Enter);
+        Check(capital.Work.SequenceEqual([new WorkOrder(Brewing, 7)]) && Brewers() == 7 && InTown(), $"the player decides how many brew, not \"{main.Message}\"");
+        Check(main.Stores.First().Text == $"{EffectText.Gold(player.Gold)} ({campaign.NetIncomeOf(session.HumanPlayer):+0;-0;0})", "the top line shows what that changes");
+        Check(!ButtonsNamed("By themselves").First().ButtonPressed && ButtonsNamed("By themselves").Skip(1).All(button => button.ButtonPressed), "only there the player has decided");
+        await Photograph($"{pictures}work");
+        await RestMouseOn(ButtonsNamed("By themselves").First());
+        await Photograph($"{pictures}work-hint");
+        await Pick("By themselves");
+        Check(capital.Work.Count == 0 && ButtonsNamed("By themselves").First().ButtonPressed, "followers go to work by themselves again");
+        await Press(Key.Escape);
+        await SaveAndLoad();
+
+        int Brewers() => campaign.WorkAt(capital).Single(industry => industry.District == Brewing).Workers;
+
+        bool InTown() => main.TownScreen.Town == capital && !main.Dialog.Visible;
     }
 
     /// <summary>
@@ -1437,6 +1487,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
         await LeadThePeopleOfATown("large-");
+        await SendFollowersToWork("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");
@@ -1979,8 +2030,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         Check(control.TooltipText.Length > 0, $"'{control}' has an explanation");
         await ScrollTo(control);
-        await MoveMouse(control.GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
+        Vector2 mouse = control.GetGlobalRect().GetCenter();
+        await MoveMouse(mouse, by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+        Check(!main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>().Any(open => open.Visible && new Rect2(open.Position, open.Size).HasPoint(mouse)),
+            $"an explanation never lies under the mouse, but that of '{control}' does");
     }
 
     private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true)

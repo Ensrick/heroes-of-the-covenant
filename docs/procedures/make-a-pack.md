@@ -51,6 +51,17 @@ Since there is food, a pack from before needs a few more numbers:
 
 Nothing warns you when you forget the last two. Then nobody makes food there, or nobody needs any.
 
+## Who works
+
+Buildings no longer make anything by themselves: followers do who work in their district. A pack with buildings or towns
+of its own needs these numbers:
+
+- `buildings.json`: `incomePerWorker` in place of `income`, and `yieldsPerWorker` in place of `yields`. Every follower
+  who works in the district makes that much each turn, and all buildings of a district add up. The open set has 2 for the
+  first building of a district and 1 for each further one, and twice as much for food. With the old names the pack does
+  not load.
+- `places.json`: `workplaces` for every place with a `ceiling`, like 25. So many followers find work in each district.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record

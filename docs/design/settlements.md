@@ -119,13 +119,14 @@ screen.
 
   | District | Buildings | Price in gold | What they add |
   |---|---|---|---|
-  | Provisions | market, bakers, granary | 75, 150, 225 | 20, 30 and 40 food per turn |
-  | Treasury | counting house, vaults, mint | 75, 150, 225 | 10, 15 and 20 gold per turn |
-  | Brewing | brewery, cellars, great brewery | 75, 150, 225 | 10, 15 and 20 drink per turn |
-  | Smithing | smithy, weaponsmiths, armourers | 75, 150, 225 | 10, 15 and 20 armaments per turn |
-  | Temple | town temple, shrines, magic workshops | 75, 150, 225 | 10, 15 and 20 crystal per turn |
+  | Provisions | market, bakers, granary | 75, 150, 225 | 4, 2 and 2 food per turn from every worker |
+  | Treasury | counting house, vaults, mint | 75, 150, 225 | 2, 1 and 1 gold per turn from every worker |
+  | Brewing | brewery, cellars, great brewery | 75, 150, 225 | 2, 1 and 1 drink per turn from every worker |
+  | Smithing | smithy, weaponsmiths, armourers | 75, 150, 225 | 2, 1 and 1 armaments per turn from every worker |
+  | Temple | town temple, shrines, magic workshops | 75, 150, 225 | 2, 1 and 1 crystal per turn from every worker |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
+- The five districts where followers [work](#work) are its industries. Without workers they make nothing.
 - Everyone should be able to do without one of the districts, but not without noticing. [Balance](balance.md) says how
   that is measured.
 
@@ -279,15 +280,15 @@ When a place is conquered, whatever kind of place it is:
 
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
 follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food
-that all of them eat. At the end of each turn followers with nothing to do go to the defence of towns, and last to that
-of other places, see [Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live
-at or guard a place of their own, or away to a place of others. What the player has decided stays as it is, and the
-player can turn off where followers go at the end of the turn. Only the owner knows how many followers a place has and
-who is on the way. The owner hears when their followers arrive, go on, are lost or flee, and can show their ways on the
-map. Squads that fall in a battle are the ones who fell in the siege, so nobody else is lost then.
-[Mercenaries](#travellers) take no follower.
+that all of them eat, and [work](#work) in the districts of towns. At the end of each turn followers with nothing to do
+go to the defence of towns, and last to that of other places, see [Garrisons](#garrisons). The player can also send
+followers with nothing to do themselves: to live at or guard a place of their own, or away to a place of others. What
+the player has decided stays as it is, and the player can turn off where followers go at the end of the turn. Only the
+owner knows how many followers a place has and who is on the way. The owner hears when their followers arrive, go on,
+are lost or flee, and can show their ways on the map. Squads that fall in a battle are the ones who fell in the siege,
+so nobody else is lost then. [Mercenaries](#travellers) take no follower.
 
-**Decided, not built yet**: work, deciding yourself who works where, and mines. A Great Temple has no creatures of
+**Decided, not built yet**: work in villages, and mines. A Great Temple has no creatures of
 its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
@@ -361,6 +362,50 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 - Which way they take, if others can stop them, and if troops can protect them.
 - If followers keep their faith when they move. That decides who can be recruited in a [captured town](#captured-towns).
 - If a town without any followers still keeps a player [in the game](world.md#victory-and-defeat).
+
+## Work
+
+**Decided**
+
+- Followers work in the districts of a settlement. How many find work in each industry depends on how far the settlement
+  has come: 10 in a village, 25 in a town and 60 in a city.
+- They go to work by themselves: first where they end a shortage of food, then of other goods, then wherever else there
+  is work. Only those who are left over guard towns, and then other places.
+- You can decide yourself who works where. That stays as it is.
+
+**Built**: work in capitals and smaller towns, with room for 25 in each industry. The [screen of a town](#towns) has a
+line for each industry. It says what is made there and how many work there, takes another number, and lets followers go
+by themselves again. The computer goes by the same rules, and leaves all of them to go by themselves.
+
+**Decided, not built yet**: work in villages, which have no industries yet, and in cities, which do not exist yet.
+
+**Provisional**
+
+- A district is an industry as soon as a building stands there that gives work. Each worker makes what all of its
+  buildings add up to: 2 units with the first and 1 more with each further one, and twice as much in provisions. The
+  numbers are `yieldsPerWorker` and `incomePerWorker` in `content/base/buildings.json`, and the room is `workplaces` in
+  `content/base/places.json`.
+- Nobody has to wait for work, and nobody has to be sent. Whoever has nothing to do counts as a worker at once, and what
+  the top line shows is what the next turn pays.
+- When nothing is short, followers work where the next one brings the most gold, at the prices that the realm gets right
+  now. That is often the treasury, because gold is always worth the same, while goods that are left over bring less and
+  less. Nobody works for less than one gold piece per turn. They have nothing to do then, and can stand guard.
+- Work comes before the defence, as decided. So a realm with few followers has few guards at the places that it takes,
+  until its treasury is full. A player who wants guards sooner sends them, or decides that fewer work.
+- When you have decided how many work in an industry, the others go around that. If there are too few followers for all of
+  your numbers, the oldest industry of the town gets its workers first. The numbers still hold when there are enough
+  again. They end when the town changes hands.
+- Recruits take followers with nothing to do first, and then those who bring the least. The button of a recruit counts
+  what their work brought. When followers are sent somewhere, those with nothing to do go first as well.
+- Followers whom the player has sent to live in a town work there like all others.
+- People of a hostile faith work for a ruler whom they do not join. If they should is open.
+- Nobody knows who works for others.
+
+**Open**
+
+- If a walk between two industries should take a turn.
+- If workers in the temple district heal armies, see [Districts](#districts).
+- What unrest, hunger or a siege does to work.
 
 ## Garrisons
 

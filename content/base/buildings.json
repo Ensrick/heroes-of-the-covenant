@@ -187,7 +187,7 @@
     "district": "base:treasury",
     "tier": 1,
     "price": 75,
-    "income": 10
+    "incomePerWorker": 2
   },
   {
     "id": "base:vaults",
@@ -196,7 +196,7 @@
     "tier": 2,
     "price": 150,
     "after": "base:counting-house",
-    "income": 15
+    "incomePerWorker": 1
   },
   {
     "id": "base:mint",
@@ -205,7 +205,7 @@
     "tier": 4,
     "price": 225,
     "after": "base:vaults",
-    "income": 20
+    "incomePerWorker": 1
   },
   {
     "id": "base:market",
@@ -213,7 +213,7 @@
     "district": "base:provisions",
     "tier": 1,
     "price": 75,
-    "yields": { "food": 20 }
+    "yieldsPerWorker": { "food": 4 }
   },
   {
     "id": "base:bakers",
@@ -222,7 +222,7 @@
     "tier": 2,
     "price": 150,
     "after": "base:market",
-    "yields": { "food": 30 }
+    "yieldsPerWorker": { "food": 2 }
   },
   {
     "id": "base:granary",
@@ -231,7 +231,7 @@
     "tier": 4,
     "price": 225,
     "after": "base:bakers",
-    "yields": { "food": 40 }
+    "yieldsPerWorker": { "food": 2 }
   },
   {
     "id": "base:brewery",
@@ -239,7 +239,7 @@
     "district": "base:brewing",
     "tier": 1,
     "price": 75,
-    "yields": { "drink": 10 }
+    "yieldsPerWorker": { "drink": 2 }
   },
   {
     "id": "base:cellars",
@@ -248,7 +248,7 @@
     "tier": 2,
     "price": 150,
     "after": "base:brewery",
-    "yields": { "drink": 15 }
+    "yieldsPerWorker": { "drink": 1 }
   },
   {
     "id": "base:great-brewery",
@@ -257,7 +257,7 @@
     "tier": 4,
     "price": 225,
     "after": "base:cellars",
-    "yields": { "drink": 20 }
+    "yieldsPerWorker": { "drink": 1 }
   },
   {
     "id": "base:smithy",
@@ -265,7 +265,7 @@
     "district": "base:smithing",
     "tier": 1,
     "price": 75,
-    "yields": { "armaments": 10 }
+    "yieldsPerWorker": { "armaments": 2 }
   },
   {
     "id": "base:weaponsmiths",
@@ -274,7 +274,7 @@
     "tier": 2,
     "price": 150,
     "after": "base:smithy",
-    "yields": { "armaments": 15 }
+    "yieldsPerWorker": { "armaments": 1 }
   },
   {
     "id": "base:armourers",
@@ -283,7 +283,7 @@
     "tier": 4,
     "price": 225,
     "after": "base:weaponsmiths",
-    "yields": { "armaments": 20 }
+    "yieldsPerWorker": { "armaments": 1 }
   },
   {
     "id": "base:town-temple",
@@ -291,7 +291,7 @@
     "district": "base:temple-district",
     "tier": 1,
     "price": 75,
-    "yields": { "crystal": 10 }
+    "yieldsPerWorker": { "crystal": 2 }
   },
   {
     "id": "base:shrines",
@@ -300,7 +300,7 @@
     "tier": 2,
     "price": 150,
     "after": "base:town-temple",
-    "yields": { "crystal": 15 }
+    "yieldsPerWorker": { "crystal": 1 }
   },
   {
     "id": "base:magic-workshops",
@@ -309,7 +309,7 @@
     "tier": 4,
     "price": 225,
     "after": "base:shrines",
-    "yields": { "crystal": 20 }
+    "yieldsPerWorker": { "crystal": 1 }
   },
   {
     "id": "base:guardhouse",

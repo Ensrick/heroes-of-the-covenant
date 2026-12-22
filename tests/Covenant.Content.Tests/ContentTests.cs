@@ -141,6 +141,13 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:pit: yields.drink is -1, outside")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:ford", "name": "Ford", "kind": "town", "tier": 2, "ceiling": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:ford: something can be built here, so followers need 'workplaces'")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
     [InlineData(
         "units/heroes.json",

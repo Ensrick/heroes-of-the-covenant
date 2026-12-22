@@ -44,14 +44,19 @@ and maps carry their own format versions.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who
   guards it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
-- Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level,
   instead of lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 
+- Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
+- Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
+  towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
+
 ### Added
 
+- Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
+  screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves.
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
   lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
