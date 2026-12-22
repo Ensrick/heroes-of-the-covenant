@@ -1296,7 +1296,9 @@ public partial class Main : Node
             return goal != army.Position && view.PlanTravel(army, goal) is { } plan && IsAttack(plan);
         }
 
-        return CampaignView.MovementLeft(army.Squads) > 0
+        // The same goes for a way that is only shown so far, and begins with a step for which too little movement is left.
+        bool isMarkedTooFar = army.Id == Selected?.Id && _world.Plan is { ReachableSteps: 0 };
+        return !isMarkedTooFar && CampaignView.MovementLeft(army.Squads) > 0
             && Torus.Directions.Select(step => view.Map.Grid.Offset(army.Position, step))
                 .Any(tile => view.Map.TerrainAt(tile).IsPassable && view.PlanTravel(army, tile) is { Path.Steps.Count: 1, ReachableSteps: 1 });
     }
