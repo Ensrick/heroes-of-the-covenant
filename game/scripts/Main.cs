@@ -947,11 +947,13 @@ public partial class Main : Node
 
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
         bool takesFollowers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower);
+        bool isMissingATown = !_session.View.PlaceOf(place).HasGuilds
+            && recruits.Troops.SelectMany(group => group).Concat(recruits.Heroes).Any(choice => choice.State == ChoiceState.Locked);
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (!takesFollowers ? $" {WhoComesHere(place)}" : _session.View.PlaceOf(place).HasGuilds ? string.Empty : " What the others need has to stand in a town of yours."),
+                + (!takesFollowers ? $" {WhoComesHere(place)}" : isMissingATown ? " What the others need has to stand in a town of yours." : string.Empty),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
