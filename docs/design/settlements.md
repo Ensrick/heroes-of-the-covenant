@@ -34,10 +34,11 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   buildings of its own, larger ones for higher tiers. The whole town is in sight at once.
 - A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold or
   for the next turn, and a dark one for the building that it extends.
-- A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and one more
-  click on the same plot builds, like the button in the list beside the picture. Two clicks without a pause build nothing,
-  because nobody can read the price that fast. The mouse on a plot lights up its button in the list, and the other way
-  round. Whatever stands there explains itself while the mouse rests on it.
+- A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and why it
+  has to wait. Where nothing is missing, one more click on the same plot builds, like the button in the list beside the
+  picture. Two clicks without a pause build nothing, because nobody can read the price that fast. The mouse on a plot
+  lights up its button in the list, and the other way round. Whatever stands there explains itself while the mouse rests
+  on it.
 - In the list, what stands has a check mark, what can be built now a gilt frame, and the rest is dark and says what is
   missing: gold in red, or another building.
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
@@ -417,10 +418,10 @@ there.
   is work. Only those who are left over guard towns, and then other places.
 - You can decide yourself who works where. That stays as it is.
 
-**Built**: work in capitals, smaller towns and villages, with room for 25 in each industry of a town. The [screen of a town](#towns) has a
-line for each industry. It says what is made there and how many work there, takes another number, and lets followers go
-by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves, except that it
-wants a guard at each of its places.
+**Built**: work in capitals, smaller towns and villages, with room for 25 in each industry of a town. The
+[screen of a town](#towns) has a card for each industry. It says what is made there, shows how many of its places are
+taken, takes another number, and lets followers go by themselves again. The computer goes by the same rules. It leaves
+all of them to go by themselves, except that it wants a guard at each of its places.
 
 Villages have work too, for 10 in each industry, as soon as one is built there.
 

@@ -427,7 +427,7 @@ internal sealed class TownPainter
             {
                 things.Add((at.X + at.Y, () => Quietly(() => _scenery.Home(_houses, at, 1.12f + (hash % 5 * 0.05f), (int)(hash % 3), Dull))));
             }
-            else if (hash % 5 < 2)
+            else if (hash / 97 % 5 < 3)
             {
                 // Houses stand in rows. Trees do not.
                 Vector2 grows = Ground.FromView(spot + new Vector2((hash / 7 % 29) - 14, (hash / 211 % 13) - 6));

@@ -54,7 +54,7 @@ public partial class TownScreen : Control
 
     // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
     private readonly Dictionary<TownPart, Button> _tabs = [];
-    private readonly HFlowContainer _races = new();
+    private readonly HBoxContainer _races = new();
     private readonly SignLabel _living = new(SignShape.Followers);
     private readonly VBoxContainer _recruiting = new();
     private readonly Label _aboutRecruits = LongLabel();
@@ -269,7 +269,11 @@ public partial class TownScreen : Control
         _chosen = districts.FindIndex(district => district.District.Id == _district);
         _picture.Choose = number => Choose(districts[number].District.Id);
         _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
-        _picture.Describe = (number, plot) => (districts[number].Buildings[plot].Name, StateOf(town, districts[number].Buildings[plot], offers));
+        _picture.Describe = (number, plot) =>
+        {
+            BuildingDef building = districts[number].Buildings[plot];
+            return (building.Name, StateOf(town, building, offers), NextFor(town, building, offers, gold));
+        };
         _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
         _picture.Points = LightUp;
         _picture.Show(
@@ -306,7 +310,9 @@ public partial class TownScreen : Control
 
         _choices.Clear();
         int idle = campaign.IdleAt(town);
-        _living.Text = $"{town.Followers}, {idle} idle";
+
+        // On a low screen this has to fit in one line with everything else, and the explanation has the rest.
+        _living.Text = FreeArea().Size.Y < LowScreen ? $"{idle} idle" : $"{idle} of {town.Followers} idle";
         _living.TooltipText = $"Followers here: {town.Followers}, and {idle} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
         ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
@@ -391,6 +397,7 @@ public partial class TownScreen : Control
         _sending.AddChild(_howMany);
         _sending.AddChild(Widgets.Button("Send elsewhere", () => SendElsewhere(_town!, Widgets.NumberIn(_howMany))));
         _switch = Widgets.Button(string.Empty, () => FollowersOf(_town!).Switch.Pressed!());
+        _switch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         _guarding.AddThemeConstantOverride("h_separation", 3 * Gap);
         foreach (Control[] rows in (Control[][])[[_aboutFollowers, _guards], [_sending, _waysToGuard, _switch]])
@@ -515,7 +522,7 @@ public partial class TownScreen : Control
         float inside = _ground.Size.X - (2 * PanelMargin) - 12;
         bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
         _guarding.Columns = hasHalves ? 2 : 1;
-        _work.PutSideBySide(hasHalves ? 2 : 1);
+        _work.Columns = hasHalves ? 2 : 1;
         foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
         {
             float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;
@@ -561,6 +568,10 @@ public partial class TownScreen : Control
 
     private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
         town.Buildings.Contains(building.Id) ? "built" : offers.Contains(building) ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+
+    /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
+    private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
+        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "Not this turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
 
     /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
     private void LightUp((int Lot, int Plot)? at)

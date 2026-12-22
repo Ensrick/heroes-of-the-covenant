@@ -12,6 +12,9 @@ internal sealed class TownPlan
     /// <summary>Of the square, along the ground from its middle, in tiles.</summary>
     public const float SquareReach = 0.95f;
 
+    /// <summary>How far the ground of a plot reaches from its middle, for every tile that its building is large.</summary>
+    public const float PlotReach = 0.42f;
+
     /// <summary>From one lot to the next, in tiles like all other distances along the ground.</summary>
     private const float Street = 0.5f;
     private const float SmallReach = 1.5f;
@@ -120,9 +123,6 @@ internal sealed class TownPlan
 
     /// <summary>The corners of the ground of one plot.</summary>
     public Vector2[] CornersOf(int lot, int plot) => CornersAround(PlotsOf(lot)[plot], PlotReach * SizeOn(lot));
-
-    /// <summary>How far the ground of a plot reaches from its middle, for every tile that its building is large.</summary>
-    public const float PlotReach = 0.42f;
 
     /// <summary>Whether a point of the ground is on the main street or the square.</summary>
     /// <param name="beside">How far from their edge it may be, in tiles.</param>
