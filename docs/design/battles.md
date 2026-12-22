@@ -22,8 +22,12 @@
 
 **Provisional**
 
-- The view shows everybody by itself, and gives way when somebody would leave it. The wheel, the arrow keys, the middle
-  mouse button and an edge of the screen move it, and Home shows everybody again.
+- The view shows everybody by itself. It gives way at once when somebody would leave it, and slowly closes in when they
+  come together, so that the fight fills the screen. It keeps still while the battle is paused and while the player
+  selects squads or aims a spell. The wheel, the arrow keys, the middle mouse button and an edge of the screen move it,
+  and it stays there until Home shows everybody again.
+- After the last blow the field stays for two and a half seconds. Whoever falls gets to the ground, the winners raise
+  their arms, and large letters say how it ended. A click, Enter or Esc goes on at once.
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
   lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
   Only the rocks change the fight.

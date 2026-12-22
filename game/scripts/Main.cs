@@ -46,6 +46,9 @@ public partial class Main : Node
     private StartPicture? _picture;
     private readonly SoundPlayer _sounds = new();
     private BattleView? _battleView;
+
+    /// <summary>The sound with which the last battle has told its result, until the window about it opens.</summary>
+    private SoundCue? _resultHeard;
     private TownScreen _townScreen = null!;
     private OverviewMap _overview = null!;
 
@@ -197,6 +200,18 @@ public partial class Main : Node
     /// <summary>An open dialog sees keys first and lets only saving and loading through.</summary>
     public override void _UnhandledKeyInput(InputEvent @event)
     {
+        if (_battleView is { IsEnding: true } over)
+        {
+            // Not Space, because whoever wanted to pause would miss the end.
+            if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Enter or Key.KpEnter or Key.Escape })
+            {
+                over.Leave();
+            }
+
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (@event.IsActionPressed("ui_cancel"))
         {
             if (_townScreen.Town is not null)
@@ -1288,6 +1303,7 @@ public partial class Main : Node
             Session = _session,
             Owners = owners,
             FreeArea = AreaBetweenBars,
+            SeenArea = () => AreaBetweenBars().GrowSide(Side.Bottom, _actions.Height),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
         };
@@ -1329,7 +1345,9 @@ public partial class Main : Node
 
     private void EndBattle()
     {
-        CommandResult result = _session.FinishPendingBattle(_battleView!.Battle);
+        // The field has just told the result aloud.
+        _resultHeard = BattleView.CueOf(_battleView!.Battle.Outcome, _battleView.Side);
+        CommandResult result = _session.FinishPendingBattle(_battleView.Battle);
         _battleView.QueueFree();
         _battleView = null;
         ShowWorld();
@@ -1349,15 +1367,11 @@ public partial class Main : Node
 
         BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
         bool wasOurAttack = battle.Attacker == _session.HumanPlayer;
-        string title = battle.Outcome == BattleOutcome.Stalemate ? "No decision"
-            : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
-            : "Defeat";
+        int side = wasOurAttack ? Battle.Attacker : Battle.Defender;
+        string title = BattleView.ResultOf(battle.Outcome, side);
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
 
-        if (battle.Outcome != BattleOutcome.Stalemate)
-        {
-            _sounds.Play(title == "Victory" ? SoundCue.Victory : SoundCue.Defeat);
-        }
+        PlayResult(BattleView.CueOf(battle.Outcome, side));
 
         int risen = _fighters[0].RisenWith(left);
         string[] lines =
@@ -1370,6 +1384,17 @@ public partial class Main : Node
             .. FollowerNews.Describe(_session, result.Events),
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
+    }
+
+    /// <summary>Nobody hears the same result twice, on the battlefield and in the window after it.</summary>
+    private void PlayResult(SoundCue? cue)
+    {
+        if (cue is { } result && result != _resultHeard)
+        {
+            _sounds.Play(result);
+        }
+
+        _resultHeard = null;
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
@@ -1404,7 +1429,7 @@ public partial class Main : Node
             { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
-        _sounds.Play(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
+        PlayResult(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
         _dialog.Ask(
             title,
             $"{text} The game ended on turn {state.Turn}.",

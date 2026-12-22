@@ -19,8 +19,20 @@ public partial class BattleView : Node2D
     private const float ScrollSpeed = 900;
     private const float LargestZoom = 2.5f;
 
-    /// <summary>In the beginning figures are not drawn larger than this, however few there are.</summary>
-    private const float LargestFirstZoom = 1.3f;
+    /// <summary>By itself the view never draws figures larger than this, and never shows less than that, in points of the view, however few there are.</summary>
+    private const float LargestOwnZoom = 1.6f;
+    private static readonly Vector2 LeastShown = new(860, 480);
+
+    /// <summary>The view closes in once everybody would fit into this part of what it shows, and stops when hardly anything is left to gain.</summary>
+    private const float BeginToClose = 0.8f;
+    private const float StopClosing = 0.97f;
+
+    /// <summary>After this time the view has closed in by two thirds, in seconds of the player.</summary>
+    private const float ClosingSeconds = 1.5f;
+
+    /// <summary>How long the field stays after the last blow, and how long rings, bars and lines take to fade there.</summary>
+    private const float EndSeconds = 2.5f;
+    private const float FadeSeconds = 0.5f;
 
     /// <summary>A click this close to somebody means them, on the screen.</summary>
     private const float ClickDistance = 18;
@@ -68,8 +80,16 @@ public partial class BattleView : Node2D
     private Vector2 _camera;
     private float _zoom = 1;
 
-    /// <summary>What the view shows until the player moves it. It grows when somebody would leave it.</summary>
+    /// <summary>What the view shows until the player moves it. It grows when somebody would leave it, and closes in on the fight.</summary>
     private Rect2? _shown;
+    private bool _isClosing;
+
+    /// <summary>From 0 to 1, so that the view does not start with a jerk.</summary>
+    private float _closingPace;
+
+    /// <summary>Seconds of the player since the last blow. Zero until then.</summary>
+    private float _sinceEnd;
+    private bool _hasFinished;
 
     /// <summary>Places where a spell has just worked, in tiles.</summary>
     private readonly List<(Vector2 At, Color Color, double Age)> _flashes = [];
@@ -80,6 +100,7 @@ public partial class BattleView : Node2D
         _orders = new BattleOrders(_brush);
     }
 
+    /// <summary>The battle is over, and the player has seen how it ended.</summary>
     [Signal]
     public delegate void FinishedEventHandler();
 
@@ -127,16 +148,28 @@ public partial class BattleView : Node2D
     /// <summary>The part of the screen that no bar covers.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
+    /// <summary>All of the screen where the field is seen, also behind the buttons for what the selected squads can do.</summary>
+    public Func<Rect2> SeenArea { get; set; } = null!;
+
     /// <summary>All figures for whom a content pack has pictures.</summary>
     internal IEnumerable<SpritePlayer> SpritePlayers => _actors.Select(actor => actor.Sprite).OfType<SpritePlayer>();
 
     /// <summary>Whether the pictures that the battle needs so far have been loaded.</summary>
     internal bool HasSprites => _sprites is { IsReady: true };
 
+    /// <summary>How large everything is drawn. 1 shows a tile as wide as <see cref="Ground.TileWidth"/>.</summary>
+    internal float Zoom => _zoom;
+
     /// <summary>What stands over the field while the battle is paused, or null.</summary>
     internal string? Notice => !IsPaused || Battle.IsOver ? null
         : _hasStoppedByItself ? "The first blow has fallen. Paused."
         : "Paused. Give orders, then press Space.";
+
+    /// <summary>Whether the battle is over, and the player still looks at the field.</summary>
+    internal bool IsEnding => Battle.IsOver && !_hasFinished;
+
+    /// <summary>What stands over the field after the last blow, or null before it. It takes a moment to appear.</summary>
+    internal string? Result => Battle.IsOver && _sinceEnd > FadeSeconds ? ResultOf(Battle.Outcome, Side) : null;
 
     /// <summary>How many orders of the player are being answered on the field at the moment.</summary>
     internal int Answers => _orders.Answers;
@@ -206,8 +239,37 @@ public partial class BattleView : Node2D
         _sprites = null;
     }
 
+    /// <summary>How a battle ended, for one of its sides.</summary>
+    public static string ResultOf(BattleOutcome outcome, int side) =>
+        outcome is BattleOutcome.Stalemate or BattleOutcome.Undecided ? "No decision"
+        : (outcome == BattleOutcome.AttackerWins) == (side == Battle.Attacker) ? "Victory"
+        : "Defeat";
+
+    /// <summary>What that sounds like. Nothing if nobody has won.</summary>
+    public static SoundCue? CueOf(BattleOutcome outcome, int side) => ResultOf(outcome, side) switch
+    {
+        "Victory" => SoundCue.Victory,
+        "Defeat" => SoundCue.Defeat,
+        _ => null,
+    };
+
+    /// <summary>The player has seen enough of a battle that is over.</summary>
+    public void Leave()
+    {
+        if (IsEnding)
+        {
+            _hasFinished = true;
+            EmitSignal(SignalName.Finished);
+        }
+    }
+
     public void SetPaused(bool isPaused)
     {
+        if (Battle.IsOver)
+        {
+            return;
+        }
+
         IsPaused = isPaused;
         _hasStoppedByItself = false;
         EmitSignal(SignalName.PauseChanged);
@@ -223,7 +285,8 @@ public partial class BattleView : Node2D
     /// <summary>Moves the view so that nobody is outside, and keeps it that way.</summary>
     public void ShowEveryone()
     {
-        _shown = _actors.Where(IsInTheBattle).Select(BoxOf).Aggregate((one, other) => one.Merge(other));
+        _shown = BoxOfAll() is { } all ? WithRoom(all) : _shown;
+        _isClosing = false;
         _edge?.Ignore();
     }
 
@@ -285,7 +348,14 @@ public partial class BattleView : Node2D
     public override void _Process(double delta)
     {
         double passed = 0;
-        if (!IsPaused && !Battle.IsOver)
+        if (Battle.IsOver)
+        {
+            // Whoever falls and whatever flies still gets to the ground, at a speed at which everybody sees it.
+            passed = delta;
+            _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), 1);
+            _sinceEnd += (float)delta;
+        }
+        else if (!IsPaused)
         {
             passed = delta * Settings.BattleSpeed;
             _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), MostTicksPerFrame);
@@ -294,7 +364,10 @@ public partial class BattleView : Node2D
                 _pendingTicks--;
                 Advance();
             }
+        }
 
+        if (passed > 0)
+        {
             for (int index = 0; index < _shots.Count; index++)
             {
                 _shots[index] = _shots[index] with { Age = _shots[index].Age + passed };
@@ -332,16 +405,24 @@ public partial class BattleView : Node2D
             MoveCamera(direction * ScrollSpeed * (float)delta);
         }
 
+        CloseIn((float)delta);
         PlaceCamera();
         _sprites?.Update();
         _field.QueueRedraw();
         _marks.QueueRedraw();
+        if (_sinceEnd >= EndSeconds)
+        {
+            Leave();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: true } when Battle.IsOver:
+                Leave();
+                break;
             case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp, Pressed: true } button:
                 ZoomBy(1.1f, button.Position);
                 break;
@@ -403,19 +484,62 @@ public partial class BattleView : Node2D
         return new Rect2(area.Position + new Vector2(0, line), area.Size - new Vector2(0, line));
     }
 
+    /// <summary>What everybody takes up who is still in the battle, or null if that is nobody.</summary>
+    private Rect2? BoxOfAll()
+    {
+        Rect2? all = null;
+        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        {
+            all = all?.Merge(BoxOf(actor)) ?? BoxOf(actor);
+        }
+
+        return all;
+    }
+
+    /// <summary>The same with more around it, if it is too small to be shown alone.</summary>
+    private static Rect2 WithRoom(Rect2 box)
+    {
+        Vector2 size = box.Size.Max(LeastShown);
+        return new Rect2(box.GetCenter() - (size / 2), size);
+    }
+
+    /// <summary>
+    /// As long as the view shows everybody by itself, it gives way at once when somebody would leave it. When they come together
+    /// it slowly closes in, but it keeps still while the player gives orders or aims, and at the end.
+    /// </summary>
+    /// <param name="seconds">Of the player. The view does not move faster in a faster battle.</param>
+    private void CloseIn(float seconds)
+    {
+        if (_shown is not { } shown || BoxOfAll() is not { } all)
+        {
+            return;
+        }
+
+        shown = shown.Merge(all);
+        Rect2 goal = WithRoom(all);
+        float needed = OwnZoom(shown) / OwnZoom(goal);
+        _isClosing = needed < (_isClosing ? StopClosing : BeginToClose);
+        bool mayMove = _isClosing && !IsPaused && !Battle.IsOver && _dragStart is null && AimedSpell is null;
+        _closingPace = mayMove ? Math.Min(1, _closingPace + (seconds / 0.7f)) : 0;
+        float part = 1 - MathF.Exp(-_closingPace * seconds / ClosingSeconds);
+        Vector2 start = shown.Position.Lerp(goal.Position, part);
+        _shown = new Rect2(start, shown.End.Lerp(goal.End, part) - start);
+    }
+
+    /// <summary>How large the view draws everything when it shows just this.</summary>
+    private float OwnZoom(Rect2 shown)
+    {
+        Rect2 area = Stage();
+        return Math.Min(LargestOwnZoom, Math.Min(area.Size.X / shown.Size.X, area.Size.Y / shown.Size.Y));
+    }
+
     private void PlaceCamera()
     {
         Rect2 area = Stage();
         if (_shown is { } shown)
         {
-            foreach (BattleActor actor in _actors.Where(IsInTheBattle))
-            {
-                shown = shown.Merge(BoxOf(actor));
-            }
-
-            _shown = shown;
             _camera = shown.GetCenter();
-            _zoom = Math.Min(LargestFirstZoom, Math.Min(area.Size.X / shown.Size.X, area.Size.Y / shown.Size.Y));
+            _zoom = OwnZoom(shown);
         }
 
         Transform2D view = new(0, Vector2.One * _zoom, 0, area.GetCenter() - (_camera * _zoom));
@@ -498,6 +622,8 @@ public partial class BattleView : Node2D
             DrawHealth(actor);
         }
 
+        _orders.DrawAnswers();
+
         _brush.DrawOn(_field);
 
         void InOrder(Predicate<int> isWanted)
@@ -552,11 +678,16 @@ public partial class BattleView : Node2D
         }
 
         _brush.Disc(actor.At, radius, new Color(0, 0, 0, 0.32f));
-        _brush.Ring(actor.At, radius - 0.05f, radius, color);
+        if (Fading <= 0)
+        {
+            return;
+        }
+
+        _brush.Ring(actor.At, radius - 0.05f, radius, new Color(color, Fading));
         bool isSelected = _selected.Contains(squad.Index);
         if (isSelected)
         {
-            _brush.Ring(actor.At, radius, radius + 0.08f, Colors.White);
+            _brush.Ring(actor.At, radius, radius + 0.08f, new Color(Colors.White, Fading));
         }
 
         if (_lit.TryGetValue(squad, out Color light))
@@ -568,7 +699,7 @@ public partial class BattleView : Node2D
 
         if (squad.Order.Kind == OrderKind.Cast)
         {
-            _brush.Ring(actor.At, radius + 0.1f, radius + 0.22f, Colors.Gold, (float)squad.CastingMs / Math.Max(1, squad.Spells[squad.Order.Spell].CastMs));
+            _brush.Ring(actor.At, radius + 0.1f, radius + 0.22f, new Color(Colors.Gold, Fading), (float)squad.CastingMs / Math.Max(1, squad.Spells[squad.Order.Spell].CastMs));
         }
 
         static Vector2 View(Vector2 tile) => Ground.ToView(tile.X, tile.Y);
@@ -613,20 +744,26 @@ public partial class BattleView : Node2D
     private void DrawHealth(BattleActor actor)
     {
         float health = (float)actor.Figure.Health / actor.Squad.MaximumHealth;
-        if (health >= 1)
+        if (health >= 1 || Fading <= 0)
         {
             return;
         }
 
         float wide = 34;
         Vector2 at = Ground.ToView(actor.At.X, actor.At.Y, FigureModel.HeightOf(actor.Look) + 0.12f) - new Vector2(wide / 2, 0);
-        _brush.Bar(new Rect2(at - new Vector2(1, 1), new Vector2(wide + 2, 6)), Colors.Black);
-        _brush.Bar(new Rect2(at, new Vector2(wide * health, 4)), health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red);
+        _brush.Bar(new Rect2(at - new Vector2(1, 1), new Vector2(wide + 2, 6)), new Color(Colors.Black, Fading));
+        _brush.Bar(new Rect2(at, new Vector2(wide * health, 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
     }
 
     /// <summary>Text and signs that are as large at every distance.</summary>
     private void DrawMarks()
     {
+        if (Battle.IsOver)
+        {
+            DrawResult();
+            return;
+        }
+
         foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
         {
             List<(string Text, Color Color)> notes = NotesOf(squad);
@@ -667,7 +804,7 @@ public partial class BattleView : Node2D
     private void LightUp()
     {
         _lit.Clear();
-        Pointed = GetViewport().GuiGetHoveredControl() is not null || _dragStart is not null ? null
+        Pointed = Battle.IsOver || _dragStart is not null || GetViewport().GuiGetHoveredControl() is not null ? null
             : AimedSpell is { } spell ? TargetAt(_mouse, spell)
             : SquadAt(_mouse, isOurs: null) is { } index ? Battle.Squads[index]
             : null;
@@ -691,7 +828,10 @@ public partial class BattleView : Node2D
 
     /// <summary>How well one sees what a squad has been told: that of the selected ones always, and while the battle is paused also that of the others.</summary>
     /// <returns>From 0 to 1. Always 0 for the enemy, and while the captains lead.</returns>
-    private float StrengthOf(BattleSquad squad) => IsAutomatic || squad.Side != Side || !squad.IsActive ? 0 : _selected.Contains(squad.Index) ? 1 : IsPaused ? 0.4f : 0;
+    private float StrengthOf(BattleSquad squad) => IsAutomatic || squad.Side != Side || !squad.IsActive ? 0 : _selected.Contains(squad.Index) ? Fading : IsPaused ? 0.5f : 0;
+
+    /// <summary>1 during the battle. After the last blow everything that helps to lead it fades away.</summary>
+    private float Fading => Math.Clamp(1 - (_sinceEnd / FadeSeconds), 0, 1);
 
     private void DrawOrders()
     {
@@ -703,8 +843,6 @@ public partial class BattleView : Node2D
                 _orders.Draw(Battle, squad, strength);
             }
         }
-
-        _orders.DrawAnswers();
     }
 
     /// <summary>The sign of a squad that has been told to hold its place.</summary>
@@ -734,7 +872,7 @@ public partial class BattleView : Node2D
         int size = NoticeSize(area);
         float half = (Widgets.HeadingFont.GetStringSize(notice, fontSize: size).X / 2) + 12;
         (float middle, float top, float bottom) = (area.GetCenter().X, area.Position.Y, area.Position.Y + LineOf(size));
-        _marks.DrawRect(area.Grow(-1.5f), Widgets.Gilt, filled: false, width: 3);
+        _marks.DrawRect(SeenArea().Grow(-1.5f), Widgets.Gilt, filled: false, width: 3);
         Vector2[] plate = [new(middle - half - Slant, top), new(middle - half, bottom), new(middle + half, bottom), new(middle + half + Slant, top)];
         _marks.DrawColoredPolygon(plate, Dark);
         _marks.DrawPolyline(plate, Widgets.Gilt, 2, antialiased: true);
@@ -766,6 +904,35 @@ public partial class BattleView : Node2D
         }
 
         return notes;
+    }
+
+    /// <summary>How the battle ended, in large letters in the upper third of the field.</summary>
+    private void DrawResult()
+    {
+        if (Result is not { } result)
+        {
+            return;
+        }
+
+        Rect2 area = Stage();
+        Font font = Widgets.HeadingFont;
+        int size = (int)Math.Min(64, area.Size.Y / 6);
+        float strength = Math.Clamp((_sinceEnd - FadeSeconds) / 0.3f, 0, 1);
+        Vector2 middle = new(area.GetCenter().X, area.Position.Y + (area.Size.Y * 0.24f));
+
+        // A dark band that fades out to both sides, so that the word can be read on any ground.
+        (float wide, float high) = (area.Size.X * 0.38f, size * 0.95f);
+        (Color dark, Color clear) = (new(0.04f, 0.04f, 0.06f, 0.72f * strength), new(0.04f, 0.04f, 0.06f, 0));
+        foreach (int side in (int[])[-1, 1])
+        {
+            Vector2 end = new(side * wide, 0);
+            _marks.DrawPolygon([middle + new Vector2(0, -high), middle + end + new Vector2(0, -high), middle + end + new Vector2(0, high), middle + new Vector2(0, high)], [dark, clear, clear, dark]);
+        }
+
+        Color color = result switch { "Victory" => Widgets.Gilt, "Defeat" => new Color("ee8f7c"), _ => new Color("d5d8de") };
+        Vector2 at = new(middle.X - wide, middle.Y + ((font.GetAscent(size) - font.GetDescent(size)) / 2));
+        _marks.DrawStringOutline(font, at, result, HorizontalAlignment.Center, 2 * wide, size, 10, new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, result, HorizontalAlignment.Center, 2 * wide, size, new Color(color, strength));
     }
 
     /// <summary>A line of text right above the heads of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
@@ -904,13 +1071,27 @@ public partial class BattleView : Node2D
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
                     break;
-                case BattleEnded:
-                    EmitSignal(SignalName.Finished);
+                case BattleEnded ended:
+                    End(ended.Outcome);
                     break;
                 default:
                     break;
             }
         }
+    }
+
+    /// <summary>The last blow has fallen. The field stays for a moment, so that the player sees how it ended.</summary>
+    private void End(BattleOutcome outcome)
+    {
+        IsPaused = false;
+        _dragStart = null;
+        Aim(null);
+        if (CueOf(outcome, Side) is { } cue)
+        {
+            Heard?.Invoke(cue, Stage().GetCenter());
+        }
+
+        EmitSignal(SignalName.PauseChanged);
     }
 
     private void Sound(SoundCue cue, int figure) => Heard?.Invoke(cue, ToScreen(_actors[figure].At));

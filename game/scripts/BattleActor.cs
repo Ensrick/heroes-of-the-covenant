@@ -26,6 +26,9 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     private float _staggered;
     private bool _isStruck;
 
+    /// <summary>How far somebody has raised their arms after a victory. They do not all do it at the same moment.</summary>
+    private float _cheer = -0.13f * (figure.Id % 7);
+
     public BattleFigure Figure => figure;
 
     public BattleSquad Squad => squad;
@@ -85,7 +88,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     {
         Vector2 step = at - At;
         At = at;
-        BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 ? battle.Figures[figure.Victim] : null;
+        BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 && !battle.IsOver ? battle.Figures[figure.Victim] : null;
 
         // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there.
         bool isClose = victim is not null && IsInReach(victim, battle.SquadOf(victim.Id));
@@ -122,7 +125,13 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         bool isAiming = _pose.Shoots && victim is not null && _sinceShot > 0.25f && !figure.IsInterrupted;
         Approach(ref _pose.Aim, isAiming ? Math.Clamp(1 - (figure.Cooldown / AimMs), 0, 1) : 0, 6);
         Approach(ref _pose.Lowered, figure.IsAlive && (figure.IsBraced || battle.IsCharging(figure)) ? 1 : 0, 6);
-        Approach(ref _pose.Cast, figure.IsAlive && squad.Order.Kind == OrderKind.Cast && squad.CastingMs > 0 ? 1 : 0, 5);
+        Approach(ref _pose.Cast, figure.IsAlive && squad.Order.Kind == OrderKind.Cast && squad.CastingMs > 0 && !battle.IsOver ? 1 : 0, 5);
+        if (figure.IsAlive && battle.Outcome == (squad.Side == Battle.Attacker ? BattleOutcome.AttackerWins : BattleOutcome.DefenderWins))
+        {
+            Approach(ref _cheer, 1, 2);
+            _pose.Cast = Math.Max(0, _cheer) * (0.7f + (0.3f * MathF.Sin((_pose.Breath * 4) + figure.Id)));
+        }
+
         Approach(ref _staggered, 0, 4);
         Approach(ref _pose.Reel, figure.IsAlive && figure.ReelingMs > 0 ? 1 : 0.5f * _staggered, 9);
         Approach(ref _pose.Fall, !figure.IsAlive || figure.DownMs > RiseMs ? 1 : 0, 3.5f);

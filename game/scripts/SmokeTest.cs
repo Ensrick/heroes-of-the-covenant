@@ -372,6 +372,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
+        float zoom = view.Zoom;
         await LookAroundTheField(view);
         await CastASpell(view);
         await FightHandToHand(view);
@@ -385,7 +386,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);
-        await WaitUntil(() => main.Dialog.Visible);
+        await WaitUntil(() => view.Result is not null);
+        Check(view.Zoom > zoom, $"the view has closed in on the fight, from {zoom} to {view.Zoom}");
+        Check(!main.Dialog.Visible && main.CurrentBattle == view && view.IsEnding, "the field stays for a moment after the last blow");
+        await Photograph("victory");
+        await Press(Key.Space);
+        Check(view.IsEnding && !view.IsPaused, "Space, which pauses a battle, does not cut its end short");
+        await Press(Key.Enter);
+        Check(main.CurrentBattle is null && main.Dialog.Visible, "Enter does");
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         await Photograph("result");
         await Press(Key.Space);
@@ -1802,14 +1810,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Click(EmptiestSpot(view), MouseButton.Right);
         Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground sends them there, and the ground answers");
 
+        // Somebody who still has a way to go, so that one sees it.
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive);
-        await Click(SpotOn(view, ours[0]));
+        BattleSquad attackers = ours[..^1].MaxBy(squad => squad.Centre.SquaredDistanceTo(target.Centre))!;
+        await Click(SpotOn(view, attackers));
         Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
         await MoveMouse(SpotOn(view, target), Vector2.One, 0);
         Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross, "the enemy under the mouse is marked while somebody could attack them");
         await Click(SpotOn(view, target), MouseButton.Right);
         await MoveMouse(EmptiestSpot(view), Vector2.One, 0);
-        Check(ours[0].Order == SquadOrder.AttackSquad(target.Index) && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "and they stay marked while somebody goes for them");
+        Check(attackers.Order == SquadOrder.AttackSquad(target.Index) && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "and they stay marked while somebody goes for them");
         await Photograph("orders");
     }
 

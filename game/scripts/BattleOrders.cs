@@ -5,13 +5,13 @@ namespace Covenant.Game;
 
 /// <summary>
 /// Shows on the ground what the squads of the player have been told: a line of dashes to where they go or whom they go for.
-/// It also answers every new order where it was given. All of it is only a picture, and lies below the figures.
+/// It also answers every new order where it was given. All of it is only a picture.
 /// </summary>
 internal sealed class BattleOrders(Brush brush)
 {
     private const float DashLength = 0.5f;
     private const float DashGap = 0.35f;
-    private const float DashWidth = 0.09f;
+    private const float DashWidth = 0.11f;
 
     /// <summary>How fast the dashes move towards the goal, in tiles per second. So one sees who goes where, also while paused.</summary>
     private const float DashSpeed = 0.7f;
@@ -81,6 +81,7 @@ internal sealed class BattleOrders(Brush brush)
         }
     }
 
+    /// <summary>On top of everybody, or a squad in the middle of a fight would hide what is said about it.</summary>
     public void DrawAnswers()
     {
         foreach ((Vector2 point, BattleSquad? squad, Color color, float age) in _answers)
