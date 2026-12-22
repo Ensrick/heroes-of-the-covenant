@@ -2,6 +2,7 @@ using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -20,6 +21,7 @@ public sealed class GameSession
         Map = map;
         Truth = campaign;
         HumanPlayer = campaign.State.Players.FindIndex(player => player.IsHuman);
+        HumanStart = campaign.State.Starts.ElementAtOrDefault(HumanPlayer);
         View = campaign.ViewOf(HumanPlayer);
     }
 
@@ -36,6 +38,9 @@ public sealed class GameSession
     public MapFile Map { get; }
 
     public int HumanPlayer { get; }
+
+    /// <summary>Where the player began.</summary>
+    public GridPoint HumanStart { get; }
 
     /// <summary>The campaign as the player knows it. Everything on the screen comes from here, so that it never gives away a secret.</summary>
     public PlayerView View { get; private set; }

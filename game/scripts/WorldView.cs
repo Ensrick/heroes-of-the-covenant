@@ -171,14 +171,14 @@ public partial class WorldView : TileView
     /// </summary>
     public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
 
-    protected override Torus Grid => Session.View.Map.Grid;
+    protected internal override Torus Grid => Session.View.Map.Grid;
 
     protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
         .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position)).Concat(_steps.Keys);
 
-    protected override object Version => Session.View;
+    protected internal override object Version => Session.View;
 
-    private protected override Land LandOf(GridPoint tile)
+    internal override Land LandOf(GridPoint tile)
     {
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
@@ -186,6 +186,10 @@ public partial class WorldView : TileView
             _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
             view.IsInSight(tile) ? 0 : Fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
     }
+
+    internal override IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks =>
+        Session.View.State.Sites.Select(site => (site.Position, Session.ColorOf(site.Owner), false))
+            .Concat(Session.View.State.Armies.Select(army => (army.Position, Session.ColorOf(army.Owner), true)));
 
     /// <summary>Where the figure of an army on this tile can be clicked.</summary>
     internal Vector2 ArmyOnScreen(GridPoint tile)

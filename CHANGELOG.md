@@ -45,6 +45,8 @@ and maps carry their own format versions.
 
 ### Added
 
+- A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
+  screen, and a click goes there.
 - Sounds for buttons, orders, news, marches and battles, and for the land around. They come from a free collection and can
   be made louder and quieter in the options. The game is silent while another program is in front. A content pack can
   bring its own.

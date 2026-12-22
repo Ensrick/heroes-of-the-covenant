@@ -212,6 +212,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.IsPlayersTurn && main.World.Selected == army, "it shows who can still move");
 
         PlayerView view = session.View;
+        GridPoint afar = view.Map.Grid.Wrap(army.Position.X - 30, army.Position.Y + 11);
+        await Click(main.Overview.ToScreen(afar));
+        Check(main.World.ToScreen(afar).DistanceTo(main.GetViewport().GetVisibleRect().GetCenter()) < 80 && main.World.Selected == army, "a click on the small map goes there, and does nothing else");
+        await Photograph("overview");
         int reach = view.FullMovement(army.Squads);
         GridPoint goal = FarAway();
         await SendTo(goal);

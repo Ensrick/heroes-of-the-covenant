@@ -85,13 +85,13 @@ internal sealed partial class EditorView : TileView
     /// <summary>Whether a click changes the ground, and not what stands on it.</summary>
     public bool PaintsLand { get; set; } = true;
 
-    protected override Torus Grid => _grid;
+    protected internal override Torus Grid => _grid;
 
     protected override IEnumerable<GridPoint> Occupied => _brush.Concat(_sites.Keys).Concat(_starts.Keys).Concat(_events.Keys);
 
-    protected override object Version => _map;
+    protected internal override object Version => _map;
 
-    private protected override Land LandOf(GridPoint tile)
+    internal override Land LandOf(GridPoint tile)
     {
         (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
         return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));

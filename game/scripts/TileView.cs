@@ -81,7 +81,7 @@ public abstract partial class TileView : Node2D
         Sign,
     }
 
-    protected abstract Torus Grid { get; }
+    protected internal abstract Torus Grid { get; }
 
     /// <summary>Which place covers a tile, for all tiles that lie under one.</summary>
     protected IReadOnlyDictionary<GridPoint, (GridPoint Tile, PlaceShape Shape)> Covered { get; private set; } = new Dictionary<GridPoint, (GridPoint, PlaceShape)>();
@@ -215,10 +215,16 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>Another object whenever land may look different than before.</summary>
-    protected abstract object Version { get; }
+    protected internal abstract object Version { get; }
 
     /// <summary>What the land looks like on a tile.</summary>
-    private protected abstract Land LandOf(GridPoint tile);
+    internal abstract Land LandOf(GridPoint tile);
+
+    /// <summary>What a small map shows besides the land: where places and armies are, and in whose colour.</summary>
+    internal virtual IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks => [];
+
+    /// <summary>The part of the plane that is on the screen.</summary>
+    internal Rect2 Seen => new(_camera - (GetViewportRect().Size / 2 / _zoom), GetViewportRect().Size / _zoom);
 
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
@@ -569,14 +575,19 @@ public abstract partial class TileView : Node2D
         return CentreOf(new Vector2I(delta.X, delta.Y));
     }
 
-    private static Vector2 CentreOf(Vector2I cell) => new((cell.X - cell.Y) * TileWidth / 2f, (cell.X + cell.Y) * TileHeight / 2f);
+    private static Vector2 CentreOf(Vector2I cell) => PointOf(cell);
+
+    /// <summary>Where a point between the middles of cells lies in the plane.</summary>
+    internal static Vector2 PointOf(Vector2 cell) => new((cell.X - cell.Y) * TileWidth / 2, (cell.X + cell.Y) * TileHeight / 2);
+
+    /// <summary>The other way round.</summary>
+    internal static Vector2 CellOf(Vector2 point) => new((point.X / TileWidth) + (point.Y / TileHeight), (point.Y / TileHeight) - (point.X / TileWidth));
 
     /// <summary>The unwrapped cell under a point, which may lie outside the map.</summary>
     private static GridPoint CellAt(Vector2 point)
     {
-        float x = point.X / TileWidth;
-        float y = point.Y / TileHeight;
-        return new GridPoint(Mathf.RoundToInt(x + y), Mathf.RoundToInt(y - x));
+        Vector2 cell = CellOf(point);
+        return new GridPoint(Mathf.RoundToInt(cell.X), Mathf.RoundToInt(cell.Y));
     }
 
     /// <summary>Of all copies of a tile, the one nearest to the camera. Nothing jumps when a seam is crossed.</summary>
