@@ -1571,7 +1571,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
         await Choose("Back");
-        await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)
         {
