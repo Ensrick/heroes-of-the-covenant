@@ -33,8 +33,10 @@ public enum Attitude
 }
 
 /// <param name="Races">Races that fit this culture.</param>
+/// <param name="Houses">What its villages and towns look like.</param>
 /// <param name="Customs">What it changes in battle, or null. More kinds of things that a culture changes can stand beside them.</param>
-public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races, IReadOnlyList<CustomDef>? Customs = null);
+public sealed record CultureDef(
+    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null);
 
 /// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>

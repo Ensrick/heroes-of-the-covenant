@@ -114,7 +114,7 @@ internal static class Tune
                 }
             }
 
-            return (parts[0], plain with { Culture = "a:" + parts[0], Races = picks }, new CultureDef("a:" + parts[0], parts[0], [], customs), deeper);
+            return (parts[0], plain with { Culture = "a:" + parts[0], Races = picks }, new CultureDef("a:" + parts[0], parts[0], [], Customs: customs), deeper);
         }
     }
 }

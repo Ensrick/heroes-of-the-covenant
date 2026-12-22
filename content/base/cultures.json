@@ -2,6 +2,7 @@
   {
     "id": "base:celtic",
     "name": "Celtic",
+    "houses": "roundhouse",
     "races": [
       "base:human",
       "base:elf",
@@ -14,6 +15,7 @@
   {
     "id": "base:norse",
     "name": "Norse",
+    "houses": "longhouse",
     "races": [
       "base:human",
       "base:elf",
