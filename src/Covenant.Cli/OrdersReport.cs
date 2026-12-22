@@ -40,8 +40,12 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
         new("no order at all", _ => _ => { }),
     ];
 
-    /// <summary>What a report of the starting army calls a champion.</summary>
+    /// <summary>The one of the starting army, like in the report on spells.</summary>
     private readonly UnitDef _champion = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+
+    /// <summary>The realms of both have the first building that teaches spells.</summary>
+    private readonly BuildingDef _library = content.Spells.Values.Select(spell => spell.Building).OfType<string>().Select(id => content.Buildings[id])
+        .OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).First();
 
     /// <param name="Begin">Starts to lead one side of a battle, and gives back what is done before each of its ticks.</param>
     private sealed record Way(string Name, Func<int, Action<Battle>> Begin);
@@ -131,8 +135,8 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
     {
         Rng rng = Rng.ForPurpose(1, "orders", (size * 100_000) + pair);
         FaithDef[] faiths = [.. content.Faiths.Values.Where(faith => content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
-        IReadOnlyList<SpellDef> spells = content.SpellsOf(faiths[rng.Next(faiths.Length)].Id);
-        int lent = spells.Select(spell => spell.Building).OfType<string>().Distinct().SelectMany(library => content.WayTo(content.Buildings[library])).Distinct().Sum(building => building.Mana);
+        IReadOnlyList<SpellDef> spells = [.. content.SpellsOf(faiths[rng.Next(faiths.Length)].Id).Where(spell => spell.Building is null || spell.Building == _library.Id)];
+        int lent = content.WayTo(_library).Sum(building => building.Mana);
         UnitDef[] champions = [.. Enumerable.Repeat(_champion with { Mana = Combat.ManaOf(content.Rules, _champion, 1, lent) }, size < LargeArmy ? 1 : 2)];
         UnitDef[] first = Troops();
         UnitDef[] second;
