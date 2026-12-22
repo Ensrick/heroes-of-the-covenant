@@ -2114,6 +2114,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         BattleSquad caster = view.Caster!;
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
+        await SeeEveryElement(view);
         await Choose("Automatic");
         await Watch(() => view.Effects.Bursts >= 2);
         await Photograph("pictures-fight");
@@ -2143,6 +2144,27 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
+        }
+    }
+
+    /// <summary>What spells of every element look like when they strike, and when they help, side by side.</summary>
+    private async Task SeeEveryElement(BattleView view)
+    {
+        ElementDef[] elements = [.. view.Session.Content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal)];
+        SpellDef[] spells = [.. view.Session.Content.Spells.Values];
+        foreach ((string picture, Func<SpellDef, bool> isWanted) in ((string, Func<SpellDef, bool>)[])
+            [("spells-that-hurt", spell => spell.Damage > 0), ("spells-that-help", spell => spell.Target == SpellTarget.Friend)])
+        {
+            foreach ((int number, ElementDef element) in elements.Index())
+            {
+                Vector2 middle = view.Middle + Ground.FromView(new Vector2(((number % 4) - 1.5f) * 300, ((number / 4) - 0.5f) * 230) * view.Effects.Pixel);
+                Vector2[] feet = [.. Enumerable.Range(0, 9).Select(place => middle + (new Vector2((place % 3) - 1, (place / 3) - 1) * 0.7f))];
+                view.Effects.Cast(spells.First(spell => spell.Element == element.Id && isWanted(spell)), element, [middle], feet);
+            }
+
+            await RunUntil(view, () => view.Effects.SpellSeen > 0.35f);
+            await Photograph(picture);
+            await RunUntil(view, () => view.Effects.SpellSeen == 0);
         }
     }
 
