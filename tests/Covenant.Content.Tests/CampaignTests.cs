@@ -197,7 +197,7 @@ public class CampaignTests
         PlayRound(campaign);
         Hunt(hunter, canFlee: true);
         Assert.Null(campaign.State.Winner);
-        Army other = Reinforcement(campaign, campaign.Map.Grid.TilesWithin(lord.Position, 1).First(tile => campaign.ArmyAt(tile) is null), squads: 1);
+        Army other = Reinforcement(campaign, campaign.Map.Grid.TilesWithin(lord.Position, Torus.StraightStep).First(tile => campaign.ArmyAt(tile) is null), squads: 1);
         other.Squads.ForEach(squad => squad.Movement = Content.Units[squad.Unit].March);
         Hunt(other, canFlee: false);
         Assert.Equal(0, campaign.State.Winner);
