@@ -36,7 +36,7 @@ public sealed class BattleAi(int side)
 
     /// <summary>
     /// A side gives up once it is worth less than this share of the enemy, in basis points and without those who are leaving.
-    /// Hardly anybody has ever won from there, while half of an army can still get away.
+    /// Hardly anybody has ever won from there, while a part of the army can still get away.
     /// </summary>
     private const int AsGoodAsLost = 5000;
 

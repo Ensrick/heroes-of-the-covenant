@@ -189,7 +189,7 @@ also leaves out cultures and races. They make a usual army 2 to 5% better, and o
 ## How often captains are right
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- forecasts
+dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 ```
 
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
