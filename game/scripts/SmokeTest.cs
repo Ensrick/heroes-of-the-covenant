@@ -2014,8 +2014,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameSession session = NewGame("Order");
         main.StartSession(session);
         CampaignState state = session.Truth.State;
-        GridPoint target = session.View.State.Sites.Where(site => site.Owner != session.HumanPlayer)
-            .MinBy(site => session.View.PlanTravel(session.HumanArmies.First(), site.Position)!.Path.TotalCost)!.Position;
+        GridPoint target = TempleOf(session).Position;
         await ClickOn(target, above: 28);
         Check(main.World.Plan is null && state.Pending is null, "a left click sends nobody anywhere");
         await ClickOn(target, above: 28, MouseButton.Right);
