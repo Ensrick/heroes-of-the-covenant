@@ -157,9 +157,9 @@ public sealed class BattleAi(int side)
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
-            // A stronger squad makes others lose more, and a tougher one loses less itself.
+            // A stronger squad makes others lose more, and so does one that strikes faster. A tougher one loses less itself.
             long lasting = Math.Min(Battle.DurationOf(spell, squad), TypicalFightMs);
-            long more = dealt * change.Attack / FixedMath.Whole * lasting / 1_000_000;
+            long more = dealt * (change.Attack - change.Interval) / FixedMath.Whole * lasting / 1_000_000;
             long less = taken * change.Armour / Math.Max(50, 100 + squad.Armour + change.Armour) * lasting / 1_000_000;
             long most = left * squad.Unit.Price / FullHealth(squad);
             worth += (spell.Target == SpellTarget.Friend ? 1 : -1) * (more + Math.Clamp(less, -most, most));

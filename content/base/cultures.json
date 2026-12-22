@@ -6,6 +6,9 @@
       "base:human",
       "base:elf",
       "base:dwarf"
+    ],
+    "customs": [
+      { "change": { "speed": 800, "attack": 600, "armour": -4 } }
     ]
   },
   {
@@ -15,6 +18,9 @@
       "base:human",
       "base:elf",
       "base:dwarf"
+    ],
+    "customs": [
+      { "role": "infantry", "change": { "attack": 1000 } }
     ]
   },
   {
@@ -24,6 +30,9 @@
       "base:human",
       "base:elf",
       "base:dwarf"
+    ],
+    "customs": [
+      { "role": "cavalry", "change": { "armour": 6 } }
     ]
   }
 ]
