@@ -21,9 +21,11 @@ internal sealed partial class SmokeTest
         Army army = session.HumanArmies.Single();
         Site[] lairs = [.. campaign.State.Sites.Where(campaign.AreJoinedByOthers).OrderBy(site => campaign.Map.Grid.Distance(session.HumanStart, site.Position))];
         Site near = lairs[0];
-        Arrange(session, () => (campaign.State.Turn, army.Position) = (days, campaign.Map.Grid.TilesWithin(near.Position, 5 * Torus.StraightStep)
-            .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, near.Position) > 3 * Torus.StraightStep)));
-        Site far = lairs.First(site => session.View.State.Sites.Exists(known => known.Id == site.Id) && !session.View.IsInSight(site.Position));
+        Site far = lairs.First(site => campaign.Map.Grid.Distance(near.Position, site.Position) > 2 * session.Content.Rules.Sight.Homeland);
+
+        // The army has been at the other lair before, and now it stands close to this one.
+        Arrange(session, () => (campaign.State.Turn, army.Position) = (days, TileBeside(far)));
+        Arrange(session, () => army.Position = TileBeside(near));
         await ClickOn(near.Position);
         Check(main.PlacePanel.Words.Contains("Its guards grow stronger with time.", StringComparison.Ordinal), $"the panel of a lair says that its creatures grow stronger, not \"{main.PlacePanel.Words}\"");
         Check(main.PlacePanel.Guards.Contains($"Every {days} turns each squad here gains a level, and another one joins them.", StringComparison.Ordinal), $"and the explanation says how fast, not \"{main.PlacePanel.Guards}\"");
@@ -45,5 +47,8 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.World.HoverNote is not null);
         await Photograph("lair-out-of-sight");
         Check(main.World.HoverNote!.Detail.EndsWith($"Seen on turn {days}, probably stronger now", StringComparison.Ordinal), $"the plate at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
+
+        GridPoint TileBeside(Site site) => campaign.Map.Grid.TilesWithin(site.Position, 5 * Torus.StraightStep)
+            .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, site.Position) > 3 * Torus.StraightStep);
     }
 }
