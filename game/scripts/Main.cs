@@ -199,6 +199,11 @@ public partial class Main : Node
                 _battleView.Aim(null);
             }
         }
+        else if (!IsEditing && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F1 })
+        {
+            _battleView?.SetPaused(true);
+            ShowControls(Nothing);
+        }
         else if (IsEditing)
         {
             if (!_editor!.Press(@event))
@@ -1706,6 +1711,7 @@ public partial class Main : Node
                 "The battle is paused.",
                 Nothing,
                 ("Back to the battle", Nothing),
+                ("Controls (F1)", () => ShowControls(OpenMenu)),
                 ("Options", ShowOptions),
                 ("Quit", Quit));
             return;
@@ -1738,6 +1744,7 @@ public partial class Main : Node
                 ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
+                ("Controls (F1)", () => ShowControls(OpenMenu)),
                 ("Options", ShowOptions),
                 ("Quit", Quit),
             ]);
@@ -1750,6 +1757,8 @@ public partial class Main : Node
         FitToWindow();
         ShowOptions();
     }
+
+    private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
 
     private void ShowOptions()
     {

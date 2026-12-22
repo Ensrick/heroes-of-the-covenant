@@ -246,8 +246,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Press(Key.Escape);
         int played = main.Sounds.Played;
-        await Choose("Options");
+        await Choose("Controls (F1)");
         Check(main.Sounds.Played > played, "a button can be heard");
+        Check(WordsInDialog().Any(text => text.StartsWith("Show the way of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
+        await Photograph("controls");
+        await Choose("Back");
+        await Choose("Options");
         await Photograph("options");
         int volume = Settings.Volume;
         await Choose($"Louder, now {volume}%");
@@ -1377,6 +1381,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
         await Choose("Options");
+        await Press(Key.Escape);
+        await Choose("Back to the battle");
+        await Press(Key.F1);
+        Check(WordsInDialog().Any(text => text.StartsWith("The selected squads move there", StringComparison.Ordinal)), "F1 shows the controls of a battle");
+        await Photograph("large-controls");
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible && view.IsPaused, "the battle waits behind them");
+        await Press(Key.Escape);
+        await Choose("Options");
         await Choose("Smaller text");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back");
@@ -1435,9 +1448,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!view.IsPaused, "taking over a battle in full swing does not pause it");
     }
 
-    /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
     private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();
 
+    private IEnumerable<string> WordsInDialog() => main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Select(label => label.Text);
+
+    /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
     private async Task<GameSession> WalkIntoBattle(string picture)
     {
         GameSession session = NewGame("Order");

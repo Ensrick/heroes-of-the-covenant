@@ -34,7 +34,7 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
 
         void Ask(GameContent content, IReadOnlyList<MapFile> maps) => dialog.Ask(
             title,
-            "Choose a world. Random ones are different every time, and fair to everyone.",
+            "Choose a world. Random ones are different every time, and fair to everyone. During a game, F1 shows the controls.",
             onEscape,
             [
                 [
