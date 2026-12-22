@@ -25,6 +25,7 @@ internal static class ChronicleText
             ChronicleKind.TownTaken when entry.IsAgain => $"You took back {Places(entry)}{from}.",
             ChronicleKind.TownTaken when entry.IsFirstTown => entry.Places![0].IsPlain ? $"You took {Places(entry)} of {who}." : $"You took {Places(entry)}, the first town of {who}.",
             ChronicleKind.TownTaken or ChronicleKind.PlacesTaken => $"You took {Places(entry)}{from}.",
+            ChronicleKind.TownLost when entry.IsAgain => $"You lost {Places(entry)} once more, to {who}.",
             ChronicleKind.TownLost when entry.IsFirstTown => entry.Places![0].IsPlain ? $"You lost your {entry.Places[0].Name} to {who}." : $"You lost {Places(entry)}, your first town, to {who}.",
             ChronicleKind.TownLost or ChronicleKind.PlacesLost => $"You lost {Places(entry)} to {who}.",
             ChronicleKind.TownSeenTaken => $"{who} took {Places(entry)}.",

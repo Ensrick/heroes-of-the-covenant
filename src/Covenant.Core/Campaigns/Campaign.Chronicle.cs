@@ -140,9 +140,9 @@ public sealed partial class Campaign
             int other = isTaken ? taken.From : taken.To;
             if (isLarge)
             {
-                chronicle.Add(new ChronicleEntry(
+                chronicle.AddTown(new ChronicleEntry(
                     State.Turn, isTaken ? ChronicleKind.TownTaken : ChronicleKind.TownLost, [Named(site)], other,
-                    IsFirstTown: taken.From != Player.Nobody && StartOf(taken.From) == site.Position, IsAgain: isTaken && chronicle.Tells(ChronicleKind.TownLost, site.Position)));
+                    IsFirstTown: taken.From != Player.Nobody && StartOf(taken.From) == site.Position, IsAgain: chronicle.Tells(ChronicleKind.TownLost, site.Position)));
             }
             else
             {
