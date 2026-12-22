@@ -114,6 +114,7 @@ public partial class Main : Node
         }
 
         Widgets.MakeExplanationsReadable();
+        Widgets.MakeButtonsStandOut();
         BuildInterface();
         ShowWindowMode();
         FitToWindow();
@@ -283,7 +284,7 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
+        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
 
@@ -629,28 +630,46 @@ public partial class Main : Node
             return;
         }
 
+        RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
+        _dialog.Ask(
+            $"Recruit: {place.Name}",
+            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold. Followers here: {place.Followers}. {recruits.Text}",
+            Nothing,
+            recruits.Troops,
+            recruits.Heroes,
+            [
+                .. recruits.Races.Where(race => !race.IsShown).Select(race => (race.Name, race.Show)),
+                ("Back", Nothing),
+            ]);
+    }
+
+    /// <summary>Everyone whom the player can recruit at a place of theirs one day, with the price, or with what is missing now.</summary>
+    /// <param name="show">Shows the choices again, once the player has chosen another race.</param>
+    private RecruitChoices RecruitsFor(Site place, Action show)
+    {
         PlayerView campaign = _session.View;
         int gold = campaign.State.Players[_session.HumanPlayer].Gold;
+        int left = campaign.RecruitsLeftAt(place);
         FactionDef people = campaign.PeopleOf(place);
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
         UnitDef[] offered = [.. campaign.RecruitsAt(place).Where(unit => unit.Race is null || unit.Race == shown)];
-        _dialog.Ask(
-            $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. Followers here: {place.Followers}. Every new squad takes one of them, except magical creatures, "
-                + "and joins the army at this place if there is room, or forms a new one. Heroes are in the last row. Rest the mouse on someone to see "
-                + "what they can do.",
-            Nothing,
+        if (offered.Length == 0)
+        {
+            return new RecruitChoices(Text("refusal.hostile"), [], [], []);
+        }
+
+        return new RecruitChoices(
+            (left > 0 ? $"Left to recruit this turn: {left}. " : "More recruits come next turn. ")
+                + "Every new squad takes a follower, except magical creatures, and joins the army at this place if there is room, or forms a new one. "
+                + "Heroes are in the last row. Rest the mouse on someone to see what they can do.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
-            [
-                .. people.Races.Distinct().Where(race => race != shown).Select(race => ($"{_session.Content.Races[race].Adjective} troops", (Action)(() => Show(race)))),
-                ("Back", Nothing),
-            ]);
+            [.. people.Races.Distinct().Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
 
         void Show(string race)
         {
             _race = race;
-            AskWhomToRecruit();
+            show();
         }
 
         Choice Offer(UnitDef unit)
@@ -660,6 +679,7 @@ public partial class Main : Node
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
             return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint)
+                : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
@@ -691,32 +711,47 @@ public partial class Main : Node
             return;
         }
 
+        // The orders stay below the guards, so that they can be seen even when the guards have to be scrolled.
+        FollowerChoices followers = FollowersFor(place, AskAboutFollowers);
+        _dialog.Ask(
+            $"Followers: {place.Name}",
+            followers.Text,
+            Nothing,
+            [followers.Guards],
+            [
+                .. followers.CanSend ? [("Send followers", () => AskWhereToSend(place, place.Followers, AskAboutFollowers))] : ((string, Action)[])[],
+                (followers.Switch.Text, followers.Switch.Pressed!),
+                ("Back", Nothing),
+            ]);
+    }
+
+    /// <summary>How many followers and guards a place of the player has, and what the player can do with them there.</summary>
+    /// <param name="show">Shows them again, once the player has decided whether followers go anywhere by themselves.</param>
+    private FollowerChoices FollowersFor(Site place, Action show)
+    {
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int gold = campaign.State.Players[player].Gold;
         bool isByHand = campaign.State.Players[player].DirectsFollowers;
         bool isHostile = campaign.AttitudeAt(place, player) == Attitude.Hostile;
+        int arriving = campaign.ArrivingAt(place);
         string sent = place.Settled > 0 ? $", {place.Settled} of them sent here by you" : string.Empty;
-
-        // These stay below the guards, so that they can be seen even when the guards have to be scrolled.
-        List<(string Text, Action Pressed)> choices = [];
-        if (place.Followers > 0 && !isHostile)
-        {
-            choices.Add(("Send followers", () => AskWhereToSend(place)));
-        }
-
-        choices.Add((isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand)));
-        choices.Add(("Back", Nothing));
-        _dialog.Ask(
-            $"Followers: {place.Name}",
-            $"Here with nothing to do: {place.Followers}{sent}. Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}. "
-                + (isHostile ? "Its people do not go anywhere for you. " : string.Empty)
-                + (isByHand ? "You send all followers yourself."
-                    : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.")
-                + (place.Guards.Count > 0 ? " A guard can join the army here for the price of a recruit." : string.Empty),
-            Nothing,
-            [[.. place.Guards.Select(Offer)]],
-            [.. choices]);
+        string[] text =
+        [
+            $"Here with nothing to do: {place.Followers}{sent}.",
+            arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
+            $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
+            DescribeNewGuards(place),
+            isHostile ? "Its people do not go anywhere for you."
+                : isByHand ? "You send all followers yourself."
+                : sent.Length > 0 ? "At the end of your turn, the others go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
+            place.Guards.Count > 0 ? "Instead of a recruit, a guard can join the army here for the same price." : string.Empty,
+        ];
+        return new FollowerChoices(
+            string.Join(' ', text.Where(part => part.Length > 0)),
+            place.Followers > 0 && !isHostile,
+            [.. place.Guards.Select(Offer)],
+            new Choice(isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand, show)));
 
         Choice Offer(Squad guard)
         {
@@ -729,27 +764,46 @@ public partial class Main : Node
         }
     }
 
+    /// <summary>The followers of the player who come to guard a place. Empty when there are none.</summary>
+    private string DescribeNewGuards(Site place) => _session.View.GuardsComingTo(place) is { Count: > 0 } guards
+        ? $"On their way to stand guard: {EffectText.Squads(_session.Content, guards)}." : string.Empty;
+
+    /// <summary>As whom followers of one place can stand guard at a place of the player, or what is missing.</summary>
+    /// <param name="fewest">How many go at least. Without room for so many nobody can.</param>
+    /// <param name="followers">How many go, read once the player has chosen.</param>
+    private IEnumerable<Choice> WaysToGuard(Site from, Site to, int fewest, Func<int> followers)
+    {
+        PlayerView campaign = _session.View;
+        string missing = from.Followers < fewest ? "\nneeds a follower" : campaign.FreeRoomAt(to) < fewest ? "\nnot enough room" : string.Empty;
+        return campaign.GuardsOffered(from, to).Select(unit => new Choice(
+            $"Stand guard as {unit.Name}{missing}",
+            missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
+            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default)));
+    }
+
     /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>
-    private void AskWhereToSend(Site from)
+    /// <param name="followers">How many the question begins with.</param>
+    /// <param name="back">Where the player came from.</param>
+    private void AskWhereToSend(Site from, int followers, Action back)
     {
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int[] costs = Pathfinder.CostsFrom(campaign.Map, from.Position);
         (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind != PlaceKind.Lair)
             .Select(site => (site, costs[campaign.Map.Grid.IndexOf(site.Position)])).Where(place => place.Item2 != Pathfinder.Unreachable).OrderBy(place => place.Item2)];
-        SpinBox count = Widgets.NumberField(from.Followers, 1, from.Followers);
+        SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
         _dialog.Ask(
             $"Send followers: {from.Name}",
             $"{from.Followers} here have nothing to do. At a place of yours they live and stay, or each stands guard as one squad. "
                 + "Sent to others, they leave your side and live there for whoever holds it when they arrive.",
-            () => AskAboutFollowers(),
+            back,
             Widgets.Form(("How many", count)),
             [
                 [.. places.Where(place => place.Site.Owner == player && (place.Site != from || campaign.GuardsOffered(from, from).Count > 0)).Select(Offer)],
                 [.. places.Where(place => place.Site.Owner != player).Select(Offer)],
             ],
             [],
-            ("Back", () => AskAboutFollowers()));
+            ("Back", back));
 
         Choice Offer((Site Site, int Cost) place)
         {
@@ -758,13 +812,14 @@ public partial class Main : Node
             int turns = campaign.JourneyTurns(place.Cost);
             return new Choice(
                 $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
-                () => AskHowToSend(from, to, Widgets.NumberIn(count)),
+                () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
                 to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
     }
 
     /// <summary>Followers who go to a place of the player can live there or stand guard. Those who go to others simply leave.</summary>
-    private void AskHowToSend(Site from, Site to, int followers)
+    /// <param name="back">Where the player came from before they were asked where to.</param>
+    private void AskHowToSend(Site from, Site to, int followers, Action back)
     {
         PlayerView campaign = _session.View;
         string who = followers == 1 ? "1 follower" : $"{followers} followers";
@@ -773,31 +828,34 @@ public partial class Main : Node
             _dialog.Ask(
                 $"Send away: {to.Name}",
                 $"{who} of {from.Name} leave your side for good. They make whoever holds {to.Name} stronger when they arrive.",
-                () => AskWhereToSend(from),
+                AskAgain,
                 ("Send them away", () => Send(from, to, followers, null)),
-                ("Back", () => AskWhereToSend(from)));
+                ("Back", AskAgain));
             return;
         }
 
-        int free = campaign.FreeRoomAt(to);
-        List<Choice> ways = to == from ? [] : [new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")];
-        ways.AddRange(campaign.GuardsOffered(from, to).Select(unit => new Choice(
-            $"Stand guard as {unit.Name}",
-            followers <= free ? () => Send(from, to, followers, unit.Id) : null,
-            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default))));
         _dialog.Ask(
             $"Send {who}: {to.Name}",
-            $"Room for guards there: {free} of {campaign.RoomAt(to)} free. Each of them who stands guard is one squad, at the level of recruits there.",
-            () => AskWhereToSend(from),
-            [ways],
-            ("Back", () => AskWhereToSend(from)));
+            $"Room for guards there: {campaign.FreeRoomAt(to)} of {campaign.RoomAt(to)} free. Each of them who stands guard is one squad, at the level of recruits there.",
+            AskAgain,
+            [
+                [
+                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")],
+                    .. WaysToGuard(from, to, followers, () => followers),
+                ],
+            ],
+            ("Back", AskAgain));
+
+        void AskAgain() => AskWhereToSend(from, followers, back);
     }
 
     private void Send(Site from, Site to, int followers, string? guard)
     {
         CommandResult result = _session.Execute(new SendFollowers(from.Id, to.Id, followers, guard));
         string what = guard is null ? to.Owner == _session.HumanPlayer ? $"to live at {to.Name}" : $"away to {to.Name}" : $"to guard {to.Name}";
-        Say(result.Events.OfType<FollowersSent>().FirstOrDefault() is { } sent ? $"{followers} of {from.Name} set out {what}. They arrive on turn {sent.Arrives}." : Text(result.Refusal!));
+        Say(result.Events.OfType<FollowersSent>().FirstOrDefault() is not { } sent ? Text(result.Refusal!)
+            : to == from ? $"New guards at {to.Name}: {followers}, from turn {sent.Arrives} on."
+            : $"{followers} of {from.Name} set out {what}. They arrive on turn {sent.Arrives}.");
         RefreshStatus();
         _world.QueueRedraw();
         SeeWhatHappened();
@@ -902,13 +960,14 @@ public partial class Main : Node
         SeeWhatHappened();
     }
 
-    private void LeaveFollowersTo(bool isByHand)
+    /// <param name="show">Shows the followers again.</param>
+    private void LeaveFollowersTo(bool isByHand, Action show)
     {
         CommandResult result = _session.Execute(new DirectFollowers(isByHand));
         Say(!result.IsDone ? Text(result.Refusal!)
             : isByHand ? "From now on you send all followers yourself." : "Followers with nothing to do go where guards are wanted again.");
         RefreshStatus();
-        AskAboutFollowers();
+        show();
     }
 
     /// <summary>Shows the inside of the chosen town, where the player builds.</summary>
@@ -1755,8 +1814,8 @@ public partial class Main : Node
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."
-            + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, with the Followers button of a place."
-                : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. The Followers button of a place sends them yourself.");
+            + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, inside a town or with the Followers button of a place."
+                : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. You can also send them yourself, inside a town or with the Followers button of a place.");
     }
 
     private string Describe(Squad squad, bool isLord)
@@ -1809,9 +1868,9 @@ public partial class Main : Node
         lines.Add(place.Kind == PlaceKind.Lair ? guards
             : site.Owner == Player.Nobody ? $"{guards}. Whoever takes it has room for {campaign.RoomAt(site)} squads of guards."
             : $"{guards}, room for {campaign.RoomAt(site)}.");
-        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } newGuards)
+        if (isOurs && DescribeNewGuards(site) is { Length: > 0 } newGuards)
         {
-            lines.Add($"On their way to stand guard: {EffectText.Squads(_session.Content, newGuards)}.");
+            lines.Add(newGuards);
         }
 
         // Also one that was bought here, and waits for a champion of the player.
@@ -2034,8 +2093,10 @@ public partial class Main : Node
             FreeArea = AreaBelowTopBar,
             EffectsOf = EffectsOf,
             Build = Build,
-            Recruit = AskWhomToRecruit,
-            Followers = AskAboutFollowers,
+            RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
+            FollowersOf = town => FollowersFor(town, Nothing),
+            WaysToGuard = (town, followers) => WaysToGuard(town, town, fewest: 1, followers),
+            SendElsewhere = (town, followers) => AskWhereToSend(town, followers, Nothing),
             Travellers = AskAboutTravellers,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
