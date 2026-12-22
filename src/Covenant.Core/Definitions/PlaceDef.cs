@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>A squad as written in content and map files.</summary>
@@ -50,6 +52,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price);
 /// <param name="Raw">What a hamlet gets out of the land. Null for one whose goods need no work, and for all other places.</param>
 /// <param name="Pull">How strongly a settlement draws the raw goods of hamlets. Twice as much reaches twice as far.</param>
 /// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
+/// <param name="OtherGuards">Who can hold it instead of <paramref name="Guards"/>. Chance picks one of them for a random world, and whenever creatures move into a lair again.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -75,7 +78,8 @@ public sealed record PlaceDef(
     GrowthDef? Grows = null,
     RawDef? Raw = null,
     int Pull = 1,
-    PlaceShape? Shape = null)
+    PlaceShape? Shape = null,
+    IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null)
 {
     public const int HighestTier = 4;
 
@@ -97,6 +101,10 @@ public sealed record PlaceDef(
 
     /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair nor a hamlet.</summary>
     public bool IsSettled => Kind is not (PlaceKind.Lair or PlaceKind.Hamlet);
+
+    /// <summary>Those who hold it this time. Without a choice nobody throws a dice.</summary>
+    public IReadOnlyList<SquadSpec> DrawGuards(Rng dice) =>
+        OtherGuards is not { Count: > 0 } others || dice.Next(others.Count + 1) is not (> 0 and var other) ? Guards : others[other - 1];
 
     public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }

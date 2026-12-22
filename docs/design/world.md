@@ -280,6 +280,28 @@ that can be looted, see [Plunder](economy.md#plunder).
   | 44 and more | 2 to 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
+- Fifteen kinds of lairs stand in until the designer has decided them. Chance picks one of a few groups of about the
+  same strength for most of them, whenever creatures move in, and also for the places that wait to be freed in a random
+  world. There every start finds the same groups. So no two games begin with the same fights:
+
+  | Tier | Lairs, and who can live there |
+  |---|---|
+  | 1 | bandit camp: bandits, or bandits with archers |
+  | | wolf den: wolves |
+  | | goblin camp: goblins, or goblins with a wolf |
+  | | boar wood: a boar |
+  | 2 | outlaw post: bandits and archers, or goblins and archers |
+  | | old barrow: the restless dead, with skeletons or a ghost |
+  | | wolf rider camp: wolf riders, or one with goblins |
+  | | haunted ruins: skeletons, or a ghost with others of the dead |
+  | 3 | raider fort: bandits and archers, bandits and a wolf rider, or goblins and archers |
+  | | troll cave: trolls and a wolf, or a troll with goblins or wolves |
+  | | ogre den: ogres, or one with goblins |
+  | | goblin fort: goblins and wolf riders, or goblins and an ogre |
+  | 4 | sunken crypt: the dead with trolls, or the dead alone |
+  | | giants' ring: giants and an ogre, or a giant with boars |
+  | | cursed keep: living armour and skeletons, or one with ghosts |
+
 - Every turn there is a chance of 10% for each start that a band sets out from one of the guarded lairs around it. A
   lair of the first tier does so from turn 5, and each further tier 5 turns later. Nobody sets out around a start while
   two bands are there, nor anywhere while there are two for every start.

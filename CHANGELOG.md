@@ -26,6 +26,8 @@ and maps carry their own format versions.
 - The window before a game shows your people: your lord and your first army in front of a castle of your culture, and the
   creatures that can join you. What they and your spells do stands beside the mouse, and the window says which spells hurt
   your troops more or less. Whom you meet is one line, with the lists for your rivals behind a button.
+- The first fights of a game are no longer nearly the same. There are eight more kinds of lairs, from a goblin camp to a
+  ring of stones where giants live, and most places have one of several groups of guards. Every start has the same ones.
 - Every spell looks like its element: light, wild lightning, thorns, smoke, flames, rocks, ice or a storm. The buttons
   show a sign of it, too.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
