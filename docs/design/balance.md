@@ -136,8 +136,9 @@ makes a difference of 15:
 | three picks of humans | one of each race | 164 | 100 | 36 |
 
 - No culture is better than the others. Each of them beats one and loses to one, by no more than chance allows.
-- Three picks of one race win about 53 of 100 games against one of each and lose 34. So nobody has to choose one race, but
-  a mixed people is behind as long as it recruits at random, like the computer does.
+- Three picks of one race win 479 of these 900 games against one of each, and lose 304. Without what further picks change
+  it is 475 and 306. So a mixed people is behind because it learns more slowly, and not because of the further picks. The
+  computer also never picks the best that each race has. If mixing should cost less, the 80% are the number to change.
 
 ## Spells
 
