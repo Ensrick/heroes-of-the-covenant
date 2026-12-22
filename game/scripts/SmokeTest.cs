@@ -17,6 +17,7 @@ namespace Covenant.Game;
 internal sealed class SmokeTest(Main main, string? pictures)
 {
     private const double TimeLimitSeconds = 60;
+    private static readonly Vector2I SmallScreen = new(1366, 768);
 
     public static async void Run(Main main)
     {
@@ -54,7 +55,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         if (DisplayServer.GetName() == "headless")
         {
             // Without a window the screen is tiny. Use the size of a small laptop to check the layout.
-            main.GetTree().Root.Size = new Vector2I(1366, 768);
+            main.GetTree().Root.Size = SmallScreen;
         }
 
         GD.Seed(1);
@@ -63,6 +64,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await ClickOnWhatOverlaps();
+        await ZoomAllTheWayOut();
         await WatchTheRival();
         await MarchOnByItself();
         await AttackAndWin();
@@ -134,6 +136,65 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GridPoint beside = (await OpenTilesNear(session.Truth, capital.Position)).First();
         await ClickOn(beside, with: MouseButton.Right);
         Check(main.World.Plan?.Path.Destination == beside, "a click beside them means the ground");
+
+        // Two armies on neighbouring tiles, far from everything else. The second one hides a side of the first.
+        Torus grid = session.Truth.Map.Grid;
+        CampaignState state = session.Truth.State;
+        GridPoint left = grid.TilesWithin(capital.Position, session.Content.Rules.Sight.Homeland)
+            .First(tile => grid.TilesWithin(tile, 4 * Torus.StraightStep).All(near => session.Truth.Map.TerrainAt(near).IsPassable && session.Truth.SiteAt(near) is null && session.Truth.ArmyAt(near) is null));
+        Army front = new() { Id = state.TakeId(), Owner = session.HumanPlayer, Position = grid.Offset(left, new GridPoint(1, 0)), Squads = [Squad.Fresh(session.Content, state.TakeId(), "base:heavy-infantry", level: 1)] };
+        Arrange(session, () =>
+        {
+            army.Position = left;
+            state.Armies.Add(front);
+        });
+        await ClickOnArmy(left);
+        Check(main.World.Selected == army, "an army beside another one can be clicked where it shows");
+        await Click(main.World.ToScreen(left, above: 20, aside: 12));
+        Check(main.World.Selected == front, "a click where two armies overlap means the one in front");
+        await Photograph("side-by-side");
+    }
+
+    /// <summary>
+    /// From far away the screen shows nearly the whole world. Still no tile may show twice, and what stands on a tile has to be
+    /// drawn where the mouse finds that tile. The smallest map on a large screen shows larger than any other one is ever shown.
+    /// Godot reports what goes wrong there only in the log, which fails the test as well.
+    /// </summary>
+    private async Task ZoomAllTheWayOut()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await LookAt(session.HumanPlaces.Single().Position);
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        for (int turn = 0; turn < 40; turn++)
+        {
+            await Click(screen.GetCenter(), MouseButton.WheelDown);
+        }
+
+        await Photograph("far-away");
+        foreach (Vector2 corner in (Vector2[])[screen.Position, new(screen.End.X, screen.Position.Y), screen.End, new(screen.Position.X, screen.End.Y), screen.GetCenter()])
+        {
+            Check(main.World.IsDrawnAt(corner), $"the tile at {corner} is drawn there from far away, and not on the other side of the screen");
+        }
+
+        if (DisplayServer.GetName() != "headless")
+        {
+            return;
+        }
+
+        MapFile map = session.Map;
+        IReadOnlyList<MapStart> starts = [map.Starts[0] with { X = 4, Y = 4 }, map.Starts[1] with { X = 20, Y = 20 }];
+        MapFile small = MapEditor.Blank("Small", MapFile.SmallestSize) with { Starts = starts };
+        GameOffer offer = GameSession.OnMap(session.Content, small, start: 0);
+        main.GetTree().Root.Size = new Vector2I(1920, 1080);
+        main.StartSession(offer.Start(1, offer.Difficulties.First(level => level.IsFair)));
+        await NextFrames();
+        screen = main.GetViewport().GetVisibleRect();
+        await Click(screen.GetCenter(), MouseButton.WheelUp);
+        await Click(screen.GetCenter(), MouseButton.WheelDown);
+        Check(main.World.IsDrawnAt(screen.Position) && main.World.IsDrawnAt(screen.End), "the smallest map never shows a tile twice either");
+        main.GetTree().Root.Size = SmallScreen;
+        await NextFrames();
     }
 
     private async Task WatchTheRival()
@@ -716,6 +777,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         // They stand side by side at the corner of the town, so the second one is far from its tile.
         await MoveMouse(main.World.TravellerOnScreen(capital.Position, number: 1), by: Vector2.One, held: 0);
         Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second of them, not \"{main.World.Hint}\"");
+        Vector2 drag = new(-80, 40);
+        await MoveMouse(main.World.TravellerOnScreen(capital.Position, number: 1) + drag, by: drag, MouseButtonMask.Right);
+        Check(main.World.Hint == "Mercenaries and a merchant", $"the map still says so after it was moved with them under the mouse, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),

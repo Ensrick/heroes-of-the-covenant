@@ -172,6 +172,9 @@ public abstract partial class TileView : Node2D
                 _camera -= motion.Relative / _zoom;
                 _follows = null;
                 QueueRedraw();
+
+                // The mouse is somewhere else now, although the same tile is still under it.
+                OnMove(motion.Position - motion.Relative, motion.Position, isDown: false);
                 break;
             case InputEventMouseMotion motion:
                 OnMove(motion.Position - motion.Relative, motion.Position, isDown: (motion.ButtonMask & MouseButtonMask.Left) != 0);
@@ -325,6 +328,9 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
 
+    /// <summary>Whether whatever stands on the tile under a point of the screen is drawn there, and not where another copy of that tile lies.</summary>
+    internal bool IsDrawnAt(Vector2 screen) => ToScreen(GroundAt(screen)).DistanceTo(screen) <= TileWidth * _zoom;
+
     /// <summary>A place with its name, around the middle of its tile.</summary>
     private static Rect2 BoxOfPlace(PlaceShape shape)
     {
@@ -367,8 +373,11 @@ public abstract partial class TileView : Node2D
     protected void DrawFrame(Vector2 centre, Color color, float scale = 0.95f)
     {
         Vector2[] diamond = Diamond(centre, scale);
-        DrawPolyline([.. diamond, diamond[0]], color, 3);
+        DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
+
+    /// <summary>How wide to draw a line. Nothing smooths them, so one that is thinner than a pixel from far away would have gaps.</summary>
+    private float WidthOf(float line) => Math.Max(line, 1.5f / _zoom);
 
     /// <summary>How large a frame around a place is, in tiles of the map.</summary>
     protected static float FrameAround(PlaceShape shape) => ((Scenery.MeasuresOf(shape).Reach * 2) + 0.2f) / Step;
@@ -506,8 +515,8 @@ public abstract partial class TileView : Node2D
     protected void DrawStayFrame(Vector2 centre, PlaceShape shape, Color color)
     {
         Vector2[] diamond = Diamond(centre, FrameAround(shape));
-        DrawPolyline([.. diamond, diamond[0]], Colors.Black, 6);
-        DrawPolyline([.. diamond, diamond[0]], color, 3);
+        DrawPolyline([.. diamond, diamond[0]], Colors.Black, WidthOf(3) + 3);
+        DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
 
     /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
@@ -539,8 +548,8 @@ public abstract partial class TileView : Node2D
         Vector2 end = to - (along * GapOf(arrive)) + (right * WayAside);
         Vector2 neck = end - (along * ArrowLength);
         Vector2[] head = [end, neck + (right * ArrowWidth), neck - (right * ArrowWidth)];
-        DrawLine(start, neck, Colors.Black, 7);
-        DrawLine(start, neck, color, 3);
+        DrawLine(start, neck, Colors.Black, WidthOf(3) + 4);
+        DrawLine(start, neck, color, WidthOf(3));
         DrawColoredPolygon(head, color);
         DrawPolyline([.. head, head[0]], Colors.Black, 2);
         if (lines.Count == 0)
@@ -615,20 +624,23 @@ public abstract partial class TileView : Node2D
 
     private Vector2 ToWorld(Vector2 screen) => ((screen - (GetViewportRect().Size / 2)) / _zoom) + _camera;
 
+    /// <summary>A small map on a large screen always shows larger than anybody can zoom in elsewhere.</summary>
     private void ZoomBy(float factor)
     {
-        _zoom = Mathf.Clamp(_zoom * factor, SmallestZoom(), FastestZoom);
+        float smallest = SmallestZoom();
+        _zoom = Mathf.Clamp(_zoom * factor, smallest, Math.Max(smallest, FastestZoom));
         QueueRedraw();
     }
 
     /// <summary>
     /// Furthest zoom out at which every tile on the screen is closer to the middle than any of its copies. So no tile shows twice,
-    /// and all that stands on the land is where the land shows it.
+    /// and all that stands on the land is where the land shows it. Two tiles are to spare, because the middle of the screen can lie
+    /// half a tile away from that of its tile, and so can each corner.
     /// </summary>
     private float SmallestZoom()
     {
         Vector2 size = GetViewportRect().Size;
-        return ((size.X / TileWidth) + (size.Y / TileHeight)) / Math.Min(Grid.Width, Grid.Height);
+        return ((size.X / TileWidth) + (size.Y / TileHeight)) / (Math.Min(Grid.Width, Grid.Height) - 2);
     }
 
     /// <summary>All patches of land that a part of the plane touches.</summary>

@@ -201,7 +201,7 @@ internal static class ContentChecks
         .. CheckLevels(rules.Wild.Levels),
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
-        .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 40),
+        .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),

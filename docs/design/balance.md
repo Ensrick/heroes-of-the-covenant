@@ -120,6 +120,20 @@ lets the computer play a hundred games on every world and sums up how often the 
 who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
 but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
+Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
+times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
+the older ones. The report with 100 games per row says that little has changed:
+
+- Between equals, Order and Chaos win 42 games each on First Steps, and 33 and 43 on random worlds. Half of these games
+  end by turn 35 and 44.
+- The computer beats a rival who only ends the turn in 97 to 100 of 100 games.
+- A player with the income of the easy level wins 18 and loses 66, with that of the hard level 79 and 11, and with all
+  artifacts 78 and 20.
+- Whoever builds nothing new wins 39 and loses 41. Doing without the mages' guild or the treasury costs the most, 31 and
+  32 won and 47 and 48 lost.
+- Beginning with the barracks or the stables wins 50, with the mages' tower 44, and with the archery range still the most,
+  56.
+
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
 human size. Between equals, about a fifth of the games have no winner by turn 60, half of them are decided by turn 40 or
@@ -254,11 +268,11 @@ that again when heroes learn skills.
   squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
   squads on turn 21, all their armies together, so a full army has hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
-  percent in battle is enough for that. Now Chaos wins 45 of 100 games on First Steps and Order 40, and in random worlds
-  Order wins 43 and Chaos 34.
+  percent in battle is enough for that. Now both win 42 of 100 games on First Steps, and in random worlds Chaos wins 43
+  and Order 33.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 15 of 100 games between computer players on First Steps, and in 23 of 100 in random worlds, nobody has won by turn
+- In 16 of 100 games between computer players on First Steps, and in 24 of 100 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

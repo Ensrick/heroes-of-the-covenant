@@ -176,7 +176,7 @@ public sealed record OpponentRules(int SiteOdds, int RivalOdds, int PlannedTurns
 /// <param name="Levels">What levels new creatures have at first, by how far their lair is from the closest start. The closest come first.</param>
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
-/// <param name="Roam">How far a band without prey wanders in a turn, in tiles.</param>
+/// <param name="Roam">How far a band without prey wanders in a turn to each side, in movement points over open ground.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
 public sealed record WildRules(
     int RefillTurns, int BandOdds, int BandsPerStart, int TurnsPerTier, int TurnsPerLevel, IReadOnlyList<LevelRange> Levels, int FightOdds, int Range, int Roam,
