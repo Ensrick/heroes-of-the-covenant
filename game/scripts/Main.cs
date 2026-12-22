@@ -2214,7 +2214,7 @@ public partial class Main : Node
             int tiles = movement / Torus.StraightStep;
             string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
             _strength.Text = $"{_session.View.StrengthOf(marching)}";
-            _strength.TooltipText = "Strength: who has more of it should win a battle. The names of places on the map show swords for whoever is stronger than you.";
+            _strength.TooltipText = "Strength: who has more of it should win a battle. Swords beside the name of a place compare its guards with your army: one if they are weaker, two if they are about as strong, three if they are stronger.";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _noticed.Text = noticed.Split(' ')[0];

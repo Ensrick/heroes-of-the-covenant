@@ -156,7 +156,7 @@ internal sealed partial class SmokeTest
         Army army = session.HumanArmies.Single();
         const string Move = "Move: your lord's army";
         string build = $"Build: {capital.Name}";
-        Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("To win, defeat your rivals"), $"the list names what a new player can do, not \"{Listed()}\"");
+        Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("Defeat your rivals to win"), $"the list names what a new player can do, not \"{Listed()}\"");
         Check(ButtonNamed("End turn (Space)").ThemeTypeVariation.IsEmpty, "nothing asks for the end of the turn while there is something left to do");
         await Photograph("to-do");
 
@@ -190,6 +190,21 @@ internal sealed partial class SmokeTest
         bool Has(string start) => main.TurnList.Rows.Any(row => row.Text.StartsWith(start, StringComparison.Ordinal));
 
         string Listed() => string.Join(" | ", main.TurnList.Rows.Select(row => row.Text));
+    }
+
+    /// <summary>Beside large text there is only room for a button. It opens the list, and the wheel leads to every row of it.</summary>
+    private async Task UnfoldTheList()
+    {
+        await NextFrames();
+        string title = $"To do: {main.TurnList.Rows.Count}";
+        await Choose(title);
+        await Click(Find<Button>(main.TurnList).Single(row => row.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
+        await NextFrames();
+        Check(Find<Button>(main.TurnList).Count(row => main.TurnList.Rows.Any(own => own.Text == row.Text)) == main.TurnList.Rows.Count, "all that is left to do is in the list");
+        await ScrollTo(ButtonNamed(main.TurnList.Rows[^1].Text));
+        await Photograph("large-to-do");
+        await Choose(title);
+        Check(!Find<Button>(main.TurnList).Any(row => row.Text == main.TurnList.Rows[^1].Text), "a second click folds the list again");
     }
 
     /// <summary>The occupied temple that is closest to the capital of the player.</summary>

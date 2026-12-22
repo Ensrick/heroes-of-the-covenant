@@ -66,9 +66,6 @@ public sealed class GameSession
     /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
     public bool IsOver => View.State.Winner is not null || View.State.Players[HumanPlayer].IsDefeated;
 
-    /// <summary>Whether something on this map can end the game before a player has defeated all others.</summary>
-    public bool HasOwnGoal => Map.Events.Any(planned => planned.Then.Ending != EventEnding.None);
-
     /// <summary>Whether the others have to move before the player can go on.</summary>
     public bool IsWaiting => CampaignAi.IsToMove(Truth);
 

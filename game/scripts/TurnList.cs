@@ -34,6 +34,9 @@ internal sealed partial class TurnList : PanelContainer
     private static readonly Vector2 Roomy = new(560, 160);
 
     private readonly VBoxContainer _lines = new();
+
+    /// <summary>All rows can be more than there is room for.</summary>
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     private readonly Button _title;
     private IReadOnlyList<TurnRow> _rows = [];
     private bool _isOpen;
@@ -52,7 +55,8 @@ internal sealed partial class TurnList : PanelContainer
         VBoxContainer column = new();
         column.AddThemeConstantOverride("separation", 0);
         column.AddChild(_title);
-        column.AddChild(_lines);
+        _scroll.AddChild(_lines);
+        column.AddChild(_scroll);
         AddChild(column);
         Hide();
     }
@@ -108,13 +112,14 @@ internal sealed partial class TurnList : PanelContainer
         _title.Visible = isFolded;
         _title.Text = $"To do: {_rows.Count}";
         _title.SetPressedNoSignal(_isOpen);
-        _lines.Visible = !isFolded || _isOpen;
-        if (_lines.Visible)
+
+        // Around the rows are the frame, and the title above them if there is one.
+        float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
+        int most = (int)(room / RowHeight);
+        _scroll.Visible = (!isFolded || _isOpen) && most > 0;
+        if (_scroll.Visible)
         {
-            // The frame, and the title above the rows if there is one.
-            float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
-            int most = Math.Max(1, Math.Min(_showsAll ? int.MaxValue : MostRows, (int)(room / RowHeight)));
-            int shown = _rows.Count <= most ? _rows.Count : most - 1;
+            int shown = _showsAll || _rows.Count <= Math.Min(most, MostRows) ? _rows.Count : Math.Min(most, MostRows) - 1;
             for (int number = 0; number < shown; number++)
             {
                 int row = number;
@@ -126,6 +131,8 @@ internal sealed partial class TurnList : PanelContainer
                 TurnRow more = new(TurnRowKind.Goal, $"and {_rows.Count - shown} more", string.Join('\n', _rows.Skip(shown).Select(row => row.Text)), ShowAll);
                 _lines.AddChild(new RowButton(more, ShowAll, () => { }));
             }
+
+            _scroll.CustomMinimumSize = new Vector2(0, Math.Min(_lines.GetChildCount(), most) * RowHeight);
         }
 
         // It shrinks again when there is less to show, and stays away where it would cover something else.
