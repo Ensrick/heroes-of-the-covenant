@@ -18,6 +18,21 @@ public enum DistrictShape
     Guardhouse,
 }
 
+/// <summary>What a building is for, as far as its picture shows it. No rule asks for it. See <see cref="GameContent.UseOf"/>.</summary>
+public enum BuildingUse
+{
+    Other,
+
+    /// <summary>It trains recruits, or extends a building that does.</summary>
+    Practice,
+
+    /// <summary>Riders come from there.</summary>
+    Horses,
+
+    /// <summary>It teaches spells.</summary>
+    Spells,
+}
+
 /// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>
 /// <param name="Shape">What it looks like.</param>
 public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = DistrictShape.Houses);

@@ -57,7 +57,8 @@ and of the trees and rocks on it. A road becomes a line to the roads beside it, 
 town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
 
 `shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`, `smithy`,
-`temple` or `guardhouse`. Without it, or with `houses`, they are plain houses.
+`temple` or `guardhouse`. Without it, or with `houses`, they are plain houses. In the first three a building shows what it
+is for: riders come from a barn, `training` happens in a yard, and spells are taught under a dome.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.

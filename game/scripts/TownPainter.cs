@@ -12,9 +12,8 @@ internal enum PlotState
 }
 
 /// <param name="Tier">See <see cref="BuildingDef.Tier"/>.</param>
-/// <param name="Root">See <see cref="Scenery.Building"/>.</param>
-/// <param name="Branch">See <see cref="Scenery.Building"/>.</param>
-internal readonly record struct Plot(PlotState State, int Tier, int Root, int Branch);
+/// <param name="Extends">Whether it extends another building.</param>
+internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends);
 
 /// <summary>
 /// Draws a town from inside of its walls: a lot for every district, which fills with what is built there, and the people who
@@ -136,15 +135,21 @@ internal sealed class TownPainter
     }
 
     /// <summary>Where the buildings of a lot stand, in tiles from its middle, and how large they are.</summary>
-    private static (Vector2[] Places, float Size) PlotsFor(int count) => count switch
+    private static (Vector2[] Places, float Size) PlotsFor(int count)
     {
-        <= 1 => ([Vector2.Zero], 2.1f),
-        2 => ([new(-0.6f, 0.3f), new(0.6f, -0.3f)], 1.7f),
-        3 => ([new(-0.72f, -0.72f), new(0.92f, -0.5f), new(-0.5f, 0.92f)], 1.35f),
-        4 => ([new(-0.75f, -0.75f), new(0.75f, -0.75f), new(-0.75f, 0.75f), new(0.75f, 0.75f)], 1.4f),
-        5 => ([new(-1, -1), new(1, -1), Vector2.Zero, new(-1, 1), new(0.95f, 0.95f)], 1.12f),
-        _ => ([.. Enumerable.Range(0, count).Select(plot => new Vector2((plot % 3) - 1, (plot / 3) - 1) * 1.06f)], 0.96f),
-    };
+        // As many rows as columns, so that they stay on the lot however many there are.
+        int side = Mathf.CeilToInt(Mathf.Sqrt(count));
+        const float Across = 2.12f;
+        return count switch
+        {
+            <= 1 => ([Vector2.Zero], 2.1f),
+            2 => ([new(-0.6f, 0.3f), new(0.6f, -0.3f)], 1.7f),
+            3 => ([new(-0.72f, -0.72f), new(0.92f, -0.5f), new(-0.5f, 0.92f)], 1.35f),
+            4 => ([new(-0.75f, -0.75f), new(0.75f, -0.75f), new(-0.75f, 0.75f), new(0.75f, 0.75f)], 1.4f),
+            5 => ([new(-1, -1), new(1, -1), Vector2.Zero, new(-1, 1), new(0.95f, 0.95f)], 1.12f),
+            _ => ([.. Enumerable.Range(0, count).Select(plot => (new Vector2(plot % side, plot / side) * Across / (side - 1)) - (Vector2.One * Across / 2))], 0.9f * Across / (side - 1)),
+        };
+    }
 
     private static float ShadeOf(int number) => 0.03f * (((number * 7) % 5) - 2);
 
@@ -244,7 +249,7 @@ internal sealed class TownPainter
                 int from = _things.Mark;
                 if (plot.State == PlotState.Built)
                 {
-                    _scenery.Building(shape, at, size, plot.Tier, plot.Root, plot.Branch, owner);
+                    _scenery.Building(shape, at, size, plot.Tier, plot.Use, plot.Extends, owner);
                 }
                 else if (plot.State == PlotState.Offered)
                 {
