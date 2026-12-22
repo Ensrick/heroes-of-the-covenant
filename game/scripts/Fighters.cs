@@ -38,7 +38,8 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
 
     private static bool HasRisen(Fighter fighter, SquadLeft now) => now.Figures > 0 && now.Level > fighter.Before.Level;
 
-    private static VBoxContainer Show(string heading, IEnumerable<(SquadState State, string Hint)> squads)
+    /// <summary>A row of cards below a heading.</summary>
+    public static VBoxContainer Show(string heading, IEnumerable<(SquadState State, string Hint)> squads)
     {
         GridContainer cards = new() { Columns = Columns };
         foreach ((SquadState state, string hint) in squads)

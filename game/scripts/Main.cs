@@ -1688,6 +1688,7 @@ public partial class Main : Node
         string[] lines =
         [
             .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. DescribeCaptives(result),
             .. result.Events.Select(Rumour).OfType<string>(),
             BattleNews.WhatNow(_session, battle),
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
@@ -1696,7 +1697,8 @@ public partial class Main : Node
             .. DescribeFinds(result),
             .. FollowerNews.Describe(_session, result.Events),
         ];
-        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
+        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above([.. _fighters.Select(side => side.ShowWith(left)), .. CardsOfCaptives(result)]), ("Continue", GoOn));
+        NoteCaptives(result);
         KeepInView(battle.Target);
     }
 
