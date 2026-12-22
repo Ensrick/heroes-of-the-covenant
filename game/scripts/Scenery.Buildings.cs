@@ -15,31 +15,31 @@ internal sealed partial class Scenery
     private static readonly Color Ember = new("ff9a2e");
 
     /// <param name="tier">See <see cref="BuildingDef.Tier"/>. The higher it is, the larger the building.</param>
-    /// <param name="root">Which of the buildings of the district that stand on their own it extends, from 0.</param>
-    /// <param name="branch">Which of those that extend the same one it belongs to, from 1, or 0 for the one that they all extend.</param>
+    /// <param name="use">See <see cref="GameContent.UseOf"/>.</param>
+    /// <param name="extends">Whether it extends another building.</param>
     /// <param name="owner">Colour of whoever owns it.</param>
-    public void Building(DistrictShape shape, Vector2 at, float size, int tier, int root, int branch, Color owner)
+    public void Building(DistrictShape shape, Vector2 at, float size, int tier, BuildingUse use, bool extends, Color owner)
     {
         size *= 0.88f + (0.08f * tier);
         switch (shape)
         {
             case DistrictShape.Barracks:
-                Barracks(at, size, root, branch, owner);
+                Barracks(at, size, use, extends, owner);
                 break;
             case DistrictShape.Range:
-                Range(at, size, root, branch, owner);
+                Range(at, size, tier, use, extends, owner);
                 break;
             case DistrictShape.Tower:
-                Magery(at, size, tier, branch);
+                Magery(at, size, tier, use, extends);
                 break;
             case DistrictShape.Vault:
                 Vault(at, size, tier);
                 break;
             case DistrictShape.Brewery:
                 Shadow(at, 0.62f * size);
-                Barrel(at + (new Vector2(-0.38f, 0.3f) * size), size);
+                Chimney(at + (new Vector2(-0.14f, -0.12f) * size), 0.86f * size, size, isSmoking: true);
                 House(at, 1.5f * size, Thatch);
-                Chimney(at + (new Vector2(-0.14f, -0.12f) * size), 0.72f * size, size, isSmoking: true);
+                Barrel(at + (new Vector2(-0.38f, 0.42f) * size), size);
                 Barrel(at + (new Vector2(0.1f, 0.46f) * size), size);
                 Barrel(at + (new Vector2(0.3f, 0.5f) * size), size);
                 break;
@@ -58,7 +58,7 @@ internal sealed partial class Scenery
                 break;
             default:
                 Shadow(at, 0.6f * size);
-                House(at, 1.4f * size, branch % 2 == 0 ? Brick : Thatch);
+                House(at, 1.4f * size, tier % 2 == 0 ? Thatch : Brick);
                 break;
         }
     }
@@ -83,44 +83,44 @@ internal sealed partial class Scenery
     }
 
     /// <summary>A long hall for soldiers, a barn for their horses, or a yard where they practise.</summary>
-    private void Barracks(Vector2 at, float size, int root, int branch, Color owner)
+    private void Barracks(Vector2 at, float size, BuildingUse use, bool extends, Color owner)
     {
-        switch (root % 3)
+        switch (use)
         {
-            case 0:
+            default:
                 Shadow(at, 0.7f * size);
                 House(at, 1.75f * size, Brick, Stone);
                 Rack(at + (new Vector2(0.12f, 0.52f) * size), size);
                 Flag(at + (new Vector2(0.52f, 0.1f) * size), 0, 0.95f * size, owner);
                 break;
-            case 1:
+            case BuildingUse.Horses:
                 Shadow(at, 0.66f * size);
                 House(at + (new Vector2(-0.08f, -0.12f) * size), 1.6f * size, Thatch, Timber);
                 Fence(at + (new Vector2(-0.45f, 0.5f) * size), at + (new Vector2(0.5f, 0.5f) * size), size);
                 Fence(at + (new Vector2(0.5f, 0.5f) * size), at + (new Vector2(0.5f, -0.1f) * size), size);
                 break;
-            default:
+            case BuildingUse.Practice:
                 Yard(at, size);
-                Dummy(at + (new Vector2(-0.22f, -0.2f) * size), size);
-                Dummy(at + (new Vector2(0.26f, -0.12f) * size), size);
-                Dummy(at + (new Vector2(-0.05f, 0.3f) * size), size);
-                if (branch > 0)
+                if (extends)
                 {
                     Flag(at + (new Vector2(-0.42f, -0.42f) * size), 0, 0.95f * size, owner);
                 }
 
+                Dummy(at + (new Vector2(-0.22f, -0.2f) * size), size);
+                Dummy(at + (new Vector2(0.26f, -0.12f) * size), size);
+                Dummy(at + (new Vector2(-0.05f, 0.3f) * size), size);
                 break;
         }
     }
 
     /// <summary>A lodge in the woods beside a target, or a yard full of them.</summary>
-    private void Range(Vector2 at, float size, int root, int branch, Color owner)
+    private void Range(Vector2 at, float size, int tier, BuildingUse use, bool extends, Color owner)
     {
-        if (root % 2 == 0)
+        if (use != BuildingUse.Practice)
         {
             Shadow(at, 0.62f * size);
             Tree(at + (new Vector2(-0.42f, -0.36f) * size), 0.95f * size, new Color("3e6b3a"), 1);
-            House(at, 1.45f * size, branch % 2 == 0 ? new Color("5c6b3c") : Thatch, Timber);
+            House(at, 1.45f * size, tier % 2 == 0 ? Thatch : new Color("5c6b3c"), Timber);
             Target(at + (new Vector2(0.44f, 0.4f) * size), size);
             return;
         }
@@ -129,39 +129,38 @@ internal sealed partial class Scenery
         Target(at + (new Vector2(-0.3f, -0.26f) * size), size);
         Target(at + (new Vector2(0.02f, -0.34f) * size), size);
         Target(at + (new Vector2(0.34f, -0.4f) * size), size);
-        if (branch > 0)
+        if (extends)
         {
             Flag(at + (new Vector2(-0.42f, 0.1f) * size), 0, 0.9f * size, owner);
         }
     }
 
     /// <summary>A tower, a library under a dome, or a circle of stones.</summary>
-    private void Magery(Vector2 at, float size, int tier, int branch)
+    private void Magery(Vector2 at, float size, int tier, BuildingUse use, bool extends)
     {
         Shadow(at, 0.5f * size);
-        switch (branch)
+        if (!extends)
         {
-            case 0:
-                Hull(Stone.Darkened(0.1f), 14, Disc(at, 0.3f * size, 0, 0.08f * size));
-                Tower(at, 0.21f * size, 1.15f * size, new Color("b9b2c4"), new Color("4d4a8f"));
-                Glow(at + (new Vector2(0.15f, 0.15f) * size), 0.05f * size, 0.8f * size, Magic.Lightened(0.4f));
-                break;
-            case 1:
-                Hull(Marble.Darkened(0.12f), 16, Disc(at, 0.44f * size, 0, 0.08f * size));
-                Hull(Marble, 16, Disc(at, 0.36f * size, 0.08f * size, 0.42f * size));
-                Hull(new Color("5a6fa0"), 16, Up(at, 0.44f * size, 0.33f * size));
-                Hull(Gold, 8, Up(at, 0.78f * size, 0.04f * size));
-                break;
-            default:
-                Hull(Stone.Darkened(0.2f), 18, Disc(at, 0.46f * size, 0, 0.04f * size));
-                brush.Disc(at + new Vector2(-0.04f * size, -0.04f * size), 0.32f * size, new Color(Magic, 0.9f), new Color(Magic, 0.15f), corners: 16);
-                int stones = 4 + tier;
-                foreach (Vector2 way in Enumerable.Range(0, stones).Select(stone => Vector2.FromAngle((stone + 0.5f) * Mathf.Tau / stones)).OrderBy(way => way.X + way.Y))
-                {
-                    Hull(Stone, 6, Up(at + (way * 0.4f * size), 0.04f, 0.055f * size), Up(at + (way * 0.4f * size), 0.4f * size, 0.035f * size));
-                }
-
-                break;
+            Hull(Stone.Darkened(0.1f), 14, Disc(at, 0.3f * size, 0, 0.08f * size));
+            Tower(at, 0.21f * size, 1.15f * size, new Color("b9b2c4"), new Color("4d4a8f"));
+            Glow(at + (new Vector2(0.15f, 0.15f) * size), 0.05f * size, 0.8f * size, Magic.Lightened(0.4f));
+        }
+        else if (use == BuildingUse.Spells)
+        {
+            Hull(Marble.Darkened(0.12f), 16, Disc(at, 0.44f * size, 0, 0.08f * size));
+            Hull(Marble, 16, Disc(at, 0.36f * size, 0.08f * size, 0.42f * size));
+            Hull(new Color("5a6fa0"), 16, Up(at, 0.44f * size, 0.33f * size));
+            Hull(Gold, 8, Up(at, 0.78f * size, 0.04f * size));
+        }
+        else
+        {
+            Hull(Stone.Darkened(0.2f), 18, Disc(at, 0.46f * size, 0, 0.04f * size));
+            brush.Disc(at + new Vector2(-0.04f * size, -0.04f * size), 0.32f * size, new Color(Magic, 0.9f), new Color(Magic, 0.15f), corners: 16);
+            int stones = 4 + tier;
+            foreach (Vector2 way in Enumerable.Range(0, stones).Select(stone => Vector2.FromAngle((stone + 0.5f) * Mathf.Tau / stones)).OrderBy(way => way.X + way.Y))
+            {
+                Hull(Stone, 6, Up(at + (way * 0.4f * size), 0.04f, 0.055f * size), Up(at + (way * 0.4f * size), 0.4f * size, 0.035f * size));
+            }
         }
     }
 

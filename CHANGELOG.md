@@ -26,7 +26,7 @@ and maps carry their own format versions.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
   round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
 - Around a battlefield lies what the map shows there: woods, hills, mountains, lakes and roads. The place that is attacked
-  stands behind those who defend it.
+  stands beside the field, on the side of those who defend it.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
 - Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
@@ -35,7 +35,7 @@ and maps carry their own format versions.
 - A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
-- Whoever can be recruited, hired, set on guard or made a lord is shown beside the price.
+- Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
   it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
@@ -56,7 +56,8 @@ and maps carry their own format versions.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
-- A `look` for every unit in the content files, from which the game draws its figures, and a `shape` for land and places.
+- A `look` for every unit in the content files, from which the game draws its figures, and a `shape` for land,
+  places and districts.
 - Shooters told to fight hand to hand keep their shots until they are told to shoot again: Swap Weapons in battle, or F.
 - Square buttons right above the orders of a battle for everything that the selected squads can do: Swap Weapons (F),
   and the spells of a selected caster (1 to 9). While the mouse rests on one, it explains itself, with its key in
@@ -97,8 +98,7 @@ and maps carry their own format versions.
 - Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.
-- A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
-  It stands in for the pictures of the towns.
+- A town screen: a picture of the town, and a panel at the side that buys the buildings of the chosen district.
 - Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
   against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
   lasts. Armour no longer helps against spells.
@@ -145,8 +145,8 @@ and maps carry their own format versions.
   champion can take their place. A champion who falls survives, unless their side loses the battle.
 - Defeat: you are in the game as long as you have an army, or a town whose people would join you.
 - Armies can flee from a battle, but only once between two turns of their own.
-- Several armies: Tab selects the next one, a right-click on another army joins it. Squads without a tick stay behind
-  when their army marches. P opens the next place of your own, wherever the armies are.
+- Several armies: Tab selects the next one, a right-click on another army joins it. Squads that you click on stay
+  behind when their army marches. P opens the next place of your own, wherever the armies are.
 - Lairs that fill again after a while, and bands of creatures that set out from them and raid armies and villages.
 - Champions, outsiders, creatures that guard the sites, and one hand-made map.
 - Random worlds from a seed, with the same towns, temples, villages and lairs at similar distances for everyone. Up to

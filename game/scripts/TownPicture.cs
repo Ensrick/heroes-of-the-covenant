@@ -29,7 +29,7 @@ internal sealed partial class TownPicture : Control
     private bool _hasKeep;
     private int _chosen = -1;
     private int _pointedAt = -1;
-    private int _columns = 1;
+    private TownPlan _plan = new(1, TownPainter.LeastRowHeight);
     private float _scale = 1;
     private Vector2 _origin;
     private float _width;
@@ -65,12 +65,14 @@ internal sealed partial class TownPicture : Control
         }
 
         _names.Clear();
+        _pointedAt = -1;
         for (int number = 0; number < lots.Count; number++)
         {
             int own = number;
             Button name = Widgets.Toggle(lots[number].Name, () => Choose(own));
             name.ButtonPressed = number == chosen;
             name.MouseEntered += () => PointAt(own);
+            name.MouseExited += () => PointAt(-1);
             AddChild(name);
             _names.Add(name);
         }
@@ -90,20 +92,23 @@ internal sealed partial class TownPicture : Control
 
         Vector2 largest = _names.Select(name => name.GetCombinedMinimumSize()).Aggregate((one, other) => one.Max(other));
         float least = Math.Max(LeastLotWidth, largest.X + NameGap);
-        _columns = Math.Clamp((int)((width / least) - 0.5f), 1, Math.Min(MostColumns, _lots.Count));
-        int rows = (_lots.Count + _columns - 1) / _columns;
+        int columns = Math.Clamp((int)((width / least) - 0.5f), 1, Math.Min(MostColumns, _lots.Count));
 
         // Every second row begins half a lot further to the right.
-        float all = (_columns + (rows > 1 ? 0.5f : 0)) * TownPainter.LotWidth;
+        float all = (columns + (_lots.Count > columns ? 0.5f : 0)) * TownPainter.LotWidth;
         _scale = Math.Min(1, width / all);
+
+        // Names stay as large as all other text, so the smaller the lots, the more of the street they need.
+        const float Usual = 60;
+        _plan = new TownPlan(columns, Math.Max(TownPainter.LeastRowHeight, Usual + (largest.Y / _scale)));
         _origin = new Vector2((width - (all * _scale)) / 2, TownPainter.Above * _scale);
-        _painter.Paint(_origin, _scale, new Vector2(-_origin.X, width - _origin.X) / _scale, _columns, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _owner, _hasKeep, _people, _guards);
-        float bottom = _origin.Y + ((((rows - 1) * TownPainter.RowHeight) + TownPainter.Below) * _scale);
+        _painter.Paint(_origin, _scale, new Vector2(-_origin.X, width - _origin.X) / _scale, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _owner, _hasKeep, _people, _guards);
+        float bottom = _origin.Y + (_plan.BottomOf(_lots.Count) * _scale);
         for (int number = 0; number < _names.Count; number++)
         {
             Button name = _names[number];
             name.Size = name.GetCombinedMinimumSize();
-            name.Position = (OnScreen(TownPainter.CornersOf(number, _columns)[2]) - new Vector2(name.Size.X / 2, 6)).Round();
+            name.Position = (OnScreen(_plan.CornersOf(number)[2]) - new Vector2(name.Size.X / 2, 6)).Round();
             bottom = Math.Max(bottom, name.Position.Y + name.Size.Y + 6);
         }
 
@@ -136,8 +141,14 @@ internal sealed partial class TownPicture : Control
     public override string _GetTooltip(Vector2 atPosition) =>
         _painter.PlotAt(atPosition) is { } at ? Explain(at.Lot, at.Plot) : string.Empty;
 
+    /// <summary>
+    /// It is asked for when it is needed. To set it while the mouse enters or leaves something would make the engine send
+    /// another motion of the mouse in the middle of that one, and the click of a button could be lost.
+    /// </summary>
+    public override int _GetCursorShape(Vector2 atPosition) => (int)(LotAt(atPosition) < 0 ? CursorShape.Arrow : CursorShape.PointingHand);
+
     /// <summary>The middle of a plot on the screen.</summary>
-    internal Vector2 PlotOnScreen(int lot, int plot) => GetGlobalTransformWithCanvas() * OnScreen(TownPainter.PlotCentre(lot, plot, _lots[lot].Plots.Count, _columns));
+    internal Vector2 PlotOnScreen(int lot, int plot) => GetGlobalTransformWithCanvas() * OnScreen(_plan.PlotCentre(lot, plot, _lots[lot].Plots.Count));
 
     /// <summary>People of a town have no weapons, and all kinds of clothes and hair.</summary>
     private static LookDef LookOfTownsman(int number)
@@ -159,7 +170,7 @@ internal sealed partial class TownPicture : Control
 
         for (int lot = 0; lot < _lots.Count; lot++)
         {
-            if (Geometry2D.IsPointInPolygon((point - _origin) / _scale, TownPainter.CornersOf(lot, _columns)))
+            if (Geometry2D.IsPointInPolygon((point - _origin) / _scale, _plan.CornersOf(lot)))
             {
                 return lot;
             }
@@ -173,7 +184,6 @@ internal sealed partial class TownPicture : Control
         if (lot != _pointedAt)
         {
             _pointedAt = lot;
-            MouseDefaultCursorShape = lot < 0 ? CursorShape.Arrow : CursorShape.PointingHand;
             QueueRedraw();
         }
     }
@@ -185,7 +195,7 @@ internal sealed partial class TownPicture : Control
             return;
         }
 
-        Vector2[] corners = [.. TownPainter.CornersOf(lot, _columns).Select(OnScreen)];
+        Vector2[] corners = [.. _plan.CornersOf(lot).Select(OnScreen)];
         DrawPolyline([.. corners, corners[0]], color, width, antialiased: true);
     }
 }

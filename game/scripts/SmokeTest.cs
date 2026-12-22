@@ -213,9 +213,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         PlayerView view = session.View;
         int reach = view.FullMovement(army.Squads);
-        GridPoint goal = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
-            .First(tile => view.PlanTravel(army, tile) is { EndsInBattle: false } way && way.Path.TotalCost > reach * 5 / 4 && way.Path.TotalCost < reach * 7 / 4
-                && way.Path.Steps.All(step => view.SiteAt(step.Point) is null && view.IsExplored(step.Point)));
+        GridPoint goal = FarAway();
         await SendTo(goal);
         GridPoint halfway = army.Position;
         Check(halfway != goal && main.World.Plan?.Path.Destination == goal, "the goal of an army stays marked when it cannot get there in one turn");
@@ -252,6 +250,27 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
         Check(state.Turn == 6, "then the turn ends at once");
+
+        // Whoever is told to stay does so too when the others march on by themselves.
+        int squads = army.Squads.Count;
+        goal = FarAway();
+        await ClickOnArmy(army.Position);
+        await SendTo(goal);
+        halfway = army.Position;
+        await Click(main.Squads.Last().GetGlobalRect().GetCenter());
+        await Photograph("stays-halfway");
+        for (int turn = 0; turn < 2; turn++)
+        {
+            await Press(Key.Space);
+            await WaitUntil(() => main.IsPlayersTurn);
+        }
+
+        Check(army.Position == halfway && army.Squads.Count == 1, "a squad that is told to stay on the way does not march on");
+        Check(session.HumanArmies.Single(other => other != army) is { } gone && gone.Position == goal && gone.Squads.Count == squads - 1, "the others still get to their goal");
+
+        GridPoint FarAway() => session.View.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
+            .First(tile => session.View.PlanTravel(army, tile) is { EndsInBattle: false } way && way.Path.TotalCost > reach * 5 / 4 && way.Path.TotalCost < reach * 7 / 4
+                && way.Path.Steps.All(step => session.View.SiteAt(step.Point) is null && session.View.IsExplored(step.Point)));
     }
 
     private async Task AttackAndWin()
@@ -349,9 +368,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         // The picture shows the barracks of the warriors' guild, the last of the districts by name.
         TownPicture picture = main.TownScreen.Picture;
-        Vector2 barracks = picture.PlotOnScreen(Find<Button>(picture).Count() - 1, 0);
-        string about = picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * barracks);
-        Check(about.StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{about}\"");
+        int guild = Find<Button>(picture).Count() - 1;
+        Vector2 barracks = picture.PlotOnScreen(guild, 0);
+        Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
+        Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
+        Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
         await Click(barracks);
         Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         await Photograph("town");
@@ -409,6 +430,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(army.Position, MouseButton.Right);
         Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 3, "two right-clicks on another army join it");
         await SaveAndLoad();
+
+        string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
     }
 
     private async Task LeaveTheLordBehind()
@@ -426,6 +449,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Army marching = main.World.Selected!;
         Check(army.Position == home && army.Squads.Single().Id == lord, "the squad that was left behind stays");
         Check(marching.Position == next && marching.Squads.Count == squads - 1, "the others march, and stay selected");
+        await ClickOnArmy(home);
+        await Click(main.Squads.Single().GetGlobalRect().GetCenter());
+        Check(main.World.Selected == army && main.Squads.Single().ButtonPressed, "an army of one squad cannot leave it behind");
+        await ClickOnArmy(next);
         await SendToArmy(home);
         Check(session.HumanArmies.Single().Squads.Count == squads && main.Squads.Count() == squads && main.Squads.All(card => card.ButtonPressed), "they can come back, and then everyone marches again");
         await SaveAndLoad();
@@ -1308,6 +1335,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
         await Choose("Enter town");
         await Choose("Warriors' guild");
+        Check(ButtonNamed("Warriors' guild").ButtonPressed, "a click on the name of a district chooses it");
         await Photograph("large-town");
         await Press(Key.P);
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
