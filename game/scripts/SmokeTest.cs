@@ -2055,7 +2055,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
     }
 
-    /// <summary>An army whose leader has pictures shows them on the world map too: standing, and running while it is on its way.</summary>
+    /// <summary>
+    /// An army whose leader has pictures shows them on the world map too: standing, and running while it is on its way. The guards
+    /// of a town have them as well.
+    /// </summary>
     private async Task MarchInPictures()
     {
         GameSession session = NewGame("Order");
@@ -2078,6 +2081,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => !main.World.IsMarching && main.World.Pictured.IsReady);
         await ClickOnArmy(home);
         Check(main.World.Selected == army, "a click on the picture of a leader selects the army");
+        await Choose("Enter town");
+        Check(main.TownScreen.Picture.Stills > 0, "guards of a town stand there in the pictures of the pack");
+        await Photograph("pictures-town");
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && main.World.Visible, "and the map comes back");
     }
 
     /// <summary>

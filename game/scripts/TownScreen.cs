@@ -95,6 +95,9 @@ public partial class TownScreen : Control
     /// <summary>What a building would add, and what it would cost every turn, one line each.</summary>
     public Func<Site, BuildingDef, string> EffectsOf { get; set; } = null!;
 
+    /// <summary>What a unit of a player looks like.</summary>
+    public Func<UnitDef, int, Person> PersonOf { get; set; } = null!;
+
     public Action<Site, BuildingDef> Build { get; set; } = null!;
 
     /// <summary>Makes a town of a village.</summary>
@@ -269,7 +272,7 @@ public partial class TownScreen : Control
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance,
             town.Followers,
-            [.. town.Guards.Select(guard => BattleActor.LookOf(Session.Content.Units[guard.Unit]))]);
+            [.. town.Guards.Select(guard => PersonOf(Session.Content.Units[guard.Unit], town.Owner))]);
 
         _name.Text = town.Name;
         PlaceDef place = campaign.PlaceOf(town);

@@ -65,12 +65,15 @@ internal sealed class Brush
 
     public void DrawOn(CanvasItem item) => DrawOn(item.GetCanvasItem());
 
-    public void DrawOn(Rid item)
+    public void DrawOn(Rid item) => DrawOn(item, (0, _corners.Count));
+
+    /// <summary>Only what was added between two marks.</summary>
+    public void DrawOn(Rid item, (int From, int To) part)
     {
-        if (_corners.Count > 0)
+        if (part.To > part.From)
         {
             RenderingServer.CanvasItemAddTriangleArray(
-                item, CollectionsMarshal.AsSpan(_corners), CollectionsMarshal.AsSpan(_points), CollectionsMarshal.AsSpan(_colors),
+                item, CollectionsMarshal.AsSpan(_corners)[part.From..part.To], CollectionsMarshal.AsSpan(_points), CollectionsMarshal.AsSpan(_colors),
                 uvs: default, bones: default, weights: default, texture: default, count: -1);
         }
     }

@@ -31,7 +31,7 @@ internal sealed partial class TownPicture : Control
     private readonly PlotPlate _plate = new();
     private IReadOnlyList<TownLot> _lots = [];
     private IReadOnlyList<LookDef> _people = [];
-    private IReadOnlyList<LookDef> _guards = [];
+    private IReadOnlyList<Person> _guards = [];
     private Color _owner;
     private HouseShape _houses;
     private PlaceShape _shape;
@@ -66,12 +66,16 @@ internal sealed partial class TownPicture : Control
     /// <summary>What the plate says about the plot that the player has clicked on, or nothing while it does not show.</summary>
     internal string Plate => _plate.Visible ? _plate.Words : string.Empty;
 
+    /// <summary>How many of the guards show in pictures of a content pack.</summary>
+    internal int Stills => _painter.Stills;
+
     /// <summary>The names of all districts, in the order of their numbers.</summary>
     internal IReadOnlyList<Button> Names => _names;
 
     public override void _Ready()
     {
         ClipContents = true;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         MouseExited += () => PointAt(-1, null);
         Resized += Fit;
         AddChild(_plate);
@@ -84,7 +88,7 @@ internal sealed partial class TownPicture : Control
     /// <param name="shape">Whether it is a village, a town or a capital.</param>
     /// <param name="followers">How many people live here. Some of them stand around.</param>
     /// <param name="guards">What those who stand guard look like.</param>
-    public void Show(IReadOnlyList<TownLot> lots, int chosen, HouseShape houses, Color owner, PlaceShape shape, int followers, IReadOnlyList<LookDef> guards)
+    public void Show(IReadOnlyList<TownLot> lots, int chosen, HouseShape houses, Color owner, PlaceShape shape, int followers, IReadOnlyList<Person> guards)
     {
         (_lots, _chosen, _houses, _owner, _shape, _followers, _guards) = (lots, chosen, houses, owner, shape, followers, guards);
         _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(LookOfTownsman)];
@@ -139,7 +143,7 @@ internal sealed partial class TownPicture : Control
             Frame(_plan.CornersOf(asked.Lot, asked.Plot), Widgets.Gilt, 4);
         }
 
-        _painter.Over.DrawOn(this);
+        _painter.DrawOver(this);
     }
 
     public override void _GuiInput(InputEvent @event)
