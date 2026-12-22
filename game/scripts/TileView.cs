@@ -405,7 +405,9 @@ public abstract partial class TileView : Node2D
         }
 
         _front.Move(foot, 1);
-        Rect2 flag = Flag;
+
+        // A troll is wider than a man, and would stand in front of its own flag.
+        Rect2 flag = Flag with { Position = Flag.Position - new Vector2(Math.Max(0, height - 60) * 0.4f, 0) };
         _front.Bar(new Rect2(flag.End.X - 1, flag.Position.Y - 3, 3, -flag.Position.Y + 3), Colors.Black);
         _front.Bar(flag.Grow(1.5f), edge);
         _front.Bar(flag, fill.Darkened(0.15f));

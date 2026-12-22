@@ -32,6 +32,8 @@ and maps carry their own format versions.
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
 - Whoever can be recruited, hired, set on guard or made a lord is shown beside the price.
+- Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
+  it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
   lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are

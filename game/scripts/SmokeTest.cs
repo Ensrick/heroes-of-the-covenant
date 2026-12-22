@@ -284,9 +284,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         UnitDef cheapest = campaign.RecruitableTroops(capital)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
-        Check(main.PlaceText.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
-            && main.PlaceText.Contains(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
-            $"the panel of a place tells who guards it and how much room it has, not \"{main.PlaceText}\"");
+        Check(main.PlacePanel.Guards.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
+            && main.PlacePanel.Guards.StartsWith(temple.Guards.Count == 0 ? "No guards" : "Guards: ", StringComparison.Ordinal),
+            $"the panel of a place tells who guards it and how much room it has, not \"{main.PlacePanel.Guards}\"");
         await Photograph("place");
         await Choose("Recruit");
         await Photograph("temple-recruit");
@@ -312,11 +312,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         gold = player.Gold;
         await LookAt(capital);
         string[] stores = [.. main.Stores.Select(store => store.Text)];
-        Check(stores[0].StartsWith($"Gold 1,{gold - 1000:000} (", StringComparison.Ordinal) && stores[1].StartsWith("Drink ", StringComparison.Ordinal),
+        Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.ElementAt(1).TooltipText.StartsWith("Drink ", StringComparison.Ordinal),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
-        Check(main.Fame.Text == $"Fame {campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
+        Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
         await RestMouseOn(main.Fame);
         await Photograph("fame");
         await Choose("Enter town");
@@ -344,9 +344,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendTo(outside);
         await EndTurn();
         await LookAt(temple);
-        Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlaceText.Contains("On their way to stand guard: ", StringComparison.Ordinal)
-            : temple.Guards.Count > 0 && main.PlaceText.Contains("Guards: ", StringComparison.Ordinal),
-            $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlaceText}\"");
+        Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlacePanel.Words.Contains("On their way to stand guard: ", StringComparison.Ordinal)
+            : temple.Guards.Count > 0 && main.PlacePanel.Cards.Count() == temple.Guards.Count,
+            $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlacePanel.Words}\"");
         await LookAt(capital);
         await Choose("Recruit");
         await Choose(cheapest.Name);
@@ -545,7 +545,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose(recruit.Name);
         Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
             $"a click in the town recruits at once, not \"{main.Message}\"");
-        Check(InTown(capital) && main.Stores.First().Text.StartsWith($"Gold {EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
+        Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
             && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.EndsWith("\ncan join next turn", StringComparison.Ordinal),
             "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
         Check(ground.ScrollVertical == scrolled, "the town stays where the player has scrolled to");
@@ -637,8 +637,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
             (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
         });
         await LookAt(capital);
-        Check(main.PlaceText.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
-            $"the panel of the capital tells who stays there and until when, not \"{main.PlaceText}\"");
+        Check(main.PlacePanel.Words.Contains($"Until turn {leaves - 1}: mercenaries, a merchant.", StringComparison.Ordinal),
+            $"the panel of the capital tells who stays there and until when, not \"{main.PlacePanel.Words}\"");
         await Photograph("travellers-place");
 
         // They stand side by side at the corner of the town, so the second one is far from its tile.

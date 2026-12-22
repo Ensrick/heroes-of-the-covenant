@@ -9,9 +9,10 @@ namespace Covenant.Game;
 internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
 
 /// <summary>
-/// A squad of an army: what it looks like, how many figures it has left and how well they are. It stays down while the squad
+/// A squad: what it looks like, how many figures it has left and how well they are. In an army it stays down while the squad
 /// marches with the others, and a click leaves it behind or takes it along.
 /// </summary>
+/// <param name="isChoice">Whether a click changes anything. Cards that only show somebody are smaller.</param>
 internal sealed partial class SquadCard : Button
 {
     private const int FontSize = 13;
@@ -22,13 +23,17 @@ internal sealed partial class SquadCard : Button
     private readonly PortraitPainter _painter = new();
     private SquadState _squad;
 
-    public SquadCard()
+    private readonly bool _isChoice;
+
+    public SquadCard(bool isChoice)
     {
-        ToggleMode = true;
+        _isChoice = isChoice;
+        ToggleMode = isChoice;
+        Disabled = !isChoice;
         FocusMode = FocusModeEnum.None;
-        CustomMinimumSize = new Vector2(52, 72);
+        CustomMinimumSize = isChoice ? new Vector2(52, 72) : new Vector2(40, 54);
         foreach ((string state, string fill, string frame) in ((string, string, string)[])
-            [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3")])
+            [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3"), ("disabled", "262b35", "3f434c")])
         {
             StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
             box.SetBorderWidthAll(1);
@@ -51,9 +56,9 @@ internal sealed partial class SquadCard : Button
     {
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
         float bars = _squad.Mana is null ? 5 : 9;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), 0.54f);
+        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isChoice ? 0.54f : 0.4f);
         _painter.Brush.DrawOn(this);
-        if (!ButtonPressed)
+        if (_isChoice && !ButtonPressed)
         {
             // Whoever stays behind stands in the dark.
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
