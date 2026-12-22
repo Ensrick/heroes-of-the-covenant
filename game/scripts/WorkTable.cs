@@ -13,7 +13,7 @@ public sealed partial class WorkTable : GridContainer
 {
     private const string ByThemselves = "By themselves";
 
-    /// <summary>Enough for most industries, so that whatever stands behind the words begins at the same place in each line.</summary>
+    /// <summary>Enough for most industries. With longer words all cards get more room for them, so that the bars begin at the same place.</summary>
     private const int LeastWords = 130;
 
     /// <summary>With more than this, a card would be wider than the strip is with the largest text.</summary>
@@ -54,6 +54,7 @@ public sealed partial class WorkTable : GridContainer
         }
 
         _isFilling = true;
+        float words = LeastWords;
         foreach ((Row row, Industry industry) in _rows.Zip(lines))
         {
             row.Wanted = industry.Wanted;
@@ -63,8 +64,7 @@ public sealed partial class WorkTable : GridContainer
             row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(isShort ? $", {industry.Wanted} wanted" : string.Empty)}";
             row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}."
                 + (isShort ? $"\nYou want {industry.Wanted} here, but there are not enough followers for that." : string.Empty);
-            Vector2 words = row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size"));
-            row.About.CustomMinimumSize = new Vector2(Math.Clamp(MathF.Ceiling(words.X), LeastWords, MostWords), 0);
+            words = Math.Max(words, row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size")).X);
 
             // Whom the player has sent to work elsewhere in the town cannot work here too.
             int elsewhere = lines.Where(other => other != industry && other.Wanted is not null).Sum(other => other.Workers);
@@ -80,6 +80,7 @@ public sealed partial class WorkTable : GridContainer
                 : "You have decided how many work here.\nPress this to let them go to work by themselves again.";
         }
 
+        _rows.ForEach(row => row.About.CustomMinimumSize = new Vector2(Math.Min(MathF.Ceiling(words), MostWords), 0));
         _isFilling = false;
     }
 
