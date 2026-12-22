@@ -91,6 +91,24 @@ public class DefenceTests
         }
     }
 
+    /// <summary>It costs nothing to walk into a village without guards.</summary>
+    [Fact]
+    public void A_single_squad_still_takes_what_nobody_defends()
+    {
+        GridPoint village = new(24, 8);
+        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
+            new MapSite("village", "base:village", "Village", village.X, village.Y, 0, []));
+        campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
+        campaign.State.Armies.Add(new Army
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = new GridPoint(18, 8),
+            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)],
+        });
+        Assert.Contains(CampaignAi.PlayTurn(campaign).OfType<SiteTaken>(), taken => taken is { Site: "village", To: 0 });
+    }
+
     /// <summary>New squads would stand where the lord has to go, and a full army has no room for them.</summary>
     [Theory]
     [InlineData(-1, true)]
