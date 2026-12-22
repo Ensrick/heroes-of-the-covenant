@@ -42,7 +42,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public LookDef Look { get; } = LookOf(squad.Unit);
 
-    /// <summary>Where it stands, in tiles.</summary>
+    /// <summary>Where it is drawn, in tiles. That is not always exactly where it stands: see <see cref="Crowd"/>.</summary>
     public Vector2 At { get; private set; } = at;
 
     public FigurePose Pose => _pose;
@@ -93,12 +93,12 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         }
     }
 
-    /// <param name="at">Where it is now.</param>
+    /// <param name="crowd">Where everybody is now.</param>
     /// <param name="seconds">Time that has passed in the battle.</param>
-    public void Move(Battle battle, Vector2 at, float seconds)
+    public void Move(Battle battle, Crowd crowd, float seconds)
     {
-        Vector2 step = at - At;
-        At = at;
+        Vector2 step = crowd.StepOf(figure.Id);
+        At = crowd.PlaceOf(figure.Id);
         BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 && !battle.IsOver ? battle.Figures[figure.Victim] : null;
 
         // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there.
@@ -119,7 +119,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
         // Whoever fights does not walk. If they move, others push them.
         float speed = step.Length() / seconds;
-        Vector2 ahead = victim is not null ? TileOf(victim.Position) - at : speed > SlowestWalk ? step : Vector2.Zero;
+        Vector2 ahead = victim is not null ? crowd.PlaceOf(victim.Id) - At : speed > SlowestWalk ? step : Vector2.Zero;
         if (figure.IsAlive && !figure.IsInterrupted && ahead != Vector2.Zero)
         {
             _pose.Facing = Mathf.RotateToward(_pose.Facing, ahead.Angle(), seconds * 9);
