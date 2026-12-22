@@ -189,8 +189,8 @@ and maps carry their own format versions.
   game remembers the last one.
 - Spells for all 36 faiths, six for each: one from the start, two with the library, two with the larger library and one
   with the great library. Life heals and holds enemies in roots, Death withers and frightens, Earth is slow and hard,
-  Air fast and far, Fire hurts most, and Water heals, slows and chills. A faith of two elements has spells of both. All
-  of them stand in until the designer decides. A content pack with spells of its own needs [a small
+  Air fast and far, Fire hurts most, and Water heals, slows and chills. A faith of two elements has spells of both.
+  All of them stand in until the designer decides. A content pack with spells of its own needs [a small
   change](docs/procedures/make-a-pack.md#who-knows-a-spell).
 - Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.

@@ -1689,8 +1689,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        string[] explained = [.. Find<HBoxContainer>(Summary()).Select(thing => thing.TooltipText).Where(text => text.Length > 0)];
-        Check(explained.Length == GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6 && explained.All(text => text.Contains('\n', StringComparison.Ordinal)), "the window explains every creature and every spell of the faction");
+        HBoxContainer[] explained = [.. Find<HBoxContainer>(Summary()).Where(thing => thing.TooltipText.Length > 0)];
+        Check(explained.Length == GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows every creature and every spell of the faction");
+        await RestMouseOn(explained[^6]);
+        Check(explained[^6].TooltipText.StartsWith("Flame, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
+        await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
         Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
