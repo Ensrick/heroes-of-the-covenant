@@ -92,8 +92,8 @@ public partial class WorldView : TileView
         }
     }
 
-    /// <summary>Whether an army is still seen on the way.</summary>
-    internal bool IsMarching => _marches.Count > 0;
+    /// <summary>Also while an army is still seen on the way.</summary>
+    internal override bool IsMoving => base.IsMoving || _marches.Count > 0;
 
     /// <summary>
     /// Shows armies walk to where they have just gone. It is only a picture: in the game they are there already, and nothing waits

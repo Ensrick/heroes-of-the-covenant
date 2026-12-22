@@ -86,6 +86,9 @@ public abstract partial class TileView : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Whether something moves by itself, like the view on its way to a tile.</summary>
+    internal virtual bool IsMoving => _follows is not null;
+
     /// <summary>Moves the view to a tile, quickly but so that the eye can follow. The player can take over at any time.</summary>
     public void Follow(GridPoint point) => _follows = point;
 
