@@ -4,8 +4,9 @@
 
 - The camera looks down from 30 degrees above the ground, is turned by 45 degrees and has no perspective, so tiles are
   twice as wide as high. Battles are seen the same way.
-- A left click selects an army or a place, and never sends anybody anywhere. A right-click shows the path of the selected
-  army and how far this turn reaches. A second right-click on the same tile goes.
+- A left click selects an army or a place, and never sends anybody anywhere. A double click enters a town or a village of
+  the player. A right-click shows the path of the selected army and how far this turn reaches. A second right-click on
+  the same tile goes.
 - The mouse at an edge of the screen moves the view.
 - Space ends the turn. The game asks first while an army of yours can still move. An army that cannot get any closer to
   its marked goal does not count. The question can be turned off in the options.

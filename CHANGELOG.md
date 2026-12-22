@@ -28,8 +28,8 @@ and maps carry their own format versions.
 - Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
   and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
   roads bend, and a battlefield ends in stones and tall grass instead of a line.
-- Celtic, Norse and medieval European villages and towns look different on the map. A place keeps the houses of the
-  faction that started closest to it.
+- Celtic, Norse and medieval European villages and towns look different, on the map and from the inside. A place keeps the
+  houses of the faction that started closest to it.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
@@ -116,6 +116,9 @@ and maps carry their own format versions.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
+- Villages have work for followers too: they can build the first building of every industry, with room for 10 in each, and
+  whoever works there stays. Tell a village to grow and nobody leaves it. With 100 followers and 1,000 gold it becomes a
+  town. Saves of earlier versions do not open any more.
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
   lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
@@ -133,6 +136,7 @@ and maps carry their own format versions.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
 - Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never
   begin a battle that way, and stop when they meet something.
+- A double click on a town or a village of your own enters it.
 - The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
   message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited

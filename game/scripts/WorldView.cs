@@ -57,6 +57,10 @@ public partial class WorldView : TileView
     [Signal]
     public delegate void TileClickedEventHandler(Vector2I tile, bool isOrder);
 
+    /// <summary>After the first click, which has selected what is there.</summary>
+    [Signal]
+    public delegate void TileDoubleClickedEventHandler(Vector2I tile);
+
     public GameSession Session { get; set; } = null!;
 
     /// <summary>Those of the selected army who follow the next order.</summary>
@@ -373,6 +377,12 @@ public partial class WorldView : TileView
         : FootOfArmy(tile, centre) + new Vector2((Session.View.ArmyAt(tile) is null ? number : number + 1) * TravellerWidth, 0);
 
     protected override void OnLeftClick(Vector2 at) => Click(at, isOrder: false);
+
+    protected override void OnDoubleClick(Vector2 at)
+    {
+        GridPoint clicked = TileAt(at);
+        EmitSignal(SignalName.TileDoubleClicked, new Vector2I(clicked.X, clicked.Y));
+    }
 
     protected override void OnRightClick(Vector2 at) => Click(at, isOrder: true);
 

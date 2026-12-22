@@ -22,8 +22,18 @@ public sealed record FightAutomatically : CampaignCommand;
 /// </summary>
 public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 
-/// <summary>Pays for a building in a town of one's own. It stands at once.</summary>
+/// <summary>Pays for a building in a town or a village of one's own. It stands at once.</summary>
 public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
+
+/// <summary>
+/// Turns a village of one's own into a town, once enough followers live there. It takes gold, and it is what the place builds this
+/// turn. Whatever stands there stays, and so does everyone who lives there.
+/// </summary>
+public sealed record GrowSettlement(string Site) : CampaignCommand;
+
+/// <summary>Decides if followers leave a village of one's own for a town by themselves, as they usually do when they have nothing to do.</summary>
+/// <param name="Everyone">Whether all of them stay from now on, so that the village grows.</param>
+public sealed record KeepFollowers(string Site, bool Everyone) : CampaignCommand;
 
 /// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
 public sealed record PromoteLord(int Squad) : CampaignCommand;
@@ -165,6 +175,11 @@ public sealed record FollowersFled(int Player, string From, string? To, int Foll
 public sealed record HungerStruck(int Player, Hunger Hunger, int Left, int Starved, int Weakened) : FollowerEvent(Player);
 
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
+
+/// <summary>A settlement has become something larger.</summary>
+/// <param name="From">Id of the <see cref="Definitions.PlaceDef"/> that it was.</param>
+/// <param name="Into">Id of the one that it is now.</param>
+public sealed record SettlementGrew(int Player, string Site, string From, string Into) : CampaignEvent;
 
 /// <summary>Mercenaries or a merchant have come to a place of a player, and stay there. Only that player hears of it.</summary>
 /// <param name="Leaves">The turn in which they leave again.</param>

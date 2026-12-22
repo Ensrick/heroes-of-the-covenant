@@ -521,6 +521,7 @@ public partial class Main : Node
             ShowsWays = _ways.ButtonPressed,
         };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
+        _world.TileDoubleClicked += tile => OpenTile(new GridPoint(tile.X, tile.Y));
         AddChild(_world);
         _world.Focus(session.HumanArmies.FirstOrDefault()?.Position ?? session.HumanStart);
         _overview.Begin(_world, session.HumanStart);
@@ -718,6 +719,16 @@ public partial class Main : Node
         }
 
         RefreshStatus();
+    }
+
+    /// <summary>A double click enters a town or a village of the player. Anywhere else it does what a click does.</summary>
+    private void OpenTile(GridPoint tile)
+    {
+        ClickTile(tile, isOrder: false);
+        if (_build.IsVisibleInTree() && Place?.Position == tile)
+        {
+            EnterTown();
+        }
     }
 
     /// <summary>A left click selects and tells what is there. It never sends anybody anywhere, and it puts away the path on show.</summary>
@@ -1055,6 +1066,9 @@ public partial class Main : Node
             $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
             DescribeNewGuards(place),
             isHostile ? "Its people do not go anywhere for you."
+                : campaign.PlaceOf(place).Kind == PlaceKind.Village ? place.KeepsEveryone ? "Nobody leaves this village by themselves."
+                    : $"The village keeps {_session.Content.Rules.Followers.VillageKeeps} and all who work here. The others go to your closest town."
+                : campaign.GuardsFrom(place).Count == 0 ? "They stay here until you send them on. Nobody goes on guard from a place without a guild."
                 : isByHand ? "You send all followers yourself."
                 : sent.Length > 0 ? "At the end of your turn, those with nothing to do whom you have not sent go where guards are wanted."
                 : idle < place.Followers ? "At the end of your turn, those with nothing to do go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
@@ -1365,6 +1379,21 @@ public partial class Main : Node
         Say(result.IsDone ? $"New at {place.Name}: {building.Name}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
+    }
+
+    private void Grow(Site place)
+    {
+        CommandResult result = _session.Execute(new GrowSettlement(place.Id));
+        Say(result.IsDone ? $"{place.Name} has grown: {_session.View.PlaceOf(place).Name}." : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    private void KeepEveryone(Site place, bool everyone)
+    {
+        CommandResult result = _session.Execute(new KeepFollowers(place.Id, everyone));
+        Say(result.IsDone ? string.Empty : Text(result.Refusal!));
+        RefreshStatus();
     }
 
     private string DescribePlan(List<Squad> marching, GridPoint tile)
@@ -2419,7 +2448,7 @@ public partial class Main : Node
         FollowerRules rules = _session.Content.Rules.Followers;
         _fame.Text = $"{view.FameOf(player)}";
         _fame.TooltipText = $"Fame: your places bring it. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
-            + (hasVillage ? $"A village keeps {rules.VillageKeeps}, and the others go to your closest town." : "You have no village, so nobody new comes.")
+            + (hasVillage ? $"A village keeps {rules.VillageKeeps} and all who work there. The others go to your closest town, unless you let nobody leave." : "You have no village, so nobody new comes.")
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.WorkOf(player).Sum(industry => industry.Workers)} of them at work, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."
@@ -2463,6 +2492,7 @@ public partial class Main : Node
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
         _placePanel.Show(
             campaign,
@@ -2503,7 +2533,9 @@ public partial class Main : Node
         "refusal.nothing-to-build" => "This cannot be built here.",
         "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",
         "refusal.has-lord" => "You have a lord already.",
-        "refusal.has-built" => "This town has already built something this turn.",
+        "refusal.has-built" => "This place has already built something this turn.",
+        "refusal.cannot-grow" => "This place stays as large as it is.",
+        "refusal.nobody-leaves" => "Followers only leave villages by themselves.",
         "refusal.unknown-place" => "You do not know that place.",
         "refusal.nobody-lives-there" => "Nobody can live there.",
         "refusal.already-there" => "They are there already.",
@@ -2670,6 +2702,8 @@ public partial class Main : Node
             FreeArea = AreaBelowTopBar,
             EffectsOf = EffectsOf,
             Build = Build,
+            Grow = Grow,
+            KeepEveryone = KeepEveryone,
             RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
             Assign = AssignWork,
             FollowersOf = town => FollowersFor(town, Nothing),

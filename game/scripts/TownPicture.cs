@@ -36,7 +36,8 @@ internal sealed partial class TownPicture : Control
     private IReadOnlyList<LookDef> _people = [];
     private IReadOnlyList<LookDef> _guards = [];
     private Color _owner;
-    private bool _hasKeep;
+    private HouseShape _houses;
+    private PlaceShape _shape;
     private int _followers;
     private int _chosen = -1;
     private int _pointedAt = -1;
@@ -87,13 +88,14 @@ internal sealed partial class TownPicture : Control
     }
 
     /// <param name="chosen">Number of the district that the player has chosen, or -1.</param>
+    /// <param name="houses">How its people build.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
-    /// <param name="hasKeep">Whether it is a capital.</param>
+    /// <param name="shape">Whether it is a village, a town or a capital.</param>
     /// <param name="followers">How many people live here. Some of them stand around.</param>
     /// <param name="guards">What those who stand guard look like.</param>
-    public void Show(IReadOnlyList<TownLot> lots, int chosen, Color owner, bool hasKeep, int followers, IReadOnlyList<LookDef> guards)
+    public void Show(IReadOnlyList<TownLot> lots, int chosen, HouseShape houses, Color owner, PlaceShape shape, int followers, IReadOnlyList<LookDef> guards)
     {
-        (_lots, _chosen, _owner, _hasKeep, _followers, _guards) = (lots, chosen, owner, hasKeep, followers, guards);
+        (_lots, _chosen, _houses, _owner, _shape, _followers, _guards) = (lots, chosen, houses, owner, shape, followers, guards);
         _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(LookOfTownsman)];
         foreach (Button name in _names)
         {
@@ -208,7 +210,7 @@ internal sealed partial class TownPicture : Control
         // What is left over shows more of the land behind the town.
         _origin = new Vector2(Size.X / 2, Size.Y - (bottom * _scale)).Round();
         Rect2 view = new(-_origin / _scale, Size / _scale);
-        _painter.Paint(_origin, _scale, view, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _owner, _hasKeep, _followers, _people, _guards);
+        _painter.Paint(_origin, _scale, view, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _houses, _owner, _shape, _followers, _people, _guards);
         for (int number = 0; number < _names.Count; number++)
         {
             PlaceName(number);

@@ -49,6 +49,12 @@ public partial class TownScreen : Control
     /// <summary>The buildings of the chosen district, each with its button in the list, in the order of the plots.</summary>
     private readonly List<ChoiceButton> _offered = [];
 
+    // Below the offers: what a village still needs to become a town.
+    private readonly VBoxContainer _growing = new();
+    private readonly Label _aboutGrowth = LongLabel();
+    private Button _keep = null!;
+    private Button _grow = null!;
+
     // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
     private readonly Dictionary<TownPart, Button> _tabs = [];
     private readonly HFlowContainer _tabRow = new();
@@ -77,6 +83,9 @@ public partial class TownScreen : Control
     private Button _switch = null!;
     private Button _travellers = null!;
     private Site? _town;
+
+    /// <summary>What kind of place it was when the picture was drawn last.</summary>
+    private string? _place;
     private string? _district;
     private int _chosen = -1;
     private TownPart _part = TownPart.Recruit;
@@ -94,6 +103,12 @@ public partial class TownScreen : Control
     public Func<Site, BuildingDef, string> EffectsOf { get; set; } = null!;
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
+
+    /// <summary>Makes a town of a village.</summary>
+    public Action<Site> Grow { get; set; } = null!;
+
+    /// <summary>Decides if all followers of a village stay there.</summary>
+    public Action<Site, bool> KeepEveryone { get; set; } = null!;
 
     /// <summary>Whom the player can recruit in a town.</summary>
     public Func<Site, RecruitChoices> RecruitsOf { get; set; } = null!;
@@ -175,6 +190,15 @@ public partial class TownScreen : Control
         ScrollContainer offers = Widgets.Scroll(_offers);
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(offers);
+        _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
+        _keep.TooltipText = "Usually followers with nothing to do leave a village for the closest town.\nWhile this is on all of them stay, so that the village grows.";
+        _grow = Widgets.Button(string.Empty, () => Grow(_town!));
+        foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
+        {
+            _growing.AddChild(part);
+        }
+
+        column.AddChild(_growing);
         _travellers = Widgets.Button("Travellers", () => Travellers());
         column.AddChild(_travellers);
         HBoxContainer buttons = new();
@@ -229,6 +253,13 @@ public partial class TownScreen : Control
             return;
         }
 
+        if (_place != town.Place)
+        {
+            // It has grown, and what stands where is new.
+            _place = town.Place;
+            _picture.Forget();
+        }
+
         PlayerView campaign = Session.View;
         int gold = campaign.State.Players[Session.HumanPlayer].Gold;
         List<(DistrictDef District, List<BuildingDef> Buildings)> districts =
@@ -256,8 +287,9 @@ public partial class TownScreen : Control
         _picture.Show(
             [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
             _chosen,
+            town.Houses,
             Session.ColorOf(town.Owner),
-            campaign.PlaceOf(town).Appearance == PlaceShape.Castle,
+            campaign.PlaceOf(town).Appearance,
             town.Followers,
             [.. town.Guards.Select(guard => BattleActor.LookOf(Session.Content.Units[guard.Unit]))]);
 
@@ -265,9 +297,10 @@ public partial class TownScreen : Control
         PlaceDef place = campaign.PlaceOf(town);
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
-        _about.Text = (town.HasBuilt ? $"Built this turn: {Session.Content.Buildings[town.Buildings[^1]].Name}." : "The town can build one thing this turn, and it stands at once.")
+        ShowGrowth(town, place, gold);
+        _about.Text = (town.HasBuilt ? "Nothing more can be built here this turn." : "One thing can be built here this turn, and it stands at once.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
-        _about.TooltipText = $"A town builds once per turn. This one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
+        _about.TooltipText = $"Every place builds once per turn. This one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
         _offered.Clear();
@@ -289,6 +322,27 @@ public partial class TownScreen : Control
         ShowWork(town);
         ShowFollowers(town, FollowersOf(town));
         Fit();
+    }
+
+    /// <summary>What the place can become, and what is still missing for it.</summary>
+    private void ShowGrowth(Site place, PlaceDef now, int gold)
+    {
+        _growing.Visible = now.Grows is not null;
+        if (now.Grows is not { } growth)
+        {
+            return;
+        }
+
+        PlaceDef next = Session.Content.Places[growth.Into];
+        _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
+        _keep.ButtonPressed = place.KeepsEveryone;
+        _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
+        string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
+            : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+        _grow.Disabled = missing.Length > 0;
+        _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry instead of {now.Workplaces}, and for buildings up to tier {next.Ceiling}.\n"
+            + "All buildings and followers stay. It has no guilds yet, so it recruits nobody until you build one.\nNew followers only come to villages.\n"
+            + $"By itself it makes {EffectText.Amounts(next.Income, next.Yields)} per turn then, instead of {EffectText.Amounts(now.Income, now.Yields)}." + missing;
     }
 
     /// <summary>The button that opens a part of the strip.</summary>

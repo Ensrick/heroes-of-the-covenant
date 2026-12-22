@@ -174,6 +174,7 @@ public sealed class CampaignState
         hash.Add(site.Recruited);
         hash.Add(site.Followers);
         hash.Add(site.Settled);
+        hash.Add(site.KeepsEveryone ? 1 : 0);
         foreach (WorkOrder order in site.Work)
         {
             hash.Add(order.District);
@@ -394,15 +395,15 @@ public sealed class Site
 {
     public required string Id { get; init; }
 
-    /// <summary>Which <see cref="PlaceDef"/> it is.</summary>
-    public required string Place { get; init; }
+    /// <summary>Which <see cref="PlaceDef"/> it is. It changes when a settlement grows.</summary>
+    public required string Place { get; set; }
 
     public required string Name { get; init; }
 
     public required GridPoint Position { get; init; }
 
     /// <summary>The faction that a town belonged to first. Its people stay who they are, whoever rules them. Null where everyone follows the owner.</summary>
-    public FactionDef? People { get; init; }
+    public FactionDef? People { get; set; }
 
     /// <summary>How they built it. That stays, too. No rule reads this.</summary>
     public HouseShape Houses { get; init; }
@@ -426,6 +427,9 @@ public sealed class Site
     /// turn nor a village that keeps only a few. Nobody else knows of them.
     /// </summary>
     public int Settled { get; set; }
+
+    /// <summary>Whether its owner lets this village grow, so that nobody leaves it for a town by themselves. Nobody else knows of it.</summary>
+    public bool KeepsEveryone { get; set; }
 
     /// <summary>
     /// In which districts its owner has decided how many followers work, see <see cref="AssignWorkers"/>. In all others they go
