@@ -84,7 +84,7 @@ internal static class EffectText
         $"{spell.Name}, {spell.Mana} mana\n{Describe(spell, strength => strength)}\n{Needs(content, spell.Building, district: null)}";
 
     private static string Needs(GameContent content, string? building, string? district) =>
-        building is not null ? $"Needs: {content.Buildings[building].Name}" : district is not null ? $"Needs: {content.Districts[district].Name}" : "Needs no building";
+        building is not null ? $"Needs: {content.Buildings[building].Name}" : district is not null ? $"Needs: any building of the {content.Districts[district].Name}" : "Needs no building";
 
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>
     public static string Describe(GameContent content, FactionDef people, Attitude attitude) => content.Rules.Surcharges.For(attitude) switch

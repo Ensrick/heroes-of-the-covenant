@@ -1488,7 +1488,7 @@ public partial class Main : Node
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            $"Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
+            $"Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
             null,
             Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),

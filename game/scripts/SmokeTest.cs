@@ -619,7 +619,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)\n", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
-        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor heroes join at a temple");
+        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor champions join at a temple");
         await Choose("Back");
 
         Arrange(session, () => army.Position = capital.Position);
@@ -627,7 +627,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("recruit");
         Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
-            && ButtonNamed("Mage").Text.Contains("\nneeds the Mages' guild\n", StringComparison.Ordinal), "the capital's barracks and range let two heroes join");
+            && ButtonNamed("Mage").Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);

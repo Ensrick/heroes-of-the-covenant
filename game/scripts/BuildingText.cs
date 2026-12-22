@@ -25,7 +25,7 @@ internal static class BuildingText
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0 && (isNews || !isForVillages), Capital($"{fresh}recruits{where}: {Few(troops)}")),
-            (heroes.Length > 0, Capital($"{fresh}hero{where}: {Few(heroes)}")),
+            (heroes.Length > 0, Capital($"{fresh}champion{where}: {Few(heroes)}")),
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
