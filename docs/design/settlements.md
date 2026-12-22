@@ -49,7 +49,8 @@ screen.
 
 - If you can build and recruit from afar, as you can today, or only during a visit.
 - How far smaller towns grow in the end, and what can be built in a village.
-- What else a Great Temple is good for, now that the buildings have moved to the town.
+- Which creatures a Great Temple has, and what else it is good for, now that the buildings have moved to the town. Until
+  that is decided, those of the mages' guild come there, see [Guilds](#guilds).
 
 ## Villages, towns and cities
 
@@ -149,8 +150,11 @@ end. How sieges work, with walls to fight on.
 
 **Provisional**
 
-- A town recruits those whom its own guilds unlock. A village or a temple recruits the people of its owner, everyone for
-  whom any town of the owner has the guild. Without a town nobody joins there.
+- A town recruits those whom its own guilds unlock. A village recruits the people of its owner, everyone for whom any
+  town of the owner has the guild. Without a town nobody joins there.
+- A Great Temple follows the same rule as a village, but recruits only magical creatures, no soldiers and no heroes. So
+  nobody joins there until a town of the owner has a circle in its mages' guild. A people without creatures recruits
+  nobody there.
 - Every training building gives one level to the recruits of its guild, in its own town. At villages and temples the
   training of all towns of the owner counts, but every building only once.
 
@@ -217,10 +221,10 @@ to what level.
 - A faith that joins opposites, like Life and Death, is still at home in a town of the same faith.
 - A town belongs to the people of the closest start. So everyone finds a smaller town of their own people, and one for
   every rival that is not.
-- The troops of villages and temples come from the people of the ruler. So do the guards of a town whose people join
-  nobody: its own followers do not guard it, and those of the other towns of the ruler come instead, see
-  [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need more,
-  like its recruits.
+- The troops of villages and the creatures of Great Temples come from the people of the ruler. So do the guards of a town
+  whose people join nobody: its own followers do not guard it, and those of the other towns of the ruler come instead,
+  see [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need
+  more, like its recruits.
 - The numbers are in `surcharges` of `content/base/rules.json`.
 
 A few examples:
@@ -273,8 +277,8 @@ The owner hears when their followers arrive, go on, are lost or flee, and can sh
 fall in a battle are the ones who fell in the siege, so nobody else is lost then. [Mercenaries](#travellers) take no
 follower.
 
-**Decided, not built yet**: work, food, deciding yourself who works where, and mines. There are no creatures of a Great
-Temple yet. Villages do not grow into towns yet either, see
+**Decided, not built yet**: work, food, deciding yourself who works where, and mines. A Great Temple has no creatures of
+its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
 [Villages, towns and cities](#villages-towns-and-cities).
 
 **Provisional**
