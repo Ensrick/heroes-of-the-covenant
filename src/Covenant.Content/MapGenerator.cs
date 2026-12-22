@@ -406,7 +406,7 @@ public static class MapGenerator
             // The same for every start.
             Inhabitants inside = isEmpty ? new Inhabitants([], 0)
                 : kind == PlaceKind.Lair ? Inhabitants.Draw(content, chosen, found.Select((point, owner) => world.Grid.Distance(starts[owner], point)).Min(), turn: 0, rng)
-                : new Inhabitants(chosen.Guards, rng.Between(chosen.LootMinimum, chosen.LootMaximum));
+                : new Inhabitants(chosen.DrawGuards(rng), rng.Between(chosen.LootMinimum, chosen.LootMaximum));
             used.Add(chosen.Id);
             taken.AddRange(found);
             foreach (GridPoint point in found)

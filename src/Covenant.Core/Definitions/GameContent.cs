@@ -76,6 +76,25 @@ public sealed record GameContent
         static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
     }
 
+    /// <summary>The same for somebody who serves a faction. Its captains have the size of its leading race, see <see cref="LookOf"/>.</summary>
+    /// <param name="owner">Null for nobody.</param>
+    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
+    {
+        UnitPictures? pictures = PicturesOf(unit, owner?.Culture);
+        return pictures is { } usual && IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
+            ? usual with { Width = FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(usual.Width, traits.Size), traits.Girth), Height = FixedMath.ApplyBasisPoints(usual.Height, traits.Size) }
+            : pictures;
+    }
+
+    /// <summary>
+    /// What somebody looks like who serves a faction. Its captains are of its leading race, like its first army and its
+    /// garrisons. That can only be seen: they are as strong in every race.
+    /// </summary>
+    /// <param name="owner">Null for nobody.</param>
+    public LookDef LookOf(UnitDef unit, FactionDef? owner) => IsCaptainOf(owner, unit) ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+
+    private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };
+
     /// <summary>The faith that joins these two elements, in any order. Null if there is none.</summary>
     public FaithDef? FaithOf(string one, string other) => Faiths.Values.FirstOrDefault(faith => faith.Joins(one, other));
 
@@ -99,6 +118,9 @@ public sealed record GameContent
     public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction) =>
         [.. Units.Values.Where(unit => unit.IsFor(faction))
             .OrderBy(unit => unit.District is not null).ThenBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+
+    /// <summary>Those of them who are neither troops of a race nor captains, in the same order.</summary>
+    public IReadOnlyList<UnitDef> CreaturesOf(FactionDef faction) => [.. RecruitsOf(faction).Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion)];
 
     /// <summary>All spells of a faith, in the same order.</summary>
     public IReadOnlyList<SpellDef> SpellsOf(string faith) =>

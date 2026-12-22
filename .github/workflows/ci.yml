@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      reports:
+        description: Also write the reports on balance, which take up to an hour
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -48,6 +53,7 @@ jobs:
   # What the reports find out about the balance is for people to judge. They only fail on what the design rules out.
   reports:
     name: Report (${{ matrix.report }})
+    if: github.event_name != 'workflow_dispatch' || inputs.reports
     strategy:
       fail-fast: false
       matrix:

@@ -1,0 +1,128 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// The last picture of a game: whoever rules now in front of their castle, with their people around them, and all lords who
+/// have lost on the ground.
+/// </summary>
+internal sealed partial class EndPicture : Control
+{
+    private readonly bool _isBright;
+    private readonly EndPainter.Lord? _first;
+    private readonly IReadOnlyList<LookDef> _people;
+    private readonly IReadOnlyList<EndPainter.Lord> _others;
+    private readonly HouseShape _houses;
+    private double _time;
+
+    /// <param name="first">Number of the player who stands in the middle, or null if nobody is left.</param>
+    /// <param name="isBright">Whether it is a good end for whoever looks at it.</param>
+    public EndPicture(GameContent content, IReadOnlyList<Player> players, int? first, bool isBright)
+    {
+        _isBright = isBright;
+        _first = first is { } ruler ? LordOf(players[ruler]) : null;
+        _people = first is null ? [] : [.. content.StartingArmyOf(players[first.Value].Faction)
+            .Select(squad => content.Units[content.VersionFor(players[first.Value].Faction, squad.Unit)])
+            .Where(unit => unit.Role != UnitRole.Champion)
+            .Select(unit => content.LookOf(unit, players[first.Value].Faction))];
+        _others = [.. players.Index().Where(other => other.Index != first).Select(other => LordOf(other.Item))];
+        _houses = first is null ? HouseShape.Gabled : content.Cultures[players[first.Value].Faction.Culture].Houses;
+        CustomMinimumSize = new Vector2(600, 240);
+        ClipContents = true;
+        MouseFilter = MouseFilterEnum.Ignore;
+
+        EndPainter.Lord LordOf(Player player)
+        {
+            UnitDef lord = content.StartingArmyOf(player.Faction).Select(squad => content.Units[squad.Unit]).FirstOrDefault(unit => unit.Role == UnitRole.Champion)
+                ?? content.Units[content.VersionFor(player.Faction, content.StartingArmyOf(player.Faction)[0].Unit)];
+            return new EndPainter.Lord(content.LookOf(lord, player.Faction), new Color(player.Faction.Color), !player.IsDefeated);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        _time += delta;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        Brush brush = new();
+        new EndPainter(brush).Paint(Size, _isBright, _first, _people, _others, _houses, (float)_time);
+        brush.DrawOn(this);
+    }
+}
+
+/// <summary>Draws the end of a game into a box. Real art will replace it.</summary>
+internal sealed class EndPainter(Brush brush)
+{
+    /// <summary>Height of the box for which everything has its usual size.</summary>
+    private const float UsualHeight = 240;
+    private const float CastleSize = 1.32f;
+    private const float RulerSize = 1.15f;
+    private const float PeopleSize = 0.78f;
+    private const float OthersSize = 0.82f;
+
+    /// <summary>So many of the people of the ruler stand on each side.</summary>
+    private const int PeopleOnASide = 5;
+
+    /// <param name="IsStanding">Whether they still have a realm.</param>
+    public readonly record struct Lord(LookDef Look, Color Cloth, bool IsStanding);
+
+    /// <param name="first">Who rules now. Null if nobody is left.</param>
+    /// <param name="people">Their troops. Each of them comes again until there are enough.</param>
+    /// <param name="time">In seconds. Whoever cheers moves their arms.</param>
+    public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, HouseShape houses, float time)
+    {
+        float scale = size.Y / UsualHeight;
+        Vector2 middle = new(size.X / 2, 0);
+        (Color far, Color near, Color glow) = isBright
+            ? (new Color("8fae5c"), new Color("4d7034"), new Color("ffe9a3"))
+            : (new Color("4a4a42"), new Color("23251f"), new Color("c2502a"));
+        brush.Move(Vector2.Zero, 1);
+        brush.Quad(Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y), far, near);
+
+        // Light of the sun or of a fire from behind the castle.
+        brush.Move(middle + new Vector2(0, 74 * scale), scale);
+        brush.Disc(Vector2.Zero, 3.6f, glow with { A = 0.5f }, glow with { A = 0 });
+        Scenery scenery = new(brush) { Outline = 1, Fog = isBright ? 0 : 0.25f };
+        brush.Move(middle + new Vector2(0, 112 * scale), CastleSize * scale);
+        scenery.Place(PlaceShape.Castle, Vector2.Zero, first?.Cloth ?? new Color("696969"), kind: 0, houses);
+
+        FigureModel figures = new(brush) { Outline = 1.6f };
+        if (first is { } ruler)
+        {
+            for (int number = 0; number < PeopleOnASide * 2 && people.Count > 0; number++)
+            {
+                int side = number % 2 == 0 ? -1 : 1;
+                int row = number / 2;
+                Vector2 feet = middle + (new Vector2(side * (92 + (row * 37)), 146 + (row % 2 * 15)) * scale);
+                float cheer = 0.62f + (0.38f * MathF.Sin((time * 4.5f) + (number * 1.9f)));
+                Stand(people[row % people.Count], ruler.Cloth, feet, PeopleSize, new FigurePose { Facing = Towards(-side), Cast = cheer, Breath = time + number });
+            }
+
+            Stand(ruler.Look, ruler.Cloth, middle + (new Vector2(0, 196) * scale), RulerSize, new FigurePose { Facing = Towards(0), Cast = 0.85f + (0.15f * MathF.Sin(time * 2.5f)), Breath = time });
+        }
+
+        foreach ((int number, Lord lord) in others.Index())
+        {
+            int side = number % 2 == 0 ? 1 : -1;
+            Vector2 feet = middle + (new Vector2(side * (112 + (number / 2 * 78)), 212 - (number / 2 % 2 * 14)) * scale);
+            Stand(lord.Look, lord.Cloth, feet, OthersSize, lord.IsStanding
+                ? new FigurePose { Facing = Towards(-side), Breath = time + number }
+                : new FigurePose { Facing = Towards(-side), Fall = 1, Shade = 0.35f });
+        }
+
+        void Stand(LookDef look, Color cloth, Vector2 feet, float usual, in FigurePose pose)
+        {
+            brush.Move(feet, usual * scale);
+            brush.Disc(Vector2.Zero, pose.Fall > 0 ? 0.75f : 0.45f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
+            figures.Draw(look, pose, Vector2.Zero, cloth);
+        }
+    }
+
+    /// <summary>As an angle on the ground, for somebody who looks to the left, to the right, or at whoever sees the picture.</summary>
+    private static float Towards(int side) => (Mathf.Pi / 4) - (side * 0.7f);
+}

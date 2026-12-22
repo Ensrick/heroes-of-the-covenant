@@ -13,19 +13,34 @@ and maps carry their own format versions.
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
   far more of those who joined a mixed people were conventional troops.
+  hardly anybody else than conventional troops joined a mixed people.
+- An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
+  second time nobody got away, so a retreat only put off the end.
+- The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
+  whether a beaten army has got away.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
 - The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
 - Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
   what it has done. While it is aimed, one sees how far it reaches and whom.
+- A game ends with a picture: whoever rules now stands in front of their castle among their cheering people, and the
+  lords who have lost lie on the ground.
+- Each of the 36 faiths has a colour of its own and says what it is about. Before, many of them wore nearly the same mix.
+  The lord and the heroes of a people look like its first race: those of dwarves are short, broad and bearded.
+- The window before a game shows your people: your lord and your first army in front of a castle of your culture, and the
+  creatures that can join you. What they and your spells do stands beside the mouse, and the window says which spells hurt
+  your troops more or less. Whom you meet is one line, with the lists for your rivals behind a button.
+- The first fights of a game are no longer nearly the same. There are eight more kinds of lairs, from a goblin camp to a
+  ring of stones where giants live, and most places have one of several groups of guards. Every start has the same ones.
+- Every spell looks like its element: light, wild lightning, thorns, smoke, flames, rocks, ice or a storm. The buttons
+  show a sign of it, too.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
   "Continue" goes on with the game that was saved last. The options and the controls are there, too.
 - One window asks for everything before a game, instead of up to five questions one after the other. Faith, races and
   culture are lists, for you and for each of your rivals, so that each of the 108 factions can meet any other, on maps
-  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The lord of your faction stands beside what it
-  brings. The game remembers what you chose the last time.
+  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The game remembers what you chose the last time.
 - Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
   has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
   a turn ends, the window stands at one side and leaves in sight what it is about.
@@ -182,8 +197,7 @@ and maps carry their own format versions.
 - Spells for all 36 faiths, six for each: one from the start, two with the library, two with the larger library and one
   with the great library. Life heals and holds enemies in roots, Death withers and frightens, Earth is slow and hard,
   Air fast and far, Fire hurts most, and Water heals, slows and chills. A faith of two elements has spells of both.
-  Before a game, rest the mouse on what your choice brings to read what its spells do. All of them stand in until the
-  designer decides. A content pack with spells of its own needs [a small
+  All of them stand in until the designer decides. A content pack with spells of its own needs [a small
   change](docs/procedures/make-a-pack.md#who-knows-a-spell).
 - Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.

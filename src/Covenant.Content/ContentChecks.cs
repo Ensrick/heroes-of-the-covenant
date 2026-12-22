@@ -198,6 +198,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.dangerOdds", rules.Opponent.DangerOdds, FixedMath.Whole, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.focusOdds", rules.Opponent.FocusOdds, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.guards", rules.Opponent.Guards, 0, 100),
+        .. InRange("rules", "opponent.creatureOdds", rules.Opponent.CreatureOdds, 0, FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
@@ -316,6 +317,7 @@ internal static class ContentChecks
                 ? (string[])[$"{faith.Id}: another faith joins the same two elements."]
                 : [],
             .. faith.StartingArmy is { } army ? CheckStartingArmy(faith.Id, army, content) : [],
+            .. faith.Color is { } color ? IsColor(faith.Id, color) : [],
         ];
     }
 
@@ -389,6 +391,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
+        .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, content.Rules.ArmyMaximumSquads).Concat(CheckSquads(place.Id, group, content))),
         .. CheckSquads(place.Id, place.Garrison, content),
         .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),

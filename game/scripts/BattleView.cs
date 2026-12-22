@@ -202,6 +202,9 @@ public partial class BattleView : Node2D
     /// <summary>Whether the view still shows everybody by itself. That ends when the player moves it, until they ask for it again.</summary>
     public bool ShowsEveryone => _shown is not null;
 
+    /// <summary>The tile in the middle of what is seen now.</summary>
+    internal Vector2 Middle => Ground.FromView(_camera);
+
     /// <summary>Where a point of the battlefield is on the screen.</summary>
     public Vector2 ToScreen(BattlePoint point) => ToScreen(BattleActor.TileOf(point));
 
@@ -215,7 +218,7 @@ public partial class BattleView : Node2D
         _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
-            PicturesOf(battle.SquadOf(figure.Id))))];
+            LookOf(battle.SquadOf(figure.Id)), PicturesOf(battle.SquadOf(figure.Id))))];
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites();
@@ -232,7 +235,9 @@ public partial class BattleView : Node2D
         ShowEveryone();
     }
 
-    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.CultureOf(OwnerOf(squad.Side)));
+    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
+
+    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
 
     public override void _Ready()
     {
@@ -1258,9 +1263,10 @@ public partial class BattleView : Node2D
         BattleSquad target = Battle.Squads[cast.AtSquad];
         BattleSquad[] reached = [.. Battle.Squads.Where(squad => squad.Side == target.Side && centres[squad.Index] is { } centre && (squad == target || centre.DistanceTo(middle) <= radius))];
         BattleFigure[] figures = [.. reached.SelectMany(squad => squad.Figures).Where(figure => _healthBefore[figure.Id] > 0)];
-        _effects.Cast(cast.Spell, [.. reached.Select(squad => centres[squad.Index]!.Value)], [.. figures.Select(figure => _actors[figure.Id].At)]);
+        ElementDef element = Session.Content.Elements[cast.Spell.Element];
+        _effects.Cast(cast.Spell, element, [.. reached.Select(squad => centres[squad.Index]!.Value)], [.. figures.Select(figure => _actors[figure.Id].At)]);
         string text = EffectText.Done(cast.Spell, Battle.Squads[cast.BySquad], events, healed: figures.Count(figure => figure.Health > _healthBefore[figure.Id]));
-        _effects.Tell(target, middle, text, BattleEffects.ColorOf(cast.Spell).Lightened(0.35f));
+        _effects.Tell(target, middle, text, SpellPainter.GlowOf(element).Lightened(0.35f));
     }
 
     /// <summary>Whether a spell reaches a squad from where the caster stands now. The battle counts it in the same way, from edge to edge.</summary>

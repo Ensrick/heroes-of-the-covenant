@@ -646,6 +646,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 _events.Add(new ArmyMoved(defendingArmy.Id, target, refuge));
                 defendingArmy.Position = refuge;
                 defendingArmy.HasFled = true;
+
+                // Otherwise the same army could attack again at once, and the second time nobody gets away.
+                attacker.Squads.ForEach(squad => squad.Movement = 0);
             }
             else
             {

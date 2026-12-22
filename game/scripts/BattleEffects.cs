@@ -19,7 +19,6 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <summary>In seconds. On a slow computer an effect is still seen in several pictures.</summary>
     private const float LongestStep = 0.05f;
-    private const float SpellSeconds = 0.8f;
 
     /// <summary>Many blows on one victim at the same time are seen as one, or nobody could see the victim.</summary>
     private const float NextBlowSeconds = 0.12f;
@@ -42,7 +41,8 @@ internal sealed class BattleEffects(Brush brush)
     private readonly List<Burst> _bursts = [];
     private readonly List<Shot> _shots = [];
     private readonly List<(Vector2 Tip, Vector2 Way, bool IsJavelin)> _inTheGround = [];
-    private readonly List<Miracle> _spells = [];
+    private readonly List<SpellPainter.Miracle> _spells = [];
+    private readonly SpellPainter _painter = new(brush);
     private readonly List<Telling> _tellings = [];
     private int _seed;
 
@@ -72,12 +72,12 @@ internal sealed class BattleEffects(Brush brush)
     public int ShotsInTheGround => _inTheGround.Count;
 
     /// <summary>From 0 to 1, how much of the last spell has been seen. 0 if there is none now.</summary>
-    public float SpellSeen => _spells.Count > 0 ? _spells[^1].Age / SpellSeconds : 0;
+    public float SpellSeen => _spells.Count > 0 ? _spells[^1].Age / SpellPainter.Seconds : 0;
 
     /// <summary>What the last spells have done, in words.</summary>
     public IEnumerable<Telling> Tellings => _tellings;
 
-    /// <summary>Gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
+    /// <summary>Whom a spell would reach: gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
     public static Color ColorOf(SpellDef spell) => spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple.Lightened(0.15f);
 
     /// <param name="at">Where the blow has landed, in tiles from the feet of the victim.</param>
@@ -99,7 +99,8 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <param name="middles">Of the squads that it reaches, in tiles.</param>
     /// <param name="feet">Where everybody stands whom it reaches.</param>
-    public void Cast(SpellDef spell, Vector2[] middles, Vector2[] feet) => _spells.Add(new Miracle(spell, middles, feet, _seed++, 0));
+    public void Cast(SpellDef spell, ElementDef element, Vector2[] middles, Vector2[] feet) =>
+        _spells.Add(new SpellPainter.Miracle(spell, element, middles, feet, _seed++, 0));
 
     /// <summary>Says above a squad what has happened to it.</summary>
     /// <param name="at">Where it was, if nobody of it is left.</param>
@@ -150,7 +151,7 @@ internal sealed class BattleEffects(Brush brush)
             _spells[index] = _spells[index] with { Age = _spells[index].Age + step };
         }
 
-        _spells.RemoveAll(spell => spell.Age >= SpellSeconds);
+        _spells.RemoveAll(spell => spell.Age >= SpellPainter.Seconds);
         for (int index = 0; index < _tellings.Count; index++)
         {
             _tellings[index] = _tellings[index] with { Age = _tellings[index].Age + (float)player };
@@ -177,22 +178,9 @@ internal sealed class BattleEffects(Brush brush)
             Cloud(burst, burst.Age / LifeOf(burst.Kind));
         }
 
-        foreach (Miracle spell in _spells)
+        foreach (SpellPainter.Miracle spell in _spells)
         {
-            float done = spell.Age / SpellSeconds;
-            Color color = ColorOf(spell.Spell);
-            foreach (Vector2 middle in spell.Middles)
-            {
-                brush.Disc(middle, 1.9f, new Color(color, 0.6f * (1 - done)), new Color(color, 0));
-                if (spell.Spell.Damage > 0)
-                {
-                    brush.Disc(middle, 1.5f, new Color(1, 1, 1, Math.Max(0, 0.9f - (3 * done))), new Color(color, 0));
-                }
-
-                // What helps or hurts spreads, and what weakens closes in.
-                float radius = 1.9f * (IsWeakening(spell.Spell) ? 1 - done : MathF.Sqrt(done));
-                brush.Ring(middle, radius, radius + 0.12f, new Color(color, 1 - done));
-            }
+            _painter.DrawBelow(spell);
         }
     }
 
@@ -219,26 +207,17 @@ internal sealed class BattleEffects(Brush brush)
                     Splash(burst, at, done, new Color("ffdf80"), Colors.White);
                     break;
                 case BurstKind.Parry:
-                    Puff(at, 15, new Color(1, 0.95f, 0.75f, 0.5f * (1 - done)));
-                    Star(at, 17 * (0.6f + (0.4f * done)), Mathf.Pi / 4, new Color(1, 1, 1, 1 - (done * done)));
+                    brush.Puff(at, 15, new Color(1, 0.95f, 0.75f, 0.5f * (1 - done)));
+                    brush.Star(at, 17 * (0.6f + (0.4f * done)), Mathf.Pi / 4, new Color(1, 1, 1, 1 - (done * done)));
                     break;
             }
         }
 
-        foreach (Miracle spell in _spells)
+        foreach (SpellPainter.Miracle spell in _spells)
         {
-            if (spell.Spell.Damage > 0)
-            {
-                Bolts(spell);
-            }
-            else
-            {
-                Streaks(spell);
-            }
+            _painter.DrawAbove(spell);
         }
     }
-
-    private static bool IsWeakening(SpellDef spell) => spell.Target == SpellTarget.Foe && spell.Damage == 0;
 
     private static float LifeOf(BurstKind kind) => kind switch
     {
@@ -267,7 +246,7 @@ internal sealed class BattleEffects(Brush brush)
     {
         if (done < 0.6f)
         {
-            Star(at, 12 * (1 - (done / 0.6f)) + 3, 0.4f + Part(burst.Seed, 0), new Color(light, 0.95f));
+            brush.Star(at, 12 * (1 - (done / 0.6f)) + 3, 0.4f + Part(burst.Seed, 0), new Color(light, 0.95f));
         }
 
         Vector2 back = burst.Way == Vector2.Zero ? Vector2.Up : -(View(burst.Way, 0)).Normalized();
@@ -292,7 +271,7 @@ internal sealed class BattleEffects(Brush brush)
         for (int puff = 0; puff < Puffs; puff++)
         {
             Vector2 at = new Vector2(burst.At.X, burst.At.Y) + (Vector2.FromAngle((puff + Part(burst.Seed, puff)) * Mathf.Tau / Puffs) * far);
-            Puff(View(at, 0.08f + (0.18f * done)), 9 + (11 * done) + (5 * Part(burst.Seed, puff + 9)), new Color(Dust, 0.6f * (1 - done)));
+            brush.Puff(View(at, 0.08f + (0.18f * done)), 9 + (11 * done) + (5 * Part(burst.Seed, puff + 9)), new Color(Dust, 0.6f * (1 - done)));
         }
     }
 
@@ -368,112 +347,6 @@ internal sealed class BattleEffects(Brush brush)
         void Stripe(Vector2 from, Vector2 to, float wide, Color paint) => brush.Quad(from - (aside * wide), from + (aside * wide), to + (aside * wide), to - (aside * wide), paint, paint);
     }
 
-    /// <summary>Jagged light from above strikes a few of those whom the spell reaches.</summary>
-    private void Bolts(Miracle spell)
-    {
-        const float High = 260;
-        const float Longest = 0.42f;
-        const int Turns = 9;
-        Color glow = ColorOf(spell.Spell);
-        for (int bolt = 0; bolt < 3 * spell.Middles.Length; bolt++)
-        {
-            float age = spell.Age - (bolt % 3 * 0.1f);
-            if (age < 0 || age > Longest)
-            {
-                continue;
-            }
-
-            // It flickers: every moment it takes another way to the same victim.
-            float strength = 1 - (age / Longest * (age / Longest));
-            int shape = spell.Seed + (100 * bolt) + (1000 * (int)(age / 0.07f));
-            Vector2 foot = spell.Feet.Length == 0 ? spell.Middles[bolt / 3] : spell.Feet[(int)(Part(spell.Seed, bolt) * spell.Feet.Length)];
-            Vector2 below = View(foot, 0.1f);
-            Vector2 lean = new((Part(spell.Seed, bolt + 50) - 0.5f) * 150, -High);
-            Vector2 before = below;
-            for (int turn = 1; turn <= Turns; turn++)
-            {
-                float up = (float)turn / Turns;
-                Vector2 next = below + (lean * up) + new Vector2((Part(shape, turn) - 0.5f) * 44, 0);
-
-                // Only its upper end fades into the sky.
-                float clear = strength * Math.Min(1, 2.2f * (1.05f - up));
-                Glow(before, next, 15, new Color(glow, 0.55f * clear));
-                Ray(before, next, 3.4f, new Color(glow, clear));
-                Ray(before, next, 1.9f, new Color(1, 1, 1, clear));
-                if (turn % 3 == 1)
-                {
-                    Vector2 end = before + new Vector2((Part(shape, turn + 60) - 0.5f) * 120, 30);
-                    Ray(before, end, 1.3f, new Color(glow.Lightened(0.6f), 0.9f * clear));
-                }
-
-                before = next;
-            }
-
-            Puff(View(foot, 0.5f), 30 * strength, new Color(glow.Lightened(0.6f), 0.8f * strength));
-        }
-
-        void Glow(Vector2 from, Vector2 to, float half, Color paint)
-        {
-            Vector2 aside = (to - from).Normalized().Orthogonal() * half;
-            brush.Quad(from, to, to + aside, from + aside, paint, new Color(paint, 0));
-            brush.Quad(from, to, to - aside, from - aside, paint, new Color(paint, 0));
-        }
-
-        void Ray(Vector2 from, Vector2 to, float half, Color paint)
-        {
-            Vector2 aside = (to - from).Normalized().Orthogonal() * half;
-            brush.Quad(from - aside, from + aside, to + aside, to - aside, paint, paint);
-        }
-    }
-
-    /// <summary>Light that rises from everybody whom a spell helps, and sinks onto those whom it weakens.</summary>
-    private void Streaks(Miracle spell)
-    {
-        float done = spell.Age / SpellSeconds;
-        Color color = ColorOf(spell.Spell).Lightened(0.35f);
-        for (int number = 0; number < spell.Feet.Length; number++)
-        {
-            for (int streak = 0; streak < 4; streak++)
-            {
-                int seed = spell.Seed + (number * 7);
-                float own = Math.Clamp((done * 1.5f) - (0.5f * Part(seed, streak)), 0, 1);
-                float strength = MathF.Sin(own * Mathf.Pi);
-                Vector2 at = spell.Feet[number] + (Vector2.FromAngle((streak + Part(seed, streak + 5)) * Mathf.Tau / 4) * 0.34f);
-                float low = 1.7f * (IsWeakening(spell.Spell) ? 1 - own : own);
-                Vector2 wide = new(1.7f, 0);
-                Color paint = new(color, strength);
-                (Vector2 bottom, Vector2 top) = (View(at, low), View(at, low + 0.55f));
-                (Color first, Color last) = IsWeakening(spell.Spell) ? (paint, new Color(paint, 0)) : (new Color(paint, 0), paint);
-                brush.Quad(bottom - wide, bottom + wide, top + wide, top - wide, first, last);
-            }
-        }
-    }
-
-    /// <summary>Four long points.</summary>
-    private void Star(Vector2 at, float size, float turn, Color color)
-    {
-        for (int point = 0; point < 4; point++)
-        {
-            Vector2 way = Vector2.FromAngle(turn + (point * Mathf.Pi / 2));
-            Vector2 aside = way.Orthogonal() * size * 0.16f;
-            brush.Quad(at - aside, at + aside, at + (way * size), at + (way * size), color, color);
-        }
-    }
-
-    /// <summary>A round spot that fades out, upright on the screen.</summary>
-    private void Puff(Vector2 at, float radius, Color color)
-    {
-        const int Corners = 10;
-        Span<(Vector2 At, Color Color)> rim = stackalloc (Vector2, Color)[Corners];
-        for (int corner = 0; corner < Corners; corner++)
-        {
-            Vector2 way = Vector2.FromAngle(corner * Mathf.Tau / Corners);
-            rim[corner] = (at + new Vector2(way.X * radius, way.Y * radius * 0.75f), new Color(color, 0));
-        }
-
-        brush.Fan(at, color, rim);
-    }
-
     private static Vector2 View(Vector2 tile, float above) => Ground.ToView(tile.X, tile.Y, above);
 
     /// <summary>From 0 to almost 1, and always the same for the same numbers.</summary>
@@ -486,6 +359,4 @@ internal sealed class BattleEffects(Brush brush)
     private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);
 
     private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, bool IsJavelin);
-
-    private readonly record struct Miracle(SpellDef Spell, Vector2[] Middles, Vector2[] Feet, int Seed, float Age);
 }

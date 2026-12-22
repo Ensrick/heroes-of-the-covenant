@@ -57,6 +57,18 @@ public class MapGeneratorTests
         });
     }
 
+    /// <summary>A lair that no world ever has would be work for nothing, and so would guards whom nobody meets.</summary>
+    [Fact]
+    public void Random_worlds_have_every_lair_and_other_guards_every_time()
+    {
+        MapSite[] sites = [.. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).SelectMany(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed).Sites)];
+        ILookup<string, MapSite> found = sites.Where(site => site.Guards.Count > 0).ToLookup(site => site.Place);
+        Assert.All(Content.Places.Values.Where(place => place.Kind == PlaceKind.Lair), lair => Assert.True(found[lair.Id].Count() >= 4, $"{lair.Id} is there {found[lair.Id].Count()} times in 30 worlds"));
+        Assert.All(
+            Content.Places.Values.Where(place => place.OtherGuards is not null),
+            place => Assert.Equal(place.OtherGuards!.Count + 1, found[place.Id].Select(site => string.Join(", ", site.Guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal))).Distinct().Count()));
+    }
+
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
     [Theory]
     [InlineData(3, 160)]
@@ -134,7 +146,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(9621222151998081941UL, hash.Value);
+        Assert.Equal(5735154198623911377UL, hash.Value);
     }
 
     [Fact]

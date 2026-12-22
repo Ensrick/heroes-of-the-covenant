@@ -287,9 +287,14 @@ automatic battles, and the prices that they measure, stay as they were.
 - While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.
-- Bolts from above strike those whom a spell hurts, light rises from those whom it helps, and sinks onto those whom it
-  weakens. For two seconds a line above the target says what it has done, like "Smite: 1 fallen, 2 hurt". What others do
-  to them at the same moment does not count.
+- Every spell looks like its element, and has the colour of it. What hurts strikes everybody whom it reaches: light falls
+  from the sky for Order, wild lightning leaps from one to the next for Chaos, thorns grow for Life, smoke rises for
+  Death, and flames, rocks, ice and a thunderstorm come for Fire, Earth, Water and Air. Small signs of the element rise
+  from those whom a spell helps, and sink onto those whom it weakens. Healing shows crosses. **Provisional**, like
+  everything that is drawn.
+- The button of a spell shows the sign of its element on gold if it helps, and on violet if it hurts or weakens.
+- For two seconds a line above the target says what a spell has done, like "Smite: 1 fallen, 2 hurt". What others do to
+  them at the same moment does not count.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but

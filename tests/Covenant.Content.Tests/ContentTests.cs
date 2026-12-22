@@ -50,6 +50,14 @@ public sealed class ContentTests : IDisposable
         Assert.Equal("Lake", maps[^1].Name);
     }
 
+    [Fact]
+    public void The_spells_of_every_element_look_different()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(content.Elements.Count, content.Elements.Values.Select(element => element.Look).Distinct().Count());
+        Assert.Equal(content.Elements.Count, content.Elements.Values.Select(element => element.Color).Distinct().Count());
+    }
+
     /// <summary>Nothing may count on the elements, cultures and races that the game comes with.</summary>
     [Fact]
     public void A_mod_can_add_every_part_of_a_faction()
@@ -57,7 +65,7 @@ public sealed class ContentTests : IDisposable
         WritePack();
         Write("elements.json", """
             [
-              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff" },
+              { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "ffffff", "look": "ice" },
               { "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffff00" }
             ]
             """);
@@ -71,6 +79,7 @@ public sealed class ContentTests : IDisposable
                "races": ["mod:giant", "base:elf", "mod:giant"] }]
             """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal((SpellLook.Ice, SpellLook.Light), (content.Elements["mod:moon"].Look, content.Elements["mod:sun"].Look));
         FactionDef faction = content.ReadyMadeFactions()[^1];
         Assert.Equal("Tide Folk", faction.Name);
         Assert.Equal("Giant Archer", content.Units["mod:giant-archer"].Name);
@@ -134,6 +143,20 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [{ "unit": "mod:ghost" }] }]
         """,
         "mod:ruin: unknown unit 'mod:ghost'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "otherGuards": [[{ "unit": "base:wolf" }], [{ "unit": "mod:dragon" }]], "garrison": [] }]
+        """,
+        "mod:nest: unknown unit 'mod:dragon'")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "otherGuards": [[]], "garrison": [] }]
+        """,
+        "mod:nest: a group in otherGuards is 0, outside")]
     [InlineData(
         "places.json",
         """
@@ -352,6 +375,9 @@ public sealed class ContentTests : IDisposable
         UnitDef dwarf = content.Units["base:dwarf-light-infantry"];
         Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, "base:norse"));
         Assert.Equal(new UnitPictures(content.Sprites[("base:elf-light-infantry", null)]), content.PicturesOf(content.Units["base:elf-light-infantry"], "base:norse"));
+        FactionDef dwarves = new("mod:dwarves", "Dwarves", "ffffff", "base:order", "base:norse", ["base:dwarf", "base:dwarf", "base:dwarf"]);
+        Assert.Equal(content.PicturesOf(dwarf, "base:norse"), content.PicturesOf(dwarf, dwarves));
+        Assert.Null(content.PicturesOf(content.Units["base:captain"], dwarves));
         Assert.Null(content.PicturesOf(content.Units["base:archer"], "base:norse"));
         Assert.Null(content.PicturesOf(content.Units["base:dwarf-archer"], "base:norse"));
         Assert.Null(content.PicturesOf(content.Units["base:wolf"], "base:norse"));

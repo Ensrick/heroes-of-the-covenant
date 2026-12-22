@@ -23,9 +23,9 @@ public static class Factions
         "0e5a3c", "5c3210", "f4f4ec", "7c0f3c", "14185c", "b8f04a", "141414", "c9a9f0", "b98a5a",
     ];
 
-    /// <summary>A faction that is called after its faith. The two elements decide about its colour.</summary>
+    /// <summary>A faction that is called after its faith and wears the colour of it.</summary>
     public static FactionDef Create(GameContent content, string id, FaithDef faith, CultureDef culture, IReadOnlyList<string> races) =>
-        new(id, faith.Name, Mix(content.Elements[faith.Elements[0]].Color, content.Elements[faith.Elements[1]].Color), faith.Id, culture.Id, races);
+        new(id, faith.Name, faith.Color ?? Mix(content.Elements[faith.Elements[0]].Color, content.Elements[faith.Elements[1]].Color), faith.Id, culture.Id, races);
 
     /// <summary>Everyone who takes part in a game for which nobody has chosen: the ready-made factions first, and then random ones.</summary>
     /// <param name="seed">The same seed always brings the same factions.</param>

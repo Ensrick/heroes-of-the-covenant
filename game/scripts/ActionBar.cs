@@ -135,7 +135,14 @@ internal sealed partial class ActionBar : PanelContainer
         button.Disabled = isTooDear;
         button.IsOn = view.AimedSpell == number;
         button.Color = spell.Target == SpellTarget.Friend ? Helpful : Harmful;
-        button.Picture = (canvas, square) => DrawName(canvas, square, spell.Name);
+        ElementDef element = view.Session.Content.Elements[spell.Element];
+        button.Picture = (canvas, square) =>
+        {
+            Brush brush = new();
+            new SpellPainter(brush).DrawSign(element, square.GetCenter() + new Vector2(0, 2), square.Size.Y * 0.4f);
+            brush.DrawOn(canvas);
+            DrawName(canvas, square, spell.Name);
+        };
         button.Explain(
             number < SpellKeys ? $"{number + 1}" : null,
             spell.Name,

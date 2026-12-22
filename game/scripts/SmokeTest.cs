@@ -541,10 +541,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         await WatchBlowsAndShots(view);
         int played = main.Sounds.Played;
-        await Press(Key.Space);
-        await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
-        Check(main.Sounds.Played > played, "a battle can be heard");
-        await Press(Key.Space);
+
+        // It may take a while until the armies meet again, and then it can be heard.
+        await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond);
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);
@@ -562,6 +561,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         Check(main.CurrentBattle is null && main.Dialog.Visible, "Enter does");
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
+        // The game was saved and loaded in between, so this is another one than at the start.
+        Site won = main.Session!.Truth.State.Sites.Single(site => site.Position == target);
+        Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"Yours now: {won.Name}. It brings ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
         await Press(Key.Space);
@@ -1683,15 +1685,20 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await Choose("Random world");
         await Photograph("new-game-window");
+        Check(Lists.Count() == 2 + FactionPicks.Names.Count && WordsInDialog().Contains("You meet Chaos."), "the lists for the rivals open only for whoever wants to choose them");
+        await Choose("Choose your rivals");
         Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        Label brings = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Single(label => label.Text.Contains("Spells of your faith: Flame, ", StringComparison.Ordinal));
-        await RestMouseOn(brings);
-        Check(brings.TooltipText.StartsWith("Flame. One enemy squad: ", StringComparison.Ordinal) && brings.TooltipText.Split('\n').Length == 6, $"the text explains all spells, not \"{brings.TooltipText}\"");
+        IReadOnlyList<Control> explained = Summary().Explained;
+        Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
+        await RestMouseOn(explained[5]);
+        await Photograph("creature-of-a-faction");
+        await RestMouseOn(explained[^6]);
+        Check(explained[^6].TooltipText.StartsWith("Flame, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
         await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
@@ -1709,10 +1716,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
         Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
+        Check(WordsInDialog().Contains("You meet Chaos and 2 whom luck decides about."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        FactionDef shown = Summary().Faction!;
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
@@ -1722,6 +1731,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
+        Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
         string described = EffectText.Describe(session.Content, player.Faction);
         Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
@@ -1770,6 +1780,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Choose(world);
             if (world == "Random world")
             {
+                await Choose("Choose your rivals");
                 Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
                 Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse");
                 Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any");
@@ -1820,6 +1831,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Random world");
         Select(Lists.ElementAt(FactionPicks.Names.Count), "7");
         await Photograph("large-own-faction");
+        await Choose("Choose your rivals");
         await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
         await Choose("Back");
@@ -2118,6 +2130,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         BattleSquad caster = view.Caster!;
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
+        await SeeEveryElement(view);
         await Choose("Automatic");
         await Watch(() => view.Effects.Bursts >= 2);
         await Photograph("pictures-fight");
@@ -2147,6 +2160,27 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
+        }
+    }
+
+    /// <summary>What spells of every element look like when they strike, and when they help, side by side.</summary>
+    private async Task SeeEveryElement(BattleView view)
+    {
+        ElementDef[] elements = [.. view.Session.Content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal)];
+        SpellDef[] spells = [.. view.Session.Content.Spells.Values];
+        foreach ((string picture, Func<SpellDef, bool> isWanted) in ((string, Func<SpellDef, bool>)[])
+            [("spells-that-hurt", spell => spell.Damage > 0), ("spells-that-help", spell => spell.Target == SpellTarget.Friend)])
+        {
+            foreach ((int number, ElementDef element) in elements.Index())
+            {
+                Vector2 middle = view.Middle + Ground.FromView(new Vector2(((number % 4) - 1.5f) * 300, ((number / 4) - 0.5f) * 230) * view.Effects.Pixel);
+                Vector2[] feet = [.. Enumerable.Range(0, 9).Select(place => middle + (new Vector2((place % 3) - 1, (place / 3) - 1) * 0.7f))];
+                view.Effects.Cast(spells.First(spell => spell.Element == element.Id && isWanted(spell)), element, [middle], feet);
+            }
+
+            await RunUntil(view, () => view.Effects.SpellSeen > 0.35f);
+            await Photograph(picture);
+            await RunUntil(view, () => view.Effects.SpellSeen == 0);
         }
     }
 
@@ -2659,6 +2693,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
 
     private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+
+    /// <summary>What the window before a game says about the faction of the player.</summary>
+    private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(VBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();
 
     /// <summary>All lists of a faction in the window before a random world. Between the player and the first rival are two others.</summary>
     /// <param name="row">0 is the player.</param>

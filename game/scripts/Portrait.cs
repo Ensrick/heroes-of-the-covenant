@@ -17,7 +17,6 @@ internal sealed partial class Portrait(Person person, float largest = 0.5f) : Co
     /// <summary>Between the figure and the edges.</summary>
     private const float Margin = 4;
     private readonly PortraitPainter _painter = new();
-    private Person _person = person;
 
     public override void _Ready()
     {
@@ -28,24 +27,17 @@ internal sealed partial class Portrait(Person person, float largest = 0.5f) : Co
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
-    /// <summary>Somebody else takes the place of whoever it shows.</summary>
-    public void Portray(Person person)
-    {
-        _person = person;
-        QueueRedraw();
-    }
-
     public override void _Draw()
     {
-        if (_person.IsLeader)
+        if (person.IsLeader)
         {
             // Dark enough that somebody who wears the same colour shows on it.
             Rect2 ground = new Rect2(Vector2.Zero, Size).Grow(-1);
-            (Color top, Color bottom) = (_person.Cloth.Darkened(0.5f), _person.Cloth.Darkened(0.8f));
+            (Color top, Color bottom) = (person.Cloth.Darkened(0.5f), person.Cloth.Darkened(0.8f));
             DrawPolygon([ground.Position, new(ground.End.X, ground.Position.Y), ground.End, new(ground.Position.X, ground.End.Y)], [top, top, bottom, bottom]);
         }
 
-        _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), largest);
+        _painter.Paint(person, new Rect2(Vector2.Zero, Size).Grow(-Margin), largest);
         _painter.DrawOn(this);
     }
 }

@@ -23,9 +23,13 @@ internal sealed partial class NewGameForm : VBoxContainer
 
     /// <summary>The first one is the player, and the others are the rivals in the order of their starts.</summary>
     private readonly List<(FactionPicks Picks, IReadOnlyList<Control> Parts)> _rows = [];
+    private bool _hasChosenRivals;
     private readonly FactionSummary _summary;
     private readonly Button _surprise;
     private readonly OptionButton _rivals;
+
+    /// <summary>Whom the player meets, in one line. The lists for it only open for whoever wants to choose.</summary>
+    private readonly Label _others = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly OptionButton _difficulty;
     private readonly Label _income = new();
     private readonly Label _problem = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, Modulate = new Color("ff9a86") };
@@ -56,7 +60,20 @@ internal sealed partial class NewGameForm : VBoxContainer
         AddChild(_summary);
         AddChild(new HSeparator());
         AddRules();
-        FactionTable others = new();
+        FactionTable others = new() { Visible = before is { HasChosenRivals: true } };
+        HBoxContainer meeting = new();
+        meeting.AddChild(_others);
+        Button choose = Widgets.Button("Choose your rivals", () => { });
+        (choose.ToggleMode, choose.ButtonPressed) = (true, others.Visible);
+        choose.TooltipText = "Opens lists like yours for every rival. Whatever says \"Any\" is left to luck.";
+        choose.Toggled += isOpen =>
+        {
+            others.Visible = isOpen;
+            _hasChosenRivals = isOpen;
+        };
+        _hasChosenRivals = others.Visible;
+        meeting.AddChild(choose);
+        AddChild(meeting);
         for (int rival = 1; rival < _wishes.Length; rival++)
         {
             AddRow(others, $"Rival {rival}");
@@ -68,7 +85,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     }
 
     /// <summary>Who takes part, also after the window has closed.</summary>
-    public Choices Chosen => new(_start, _wishes);
+    public Choices Chosen => new(_start, _wishes, _hasChosenRivals);
 
     /// <summary>As the list says. It is gone when somebody tries again to start a game that could not begin.</summary>
     private DifficultyDef Difficulty { get; set; } = null!;
@@ -185,29 +202,42 @@ internal sealed partial class NewGameForm : VBoxContainer
             }
         }
 
-        FactionDef faction = Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
+        (IReadOnlyList<FactionDef>? all, string problem) = Everyone();
+
+        // Whoever has to look different from somebody else shows it here already.
+        FactionDef faction = all?[_start] ?? Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
         _summary.Show(faction, _map is not null && faction == _known[_start] ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
         _surprise.Disabled = !IsOpen(_start);
         _income.Text = Difficulty.IsFair ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.";
-        _problem.Text = ProblemOf(_wishes[..Count]);
+        _others.Text = all is null ? string.Empty : Meeting(all);
+        _problem.Text = problem;
         _problem.Visible = _problem.Text.Length > 0;
     }
 
     /// <param name="Start">Number of the start that the player leads.</param>
     /// <param name="Wishes">One for every start.</param>
-    public sealed record Choices(int Start, IReadOnlyList<FactionWish> Wishes);
+    /// <param name="HasChosenRivals">Whether the lists for the rivals are open.</param>
+    public sealed record Choices(int Start, IReadOnlyList<FactionWish> Wishes, bool HasChosenRivals);
 
-    /// <summary>Why nobody could play like this, or nothing.</summary>
-    private string ProblemOf(FactionWish[] wishes)
+    /// <summary>Everybody whom the player has chosen by name, and how many more there are.</summary>
+    private string Meeting(IReadOnlyList<FactionDef> all)
+    {
+        int[] rivals = [.. Enumerable.Range(0, Count).Where(start => start != _start)];
+        string[] known = [.. rivals.Where(start => _wishes[start].IsComplete).Select(start => all[start].Name)];
+        int others = rivals.Length - known.Length;
+        return $"You meet {EffectText.Listed([.. known, .. others == 0 ? Array.Empty<string>() : [others == 1 ? "one whom luck decides about" : $"{others} whom luck decides about"]])}.";
+    }
+
+    /// <summary>Everybody who could take part, or why nobody could play like this.</summary>
+    private (IReadOnlyList<FactionDef>? Factions, string Problem) Everyone()
     {
         try
         {
-            Factions.ForGame(_content, wishes, _known, seed: 0);
-            return string.Empty;
+            return (Factions.ForGame(_content, _wishes[..Count], _known, seed: 0), string.Empty);
         }
         catch (ContentException problem)
         {
-            return problem.Problems[0];
+            return (null, problem.Problems[0]);
         }
     }
 }

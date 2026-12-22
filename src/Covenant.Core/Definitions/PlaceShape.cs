@@ -28,6 +28,15 @@ public enum PlaceShape
 
     /// <summary>A hole in the rock, with a cart in front of it.</summary>
     Mine,
+
+    /// <summary>Broken walls and half a tower.</summary>
+    Ruins,
+
+    /// <summary>Dense wood with a dark hollow.</summary>
+    Thicket,
+
+    /// <summary>A ring of huge stones.</summary>
+    Stones,
 }
 
 /// <summary>How a people builds when the game draws its villages and towns. No rule reads this.</summary>
