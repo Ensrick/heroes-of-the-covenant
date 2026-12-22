@@ -7,6 +7,9 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
+  Each new one is answered where it was given. H tells the selected squads to hold.
+- A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is

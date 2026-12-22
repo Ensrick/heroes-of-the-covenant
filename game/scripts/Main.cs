@@ -234,6 +234,10 @@ public partial class Main : Node
             {
                 battle.SelectAll();
             }
+            else if (@event.IsActionPressed("hold"))
+            {
+                battle.Order(SquadOrder.Hold);
+            }
             else if (@event.IsActionPressed("hand_to_hand"))
             {
                 SwapWeapons();
@@ -1291,6 +1295,7 @@ public partial class Main : Node
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
         _battleView.Heard = (cue, at) => _sounds.Play(cue, at);
+        _battleView.Told = words => Say(words ?? BattleHint);
         AddChild(_battleView);
         HideWorld();
         _battleBar.Show();
@@ -2263,7 +2268,9 @@ public partial class Main : Node
         orders.AddChild(_speed);
         orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
         orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
-        orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
+        Button hold = Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold));
+        hold.TooltipText = "(H) The selected squads stay where they are,\nand fight only whoever comes into their reach.";
+        orders.AddChild(hold);
         _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
         orders.AddChild(_retreat);
         _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };

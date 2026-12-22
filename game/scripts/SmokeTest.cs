@@ -375,6 +375,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LookAroundTheField(view);
         await CastASpell(view);
         await FightHandToHand(view);
+        await GiveOrdersThatShow(view);
         await Choose("Automatic");
         int played = main.Sounds.Played;
         await Press(Key.Space);
@@ -1733,11 +1734,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
         await WaitUntil(() => caster.Mana < mana);
-        if (!view.IsPaused)
-        {
-            await Press(Key.Space);
-        }
-
+        Check(view.IsPaused && view.Notice == "The first blow has fallen. Paused.", $"a fast battle stops at the first blow and says why, not \"{view.Notice}\"");
         await Photograph("spell");
     }
 
@@ -1786,6 +1783,36 @@ internal sealed class SmokeTest(Main main, string? pictures)
         static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
     }
 
+    /// <summary>What the squads have been told shows on the field, also while the battle is paused. An order that nobody can follow says so.</summary>
+    private async Task GiveOrdersThatShow(BattleView view)
+    {
+        Check(view.IsPaused && view.Notice == "Paused. Give orders, then press Space.", $"a line over the field says that the battle is paused, not \"{view.Notice}\"");
+        await SelectNobody(view);
+        await Click(EmptiestSpot(view), MouseButton.Right);
+        Check(main.Message.StartsWith("Nobody is selected.", StringComparison.Ordinal) && view.Answers == 0, $"an order without squads says why nothing happens, not \"{main.Message}\"");
+        await Press(Key.H);
+        Check(main.Message.StartsWith("Nobody is selected.", StringComparison.Ordinal), "so does an order from the keyboard");
+        await Press(Key.A);
+        Check(view.SelectedSquads.Count > 0 && main.Message == Main.BattleHint, $"once squads are selected the top bar says again how to fight, not \"{main.Message}\"");
+
+        BattleSquad[] ours = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive)];
+        await Press(Key.H);
+        Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
+        await Click(SpotOn(view, ours[^1]));
+        await Click(EmptiestSpot(view), MouseButton.Right);
+        Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground sends them there, and the ground answers");
+
+        BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive);
+        await Click(SpotOn(view, ours[0]));
+        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
+        await MoveMouse(SpotOn(view, target), Vector2.One, 0);
+        Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross, "the enemy under the mouse is marked while somebody could attack them");
+        await Click(SpotOn(view, target), MouseButton.Right);
+        await MoveMouse(EmptiestSpot(view), Vector2.One, 0);
+        Check(ours[0].Order == SquadOrder.AttackSquad(target.Index) && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "and they stay marked while somebody goes for them");
+        await Photograph("orders");
+    }
+
     /// <summary>The view can be moved and zoomed like that of the world, and one key shows everybody again.</summary>
     private async Task LookAroundTheField(BattleView view)
     {
@@ -1814,12 +1841,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
     {
+        await Click(EmptiestSpot(view));
+        Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
+    }
+
+    private static Vector2 EmptiestSpot(BattleView view)
+    {
         Arena arena = view.Battle.Arena;
         Rect2 inside = view.FreeArea().Grow(-10);
-        BattlePoint emptiest = Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
-            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point)));
-        await Click(view.ToScreen(emptiest));
-        Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
+        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point))));
     }
 
     /// <summary>Lets the battle run until something comes true, also past the pause where the armies meet, and pauses it.</summary>

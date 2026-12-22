@@ -29,6 +29,15 @@
   Only the rocks change the fight.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
   Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
+- What the selected squads have been told shows on the ground: a white line of dashes to where they go, a red one to those
+  whom they attack, a golden one to the target of a spell, and a grey one to the edge where they leave. The rings of those
+  whom they go for are red or golden. A shield stands above a squad that holds its place. While the battle is paused, the
+  orders of the other squads show too, only paler. While the captains lead, none do.
+- Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
+  Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
+  right-click says so.
+- While the battle is paused, there is a frame around the field and a line at its top that says so. Another one says when
+  the battle has stopped by itself.
 - You command whole squads. Each figure moves, fights and dies on its own.
 - Damage beyond a kill carries over to the next figure of the squad.
 - Archers without shots fight hand to hand.

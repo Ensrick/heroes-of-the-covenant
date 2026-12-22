@@ -35,6 +35,7 @@ internal static class Controls
         ("Left click, or drag a box", "Select squads. With Shift: more of them"),
         ("Right-click", "The selected squads move there, or attack that enemy"),
         ("A", "Select all"),
+        ("H", "The selected squads hold their place, and fight only who is in reach"),
         ("F", "Shooters fight hand to hand, or shoot again"),
         ("1 to 9", "Take a spell of the selected caster. A left click casts it, a right-click puts it away"),
         ("Space", "Pause, or go on"),
