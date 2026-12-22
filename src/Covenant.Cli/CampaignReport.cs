@@ -294,7 +294,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                 Bought = result.Bought + events.OfType<ArtifactBought>().Count(),
                 Hungry = result.Hungry + events.OfType<HungerStruck>().Count(),
             };
-            result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
+            if (mover != Player.Nobody)
+            {
+                result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
+            }
+
             foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())
             {
                 result.Visits[arrival.Player]++;
