@@ -35,7 +35,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>Whom the player meets, in one line. The lists for it only open for whoever wants to choose.</summary>
     private readonly Label _others = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly OptionButton _difficulty;
-    private readonly Label _income = new();
+    private readonly Label _income = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
     private readonly Label _problem = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, Modulate = new Color("ff9a86") };
 
     /// <param name="map">Where to play, or null for a random world.</param>
