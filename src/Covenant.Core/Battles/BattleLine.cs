@@ -1,12 +1,10 @@
-using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Battles;
 
 /// <summary>
 /// How the computer keeps the squads of one side together until they meet the enemy: they go side by side, just as they stand.
-/// Whoever arrives alone dies alone. It is drawn up anew each time that the captains think. Mounted archers are no part of it,
-/// because they get away from whoever comes.
+/// Whoever arrives alone dies alone. It is drawn up anew each time that the captains think.
 /// </summary>
 internal sealed class BattleLine
 {
@@ -40,7 +38,7 @@ internal sealed class BattleLine
     public BattleLine(Battle battle, int side, IEnumerable<BattleSquad> squads)
     {
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
-        BattleSquad[] line = [.. squads.Where(IsPart)];
+        BattleSquad[] line = [.. squads];
         _isOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
         if (_isOpen)
         {
@@ -58,7 +56,7 @@ internal sealed class BattleLine
     /// <summary>What a squad does to stay in line. Null once an enemy is near one of them, because then everybody fights.</summary>
     public SquadOrder? OrderFor(BattleSquad squad)
     {
-        if (_isOpen || !IsPart(squad))
+        if (_isOpen)
         {
             return null;
         }
@@ -82,8 +80,6 @@ internal sealed class BattleLine
     }
 
     private long WayToEnemy(BattleSquad squad) => FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(ClosestTo(squad).Centre));
-
-    private static bool IsPart(BattleSquad squad) => !(Shoots(squad) && squad.Unit.Role == UnitRole.Cavalry);
 
     /// <summary>Whether the enemy shoots farther or more, so that nobody can wait for them.</summary>
     private static bool IsOutshot(Battle battle, int side)

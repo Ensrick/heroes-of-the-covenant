@@ -111,15 +111,20 @@ public class BattleAiTests
         }
     }
 
-    /// <summary>They get away from whoever comes too close, so they need nobody beside them.</summary>
+    /// <summary>Alone in front they would have the whole enemy army after them. Once it is near, they keep away from it.</summary>
     [Fact]
-    public void Mounted_archers_wait_for_nobody()
+    public void Mounted_archers_go_to_battle_with_the_others()
     {
         UnitDef mounted = Bows with { Role = UnitRole.Cavalry, Speed = 3300 };
-        Battle battle = Start([mounted, Heavy], [Heavy]);
-        PlayWhile(battle, () => battle.Tick < 2 * Battle.TicksPerSecond);
-        Assert.True(battle.Squads[0].Centre.X - battle.Squads[1].Centre.X > 0);
-        Assert.Equal(0, battle.Squads[0].Pace);
+        Battle battle = Start([mounted, Heavy], [Heavy, Heavy]);
+        PlayWhile(battle, () =>
+        {
+            Assert.True(battle.Squads[0].Centre.X <= battle.Squads[1].Centre.X + BattlePoint.Tile);
+            return !battle.Squads.Take(2).Any(battle.IsNear);
+        });
+        Assert.False(battle.IsOver);
+        PlayWhile(battle, () => battle.Squads[0].Order.Kind != OrderKind.Move);
+        Assert.False(battle.IsOver);
     }
 
     [Fact]

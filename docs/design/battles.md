@@ -445,11 +445,11 @@ one of the player. Captains give this order too, in automatic battles and agains
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
 - It keeps its squads together until one of them has an enemy within 8 tiles. They go side by side as they stand, as fast
   as the slowest of those who fight hand to hand, and whoever is more than 4 tiles closer to the enemy than that squad
-  waits for it. Then everybody fights.
+  waits for it. Then everybody fights. Archers go with them, on foot and mounted: alone in front they would have the whole
+  enemy army after them.
 - Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
   is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
   farther or do more damage in the same time.
-- Mounted archers do not wait for anybody. They get away from whoever comes.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
