@@ -541,10 +541,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         await WatchBlowsAndShots(view);
         int played = main.Sounds.Played;
-        await Press(Key.Space);
-        await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
-        Check(main.Sounds.Played > played, "a battle can be heard");
-        await Press(Key.Space);
+
+        // It may take a while until the armies meet again, and then it can be heard.
+        await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond);
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);
