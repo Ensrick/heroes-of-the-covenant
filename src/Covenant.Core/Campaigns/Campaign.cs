@@ -525,6 +525,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         player.Gold -= growth.Price;
         string before = site.Place;
+        site.Name = site.Name == Content.Places[before].Name ? Content.Places[growth.Into].Name : site.Name;
         (site.Place, site.HasBuilt, site.KeepsEveryone) = (growth.Into, true, false);
         site.People ??= player.Faction;
         _events.Add(new SettlementGrew(site.Owner, site.Id, before, growth.Into));
