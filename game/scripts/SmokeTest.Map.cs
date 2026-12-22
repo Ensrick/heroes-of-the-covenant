@@ -74,11 +74,23 @@ internal sealed partial class SmokeTest
         Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
 
-        // Whatever stands close by is larger than its tile, and a click there means the place.
-        GridPoint blocked = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
-            .Where(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile))
-            .MaxBy(tile => view.State.Sites.Min(site => view.Map.Grid.Distance(site.Position, tile)));
-        await LookAt(blocked);
+        // Whatever stands close by is larger than its tile, and so is its name, and a click there means the place. So somebody has
+        // been at the lake before, and knows more of it than what lies behind the closest place.
+        GridPoint home = army.Position;
+        GridPoint shore = BlockedTiles().First();
+        Arrange(session, () => army.Position = shore);
+        Arrange(session, () => army.Position = home);
+        GridPoint blocked = home;
+        foreach (GridPoint tile in BlockedTiles().OrderByDescending(tile => session.View.State.Sites.Min(site => session.View.Map.Grid.Distance(site.Position, tile))))
+        {
+            await LookAt(tile);
+            if (main.World.IsOpen(tile))
+            {
+                blocked = tile;
+                break;
+            }
+        }
+
         await MoveMouse(main.World.ToScreen(blocked), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
         await ClickOn(blocked, with: MouseButton.Right);
@@ -104,6 +116,9 @@ internal sealed partial class SmokeTest
         await StayOnTheWay(session, afar);
         await LoseSightOfTheMouse(session, temple);
         await AttackOneTurnLater();
+
+        IEnumerable<GridPoint> BlockedTiles() => session.View.Map.Grid.TilesWithin(home, 2 * session.Content.Rules.Sight.Homeland)
+            .Where(tile => !session.View.Map.TerrainAt(tile).IsPassable && session.View.IsExplored(tile));
     }
 
     /// <summary>An army marches on by itself, but only the player can begin a battle. So the map asks for that.</summary>
