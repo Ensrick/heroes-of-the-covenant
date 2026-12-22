@@ -496,12 +496,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);
 
     /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
-    public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad =>
-    {
-        UnitDef unit = Content.Units[squad.Unit];
-        long full = (long)Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-        return FixedMath.MulDiv(WorthOf(squad), squad.FigureHealth.Sum(), full);
-    });
+    public int StrengthOf(IEnumerable<Squad> squads) =>
+        squads.Sum(squad => Combat.StrengthOf(Content.Rules, Content.Units[squad.Unit], squad.Level, squad.FigureHealth.Sum()));
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
     public int ExperienceShareOf(int owner, Squad squad) =>

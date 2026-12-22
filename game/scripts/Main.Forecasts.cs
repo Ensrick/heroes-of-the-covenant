@@ -1,0 +1,63 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+
+namespace Covenant.Game;
+
+// What the captains of the player expect of battles, wherever it shows.
+public partial class Main
+{
+    /// <summary>
+    /// About how many places the list asks at a time. They know nothing about most of the world at first, and nobody has to think
+    /// about places at the other end of it while there is something closer.
+    /// </summary>
+    private const int AskedAtOnce = 6;
+
+    /// <summary>For the test: whether every sword and every plate says what it will go on to say.</summary>
+    internal bool HaveCaptainsAnswered => _captains is null || _captains.IsIdle;
+
+    /// <summary>The swords are part of the picture of the map, so it has to be drawn again.</summary>
+    private void HearTheCaptains()
+    {
+        _world.QueueRedraw();
+        RefreshTurnList();
+        RefreshPlace();
+    }
+
+    /// <summary>What the captains expect of the battle that waits for the player.</summary>
+    private Expectation ExpectationOf(PendingBattle battle)
+    {
+        PlayerView view = _session.View;
+        Army attacker = view.FindArmy(battle.AttackingArmy)!;
+        Expectation expectation = _captains.Ask(
+            view.EncounterAt(battle.Target, attacker.Squads, attacker.Owner),
+            attacker.Owner == view.Viewer ? Battle.Attacker : Battle.Defender,
+            view.State.Players[view.Viewer].Lord,
+            view.State.Seed);
+        _captains.Hurry(expectation);
+        return expectation;
+    }
+
+    /// <summary>The first places that would be taken at little cost. It ends where the captains still have to weigh one up, so nothing moves up in between.</summary>
+    private IEnumerable<Site> EasyPrey(IEnumerable<Site> places)
+    {
+        int found = 0;
+        int open = 0;
+        foreach (Site place in places)
+        {
+            Danger danger = _world.DangerAt(place.Position);
+            if (danger == Danger.Unknown && ++open == AskedAtOnce)
+            {
+                yield break;
+            }
+
+            if (danger == Danger.Weaker && open == 0)
+            {
+                yield return place;
+                if (++found == MostPrey)
+                {
+                    yield break;
+                }
+            }
+        }
+    }
+}

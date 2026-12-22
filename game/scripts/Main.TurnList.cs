@@ -116,9 +116,9 @@ public partial class Main
             isBeginning = true;
         }
 
-        foreach (Site prey in others.Where(site => !named.Contains(site.Id) && _world.DangerAt(site.Position) == Danger.Weaker).Take(MostPrey))
+        foreach (Site prey in EasyPrey(others.Where(site => !named.Contains(site.Id))))
         {
-            yield return new TurnRow(TurnRowKind.Goal, $"Weaker than you: {prey.Name}", "As far as you know, your army is stronger than whoever is there.", () => ShowPlace(prey));
+            yield return new TurnRow(TurnRowKind.Goal, $"Easy to take: {prey.Name}", $"{ForecastText.Describe(_world.ForecastAt(prey.Position))}.", () => ShowPlace(prey));
         }
 
         if (isBeginning)

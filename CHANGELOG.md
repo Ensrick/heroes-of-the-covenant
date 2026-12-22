@@ -102,6 +102,9 @@ and maps carry their own format versions.
 - Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
+- The swords beside the name of a place say how a battle there should end, instead of how strong the guards are: one for a
+  victory that costs little, two if it costs much or can go either way, and three for a defeat. Before, two swords stood
+  for anything from a sure victory to the loss of the whole army.
 
 ### Added
 
@@ -271,3 +274,6 @@ and maps carry their own format versions.
   or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
+- Captains play a battle ahead before anybody goes into it. The plate under the mouse, the one at the goal of a path, the
+  list of what is worth doing and the window before a battle say what they expect: who wins, about how many squads that
+  costs or how many would get away, and whether the lord could fall.

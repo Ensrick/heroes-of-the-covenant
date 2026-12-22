@@ -1,0 +1,86 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>What captains can say beforehand about the battles of a campaign, and what becomes of that.</summary>
+public class ExpectationTests
+{
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    /// <summary>A forecast is only worth something if it counts the living and the dead like the world does.</summary>
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(3, false)]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    public void Captains_count_who_is_left_like_the_world_does(int attackers, bool isRetreat)
+    {
+        SquadSpec[] ours = [new("base:captain", 3), .. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 2), attackers)];
+        SquadSpec[] theirs = [new("base:warlord", 3), .. Enumerable.Repeat(new SquadSpec("base:goblin", 4), 4)];
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel(ours, theirs, distance: 6));
+        (Army attacker, Army defender) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        int[] lords = [.. campaign.State.Players.Select(player => player.Lord!.Value)];
+        Army[] sides = [attacker, defender];
+        Assert.True(campaign.Execute(new MoveArmy(attacker.Id, defender.Position)).IsDone);
+        Encounter encounter = campaign.EncounterAt(defender.Position, attacker.Squads, attacker.Owner);
+        int[] before = [.. sides.Select(army => campaign.StrengthOf(army.Squads))];
+        Battle battle = campaign.CreatePendingBattle();
+        if (isRetreat)
+        {
+            foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == Battle.Defender))
+            {
+                battle.Give(new BattleCommand(Battle.Defender, squad.Index, SquadOrder.Retreat));
+            }
+        }
+
+        BattleAi.PlayOut(battle);
+        Ending[] endings = [.. Enumerable.Range(0, 2).Select(side => encounter.EndingOf(battle, side, lords[side]))];
+        CampaignEvent[] events = [.. campaign.FinishPendingBattle(battle).Events];
+        Assert.Equal(0, endings.Sum(ending => ending.Result));
+        for (int side = 0; side < 2; side++)
+        {
+            Squad[] left = [.. campaign.State.Armies.Where(army => army == sides[side]).SelectMany(army => army.Squads)];
+            Assert.Equal(left.Length, endings[side].Left);
+
+            // Those who gain a level are stronger afterwards. The captains do not count on that.
+            long more = (campaign.StrengthOf(left) * 10000L / before[side]) - endings[side].Strength;
+            Assert.InRange(more, -100, events.OfType<SquadLevelled>().Any() ? 10000 : 100);
+            Assert.Equal(events.OfType<LordFell>().Any(fell => fell.Player == side), endings[side].HasLordFallen);
+        }
+    }
+
+    /// <summary>Everybody knows the dice of the captains, and nobody those of the battle.</summary>
+    [Fact]
+    public void Captains_play_with_other_dice_than_the_battle()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([new("base:captain", 3), new("base:light-infantry")], [new("base:warlord", 3), new("base:goblin")], distance: 6));
+        (Army ours, Army theirs) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Assert.True(campaign.Execute(new MoveArmy(ours.Id, theirs.Position)).IsDone);
+        PlayerView view = campaign.ViewOf(0);
+        Encounter known = view.EncounterAt(theirs.Position, ours.Squads, ours.Owner);
+        Assert.Equal(campaign.EncounterAt(theirs.Position, ours.Squads, ours.Owner).Hash(), known.Hash());
+        ulong real = campaign.CreatePendingBattle().Hash();
+        Assert.DoesNotContain(real, Enumerable.Range(0, Encounter.UsualForecast).Select(number => known.Begin(view.State.Seed, number).Hash()));
+    }
+
+    /// <summary>The guards may have changed since somebody was there. A sign that knew that would betray a secret.</summary>
+    [Fact]
+    public void Captains_only_know_what_the_player_knows()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")])));
+        Army army = campaign.State.Armies[0];
+        GridPoint camp = campaign.State.Sites[0].Position;
+        ulong known = Known();
+        army.Position = new GridPoint(24, 24);
+        campaign.Execute(new EndTurn());
+        CampaignTests.PlayOthers(campaign);
+        campaign.State.Sites[0].Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:cave-troll", 5));
+        Assert.Equal(known, Known());
+        Assert.NotEqual(known, campaign.EncounterAt(camp, army.Squads, army.Owner).Hash());
+
+        ulong Known() => campaign.ViewOf(0).EncounterAt(camp, army.Squads, army.Owner).Hash();
+    }
+}

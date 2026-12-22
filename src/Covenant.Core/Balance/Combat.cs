@@ -18,6 +18,11 @@ public static class Combat
     /// <summary>Price of a healthy squad of this level.</summary>
     public static int WorthOf(GameRules rules, UnitDef unit, int level) => AtLevel(rules, unit, unit.Price, level);
 
+    /// <summary>What a squad is worth with the wounds it has. Prices are measured in battles, so this tells who should win.</summary>
+    /// <param name="health">What is left of all its figures together.</param>
+    public static int StrengthOf(GameRules rules, UnitDef unit, int level, int health) =>
+        FixedMath.MulDiv(WorthOf(rules, unit, level), health, (long)AtLevel(rules, unit, unit.Health, level) * unit.Figures);
+
     /// <summary>Mana of a rested squad.</summary>
     /// <param name="lent">What the buildings of its realm give to everyone who has any.</param>
     public static int ManaOf(GameRules rules, UnitDef unit, int level, int lent) => unit.Mana == 0 ? 0 : AtLevel(rules, unit, unit.Mana + lent, level);

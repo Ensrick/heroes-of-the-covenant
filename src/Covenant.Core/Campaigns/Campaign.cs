@@ -116,10 +116,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         PendingBattle pending = State.Pending ?? throw new InvalidOperationException("No battle is waiting.");
         Army attacker = FindArmy(pending.AttackingArmy)!;
-        List<Squad> defenders = DefendersAt(pending.Target);
-        Arena arena = ArenaFactory.Create(Rng.ForPurpose(State.Seed, "arena", State.BattleCount));
-        Rng dice = Rng.ForPurpose(State.Seed, "battle", State.BattleCount);
-        return new Battle(Content.Rules, arena, Setups(attacker.Squads, attacker.Owner), Setups(defenders, OwnerAt(pending.Target)), dice);
+        return EncounterAt(pending.Target, attacker.Squads, attacker.Owner).Begin(State.Seed, State.BattleCount);
     }
 
     /// <summary>Writes the result of a finished battle back to the world.</summary>
@@ -666,37 +663,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
     }
 
-    private List<SquadSetup> Setups(List<Squad> squads, int owner)
-    {
-        IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : SpellsOf(owner);
-
-        // Everyone resists what the faction that they fight for resists, whoever they are.
-        IReadOnlyDictionary<string, int>? resistance = owner == Player.Nobody ? null : Content.ResistanceOf(State.Players[owner].Faction);
-        return [.. squads.Select(squad => new SquadSetup(
-            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            ChangesFor(squad), resistance))];
-
-        IReadOnlyList<SquadChange> ChangesFor(Squad squad) =>
-        [
-            .. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>(),
-            .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
-        ];
-    }
-
     private static void WriteBack(Battle battle, int side, List<Squad> squads)
     {
-        bool hasLost = battle.Outcome == (side == Battle.Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins);
-        List<BattleSquad> ours = [.. battle.Squads.Where(squad => squad.Side == side)];
-        bool canCarry = !hasLost && ours.Exists(squad => squad.Figures.Any(figure => figure.IsAlive));
-        foreach (BattleSquad fought in ours)
+        foreach (BattleSquad fought in battle.Squads.Where(squad => squad.Side == side))
         {
             Squad squad = squads.Single(candidate => candidate.Id == fought.SquadId);
             squad.Mana = fought.Mana;
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
-            if (canCarry && squad.FigureHealth.Count == 0 && fought.Unit.Role == UnitRole.Champion)
+            if (squad.FigureHealth.Count == 0 && battle.IsCarried(fought))
             {
-                // Only those who have to leave the field in a hurry leave their champion behind.
                 squad.FigureHealth.Add(1);
             }
         }

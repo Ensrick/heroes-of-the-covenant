@@ -516,6 +516,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameSession session = await WalkIntoBattle("world");
         CampaignState state = session.Truth.State;
         await Photograph("offer");
+        CheckTheWindowBefore(state.Pending!);
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
@@ -2787,6 +2788,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         await WaitUntil(() => !main.Dialog.IsOpening);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
