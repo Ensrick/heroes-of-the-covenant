@@ -1731,8 +1731,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
-        string brings = EffectText.Describe(session.Content, player.Faction);
-        Check(brings.Contains("Your culture: ", StringComparison.Ordinal) && brings.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{brings}\"");
+        string described = EffectText.Describe(session.Content, player.Faction);
+        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
