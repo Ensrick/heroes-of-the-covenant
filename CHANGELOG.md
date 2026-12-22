@@ -29,8 +29,8 @@ and maps carry their own format versions.
   time to follow them and to give orders. Spells, charges and the spears against them grew with it.
 - Lakes and seas have no islands or ponds of a single tile.
 - Behind the first menu a random world drifts by.
-- Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
-  round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
+- Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of
+  being round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
 - Around a battlefield lies what the map shows there: woods, hills, mountains, lakes and roads. The place that is attacked
   stands beside the field, on the side of those who defend it.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
@@ -42,18 +42,22 @@ and maps carry their own format versions.
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
-- Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
-  it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
+- Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who
+  guards it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
-- The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
-  lines of text. A click on a card leaves the squad behind, as the box in front of it did.
+- The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level,
+  instead of lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 
 ### Added
 
-- Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in battles
-  and gives the colour of the side. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
+- Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
+  makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
+  lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
+  [new numbers](docs/procedures/make-a-pack.md#who-eats).
+- Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in
+  battles and gives the colour of the side. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
 - Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.
@@ -61,8 +65,8 @@ and maps carry their own format versions.
   be made louder and quieter in the options. The game is silent while another program is in front. A content pack can
   bring its own.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
-- Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never begin
-  a battle that way, and stop when they meet something.
+- Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never
+  begin a battle that way, and stop when they meet something.
 - The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
   message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
@@ -103,13 +107,14 @@ and maps carry their own format versions.
   that stands there. Every game starts close to an occupied temple.
 - Captured towns keep their own people. The faiths of both decide if recruits cost more, now and every turn, or if nobody
   joins.
-- Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
-  over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
-- Districts and guilds in towns: 37 buildings in eight districts, from tier 1 to 5. Guilds unlock the troops that a town
-  recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
-  the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
-  smaller town has no room for tiers 4 and 5. Villages recruit what the towns of their owner unlock, and temples the
-  creatures among them.
+- Recruiting, and an economy of gold and four goods. Squads need food, drink, armaments and crystal every turn. What is
+  left over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody
+  heals.
+- Districts and guilds in towns: 40 buildings in nine districts, from tier 1 to 5. Guilds unlock the troops that a town
+  recruits, and every branch of them can come first. The treasury, provisions, brewing, smithing and the temple pay gold
+  and goods, the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets
+  them. A smaller town has no room for tiers 4 and 5. Villages recruit what the towns of their owner unlock, and temples
+  the creatures among them.
 - Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.

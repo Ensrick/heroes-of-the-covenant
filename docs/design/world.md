@@ -285,10 +285,11 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 70%
   of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
   the menu both say so.
-- First it builds what earns its price within eight turns, in any town: counting houses, breweries, smithies, temples and
-  what extends them, the best bargain before the others. It leaves out those that would take longer. Then it draws lots:
-  in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts for ten more turns.
-  New squads march to the army of their lord when the way is safe.
+- First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
+  temples and what extends them, the best bargain before the others, unless there would be no gold left for food. It
+  leaves out those that would take longer. Then it draws lots: in seven of ten cases it wants another building and
+  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to the army of their lord when the
+  way is safe.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys

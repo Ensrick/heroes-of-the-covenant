@@ -178,6 +178,11 @@ internal static class ContentChecks
         .. InRange("rules", "trade.discount", rules.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "trade.shortageStep", rules.Trade.ShortageStep, 1, 1000),
         .. InRange("rules", "trade.surcharge", rules.Trade.Surcharge, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "trade.foodPrice", rules.Trade.FoodPrice, FixedMath.Whole / 10, FixedMath.Whole),
+        .. InRange("rules", "food.followers", rules.Food.Followers, 1, 1000),
+        .. InRange("rules", "food.leave", rules.Food.Leave, 0, FixedMath.Whole),
+        .. InRange("rules", "food.starve", rules.Food.Starve, 0, FixedMath.Whole - Math.Clamp(rules.Food.Leave, 0, FixedMath.Whole)),
+        .. InRange("rules", "food.weaken", rules.Food.Weaken, 0, FixedMath.Whole),
         .. InRange("rules", "lord.experience", rules.Lord.Experience, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
@@ -231,6 +236,7 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
         .. InRange("rules", "travellers.trade.surcharge", rules.Travellers.Trade.Surcharge, 0, 10 * FixedMath.Whole),
+        .. rules.Travellers.Trade.FoodPrice == rules.Trade.FoodPrice ? [] : (string[])["rules: travellers.trade.foodPrice has to be the same as trade.foodPrice."],
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
@@ -406,6 +412,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckGoods(string id, string field, Goods goods) =>
     [
+        .. InRange(id, $"{field}.food", goods.Food, 0, 1000),
         .. InRange(id, $"{field}.drink", goods.Drink, 0, 1000),
         .. InRange(id, $"{field}.armaments", goods.Armaments, 0, 1000),
         .. InRange(id, $"{field}.crystal", goods.Crystal, 0, 1000),

@@ -98,8 +98,15 @@ internal static class EffectText
     /// <summary>Gold and goods, like "5 gold, 15 drink".</summary>
     public static string Amounts(int gold, Goods goods)
     {
-        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
+        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
+    }
+
+    /// <summary>The same for a button, where three or more of them take two lines.</summary>
+    public static string AmountsInLines(Goods goods)
+    {
+        string[] all = Amounts(0, goods).Split(", ");
+        return all.Length < 3 ? string.Join(", ", all) : $"{string.Join(", ", all[..2])},\n{string.Join(", ", all[2..])}";
     }
 
     /// <summary>All the gold of a player, like "1,250".</summary>

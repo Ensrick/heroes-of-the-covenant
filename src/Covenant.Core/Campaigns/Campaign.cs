@@ -787,11 +787,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>Guards and bands rest, then the lairs stir.</summary>
+    /// <summary>Guards and bands rest, then the lairs stir. Nobody heals who is about to go hungry.</summary>
     private void BeginWildTurn()
     {
         Refresh(Player.Nobody);
-        foreach (Squad squad in State.Sites.SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+        HashSet<int> hungry = [.. Enumerable.Range(0, State.Players.Count).Where(player => HungerOf(player).Missing > 0)];
+        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
         }
@@ -827,7 +828,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new TurnBegan(State.Turn, active, isPaid));
     }
 
-    /// <returns>False when the gold was not enough. Then it is gone, and nobody heals.</returns>
+    /// <returns>False when the gold was not enough. Then it is gone, nobody heals, and whoever has no food goes hungry.</returns>
     private bool PayAndRest(int active)
     {
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
@@ -837,9 +838,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         Player player = State.Players[active];
+        Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
         player.Gold = Math.Max(0, gold);
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
+        if (hunger.Missing > 0)
+        {
+            GoHungry(active, hunger);
+        }
+
         if (gold < 0)
         {
             return false;
@@ -853,6 +860,51 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The more food is missing, the worse: chance decides for every follower, at home or on their way, whether they leave,
+    /// starve or stay, and all soldiers who eat lose health. It goes on every turn until there is enough food again.
+    /// </summary>
+    private void GoHungry(int player, Hunger hunger)
+    {
+        FoodRules rules = Content.Rules.Food;
+        (int leave, int starve, int weaken) = (ShareOf(rules.Leave), ShareOf(rules.Starve), ShareOf(rules.Weaken));
+        (int left, int starved) = (0, 0);
+        Rng dice = Rng.ForPurpose(State.Seed, $"hunger-{player}", State.Turn);
+        foreach (Site site in State.Sites.Where(site => site.Owner == player))
+        {
+            TakeFollowers(site, GoneOf(site.Followers));
+        }
+
+        foreach (Journey journey in State.Journeys.Where(journey => journey.Owner == player))
+        {
+            journey.Followers -= GoneOf(journey.Followers);
+        }
+
+        State.Journeys.RemoveAll(journey => journey.Followers == 0);
+        Squad[] weakened = [.. EatersOf(player)];
+        foreach (Squad squad in weakened)
+        {
+            UnitDef unit = Content.Units[squad.Unit];
+            int lost = FixedMath.ApplyBasisPoints(Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), weaken);
+            for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
+            {
+                squad.FigureHealth[figure] = Math.Max(1, squad.FigureHealth[figure] - lost);
+            }
+        }
+
+        _events.Add(new HungerStruck(player, hunger, left, starved, weakened.Length));
+
+        int GoneOf(int followers)
+        {
+            int[] fates = [.. Enumerable.Range(0, followers).Select(_ => dice.Between(0, FixedMath.Whole - 1))];
+            (int leaving, int dying) = (fates.Count(fate => fate < leave), fates.Count(fate => fate >= leave && fate < leave + starve));
+            (left, starved) = (left + leaving, starved + dying);
+            return leaving + dying;
+        }
+
+        int ShareOf(int whole) => FixedMath.MulDiv(whole, hunger.Missing, hunger.Needed);
     }
 
     /// <summary>Living figures recover first. What is left over brings fallen ones back, so a surviving squad regrows.</summary>

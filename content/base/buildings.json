@@ -208,6 +208,32 @@
     "income": 20
   },
   {
+    "id": "base:market",
+    "name": "Market",
+    "district": "base:provisions",
+    "tier": 1,
+    "price": 75,
+    "yields": { "food": 20 }
+  },
+  {
+    "id": "base:bakers",
+    "name": "Bakers",
+    "district": "base:provisions",
+    "tier": 2,
+    "price": 150,
+    "after": "base:market",
+    "yields": { "food": 30 }
+  },
+  {
+    "id": "base:granary",
+    "name": "Granary",
+    "district": "base:provisions",
+    "tier": 4,
+    "price": 225,
+    "after": "base:bakers",
+    "yields": { "food": 40 }
+  },
+  {
     "id": "base:brewery",
     "name": "Brewery",
     "district": "base:brewing",

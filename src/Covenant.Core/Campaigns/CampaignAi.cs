@@ -214,10 +214,15 @@ public static class CampaignAi
         return roots.Length == 0 ? null : roots[dice.Next(roots.Length)];
     }
 
-    /// <summary>The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.</summary>
+    /// <summary>
+    /// The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.
+    /// Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it.
+    /// </summary>
     private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
     {
-        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
+        int hungry = campaign.HungerOf(player).Missing;
+        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold
+            && campaign.HungerOf(project.Town, project.Building).Missing <= hungry)];
         if (offers.Length == 0)
         {
             return null;

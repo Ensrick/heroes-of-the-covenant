@@ -376,7 +376,10 @@ public class RealmTests
         Assert.Contains(recruits, unit => !unit.TakesFollower);
     }
 
-    /// <summary>The army of the first player is far too strong for it, but also too far away to disturb anyone.</summary>
+    /// <summary>
+    /// The army of the first player is far too strong for it, but also too far away to disturb anyone. It has enough gold to
+    /// eat, or it would soon be weak enough to be attacked.
+    /// </summary>
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
     {
@@ -391,6 +394,7 @@ public class RealmTests
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));
+        campaign.State.Players[0].Gold = 100_000;
         for (int turn = 0; turn < 20; turn++)
         {
             campaign.Execute(new EndTurn());

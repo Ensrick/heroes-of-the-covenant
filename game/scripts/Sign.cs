@@ -5,6 +5,7 @@ namespace Covenant.Game;
 internal enum SignShape
 {
     Gold,
+    Food,
     Drink,
     Armaments,
     Crystal,
@@ -41,6 +42,15 @@ internal sealed partial class Sign : Control
                 DrawCircle(new Vector2(7.5f, 10.5f), 6.7f, Dark, antialiased: true);
                 DrawCircle(new Vector2(7.5f, 10.5f), 5.7f, Gold, antialiased: true);
                 DrawCircle(new Vector2(7.5f, 10.5f), 3.6f, new Color("d9a22f"), antialiased: true);
+                break;
+            case SignShape.Food:
+                // A loaf with three cuts.
+                Shape(new Color("d59a4a"), new(1.6f, 11), new(3, 7), new(6.4f, 4.6f), new(11.6f, 4.6f), new(15, 7), new(16.4f, 11), new(15, 14.4f), new(3, 14.4f));
+                foreach (float cut in (float[])[5.4f, 8.8f, 12.2f])
+                {
+                    DrawLine(new Vector2(cut + 1, 6), new Vector2(cut - 0.6f, 10), new Color("f3d79a"), 1.5f, antialiased: true);
+                }
+
                 break;
             case SignShape.Drink:
                 // A barrel.

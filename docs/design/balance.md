@@ -208,7 +208,7 @@ The last row shows what luck alone can do:
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
 | hunts for rivals after turn 10, not 25 | 35 | 32 |
-| builds no markets, breweries, smithies and crystal mines at all | 36 | 43 |
+| builds no counting houses, breweries, smithies and temples at all | 36 | 43 |
 | builds them only if they pay for themselves in 6 turns, not in 8 | 39 | 42 |
 | attacks rivals only when it is 20% stronger, not already 10% weaker | 46 | 48 |
 | attacks guards only when it is 2.5 times as strong, not already twice | 39 | 20 |

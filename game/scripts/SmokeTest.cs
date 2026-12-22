@@ -438,13 +438,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
         gold = player.Gold;
         await LookAt(capital);
         string[] stores = [.. main.Stores.Select(store => store.Text)];
-        Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.ElementAt(1).TooltipText.StartsWith("Drink ", StringComparison.Ordinal),
+        Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.Skip(1).Select(store => store.TooltipText.Split(' ')[0]).SequenceEqual(["Food", "Drink", "Armaments", "Crystal"]),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
         Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
         await RestMouseOn(main.Fame);
         await Photograph("fame");
+
+        // Two thousand people eat far more than there is, and nobody can buy anything without gold.
+        (int spent, int lived, int turn) = (player.Gold, capital.Followers, campaign.State.Turn);
+        (player.Gold, capital.Followers) = (0, 2000);
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && WordsInDialog().Any(text => text.StartsWith("Your people need ", StringComparison.Ordinal)), "the game warns before anybody goes hungry");
+        await Photograph("hunger");
+        await Choose("Back");
+        Check(!main.Dialog.Visible && campaign.State.Turn == turn, "and the turn goes on, so that the player can do something about it");
+        (player.Gold, capital.Followers) = (spent, lived);
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
 
