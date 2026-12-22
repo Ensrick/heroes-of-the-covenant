@@ -330,7 +330,7 @@ that again when heroes learn skills.
   and Order 33.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 16 of 100 games between computer players on First Steps, and in 24 of 100 in random worlds, nobody has won by turn
+- In 12 of 100 games between computer players on First Steps, and in 7 of 100 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
