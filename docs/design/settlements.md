@@ -1,9 +1,9 @@
 # Settlements, followers and travellers
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
-[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, eat, join armies
-and guard places, but they do not work yet. Of the travellers, mercenaries and merchants visit the players. Patrols
-and wild creatures are **not built yet**.
+[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, eat, work, join
+armies and guard places. Of the travellers, mercenaries and merchants visit the players. Patrols and wild creatures are
+**not built yet**.
 
 ## Towns
 
@@ -33,18 +33,20 @@ and wild creatures are **not built yet**.
   there. Each kind of district has buildings of its own, larger ones for higher tiers. Stakes stand where something can
   be built, and a dark plot waits for what it extends. A click on a lot opens the district, and whatever stands there
   explains itself while the mouse rests on it.
-- The people in the streets are the followers who have nothing to do, up to twelve of them, and at the wall stand the
-  guards. A capital has a keep.
+- The people in the streets are followers, up to twelve of them, and at the wall stand the guards. A capital has a keep.
 
 **Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
 in the colour of their owner.
 
-Below the picture the same screen shows two parts side by side, or below each other where there is little room:
+Below the picture the same screen shows these parts, the first beside the others or above them where there is little
+room:
 
 - **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
   Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
   what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one
   of them at a time.
+- **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
+  them go by themselves, see [Work](#work).
 - **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
   A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
   that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
@@ -334,9 +336,9 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
   belonged to, a side that has taken it on the way, the side that sent them, or nobody. They never stand guard there.
   So sending them tells nobody who holds a place by now.
 - The player can turn off where followers with nothing to do go at the end of each turn, and send all of them
-  themselves. Guards still rise with their guilds then. It is only the end of the turn: villages still send new
-  followers to the towns, followers still flee from a conquered place, and those whose place is lost still go on. The
-  game saves the switch, and nobody else knows of it. The computer always leaves it on.
+  themselves. Guards still rise with their guilds then. It is only the end of the turn: followers still go to work,
+  villages still send new followers to the towns, followers still flee from a conquered place, and those whose place is
+  lost still go on. The game saves the switch, and nobody else knows of it. The computer always leaves it on.
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came

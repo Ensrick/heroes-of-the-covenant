@@ -283,21 +283,21 @@ public class EconomyTests
         Assert.Single(Content.Buildings.Values.Where(building => building.YieldsPerWorker.Food > 0).Select(building => building.District).Distinct());
     }
 
-    /// <summary>A great brewery is for realms with many troops. Without them nobody would pay for the drink.</summary>
+    /// <summary>Cellars for the brewery are for realms with many troops. Without them nobody would pay for what fifteen brewers make more there.</summary>
     [Theory]
     [InlineData(0, false)]
     [InlineData(11, true)]
     public void The_computer_makes_no_more_of_what_it_has_enough_of(int squads, bool builds)
     {
-        const string Brewery = "base:great-brewery";
+        const string Cellars = "base:cellars";
         Campaign campaign = WithCapital(Content with
         {
             Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } },
         });
-        campaign.State.Sites[0].Buildings.AddRange(["base:brewery", "base:cellars"]);
-        campaign.State.Sites[0].Followers = 25;
+        campaign.State.Sites[0].Buildings.Add("base:brewery");
+        campaign.State.Sites[0].Followers = 15;
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
-        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Brewery).OfType<BuildingFinished>().Any());
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Cellars).OfType<BuildingFinished>().Any());
     }
 
     /// <summary>A capital with far more followers than it can feed, and a lord with one squad of soldiers.</summary>
