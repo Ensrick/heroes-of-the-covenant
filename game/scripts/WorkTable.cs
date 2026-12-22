@@ -5,7 +5,7 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// The industries of a town, each with a sign: what is made there, how many followers work there, and whether they go by
+/// The industries of a town, a card for each: what is made there, how many followers work there, and whether they go by
 /// themselves. The player writes a number or changes it with the arrows, and every digit counts at once. So whatever they
 /// press next, no number is lost or meant for another town.
 /// </summary>
@@ -13,8 +13,10 @@ public sealed partial class WorkTable : GridContainer
 {
     private const string ByThemselves = "By themselves";
 
-    /// <summary>What is made there, how many work there, and whether they go by themselves.</summary>
-    private const int ColumnsForEach = 4;
+    /// <summary>Enough for most industries, so that whatever stands behind the words begins at the same place in each line.</summary>
+    private const int LeastWords = 130;
+    private static readonly StyleBoxFlat CardGround = Ground();
+
 
     private readonly List<Row> _rows = [];
 
@@ -28,8 +30,6 @@ public sealed partial class WorkTable : GridContainer
     {
         _prepare = prepare;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        AddThemeConstantOverride("h_separation", 10);
-        PutSideBySide(1);
     }
 
     /// <summary>Sends so many followers to work in a district, or lets them go by themselves without a number.</summary>
@@ -38,8 +38,6 @@ public sealed partial class WorkTable : GridContainer
     /// <summary>The numbers of the player, in the order of the lines.</summary>
     public IEnumerable<SpinBox> Fields => _rows.Select(row => row.Count);
 
-    /// <summary>Puts so many industries beside each other in every line.</summary>
-    public void PutSideBySide(int industries) => Columns = industries * ColumnsForEach;
 
     /// <param name="followers">How many live in the town.</param>
     /// <param name="isByHand">Whether the player sends all followers, so that nobody goes anywhere by themselves.</param>
@@ -65,6 +63,7 @@ public sealed partial class WorkTable : GridContainer
             row.Count.MaxValue = Math.Clamp(followers - elsewhere, 0, industry.Places);
             row.Count.Suffix = $"of {industry.Places}";
             row.Count.Value = industry.Workers;
+            row.Places.Show(industry.Workers, industry.Places);
             row.Free.SetPressedNoSignal(industry.Wanted is null && !isByHand);
             row.Free.Disabled = isByHand;
             row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button under Guards lets all of them go by themselves again."
@@ -87,7 +86,8 @@ public sealed partial class WorkTable : GridContainer
         _rows.Clear();
         foreach (string district in lines.Select(industry => industry.District))
         {
-            Label about = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop };
+            Label about = new() { CustomMinimumSize = new Vector2(LeastWords, 0), MouseFilter = MouseFilterEnum.Stop };
+            PlacesBar places = new();
             SpinBox count = Widgets.NumberField(0, 0, 1);
             count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             count.UpdateOnTextChanged = true;
@@ -97,11 +97,18 @@ public sealed partial class WorkTable : GridContainer
             Button free = Widgets.Toggle(ByThemselves, Nothing);
             free.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             free.Toggled += isFree => Decide(district, isFree ? null : (int)count.Value);
-            AddChild(new Sign(SignOf(lines.Single(industry => industry.District == district))));
-            AddChild(about);
-            AddChild(count);
-            AddChild(free);
-            Row row = new(district, about, count, free);
+            HBoxContainer line = new();
+            line.AddThemeConstantOverride("separation", 10);
+            foreach (Control part in (Control[])[new Sign(SignOf(lines.Single(industry => industry.District == district))), about, places, count, free])
+            {
+                line.AddChild(part);
+            }
+
+            PanelContainer card = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            card.AddThemeStyleboxOverride("panel", CardGround);
+            card.AddChild(line);
+            AddChild(card);
+            Row row = new(district, about, places, count, free);
             _rows.Add(row);
 
             // Enter keeps the number that is there already, so that it no longer changes by itself.
@@ -138,7 +145,50 @@ public sealed partial class WorkTable : GridContainer
     {
     }
 
-    private sealed record Row(string District, Label About, SpinBox Count, Button Free)
+    private static StyleBoxFlat Ground()
+    {
+        StyleBoxFlat ground = new() { BgColor = new Color("23262e"), BorderColor = new Color("4a443a") };
+        ground.SetBorderWidthAll(1);
+        ground.SetCornerRadiusAll(3);
+        ground.ContentMarginLeft = ground.ContentMarginRight = 8;
+        ground.ContentMarginTop = ground.ContentMarginBottom = 2;
+        return ground;
+    }
+
+    /// <summary>A mark for every place in an industry, bright where a follower works.</summary>
+    private sealed partial class PlacesBar : Control
+    {
+        private static readonly Color Empty = new("3b404d");
+
+        private int _workers;
+        private int _places;
+
+        public PlacesBar()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            CustomMinimumSize = new Vector2(40, 14);
+        }
+
+        public void Show(int workers, int places)
+        {
+            (_workers, _places) = (workers, places);
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            const float Widest = 10;
+            float each = Math.Min(Widest, Size.X / Math.Max(1, _places));
+            for (int place = 0; place < _places; place++)
+            {
+                DrawRect(new Rect2(place * each, 0, each - (each < 5 ? 1 : 2), Size.Y), place < _workers ? Widgets.Gilt : Empty);
+            }
+        }
+    }
+
+    private sealed record Row(string District, Label About, PlacesBar Places, SpinBox Count, Button Free)
     {
         /// <summary>What the player has decided, which may be more than there are followers for.</summary>
         public int? Wanted { get; set; }

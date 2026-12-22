@@ -731,7 +731,7 @@ public partial class Main : Node
 
         return new RecruitChoices(
             left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
-            "So many squads can still be recruited here this turn. Each of them takes a follower, except magical creatures. "
+            "How many squads can still be recruited here this turn. Each of them takes a follower, except magical creatures. "
                 + "A new squad joins the army at this place if there is room, or forms a new one.\nWhat is missing for the others can be built in your towns.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
@@ -832,7 +832,7 @@ public partial class Main : Node
         ];
         return new FollowerChoices(
             string.Join(' ', text.Where(part => part.Length > 0)),
-            "So many squads guard this place, and it has room for so many. Each of them is one follower.\n"
+            "How many squads stand guard here, and for how many there is room. Each of them is one follower.\n"
                 + "Instead of a recruit, a guard can join the army here for the same price.",
             place.Followers > 0 && !isHostile,
             [.. place.Guards.Select(Offer)],

@@ -19,6 +19,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
 
+    /// <summary>From this height on, the strip of a town has room for all recruits. CI takes the pictures on such a screen.</summary>
+    private const int LargeScreen = 900;
+
     public static async void Run(Main main)
     {
         const string Option = "--screenshots=";
@@ -718,6 +721,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
         Check(ButtonNamed(later.Name) is { Disabled: true } waiting && waiting.Text.EndsWith($"\nneeds {session.Content.Buildings[later.Building!].Name}", StringComparison.Ordinal),
             "whoever cannot join yet says what has to be built for them");
+        Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen nobody has to scroll to see all recruits");
         (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
         Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
         await RestMouseOn(ButtonNamed(recruit.Name));
@@ -876,6 +880,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.P);
         Check(main.TownScreen.Town == town && town.Work.Count == 0 && capital.Work.SequenceEqual([new WorkOrder(Brewing, 4)]),
             $"a number counts for the town where it was written, not {string.Join(", ", town.Work)}");
+        await Photograph($"{pictures}town-small");
 
         // Whoever sends all followers decides about work too. Everybody goes on with what they do.
         await Press(Key.P);
@@ -890,6 +895,20 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Let them go by themselves");
         await Open(TownPart.Work);
         Check(capital.Work.Count == 0 && ButtonsNamed("By themselves").All(button => button is { Disabled: false, ButtonPressed: true }), "all of them go by themselves again");
+        await Press(Key.Escape);
+
+        // Once everything stands, there is a building or a field for each industry, and still no name covers another.
+        Arrange(session, () =>
+        {
+            capital.Buildings.AddRange([.. campaign.BuildingsFor(capital).Select(building => building.Id).Except(capital.Buildings)]);
+            capital.Followers = 80;
+        });
+        await Choose("Enter town");
+        CheckNamesOf(main.TownScreen.Picture);
+        await Photograph($"{pictures}town-full");
+        await Open(TownPart.Work);
+        Check(main.TownScreen.Work.Fields.Count() == campaign.WorkAt(capital).Count, "every industry has its line");
+        await Photograph($"{pictures}work-full");
         await Press(Key.Escape);
         await SaveAndLoad();
 

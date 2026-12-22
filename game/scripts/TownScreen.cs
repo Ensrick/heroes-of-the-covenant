@@ -48,7 +48,7 @@ public partial class TownScreen : Control
 
     // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
     private readonly Dictionary<TownPart, Button> _tabs = [];
-    private readonly HFlowContainer _races = new();
+    private readonly HBoxContainer _races = new();
     private readonly SignLabel _living = new(SignShape.Followers);
     private readonly VBoxContainer _recruiting = new();
     private readonly Label _aboutRecruits = LongLabel();
@@ -273,7 +273,7 @@ public partial class TownScreen : Control
 
         _choices.Clear();
         int idle = campaign.IdleAt(town);
-        _living.Text = $"{town.Followers}, {idle} idle";
+        _living.Text = $"{idle} of {town.Followers} idle";
         _living.TooltipText = $"Followers here: {town.Followers}, and {idle} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
         ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
@@ -337,6 +337,7 @@ public partial class TownScreen : Control
         _sending.AddChild(_howMany);
         _sending.AddChild(Widgets.Button("Send elsewhere", () => SendElsewhere(_town!, Widgets.NumberIn(_howMany))));
         _switch = Widgets.Button(string.Empty, () => FollowersOf(_town!).Switch.Pressed!());
+        _switch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         _guarding.AddThemeConstantOverride("h_separation", 3 * Gap);
         foreach (Control[] rows in (Control[][])[[_aboutFollowers, _guards], [_sending, _waysToGuard, _switch]])
@@ -461,7 +462,7 @@ public partial class TownScreen : Control
         float inside = _ground.Size.X - (2 * PanelMargin) - 12;
         bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
         _guarding.Columns = hasHalves ? 2 : 1;
-        _work.PutSideBySide(hasHalves ? 2 : 1);
+        _work.Columns = hasHalves ? 2 : 1;
         foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
         {
             float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;
