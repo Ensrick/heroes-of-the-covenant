@@ -83,7 +83,7 @@ public partial class TownScreen : Control
     private PanelContainer _strip = null!;
     private PanelContainer _side = null!;
     private ScrollContainer _scroll = null!;
-    private Button _switch = null!;
+    private CheckButton _switch = null!;
     private Button _travellers = null!;
     private Site? _town;
 
@@ -427,7 +427,7 @@ public partial class TownScreen : Control
         _sending.AddChild(new Label { Text = "How many followers" });
         _sending.AddChild(_howMany);
         _sending.AddChild(Widgets.Button("Send elsewhere", () => SendElsewhere(_town!, Widgets.NumberIn(_howMany))));
-        _switch = Widgets.Button(string.Empty, () => FollowersOf(_town!).Switch.Pressed!());
+        _switch = Widgets.Switch(FollowerText.Switch, FollowerText.AboutSwitch, () => FollowersOf(_town!).Flip());
         _switch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         _guarding.AddThemeConstantOverride("h_separation", 3 * Gap);
@@ -504,8 +504,7 @@ public partial class TownScreen : Control
         _howMany.Value = wanted;
         _sending.Visible = followers.CanSend;
         _choices.Add((Fill(_waysToGuard, WaysToGuard(town, () => Widgets.NumberIn(_howMany))), true));
-        _switch.Text = followers.Switch.Text;
-        _switch.TooltipText = followers.Switch.Hint;
+        _switch.SetPressedNoSignal(followers.GoByThemselves);
     }
 
     /// <summary>What a squad is good for has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>

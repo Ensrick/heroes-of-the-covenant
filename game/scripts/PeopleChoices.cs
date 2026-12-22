@@ -14,5 +14,6 @@ public sealed record RecruitChoices(
 /// <param name="Rules">What guards are and do, for whoever wants to know. It only shows under the mouse.</param>
 /// <param name="CanSend">Whether anybody lives here and goes where the player wants.</param>
 /// <param name="Guards">Each of them can join the army.</param>
-/// <param name="Switch">Whether followers go to work and on guard by themselves.</param>
-public sealed record FollowerChoices(string Text, string Rules, bool CanSend, IReadOnlyList<Choice> Guards, Choice Switch);
+/// <param name="GoByThemselves">Whether followers go to work and on guard without being sent, which is the same for all places.</param>
+/// <param name="Flip">Changes that.</param>
+public sealed record FollowerChoices(string Text, string Rules, bool CanSend, IReadOnlyList<Choice> Guards, bool GoByThemselves, Action Flip);

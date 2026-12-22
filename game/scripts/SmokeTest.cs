@@ -622,6 +622,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("goods");
         Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
         await RestMouseOn(main.Fame);
+        Check(Widgets.Wrapped(main.Fame.TooltipText).Split('\n').Length <= 3, $"three lines are enough for fame, not \"{main.Fame.TooltipText}\"");
         await Photograph("fame");
 
         // Two thousand people eat far more than there is, and nobody can buy anything without gold.
@@ -831,6 +832,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await LookAt(hostile);
         Check(!ButtonsNamed("Recruit").Any() && ButtonsNamed("Enter town").Any(), "nobody joins in a hostile town, but it can be built up");
+        ReadWhyNobodyJoins(main.PlacePanel, campaign, hostile);
         await Photograph("hostile-town");
 
         await LookAt(wary);
@@ -885,7 +887,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             $"two followers of the capital set out to guard the temple, not \"{main.Message}\"");
 
         await Choose("Followers");
-        await Choose("Send all of them yourself");
+        await TurnTheSwitchForFollowers(player);
         Check(player.DirectsFollowers && main.Dialog.Visible, "the player sends all followers themselves now, and still sees them");
         await Photograph("followers-by-hand");
         await Choose("Back");
@@ -895,7 +897,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         await LookAt(capital);
         await Choose("Followers");
-        await Choose("Let them go by themselves");
+        await TurnTheSwitchForFollowers(player);
         Check(!player.DirectsFollowers, "followers can go by themselves again");
         Squad enlisted = capital.Guards[0];
         (int gold, int guards, int price) = (player.Gold, capital.Guards.Count, campaign.PriceOf(session.HumanPlayer, enlisted));
@@ -958,8 +960,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph($"{pictures}town-guards");
 
         // Followers who go on guard by themselves would take the room that the guard leaves.
-        await Choose("Send all of them yourself");
-        Check(player.DirectsFollowers && InTown(capital) && ButtonsNamed("Let them go by themselves").Any(), "the switch for followers works in the town");
+        await TurnTheSwitchForFollowers(player);
+        Check(player.DirectsFollowers && InTown(capital), "the switch for followers works in the town");
         await Press(Key.Escape);
         await EndTurn();
         await LookAt(capital);
@@ -995,7 +997,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph($"{pictures}town-send-elsewhere");
         await Press(Key.Escape);
         Check(InTown(capital), "Esc leads back to the town from there");
-        await Choose("Let them go by themselves");
+        await TurnTheSwitchForFollowers(player);
         Check(!player.DirectsFollowers && InTown(capital), "followers can go by themselves again");
 
         // The town of the rival has fallen to the player too, and nobody there joins them.
@@ -1008,6 +1010,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.TabOf(TownPart.Guards).ButtonPressed && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody goes anywhere in a hostile town");
         await Open(TownPart.Recruit);
         Check(!ButtonsNamed(recruit.Name).Any(), "nobody joins in a hostile town");
+        ReadWhyNobodyJoins(main.TownScreen, campaign, hostile);
         await Photograph($"{pictures}town-hostile");
         await Press(Key.P);
         await Open(TownPart.Guards);
@@ -1100,13 +1103,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.P);
         int[] working = [.. campaign.WorkAt(capital).Select(industry => industry.Workers)];
         await Open(TownPart.Guards);
-        await Choose("Send all of them yourself");
+        await TurnTheSwitchForFollowers(campaign.State.Players[session.HumanPlayer]);
         await Open(TownPart.Work);
         Check(campaign.WorkAt(capital).Select(industry => industry.Workers).SequenceEqual(working) && ButtonsNamed("By themselves").All(button => button is { Disabled: true, ButtonPressed: false }),
             "nobody stops to work when the player sends all followers");
         await Photograph($"{pictures}work-by-hand");
         await Open(TownPart.Guards);
-        await Choose("Let them go by themselves");
+        await TurnTheSwitchForFollowers(campaign.State.Players[session.HumanPlayer]);
         await Open(TownPart.Work);
         Check(capital.Work.Count == 0 && ButtonsNamed("By themselves").All(button => button is { Disabled: false, ButtonPressed: true }), "all of them go by themselves again");
         await Press(Key.Escape);
@@ -1335,6 +1338,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Ways.ButtonPressed && main.Message.StartsWith("Your followers on their way: 2.", StringComparison.Ordinal),
             $"W shows the way of the two followers, not \"{main.Message}\"");
+        ReadTheWays(notes: 1);
         await Photograph("ways");
 
         while (campaign.State.Turn < arrives)
@@ -1966,6 +1970,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
+        ReadTheWays(notes: 2);
         await Photograph("large-ways");
         await Press(Key.W);
         Check(!main.World.ShowsWays, "W hides them again");

@@ -214,6 +214,16 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>Something that is on or off, and shows which of them.</summary>
+    /// <param name="about">Its explanation.</param>
+    /// <param name="flip">The player has turned it on or off.</param>
+    public static CheckButton Switch(string text, string about, Action flip)
+    {
+        CheckButton button = new() { Text = text, TooltipText = about, FocusMode = Control.FocusModeEnum.None };
+        button.Pressed += flip;
+        return button;
+    }
+
     /// <summary>One line to write in.</summary>
     public static LineEdit TextField(string text) => new() { Text = text, MaxLength = 40, SelectAllOnFocus = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 

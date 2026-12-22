@@ -69,6 +69,49 @@ internal sealed partial class SmokeTest
         Check(strip.Position.Y < explanation.Size.Y + 20 || !strip.Intersects(explanation), $"the explanation at {explanation} covers no recruits in the strip at {strip}");
     }
 
+    /// <summary>
+    /// Turns on or off that followers go by themselves. The switch shows which of both is true, before and after, and says that
+    /// it is the same everywhere.
+    /// </summary>
+    private async Task TurnTheSwitchForFollowers(Player player)
+    {
+        foreach (bool isDone in (bool[])[false, true])
+        {
+            CheckButton button = Find<CheckButton>(main).Single(button => button.Text == FollowerText.Switch);
+            Check(button.ButtonPressed != player.DirectsFollowers, $"the switch for followers shows its state, not {button.ButtonPressed}");
+            Check(button.Text.Contains("all your places", StringComparison.Ordinal), $"the switch for followers says that it holds everywhere, not \"{button.Text}\"");
+            if (!isDone)
+            {
+                await Choose(button.Text);
+            }
+        }
+    }
+
+    /// <summary>A town whose people do not join its ruler tells why, and what it is still good for.</summary>
+    /// <param name="within">Where it says so.</param>
+    private void ReadWhyNobodyJoins(Node within, Campaign campaign, Site town)
+    {
+        string[] texts = [.. Find<Label>(within).Select(label => label.Text)];
+        string faith = campaign.Content.Faiths[campaign.PeopleOf(town).Faith].Name;
+        Check(texts.Any(text => text.Contains(faith, StringComparison.Ordinal) && text.Contains(FollowerText.StillGoodFor, StringComparison.Ordinal)),
+            $"'{town.Name}' says that its people follow {faith}, and what it is still good for, not \"{string.Join(" | ", texts)}\"");
+    }
+
+    /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
+    /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
+    private void ReadTheWays(int notes)
+    {
+        (IReadOnlyList<WayNote> shown, IReadOnlyList<Rect2> taken) = main.World.WayNotes;
+        Check(shown.Count >= notes, $"{notes} notes about the ways of followers show, not {shown.Count}");
+        foreach (WayNote note in shown)
+        {
+            string text = string.Join(", ", note.Lines);
+            Check(!taken.Any(box => box.Intersects(note.Box)), $"\"{text}\" covers no place and no army");
+            Check(!shown.Any(other => other != note && other.Box.Intersects(note.Box)), $"\"{text}\" covers no other note");
+            Check(note.IsAside || note.Gap <= 20, $"\"{text}\" is at its own arrow, and not {note.Gap} away without a line");
+        }
+    }
+
     /// <summary>Where the only explanation is that shows now.</summary>
     private Rect2 OpenExplanation()
     {

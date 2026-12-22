@@ -110,6 +110,10 @@ and maps carry their own format versions.
   explanation begins with the same words, and says which numbers are for each figure. The game finds the words by
   itself, so they hold for the units of content packs, too. What a squad needs of each good moved from the card to the
   explanation.
+- The switch that decides if followers go to work and on guard by themselves shows its state now, and says that it is the
+  same for all places. The explanation of fame has three lines now. A town whose people do not join says why,
+  and what it is still good for. On the map, what is known about a way of followers lies on a plate at its own arrow, or a
+  thin line leads back to it.
 
 ### Added
 
