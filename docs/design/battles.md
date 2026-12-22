@@ -22,13 +22,37 @@
 
 **Provisional**
 
-- The view shows everybody by itself, and gives way when somebody would leave it. The wheel, the arrow keys, the middle
-  mouse button and an edge of the screen move it, and Home shows everybody again.
+- The view shows everybody by itself. It gives way at once when somebody would leave it, and slowly closes in when they
+  come together, so that the fight fills the screen. It keeps still while the battle is paused and while the player
+  selects squads or aims a spell. The wheel, the arrow keys, the middle mouse button and an edge of the screen move it,
+  and it stays there until Home shows everybody again.
+- One can see who strikes whom. A pale trail follows the weapon, and blood or sparks fly where a blow hurts somebody,
+  sparks if they wear armour. A narrow parry flashes white. Dust rolls away from whoever is thrown back, and rises where
+  somebody falls. An attack that misses, or is easily avoided, shows nothing. In a fast battle all of this still passes
+  at most three times as fast as usual.
+- Arrows and javelins are light, with a trail and a shadow. Those that hit nobody stay in the ground, up to 80 of them.
+- After the last blow the field stays for two and a half seconds. Whoever falls gets to the ground, the winners raise
+  their arms, and large letters say how it ended. Once they stand there, a click, Enter or Esc goes on at once.
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
   lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
   Only the rocks change the fight.
-- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
-  Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
+- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. A
+  squad that has lost health has one bar above its heads, and everybody in the squad under the mouse a bar of their own.
+  The dead stay where they fell. Rest the mouse on somebody to read who it is.
+- Every squad has a card above the orders, those of the player at the left and the others at the right. It shows how many
+  are left, their health and mana, and for squads of the player a sign for what they have been told. Whoever has fallen
+  lies under a cross, and whoever has left the field is pale. A click on a card selects, with Shift in addition to the
+  others, a right-click on the card of an enemy attacks, and an aimed spell can be cast there. Two clicks move the view to
+  the squad. The mouse on a card lights up the squad on the field, and the other way round.
+- What the selected squads have been told shows on the ground: a white line of dashes to where they go, a red one to those
+  whom they attack, a golden one to the target of a spell, and a grey one to the edge where they leave. The rings of those
+  whom they go for are red or golden. A shield stands above a squad that holds its place. While the battle is paused, the
+  orders of the other squads show too, only paler. While the captains lead, none do.
+- Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
+  Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
+  right-click says so.
+- While the battle is paused, there is a frame around the field and a line at its top that says so. Another one says when
+  the battle has stopped by itself.
 - You command whole squads. Each figure moves, fights and dies on its own.
 - Damage beyond a kill carries over to the next figure of the squad.
 - Archers without shots fight hand to hand.
@@ -253,6 +277,12 @@ automatic battles, and the prices that they measure, stay as they were.
 - Champions cast. They need mana, and their realm has to know the spell.
 - The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
   the keys 1 to 9 choose them in the same order.
+- While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
+  squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
+  first.
+- Bolts from above strike those whom a spell hurts, light rises from those whom it helps, and sinks onto those whom it
+  weakens. For two seconds a line above the target says what it has done, like "Smite: 1 fallen, 2 hurt". What others do
+  to them at the same moment does not count.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but
