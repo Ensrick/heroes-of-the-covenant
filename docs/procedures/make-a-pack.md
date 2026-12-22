@@ -82,11 +82,29 @@ A spell names every faith that knows it, in `spells.json`:
 - A new faith knows nothing until spells name it. To let it have a spell that exists, copy the whole record of the spell,
   keep its id, and add your faith to the list.
 
-`spells 800 marsh:bog` shows what a cast of it is worth, which should be its mana. With the id of a faith it shows what all
-of its spells are worth together.
+`spells 800 marsh:bog` shows what a cast of it is worth, which should be its mana. With the id of a faith it shows what
+all of its spells are worth together.
 
 Until December 2026 a spell had one `faith` instead of `faiths`. With the old name a pack does not load: write
 `"faiths": ["base:order"]` in place of `"faith": "base:order"`.
+
+### Whom a unit follows
+
+Every faction has the nine types with `"conventional": true`. Anybody else joins those whom `follows` names:
+
+```json
+"building": "base:larger-circle", "takesFollower": false,
+"follows": [{ "faith": "marsh:mist" }, { "faith": "base:water", "culture": "base:celtic" }]
+```
+
+- Each entry can have a `faith`, a `culture` or both, and then both have to fit. One entry that fits is enough, and `{}`
+  fits everybody. Nobody recruits a unit without `follows`. It can still guard places and roam, and travel for hire with
+  `"mercenary": true`.
+- `building` is what has to stand before anybody can recruit it. With `"takesFollower": false` it comes by magic: it
+  needs no follower, and joins at Great Temples too.
+- In the open set each of the three circles has one creature for every faction. Those of the summoning circle and the
+  great circle follow a culture, and those of the larger circle a faith. If your pack has a faith or a culture of its
+  own, give it creatures, or it has none. A town leaves out what its owner has no use for, so that is no mistake.
 
 ### What a unit looks like
 

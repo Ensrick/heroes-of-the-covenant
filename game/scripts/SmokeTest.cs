@@ -79,6 +79,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeaveAtBadMoments();
         await MarchOnByItself();
         await FightWithPictures();
+        await LookAtAllCreatures();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -1963,6 +1964,39 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
         }
+    }
+
+    /// <summary>
+    /// Everybody who is no ordinary soldier, side by side for whoever looks at the pictures. After that the creatures of the
+    /// circles fight each other, half of them on each side, however large or strange they are.
+    /// </summary>
+    private async Task LookAtAllCreatures()
+    {
+        UnitDef[] units = [.. GameSession.LoadContent().Units.Values.Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).OrderBy(unit => unit.Name, StringComparer.Ordinal)];
+        CanvasLayer above = new() { Layer = 100 };
+        above.AddChild(new UnitSheet(units));
+        main.AddChild(above);
+        await Photograph("all-creatures");
+        above.QueueFree();
+
+        GameSession session = await WalkIntoBattle("circle-creatures-world");
+        List<Squad> army = session.HumanArmies.Single().Squads;
+        List<Squad> guards = session.Truth.SiteAt(session.Truth.State.Pending!.Target)!.Guards;
+        Squad[] creatures = [.. units.Where(unit => !unit.TakesFollower).Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit.Id, level: 1))];
+        Arrange(session, () =>
+        {
+            army.RemoveRange(1, army.Count - 1);
+            army.AddRange(creatures.Where((_, number) => number % 2 == 0));
+            guards.Clear();
+            guards.AddRange(creatures.Where((_, number) => number % 2 == 1));
+        });
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        Check(view.Battle.Squads.Count == creatures.Length + 1, "all creatures of the circles are there, beside the lord");
+        await Photograph("circle-creatures");
+        await Choose("Automatic");
+        await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        await Photograph("circle-creatures-fight");
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>

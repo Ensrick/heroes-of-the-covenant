@@ -452,7 +452,10 @@ public sealed class ContentTests : IDisposable
         }
     }
 
-    /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
+    /// <summary>
+    /// Whoever shoots shows it, all cavalry rides, and the races can be told apart without reading their names. What comes out of a
+    /// circle is a creature, also when it rides.
+    /// </summary>
     [Fact]
     public void Every_unit_of_the_open_set_has_a_look_that_fits()
     {
@@ -461,7 +464,7 @@ public sealed class ContentTests : IDisposable
         {
             LookDef look = Assert.IsType<LookDef>(unit.Look);
             Assert.Equal(unit.Ranged is not null, look.Shot != WeaponShape.None);
-            Assert.Equal(unit.Role == UnitRole.Cavalry, look.Mount is not null);
+            Assert.Equal(unit.Role == UnitRole.Cavalry, look.Mount is not null && unit.Role != UnitRole.Creature);
         });
         foreach (UnitDef type in content.Units.Values.Where(unit => unit is { Conventional: true } && content.Races[unit.Race!].Traits is null))
         {

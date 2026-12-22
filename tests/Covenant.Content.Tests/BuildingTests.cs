@@ -194,20 +194,23 @@ public class BuildingTests
         }
     }
 
-    /// <summary>A pack can have faiths without spells, and peoples without creatures. Nobody pays for a building that does nothing.</summary>
+    /// <summary>In a content pack a faith can have no spells, and a people no creatures. Nobody pays for a building that does nothing.</summary>
     [Fact]
     public void A_town_offers_nothing_that_its_owner_cannot_use()
     {
-        string guild = Content.Buildings["base:mages-tower"].District;
-        Campaign campaign = WithTowns(content: Content with
+        FrozenDictionary<string, UnitDef> soldiers = Content.Units.Where(unit => unit.Value.TakesFollower).ToFrozenDictionary();
+        foreach (FactionDef people in Content.ReadyMadeFactions())
         {
-            Spells = FrozenDictionary<string, SpellDef>.Empty,
-            Units = Content.Units.Where(unit => unit.Value.Building is not { } own || Content.Buildings[own].District != guild).ToFrozenDictionary(),
-        });
-        IReadOnlyList<BuildingDef> offered = campaign.BuildingsFor(campaign.State.Sites[0]);
-        Assert.DoesNotContain(offered, building => building.Mana > 0 || Content.Spells.Values.Any(spell => spell.Building == building.Id));
-        Assert.All(offered, building => Assert.True(building.District != guild, building.Id));
-        Assert.Contains(Content.Buildings[Vaults], offered);
+            Campaign campaign = WithTowns(people: people, content: Content with { Units = soldiers, Spells = FrozenDictionary<string, SpellDef>.Empty });
+            IReadOnlyList<BuildingDef> offered = campaign.BuildingsFor(campaign.State.Sites[0]);
+            Assert.DoesNotContain(offered, building => building.Mana > 0 || Content.Spells.Values.Any(spell => spell.Building == building.Id));
+            Assert.All(offered, building => Assert.True(building.District != Content.Buildings["base:mages-tower"].District, building.Id));
+            Assert.Contains(Content.Buildings[Vaults], offered);
+
+            // The computer gets along without them, and everybody can still join elsewhere.
+            CampaignTests.PlayRound(campaign);
+            Assert.NotEmpty(campaign.RecruitableTroops(campaign.State.Sites[0]));
+        }
     }
 
     /// <summary>Recruits come first for whoever has nobody to recruit. The computer saves for the guild if it has to.</summary>

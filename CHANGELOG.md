@@ -89,6 +89,10 @@ and maps carry their own format versions.
 
 ### Added
 
+- Creatures for all 36 faiths and all three cultures, one from each circle of the mages' guild: boars and giants for the
+  Celts, and for the faiths ghosts, skeletons, demons, walking trees, sun riders, water horses, water spirits, wild
+  hunters, fire hounds, fire giants, living armour and valkyries beside the marble guardians and the ogres. Some of them
+  only come in the culture whose tales know them. Goblins and wolf riders also join some blends of Chaos.
 - A list at the left of the world map says what has happened since the last turn, what is left to do in this one, and what
   is worth doing next: armies that can move, places that can build or recruit, the closest temple and village, and places
   that are weaker than the army. A click goes there, and a right-click puts news away. Once nothing is left to do, the
