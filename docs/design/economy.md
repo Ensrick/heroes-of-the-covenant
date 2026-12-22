@@ -15,8 +15,8 @@ bought.
   Goods never make up for each other.
 - Small balances trade one for one, up to 10 units left over and 5 missing. Beyond that, every further unit left over
   brings less, and every further one missing costs more. The price of what is missing climbs about twice as fast.
-- The top line shows every balance with its worth in gold, like "Drink +20 (+18)", and behind the gold how it changes
-  every turn with all of that in it, like "Gold 1,250 (+31)".
+- The top line shows every balance, like "Drink +20", and behind the gold how it changes every turn with all of them in
+  it, like "Gold 1,250 (+31)". What a balance is worth in gold stands in its explanation.
 - The player only ever sees whole numbers, of goods, gold and followers alike, even where the game counts more exactly.
 
 These points guide the balancing:
