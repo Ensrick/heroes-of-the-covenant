@@ -27,7 +27,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
     /// <summary>All that goes below the title.</summary>
     private IEnumerable<(string Text, Color Color)> Lines =>
-        Expected.Split('\n').SelectMany(Broken).Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
+        ForecastText.Broken(Expected, WidestLine, line => WidthOf(line, DetailSize)).Split('\n').Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
 
     private static Font Font => ThemeDB.FallbackFont;
 
@@ -88,12 +88,6 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
         void Write(string text, int size, float at, Color color) =>
             item.DrawString(Font, new Vector2(box.GetCenter().X - (WidthOf(text, size) / 2), at).Round(), text, fontSize: size, modulate: color);
-    }
-
-    private static string[] Broken(string line)
-    {
-        int comma = WidthOf(line, DetailSize) > WidestLine ? line.LastIndexOf(", ", StringComparison.Ordinal) : -1;
-        return comma < 0 ? [line] : [line[..(comma + 1)], line[(comma + 2)..]];
     }
 
     private static float WidthOf(string text, int size) => Font.GetStringSize(text, fontSize: size).X;

@@ -43,6 +43,13 @@ internal static class ForecastText
         return forecast.LordFalls == 0 ? words : $"{words}\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} fall";
     }
 
+    /// <summary>The same words, and a line that is too wide goes on in the next one after its comma, not anywhere.</summary>
+    public static string Broken(string words, float widest, Func<string, float> widthOf) => string.Join('\n', words.Split('\n').Select(line =>
+    {
+        int comma = widthOf(line) > widest ? line.LastIndexOf(", ", StringComparison.Ordinal) : -1;
+        return comma < 0 ? line : $"{line[..(comma + 1)]}\n{line[(comma + 2)..]}";
+    }));
+
     private static string Losses(Forecast forecast)
     {
         int lost = Rounded((forecast.Squads * 100) - forecast.Left);
@@ -59,7 +66,7 @@ internal static class ForecastText
         return forecast.Left == 0 ? "nobody would come back"
             : left == 0 ? forecast.Squads == 1 ? "with little hope to get away" : "few would come back"
             : left < forecast.Squads ? $"about {left} of {forecast.Squads} squads would get away"
-            : forecast.Squads == 1 ? $"but {(forecast.Left == 100 ? "they would" : "they could")} get away"
+            : forecast.Squads == 1 ? $"but your squad {(forecast.Left == 100 ? "would" : "could")} get away"
             : forecast.Left == forecast.Squads * 100 ? "but every squad would get away"
             : "but nearly every squad would get away";
     }
@@ -75,6 +82,7 @@ internal sealed partial class ForecastLabel(Expectation expectation) : Label
     {
         HorizontalAlignment = HorizontalAlignment.Center;
         AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Resized += Tell;
         Tell();
     }
 
@@ -88,7 +96,7 @@ internal sealed partial class ForecastLabel(Expectation expectation) : Label
 
     private void Tell()
     {
-        Text = ForecastText.Describe(expectation.Forecast);
+        Text = ForecastText.Broken(ForecastText.Describe(expectation.Forecast), Size.X, line => GetThemeFont("font").GetStringSize(line, fontSize: GetThemeFontSize("font_size")).X);
         AddThemeColorOverride("font_color", Banner.ColorOf(expectation.Forecast is { } forecast ? ForecastText.DangerOf(forecast) : Danger.Unknown));
         SetProcess(expectation.Forecast is null);
     }

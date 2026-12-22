@@ -36,7 +36,7 @@ internal sealed partial class SmokeTest
             [
                 (5, 0, "nobody would come back"), (5, 30, "few would come back"), (5, 240, "about 2 of 5 squads would get away"),
                 (5, 460, "but nearly every squad would get away"), (5, 500, "but every squad would get away"),
-                (1, 0, "nobody would come back"), (1, 30, "with little hope to get away"), (1, 70, "but they could get away"), (1, 100, "but they would get away"),
+                (1, 0, "nobody would come back"), (1, 30, "with little hope to get away"), (1, 70, "but your squad could get away"), (1, 100, "but your squad would get away"),
             ])
         {
             string words = ForecastText.Describe(new Forecast(9, Won: 0, Lost: 9, squads, left, Strength: 0, LordFalls: 0));
@@ -144,7 +144,7 @@ internal sealed partial class SmokeTest
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-attacked");
 
         // The plate on the map speaks of an attack by the player, so it says nothing about this one.
-        string warning = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<ForecastLabel>().Single().Text;
+        string warning = WarningInDialog();
         Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and guards never come back, not \"{warning}\"");
         string wayOut = isCapital ? "You can order a retreat during the fight. Your army then moves to a tile beside this one. Guards who leave the field are lost." : "Your troops cannot get away this time.";
         Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
@@ -165,8 +165,16 @@ internal sealed partial class SmokeTest
     /// <summary>It says the same as the plate before it, because nothing has changed in between.</summary>
     private void CheckTheWindowBefore(PendingBattle battle)
     {
-        ForecastLabel label = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<ForecastLabel>().Single();
+        string warning = WarningInDialog();
         string plate = ForecastText.Describe(main.World.ForecastAt(battle.Target));
-        Check(label.Text == plate && plate.StartsWith("Your captains ", StringComparison.Ordinal) && plate != ForecastText.Thinking, $"the window before a battle says \"{plate}\" like the map, not \"{label.Text}\"");
+        Check(warning == plate && plate.StartsWith("Your captains ", StringComparison.Ordinal) && plate != ForecastText.Thinking, $"the window before a battle says \"{plate}\" like the map, not \"{warning}\"");
+    }
+
+    /// <summary>What captains say in the window before a battle, without the line breaks that only make it fit.</summary>
+    private string WarningInDialog()
+    {
+        ForecastLabel label = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<ForecastLabel>().Single();
+        Check(label.GetLineCount() == label.Text.Split('\n').Length, $"no word stands alone in a line of its own: \"{label.Text}\"");
+        return label.Text.Replace(",\n", ", ", StringComparison.Ordinal);
     }
 }
