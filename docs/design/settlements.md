@@ -295,7 +295,7 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
   followers, first to the one that comes first in the map when several have as many. A player without a village gets
   nobody.
 - A village keeps 2 followers. All others set out for the closest town of its owner at the beginning of the turn. They
-  travel 700 movement points per turn, 7 tiles of open ground, and the way costs them what it costs an army. They take at
+  travel 700 movement points per turn, 14 tiles of open ground, and the way costs them what it costs an army. They take at
   least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
 - Whoever arrives at a town that their side has lost goes on to the closest town of their side from there. With none
   left they go back to their village if it is still theirs, and otherwise they are lost.
@@ -480,7 +480,7 @@ way to stand guard, see [Followers](#followers).
   set out on the turn their stay ends. They walk about the same share of what is left of the way every turn, so that they
   arrive in the turn that chance gave them, never sooner. A way too long for that at 700 a turn, about the pace of an
   army (`march`), takes as long as it takes at that pace.
-- For their first visit they set out on turn 1 from a tile drawn by lot that lies more than 10 tiles from every start,
+- For their first visit they set out on turn 1 from a tile drawn by lot that lies more than 20 tiles from every start,
   outside the land that anyone knows at the start, and close enough to their goal to arrive on turn 5 at that pace. So
   nobody sees them first, and no player is favoured. Where no such tile is close enough, they set out from one of those
   farthest from all starts.

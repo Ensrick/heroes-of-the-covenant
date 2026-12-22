@@ -44,21 +44,67 @@ public class WorldTests
         Assert.Equal(3 * Torus.DiagonalStep, path.TotalCost);
     }
 
-    /// <summary>Moving a whole world sideways must not change any route's cost.</summary>
+    /// <summary>Moving a whole world sideways must not change any route, nor its cost.</summary>
     [Property(MaxTest = 60)]
-    public bool Path_cost_does_not_depend_on_where_the_map_is_cut(ulong seed, byte dx, byte dy)
+    public bool A_path_does_not_depend_on_where_the_map_is_cut(ulong seed, byte dx, byte dy)
     {
         Rng rng = new(seed);
         TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 or 1 => Sea, < 5 => Forest, _ => Grass })];
         GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
         GridPoint to = Grid.PointAt(rng.Next(Grid.Count));
         GridPoint shift = new(dx, dy);
-        int? original = Pathfinder.Find(Map(point => tiles[Grid.IndexOf(point)]), from, to)?.TotalCost;
-        int? shifted = Pathfinder.Find(
+        TravelPath? original = Pathfinder.Find(Map(point => tiles[Grid.IndexOf(point)]), from, to);
+        TravelPath? shifted = Pathfinder.Find(
             Map(point => tiles[Grid.IndexOf(new GridPoint(point.X - dx, point.Y - dy))]),
             Grid.Offset(from, shift),
-            Grid.Offset(to, shift))?.TotalCost;
-        return original == shifted;
+            Grid.Offset(to, shift));
+        return original is null ? shifted is null : shifted is not null
+            && original.Steps.Select(step => step with { Point = Grid.Offset(step.Point, shift) }).SequenceEqual(shifted.Steps);
+    }
+
+    /// <summary>Compares with the simplest search there is: every tile tells its neighbours what it costs, until nothing changes any more.</summary>
+    [Property(MaxTest = 60)]
+    public bool A_path_can_be_walked_and_no_other_one_costs_less(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng _) = RandomWorld(seed);
+        Dictionary<GridPoint, int> least = new() { [from] = 0 };
+        Queue<GridPoint> changed = new(least.Keys);
+        while (changed.TryDequeue(out GridPoint tile))
+        {
+            foreach ((GridPoint next, int cost) in StepsFrom(tile).Where(_ => tile == from || !held.Contains(tile)))
+            {
+                if (!least.TryGetValue(next, out int known) || least[tile] + cost < known)
+                {
+                    least[next] = least[tile] + cost;
+                    changed.Enqueue(next);
+                }
+            }
+        }
+
+        return Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(goal => goal != from).All(goal =>
+        {
+            TravelPath? path = Pathfinder.Find(map, from, goal, held);
+            GridPoint[] way = [from, .. path?.Steps.Select(step => step.Point) ?? []];
+            int cost = least.GetValueOrDefault(goal, Pathfinder.Unreachable);
+            return path is null ? cost == Pathfinder.Unreachable : path.TotalCost == cost && path.Destination == goal
+                && way.Zip(path.Steps).All(step => StepsFrom(step.First).Contains((step.Second.Point, step.Second.Cost)))
+                && !way[1..^1].Any(held.Contains);
+        });
+
+        IEnumerable<(GridPoint Tile, int Cost)> StepsFrom(GridPoint tile) => Torus.Directions.Where(direction => map.CanStep(tile, direction))
+            .Select(direction => (Next: Grid.Offset(tile, direction), Length: direction.X != 0 && direction.Y != 0 ? Torus.DiagonalStep : Torus.StraightStep))
+            .Select(step => (step.Next, map.TerrainAt(step.Next).MoveCost * step.Length / Torus.StraightStep));
+    }
+
+    /// <summary>Among many ways that cost the same, a path takes one that does not zigzag.</summary>
+    [Fact]
+    public void A_path_over_open_ground_turns_only_once()
+    {
+        TravelPath path = Pathfinder.Find(Map(_ => Grass), new GridPoint(2, 2), new GridPoint(10, 5))!;
+        GridPoint[] way = [new GridPoint(2, 2), .. path.Steps.Select(step => step.Point)];
+        GridPoint[] headings = [.. way.Zip(way.Skip(1), Grid.Delta)];
+        Assert.Equal(8, headings.Length);
+        Assert.Equal(1, headings.Zip(headings.Skip(1)).Count(turn => turn.First != turn.Second));
     }
 
     /// <summary>The computer compares costs to pick a goal, and then asks for the path to it.</summary>

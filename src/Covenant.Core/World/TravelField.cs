@@ -7,6 +7,7 @@ namespace Covenant.Core.World;
 public sealed class TravelField
 {
     private readonly WorldMap _map;
+    private readonly int _origin;
     private readonly int _limit;
     private readonly bool _isBackwards;
     private readonly bool[] _isObstacle;
@@ -29,7 +30,7 @@ public sealed class TravelField
     public TravelField(WorldMap map, GridPoint from, IEnumerable<GridPoint>? obstacles = null, int limit = Pathfinder.Unreachable, bool isBackwards = false)
     {
         Torus grid = map.Grid;
-        int origin = grid.IndexOf(from);
+        _origin = grid.IndexOf(from);
         (_map, _limit, _isBackwards) = (map, limit, isBackwards);
         _isObstacle = new bool[grid.Count];
         foreach (GridPoint tile in obstacles ?? [])
@@ -37,13 +38,13 @@ public sealed class TravelField
             _isObstacle[grid.IndexOf(tile)] = true;
         }
 
-        _isObstacle[origin] = false;
+        _isObstacle[_origin] = false;
         _costs = GC.AllocateUninitializedArray<int>(grid.Count);
         Array.Fill(_costs, Pathfinder.Unreachable);
-        _costs[origin] = 0;
+        _costs[_origin] = 0;
         _passed = GC.AllocateUninitializedArray<int>(grid.Count);
         _open = new OpenTiles(grid.Count, map.MostExpensiveStep);
-        _open.Add(origin, 0);
+        _open.Add(_origin, 0);
     }
 
     /// <returns><see cref="Pathfinder.Unreachable"/> when there is no way.</returns>
@@ -62,6 +63,47 @@ public sealed class TravelField
         }
 
         return _costs[index] <= cost;
+    }
+
+    /// <summary>
+    /// The cheapest way to a tile. Many ways can cost the same, so this one takes few turns, and it does not depend on where the
+    /// map is cut. Only for a search that is not backwards.
+    /// </summary>
+    /// <returns>Null when there is no way, or when it would be empty.</returns>
+    public TravelPath? PathTo(GridPoint tile)
+    {
+        if (CostOf(tile) is 0 or Pathfinder.Unreachable)
+        {
+            return null;
+        }
+
+        Torus grid = _map.Grid;
+        List<PathStep> steps = [];
+        int heading = 0;
+        for (int index = grid.IndexOf(tile); index != _origin; index = grid.NeighboursOf(index)[heading])
+        {
+            ReadOnlySpan<int> around = grid.NeighboursOf(index);
+            if (!IsWayBack(index, around, heading))
+            {
+                heading = 0;
+                while (!IsWayBack(index, around, heading))
+                {
+                    heading++;
+                }
+            }
+
+            steps.Add(new PathStep(grid.PointAt(index), _costs[index] - _costs[around[heading]]));
+        }
+
+        steps.Reverse();
+        return new TravelPath(steps);
+    }
+
+    /// <summary>Whether a cheapest way to a tile comes from its neighbour in this direction.</summary>
+    private bool IsWayBack(int tile, ReadOnlySpan<int> around, int direction)
+    {
+        int before = around[direction];
+        return !_isObstacle[before] && _costs[before] < _costs[tile] && _costs[before] + _map.StepCost(tile, direction) == _costs[tile] && !_map.CutsCorner(around, direction);
     }
 
     /// <summary>All tiles that can be reached, by their numbers, with what they cost. The cheapest come first.</summary>

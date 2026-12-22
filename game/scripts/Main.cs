@@ -19,8 +19,8 @@ public partial class Main : Node
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
 
-    /// <summary>How long the map shows an army of others on every tile of its way.</summary>
-    private const double ComputerMoveSeconds = 0.175;
+    /// <summary>How long the map shows where an army of others is, whenever it stops to think.</summary>
+    private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
 
     /// <summary>Why an order is refused when an army has too little movement left.</summary>
