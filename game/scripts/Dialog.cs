@@ -19,6 +19,7 @@ public partial class Dialog : Control
     private readonly VBoxContainer _content = new() { CustomMinimumSize = new Vector2(420, 0) };
     private Action? _onEscape;
     private Action? _onEnter;
+    private Action? _onRepeat;
 
     /// <summary>The visible part. The dialog itself covers the whole screen.</summary>
     public Control Panel => _panel;
@@ -92,6 +93,9 @@ public partial class Dialog : Control
         }
     }
 
+    /// <summary>For the open question: the key that ends a turn, pressed once more, means this answer. Otherwise no key answers when there are several.</summary>
+    public void AgreeByRepeating(Action pressed) => _onRepeat = pressed;
+
     /// <param name="body">
     /// Goes between the text and the choices. The dialog frees it when it asks the next question. When it can be scrolled, it
     /// gets as much room as there is.
@@ -124,6 +128,7 @@ public partial class Dialog : Control
 
         _onEscape = onEscape;
         _onEnter = choices.Length == 1 ? choices[0].Pressed : null;
+        _onRepeat = null;
         Show();
 
         Callable.From(FitToScreen).CallDeferred();
@@ -186,7 +191,11 @@ public partial class Dialog : Control
         }
 
         GetViewport().SetInputAsHandled();
-        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape : @event.IsActionPressed("end_turn", exactMatch: true) ? _onEnter : null;
+        Action? answer = @event.IsActionPressed("ui_cancel") ? _onEscape
+            : !@event.IsActionPressed("end_turn", exactMatch: true) ? null
+
+            // Space also starts and pauses a battle, so it could close the message at the end of one before anybody has read it.
+            : _onRepeat ?? (@event is InputEventKey { PhysicalKeycode: Key.Space } ? null : _onEnter);
         if (answer is not null)
         {
             Answer(answer);
