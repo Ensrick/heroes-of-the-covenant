@@ -132,7 +132,8 @@ Every faction has the nine types with `"conventional": true`. Anybody else joins
 ```
 
 - Each entry can have a `faith`, a `culture` or both, and then both have to fit. One entry that fits is enough, and `{}`
-  fits everybody. Without `follows` a unit can only guard places and roam.
+  fits everybody. Nobody recruits a unit without `follows`. It can still guard places and roam, and travel for hire with
+  `"mercenary": true`.
 - `building` is what has to stand before anybody can recruit it. With `"takesFollower": false` it comes by magic: it
   needs no follower, and joins at Great Temples too.
 - In the open set each of the three circles has one creature for every faction. Those of the summoning circle and the

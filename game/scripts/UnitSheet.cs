@@ -9,7 +9,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class UnitSheet : Control
 {
-    private const int Columns = 8;
+    private const int Columns = 9;
     private const int NameHeight = 28;
     private const int NameSize = 16;
 

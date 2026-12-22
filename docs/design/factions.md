@@ -140,12 +140,14 @@ working titles.
 
 **Provisional**
 
-- Each of the three circles of the mages' guild calls one creature for every faction. The first and the last come from the
-  mythology of its culture, and the one of the larger circle from its faith.
+- Each of the three circles of the mages' guild calls one creature for every faction. The first and the last come from
+  the mythology of its culture, and the one of the larger circle from its faith.
 - Every faith is named by itself, because a blend is more than its two elements. Several faiths can share a creature.
-- A creature that belongs to one mythology only comes to a faith in that culture. The same faith has somebody else in the
-  others.
-- Creatures differ in what they do in a fight, and cost what they are worth there, see [Balance](balance.md).
+- Some creatures belong to the tales of one culture or two. Then they only come to a faith there, and the same faith has
+  somebody else in the others.
+- Creatures differ in what they do in a fight, and cost what they are worth there, see [Balance](balance.md). The one of
+  the faith should do something that the two of the culture do not. So the medieval Europeans, who have unicorns, have
+  no water horses, and the Norse, who have wolves, no fire hounds.
 
 | Culture | Summoning circle | Great circle |
 |---|---|---|
@@ -153,20 +155,22 @@ working titles.
 | Norse | Wolves, many and quick | Cave Trolls, slow and tough |
 | Medieval European | Lions, few and strong | Unicorns, fast, with a hard charge |
 
-| Larger circle | Faiths | Why them | In a fight |
-|---|---|---|---|
-| Marble Guardians | Order, Earth, Order and Earth, and Death and Order unless they are Norse | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt |
-| Valkyries | only the Norse of Death and Order, and of Order and Air | They bring the fallen to their hall with honour | hold a line and stop a charge |
-| Sun Riders | Life and Fire, Life and Order, Life and Air, and Order and Air unless they are Norse | The sun, its warmth, its light in the sky and its steady course | two of them, with a heavy charge |
-| Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | What grows, and what nobody keeps from growing | the slowest and the toughest |
-| Ghosts | Death, Life and Death, Death and Water | Neither alive nor gone, and those whom the sea has kept | half of all blows go through them, and nothing throws them |
-| Skeletons | Death and Chaos, Death and Earth | The dead called up out of the ground | eight of them, weak one by one |
-| Demons | Chaos and Fire, Order and Chaos | Fire without a law, or bound by a contract | strong and quick, and no blow stops them |
-| Ogres | Chaos, Chaos and Earth | Raw force | slow, and throw people around |
-| Wild Hunters | Air, Chaos and Air, Death and Air, Air and Earth | The hunt that rides with the storm, over hills and with the dead | riders who shoot |
-| Fire Hounds | Fire, Air and Fire, Death and Fire | Flames that run, with the wind or over a pyre | fast, fierce, and soon dead |
-| Living Armour | Order and Fire, Earth and Fire, Fire and Water | What a forge makes out of ore, fire and water | slow, with the hardest armour |
-| Water Horses | Water, Life and Water, Order and Water, Chaos and Water, Air and Water | Rivers and waves, wild or led by a bridle | fast, ride through everybody, but bite weakly |
+| Larger circle | Faiths of every culture | Faiths of some cultures | Why them | In a fight |
+|---|---|---|---|---|
+| Marble Guardians | Order | Celtic and medieval European: Earth, Order and Earth, Death and Order | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt |
+| Valkyries | | Norse: Death and Order, Order and Air | They bring the fallen to their hall with honour | hold a line and stop a charge |
+| Sun Riders | Life and Fire, Life and Order, Life and Air | Celtic and medieval European: Order and Air | The sun, its warmth, its light in the sky and its steady course | throw a few hard spears, and charge when those are gone |
+| Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | | What grows, and what nobody keeps from growing | the slowest and the toughest |
+| Ghosts | Death, Life and Death, Death and Water | | Neither alive nor gone, and those whom the sea has kept | half of all blows go through them, and nothing throws them |
+| Skeletons | Death and Chaos, Death and Earth | | The dead called up out of the ground | eight of them, weak one by one |
+| Demons | Chaos and Fire, Order and Chaos | | Fire without a law, or bound by a contract | strong and quick, and no blow stops them |
+| Ogres | Chaos, Chaos and Earth | | Raw force | slow, and throw people around |
+| Wild Hunters | Air, Chaos and Air, Death and Air, Air and Earth | | The hunt that rides with the storm, over hills and with the dead | riders who shoot |
+| Fire Hounds | | Celtic and medieval European: Fire, Air and Fire, Death and Fire | Flames that run, with the wind or over a pyre | fast, fierce, and soon dead |
+| Fire Giants | | Norse: Fire, Air and Fire, Death and Fire, Earth and Fire | They come from a land of fire | two of them, who hit hard and fall sooner than a troll |
+| Living Armour | Order and Fire, Fire and Water | Celtic and medieval European: Earth and Fire. Norse: Earth, Order and Earth | What a forge makes out of ore, fire and water. In the north the best smiths live under the hills | slow, with the hardest armour, but archers can keep away from it |
+| Water Horses | | Celtic and Norse: Water, Chaos and Water, Air and Water | Rivers and waves that nobody tames | fast, ride through everybody, but bite weakly |
+| Water Spirits | Life and Water, Order and Water | Medieval European: Water, Chaos and Water, Air and Water | The soul of a spring, a river or the sea | hurt little, but throw people back or off their feet |
 
 - Goblins and Wolf Riders are outsiders and no creatures of a circle. They stay at home with Chaos, and come with the
   barracks and the stables. Both also join Life and Chaos, the wilderness. Goblins join Chaos and Earth, because they
