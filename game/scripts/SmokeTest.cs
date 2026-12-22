@@ -106,6 +106,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TakeAnOpenPlace();
         await RetreatInTime();
         await WinTheGame();
+        await ReadTheStoryOfALongGame(string.Empty);
         await StartEveryGame();
         await LearnTheGame();
         await PlayWithLargerText();
@@ -1985,6 +1986,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");
+        await ReadTheStoryOfALongGame("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");

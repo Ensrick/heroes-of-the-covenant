@@ -209,6 +209,11 @@ ground costs 50 of them, and a diagonal one 71.
 - What decided a lost game is the loss of your first town, or else of the last one that you never took back, of your
   largest battle, or of your lord.
 - No rule reads the chronicle, so every game goes on as it would without it. Computers do not write one.
+- The journal in the menu shows it by turns, the last one first, beside what the [events](events.md) of the map told. A
+  click on a line shows on the map where it was.
+- The last window shows the ruler among their people, the turns, the battles won and lost, the most places, the strongest
+  army and the lines that sum up the game. After a defeat it says what decided it.
+- After the end the player can look at the whole world, with nothing hidden any more. Nothing can be done there.
 
 ## Lords
 

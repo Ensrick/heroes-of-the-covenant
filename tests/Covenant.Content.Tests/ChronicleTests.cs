@@ -295,6 +295,24 @@ public sealed class ChronicleTests : IDisposable
         Assert.All(watched.State.Players, player => Assert.Equal((0, 0, 0), (player.Chronicle.Since, player.Chronicle.Entries.Count, player.Chronicle.BattlesWon)));
     }
 
+    /// <summary>While anything can still be decided, nobody sees more than they should, not even by asking for it.</summary>
+    [Fact]
+    public void The_whole_world_shows_only_after_the_end()
+    {
+        Campaign campaign = AgainstTheCapital(Enumerable.Repeat(new SquadSpec(Infantry, 5), 8));
+        campaign.State.Armies[1].HasFled = true;
+        GridPoint far = new(30, 30);
+        Assert.Throws<InvalidOperationException>(() => campaign.RevealTo(0));
+        Attack(campaign, East);
+        Assert.False(campaign.ViewOf(0).IsExplored(far));
+
+        PlayerView all = campaign.RevealTo(0);
+        Assert.True(all.IsExplored(far) && all.IsInSight(far));
+        Assert.Equal(campaign.Map.TerrainAt(far), all.Map.TerrainAt(far));
+        Assert.Equal(campaign.State.Sites, all.State.Sites);
+        Assert.Empty(all.OutOfSight);
+    }
+
     private static Chronicle Of(Campaign campaign) => campaign.State.Players[0].Chronicle;
 
     private static IEnumerable<ChronicleKind> KindsIn(Chronicle chronicle) => chronicle.Entries.Select(entry => entry.Kind);

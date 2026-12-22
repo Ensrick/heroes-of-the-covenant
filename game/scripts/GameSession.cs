@@ -238,6 +238,9 @@ public sealed class GameSession
     /// <summary>A view stays as it was, so there has to be a new one after every change.</summary>
     internal void RenewView() => View = Truth.ViewOf(HumanPlayer);
 
+    /// <summary>Whoever has come to the end of the game may see everything.</summary>
+    public void Reveal() => View = Truth.RevealTo(HumanPlayer);
+
     public Color ColorOf(int owner) =>
         new(owner < 0 ? Factions.ColorOfNobody : View.State.Players[owner].Faction.Color);
 

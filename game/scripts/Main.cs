@@ -506,6 +506,7 @@ public partial class Main : Node
         _told.Clear();
         _isWatching = false;
         _arrival = null;
+        _knowsTheEnd = false;
         _isNewTurn = session.LastSaved is null;
 
         // While the editor waits, the player can also load a real game or begin one on another map.
@@ -700,16 +701,6 @@ public partial class Main : Node
             }));
         }
     }
-
-    private void ShowJournal() => _dialog.Ask(
-        "Journal",
-        string.Empty,
-        Nothing,
-        Widgets.LongText(string.Join("\n\n", Stories.Reverse().Select(entry => $"Turn {entry.Turn}: {entry.Name}\n{entry.Text}"))),
-        ("Back", Nothing));
-
-    /// <summary>The part of the journal that tells something.</summary>
-    private IEnumerable<(int Turn, string Name, string Text)> Stories => _session.Journal.Where(entry => entry.Text.Length > 0);
 
     /// <summary>Brings the map and everything around it in line with the campaign.</summary>
     private void RefreshWorld()
@@ -1730,40 +1721,6 @@ public partial class Main : Node
         _ => null,
     };
 
-    private void ShowEnd()
-    {
-        CampaignState state = _session.View.State;
-        bool isByPlan = state.Events.Exists(happened => happened.Then.Ending != EventEnding.None);
-        string fate = isByPlan ? "You have missed the goal of this map." : "You have neither an army nor a town whose people join you.";
-        (string title, string text) = state.Winner switch
-        {
-            null => ("You have lost", $"{fate} Your rivals fight on."),
-            Player.Nobody => ("Nobody has won", "The last armies destroyed each other."),
-            { } winner when winner == _session.HumanPlayer => ("You have won", isByPlan ? "You have reached the goal of this map." : "None of your rivals is left."),
-            { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
-            { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
-        };
-        PlayResult(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
-        _session.DeleteAutoSave();
-        int? ruler = state.Winner switch
-        {
-            Player.Nobody => null,
-            { } winner => winner,
-            _ => state.Players.FindIndex(player => !player.IsDefeated) is >= 0 and int standing ? standing : null,
-        };
-        _dialog.Ask(
-            title,
-            $"{text} The game ended on turn {state.Turn}.",
-            null,
-            new EndPicture(_session.Content, state.Players, ruler, isBright: state.Winner == _session.HumanPlayer),
-            [
-                .. BackToTheEditor,
-                ("New game", () => NewGame(GoOn)),
-                ("Load (F9)", Load),
-                (Dialog.Quit, Quit),
-            ]);
-    }
-
     private void NewGame(Action back) => _menu.ChooseWorld(back);
 
     /// <summary>The way back for someone who only tries their map.</summary>
@@ -1828,6 +1785,12 @@ public partial class Main : Node
     /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
     {
+        if (_session.IsOver)
+        {
+            ShowEnd();
+            return;
+        }
+
         if (_isWatching || !_session.View.IsHumanTurn)
         {
             return;
@@ -2199,13 +2162,13 @@ public partial class Main : Node
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
-                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd ? string.Empty : $"\n{LastSave}"),
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd || _session.IsOver ? string.Empty : $"\n{LastSave}"),
             Nothing,
             [
                 ("Back", Nothing),
                 .. BackToTheEditor,
-                .. Stories.Any() ? [("Journal", ShowJournal)] : ((string, Action)[])[],
-                ("Save (F5)", Save),
+                ("Journal", () => ShowJournal(Nothing)),
+                _session.IsOver ? ("Back to the end", ShowEnd) : ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
@@ -2531,7 +2494,7 @@ public partial class Main : Node
 
         PlayerView campaign = _session.View;
         PlaceDef place = campaign.PlaceOf(site);
-        bool isOurs = site.Owner == _session.HumanPlayer;
+        bool isOurs = site.Owner == _session.HumanPlayer && !_session.IsOver;
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;

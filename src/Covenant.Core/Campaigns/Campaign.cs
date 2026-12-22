@@ -54,6 +54,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     /// <summary>The campaign as a player knows it right now. Ask again after every command.</summary>
     public PlayerView ViewOf(int player) => new(this, player);
 
+    /// <summary>The campaign as it really is, for a player whose game is over and who looks back at it.</summary>
+    public PlayerView RevealTo(int player) => State.Winner is not null || State.Players[player].IsDefeated ? new(this, player, isRevealed: true)
+        : throw new InvalidOperationException("Nobody may see everything who can still play.");
+
     /// <summary>What a player knows of what another one knows. All views share it, because it takes room for the whole world.</summary>
     internal Knowledge NoKnowledge => field ??= Knowledge.None(Map.Grid.Count);
 
