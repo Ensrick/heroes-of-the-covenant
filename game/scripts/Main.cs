@@ -19,8 +19,12 @@ public partial class Main : Node
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
 
-    /// <summary>How long the map shows where an army of others is, whenever it stops to think.</summary>
-    private const double ComputerMoveSeconds = 0.35;
+    /// <summary>What others do is seen at this pace, for each tile, and one move for at least so long.</summary>
+    private const double OthersTileSeconds = 0.15;
+    private const double OthersMoveSeconds = 0.3;
+
+    /// <summary>Between the arrival of an army and the window that tells what it has met.</summary>
+    private const double ArrivalSeconds = 0.25;
     private const double BattleReportSeconds = 1.5;
 
     /// <summary>Why an order is refused when an army has too little movement left.</summary>
@@ -31,6 +35,9 @@ public partial class Main : Node
 
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
+
+    /// <summary>Whoever only moves the camera gives no order.</summary>
+    private static readonly string[] CameraActions = ["camera_left", "camera_right", "camera_up", "camera_down"];
 
     /// <summary>The interface is made for at least this much room. Larger text never leaves it less.</summary>
     private static readonly Vector2 SmallestLayout = new(800, 450);
@@ -104,6 +111,10 @@ public partial class Main : Node
 
     /// <summary>Whether the player only tries a map that they are making. Such a game never takes the place of a real one.</summary>
     private bool _isTrial;
+
+    /// <summary>What the player gets to see once the army has been seen to arrive, like the offer of a battle.</summary>
+    private Action? _arrival;
+    private double _untilArrival;
 
     /// <summary>
     /// Where armies of the player are going, by their ids. An army with a goal marches on by itself when the turn ends, until it
@@ -194,6 +205,15 @@ public partial class Main : Node
             return;
         }
 
+        if (IsArriving && !_dialog.Visible && !_world.IsMoving)
+        {
+            _untilArrival -= delta;
+            if (_untilArrival <= 0)
+            {
+                Arrive();
+            }
+        }
+
         if (_isWatching && !_dialog.Visible && !IsEditing)
         {
             _untilNextMove -= delta;
@@ -212,6 +232,42 @@ public partial class Main : Node
             ToggleFullScreen();
             GetViewport().SetInputAsHandled();
         }
+        else if (IsOrder(@event) && _world?.IsVisibleInTree() == true && !_dialog.Visible && SkipMarches())
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>Whether this could be an order of the player, who otherwise only looks around on the map.</summary>
+    private static bool IsOrder(InputEvent @event) => @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }
+        || (@event is InputEventKey { Pressed: true, Echo: false } && !CameraActions.Any(action => @event.IsActionPressed(action)));
+
+    /// <summary>Nobody has to wait for a picture: an order first shows every army where it is already.</summary>
+    /// <returns>Whether that was all, because there is something that the player has to see before the order.</returns>
+    private bool SkipMarches()
+    {
+        _world.FinishMarches();
+        _untilNextMove = 0;
+        bool isArriving = IsArriving;
+        Arrive();
+        return isArriving;
+    }
+
+    /// <summary>Lets the player see the army arrive before a window covers the map. Without anybody on the way, that is now.</summary>
+    private void WhenArrived(Action then)
+    {
+        (_arrival, _untilArrival) = (then, ArrivalSeconds);
+        if (!_world.IsMoving)
+        {
+            Arrive();
+        }
+    }
+
+    private void Arrive()
+    {
+        Action? then = _arrival;
+        _arrival = null;
+        then?.Invoke();
     }
 
     /// <summary>An open dialog sees keys first and lets only saving and loading through.</summary>
@@ -366,7 +422,10 @@ public partial class Main : Node
     internal IEnumerable<Control> Panels =>
         new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
-    internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
+    internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && !IsArriving && _battleView is null && !_dialog.Visible;
+
+    /// <summary>Whether an army is still seen on its way to something that the player has to know.</summary>
+    internal bool IsArriving => _arrival is not null;
 
     private bool IsEditing => _editor is { IsOpen: true };
 
@@ -409,6 +468,7 @@ public partial class Main : Node
         _isWatching = false;
         _isNewTurn = session.LastSaved is null;
         _isTrial = _editor is not null;
+        _arrival = null;
         if (_editor is not null)
         {
             _editor.IsOpen = false;
@@ -421,7 +481,14 @@ public partial class Main : Node
         _battleView = null;
         _townScreen.Session = session;
         _townScreen.Hide();
-        _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
+        _world = new WorldView
+        {
+            Session = session,
+            Marching = () => Marching,
+            FreeArea = AreaBelowTopBar,
+            Panels = () => new Control[] { _worldBar, _placeBar, _overview }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
+            ShowsWays = _ways.ButtonPressed,
+        };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
         _world.Focus(session.HumanArmies.FirstOrDefault()?.Position ?? session.HumanStart);
@@ -494,7 +561,13 @@ public partial class Main : Node
         }
         else if (state.Pending is { } battle)
         {
-            OfferBattle(battle);
+            if (_world.IsMoving)
+            {
+                // The camera goes with whoever attacks.
+                _world.Follow(battle.Target);
+            }
+
+            WhenArrived(() => OfferBattle(battle));
         }
         else
         {
@@ -550,13 +623,19 @@ public partial class Main : Node
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
-    private void SeeWhatHappened() => TellNews(() =>
+    private void SeeWhatHappened()
     {
-        if (_session.IsOver)
+        if (_session.HasNews || _session.IsOver)
         {
-            GoOn();
+            WhenArrived(() => TellNews(() =>
+            {
+                if (_session.IsOver)
+                {
+                    GoOn();
+                }
+            }));
         }
-    });
+    }
 
     private void ShowJournal() => _dialog.Ask(
         "Journal",
@@ -583,7 +662,7 @@ public partial class Main : Node
     /// <param name="isOrder">The left button selects an army of one's own. The right one sends the selected army there, to join it.</param>
     private void ClickTile(GridPoint tile, bool isOrder)
     {
-        if (_isWatching)
+        if (SkipMarches() || _isWatching)
         {
             return;
         }
@@ -676,6 +755,7 @@ public partial class Main : Node
         if (Selected is { } army && _goals.TryGetValue(army.Id, out GridPoint goal) && goal != army.Position)
         {
             _world.Plan = _session.View.PlanTravel(army, goal);
+            _world.IsUnderWay = true;
         }
     }
 
@@ -683,6 +763,11 @@ public partial class Main : Node
     {
         List<Squad> marching = Marching;
         _world.Plan = marching.Count > 0 ? _session.View.PlanTravel(army, tile, marching) : null;
+        if (_world.Plan is null)
+        {
+            _world.Refuse(tile, marching.Count > 0 ? "No way there" : "Everyone stays behind");
+        }
+
         string plan = marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches");
         Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
     }
@@ -711,6 +796,8 @@ public partial class Main : Node
             ShowPath(army, plan.Path.Destination);
         }
 
+        // The swords at the places compare their guards with those who march.
+        _world.QueueRedraw();
         RefreshStatus();
     }
 
@@ -986,7 +1073,7 @@ public partial class Main : Node
         Choice Offer((Site Site, int Cost) place)
         {
             Site to = place.Site;
-            string whose = to == from ? "here" : to.Owner == player ? "yours" : to.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(to.Owner)}";
+            string whose = to == from ? "here" : WhoseIs(to);
             int turns = campaign.JourneyTurns(place.Cost);
             return new Choice(
                 $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
@@ -1280,7 +1367,7 @@ public partial class Main : Node
         Say(string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), stop]));
         if (_session.View.State.Pending is { } battle)
         {
-            OfferBattle(battle);
+            WhenArrived(() => OfferBattle(battle));
         }
         else
         {
@@ -1762,7 +1849,7 @@ public partial class Main : Node
 
         RefreshWorld();
         SeeWhatHappened();
-        return news.Length == 0 && !_dialog.Visible;
+        return news.Length == 0 && !_dialog.Visible && !IsArriving;
     }
 
     private void ShowArmy(Army army)
@@ -1784,9 +1871,18 @@ public partial class Main : Node
                 return;
             }
 
+            double march = 0;
             foreach (CampaignEvent happened in _session.LetOthersMove())
             {
-                _untilNextMove = Math.Max(_untilNextMove, Show(happened));
+                double seconds = Show(happened);
+                if (happened is ArmyMoved && seconds > 0)
+                {
+                    // Tile after tile, and the next move begins when this one has been seen.
+                    march += seconds;
+                    seconds = Math.Max(march, OthersMoveSeconds);
+                }
+
+                _untilNextMove = Math.Max(_untilNextMove, seconds);
             }
         }
 
@@ -1804,9 +1900,9 @@ public partial class Main : Node
                 _isPaid = began.IsPaid;
                 break;
             case ArmyMoved moved when _session.View.FindArmy(moved.Army) is not null:
-                _world.ShowMarch([moved], ComputerMoveSeconds);
+                _world.ShowMarch([moved], OthersTileSeconds);
                 _world.Follow(moved.To);
-                return ComputerMoveSeconds;
+                return OthersTileSeconds;
             case BattleResolved battle when battle.Defender == _session.HumanPlayer || _session.View.IsInSight(battle.Target):
                 _world.Focus(battle.Target);
                 Say(Report(battle));
@@ -2260,10 +2356,16 @@ public partial class Main : Node
         _placePanel.Show(
             campaign,
             site,
-            isOurs ? "yours" : site.Owner == Player.Nobody ? "free to take" : $"held by {_session.NameOf(site.Owner)}",
+            WhoseIs(site),
+            isOurs ? null : _world.StrengthOfAttack,
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower));
     }
+
+    /// <summary>In few words, to go on after the name of a place.</summary>
+    private string WhoseIs(Site site) => site.Owner == _session.HumanPlayer ? "yours"
+        : site.Owner != Player.Nobody ? $"held by {_session.NameOf(site.Owner)}"
+        : _session.View.DefendersAt(site.Position).Count > 0 ? "guarded" : "unguarded";
 
     private void Say(string text)
     {
