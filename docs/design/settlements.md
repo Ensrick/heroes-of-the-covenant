@@ -44,8 +44,15 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
   along the walls show how many followers live in the town. They are not for sale and take no click.
 
-**Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
-in the colour of their owner.
+- On the map and beside a battlefield, every culture builds its villages and towns in its own way. Celts live in round
+  houses under thatch, behind a round wall of rubble, and a capital has a tall tower that grows narrower toward its top.
+  The Norse live in longhouses of wood and turf behind stakes, and a capital has a hall. Medieval Europeans have gabled
+  houses, stone walls and a keep.
+- A place keeps the houses of the faction that started closest to it, whoever rules it later. So the villages around you
+  show what kind of people your neighbours are.
+
+**Not built yet**: the same in the picture of a town, and pictures that differ with faith and land. In that picture all
+towns have the same kinds of buildings today, in the colour of their owner.
 
 A strip below the picture shows one of these parts at a time, Recruit at first. Its buttons say in a few words how each
 of them stands, like "Recruit: 1 left" or "Work: 3 of 6", and explain the rules while the mouse rests on them. The strip
