@@ -36,7 +36,7 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>While a spell is aimed, its target says what the people there make of its element.</summary>
-    private void CheckResistance(BattleView view, BattleSquad caster, SpellDef spell, BattleSquad target)
+    private static void CheckResistance(BattleView view, BattleSquad caster, SpellDef spell, BattleSquad target)
     {
         string about = view.WordsAbout(target, spell);
         string element = view.Session.Content.Elements[spell.Element].Name;
