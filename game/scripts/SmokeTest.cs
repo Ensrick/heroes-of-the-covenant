@@ -83,6 +83,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await MarchOnByItself();
         await FightWithPictures();
         await LookAtAllCreatures();
+        await LookAtEveryField();
+        await FightWithEverybody(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -102,6 +104,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await StartEveryGame();
         await PlayWithLargerText();
         await TakeOverAFastBattle();
+        await Choose("Continue");
+        await FightWithEverybody("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -540,6 +544,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await GiveOrdersThatShow(view);
         await Choose("Automatic");
         await WatchBlowsAndShots(view);
+        await WatchThemStandApart(view);
         int played = main.Sounds.Played;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
