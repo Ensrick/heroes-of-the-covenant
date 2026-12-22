@@ -124,9 +124,10 @@ and maps carry their own format versions.
   lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
   [new numbers](docs/procedures/make-a-pack.md#who-eats).
 - Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in
-  battles and gives the colour of the side. Cards and buttons show them too. A command presses them into a quarter of
-  the memory. A unit can look different in every culture, and dwarves and elves borrow the pictures of humans in their own
-  size until they have others. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
+  battles and gives the colour of the side. Cards, buttons, the guards of towns and the leaders of armies on the world
+  map show them too. A command presses them into a quarter of the memory. A unit can look different in every culture,
+  and dwarves and elves borrow the pictures of humans in their own size until they have others. See [how to make
+  them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
 - Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.

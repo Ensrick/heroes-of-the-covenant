@@ -6,12 +6,14 @@ namespace Covenant.Game;
 /// Loads the sheets of a battle in the background, because reading one takes longer than the game has for a frame. All sheets of
 /// a unit together can be larger than the memory of a graphics card, so those that nobody has needed for a while make room.
 /// </summary>
-internal sealed class SpriteStore : IDisposable
+/// <param name="room">How much memory the sheets may take, in bytes.</param>
+internal sealed class SpriteStore(long room) : IDisposable
 {
-    private const long Room = 768L << 20;
+    /// <summary>As much as a battle needs.</summary>
+    public const long UsualRoom = 768L << 20;
 
     /// <summary>What somebody only might need does not fill all of the room, or it would push out what they need first.</summary>
-    private const long RoomToPrepare = Room / 4 * 3;
+    private readonly long _roomToPrepare = room / 4 * 3;
     private const int AtOnce = 3;
 
     /// <summary>Whatever was on the screen this recently stays, even if there is no room for it. In milliseconds.</summary>
@@ -28,7 +30,7 @@ internal sealed class SpriteStore : IDisposable
     /// <summary>Whether there is nothing left to load.</summary>
     public bool IsIdle => _reading.Count == 0 && !HasNext;
 
-    private bool HasNext => _waiting.TryPeek(out _, out int order) && (order < 0 || _size < RoomToPrepare);
+    private bool HasNext => _waiting.TryPeek(out _, out int order) && (order < 0 || _size < _roomToPrepare);
 
     /// <summary>The sheet, or null while it is not there. Then it is loaded before all those that somebody only might need.</summary>
     public Texture2D? Find(string file)
@@ -86,7 +88,7 @@ internal sealed class SpriteStore : IDisposable
             }
         }
 
-        while (_size > Room && _sheets.Where(sheet => sheet.Value.Texture is not null).MinBy(sheet => sheet.Value.Used) is { Value: { } oldest } pair
+        while (_size > room && _sheets.Where(sheet => sheet.Value.Texture is not null).MinBy(sheet => sheet.Value.Used) is { Value: { } oldest } pair
             && Time.GetTicksMsec() - oldest.Used > Patience)
         {
             _size -= oldest.Size;
