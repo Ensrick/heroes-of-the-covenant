@@ -42,6 +42,9 @@ internal sealed partial class SmokeTest
         Army ours = session.HumanArmies.Single();
         Army rival = RivalOf(session);
         Meet(session, strong: rival, weak: ours);
+
+        // Alone against an army, but tough enough to get out of it again.
+        Arrange(session, () => ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 8));
         await SendToArmy(rival.Position);
         await Photograph("hopeless");
         CheckTheWindowBefore(session.Truth.State.Pending!);
@@ -49,16 +52,16 @@ internal sealed partial class SmokeTest
         BattleView view = main.CurrentBattle!;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > Battle.TicksPerSecond);
-        BattleSquad lord = view.Battle.Squads.Single(squad => squad.Side == view.Side);
-        Check(lord.Order.Kind != OrderKind.Retreat && view.Notice is null, "nobody orders a retreat for a player who leads the battle");
+        BattleSquad alone = view.Battle.Squads.Single(squad => squad.Side == view.Side);
+        Check(alone.Order.Kind != OrderKind.Retreat && view.Notice is null, "nobody orders a retreat for a player who leads the battle");
         await Choose("Automatic");
         await WaitUntil(() => view.Notice is not null);
-        Check(lord.Order.Kind == OrderKind.Retreat && view.Notice == "Your captains give up the battle and retreat.", $"captains order a retreat from a lost battle and say so, not \"{view.Notice}\"");
+        Check(alone.Order.Kind == OrderKind.Retreat && view.Notice == "Your captains give up the battle and retreat.", $"captains order a retreat from a lost battle and say so, not \"{view.Notice}\"");
         await Photograph("captains-give-up");
         await WaitUntil(() => view.ResultStrength == 1);
         await Click(view.FreeArea().GetCenter());
         await Photograph("got-away");
-        Check(SaidInDialog("Your army got away, nobody is lost."), "the window after a battle says who got away");
+        Check(SaidInDialog("Your army got away, nobody is lost."), $"the window after a battle says who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
         Settings.BattleSpeed = before;
     }
