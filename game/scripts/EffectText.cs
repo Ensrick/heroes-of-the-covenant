@@ -59,6 +59,10 @@ internal static class EffectText
             spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells.");
     }
 
+    /// <summary>What each spell of a faith does in the hands of a champion of level 1. Empty for a faith without spells.</summary>
+    public static string DescribeSpells(GameContent content, string faith) =>
+        string.Join('\n', content.SpellsOf(faith).Select(spell => $"{spell.Name}. {Does(spell, strength => strength)}"));
+
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>
     public static string Describe(GameContent content, FactionDef people, Attitude attitude) => content.Rules.Surcharges.For(attitude) switch
     {
@@ -204,7 +208,9 @@ internal static class EffectText
     };
 
     /// <param name="strengthOf">What becomes of damage and healing at the level of the caster.</param>
-    public static string Describe(SpellDef spell, Func<int, int> strengthOf)
+    public static string Describe(SpellDef spell, Func<int, int> strengthOf) => $"{Does(spell, strengthOf)} It takes {Tenths(spell.CastMs)} s.";
+
+    private static string Does(SpellDef spell, Func<int, int> strengthOf)
     {
         bool isFriendly = spell.Target == SpellTarget.Friend;
         string target = (isFriendly ? "One of your squads" : "One enemy squad")
@@ -225,7 +231,7 @@ internal static class EffectText
             effects.Add($"{Describe(change)} for {Tenths(spell.DurationMs)} s");
         }
 
-        return $"{target}: {string.Join(", ", effects)}. It takes {Tenths(spell.CastMs)} s.";
+        return $"{target}: {string.Join(", ", effects)}.";
     }
 
     /// <summary>What a spell has just done, in a few words, like "Smite: 1 fallen, 2 hurt".</summary>
