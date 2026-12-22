@@ -12,6 +12,9 @@ namespace Covenant.Core.Campaigns;
 /// </summary>
 public class CampaignView(GameContent content, WorldMap map, CampaignState state)
 {
+    /// <summary>From here everyone is seen, even those who hide best: from two tiles away in any direction.</summary>
+    public const int SmallestVisibility = 2 * Torus.DiagonalStep;
+
     public GameContent Content { get; } = content;
 
     public WorldMap Map { get; } = map;
@@ -100,8 +103,13 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// The same when one more squad has joined, and all armies of the player are away from their places, where nobody needs
     /// less. This is what everyone needs once they march.
     /// </summary>
-    public int NetIncomeOnTheMarch(int player, Squad joining) =>
-        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - NeedsOf(player, joining));
+    public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining));
+
+    /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
+    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit));
+
+    private int NetIncomeOnTheMarch(int player, Goods joining) =>
+        IncomeOf(player) + Trade.GoldFor(TradeRulesOf(player), YieldsOf(player) - NeedsOf(player, default, null, marching: true) - joining);
 
     /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
     public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
@@ -349,14 +357,14 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
         bool endsInBattle = hostile.Contains(destination);
-        if (Pathfinder.Find(Map, army.Position, destination, hostile.Contains) is not { } path)
+        if (Pathfinder.Find(Map, army.Position, destination, hostile) is not { } path)
         {
             return null;
         }
 
         int steps = StepsThisTurn(squads, path);
         if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
-            && Pathfinder.Find(Map, army.Position, destination, point => hostile.Contains(point) || ArmyAt(point) is not null) is { } detour
+            && Pathfinder.Find(Map, army.Position, destination, hostile.Concat(State.Armies.Select(other => other.Position))) is { } detour
             && StepsThisTurn(squads, detour) == detour.Steps.Count)
         {
             return new TravelPlan(detour, detour.Steps.Count, endsInBattle);
@@ -377,16 +385,19 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         }
     }
 
-    /// <summary>What it costs an army to get to every tile, by tile index. Nobody can pass through others.</summary>
+    /// <summary>What it costs an army to get anywhere. Nobody can pass through others.</summary>
     /// <param name="limit">Tiles that cost more than this count as unreachable.</param>
-    public int[] TravelCosts(Army army, int limit = Pathfinder.Unreachable) => Pathfinder.CostsFrom(Map, army.Position, HostileTo(army.Owner), limit);
+    public TravelField TravelCosts(Army army, int limit = Pathfinder.Unreachable) => new(Map, army.Position, HostileTo(army.Owner), limit);
 
     /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
     public bool CanFlee(int side) => State.Pending is { } pending
         && (side == Battle.Attacker || (ArmyAt(pending.Target) is { } army && RefugeOf(army, FindArmy(pending.AttackingArmy)!) is not null));
 
     /// <summary>The turn in which the land here was last seen, or 0 if it never was. The campaign itself has no secrets.</summary>
-    public virtual int SeenOn(GridPoint point) => State.Turn;
+    public int SeenOn(GridPoint point) => SeenOn(Map.Grid.IndexOf(point));
+
+    /// <param name="tile">Its number, see <see cref="Torus.IndexOf"/>.</param>
+    internal virtual int SeenOn(int tile) => State.Turn;
 
     /// <summary>Armies of others that the player has seen since their last turn began, but no longer sees. The campaign itself has no secrets.</summary>
     public virtual IEnumerable<Army> OutOfSight => [];
@@ -395,20 +406,18 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public bool IsExplored(GridPoint point) => SeenOn(point) > 0;
 
     /// <summary>Whether an army or a place of a player has a tile in sight right now.</summary>
-    public bool Sees(int player, GridPoint point) =>
-        Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, point) <= watcher.Sight);
+    public bool Sees(int player, GridPoint point) => new Lookout(this, player).Sees(point);
 
     /// <summary>Whether a player can see an army where it stands.</summary>
     public bool Sees(int player, Army army) => Sees(player, army, army.Position);
 
     /// <summary>Whether a player could see an army if it stood on this tile.</summary>
-    public bool Sees(int player, Army army, GridPoint at) => army.Owner == player
-        || Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, at) <= Math.Min(watcher.Sight, VisibilityOf(army.Squads)));
+    public bool Sees(int player, Army army, GridPoint at) => army.Owner == player || new Lookout(this, player).Sees(army, at);
 
-    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from the next tile.</summary>
+    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
     public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
         ? Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)
-        : Torus.DiagonalStep;
+        : SmallestVisibility;
 
     /// <summary>Price of a healthy squad of this level.</summary>
     public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);
@@ -466,13 +475,13 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
 
     /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
-    private HashSet<GridPoint> HostileTo(int owner) =>
-        [.. State.Armies.Select(army => army.Position).Concat(State.Sites.Select(site => site.Position)).Where(point => IsHostile(owner, point))];
-
-    /// <summary>Everyone who looks around for a player, and how far they see.</summary>
-    private protected IEnumerable<(GridPoint Position, int Sight)> Watchers(int player) =>
-        State.Armies.Where(army => army.Owner == player).Select(army => (army.Position, Content.Rules.Sight.Army + ArtifactsOf(army.Squads).Sum(artifact => artifact.Sight)))
-            .Concat(State.Sites.Where(site => site.Owner == player && PlaceOf(site).Sight > 0).Select(site => (site.Position, PlaceOf(site).Sight)));
+    private HashSet<GridPoint> HostileTo(int owner)
+    {
+        HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
+        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.Guards.Count > 0 && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
+        hostile.UnionWith(State.Armies.Where(army => army.Owner != owner).Select(army => army.Position));
+        return hostile;
+    }
 
     private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
     {
@@ -544,6 +553,39 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).Ceiling > 0 ? site.Buildings : BuildingsOf(site.Owner);
 
     private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
+
+    /// <summary>What a player has in sight right now. Whoever asks about many things should ask the same lookout, because it takes a while to find all who look around.</summary>
+    private protected sealed class Lookout(CampaignView campaign, int player)
+    {
+        /// <summary>Everyone who looks around for the player, and how far they see.</summary>
+        public IReadOnlyList<(GridPoint Position, int Sight)> Watchers { get; } =
+        [
+            .. campaign.State.Armies.Where(army => army.Owner == player)
+                .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.ArtifactsOf(army.Squads).Sum(artifact => artifact.Sight))),
+            .. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Sight > 0).Select(site => (site.Position, campaign.PlaceOf(site).Sight)),
+        ];
+
+        public bool Sees(GridPoint point) => Sees(point, int.MaxValue);
+
+        /// <summary>Whether they see an army of others where it stands.</summary>
+        public bool Sees(Army army) => Sees(army, army.Position);
+
+        /// <summary>Whether they would see it if it stood on this tile.</summary>
+        public bool Sees(Army army, GridPoint at) => Sees(at, campaign.VisibilityOf(army.Squads));
+
+        private bool Sees(GridPoint point, int visibility)
+        {
+            foreach ((GridPoint position, int sight) in Watchers)
+            {
+                if (campaign.Map.Grid.Distance(position, point) <= Math.Min(sight, visibility))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 }
 
 /// <summary>Followers of one side who have set out from the same place to the same place, and arrive in the same turn.</summary>

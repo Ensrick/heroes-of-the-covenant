@@ -18,7 +18,21 @@ public sealed class WorldMap
         Grid = grid;
         _tiles = [.. tiles];
         _moveCosts = Array.ConvertAll(_tiles, terrain => terrain.MoveCost);
-        MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
+        (CheapestTile, MostExpensiveStep) = Extremes();
+    }
+
+    /// <summary>The same world with other terrain on some of its tiles.</summary>
+    private WorldMap(WorldMap other, IReadOnlyCollection<(int Tile, TerrainDef Terrain)> changes)
+    {
+        Grid = other.Grid;
+        _tiles = [.. other._tiles];
+        _moveCosts = [.. other._moveCosts];
+        foreach ((int tile, TerrainDef terrain) in changes)
+        {
+            (_tiles[tile], _moveCosts[tile]) = (terrain, terrain.MoveCost);
+        }
+
+        (CheapestTile, MostExpensiveStep) = Extremes();
     }
 
     public Torus Grid { get; }
@@ -26,7 +40,16 @@ public sealed class WorldMap
     /// <summary>No step on this map costs more than this.</summary>
     public int MostExpensiveStep { get; }
 
+    /// <summary>What a straight step onto the cheapest passable tile of this map costs.</summary>
+    internal int CheapestTile { get; }
+
     public TerrainDef TerrainAt(GridPoint point) => _tiles[Grid.IndexOf(point)];
+
+    /// <param name="tile">Its number, see <see cref="Torus.IndexOf"/>.</param>
+    internal TerrainDef TerrainAt(int tile) => _tiles[tile];
+
+    /// <summary>This map with other terrain on some of its tiles. This one stays as it is.</summary>
+    internal WorldMap With(IReadOnlyCollection<(int Tile, TerrainDef Terrain)> changes) => new(this, changes);
 
     /// <param name="direction">One of the <see cref="Torus.Directions"/>.</param>
     public bool CanStep(GridPoint from, GridPoint direction) => CanStep(Grid.NeighboursOf(Grid.IndexOf(from)), Torus.Directions.IndexOf(direction));
@@ -63,5 +86,17 @@ public sealed class WorldMap
         }
 
         return found;
+    }
+
+    private (int CheapestTile, int MostExpensiveStep) Extremes()
+    {
+        (int least, int most) = (int.MaxValue, 0);
+        foreach (int cost in _moveCosts)
+        {
+            least = cost > 0 && cost < least ? cost : least;
+            most = Math.Max(most, cost);
+        }
+
+        return (least, most * Torus.DiagonalStep / Torus.StraightStep);
     }
 }

@@ -5,16 +5,16 @@ using Covenant.Core.World;
 
 namespace Covenant.Content;
 
-/// <param name="Size">Width and height in tiles, a multiple of 16.</param>
+/// <param name="Size">Width and height in tiles, a multiple of 32.</param>
 /// <param name="Factions">One start per faction.</param>
 /// <param name="SeaPercent">Share of the world that is open sea.</param>
 public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, int SeaPercent = 18)
 {
-    internal const int Smallest = 32;
-    internal const int Step = 16;
+    internal const int Smallest = 64;
+    internal const int Step = 32;
 
-    /// <summary>So two players share a world of 64 tiles.</summary>
-    private const int TilesPerPlayer = 2048;
+    /// <summary>So two players share a world of 128 tiles.</summary>
+    private const int TilesPerPlayer = 8192;
 
     /// <summary>The size in which everyone has enough room.</summary>
     public static int SizeFor(int players)
@@ -37,15 +37,18 @@ public static class MapGenerator
 {
     private const int Attempts = 40;
     private const int MaximumUnfairnessPercent = 25;
-    private const int SiteSpacing = 3;
+
+    /// <summary>Places are at least this many tiles apart, so that each of them can be seen as one.</summary>
+    private const int SiteSpacing = 6;
 
     /// <summary>Every start has a lair for this many tiles of land.</summary>
-    private const int LandPerLair = 120;
+    private const int LandPerLair = 480;
 
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
 
-    private const int StartClearing = 2;
+    /// <summary>So many tiles of open ground lie around a start in all directions.</summary>
+    private const int StartClearing = 4;
 
     /// <summary>Places that each start receives in any case: what kind, the danger tier, and how far away in movement points. Everyone starts in the first one.</summary>
     private static readonly (PlaceKind Kind, int Tier, int Nearest, int Farthest)[] SitePlan =
@@ -157,11 +160,14 @@ public static class MapGenerator
         return tiles;
     }
 
-    /// <summary>Value noise on lattices that divide the map size, so it continues across both seams.</summary>
+    /// <summary>
+    /// Value noise on lattices that divide the map size, so it continues across both seams. The coarse ones give the land its
+    /// shape, and the finest one keeps coasts and woods from looking cut out along the tiles.
+    /// </summary>
     private static int[] Noise(Torus grid, Rng rng)
     {
         int[] total = new int[grid.Count];
-        foreach ((int cell, int weight) in ((int, int)[])[(16, 8), (8, 4), (4, 2), (2, 1)])
+        foreach ((int cell, int weight) in ((int, int)[])[(32, 16), (16, 8), (8, 4), (4, 2), (2, 1)])
         {
             int columns = grid.Width / cell;
             int rows = grid.Height / cell;
@@ -219,14 +225,23 @@ public static class MapGenerator
     }
 
     /// <summary>For every tile the number of the start that gets there first, or -1 where nobody does, or several at the same time.</summary>
-    private static int[] FirstToArrive(List<int[]> costs) =>
-    [
-        .. Enumerable.Range(0, costs[0].Length).Select(tile =>
+    private static int[] FirstToArrive(List<int[]> costs)
+    {
+        int[] first = new int[costs[0].Length];
+        for (int tile = 0; tile < first.Length; tile++)
         {
-            int least = costs.Min(field => field[tile]);
-            return least < Pathfinder.Unreachable && costs.Count(field => field[tile] == least) == 1 ? costs.FindIndex(field => field[tile] == least) : -1;
-        }),
-    ];
+            (int start, int least) = (-1, Pathfinder.Unreachable);
+            for (int other = 0; other < costs.Count; other++)
+            {
+                int cost = costs[other][tile];
+                (start, least) = cost < least ? (other, cost) : (cost == least ? -1 : start, least);
+            }
+
+            first[tile] = start;
+        }
+
+        return first;
+    }
 
     private static void ClearAround(Torus grid, char[] tiles, GridPoint centre)
     {
@@ -247,7 +262,7 @@ public static class MapGenerator
     {
         // Sea is possible here, but so expensive that roads cross it only where nothing else leads on.
         WorldMap world = new(grid, [.. tiles.Select(tile => tile == MapLegend.Sea
-            ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 3000 }
+            ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 1500 }
             : content.Terrains[MapLegend.Default[tile.ToString()]])]);
         for (int index = 1; index < starts.Count; index++)
         {
@@ -290,7 +305,8 @@ public static class MapGenerator
     /// <summary>Gives every start the same kinds of sites at similar travel costs, or null when the land does not allow it.</summary>
     private static List<MapSite>? PlaceSites(GameContent content, WorldMap world, List<GridPoint> starts, List<int[]> costs, Rng rng)
     {
-        int[] owners = FirstToArrive(costs);
+        // Their tiles, by the number of the start.
+        ILookup<int, int> lands = FirstToArrive(costs).Select((owner, tile) => (owner, tile)).ToLookup(land => land.owner, land => land.tile);
         List<MapSite> sites = [];
         HashSet<string> used = [];
         List<GridPoint> taken = [];
@@ -305,7 +321,7 @@ public static class MapGenerator
 
         // The rest of the land gets more lairs, the more dangerous the farther out. Where not everybody has room for one, nobody
         // gets it. Every second one is empty, so that there is not too much to fear at first.
-        int[] ways = [.. costs[0].Where((cost, tile) => owners[tile] == 0 && cost >= NearestLair)];
+        int[] ways = [.. lands[0].Select(tile => costs[0][tile]).Where(cost => cost >= NearestLair)];
         int wanted = costs[0].Count(cost => cost < Pathfinder.Unreachable) / starts.Count / LandPerLair;
         int lairs = SitePlan.Count(plan => plan.Kind == PlaceKind.Lair);
         for (int attempt = 0; attempt < 3 * wanted && lairs < wanted && ways.Length > 0; attempt++)
@@ -332,13 +348,13 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(world, IsTheirs, [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(world, lands[owner].Where(IsRight), [.. taken, .. found], chosen, rng) is not { } point)
                 {
                     return false;
                 }
 
                 // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
-                bool IsTheirs(int tile) => owners[tile] == owner && Math.Abs(costs[owner][tile] - way) <= way / 10
+                bool IsRight(int tile) => Math.Abs(costs[owner][tile] - way) <= way / 10
                     && (kind != PlaceKind.Town || world.Grid.ClosestTo(world.Grid.PointAt(tile), starts) == owner);
 
                 found.Add(point);
@@ -366,11 +382,10 @@ public static class MapGenerator
     }
 
     /// <summary>One of these tiles that is free, on land that the place likes if there is some.</summary>
-    private static GridPoint? FindPlace(WorldMap world, Predicate<int> fits, List<GridPoint> taken, PlaceDef place, Rng rng)
+    private static GridPoint? FindPlace(WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
         Torus grid = world.Grid;
-        List<GridPoint> candidates = [.. Enumerable.Range(0, grid.Count).Where(tile => fits(tile)).Select(grid.PointAt)
-            .Where(point => taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))];
+        List<GridPoint> candidates = [.. tiles.Select(grid.PointAt).Where(point => taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))];
         List<GridPoint> liked = candidates.FindAll(point => place.Terrains?.Contains(world.TerrainAt(point).Id) == true);
         List<GridPoint> choices = liked.Count > 0 ? liked : candidates;
         return choices.Count == 0 ? null : choices[rng.Next(choices.Count)];

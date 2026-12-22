@@ -9,7 +9,7 @@ namespace Covenant.Content.Tests;
 public class MapGeneratorTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
-    private static readonly MapSettings Settings = new(64, [Content.Factions["base:order"], Content.Factions["base:chaos"]]);
+    private static readonly MapSettings Settings = new(128, [Content.Factions["base:order"], Content.Factions["base:chaos"]]);
 
     [Fact]
     public void Every_seed_gives_a_valid_and_fair_map()
@@ -43,8 +43,8 @@ public class MapGeneratorTests
 
     /// <summary>There is something to find everywhere, but not everything is dangerous from the beginning.</summary>
     [Theory]
-    [InlineData(64, 11)]
-    [InlineData(96, 24)]
+    [InlineData(128, 11)]
+    [InlineData(192, 24)]
     public void The_whole_land_has_lairs_and_some_are_empty_at_first(int size, int least)
     {
         Parallel.For(0, 30, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
@@ -59,9 +59,9 @@ public class MapGeneratorTests
 
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
     [Theory]
-    [InlineData(3, 80)]
-    [InlineData(5, 112)]
-    [InlineData(8, 128)]
+    [InlineData(3, 160)]
+    [InlineData(5, 224)]
+    [InlineData(8, 256)]
     public void There_are_fair_worlds_for_any_number_of_players(int players, int size)
     {
         Assert.Equal(size, MapSettings.SizeFor(players));
@@ -79,7 +79,7 @@ public class MapGeneratorTests
 
             Torus grid = new(size, size);
             GridPoint[] starts = [.. map.Starts.Select(start => new GridPoint(start.X, start.Y))];
-            Assert.All(starts.Index(), start => Assert.All(starts.Take(start.Index), other => Assert.True(grid.Distance(start.Item, other) > 25 * Torus.StraightStep)));
+            Assert.All(starts.Index(), start => Assert.All(starts.Take(start.Index), other => Assert.True(grid.Distance(start.Item, other) > 50 * Torus.StraightStep)));
         });
     }
 
@@ -134,7 +134,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(398877341769953931UL, hash.Value);
+        Assert.Equal(15108060418134599473UL, hash.Value);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class MapGeneratorTests
         {
             MapFile map = MapGenerator.Generate(Content, Settings, seed);
             seam += map.Rows.Count(row => (row[0] == MapLegend.Sea) != (row[^1] == MapLegend.Sea));
-            inside += map.Rows.Count(row => (row[31] == MapLegend.Sea) != (row[32] == MapLegend.Sea));
+            inside += map.Rows.Count(row => (row[63] == MapLegend.Sea) != (row[64] == MapLegend.Sea));
         }
 
         Assert.InRange(seam, 0, (inside * 2) + 20);
@@ -156,7 +156,7 @@ public class MapGeneratorTests
     [Fact]
     public void Impossible_wishes_are_refused()
     {
-        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 50 }, 1));
+        Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 100 }, 1));
         Assert.Throws<ContentException>(() => MapGenerator.Generate(Content, Settings with { Factions = [Settings.Factions[0]] }, 1));
     }
 

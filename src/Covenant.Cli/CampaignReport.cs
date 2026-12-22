@@ -100,7 +100,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     private MapFile RandomWorld(int game)
     {
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
-        return MapGenerator.Generate(_content, new MapSettings(64, game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
+        return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
     }
 
     /// <summary>Random worlds for two peoples who differ only in their races. One is of the race without traits, the other of these.</summary>
@@ -112,7 +112,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         {
             FactionDef others = factions[game % factions.Count] with { Races = [.. Enumerable.Repeat(standard, FactionDef.RacePicks)] };
             FactionDef people = others with { Races = [.. races.Select(race => race.Id)] };
-            return MapGenerator.Generate(_content, new MapSettings(64, game / 2 % 2 == 0 ? [people, others] : [others, people]), (ulong)game);
+            return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game / 2 % 2 == 0 ? [people, others] : [others, people]), (ulong)game);
         };
     }
 

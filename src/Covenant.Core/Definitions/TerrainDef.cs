@@ -17,7 +17,7 @@ public enum LandShape
     Water,
 }
 
-/// <param name="MoveCost">Movement points for a straight step onto this tile. Zero means nobody can enter.</param>
+/// <param name="MoveCost">Movement points for a straight step onto this tile, 50 on open ground. Zero means nobody can enter.</param>
 /// <param name="Color">Placeholder colour as RRGGBB, used until the terrain has art.</param>
 /// <param name="Shape">What stands on it.</param>
 public sealed record TerrainDef(string Id, string Name, int MoveCost, string Color, LandShape Shape = LandShape.Plain)

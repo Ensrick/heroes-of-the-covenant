@@ -24,10 +24,10 @@ public sealed record MapFile(
     public const int CurrentVersion = 3;
 
     /// <summary>How many tiles wide and high a map has to be.</summary>
-    public const int SmallestSize = 16;
+    public const int SmallestSize = 32;
 
     /// <summary>How many tiles wide and high a map can be.</summary>
-    public const int LargestSize = 256;
+    public const int LargestSize = 512;
 
     /// <summary>What the maker of the map has planned.</summary>
     public IReadOnlyList<MapEvent> Events { get; init; } = [];
