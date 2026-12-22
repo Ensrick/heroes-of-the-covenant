@@ -11,7 +11,7 @@ namespace Covenant.Core.Campaigns;
 public sealed class PlayerView : CampaignView
 {
     /// <summary>Land that nobody has seen might be open ground. So there is always a way into the unknown.</summary>
-    private static readonly TerrainDef Unexplored = new("unexplored", "Unexplored", Torus.StraightStep, "000000");
+    public static readonly TerrainDef Unexplored = new("unexplored", "Unexplored", Torus.StraightStep, "000000");
 
     private readonly Knowledge _knowledge;
     private readonly Lazy<HashSet<GridPoint>> _inSight;

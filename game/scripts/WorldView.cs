@@ -1,4 +1,5 @@
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
 
@@ -8,22 +9,18 @@ namespace Covenant.Game;
 public partial class WorldView : TileView
 {
     /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
-    private const float Fog = 0.5f;
+    private const float Fog = 0.42f;
+    private const float TravellerHeight = 58;
 
-    /// <summary>
-    /// Signs of travellers stand side by side from here, right of the towers of a town, so that the army and the place on their
-    /// tile stay readable.
-    /// </summary>
-    private const float TravellersX = 26;
-    private const float TravellersY = 6;
-    private const float TravellerWidth = 18;
-    private const float TravellerHeight = 28;
+    /// <summary>How far apart travellers stand on the same tile.</summary>
+    private const float TravellerWidth = 34;
 
-    /// <summary>The pennant of a band of mercenaries, beside the top of its pole.</summary>
-    private static readonly Vector2[] Pennant = [new(1, -28), new(16, -22), new(1, -16)];
+    /// <summary>Whoever is on the way in peace looks the same, whichever people they come from.</summary>
+    private static readonly LookDef Mercenary = new(Weapon: WeaponShape.Sword, Shield: ShieldShape.Round, Helmet: true, Cloth: "d8d3c4");
+    private static readonly LookDef Merchant = new(Weapon: WeaponShape.Staff, Cape: true, Mane: true, Cloth: "8a5a2b", Hair: "b8b0a0");
 
-    /// <summary>The neck of a merchant's sack above its middle, wider where it is tied.</summary>
-    private static readonly Vector2[] SackNeck = [new(-3, -6), new(3, -6), new(6, -14), new(-6, -14)];
+    /// <summary>Tiles that lie under a place.</summary>
+    private readonly HashSet<GridPoint> _bare = [];
 
     /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
     private readonly Dictionary<GridPoint, bool> _steps = [];
@@ -35,6 +32,7 @@ public partial class WorldView : TileView
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
+    private readonly Dictionary<string, Color> _colors = [];
 
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
@@ -91,15 +89,32 @@ public partial class WorldView : TileView
 
     protected override Torus Grid => Session.View.Map.Grid;
 
-    protected override Color ColorOf(GridPoint tile)
+    protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
+        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position)).Concat(_steps.Keys);
+
+    private protected override Land LandOf(GridPoint tile)
     {
-        Color color = new(Session.View.Map.TerrainAt(tile).Color);
-        return Session.View.IsInSight(tile) ? color : color.Darkened(Fog);
+        PlayerView view = Session.View;
+        TerrainDef terrain = view.Map.TerrainAt(tile);
+        return new Land(
+            _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
+            view.IsInSight(tile) ? 0 : Fog, _bare.Contains(tile), IsUnknown: terrain == PlayerView.Unexplored);
     }
+
+    /// <summary>The middle of the sign of the first traveller on a tile, or of another one, on the screen.</summary>
+    internal Vector2 TravellerOnScreen(GridPoint tile, int number = 0) =>
+        ToScreen(tile) + ((FootOfTraveller(Vector2.Zero, PlaceOn(tile), number) - new Vector2(0, 24)) * (ToScreen(tile).Y - ToScreen(tile, above: 1).Y));
 
     public override void _Draw()
     {
         PlayerView view = Session.View;
+        _bare.Clear();
+        foreach (Site site in view.State.Sites)
+        {
+            PlaceShape shape = view.PlaceOf(site).Look;
+            _bare.UnionWith(view.Map.Grid.TilesWithin(site.Position, 4 * Torus.DiagonalStep).Where(tile => IsUnder(shape, view.Map.Grid.Delta(site.Position, tile))));
+        }
+
         _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];
         base._Draw();
     }
@@ -111,37 +126,51 @@ public partial class WorldView : TileView
         {
             bool isLast = tile == Plan!.Path.Destination;
             Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
-            DrawDiamond(centre, isLast ? 0.6f : 0.3f, color with { A = 0.85f });
+            if (isLast && PlaceOn(tile) is { } goal)
+            {
+                // It would lie under the place.
+                DrawFrame(centre, color, FrameAround(goal) * 1.1f);
+            }
+            else
+            {
+                DrawDiamond(centre, isLast ? 0.75f : 0.36f, color with { A = 0.85f });
+            }
         }
 
         if (view.SiteAt(tile) is { } site)
         {
+            PlaceShape shape = view.PlaceOf(site).Look;
             if (_stays.Contains(site.Id))
             {
-                DrawStayFrame(centre, Session.ColorOf(view.Viewer));
+                DrawStayFrame(centre, shape, Session.ColorOf(view.Viewer));
             }
 
             // What is out of sight may not look like this any more.
-            bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
             DrawPlace(
-                centre, view.PlaceOf(site).Kind, site.Name, Session.ColorOf(site.Owner), isDangerous ? Colors.Crimson : Colors.Black,
-                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
+                centre, shape, site.Name, Session.ColorOf(site.Owner), isDangerous: site.Guards.Count > 0 && site.Owner != Session.HumanPlayer,
+                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
         }
 
         if (view.ArmyAt(tile) is { } army)
         {
-            if (army.Id == Selected?.Id)
-            {
-                DrawFrame(centre, Colors.White);
-            }
-
             bool isWild = army.Owner == Player.Nobody;
+            int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             DrawArmy(
-                centre, army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black,
-                hasLord: !isWild && army.Squads.Exists(squad => squad.Id == view.State.Players[army.Owner].Lord));
+                FootOfArmy(centre, PlaceOn(tile)), LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
+                isSelected: army.Id == Selected?.Id);
         }
 
-        DrawTravellers(centre, view.TravellersOn(tile));
+        DrawTravellers(centre, PlaceOn(tile), view.TravellersOn(tile));
+    }
+
+    protected override Rect2 BoxOf(GridPoint tile) => PlaceOn(tile) is { } shape ? BoxOfPlace(shape) : base.BoxOf(tile);
+
+    private PlaceShape? PlaceOn(GridPoint tile) => Session.View.SiteAt(tile) is { } site ? Session.View.PlaceOf(site).Look : null;
+
+    private LookDef LookOf(Army army, int lord)
+    {
+        UnitDef leader = LeaderOf([.. army.Squads.Select(squad => (Session.Content.Units[squad.Unit], squad.Level))], lord);
+        return leader.Look ?? LookDef.Of(leader.Role);
     }
 
     /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
@@ -157,7 +186,8 @@ public partial class WorldView : TileView
         if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
         {
             // Just above their signs.
-            DrawNote(tile, new Vector2(TravellersX + (travellers.Count * TravellerWidth / 2), TravellersY - TravellerHeight - 4), EffectText.Passers(travellers));
+            Vector2 middle = (FootOfTraveller(Vector2.Zero, PlaceOn(tile), 0) + FootOfTraveller(Vector2.Zero, PlaceOn(tile), travellers.Count - 1)) / 2;
+            DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
         }
     }
 
@@ -205,14 +235,18 @@ public partial class WorldView : TileView
         }
     }
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        (Session.View.ArmyAt(tile) is not null && IsOnArmy(centre, point))
-            || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point))
-            || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point);
+    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point)
+    {
+        PlaceShape? place = PlaceOn(tile);
+        return (place is { } shape && IsOnPlace(centre, shape, point))
+            || (Session.View.ArmyAt(tile) is not null && IsOnArmy(FootOfArmy(centre, place), point))
+            || Enumerable.Range(0, Session.View.TravellersOn(tile).Count).Any(number =>
+                new Rect2(FootOfTraveller(centre, place, number) - new Vector2(TravellerWidth / 2, TravellerHeight), new Vector2(TravellerWidth, TravellerHeight + 8)).HasPoint(point));
+    }
 
-    /// <summary>The signs of travellers reach into the tiles around theirs.</summary>
-    private static bool IsOnTravellers(Vector2 centre, int travellers, Vector2 point) => travellers > 0
-        && new Rect2(centre + new Vector2(TravellersX - 3, TravellersY - TravellerHeight - 2), new Vector2((travellers * TravellerWidth) + 3, TravellerHeight + 4)).HasPoint(point);
+    /// <summary>Travellers stand side by side at the right corner of a place, away from an army before its gate, or in the middle of their tile.</summary>
+    private static Vector2 FootOfTraveller(Vector2 centre, PlaceShape? place, int number) =>
+        centre + (place is { } shape ? Ground.ToView(Scenery.MeasuresOf(shape).Reach + 0.2f, 0.05f) : new Vector2(0, 0)) + new Vector2(number * TravellerWidth, 0);
 
     protected override void OnLeftClick(Vector2 at) => Click(at, isOrder: false);
 
@@ -225,33 +259,15 @@ public partial class WorldView : TileView
     }
 
     /// <summary>
-    /// Placeholder signs, side by side: a pennant on a pole for a band of mercenaries, and a sack for a merchant. Whoever sees the
-    /// tile sees them, on the way and where they stay.
+    /// Mercenaries and merchants. Whoever sees the tile sees them, on the way and where they stay. They have no ring, because
+    /// nobody commands them.
     /// </summary>
-    private void DrawTravellers(Vector2 centre, IReadOnlyList<Traveller> travellers)
+    private void DrawTravellers(Vector2 centre, PlaceShape? place, IReadOnlyList<Traveller> travellers)
     {
-        Vector2 foot = centre + new Vector2(TravellersX, TravellersY);
-        foreach (Traveller traveller in travellers)
+        for (int number = 0; number < travellers.Count; number++)
         {
-            if (traveller.Kind == TravellerKind.Merchant)
-            {
-                Vector2 body = foot + new Vector2(8, -9);
-                Vector2[] neck = [.. SackNeck.Select(point => body + point)];
-                DrawColoredPolygon(neck, Colors.Peru);
-                DrawPolyline([.. neck, neck[0]], Colors.Black, 1.5f);
-                DrawCircle(body, 10, Colors.Black);
-                DrawCircle(body, 8.5f, Colors.Peru);
-                DrawLine(body + new Vector2(-4, -9), body + new Vector2(4, -9), Colors.Gold, 3);
-            }
-            else
-            {
-                Vector2[] pennant = [.. Pennant.Select(point => foot + point)];
-                DrawLine(foot, foot + new Vector2(0, -TravellerHeight), Colors.Black, 3);
-                DrawColoredPolygon(pennant, Colors.WhiteSmoke);
-                DrawPolyline([.. pennant, pennant[0]], Colors.Black, 1.5f);
-            }
-
-            foot.X += TravellerWidth;
+            bool isMerchant = travellers[number].Kind == TravellerKind.Merchant;
+            DrawFigure(FootOfTraveller(centre, place, number), isMerchant ? Merchant : Mercenary, hasSack: isMerchant);
         }
     }
 

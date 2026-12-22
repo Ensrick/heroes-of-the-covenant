@@ -26,6 +26,7 @@ public enum PlaceKind
 /// <param name="Followers">Followers who live here when the game begins. Whoever owns the place can count on them.</param>
 /// <param name="Fame">What it adds to the fame of its owner, which brings new followers.</param>
 /// <param name="Room">Squads of guards that it has room for. Each of them is a follower, and room alone brings nobody.</param>
+/// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -45,9 +46,18 @@ public sealed record PlaceDef(
     IReadOnlyList<string>? Buildings = null,
     int Followers = 0,
     int Fame = 0,
-    int Room = 0)
+    int Room = 0,
+    PlaceShape? Shape = null)
 {
     public const int HighestTier = 4;
+
+    public PlaceShape Look => Shape ?? Kind switch
+    {
+        PlaceKind.Town => PlaceShape.Town,
+        PlaceKind.Village => PlaceShape.Village,
+        PlaceKind.Temple => PlaceShape.Temple,
+        _ => PlaceShape.Cave,
+    };
 
     public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }

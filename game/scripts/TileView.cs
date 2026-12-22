@@ -13,19 +13,23 @@ public abstract partial class TileView : Node2D
     private const int TileWidth = 96;
     private const int TileHeight = 48;
     private const float ScrollSpeed = 900;
+
+    /// <summary>Tall or wide things show although the middle of their tile is this far off the screen.</summary>
+    private const float Outside = 140;
     private const float FastestZoom = 2.5f;
-    private const float ArmyRadius = 18;
+
+    /// <summary>The distance between two tiles, in the tiles of <see cref="Ground"/>, which places and figures are measured in.</summary>
+    private const float Step = TileWidth / Ground.TileWidth;
+
+    /// <summary>Figures on the map are smaller than in battle, but much larger than the land.</summary>
+    private const float FigureSize = 0.62f;
+    private const float ArmyHalfWidth = 18;
+
+    /// <summary>The flag with the number of squads, from the foot of the army to its upper left corner.</summary>
+    private static readonly Rect2 Flag = new(-44, -64, 26, 19);
 
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
-
-    /// <summary>
-    /// Ways begin and end at the foot of a building, this far above the middle of its tile, and outside a box this wide and high
-    /// around that foot, so that the building and its name stay readable.
-    /// </summary>
-    private const float PlaceLift = 14;
-    private const float PlaceHalfWidth = 48;
-    private const float PlaceHalfHeight = 40;
 
     /// <summary>How far an arrow keeps to its right, and how far at a time its text moves further aside to keep clear of places.</summary>
     private const float WayAside = 5;
@@ -36,21 +40,36 @@ public abstract partial class TileView : Node2D
     private const float WayLineHeight = 17;
     private const float WayTextDescent = 4;
 
-    /// <summary>Text about a tile begins this far above its middle, above the highest towers and crowns.</summary>
-    private const float StayHeight = 62;
-
     private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
-    private static readonly Vector2[] Towers =
-        [new(-6, 0), new(-6, -16), new(4, -16), new(4, -7), new(11, -7), new(11, -25), new(23, -25), new(23, -7), new(30, -7), new(30, -16), new(40, -16), new(40, 0)];
 
+    private readonly LandLayer _land = new(Step);
+    private readonly Brush _brush = new();
+    private readonly Scenery _scenery;
+    private readonly FigureModel _figures;
+
+    /// <summary>Names, numbers and signs. They lie in front of everything that stands on the tiles.</summary>
+    private readonly List<Action> _signs = [];
     private Vector2 _camera;
     private float _zoom = 1;
     private float _dragged;
     private EdgeScroll _edge = null!;
 
+    protected TileView()
+    {
+        _scenery = new Scenery(_brush);
+        _figures = new FigureModel(_brush) { Outline = 1.9f };
+    }
+
     protected abstract Torus Grid { get; }
 
-    public override void _Ready() => AddChild(_edge = new EdgeScroll());
+    /// <summary>All tiles where something may stand or be marked. A tile can come more than once.</summary>
+    protected abstract IEnumerable<GridPoint> Occupied { get; }
+
+    public override void _Ready()
+    {
+        AddChild(_land);
+        AddChild(_edge = new EdgeScroll());
+    }
 
     public void Focus(GridPoint point)
     {
@@ -112,24 +131,32 @@ public abstract partial class TileView : Node2D
     {
         _zoom = Math.Max(_zoom, SmallestZoom());
         Vector2 size = GetViewportRect().Size;
-        DrawSetTransform((size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
-        List<Vector2I> cells = VisibleCells(size);
-        foreach (Vector2I cell in cells)
+        Vector2 origin = (size / 2) - (_camera * _zoom);
+        Rect2 seen = new(_camera - (size / 2 / _zoom), size / _zoom);
+        (_land.Position, _land.Scale) = (origin, Vector2.One * _zoom);
+        _land.Show(PatchesIn(seen.Grow(Outside)), (x, y) => LandOf(Grid.Wrap(x, y)));
+
+        DrawSetTransform(origin, 0, Vector2.One * _zoom);
+        _brush.Clear();
+        _signs.Clear();
+        seen = seen.Grow(Outside);
+        foreach ((GridPoint tile, Vector2 centre) in Occupied.Distinct().Select(tile => (tile, Centre: NearestCentreOf(tile))).Where(tile => seen.HasPoint(tile.Centre))
+            .OrderBy(tile => tile.Centre.Y))
         {
-            // A slight checker pattern makes single tiles readable without grid lines.
-            Color color = ColorOf(Grid.Wrap(cell.X, cell.Y));
-            DrawDiamond(CentreOf(cell), 1, ((cell.X + cell.Y) & 1) == 0 ? color : color.Darkened(0.05f));
+            DrawOn(tile, centre);
         }
 
-        foreach (Vector2I cell in cells)
+        _brush.DrawOn(this);
+        foreach (Action sign in _signs)
         {
-            DrawOn(Grid.Wrap(cell.X, cell.Y), CentreOf(cell));
+            sign();
         }
 
         DrawOnTop();
     }
 
-    protected abstract Color ColorOf(GridPoint tile);
+    /// <summary>What the land looks like on a tile.</summary>
+    private protected abstract Land LandOf(GridPoint tile);
 
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
@@ -164,77 +191,147 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>
-    /// The tile that a click means. Armies and sites are drawn taller than their tile, so they cover a part
-    /// of the three tiles behind them. What stands beside the middle of its tile can also reach into the two tiles to the right
-    /// of it.
+    /// The tile that a click means. Places and armies are drawn larger than their tile, so a click on any part of them means them,
+    /// and of several the one in front.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
-        GridPoint ground = CellAt(point);
-        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1), (0, 0), (-1, 1), (-1, 0)])
-        {
-            GridPoint near = new(ground.X + x, ground.Y + y);
-            if (IsCovered(Grid.Wrap(near), CentreOf(new Vector2I(near.X, near.Y)), point))
-            {
-                return Grid.Wrap(near);
-            }
-        }
-
-        return Grid.Wrap(ground);
+        return Occupied.Distinct().Select(tile => (Tile: tile, Centre: NearestCentreOf(tile))).Where(tile => IsCovered(tile.Tile, tile.Centre, point))
+            .OrderByDescending(tile => tile.Centre.Y).Select(tile => (GridPoint?)tile.Tile).FirstOrDefault() ?? Grid.Wrap(CellAt(point));
     }
 
-    protected static bool IsOnArmy(Vector2 tile, Vector2 point) => ArmyCentre(tile).DistanceTo(point) <= ArmyRadius;
+    /// <summary>How far a place reaches from the middle of its tile: to both sides along the ground, and up from its far corner.</summary>
+    protected static bool IsOnPlace(Vector2 centre, PlaceShape shape, Vector2 point)
+    {
+        (float reach, float height) = Scenery.MeasuresOf(shape);
+        Vector2 up = Ground.ToView(0, 0, height);
+        return Geometry2D.IsPointInPolygon(
+            point - centre,
+            [
+                Ground.ToView(-reach, reach), Ground.ToView(reach, reach), Ground.ToView(reach, -reach), Ground.ToView(reach, -reach) + up, Ground.ToView(-reach, -reach) + up,
+                Ground.ToView(-reach, reach) + up,
+            ]);
+    }
 
-    protected static bool IsOnPlace(Vector2 tile, PlaceKind kind, Vector2 point) =>
-        SiteBox(tile).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(tile, kind));
+    /// <summary>A place with its name, around the middle of its tile.</summary>
+    protected static Rect2 BoxOfPlace(PlaceShape shape)
+    {
+        (float reach, float height) = Scenery.MeasuresOf(shape);
+        float top = Ground.ToView(-reach, -reach, height).Y;
+        return new Rect2(-reach * Ground.TileWidth, top, reach * 2 * Ground.TileWidth, NameLine(shape) + 4 - top);
+    }
+
+    /// <summary>Where an army stands: before the gate of a place, so that both can be seen, and otherwise in the middle of its tile.</summary>
+    protected static Vector2 FootOfArmy(Vector2 centre, PlaceShape? place) =>
+        place is { } shape ? centre + Ground.ToView(-0.05f, Scenery.MeasuresOf(shape).Reach + 0.26f) : centre;
+
+    protected static bool IsOnArmy(Vector2 foot, Vector2 point) =>
+        new Rect2(foot - new Vector2(ArmyHalfWidth, 60), new Vector2(ArmyHalfWidth * 2, 70)).HasPoint(point) || new Rect2(foot + Flag.Position, Flag.Size).HasPoint(point);
 
     protected void DrawDiamond(Vector2 centre, float scale, Color color) => DrawColoredPolygon(Diamond(centre, scale), color);
 
-    protected void DrawFrame(Vector2 centre, Color color)
+    /// <param name="scale">How large it is, in tiles.</param>
+    protected void DrawFrame(Vector2 centre, Color color, float scale = 0.95f)
     {
-        Vector2[] diamond = Diamond(centre, 0.95f);
+        Vector2[] diamond = Diamond(centre, scale);
         DrawPolyline([.. diamond, diamond[0]], color, 3);
     }
 
+    /// <summary>How large a frame around a place is, in tiles of the map.</summary>
+    protected static float FrameAround(PlaceShape shape) => ((Scenery.MeasuresOf(shape).Reach * 2) + 0.2f) / Step;
+
+    /// <summary>Whether a tile this far from a place lies under it, so that nothing grows there.</summary>
+    protected static bool IsUnder(PlaceShape shape, GridPoint delta) => Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) * Step <= Scenery.MeasuresOf(shape).Reach + (Step / 2);
+
+    /// <param name="isDangerous">Gives it a red frame.</param>
+    /// <param name="kind">Any number. It decides what this one looks like.</param>
     /// <param name="fog">How much darker it is drawn.</param>
-    protected void DrawPlace(Vector2 centre, PlaceKind kind, string name, Color fill, Color edge, float fog = 0)
+    protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color owner, bool isDangerous, int kind, float fog = 0)
     {
-        Rect2 box = SiteBox(centre);
-        fill = fill.Darkened(fog);
-        edge = edge.Darkened(fog);
-        if (Roof(centre, kind) is { Length: > 0 } roof)
+        if (isDangerous)
         {
-            DrawColoredPolygon(roof, fill.Darkened(0.35f));
-            DrawPolyline([.. roof, roof[0]], edge, 2);
+            DrawFrame(centre, Colors.Crimson.Darkened(fog), FrameAround(shape));
         }
 
-        DrawRect(box, fill);
-        DrawRect(box, edge, filled: false, width: 2);
-        DrawLabel(centre + new Vector2(0, 18), name, 13, Colors.White.Darkened(fog / 2));
+        _scenery.Fog = fog;
+        _scenery.Place(shape, Ground.FromView(centre), owner, kind);
+        _signs.Add(() => DrawLabel(centre + new Vector2(0, NameLine(shape)), name, 14, Colors.White.Darkened(fog / 2)));
     }
 
+    /// <summary>An army is its leader on a ring in the colour of its side, beside a flag with the number of its squads.</summary>
+    /// <param name="foot">See <see cref="FootOfArmy"/>.</param>
+    /// <param name="edge">Colour of the edge of its flag.</param>
     /// <param name="hasLord">Gives it a crown.</param>
-    protected void DrawArmy(Vector2 centre, int squads, Color fill, Color edge, bool hasLord)
+    /// <param name="isSelected">Gives it a second, white ring.</param>
+    private protected void DrawArmy(Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false)
     {
-        DrawSign(centre, squads.ToString(System.Globalization.CultureInfo.InvariantCulture), fill, edge);
-        if (hasLord)
+        _brush.Move(foot, FigureSize);
+        float radius = leader.Mount is null ? 0.48f : 0.62f;
+        _brush.Disc(Vector2.Zero, radius, new Color(0, 0, 0, 0.35f));
+        _brush.Ring(Vector2.Zero, radius - 0.02f, radius + 0.1f, fill);
+        if (isSelected)
         {
-            Vector2 brow = ArmyCentre(centre) - new Vector2(0, ArmyRadius - 3);
-            Vector2[] crown = [.. Crown.Select(point => brow + point)];
-            DrawColoredPolygon(crown, Colors.Gold);
-            DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
+            _brush.Ring(Vector2.Zero, radius + 0.1f, radius + 0.22f, Colors.White);
         }
+
+        _brush.Move(foot, 1);
+        Rect2 flag = Flag;
+        _brush.Bar(new Rect2(flag.End.X - 1, flag.Position.Y - 3, 3, -flag.Position.Y + 3), Colors.Black);
+        _brush.Bar(flag.Grow(1.5f), edge);
+        _brush.Bar(flag, fill.Darkened(0.15f));
+        _brush.Move(foot, FigureSize);
+        _figures.Draw(leader, new FigurePose { Facing = 0.35f }, Vector2.Zero, fill);
+        _brush.Move(Vector2.Zero, 1);
+        _signs.Add(() =>
+        {
+            DrawLabel(foot + flag.GetCenter() + new Vector2(0, 6), squads.ToString(System.Globalization.CultureInfo.InvariantCulture), 16, Colors.White);
+            if (hasLord)
+            {
+                Vector2 brow = foot + (Ground.ToView(0, 0, FigureModel.HeightOf(leader)) * FigureSize) - new Vector2(-2, 1);
+                Vector2[] crown = [.. Crown.Select(point => brow + (point * 0.8f))];
+                DrawColoredPolygon(crown, Colors.Gold);
+                DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
+            }
+        });
     }
 
-    /// <summary>A round sign, where an army would stand.</summary>
-    protected void DrawSign(Vector2 centre, string text, Color fill, Color edge)
+    /// <summary>Somebody who stands on the map without being an army.</summary>
+    /// <param name="hasSack">Puts a sack beside them.</param>
+    private protected void DrawFigure(Vector2 foot, LookDef look, bool hasSack)
     {
-        Vector2 body = ArmyCentre(centre);
-        DrawCircle(body, ArmyRadius, edge);
-        DrawCircle(body, ArmyRadius - 2, fill);
-        DrawLabel(body + new Vector2(0, 6), text, 17, Colors.White);
+        _brush.Move(foot, FigureSize);
+        _brush.Disc(Vector2.Zero, 0.4f, new Color(0, 0, 0, 0.35f));
+        _figures.Draw(look, new FigurePose { Facing = 0.35f }, Vector2.Zero, Colors.WhiteSmoke);
+        if (hasSack)
+        {
+            _scenery.Fog = 0;
+            _scenery.Sack(new Vector2(0.42f, 0.1f));
+        }
+
+        _brush.Move(Vector2.Zero, 1);
     }
+
+    /// <summary>Whom an army shows: its lord, or else a champion, or else its most valuable squad.</summary>
+    /// <param name="squads">Units and levels.</param>
+    /// <param name="lord">Which of them is the lord, if one is.</param>
+    protected static UnitDef LeaderOf(IReadOnlyList<(UnitDef Unit, int Level)> squads, int lord = -1) =>
+        lord >= 0 ? squads[lord].Unit : squads.MaxBy(squad => (squad.Unit.Role == UnitRole.Champion, (long)squad.Unit.Price * squad.Level)).Unit;
+
+    /// <summary>Something that is drawn in front of all places and armies.</summary>
+    protected void Sign(Action draw) => _signs.Add(draw);
+
+    /// <summary>A round sign in the middle of a tile.</summary>
+    protected void DrawSign(Vector2 centre, string text, Color fill, Color edge) => Sign(() =>
+    {
+        const float Radius = 18;
+        Vector2 body = centre - new Vector2(0, 16);
+        DrawCircle(body, Radius, edge);
+        DrawCircle(body, Radius - 2, fill);
+        DrawLabel(body + new Vector2(0, 6), text, 17, Colors.White);
+    });
+
+    protected static bool IsOnSign(Vector2 centre, Vector2 point) => (centre - new Vector2(0, 16)).DistanceTo(point) <= 18;
 
     protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color)
     {
@@ -254,24 +351,28 @@ public abstract partial class TileView : Node2D
         Vector2 way = CentreOf(new Vector2I(delta.X, delta.Y));
         Vector2 start = NearestCentreOf(from);
         Vector2 end = NearestCentreOf(to);
-        DrawArrow(start, start + way, lines, color);
+        (Rect2 leave, Rect2 arrive) = (BoxOf(from), BoxOf(to));
+        DrawArrow(start, start + way, leave, arrive, lines, color);
         if (end - way != start)
         {
-            DrawArrow(end - way, end, lines, color);
+            DrawArrow(end - way, end, leave, arrive, lines, color);
         }
     }
 
-    /// <summary>A frame around a tile, for those who stay on it. It goes under what stands there, so that the name stays readable.</summary>
-    protected void DrawStayFrame(Vector2 centre, Color color)
+    /// <summary>A frame around a place, for those who stay there. It goes under what stands there, so that the name stays readable.</summary>
+    protected void DrawStayFrame(Vector2 centre, PlaceShape shape, Color color)
     {
-        Vector2[] diamond = Diamond(centre, 0.8f);
+        Vector2[] diamond = Diamond(centre, FrameAround(shape));
         DrawPolyline([.. diamond, diamond[0]], Colors.Black, 6);
         DrawPolyline([.. diamond, diamond[0]], color, 3);
     }
 
     /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
     protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
-        DrawLines(NearestCentreOf(tile) - new Vector2(0, StayHeight + (lines.Count * WayLineHeight / 2f)), lines);
+        DrawLines(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 16 - (lines.Count * WayLineHeight / 2f)), lines);
+
+    /// <summary>What stands on a tile, with its name, around the middle of the tile. Ways and their text keep clear of it.</summary>
+    protected virtual Rect2 BoxOf(GridPoint tile) => new(-24, -24, 48, 48);
 
     /// <summary>A line of text at a point of a tile, in front of everything that stands on the tiles.</summary>
     /// <param name="offset">From the middle of the tile to the middle of the foot of the text.</param>
@@ -281,16 +382,18 @@ public abstract partial class TileView : Node2D
     /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and
     /// back lie side by side. The text lies on the same side, further aside where it would cover one of the two places.
     /// </summary>
-    private void DrawArrow(Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color)
+    /// <param name="leave">What stands where it begins, around that point.</param>
+    /// <param name="arrive">What stands where it ends, around that point.</param>
+    private void DrawArrow(Vector2 from, Vector2 to, Rect2 leave, Rect2 arrive, IReadOnlyList<string> lines, Color color)
     {
-        Vector2 lift = new(0, PlaceLift);
+        Rect2[] places = [new(from + leave.Position, leave.Size), new(to + arrive.Position, arrive.Size)];
+        (from, to) = (places[0].GetCenter(), places[1].GetCenter());
         Vector2 along = (to - from).Normalized();
         Vector2 right = new(-along.Y, along.X);
 
-        // Out of the box around each foot, but always with a third of the way left for the arrow.
-        float gap = Math.Min(Math.Min(PlaceHalfWidth / Math.Abs(along.X), PlaceHalfHeight / Math.Abs(along.Y)), from.DistanceTo(to) / 3);
-        Vector2 start = from - lift + (along * gap) + (right * WayAside);
-        Vector2 end = to - lift - (along * gap) + (right * WayAside);
+        // Out of the box at each end, but always with a third of the way left for the arrow.
+        Vector2 start = from + (along * GapOf(leave)) + (right * WayAside);
+        Vector2 end = to - (along * GapOf(arrive)) + (right * WayAside);
         Vector2 neck = end - (along * ArrowLength);
         Vector2[] head = [end, neck + (right * ArrowWidth), neck - (right * ArrowWidth)];
         DrawLine(start, neck, Colors.Black, 7);
@@ -305,7 +408,6 @@ public abstract partial class TileView : Node2D
         Font font = ThemeDB.FallbackFont;
         Vector2 size = new(lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X), lines.Count * WayLineHeight);
         Vector2 middle = start.Lerp(neck, 0.5f);
-        Rect2[] places = [PlaceBox(from - lift), PlaceBox(to - lift)];
         float aside = WayAside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
         for (int step = 0; step < 15 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
         {
@@ -313,11 +415,9 @@ public abstract partial class TileView : Node2D
         }
 
         DrawLines(middle + (right * aside), lines);
-    }
 
-    /// <summary>What ways keep clear of around the foot of a building: the building and its name.</summary>
-    private static Rect2 PlaceBox(Vector2 foot) =>
-        new(foot - new Vector2(PlaceHalfWidth, PlaceHalfHeight), new Vector2(PlaceHalfWidth * 2, PlaceHalfHeight * 2));
+        float GapOf(Rect2 box) => Math.Min(Math.Min(box.Size.X / 2 / Math.Abs(along.X), box.Size.Y / 2 / Math.Abs(along.Y)), from.DistanceTo(to) / 3);
+    }
 
     /// <summary>Lines of text around a point, one below the other.</summary>
     private void DrawLines(Vector2 middle, IReadOnlyList<string> lines)
@@ -347,22 +447,8 @@ public abstract partial class TileView : Node2D
         return CentreOf(new Vector2I(current.X + delta.X, current.Y + delta.Y));
     }
 
-    private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
-
-    private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
-
-    /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is higher than that of a village, and a town has towers.</summary>
-    private static Vector2[] Roof(Vector2 tile, PlaceKind kind)
-    {
-        Vector2[] outline = kind switch
-        {
-            PlaceKind.Village => [new(-4, 0), new(17, -12), new(38, 0)],
-            PlaceKind.Temple => [new(-4, 0), new(17, -24), new(38, 0)],
-            PlaceKind.Town => Towers,
-            _ => [],
-        };
-        return [.. outline.Select(point => SiteBox(tile).Position + point)];
-    }
+    /// <summary>The foot of the name of a place, below its nearest corner.</summary>
+    private static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 14;
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {
@@ -397,26 +483,26 @@ public abstract partial class TileView : Node2D
         return Math.Max(diagonal, straight) * 1.05f;
     }
 
-    private List<Vector2I> VisibleCells(Vector2 size)
+    /// <summary>All patches of land that a part of the plane touches.</summary>
+    private static HashSet<Vector2I> PatchesIn(Rect2 part)
     {
-        // One extra ring, so that tall things just off screen still show.
-        Vector2 half = (size / 2 / _zoom) + new Vector2(TileWidth, TileHeight * 2);
-        int top = Mathf.FloorToInt((_camera.Y - half.Y) * 2 / TileHeight);
-        int bottom = Mathf.CeilToInt((_camera.Y + half.Y) * 2 / TileHeight);
-        int left = Mathf.FloorToInt((_camera.X - half.X) * 2 / TileWidth);
-        int right = Mathf.CeilToInt((_camera.X + half.X) * 2 / TileWidth);
-        List<Vector2I> cells = [];
-        for (int sum = top; sum <= bottom; sum++)
+        HashSet<Vector2I> patches = [];
+        int top = Mathf.FloorToInt(part.Position.Y * 2 / TileHeight);
+        int bottom = Mathf.CeilToInt(part.End.Y * 2 / TileHeight);
+        int left = Mathf.FloorToInt(part.Position.X * 2 / TileWidth);
+        int right = Mathf.CeilToInt(part.End.X * 2 / TileWidth);
+
+        // Steps of a few tiles are enough, because no patch is that small.
+        const int Stride = LandLayer.PatchSize / 2;
+        for (int sum = top; sum <= bottom + Stride; sum += Stride)
         {
-            for (int difference = left; difference <= right; difference++)
+            for (int difference = left; difference <= right + Stride; difference += Stride)
             {
-                if (((sum + difference) & 1) == 0)
-                {
-                    cells.Add(new Vector2I((sum + difference) / 2, (sum - difference) / 2));
-                }
+                (int down, int across) = (Math.Min(sum, bottom), Math.Min(difference, right));
+                patches.Add(LandLayer.PatchOf(new Vector2I(Mathf.FloorToInt((down + across) / 2f), Mathf.FloorToInt((down - across) / 2f))));
             }
         }
 
-        return cells;
+        return patches;
     }
 }

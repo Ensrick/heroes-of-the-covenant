@@ -21,6 +21,8 @@ internal sealed class Brush
     private readonly List<Vector2> _points = [];
     private readonly List<Color> _colors = [];
     private readonly List<int> _corners = [];
+    private Vector2 _origin;
+    private float _size = 1;
 
     public IReadOnlyList<Vector2> Points => _points;
 
@@ -29,6 +31,12 @@ internal sealed class Brush
     /// <summary>Three for each triangle.</summary>
     public IReadOnlyList<int> Corners => _corners;
 
+    /// <summary>
+    /// From now on everything is drawn this large around the point of the view where the middle of the ground was before. It is
+    /// for figures that are larger or smaller than the land they stand on.
+    /// </summary>
+    public void Move(Vector2 origin, float size) => (_origin, _size) = (origin, size);
+
     public void Clear()
     {
         _points.Clear();
@@ -36,12 +44,14 @@ internal sealed class Brush
         _corners.Clear();
     }
 
-    public void DrawOn(CanvasItem item)
+    public void DrawOn(CanvasItem item) => DrawOn(item.GetCanvasItem());
+
+    public void DrawOn(Rid item)
     {
         if (_corners.Count > 0)
         {
             RenderingServer.CanvasItemAddTriangleArray(
-                item.GetCanvasItem(), CollectionsMarshal.AsSpan(_corners), CollectionsMarshal.AsSpan(_points), CollectionsMarshal.AsSpan(_colors),
+                item, CollectionsMarshal.AsSpan(_corners), CollectionsMarshal.AsSpan(_points), CollectionsMarshal.AsSpan(_colors),
                 uvs: default, bones: default, weights: default, texture: default, count: -1);
         }
     }
@@ -68,14 +78,14 @@ internal sealed class Brush
                 }
             }
 
-            _points.Add(farthest);
+            _points.Add(_origin + (farthest * _size));
             float light = isFlat ? 0 : way.Dot(Light);
             _colors.Add(light > 0 ? color.Lightened(0.22f * light) : color.Darkened(-0.42f * light));
             sum += farthest;
         }
 
         int middle = _points.Count;
-        _points.Add(sum / corners);
+        _points.Add(_origin + (sum / corners * _size));
         _colors.Add(color);
         for (int corner = 0; corner < corners; corner++)
         {
@@ -83,12 +93,28 @@ internal sealed class Brush
         }
     }
 
+    /// <summary>A shape around a point, whose colours flow into each other. All in points of the view, in order around it.</summary>
+    /// <param name="isClosed">Whether it goes all the way round. Otherwise the point is a corner of the shape.</param>
+    public void Fan(Vector2 middle, Color color, ReadOnlySpan<(Vector2 At, Color Color)> edge, bool isClosed = true)
+    {
+        int first = Add(middle, color);
+        foreach ((Vector2 at, Color paint) in edge)
+        {
+            Add(at, paint);
+        }
+
+        for (int corner = 0; corner < edge.Length - (isClosed ? 0 : 1); corner++)
+        {
+            Triangle(first, first + 1 + corner, first + 1 + ((corner + 1) % edge.Length));
+        }
+    }
+
     /// <summary>A round patch of the ground.</summary>
     /// <param name="rim">Colour at its edge, for something that fades out.</param>
-    public void Disc(Vector2 centre, float radius, Color color, Color? rim = null)
+    /// <param name="corners">More of them make it rounder.</param>
+    public void Disc(Vector2 centre, float radius, Color color, Color? rim = null, int corners = MostCorners)
     {
         int middle = Add(Ground.ToView(centre.X, centre.Y), color);
-        int corners = MostCorners;
         foreach (Vector2 way in Circles[corners])
         {
             Vector2 edge = centre + (way * radius);
@@ -138,9 +164,21 @@ internal sealed class Brush
     public void Bar(Rect2 box, Color color) =>
         Quad(box.Position, box.Position + new Vector2(box.Size.X, 0), box.End, box.Position + new Vector2(0, box.Size.Y), color, color);
 
+    /// <summary>Everything that another brush has painted, on top of what is here.</summary>
+    public void Append(Brush other)
+    {
+        int first = _points.Count;
+        _points.AddRange(other._points);
+        _colors.AddRange(other._colors);
+        foreach (int corner in other._corners)
+        {
+            _corners.Add(first + corner);
+        }
+    }
+
     private int Add(Vector2 point, Color color)
     {
-        _points.Add(point);
+        _points.Add(_origin + (point * _size));
         _colors.Add(color);
         return _points.Count - 1;
     }
