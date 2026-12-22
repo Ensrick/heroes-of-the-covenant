@@ -282,6 +282,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = await WalkIntoBattle("world");
         CampaignState state = session.Truth.State;
         await Photograph("offer");
+        int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
+        Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
 
         int turn = state.Turn;
         await Press(Key.Enter);
@@ -307,6 +309,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await CommandEverySquad(view);
         await Press(Key.Space);
         await WaitUntil(() => main.Dialog.Visible);
+        Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         await Photograph("result");
         await Press(Key.Space);
         Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
@@ -1424,6 +1427,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
+    private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();
+
     private async Task<GameSession> WalkIntoBattle(string picture)
     {
         GameSession session = NewGame("Order");

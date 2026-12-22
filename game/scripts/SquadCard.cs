@@ -4,7 +4,7 @@ namespace Covenant.Game;
 
 /// <summary>What a card shows of a squad.</summary>
 /// <param name="Figures">How many are left, or 0 for somebody who is always alone.</param>
-/// <param name="Health">From 0 to 1.</param>
+/// <param name="Health">From 0 to 1. Whoever has none left has fallen.</param>
 /// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
 internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
 
@@ -65,6 +65,17 @@ internal sealed partial class SquadCard : Button
         {
             // Whoever stays behind stands in the dark.
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
+        }
+
+        if (_squad.Health <= 0)
+        {
+            DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.65f));
+            Vector2 middle = inside.GetCenter() - new Vector2(0, bars / 2);
+            foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 7), (new Color("d8523f"), 4)])
+            {
+                DrawLine(middle - new Vector2(10, 10), middle + new Vector2(10, 10), color, width, antialiased: true);
+                DrawLine(middle - new Vector2(10, -10), middle + new Vector2(10, -10), color, width, antialiased: true);
+            }
         }
 
         Color health = _squad.Health > 0.66f ? new Color("6cc24a") : _squad.Health > 0.33f ? new Color("e0b13a") : new Color("d8523f");

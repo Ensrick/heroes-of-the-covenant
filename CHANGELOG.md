@@ -45,6 +45,7 @@ and maps carry their own format versions.
 
 ### Added
 
+- Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
