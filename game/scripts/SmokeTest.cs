@@ -1823,6 +1823,26 @@ internal sealed class SmokeTest(Main main, string? pictures)
         return session;
     }
 
+    /// <summary>Every squad has a card above the orders. A click there means the same as one on the squad itself.</summary>
+    private async Task LeadByCards(BattleView view)
+    {
+        (BattleSquad Squad, Rect2 Box, bool IsMarked)[] cards = [.. main.Cards.Ours.Cards, .. main.Cards.Theirs.Cards];
+        Check(cards.Length == view.Battle.Squads.Count && main.Cards.Ours.Cards.All(card => card.Squad.Side == view.Side), "every squad of both sides has a card on its side");
+        BattleSquad ours = view.Battle.Squads.First(squad => squad.Side == view.Side && squad != view.Caster);
+        BattleSquad theirs = view.Battle.Squads.First(squad => squad.Side != view.Side);
+        await Click(CardOf(ours).GetCenter());
+        Check(view.SelectedSquads.SequenceEqual([ours.Index]), "a click on a card selects that squad alone");
+        await MoveMouse(CardOf(theirs).GetCenter(), by: Vector2.One, held: 0);
+        await NextFrames();
+        Check(view.Pointed == theirs && view.LightOn(theirs) is not null, "the mouse on a card lights up the squad on the field");
+        await Photograph("battle-cards");
+        await Click(CardOf(theirs).GetCenter(), MouseButton.Right);
+        Check(ours.Order == SquadOrder.AttackSquad(theirs.Index), "a right-click on the card of an enemy attacks them");
+        await Press(Key.A);
+
+        Rect2 CardOf(BattleSquad squad) => cards.Single(card => card.Squad == squad).Box;
+    }
+
     /// <summary>
     /// A content pack can have pictures of its units. This one is painted here, for some on both sides, so that they fight beside
     /// others whom the game draws. It leaves out some motions, for which others have to stand in.
@@ -1866,6 +1886,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => view.HasSprites);
         await WaitUntil(() => players.All(player => player.Shown is not null));
         await Photograph("pictures");
+        await LeadByCards(view);
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
         BattleSquad caster = view.Caster!;
