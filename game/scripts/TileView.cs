@@ -75,7 +75,7 @@ public abstract partial class TileView : Node2D
     private readonly List<(Vector2 From, Vector2 To, IReadOnlyList<string> Lines, Color Color)> _arrows = [];
     private readonly List<(WayNote Note, Color Color)> _wayNotes = [];
 
-    /// <summary>The numbers and crowns of armies. They lie in front of all figures, and behind the names of places.</summary>
+    /// <summary>The numbers and crowns of armies, and round signs. They lie in front of all figures, and behind the names of places.</summary>
     private readonly List<Action> _marks = [];
 
     /// <summary>Where the flags of armies are.</summary>
@@ -106,8 +106,8 @@ public abstract partial class TileView : Node2D
     {
         Place,
         Figure,
-        Name,
         Sign,
+        Name,
     }
 
     protected internal abstract Torus Grid { get; }
@@ -369,7 +369,7 @@ public abstract partial class TileView : Node2D
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
-        foreach (Depth depth in (Depth[])[Depth.Sign, Depth.Name, Depth.Figure, Depth.Place])
+        foreach (Depth depth in (Depth[])[Depth.Name, Depth.Sign, Depth.Figure, Depth.Place])
         {
             Thing[] hits = [.. _things.Where(thing => IsOn(thing, depth, point)).Reverse()];
             if (hits.Length > 0)
@@ -668,13 +668,13 @@ public abstract partial class TileView : Node2D
     /// <summary>Something that is drawn in front of all places, armies and names.</summary>
     protected void Sign(Action draw) => _signs.Add(draw);
 
-    /// <summary>A round sign in the middle of a tile.</summary>
+    /// <summary>A round sign in the middle of a tile. It is higher than a name, so that it shows behind one, too.</summary>
     protected void DrawSign(Vector2 centre, string text, Color fill, Color edge)
     {
         const float Radius = 18;
         Vector2 body = centre - new Vector2(0, 16);
         _boxes.Add((Depth.Sign, new Rect2(body - new Vector2(Radius, Radius), new Vector2(Radius * 2, Radius * 2))));
-        Sign(() =>
+        _marks.Add(() =>
         {
             Pen.DrawCircle(body, Radius, edge);
             Pen.DrawCircle(body, Radius - 2, fill);
