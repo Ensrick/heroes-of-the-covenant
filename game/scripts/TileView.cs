@@ -596,6 +596,7 @@ public abstract partial class TileView : Node2D
         else
         {
             _figures.Draw(leader, pose, Vector2.Zero, fill);
+            _pictured.Add(foot, leader, pose, fill);
         }
 
         _front.Move(Vector2.Zero, 1);
@@ -619,10 +620,12 @@ public abstract partial class TileView : Node2D
         _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, 60), new Vector2(ArmyHalfWidth * 2, 68))));
         _front.Move(foot, FigureSize);
         _front.Disc(Vector2.Zero, 0.4f, new Color(0, 0, 0, 0.35f));
-        _figures.Draw(look, new FigurePose { Facing = 0.35f }, Vector2.Zero, Colors.WhiteSmoke);
+        FigurePose pose = new() { Facing = 0.35f };
+        _figures.Draw(look, pose, Vector2.Zero, Colors.WhiteSmoke);
+        _pictured.Add(foot, look, pose, Colors.WhiteSmoke, hasSack);
         if (hasSack)
         {
-            new Scenery(_front).Sack(new Vector2(0.42f, 0.1f));
+            new Scenery(_front).Sack(MapFigures.SackBeside);
         }
 
         _front.Move(Vector2.Zero, 1);

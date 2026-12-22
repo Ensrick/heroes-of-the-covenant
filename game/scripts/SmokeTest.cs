@@ -2156,6 +2156,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.World.Pictured.IsReady);
         Check(main.World.Pictured.Actions.All(action => action == SpriteAction.Idle), "whoever waits on the map stands there in the pictures of the pack");
         await Photograph("pictures-map");
+
+        // Somebody without pictures stands beside the army for a moment, and neither may disappear.
+        CampaignState state = session.Truth.State;
+        string unseen = session.Content.Units.Values.First(unit => session.Content.PicturesOf(unit, culture: null) is null).Id;
+        Army stranger = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = StepsFrom(session.Truth, home).First(), Squads = [Squad.Fresh(session.Content, state.TakeId(), unseen, level: 1)] };
+        int drawn = main.World.Pictured.Drawn;
+        Arrange(session, () => state.Armies.Add(stranger));
+        main.World.QueueRedraw();
+        await WaitUntil(() => main.World.Pictured.Drawn > drawn && main.World.Pictured.IsReady);
+        await Photograph("pictures-beside");
+        Arrange(session, () => state.Armies.Remove(stranger));
+        main.World.QueueRedraw();
         GridPoint goal = session.View.Map.Grid.TilesWithin(home, session.Content.Rules.Sight.Homeland)
             .First(tile => session.View.PlanTravel(army, tile) is { Path.Steps.Count: 6, EndsInBattle: false } way && way.Path.TotalCost * 2 <= session.View.FullMovement(army.Squads));
         await SendTo(goal);

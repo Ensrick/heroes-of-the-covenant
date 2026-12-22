@@ -68,6 +68,18 @@ internal sealed class BattleSprites : IDisposable
         }
     }
 
+    /// <summary>The same for somebody who only stands and goes.</summary>
+    public void Prepare(MapFigure figure)
+    {
+        foreach (SpriteMotion motion in figure.Motions)
+        {
+            for (int aside = -1; aside <= 1; aside++)
+            {
+                _sheets.Prepare(motion.Views[(figure.View + aside + motion.Views.Count) % motion.Views.Count].File);
+            }
+        }
+    }
+
     public void Update() => _sheets.Update();
 
     /// <param name="feet">Where it stands, in points of the view.</param>
