@@ -295,14 +295,14 @@ internal static class EffectText
 
     public static string Describe(ArtifactDef artifact) => $"{artifact.Name}: {EffectOf(artifact)}";
 
-    /// <summary>What an artifact does, like "+2 movement for the army".</summary>
+    /// <summary>What an artifact does, like "the army goes 4 tiles farther".</summary>
     public static string EffectOf(ArtifactDef artifact)
     {
         (bool IsPresent, string Text)[] effects =
         [
             (artifact.Army is not null, $"{Describe(artifact.Army)} for the whole army"),
             (artifact.Bearer is not null, Describe(artifact.Bearer)),
-            (artifact.March > 0, $"+{artifact.March} movement for the army"),
+            (artifact.March > 0, $"the army goes {Tiles(artifact.March)} tiles farther"),
             (artifact.Sight > 0, $"the army sees {Tiles(artifact.Sight)} tiles farther"),
             (artifact.Healing > 0, $"the army heals {artifact.Healing / 100}% more per turn"),
             (artifact.Mana > 0, $"+{artifact.Mana} mana"),
