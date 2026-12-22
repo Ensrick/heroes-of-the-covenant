@@ -27,7 +27,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "")
     public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, bool isUnderWay)
     {
         string time = stages.Count == 1 ? "This turn" : $"Takes {stages.Count} turns";
-        string order = isUnderWay ? "On its way" : "Right-click again to go";
+        string order = isUnderWay ? "On its way" : plan.EndsInBattle && stages.Count == 1 ? "Right-click again to attack" : "Right-click again to go";
         if (plan.EndsInBattle)
         {
             string attack = $"Attack: {view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";

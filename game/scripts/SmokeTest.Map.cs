@@ -71,7 +71,7 @@ internal sealed partial class SmokeTest
         Check(main.World.HoverNote is { } note && note.Title == $"Guards: strength {theirs}" && note.Detail == $"Your strength {ours}", $"the map compares both sides, not \"{main.World.HoverNote}\"");
         await Photograph("under-the-mouse");
         await ClickOn(temple.Position, above: 28, MouseButton.Right);
-        Check(main.World.GoalNote is { Detail: "Right-click again to go" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
+        Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
 
         GridPoint lake = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland).First(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile) && view.SiteAt(tile) is null);
@@ -122,26 +122,27 @@ internal sealed partial class SmokeTest
         Check(!main.World.IsMarching && main.Ways.ButtonPressed, "a key shows at once where the army is, and does what it always does");
         await Press(Key.W);
 
-        // Seen from here, the temple is a few steps away.
-        GridPoint temple = TempleOf(session).Position;
-        await MarchTo(temple);
+        CampaignState state = await AttackTheTemple();
         await Photograph("march", whileMoving: true);
         await WaitUntil(() => main.Dialog.Visible);
-        Check(!main.World.IsMarching && !main.IsArriving && session.Truth.State.Pending is not null, "the battle is offered once the army has arrived");
+        Check(!main.World.IsMarching && !main.IsArriving && state.Pending is not null, "the battle is offered once the army has arrived");
         await SaveAndLoad();
         Check(main.Dialog.Visible && !main.World.IsMoving, "after loading, the offer is there at once");
 
-        session = NewGame("Order");
-        main.StartSession(session);
-        await MarchTo(temple);
+        state = await AttackTheTemple();
         await Press(Key.Space);
-        Check(main.Dialog.Visible && !main.World.IsMarching && session.Truth.State is { Turn: 1, Pending: not null }, "a key ends the march, and only opens the window");
+        Check(main.Dialog.Visible && !main.World.IsMarching && state is { Turn: 1, Pending: not null }, "a key ends the march, and only opens the window");
 
-        async Task MarchTo(GridPoint place)
+        async Task<CampaignState> AttackTheTemple()
         {
-            await ClickOn(place, above: 28, MouseButton.Right);
-            await ClickOn(place, above: 28, MouseButton.Right);
-            Check(session.Truth.State.Pending is not null && main.IsArriving && !main.Dialog.Visible && !main.IsPlayersTurn, "the player sees the army walk before a window covers the map");
+            GameSession fresh = NewGame("Order");
+            main.StartSession(fresh);
+            GridPoint temple = TempleOf(fresh).Position;
+            await ClickOn(temple, above: 28, MouseButton.Right);
+            await ClickOn(temple, above: 28, MouseButton.Right);
+            Check(fresh.Truth.State.Pending is not null, "the temple can be attacked on the first turn");
+            Check(main.IsArriving && !main.Dialog.Visible && !main.IsPlayersTurn, "the player sees the army walk before a window covers the map");
+            return fresh.Truth.State;
         }
     }
 
