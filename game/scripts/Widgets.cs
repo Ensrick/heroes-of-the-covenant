@@ -187,23 +187,4 @@ internal static class Widgets
         scroll.AddChild(content);
         return scroll;
     }
-
-    /// <summary>One line with a box to tick. It has no border, so that many of them fit below each other.</summary>
-    public static CheckBox CheckBox(Action<bool> toggled)
-    {
-        CheckBox box = new() { FocusMode = Control.FocusModeEnum.None };
-        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed"])
-        {
-            box.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        }
-
-        // Godot's own empty box is almost black, which does not show on our panels.
-        Image frame = Image.CreateEmpty(16, 16, useMipmaps: false, Image.Format.Rgba8);
-        frame.FillRect(new Rect2I(1, 1, 14, 14), Colors.DarkGray);
-        frame.FillRect(new Rect2I(2, 2, 12, 12), Colors.Black);
-        box.AddThemeIconOverride("unchecked", ImageTexture.CreateFromImage(frame));
-        box.AddThemeColorOverride("font_color", Colors.DarkGray);
-        box.Toggled += isOn => toggled(isOn);
-        return box;
-    }
 }

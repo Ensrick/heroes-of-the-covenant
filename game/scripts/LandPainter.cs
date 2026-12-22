@@ -14,10 +14,11 @@ internal readonly record struct Land(Color Color, LandShape Shape, uint Hash, fl
 /// Draws the land of the map: ground whose colours flow into each other, roads, and what grows or rises on it. Neither of them
 /// shows where one tile ends and the next begins.
 /// </summary>
-/// <param name="ground">For everything that lies flat.</param>
-/// <param name="growth">For everything that rises above the ground. It lies in front of all ground.</param>
+/// <param name="ground">For the ground itself.</param>
+/// <param name="flat">For what lies on it, like roads and darkness. It lies in front of all ground, because a road reaches over the edges of its tile.</param>
+/// <param name="growth">For everything that rises above the ground. It lies in front of both.</param>
 /// <param name="step">How far apart the middles of two tiles are, in the tiles of <see cref="Ground"/>.</param>
-internal sealed class LandPainter(Brush ground, Brush growth, float step)
+internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float step)
 {
     private static readonly Color Sand = new("cdbd8c");
     private static readonly (int X, int Y)[] Around = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
@@ -49,18 +50,24 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
             }
         }
 
-        for (int sum = 0; sum <= 2 * (size - 1); sum++)
+        ForEach((index, middle) =>
         {
-            for (int x = Math.Max(0, sum - size + 1); x <= Math.Min(sum, size - 1); x++)
+            PaintGround(lands, dry, wet, side, index, middle);
+            PaintFlat(lands, side, index, middle);
+            PaintDark(lands, side, index, middle);
+            if (lands[index] is { IsBare: false, IsUnknown: false })
             {
-                int index = ((sum - x + 2) * side) + x + 2;
-                Vector2 middle = new Vector2(first.X + x, first.Y + sum - x) * step;
-                PaintGround(lands, dry, wet, side, index, middle);
-                PaintFlat(lands, side, index, middle);
-                PaintDark(lands, side, index, middle);
-                if (lands[index] is { IsBare: false, IsUnknown: false })
+                PaintGrowth(lands, side, index, middle);
+            }
+        });
+
+        void ForEach(Action<int, Vector2> paint)
+        {
+            for (int sum = 0; sum <= 2 * (size - 1); sum++)
+            {
+                for (int x = Math.Max(0, sum - size + 1); x <= Math.Min(sum, size - 1); x++)
                 {
-                    PaintGrowth(lands, side, index, middle);
+                    paint(((sum - x + 2) * side) + x + 2, new Vector2(first.X + x, first.Y + sum - x) * step);
                 }
             }
         }
@@ -183,7 +190,7 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
 
         if (sum > 0)
         {
-            ground.Fan(Ground.ToView(middle.X, middle.Y), new Color(0, 0, 0, (Dark(index) / 2) + (sum / 8)), corners);
+            flat.Fan(Ground.ToView(middle.X, middle.Y), new Color(0, 0, 0, (Dark(index) / 2) + (sum / 8)), corners);
         }
 
         float Dark(int tile) => lands[tile].IsUnknown ? 1 : 0;
@@ -223,7 +230,7 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
         Land land = lands[index];
         if (land.Shape == LandShape.Water && land.Hash % 5 == 0)
         {
-            new Scenery(ground) { Fog = land.Fog }.Wave(middle, 0.55f, land.Color);
+            new Scenery(flat) { Fog = land.Fog }.Wave(middle, 0.55f, land.Color);
         }
 
         if (land.Shape != LandShape.Road)
@@ -234,7 +241,7 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
         const float Half = 0.085f;
         Color color = land.Color.Darkened(land.Fog);
         Color edge = color.Darkened(0.22f);
-        ground.Disc(middle, Half * 1.25f, edge, corners: 10);
+        flat.Disc(middle, Half * 1.25f, edge, corners: 10);
         Lines(Half * 1.25f, edge);
 
         // Where four of them meet, they are a square and not a net. Each paints its own quarter of it, because what lies beside
@@ -245,12 +252,12 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
             if (IsRoad(dx, 0) && IsRoad(0, dy) && IsRoad(dx, dy))
             {
                 Vector2 corner = new Vector2(dx, dy) * step / 2;
-                ground.Quad(View(middle), View(middle + new Vector2(corner.X, 0)), View(middle + corner), View(middle + new Vector2(0, corner.Y)), color, color);
+                flat.Quad(View(middle), View(middle + new Vector2(corner.X, 0)), View(middle + corner), View(middle + new Vector2(0, corner.Y)), color, color);
             }
         }
 
         Lines(Half, color);
-        ground.Disc(middle, Half, color, corners: 10);
+        flat.Disc(middle, Half, color, corners: 10);
 
         void Lines(float half, Color paint)
         {
@@ -261,7 +268,7 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
                 {
                     Vector2 to = middle + (new Vector2(dx, dy) * step / 2);
                     Vector2 aside = new Vector2(-dy, dx).Normalized() * half;
-                    ground.Quad(View(middle - aside), View(middle + aside), View(to + aside), View(to - aside), paint, paint);
+                    flat.Quad(View(middle - aside), View(middle + aside), View(to + aside), View(to - aside), paint, paint);
                 }
             }
         }

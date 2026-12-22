@@ -3,7 +3,8 @@
 **Decided**
 
 - Speed from 0.5x to 10x in steps of 0.5, 2x by default. Pausing is always possible, and orders can be given while paused.
-- Battles are seen from the same angle as the world map, with figures that stand on the ground.
+- Battles are seen from the same angle as the world map, with figures that stand on the ground. The camera looks down from
+  30 degrees above the ground, is turned by 45 degrees and has no perspective, so tiles are twice as wide as high.
 - Drag a box to select several squads.
 - Shots are limited: about 60 on the ground, fewer for flyers.
 - No unavoidable instant kills.
@@ -21,6 +22,9 @@
 
 - The view shows everybody by itself, and gives way when somebody would leave it. The wheel, the arrow keys, the middle
   mouse button and an edge of the screen move it, and Home shows everybody again.
+- The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
+  lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
+  Only the rocks change the fight.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
   Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
 - You command whole squads. Each figure moves, fights and dies on its own.
