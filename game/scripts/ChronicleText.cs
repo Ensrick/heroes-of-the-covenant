@@ -18,15 +18,15 @@ internal static class ChronicleText
     {
         string who = entry.Who == Player.Nobody ? "creatures" : session.NameOf(entry.Who);
         string from = entry.Who == Player.Nobody ? string.Empty : $" from {who}";
+        string took = entry.IsAgain ? "took back" : "took";
         string units = EffectText.Listed([.. entry.Units ?? []]);
         return entry.Kind switch
         {
             ChronicleKind.Battle => SumOfBattle(entry, entry.Battle!, who),
-            ChronicleKind.TownTaken when entry.IsAgain => $"You took back {Places(entry)}{from}.",
-            ChronicleKind.TownTaken when entry.IsFirstTown => entry.Places![0].IsPlain ? $"You took {Places(entry)} of {who}." : $"You took {Places(entry)}, the first town of {who}.",
-            ChronicleKind.TownTaken or ChronicleKind.PlacesTaken => $"You took {Places(entry)}{from}.",
+            ChronicleKind.TownTaken when entry.IsFirstTown => entry.Places![0].IsPlain ? $"You {took} {Places(entry)} of {who}." : $"You {took} {Places(entry)}, the first town of {who}.",
+            ChronicleKind.TownTaken or ChronicleKind.PlacesTaken => $"You {took} {Places(entry)}{from}.",
             ChronicleKind.TownLost when entry.IsAgain => $"You lost {Places(entry)} once more, to {who}.",
-            ChronicleKind.TownLost when entry.IsFirstTown => entry.Places![0].IsPlain ? $"You lost your {entry.Places[0].Name} to {who}." : $"You lost {Places(entry)}, your first town, to {who}.",
+            ChronicleKind.TownLost when entry.IsFirstTown && !entry.Places![0].IsPlain => $"You lost {Places(entry)}, your first town, to {who}.",
             ChronicleKind.TownLost or ChronicleKind.PlacesLost => $"You lost {Places(entry)} to {who}.",
             ChronicleKind.TownSeenTaken => $"{who} took {Places(entry)}.",
             ChronicleKind.LordFell when entry.Places is null => "Your lord fell.",
@@ -35,7 +35,7 @@ internal static class ChronicleText
             ChronicleKind.RivalLordFell => entry.IsOurDeed ? $"You defeated the lord of {who}{Where(entry)}." : $"The lord of {who} fell.",
             ChronicleKind.RivalOut => entry.IsOurDeed ? $"You drove {who} out of the game." : $"{who} is out of the game.",
             ChronicleKind.CreaturesCalled => $"The {units} joined you for the first time{Where(entry)}.",
-            ChronicleKind.FirstHero => $"The {units} joined you{Where(entry)}, your first hero.",
+            ChronicleKind.FirstHero => $"The {units} joined you{Where(entry)}, the first champion whom you recruited.",
             _ => Capitalized($"{Places(entry)} grew into a town."),
         };
     }
@@ -77,7 +77,7 @@ internal static class ChronicleText
         };
     }
 
-    private static string LossesOf(ArmyForce force) => force.Lost == force.Figures ? $"all {force.Figures}" : $"{force.Lost} of {force.Figures}";
+    private static string LossesOf(ArmyForce force) => force.Lost == 0 ? "nobody" : force.Lost == force.Figures ? $"all {force.Figures}" : $"{force.Lost} of {force.Figures}";
 
     private static string Places(ChronicleEntry entry) =>
         EffectText.Listed([.. entry.Places!.Select(NameOf).GroupBy(name => name).Select(same => same.Key + (same.Count() > 1 ? $" ({same.Count()})" : string.Empty))]);
@@ -87,7 +87,7 @@ internal static class ChronicleText
         : place.Name.Length == 0 ? " in the open" : place.IsNear ? $" near {NameOf(place)}" : $" at {NameOf(place)}";
 
     /// <summary>A place with a name of its own has no article.</summary>
-    private static string NameOf(ChroniclePlace place) => place.IsPlain ? $"the {place.Name}" : place.Name;
+    private static string NameOf(ChroniclePlace place) => !place.IsPlain ? place.Name : place.IsHome ? $"your {place.Name}" : $"the {place.Name}";
 
     private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 }

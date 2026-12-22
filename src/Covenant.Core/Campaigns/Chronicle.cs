@@ -54,7 +54,8 @@ public sealed record ArmyForce(int Strength, int Squads, int Figures, int Lost =
 /// <param name="Name">What the place there was called then. Empty if there is none.</param>
 /// <param name="IsPlain">Whether it only had the name that all places of its kind have.</param>
 /// <param name="IsNear">Whether it happened near that place, not at it.</param>
-public sealed record ChroniclePlace(GridPoint Position, string Name, bool IsPlain = false, bool IsNear = false);
+/// <param name="IsHome">Whether the player began there. In most worlds the first towns of all players have the same name.</param>
+public sealed record ChroniclePlace(GridPoint Position, string Name, bool IsPlain = false, bool IsNear = false, bool IsHome = false);
 
 /// <param name="IsAttack">Whether the player attacked.</param>
 /// <param name="IsWon">Null if nobody won.</param>
@@ -71,19 +72,19 @@ public sealed record ChronicleBattle(bool IsAttack, bool? IsWon, ArmyForce Ours,
 /// <param name="Who">The other side, or <see cref="Player.Nobody"/> for creatures, and for places that belonged to nobody.</param>
 /// <param name="Units">Names of those who joined or were promoted.</param>
 /// <param name="IsFirstTown">Whether the town is the one where its owner began.</param>
-/// <param name="IsAgain">Whether the player had the place before.</param>
+/// <param name="IsAgain">Whether the player had the town and lost it before, or saw before how others took it.</param>
 /// <param name="IsOurDeed">Whether the player brought it about.</param>
 public sealed record ChronicleEntry(
     int Turn, ChronicleKind Kind, IReadOnlyList<ChroniclePlace>? Places = null, int Who = Player.Nobody, IReadOnlyList<string>? Units = null, ChronicleBattle? Battle = null,
     bool IsFirstTown = false, bool IsAgain = false, bool IsOurDeed = false)
 {
     /// <summary>Whether it holds everything that a story of its kind needs. A save from strangers may lack something.</summary>
-    public bool IsWhole => Kind switch
+    public bool IsWhole => Places is not { Count: 0 } && Kind switch
     {
-        ChronicleKind.Battle => Battle is not null && Places is { Count: > 0 },
+        ChronicleKind.Battle => Battle is not null && Places is not null,
         ChronicleKind.LordFollowed or ChronicleKind.CreaturesCalled or ChronicleKind.FirstHero => Units is { Count: > 0 },
-        ChronicleKind.LordFell or ChronicleKind.RivalLordFell or ChronicleKind.RivalOut => Places is null or { Count: > 0 },
-        _ => Places is { Count: > 0 },
+        ChronicleKind.LordFell or ChronicleKind.RivalLordFell or ChronicleKind.RivalOut => true,
+        _ => Places is not null,
     };
 }
 
@@ -125,26 +126,32 @@ public sealed class Chronicle
     /// <summary>
     /// The few lines that sum up a game, the oldest first: rather the end of a rival than a town, rather a town than a hamlet, and
     /// rather what came last. No more than two of a kind or of the same turn, and nothing twice about a town, so that they tell more
-    /// than how it ended.
+    /// than how it ended. Only a game that is over after a turn or two needs more of one turn.
     /// </summary>
     /// <param name="besides">What is told already.</param>
     public IReadOnlyList<ChronicleEntry> Highlights(ChronicleEntry? besides = null)
     {
         ChronicleEntry? largest = Largest(entry => true);
+        int[] byWeight = [.. Enumerable.Range(0, Entries.Count).Where(number => !ReferenceEquals(Entries[number], besides))
+            .OrderByDescending(number => WeightOf(Entries[number], ReferenceEquals(Entries[number], largest))).ThenByDescending(number => number)];
         List<int> chosen = [];
-        foreach (int number in Enumerable.Range(0, Entries.Count).Where(number => !ReferenceEquals(Entries[number], besides))
-            .OrderByDescending(number => WeightOf(Entries[number], ReferenceEquals(Entries[number], largest))).ThenByDescending(number => number))
+        Choose(MostHighlights, MostAlike);
+        Choose(FewestHighlights, FewestHighlights);
+        return [.. chosen.Order().Select(number => Entries[number])];
+
+        void Choose(int most, int mostOfATurn)
         {
-            ChronicleEntry entry = Entries[number];
-            if (chosen.Count < (IsSmall(entry) ? FewestHighlights : MostHighlights) && chosen.Count(other => Entries[other].Kind == entry.Kind) < MostAlike
-                && chosen.Count(other => Entries[other].Turn == entry.Turn) < MostAlike
-                && !chosen.Select(other => Entries[other]).Append(besides).Any(other => other?.Kind == entry.Kind && IsOfTown(other, entry.Places?[0].Position)))
+            foreach (int number in byWeight.Except(chosen).ToArray())
             {
-                chosen.Add(number);
+                ChronicleEntry entry = Entries[number];
+                if (chosen.Count < (IsSmall(entry) ? FewestHighlights : most) && chosen.Count(other => Entries[other].Kind == entry.Kind) < MostAlike
+                    && chosen.Count(other => Entries[other].Turn == entry.Turn) < mostOfATurn
+                    && !chosen.Select(other => Entries[other]).Append(besides).Any(other => other?.Kind == entry.Kind && IsOfTown(other, entry.Places?[0].Position)))
+                {
+                    chosen.Add(number);
+                }
             }
         }
-
-        return [.. chosen.Order().Select(number => Entries[number])];
     }
 
     /// <summary>
@@ -166,11 +173,13 @@ public sealed class Chronicle
 
     /// <summary>
     /// Tells of a town. Two armies can take one from each other turn after turn. Then only how it began and how it ended stay: the
-    /// first time that it was taken and lost, and the last time that it changed hands.
+    /// first time that it was taken and lost, and the last time that it changed hands. What others do to it never takes the place
+    /// of what the player did.
     /// </summary>
     internal void AddTown(ChronicleEntry entry)
     {
-        Entries.RemoveAll(other => other.IsAgain && other.Turn >= entry.Turn - TurnsOfAStruggle && IsOfTown(other, entry.Places![0].Position));
+        Entries.RemoveAll(other => other.IsAgain && other.Turn >= entry.Turn - TurnsOfAStruggle && IsOfTown(other, entry.Places![0].Position)
+            && (entry.Kind != ChronicleKind.TownSeenTaken || other.Kind == ChronicleKind.TownSeenTaken));
         Entries.Add(entry);
     }
 
@@ -219,6 +228,7 @@ public sealed class Chronicle
                 hash.Add(place.Position.X);
                 hash.Add(place.Position.Y);
                 hash.Add(place.Name);
+                hash.Add((place.IsPlain ? 1 : 0) + (place.IsNear ? 2 : 0) + (place.IsHome ? 4 : 0));
             }
 
             foreach (string unit in entry.Units ?? [])
@@ -226,8 +236,12 @@ public sealed class Chronicle
                 hash.Add(unit);
             }
 
-            AddForce(hash, entry.Battle?.Ours);
-            AddForce(hash, entry.Battle?.Theirs);
+            if (entry.Battle is { } battle)
+            {
+                hash.Add((battle.IsAttack ? 1 : 0) + (battle.IsWon switch { null => 0, false => 2, true => 4 }));
+                AddForce(hash, battle.Ours);
+                AddForce(hash, battle.Theirs);
+            }
         }
 
         static void AddForce(StateHash hash, ArmyForce? force)
@@ -239,8 +253,9 @@ public sealed class Chronicle
         }
     }
 
-    /// <summary>Whether an entry tells that the player took or lost this town.</summary>
-    private static bool IsOfTown(ChronicleEntry entry, GridPoint? town) => entry.Kind is ChronicleKind.TownTaken or ChronicleKind.TownLost && entry.Places![0].Position == town;
+    /// <summary>Whether an entry tells that this town changed hands.</summary>
+    private static bool IsOfTown(ChronicleEntry entry, GridPoint? town) =>
+        entry.Kind is ChronicleKind.TownTaken or ChronicleKind.TownLost or ChronicleKind.TownSeenTaken && entry.Places![0].Position == town;
 
     private ChronicleEntry? Largest(Predicate<ChronicleEntry> counts) => Entries.Where(entry => entry.Battle is not null && counts(entry)).MaxBy(entry => entry.Battle!.Size);
 
