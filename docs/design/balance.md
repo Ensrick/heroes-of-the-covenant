@@ -15,8 +15,8 @@ This is Lanchester's square law for small numbers: a squad loses attackers as fi
 square of its size. The root turns strength into a price, so that twice the gold buys about twice the army.
 `M` is the battle size we price for, because a swarm is worth more in a large battle than in a duel.
 
-`d` is the average over a battle in which the figure fights for 20 seconds. Blows alone give the usual damage per
-second of those that land. On top of that come
+`d` is the average over a battle in which the figure fights for a while: 20 seconds in the examples below, 30 in the open
+set. Blows alone give the usual damage per second of those that land. On top of that come
 
 - two collisions at full momentum for a rider,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
@@ -33,6 +33,27 @@ Worked examples, which are also unit tests:
 | Shots or charge | | | | 5 shots of 150 at 80%, 2.0 s, 8 tiles | impact 400 |
 | `d`, `E` | 120, 600 | 160, 1375 | 450, 9000 | 63, 700 | 160, 2500 |
 | Value | 1469 | 1729 | 2012 | 774 | 1766 |
+
+## How long battles last
+
+The designer played the first builds and found battles over too quickly: units died off before one could do anything.
+Since then a battle runs at 1x instead of 2x unless the player changes it, and everybody has half as much health again.
+What works only once, for a time or while an enemy comes closer was raised with it, or it would have lost a part of its
+worth: spells that hurt or heal by half, spells that last by a tenth to a half, the collisions of riders by a fifth to a
+half, arrows by a fifth, and the spears that stop riders by a tenth. Prices stayed as they were, but for Frenzy: it
+costs 60 mana instead of 55 and adds 80% damage instead of 100%.
+
+Seconds from the first blow to the end, on average of 24 battles that the computer plays on both sides:
+
+| Battle | Before, at 2x | Now, at 1x |
+|---|---|---|
+| The starting army against the guards of its temple | 6 | 17 |
+| Two starting armies | 31 | 83 |
+| Eight squads against eight, all types of troops | 25 | 64 |
+| Twelve against twelve | 31 | 74 |
+
+Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
+still loses nearly everybody, unless they flee in time.
 
 ## Measured prices
 
@@ -75,8 +96,8 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
-any library, and 120, 140 and 155 gold with the library, the larger and the great one. Both faiths are within 6% of each
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
+any library, and 135, 155 and 175 gold with the library, the larger and the great one. Both faiths are within 9% of each
 other.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less

@@ -6,7 +6,7 @@
     "price": 100,
     "needs": { "drink": 3, "armaments": 2 },
     "figures": 4,
-    "health": 1040,
+    "health": 1560,
     "armour": 0,
     "melee": {
       "attack": 67,
@@ -15,7 +15,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 120,
+      "attack": 144,
       "intervalMs": 1800,
       "range": 7500,
       "shots": 50,
@@ -40,7 +40,7 @@
     "price": 130,
     "needs": { "drink": 4, "armaments": 3 },
     "figures": 5,
-    "health": 1200,
+    "health": 1800,
     "armour": 5,
     "melee": {
       "attack": 111,
@@ -66,7 +66,7 @@
     "price": 140,
     "needs": { "drink": 5, "armaments": 2 },
     "figures": 6,
-    "health": 1040,
+    "health": 1560,
     "armour": 0,
     "melee": {
       "attack": 89,
@@ -100,7 +100,7 @@
     "price": 185,
     "needs": { "drink": 5, "armaments": 4 },
     "figures": 3,
-    "health": 2000,
+    "health": 3000,
     "armour": 15,
     "melee": {
       "attack": 200,
@@ -112,7 +112,7 @@
     "ranged": null,
     "charge": {
       "runUp": 4000,
-      "impact": 350
+      "impact": 525
     },
     "speed": 3300,
     "radius": 500,

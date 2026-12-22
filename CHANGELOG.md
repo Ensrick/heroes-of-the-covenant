@@ -7,6 +7,7 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
@@ -23,6 +24,8 @@ and maps carry their own format versions.
   but have ways half as long ([what to do](docs/procedures/make-a-map.md)). A content pack with land or rules of its own
   needs [new numbers](docs/procedures/make-a-pack.md#how-far-things-are).
 - The wheel zooms on small maps on large screens too, and thin lines stay whole when the map is far away.
+- Battles run at 1x instead of 2x unless the player changes it, and everybody has half as much health again, so there is
+  time to follow them and to give orders. Spells, charges and the spears against them grew with it.
 - Lakes and seas have no islands or ponds of a single tile.
 - Behind the first menu a random world drifts by.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
@@ -40,6 +43,7 @@ and maps carry their own format versions.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
   it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
+- Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
   lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
@@ -47,6 +51,7 @@ and maps carry their own format versions.
 
 ### Added
 
+- Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.
 - Sounds for buttons, orders, news, marches and battles, and for the land around. They come from a free collection and can

@@ -39,8 +39,12 @@ You need [Godot 4.7.2 .NET](https://godotengine.org/download/archive/4.7.2-stabl
 git clone https://github.com/Ensrick/heroes-of-the-covenant.git
 cd heroes-of-the-covenant
 dotnet build game/Covenant.Game.csproj
+godot --headless --path game --import
 godot --path game
 ```
+
+The import prepares the typeface. Let it finish before the game starts, and repeat it when a pull brings new files of that
+kind.
 
 Windows builds of each change are attached to the [CI runs](https://github.com/Ensrick/heroes-of-the-covenant/actions).
 They hold the engine and the open set.
@@ -80,6 +84,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changing a unit needs no programming:
 |---|---|
 | Everything in this repository: engine, map editor, tools, documentation, and the open set of content | [MIT](LICENSE), except for the code of conduct (CC BY 4.0) |
 | The sounds in `content/sounds`, from the "Oculus Audio Pack 01" by Oculus VR, LLC | [CC BY 4.0](content/sounds/SOURCES.toml) |
+| The typeface in `game/fonts`, Almendra Bold by Ana Sanfelippo | [Open Font License 1.1](game/fonts/SOURCES.toml) |
 | The official content of the finished game: story, gods, campaigns, maps, units and their numbers, art, music, sound | All rights reserved. It ships with the finished game only, and is not here |
 | The name "Heroes of the Covenant" | Not covered by the MIT licence |
 

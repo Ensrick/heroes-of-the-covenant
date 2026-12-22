@@ -34,6 +34,8 @@ try {
         Copy-Item LICENSE "$folder/licences/Covenant.txt"
         Copy-Item content/sounds/SOURCES.toml "$folder/licences/Sounds.txt"
         Copy-Item LICENSES/CC-BY-4.0.txt "$folder/licences/CC-BY-4.0.txt"
+        Copy-Item game/fonts/SOURCES.toml "$folder/licences/Fonts.txt"
+        Copy-Item LICENSES/OFL-1.1.txt "$folder/licences/OFL-1.1.txt"
         Invoke-WebRequest "https://raw.githubusercontent.com/godotengine/godot/$godot/COPYRIGHT.txt" -OutFile "$folder/licences/Godot.txt"
         $runtime = Get-ChildItem "$packages/microsoft.netcore.app.runtime.$($target.Runtime)" | Sort-Object LastWriteTime | Select-Object -Last 1
         Copy-Item "$runtime/LICENSE.TXT" "$folder/licences/DotNet.txt"

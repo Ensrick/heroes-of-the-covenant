@@ -2,9 +2,11 @@
 
 **Decided**
 
-- Speed from 0.5x to 10x in steps of 0.5, 2x by default. Pausing is always possible, and orders can be given while paused.
+- Speed from 0.5x to 10x in steps of 0.5, 1x by default. Pausing is always possible, and orders can be given while paused.
 - Battles are seen from the same angle as the world map, with figures that stand on the ground. The camera looks down from
   30 degrees above the ground, is turned by 45 degrees and has no perspective, so tiles are twice as wide as high.
+- Battles are slow enough to follow and to give orders in, and fighters have enough health that they do not all fall at
+  once. See [how long they last](balance.md#how-long-battles-last).
 - Drag a box to select several squads.
 - Shots are limited: about 60 on the ground, fewer for flyers.
 - No unavoidable instant kills.
@@ -147,7 +149,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
   guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses.
 - Poise is 60% mass, 25% full health and 15% [defence](#blows-and-shots), measured against an ordinary human of 80 kg
-  with 1,000 health and no defence. Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence.
+  with 1,500 health and no defence. Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence.
   Three times as much health gives half as much again, and no amount of it twice as much. Defence counts the same way,
   with 100 + defence against the 100 of the human, as it multiplies what a figure can take: 50 points give 14.4 instead
   of 12, and 100 points 16. So whoever has no defence keeps the poise that everyone had before, levels add a little
@@ -205,8 +207,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   interruptions for the moment.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
-  spear. The rider takes up to nine times a normal blow, and the spear never misses. The spearman is then busy with this rider, so every spear stops
-  only one.
+  spear. The rider takes up to ten times a normal blow, and the spear never misses. The spearman is then busy with this
+  rider, so every spear stops only one.
 - Spearmen without orders, or led by the computer, stand still while riders charge at them.
 - An order to move also rides through enemies on the way.
 - Mounted archers shoot as long as they can. They charge only when they have no shots left, or when they are told to

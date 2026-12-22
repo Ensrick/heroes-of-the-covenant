@@ -21,7 +21,7 @@ public partial class TownScreen : Control
     private const int LeastWidth = 380;
 
     private readonly TownPicture _picture = new();
-    private readonly Label _name = new();
+    private readonly Label _name = Widgets.Heading(28);
     private readonly Label _about = LongLabel();
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
@@ -113,7 +113,6 @@ public partial class TownScreen : Control
         _side = Widgets.Panel();
         _side.CustomMinimumSize = new Vector2(SideWidth, 0);
         VBoxContainer column = new();
-        _name.AddThemeFontSizeOverride("font_size", 22);
         column.AddChild(_name);
         column.AddChild(_about);
         column.AddChild(new HSeparator());
@@ -253,9 +252,7 @@ public partial class TownScreen : Control
     private void AddPart(string title, params Control[] rows)
     {
         VBoxContainer column = new();
-        Label heading = new() { Text = title };
-        heading.AddThemeFontSizeOverride("font_size", 20);
-        column.AddChild(heading);
+        column.AddChild(Widgets.Heading(24, title));
         foreach (Control row in rows)
         {
             column.AddChild(row);

@@ -38,6 +38,9 @@ public abstract partial class TileView : Node2D
     private const float ArrowLength = 14;
     private const float ArrowWidth = 8;
     private const int WayTextSize = 14;
+
+    /// <summary>Its letters are smaller than those of the other typeface.</summary>
+    private const int NameSize = 18;
     private const float WayLineHeight = 17;
     private const float WayTextDescent = 4;
 
@@ -394,9 +397,9 @@ public abstract partial class TileView : Node2D
 
         _scenery.Fog = fog;
         _scenery.Place(shape, Ground.FromView(centre), owner, kind);
-        float wide = ThemeDB.FallbackFont.GetStringSize(name, fontSize: 14).X;
+        float wide = Widgets.HeadingFont.GetStringSize(name, fontSize: NameSize).X;
         _boxes.Add((Depth.Place, new Rect2(centre + new Vector2(-wide / 2, NameLine(shape) - 13), new Vector2(wide, 17))));
-        _signs.Add(() => DrawLabel(centre + new Vector2(0, NameLine(shape)), name, 14, Colors.White.Darkened(fog / 2)));
+        _signs.Add(() => DrawLabel(centre + new Vector2(0, NameLine(shape)), name, NameSize, Colors.White.Darkened(fog / 2), Widgets.HeadingFont));
     }
 
     /// <summary>An army is its leader on a ring in the colour of its side, beside a flag with the number of its squads.</summary>
@@ -481,9 +484,10 @@ public abstract partial class TileView : Node2D
         });
     }
 
-    protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color)
+    /// <param name="font">The usual one without it.</param>
+    protected void DrawLabel(Vector2 bottomCentre, string text, int size, Color color, Font? font = null)
     {
-        Font font = ThemeDB.FallbackFont;
+        font ??= ThemeDB.FallbackFont;
         Vector2 at = bottomCentre - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
         DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: Colors.Black);
         DrawString(font, at, text, fontSize: size, modulate: color);
@@ -557,7 +561,7 @@ public abstract partial class TileView : Node2D
         Vector2 size = new(lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X), lines.Count * WayLineHeight);
         Vector2 middle = start.Lerp(neck, 0.5f);
         float aside = WayAside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
-        for (int step = 0; step < 15 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
+        for (int step = 0; step < 40 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
         {
             aside += WayStep;
         }
