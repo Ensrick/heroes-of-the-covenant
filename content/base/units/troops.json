@@ -110,7 +110,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 375
+      "impact": 300
     },
     "speed": 3400,
     "radius": 500,
@@ -141,7 +141,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 240,
+      "attack": 288,
       "intervalMs": 2300,
       "range": 6500,
       "shots": 30,
@@ -183,7 +183,7 @@
     "ranged": null,
     "charge": {
       "runUp": 5500,
-      "impact": 1200
+      "impact": 960
     },
     "speed": 2800,
     "radius": 500,
@@ -211,7 +211,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 115,
+      "attack": 138,
       "intervalMs": 2000,
       "range": 8000,
       "shots": 60,
@@ -244,7 +244,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 195,
+      "attack": 234,
       "intervalMs": 2100,
       "range": 8000,
       "shots": 60,
@@ -277,7 +277,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 250,
+      "attack": 300,
       "intervalMs": 1900,
       "range": 10000,
       "shots": 60,

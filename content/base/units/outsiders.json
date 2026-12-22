@@ -15,7 +15,7 @@
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 120,
+      "attack": 144,
       "intervalMs": 1800,
       "range": 7500,
       "shots": 50,

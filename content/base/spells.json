@@ -104,7 +104,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "durationMs": 30000,
+    "durationMs": 25000,
     "change": {
       "attack": 10000,
       "armour": -25
