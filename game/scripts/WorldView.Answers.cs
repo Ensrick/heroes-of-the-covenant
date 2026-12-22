@@ -230,17 +230,17 @@ public partial class WorldView
         }
 
         _way.Move(Vector2.Zero, 1);
-        _way.DrawOn(this);
+        _way.DrawOn(Pen);
 
         // Where the army spends a night, with the turn in which it gets there.
         foreach ((Vector2 at, int number) in stops)
         {
-            DrawCircle(at, 11 * size, Night, antialiased: true);
-            DrawCircle(at, 9 * size, number == 1 ? ThisTurn : LaterTurn, antialiased: true);
+            Pen.DrawCircle(at, 11 * size, Night, antialiased: true);
+            Pen.DrawCircle(at, 9 * size, number == 1 ? ThisTurn : LaterTurn, antialiased: true);
             string text = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
             int letters = Mathf.RoundToInt(14 * size);
             Vector2 foot = at + new Vector2(-ThemeDB.FallbackFont.GetStringSize(text, fontSize: letters).X / 2, 5 * size);
-            DrawString(ThemeDB.FallbackFont, foot, text, fontSize: letters, modulate: Night);
+            Pen.DrawString(ThemeDB.FallbackFont, foot, text, fontSize: letters, modulate: Night);
         }
     }
 
@@ -260,7 +260,7 @@ public partial class WorldView
     /// <summary>In the size of the interface, wherever the camera is.</summary>
     private void DrawNotes()
     {
-        DrawSetTransform(Vector2.Zero);
+        Pen.DrawSetTransform(Vector2.Zero);
         _plates.Clear();
         if (GoalNote is { } goal)
         {
@@ -310,7 +310,7 @@ public partial class WorldView
         int best = Array.FindIndex(choices, choice => Fits(choice) && !ours.Intersects(choice));
         best = best < 0 ? Array.FindIndex(choices, Fits) : best;
         Rect2 box = best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best];
-        note.DrawOn(this, box, about);
+        note.DrawOn(Pen, box, about);
         _plates.Add(box);
 
         bool Fits(Rect2 choice) => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice));

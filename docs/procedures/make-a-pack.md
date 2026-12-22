@@ -134,7 +134,8 @@ a `beard`, for all of its troops.
 
 ### Pictures for a unit
 
-`sprites.json` gives a unit pictures of its own in battles. Everywhere else the game still draws its figure, so it needs a
+`sprites.json` gives a unit pictures of its own in battles, on cards and buttons, on guard in a town, and on the world
+map while it leads an army. In the editor and until the pictures are loaded the game draws its figure, so it needs a
 `look` too. This is the beginning of one:
 
 ```json
