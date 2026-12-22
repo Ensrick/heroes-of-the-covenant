@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -19,13 +20,12 @@ internal sealed partial class SmokeTest
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task ReadTheStoryOfALongGame(string pictures)
     {
-        GameSession session = NewGame("Order");
-        main.StartSession(session);
-        await Press(Key.Escape);
-        await Choose("Journal");
-        Check(StoryLines.Length == 0 && WordsInDialog().Contains("Nothing worth telling has happened yet."), "the journal is always there, even before anything has happened");
-        await Choose("Back");
-        LiveThrough(session);
+        if (pictures.Length == 0)
+        {
+            await OpenAnEmptyJournal();
+        }
+
+        GameSession session = await LiveThroughALongGame();
         await Press(Key.Escape);
         await Choose("Journal");
         await Photograph($"{pictures}journal-long");
@@ -40,12 +40,20 @@ internal sealed partial class SmokeTest
         ChronicleEntry oldest = Of(session).Entries[0];
         await Click(first.GetGlobalRect().GetCenter());
         Check(!main.Dialog.Visible && main.GetViewport().GetVisibleRect().Grow(-60).HasPoint(main.World.ToScreen(oldest.Places![0].Position)), "a click on a line of the journal shows where it was");
-        await SaveAndLoad();
-        session = main.Session!;
-        Check(Of(session).Entries.Count > 15, "a saved game keeps its story");
-
         await WinALongGame(session, pictures);
         await LoseALongGame(pictures);
+    }
+
+    /// <summary>A random world has nothing to tell by itself.</summary>
+    private async Task OpenAnEmptyJournal()
+    {
+        GameContent content = GameSession.LoadContent();
+        MapFile map = MapGenerator.Generate(content, new MapSettings(64, Factions.ForGame(content, 2, seed: 5)), seed: 5);
+        main.StartSession(GameSession.OnMap(content, map, start: 0, seed: 5, content.Rules.Difficulties.First(level => level.IsFair)));
+        await Press(Key.Escape);
+        await Choose("Journal");
+        Check(StoryLines.Length == 0 && WordsInDialog().Contains("Nothing worth telling has happened yet."), $"the journal is always there, even before anything has happened, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Choose("Back");
     }
 
     private async Task WinALongGame(GameSession session, string pictures)
@@ -94,9 +102,7 @@ internal sealed partial class SmokeTest
     /// <summary>The player has lost their capital some turns ago, and now attacks with nobody but their lord.</summary>
     private async Task LoseALongGame(string pictures)
     {
-        GameSession session = NewGame("Order");
-        main.StartSession(session);
-        LiveThrough(session);
+        GameSession session = await LiveThroughALongGame();
         Army rival = RivalOf(session);
         Army ours = session.HumanArmies.Single();
         Site capital = session.HumanPlaces.Single();
@@ -140,6 +146,18 @@ internal sealed partial class SmokeTest
     private void CheckTitle(string title) => Check(main.Dialog.Visible && WordsInDialog().First() == title, $"the window says \"{title}\"");
 
     private static Chronicle Of(GameSession session) => session.Truth.State.Players[session.HumanPlayer].Chronicle;
+
+    /// <summary>Loading shows that the story is in the saved game, and that the player has read what the map told.</summary>
+    private async Task<GameSession> LiveThroughALongGame()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        LiveThrough(session);
+        int lines = Of(session).Entries.Count;
+        await SaveAndLoad();
+        Check(lines > 25 && Of(main.Session!).Entries.Count == lines, "a saved game keeps its story");
+        return main.Session!;
+    }
 
     /// <summary>As if the player had fought and conquered for many turns, all over the map.</summary>
     private static void LiveThrough(GameSession session) => Arrange(session, () =>

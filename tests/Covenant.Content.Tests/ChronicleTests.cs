@@ -103,6 +103,36 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal((1, "Old Mine"), (Of(campaign).Entries[1].Who, Assert.Single(Of(campaign).Entries[1].Places!).Name));
     }
 
+    /// <summary>Two armies take a temple from each other in every turn. That is one story with a beginning and an end, not one line per turn.</summary>
+    [Fact]
+    public void A_town_that_is_fought_for_again_and_again_is_told_from_its_first_loss_to_its_last_change()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("temple", "base:temple", "Great Temple", 7, 4, 0, [])));
+        Site temple = campaign.State.Sites[0];
+        Army army = campaign.State.Armies[0];
+        Army raiders = campaign.State.Armies[1];
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 4))).IsDone);
+        for (int raid = 0; raid < 5; raid++)
+        {
+            campaign.Execute(new EndTurn());
+            (army.Position, raiders.Position) = (new GridPoint(5, 4), new GridPoint(7, 6));
+            Assert.True(campaign.Execute(new MoveArmy(raiders.Id, new GridPoint(7, 4))).IsDone);
+            Assert.Equal(1, temple.Owner);
+            raiders.Position = new GridPoint(28, 28);
+            CampaignTests.PlayRound(campaign);
+            Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 4))).IsDone);
+            Assert.Equal(0, temple.Owner);
+        }
+
+        Chronicle chronicle = Of(campaign);
+        Assert.Equal([ChronicleKind.TownTaken, ChronicleKind.TownLost, ChronicleKind.TownTaken], KindsIn(chronicle));
+        Assert.Equal([1, 1, campaign.State.Turn], chronicle.Entries.Select(entry => entry.Turn));
+        Assert.Equal([false, false, true], chronicle.Entries.Select(entry => entry.IsAgain));
+
+        // Of the same town, the last word is enough.
+        Assert.Equal(chronicle.Entries.Skip(1), chronicle.Highlights());
+    }
+
     /// <summary>A rival takes a temple. Whoever has an army nearby sees it, and nobody else ever hears of it.</summary>
     [Theory]
     [InlineData(10, true)]
@@ -223,7 +253,7 @@ public sealed class ChronicleTests : IDisposable
             new(8, ChronicleKind.Battle, here, Battle: new ChronicleBattle(true, true, Force(900), Force(800))),
             new(9, ChronicleKind.Battle, here, Battle: new ChronicleBattle(true, false, Force(5000), Force(100))),
             new(12, ChronicleKind.TownTaken, here),
-            new(20, ChronicleKind.TownTaken, here),
+            new(20, ChronicleKind.TownTaken, [new(new GridPoint(9, 9), "There")]),
             new(21, ChronicleKind.TownTaken, here, Who: 1, IsFirstTown: true),
             new(21, ChronicleKind.RivalLordFell, here, Who: 1),
             new(21, ChronicleKind.RivalOut, Who: 1),

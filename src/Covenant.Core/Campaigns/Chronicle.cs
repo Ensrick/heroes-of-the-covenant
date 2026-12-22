@@ -100,6 +100,9 @@ public sealed class Chronicle
     private const int FewestHighlights = 3;
     private const int MostHighlights = 5;
 
+    /// <summary>A town that changes hands again within so many turns is still being fought for.</summary>
+    private const int TurnsOfAStruggle = 3;
+
     /// <summary>So many lines of one kind, or of one turn, are enough to sum up a game.</summary>
     private const int MostAlike = 2;
 
@@ -121,7 +124,8 @@ public sealed class Chronicle
 
     /// <summary>
     /// The few lines that sum up a game, the oldest first: rather the end of a rival than a town, rather a town than a hamlet, and
-    /// rather what came last. No more than two of a kind or of the same turn, so that they tell more than how it ended.
+    /// rather what came last. No more than two of a kind or of the same turn, and nothing twice about a town, so that they tell more
+    /// than how it ended.
     /// </summary>
     /// <param name="besides">What is told already.</param>
     public IReadOnlyList<ChronicleEntry> Highlights(ChronicleEntry? besides = null)
@@ -133,7 +137,8 @@ public sealed class Chronicle
         {
             ChronicleEntry entry = Entries[number];
             if (chosen.Count < (IsSmall(entry) ? FewestHighlights : MostHighlights) && chosen.Count(other => Entries[other].Kind == entry.Kind) < MostAlike
-                && chosen.Count(other => Entries[other].Turn == entry.Turn) < MostAlike)
+                && chosen.Count(other => Entries[other].Turn == entry.Turn) < MostAlike
+                && !chosen.Select(other => Entries[other]).Append(besides).Any(other => other?.Kind == entry.Kind && IsOfTown(other, entry.Places?[0].Position)))
             {
                 chosen.Add(number);
             }
@@ -157,6 +162,16 @@ public sealed class Chronicle
             // Among equal ones the older one makes room.
             Entries.Remove(Entries.Where(other => other.Battle is not null).MinBy(other => other.Battle!.Size)!);
         }
+    }
+
+    /// <summary>
+    /// Tells of a town. Two armies can take one from each other turn after turn. Then only how it began and how it ended stay: the
+    /// first time that it was taken and lost, and the last time that it changed hands.
+    /// </summary>
+    internal void AddTown(ChronicleEntry entry)
+    {
+        Entries.RemoveAll(other => other.IsAgain && other.Turn >= entry.Turn - TurnsOfAStruggle && IsOfTown(other, entry.Places![0].Position));
+        Entries.Add(entry);
     }
 
     /// <summary>Tells of a village or a hamlet once, together with the others of the same turn. Many change hands so often that nobody would read on.</summary>
@@ -223,6 +238,9 @@ public sealed class Chronicle
             hash.Add(force?.Lost ?? -1);
         }
     }
+
+    /// <summary>Whether an entry tells that the player took or lost this town.</summary>
+    private static bool IsOfTown(ChronicleEntry entry, GridPoint? town) => entry.Kind is ChronicleKind.TownTaken or ChronicleKind.TownLost && entry.Places![0].Position == town;
 
     private ChronicleEntry? Largest(Predicate<ChronicleEntry> counts) => Entries.Where(entry => entry.Battle is not null && counts(entry)).MaxBy(entry => entry.Battle!.Size);
 
