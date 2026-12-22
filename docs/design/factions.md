@@ -194,8 +194,8 @@ Nothing stands in for either, see [Settlements](settlements.md).
   mean together, so no two faiths know the same six.
 - What a faith knows is worth about as much as what the others know, see [Balance](balance.md#spells).
 
-**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in. All
-names are working titles, and all numbers are in `content/base/spells.json`.
+**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in.
+All names are working titles, and all numbers are in `content/base/spells.json`.
 
 | Element | Library | Spell | What it does |
 |---|---|---|---|
@@ -290,8 +290,8 @@ These are the blends:
   brings, and explains the spells while the mouse rests on it.
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
-- Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
-  in for those of the designer.
+- Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them
+  stand in for those of the designer.
 - Any other faction is named after its faith and wears the mixed colours of its elements. If that name or that colour is
   taken, it gets the culture or the race before its name, and another colour.
 - Everyone starts with a champion and four squads, at the same total price.
