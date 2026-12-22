@@ -143,8 +143,11 @@ makes a difference of 15:
 - Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
   because the computer drew one of all versions of its troops at once. A people of three races has three versions of
   every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
-- Experience does not decide it. When squads of three races kept all of theirs instead of 80%, one race still won 487
+- What is left of the lead does not come from the further picks: without what they change it is 445 and 349. Experience
+  did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race won 487
   games and lost 305, with the computer as it was before.
+- All of this was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
+  have the same spells.
 
 ## Spells
 
