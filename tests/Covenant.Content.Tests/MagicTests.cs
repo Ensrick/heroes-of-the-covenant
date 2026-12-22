@@ -71,10 +71,11 @@ public class MagicTests
     [Fact]
     public void A_spell_by_itself_changes_speed_and_damage_as_much_as_it_says()
     {
-        BattleSquad soldiers = AtTheGates().CreatePendingBattle().Squads[1];
+        // Neither a culture nor a race changes a captain, so nothing adds to what the spell does.
+        BattleSquad captain = AtTheGates().CreatePendingBattle().Squads[0];
         Assert.All(Content.Spells.Values.Select(spell => spell.Change).OfType<SquadChange>(), change =>
         {
-            SquadChange effect = soldiers.EffectOf(change);
+            SquadChange effect = captain.EffectOf(change);
             Assert.Equal((change.Speed, change.Attack), (effect.Speed, effect.Attack));
         });
     }
