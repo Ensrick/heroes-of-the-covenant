@@ -171,7 +171,7 @@ and maps carry their own format versions.
   every 8 turns until somebody beats them. In the more dangerous lairs another squad joins them each time, and their
   gold grows as well. So late in a game there is still somebody who is a match for your main army. The panel of a place
   and the page "How to play" say so, and a place that you have not seen for a while says that its guards are probably
-  stronger now.
+  stronger now. Rivals no longer wait until they are twice as strong as such guards.
 
 ### Added
 
