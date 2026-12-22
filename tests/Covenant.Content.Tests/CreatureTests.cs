@@ -100,7 +100,7 @@ public class CreatureTests
                 continue;
             }
 
-            // Gold for everything, and no room for more than a few squads, so that new ones are wanted all the time.
+            // Gold for everything, and hardly anybody left from the turn before, so that new squads are wanted all the time.
             campaign.State.Players[0].Gold = 5000;
             campaign.State.Armies.Where(army => army.Owner == 0).ToList().ForEach(army => army.Squads.RemoveRange(1, army.Squads.Count - 1));
             called.UnionWith(CampaignAi.PlayTurn(campaign, building => building.District == Guild).OfType<SquadRecruited>()
