@@ -1,11 +1,7 @@
 [
   {
     "id": "base:human",
-    "name": "Human",
-    "deeper": [
-      { "speed": 200, "attack": 100, "armour": 1 },
-      { "speed": 300, "attack": 200, "armour": 2 }
-    ]
+    "name": "Human"
   },
   {
     "id": "base:elf",
@@ -20,11 +16,7 @@
       "accuracy": 11000,
       "size": 10700,
       "girth": 8800
-    },
-    "deeper": [
-      { "interval": -200, "range": 300 },
-      { "interval": -400, "range": 600 }
-    ]
+    }
   },
   {
     "id": "base:dwarf",
@@ -40,10 +32,6 @@
       "size": 7800,
       "girth": 12500,
       "beard": true
-    },
-    "deeper": [
-      { "attack": 100, "armour": 1 },
-      { "attack": 200, "armour": 2 }
-    ]
+    }
   }
 ]
