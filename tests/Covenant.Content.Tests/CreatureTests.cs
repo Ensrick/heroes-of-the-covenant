@@ -88,14 +88,7 @@ public class CreatureTests
     public void The_computer_builds_every_circle_and_calls_its_creatures(string faith, string culture)
     {
         FactionDef leader = Peoples.Single(people => people.Faith == faith && people.Culture == culture);
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord", 60)], distance: 28) with
-        {
-            Sites = [new MapSite("capital", "base:capital", "Capital", 4, 4, 0, []), new MapSite("temple", "base:temple", "Temple", 8, 4, 0, [])],
-        };
-        OpponentRules opponent = Content.Rules.Opponent with { FocusOdds = 0 };
-        Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = leader }, map.Starts[1]] })
-            .StartCampaign(Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: 1, humanStart: null);
-        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        Campaign campaign = AtPeace(leader, Content.Rules.Opponent with { FocusOdds = 0 }, seed: 1);
         HashSet<string> called = [];
         string[] wanted = [.. Circles.SelectMany(circle => CreaturesOf(leader, circle))];
         while (!called.IsSupersetOf(wanted))
@@ -115,6 +108,44 @@ public class CreatureTests
             called.UnionWith(CampaignAi.PlayTurn(campaign, building => building.District == Guild).OfType<SquadRecruited>()
                 .Select(recruited => recruited.Unit).Where(unit => !Content.Units[unit].TakesFollower));
         }
+    }
+
+    /// <summary>Whatever branch it builds first, a player who wants creatures gets a tower and a circle beside it.</summary>
+    [Fact]
+    public void A_computer_that_wants_creatures_calls_them_soon_in_every_game()
+    {
+        Assert.All(Enumerable.Range(1, 6), seed => Assert.True(TurnOfTheFirst(seed) <= 20, $"game {seed}: the first creature came on turn {TurnOfTheFirst(seed)}"));
+
+        static int TurnOfTheFirst(int seed)
+        {
+            Campaign campaign = AtPeace(Peoples[seed], Content.Rules.Opponent with { CreatureOdds = FixedMath.Whole, CreaturesAfter = 0 }, (ulong)seed);
+            while (campaign.State.Turn < 40)
+            {
+                if (campaign.State.ActivePlayer == 1)
+                {
+                    campaign.Execute(new EndTurn());
+                }
+                else if (CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Any(recruited => !Content.Units[recruited.Unit].TakesFollower))
+                {
+                    break;
+                }
+            }
+
+            return campaign.State.Turn;
+        }
+    }
+
+    /// <summary>The first player has a capital and a temple, and nobody ever comes to disturb them.</summary>
+    private static Campaign AtPeace(FactionDef leader, OpponentRules opponent, ulong seed)
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord", 60)], distance: 28) with
+        {
+            Sites = [new MapSite("capital", "base:capital", "Capital", 4, 4, 0, []), new MapSite("temple", "base:temple", "Temple", 8, 4, 0, [])],
+        };
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = leader }, map.Starts[1]] })
+            .StartCampaign(Content with { Rules = Content.Rules with { Opponent = opponent } }, seed, humanStart: null);
+        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        return campaign;
     }
 
     private static string[] CreaturesOf(FactionDef people, string circle) =>
