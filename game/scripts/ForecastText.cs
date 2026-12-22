@@ -57,7 +57,7 @@ internal static class ForecastText
         // Figures are lost in every defeat, so "everybody" would never be true.
         int left = Rounded(forecast.Left);
         return forecast.Left == 0 ? "nobody would come back"
-            : left == 0 ? "few would come back"
+            : left == 0 ? forecast.Squads == 1 ? "with little hope to get away" : "few would come back"
             : left < forecast.Squads ? $"about {left} of {forecast.Squads} squads would get away"
             : forecast.Squads == 1 ? $"but {(forecast.Left == 100 ? "they would" : "they could")} get away"
             : forecast.Left == forecast.Squads * 100 ? "but every squad would get away"
