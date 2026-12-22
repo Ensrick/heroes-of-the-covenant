@@ -24,6 +24,7 @@
     "strongAgainst": [
       "missile"
     ],
+    "look": { "body": "hound", "skin": "77726c" },
     "glyph": "Wo",
     "follows": [
       {
@@ -52,6 +53,7 @@
     "mass": 70,
     "march": 500,
     "strongAgainst": [],
+    "look": { "weapon": "sword", "girth": 7000, "skin": "d8d2bb", "cloth": "6b6657", "hair": "c9c2a8" },
     "glyph": "Rd"
   },
   {
@@ -80,6 +82,7 @@
     "mass": 900,
     "march": 600,
     "strongAgainst": [],
+    "look": { "weapon": "club", "size": 18000, "girth": 12500, "skin": "cfccc4", "cloth": "bdbab2", "hair": "bdbab2" },
     "glyph": "Gu",
     "follows": [
       {
@@ -113,6 +116,7 @@
     "mass": 300,
     "march": 650,
     "strongAgainst": [],
+    "look": { "weapon": "club", "size": 17500, "girth": 15500, "skin": "a58a5c", "cloth": "6a4d34", "hair": "5a4630" },
     "glyph": "Og",
     "follows": [
       {
@@ -146,6 +150,7 @@
     "mass": 450,
     "march": 500,
     "strongAgainst": [],
+    "look": { "weapon": "club", "size": 18500, "girth": 14500, "skin": "6d7f77", "cloth": "4e5550", "hair": "4b5a54" },
     "glyph": "Ct",
     "follows": [
       {
@@ -179,6 +184,7 @@
     "strongAgainst": [
       "cavalry"
     ],
+    "look": { "body": "cat", "skin": "c79a55", "mane": true },
     "glyph": "Ln",
     "follows": [
       {
@@ -214,6 +220,7 @@
     "strongAgainst": [
       "creature"
     ],
+    "look": { "body": "horse", "skin": "ece8e0", "horn": true, "mane": true },
     "glyph": "Un",
     "charge": {
       "runUp": 4500,

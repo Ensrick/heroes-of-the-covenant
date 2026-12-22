@@ -13,8 +13,14 @@ public partial class EdgeScroll : Node
     /// <summary>Unknown until the mouse moves, and while a button is held, because then it draws or drags.</summary>
     private Vector2? _mouse;
 
+    /// <summary>Whether the mouse still rests at the edge where it was when the view was told to stay.</summary>
+    private bool _isIgnored;
+
     /// <summary>One long, or zero.</summary>
-    public Vector2 Direction => _mouse is not { } at ? Vector2.Zero : DirectionAt(at, GetViewport().GetVisibleRect().Size);
+    public Vector2 Direction => _isIgnored || _mouse is not { } at ? Vector2.Zero : DirectionAt(at, GetViewport().GetVisibleRect().Size);
+
+    /// <summary>The view stays where it is until the mouse has left the edge and comes back.</summary>
+    public void Ignore() => _isIgnored = Direction != Vector2.Zero;
 
     /// <summary>It hears of the mouse before the panels do, because they lie along the edges.</summary>
     public override void _Input(InputEvent @event)
@@ -22,6 +28,7 @@ public partial class EdgeScroll : Node
         if (@event is InputEventMouse mouse)
         {
             _mouse = mouse.ButtonMask == 0 ? mouse.Position : null;
+            _isIgnored = _isIgnored && DirectionAt(mouse.Position, GetViewport().GetVisibleRect().Size) != Vector2.Zero;
         }
     }
 

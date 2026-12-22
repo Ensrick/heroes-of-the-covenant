@@ -12,7 +12,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Part | State |
 |---|---|
 | Wrapped world map, path preview, movement, fog, small armies that are hard to see | Works |
-| Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works |
+| Battles: squads, pause, 0.5x to 10x speed, retreat, automatic battles | Works. Simple figures drawn by the game stand in for the art to come |
 | Experience, levels, healing, loot, save and load | Works |
 | Towns, temples, villages, recruiting, districts and guilds | Works. A plain town screen stands in for the pictures to come |
 | Gold, and drink, armaments and crystal that turn into gold every turn | Works |
@@ -51,9 +51,10 @@ turn, F5 saves, F9 loads. An army whose goal is farther than one turn marches on
 right-click on the selected army lets it stay. Town: build, recruit, let guards join the army and set followers on guard
 with a click, the wheel scrolls, P goes to the next town, Esc leaves. Battle: click a squad or drag a box to select,
 right-click to move or attack, F swaps the weapons of the selected shooters to fight hand to hand or to shoot again, 1
-to 9 aim the spells of a selected caster, Space pauses. The buttons above the orders explain themselves with their keys.
-Esc opens the menu during your turn and in battle, with the options. The game fills the screen as a window without a
-frame, and F11 or Alt+Enter switches to an ordinary window and back.
+to 9 aim the spells of a selected caster, Space pauses. The view moves as on the world map, but the right button gives
+orders, so the middle one drags it, and Home shows everybody. The buttons above the orders explain themselves with their
+keys. Esc opens the menu during your turn and in battle, with the options. The game fills the screen as a window without
+a frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
 

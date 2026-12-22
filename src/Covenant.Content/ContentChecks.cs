@@ -324,7 +324,8 @@ internal static class ContentChecks
         foreach (RaceDef race in races)
         {
             foreach ((string trait, int value) in race.Traits is not { } traits ? [] : ((string, int)[])
-                [("health", traits.Health), ("blow", traits.Blow), ("interval", traits.Interval), ("shot", traits.Shot), ("range", traits.Range), ("accuracy", traits.Accuracy)])
+                [("health", traits.Health), ("blow", traits.Blow), ("interval", traits.Interval), ("shot", traits.Shot), ("range", traits.Range), ("accuracy", traits.Accuracy),
+                    ("size", traits.Size), ("girth", traits.Girth)])
             {
                 foreach (string problem in InRange(race.Id, trait, value, FixedMath.Whole / 2, 2 * FixedMath.Whole))
                 {
@@ -429,6 +430,21 @@ internal static class ContentChecks
         .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
         .. unit.Mana > 0 && unit.Figures > 1 ? (string[])[$"{unit.Id}: a caster fights alone, not in a squad of {unit.Figures}."] : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],
+        .. unit.Look is { } look ? CheckLook(unit, look) : [],
+    ];
+
+    private static IEnumerable<string> CheckLook(UnitDef unit, LookDef look) =>
+    [
+        .. InRange(unit.Id, "look.size", look.Size, FixedMath.Whole / 4, 4 * FixedMath.Whole),
+        .. InRange(unit.Id, "look.girth", look.Girth, FixedMath.Whole / 4, 4 * FixedMath.Whole),
+        .. IsColor(unit.Id, look.Skin),
+        .. IsColor(unit.Id, look.Hide),
+        .. IsColor(unit.Id, look.Hair),
+        .. look.Cloth is { } cloth ? IsColor(unit.Id, cloth) : [],
+        .. look.Mount == BodyShape.Person ? (string[])[$"{unit.Id}: look.mount must be an animal."] : [],
+        .. look.Weapon is WeaponShape.Bow or WeaponShape.Javelin ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot."] : [],
+        .. look.Shot is WeaponShape.None or WeaponShape.Bow or WeaponShape.Javelin ? (string[])[] : [$"{unit.Id}: look.shot must be a bow or a javelin."],
+        .. look.Shot != WeaponShape.None && unit.Ranged is null ? (string[])[$"{unit.Id}: look.shot belongs to units that shoot."] : [],
     ];
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>

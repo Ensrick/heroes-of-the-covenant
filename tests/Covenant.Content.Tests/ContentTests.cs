@@ -154,6 +154,25 @@ public sealed class ContentTests : IDisposable
         "spells.json",
         """[{ "id": "mod:spark", "name": "Spark", "faith": "base:order", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
         "mod:spark: belongs to 'base:fire', which is not an element of its faith.")]
+    [InlineData(
+        "units/painted.json",
+        """
+        [{ "id": "mod:squire", "name": "Squire", "role": "infantry", "price": 100, "figures": 4, "health": 800, "armour": 0,
+           "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
+           "strongAgainst": [], "look": { "weapon": "javelin", "shot": "bow", "mount": "person", "skin": "pink" }, "glyph": "Sq" }]
+        """,
+        "mod:squire: color 'pink' must be six hex digits.",
+        "mod:squire: look.mount must be an animal.",
+        "mod:squire: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot.",
+        "mod:squire: look.shot belongs to units that shoot.")]
+    [InlineData(
+        "units/giant.json",
+        """
+        [{ "id": "mod:giant", "name": "Giant", "role": "infantry", "conventional": true, "price": 100, "figures": 4, "health": 800, "armour": 0,
+           "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
+           "strongAgainst": [], "look": { "size": 2100000000 }, "glyph": "Gi" }]
+        """,
+        "mod:giant: look.size is 2100000000, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
     [InlineData(
         "buildings.json",
@@ -166,12 +185,31 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:hamlet: 'base:vaults' cannot stand there from the beginning.")]
-    public void Broken_content_says_what_is_wrong(string file, string json, string expected)
+    public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();
         Write(file, json);
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
-        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+        Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
+    }
+
+    /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
+    [Fact]
+    public void Every_unit_of_the_open_set_has_a_look_that_fits()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.All(content.Units.Values, unit =>
+        {
+            LookDef look = Assert.IsType<LookDef>(unit.Look);
+            Assert.Equal(unit.Ranged is not null, look.Shot != WeaponShape.None);
+            Assert.Equal(unit.Role == UnitRole.Cavalry, look.Mount is not null);
+        });
+        foreach (UnitDef type in content.Units.Values.Where(unit => unit is { Conventional: true } && content.Races[unit.Race!].Traits is null))
+        {
+            LookDef[] looks = [.. content.Races.Values.Select(race => content.Units[race.VersionOf(type.Id)].Look!)];
+            Assert.Equal(looks.Length, looks.Select(look => look.Size).Distinct().Count());
+            Assert.All(looks, look => Assert.Equal((type.Look!.Weapon, type.Look.Shield, type.Look.Mount), (look.Weapon, look.Shield, look.Mount)));
+        }
     }
 
     [Fact]
