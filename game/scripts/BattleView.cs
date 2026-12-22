@@ -1038,16 +1038,16 @@ public partial class BattleView : Node2D
     /// <summary>One bar for a squad that has lost health or figures, right below its banner.</summary>
     private void DrawHealth(BattleSquad squad)
     {
-        const float Wide = 36;
         float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
         if (health >= 1 || squad == Pointed || _banners.Of(squad.Index) is not { } banner)
         {
             return;
         }
 
-        Rect2 bar = new(banner.Cloth.GetCenter().X - (Wide / 2), banner.Cloth.End.Y + 3, Wide, 4);
+        float wide = 1.5f * banner.Cloth.Size.X;
+        Rect2 bar = new(banner.Cloth.GetCenter().X - (wide / 2), banner.Cloth.End.Y + 3, wide, 4);
         _marks.DrawRect(bar.Grow(1), Colors.Black);
-        _marks.DrawRect(new Rect2(bar.Position, new Vector2(Wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
+        _marks.DrawRect(new Rect2(bar.Position, new Vector2(wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
     }
 
     /// <summary>Who that is, for whoever the mouse rests on.</summary>
@@ -1148,8 +1148,8 @@ public partial class BattleView : Node2D
             Stage(), BannerSize, seconds);
     }
 
-    /// <summary>They grow with the people, but never so small that one cannot tell the colours.</summary>
-    private float BannerSize => Math.Clamp(_zoom * 1.25f, 1, 1.6f);
+    /// <summary>They grow with the people, but are never so small that one cannot tell the colours. With large text they grow less than that, or they would hide the field.</summary>
+    private float BannerSize => Math.Clamp(_zoom * 1.25f, 1 / Mathf.Sqrt(Math.Max(1, GetWindow().ContentScaleFactor)), 1.6f);
 
     private void DrawBanners()
     {

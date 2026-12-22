@@ -72,7 +72,7 @@ internal sealed partial class SquadCard : Button
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
         float scale = Scaling;
         float bars = (_squad.Mana is null ? 5 : 9) * scale;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isLarge || scale > 1.25f ? 0.54f : 0.4f);
+        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), (_isLarge ? 0.54f : 0.4f) * scale);
         _painter.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
