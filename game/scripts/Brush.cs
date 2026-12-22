@@ -24,13 +24,6 @@ internal sealed class Brush
     private Vector2 _origin;
     private float _size = 1;
 
-    public IReadOnlyList<Vector2> Points => _points;
-
-    public IReadOnlyList<Color> PointColors => _colors;
-
-    /// <summary>Three for each triangle.</summary>
-    public IReadOnlyList<int> Corners => _corners;
-
     /// <summary>
     /// From now on everything is drawn this large around the point of the view where the middle of the ground was before. It is
     /// for figures that are larger or smaller than the land they stand on.

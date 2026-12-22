@@ -442,6 +442,7 @@ internal static class ContentChecks
         .. IsColor(unit.Id, look.Hair),
         .. look.Cloth is { } cloth ? IsColor(unit.Id, cloth) : [],
         .. look.Mount == BodyShape.Person ? (string[])[$"{unit.Id}: look.mount must be an animal."] : [],
+        .. look.Weapon is WeaponShape.Bow or WeaponShape.Javelin ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot."] : [],
         .. look.Shot is WeaponShape.None or WeaponShape.Bow or WeaponShape.Javelin ? (string[])[] : [$"{unit.Id}: look.shot must be a bow or a javelin."],
         .. look.Shot != WeaponShape.None && unit.Ranged is null ? (string[])[$"{unit.Id}: look.shot belongs to units that shoot."] : [],
     ];

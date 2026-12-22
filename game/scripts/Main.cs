@@ -17,7 +17,7 @@ public partial class Main : Node
     private const string NoWayOut = "Your troops cannot get away this time.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
-    internal const string BattleHint = "Drag a box to select, right-click to move or attack. Space starts and pauses, Home shows everyone.";
+    internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
     private const double ComputerMoveSeconds = 0.35;
     private const double BattleReportSeconds = 1.5;
 

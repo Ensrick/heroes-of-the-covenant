@@ -39,12 +39,13 @@ There are no pictures yet. The game draws simple figures itself, and `look` in t
 | `shot` | `bow` or `javelin`, for units that shoot |
 | `shield` | `none`, `round` or `tall` |
 | `mount` | `horse`, `hound` or `cat` |
-| `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal |
-| `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `hide` is that of the mount. Without `cloth` it wears the colour of its side |
+| `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal. With a mount they are those of the rider |
+| `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `skin` is also the coat of an animal, `hide` is that of the mount. Without `cloth` it wears the colour of its side |
 | `helmet`, `armoured`, `cape`, `horn`, `mane` | `true` or `false`. The mane of a person is a beard |
 
-All of them can be left out, and `look` too. Then the game picks something that fits the role of the unit. The `traits`
-of a race can have a `size`, a `girth` and a `beard`, for all of its troops.
+Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
+out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth` and
+a `beard`, for all of its troops.
 
 ### What land and places look like
 

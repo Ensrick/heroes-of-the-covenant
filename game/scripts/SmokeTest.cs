@@ -1357,19 +1357,19 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Key1);
         Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
             $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
-        await MoveMouse(view.ToScreen(target.Figures[0].Position), Vector2.Zero, 0);
+        await MoveMouse(SpotOn(view, target), Vector2.Zero, 0);
         await Photograph("aim");
         await Press(Key.Escape);
         Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
             "Esc puts the spell away, opens no menu, and the top bar says again how to fight");
         await Click(button.GetGlobalRect().GetCenter());
         Check(view.AimedSpell == 0, "a click on the button of a spell picks it too");
-        await Click(view.ToScreen(target.Figures[0].Position), MouseButton.Right);
+        await Click(SpotOn(view, target), MouseButton.Right);
         Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before && main.Message == Main.BattleHint,
             $"a right-click puts the spell away too, nothing is cast, and the top bar says again how to fight, not \"{main.Message}\"");
 
         await Press(Key.Key1);
-        await Click(view.ToScreen(target.Figures[0].Position));
+        await Click(SpotOn(view, target));
         Check(caster.Order == SquadOrder.Cast(0, target.Index) && main.Message == Main.BattleHint,
             $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
@@ -1391,16 +1391,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         BattleSquad shooters = view.Battle.Squads.FirstOrDefault(squad => squad.Side == view.Side && squad.IsActive && squad.HasShotsLeft)
             ?? throw new InvalidOperationException("Expected that the army has a squad that can shoot.");
         BattleSquad others = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.IsActive && !squad.HasShotsLeft);
-        await Click(view.ToScreen(others.Figures.First(figure => figure.IsAlive).Position));
+        await Click(SpotOn(view, others));
         Check(view.SelectedSquads.SequenceEqual([others.Index]) && ActionNamed("Swap Weapons") is null, "the button to swap weapons only shows for squads that can shoot");
-        await Click(view.ToScreen(shooters.Figures.First(figure => figure.IsAlive).Position));
+        await Click(SpotOn(view, shooters));
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected that a selected squad with shots can swap weapons.");
         Check(view.SelectedSquads.SequenceEqual([shooters.Index]) && !swap.IsOn && swap.TooltipText.StartsWith("(F) Swap Weapons\nThe selected shooters shoot", StringComparison.Ordinal),
             $"a selected squad with shots shows that it shoots, and the button names its key, not \"{swap.TooltipText}\"");
         string explanation = TooltipOf(swap);
         Check(explanation.StartsWith($"([color=#{Colors.Yellow.ToHtml(includeAlpha: false)}]F[/color]) Swap Weapons\n", StringComparison.Ordinal), $"the key is yellow in \"{explanation}\"");
         BattleSquad target = view.Battle.Squads.Where(squad => squad.Side != view.Side && squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(shooters.Centre))!;
-        await Click(view.ToScreen(target.Figures.First(figure => figure.IsAlive).Position), MouseButton.Right);
+        await Click(SpotOn(view, target), MouseButton.Right);
         int shots = ShotsOf(shooters);
         await RunUntil(view, () => ShotsOf(shooters) < shots);
 
@@ -1442,11 +1442,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         before = view.ToScreen(seen);
         await MoveMouse(new Vector2(0, free.GetCenter().Y), Vector2.One, 0);
         await WaitUntil(() => view.ToScreen(seen).X > before.X + 5);
-        await MoveMouse(free.GetCenter(), Vector2.One, 0);
         await Press(Key.Home);
         await NextFrames();
         Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
     }
+
+    /// <summary>Where the player can click on a squad, because one of its figures is seen there and nobody in front of it.</summary>
+    private static Vector2 SpotOn(BattleView view, BattleSquad squad) =>
+        squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>().Select(spot => (Vector2?)spot).FirstOrDefault()
+            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen");
 
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
@@ -1484,10 +1488,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.IsActive))
         {
             bool isOurs = squad.Side == view.Side;
-            foreach (BattleFigure figure in squad.Figures.Where(figure => figure.IsAlive))
+            SpotOn(view, squad);
+            foreach (Vector2 spot in squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>())
             {
                 await Press(Key.A);
-                await Click(view.ToScreen(figure.Position), isOurs ? MouseButton.Left : MouseButton.Right);
+                await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
                 Check(
                     isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
                     $"a click on {squad.Unit.Name} means that squad");
