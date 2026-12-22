@@ -46,6 +46,15 @@ There are no pictures yet. The game draws simple figures itself, and `look` in t
 All of them can be left out, and `look` too. Then the game picks something that fits the role of the unit. The `traits`
 of a race can have a `size`, a `girth` and a `beard`, for all of its troops.
 
+### What land and places look like
+
+The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
+`peaks`, `reeds`, `road` or `water`. Its `color` is that of the ground, and of the trees and rocks on it. A road becomes a
+line to the roads beside it, and water gets a shore.
+
+`shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
+place looks like others of its `kind`.
+
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.
 

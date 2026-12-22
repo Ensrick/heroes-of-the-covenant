@@ -18,6 +18,9 @@ internal sealed partial class LandLayer : Node2D
     private readonly Node2D _lower = new();
     private readonly Node2D _upper = new();
 
+    /// <summary>What the map was like when all patches were last compared with it.</summary>
+    private object? _version;
+
     /// <param name="step">How far apart the middles of two tiles are, in the tiles of <see cref="Ground"/>.</param>
     public LandLayer(float step)
     {
@@ -27,21 +30,30 @@ internal sealed partial class LandLayer : Node2D
         AddChild(_upper);
     }
 
-    /// <summary>Has all land from one tile to another painted, and forgets what is far away from it.</summary>
-    /// <param name="cells">What the screen shows, in tiles that count on beyond the edges of the map.</param>
-    /// <param name="landAt">What is where.</param>
-    public void Show(IReadOnlySet<Vector2I> cells, Func<int, int, Land> landAt)
+    /// <summary>Has some patches painted, and forgets all others.</summary>
+    /// <param name="shown">See <see cref="PatchOf"/>.</param>
+    /// <param name="landAt">What is where. The tiles count on beyond the edges of the map.</param>
+    /// <param name="version">The same thing for as long as no land can have changed. Then a camera that moves costs next to nothing.</param>
+    public void Show(IReadOnlySet<Vector2I> shown, Func<int, int, Land> landAt, object version)
     {
-        foreach (Vector2I far in _patches.Keys.Where(patch => !cells.Contains(patch)).ToList())
+        foreach (Vector2I far in _patches.Keys.Where(patch => !shown.Contains(patch)).ToList())
         {
             Free(_patches[far]);
             _patches.Remove(far);
         }
 
-        foreach (Vector2I patch in cells)
+        bool isSame = ReferenceEquals(version, _version);
+        _version = version;
+        foreach (Vector2I patch in shown)
         {
+            bool isPainted = _patches.TryGetValue(patch, out Patch old);
+            if (isSame && isPainted)
+            {
+                continue;
+            }
+
             int stamp = StampOf(patch, landAt);
-            if (_patches.TryGetValue(patch, out Patch old))
+            if (isPainted)
             {
                 if (old.Stamp == stamp)
                 {

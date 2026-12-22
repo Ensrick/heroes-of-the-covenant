@@ -210,7 +210,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         Check(state.Turn == 4 && army.Position == goal, "nobody asks about an army that was told to stay");
 
-        await SendTo(StepsFrom(session.Truth, army.Position).First());
+        await SendTo(OpenStepsFrom(session.Truth, army.Position).First());
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
         await Press(Key.Space);
@@ -322,7 +322,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
-        GridPoint outside = StepsFrom(campaign, army.Position).First();
+        GridPoint outside = OpenStepsFrom(campaign, army.Position).First();
         await SendTo(outside);
         await EndTurn();
         await LookAt(temple);
@@ -355,7 +355,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Army army = session.HumanArmies.Single();
         GridPoint home = army.Position;
-        GridPoint next = StepsFrom(session.Truth, home).First();
+        GridPoint next = OpenStepsFrom(session.Truth, home).First();
         int squads = army.Squads.Count;
         int? lord = session.Truth.State.Players[session.HumanPlayer].Lord;
         await ClickOn(next, with: MouseButton.Right);
@@ -1542,6 +1542,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
+    /// <summary>The same, but only tiles that the player can click on, because no place is drawn over them.</summary>
+    private IEnumerable<GridPoint> OpenStepsFrom(Campaign campaign, GridPoint point) => StepsFrom(campaign, point).Where(main.World.IsOpen);
+
     private static IEnumerable<GridPoint> StepsFrom(Campaign campaign, GridPoint point) =>
         Torus.Directions.Where(direction => campaign.Map.CanStep(point, direction))
             .Select(direction => campaign.Map.Grid.Offset(point, direction))
@@ -1717,6 +1720,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Photograph(string name)
     {
         await NextFrames();
+        await WaitUntil(() => !main.World.IsMarching);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {

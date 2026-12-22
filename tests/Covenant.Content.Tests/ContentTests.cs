@@ -184,6 +184,24 @@ public sealed class ContentTests : IDisposable
         Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
     }
 
+    /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
+    [Fact]
+    public void Lands_and_places_say_what_they_look_like()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.DoesNotContain(content.Terrains.Values, terrain => terrain.Shape == LandShape.Plain);
+        Assert.All(content.Terrains.Values.Where(terrain => !terrain.IsPassable), terrain => Assert.Equal(LandShape.Water, terrain.Shape));
+        Assert.Equal(Enum.GetValues<PlaceShape>().Order(), content.Places.Values.Select(place => place.Look).Distinct().Order());
+
+        WritePack();
+        Write("places.json", """
+            [{ "id": "mod:ruin", "name": "Ruin", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] },
+             { "id": "mod:tower", "name": "Tower", "kind": "lair", "shape": "fort", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+            """);
+        GameContent changed = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Look, changed.Places["mod:tower"].Look));
+    }
+
     /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
     [Fact]
     public void Every_unit_of_the_open_set_has_a_look_that_fits()

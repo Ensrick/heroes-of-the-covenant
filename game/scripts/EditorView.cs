@@ -89,6 +89,8 @@ internal sealed partial class EditorView : TileView
 
     protected override IEnumerable<GridPoint> Occupied => _brush.Concat(_sites.Keys).Concat(_starts.Keys).Concat(_events.Keys);
 
+    protected override object Version => _map;
+
     private protected override Land LandOf(GridPoint tile)
     {
         (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
@@ -102,8 +104,7 @@ internal sealed partial class EditorView : TileView
             DrawFrame(centre, Colors.White);
         }
 
-        PlaceShape? place = PlaceOn(tile);
-        if (place is { } shape)
+        if (PlaceOn(tile) is { } shape)
         {
             MapSite site = _sites[tile];
             DrawPlace(centre, shape, site.Name, new Color(Factions.ColorOfNobody), isDangerous: site.Guards.Count > 0, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
@@ -113,7 +114,7 @@ internal sealed partial class EditorView : TileView
         {
             (UnitDef Unit, int Level)[] squads = [.. start.Squads.Select(squad => (_content.Units[squad.Unit], squad.Level))];
             bool hasLord = squads.Any(squad => squad.Unit.Role == UnitRole.Champion);
-            Vector2 foot = FootOfArmy(centre, place);
+            Vector2 foot = FootOf(tile, centre);
             UnitDef? leader = squads.Length > 0 ? LeaderOf(squads) : null;
             DrawArmy(foot, leader?.Look ?? LookDef.Of(leader?.Role ?? UnitRole.Infantry), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
             Sign(() => DrawLabel(foot + new Vector2(0, 26), start.Faction.Name, 14, Colors.White));
@@ -126,13 +127,12 @@ internal sealed partial class EditorView : TileView
         }
     }
 
-    protected override Rect2 BoxOf(GridPoint tile) => PlaceOn(tile) is { } shape ? BoxOfPlace(shape) : base.BoxOf(tile);
+    protected override bool IsOnFigure(GridPoint tile, Vector2 centre, Vector2 point) =>
+        (_events.ContainsKey(tile) && IsOnSign(centre, point)) || (_starts.ContainsKey(tile) && IsOnArmy(FootOf(tile, centre), point));
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        (_events.ContainsKey(tile) && IsOnSign(centre, point)) || (_starts.ContainsKey(tile) && IsOnArmy(FootOfArmy(centre, PlaceOn(tile)), point))
-            || (PlaceOn(tile) is { } shape && IsOnPlace(centre, shape, point));
+    protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Look : null;
 
-    private PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Look : null;
+    private Vector2 FootOf(GridPoint tile, Vector2 centre) => FootOfArmy(tile, centre, PlaceOn(tile) is { } shape ? (tile, shape) : null);
 
     protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);
 

@@ -19,8 +19,19 @@ public partial class WorldView : TileView
     private static readonly LookDef Mercenary = new(Weapon: WeaponShape.Sword, Shield: ShieldShape.Round, Helmet: true, Cloth: "d8d3c4");
     private static readonly LookDef Merchant = new(Weapon: WeaponShape.Staff, Cape: true, Mane: true, Cloth: "8a5a2b", Hair: "b8b0a0");
 
-    /// <summary>Tiles that lie under a place.</summary>
-    private readonly HashSet<GridPoint> _bare = [];
+    /// <summary>Which place covers a tile, for all tiles that lie under one.</summary>
+    private readonly Dictionary<GridPoint, (GridPoint Tile, PlaceShape Shape)> _covered = [];
+    private PlayerView? _drawn;
+
+    /// <summary>How many tiles an army walks in a second when the map shows its march, and how long the longest march takes.</summary>
+    private const float MarchSpeed = 11;
+    private const float LongestMarch = 1.1f;
+
+    /// <summary>Armies that are still seen on the way to where they are already.</summary>
+    private readonly Dictionary<int, March> _marches = [];
+
+    /// <summary>Where the map showed each army last. Nobody sees one come out of the dark.</summary>
+    private readonly Dictionary<int, GridPoint> _shown = [];
 
     /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
     private readonly Dictionary<GridPoint, bool> _steps = [];
@@ -81,6 +92,53 @@ public partial class WorldView : TileView
         }
     }
 
+    /// <summary>Whether an army is still seen on the way.</summary>
+    internal bool IsMarching => _marches.Count > 0;
+
+    /// <summary>
+    /// Shows armies walk to where they have just gone. It is only a picture: in the game they are there already, and nothing waits
+    /// for them.
+    /// </summary>
+    public void ShowMarch(IEnumerable<ArmyMoved> steps)
+    {
+        foreach (IGrouping<int, ArmyMoved> way in steps.GroupBy(step => step.Army))
+        {
+            GridPoint from = way.First().From;
+            if (Session.View.FindArmy(way.Key) is null)
+            {
+                _marches.Remove(way.Key);
+            }
+            else if (_marches.TryGetValue(way.Key, out March? march) && march.Way[^1] == from)
+            {
+                march.Way.AddRange(way.Select(step => step.To));
+            }
+            else if (_shown.TryGetValue(way.Key, out GridPoint seen) && seen == from)
+            {
+                _marches[way.Key] = new March([from, .. way.Select(step => step.To)]);
+            }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        if (_marches.Count == 0)
+        {
+            return;
+        }
+
+        foreach ((int army, March march) in _marches.ToList())
+        {
+            march.Walked += (float)delta * Math.Max(MarchSpeed, (march.Way.Count - 1) / LongestMarch);
+            if (march.Walked >= march.Way.Count - 1 || Session.View.FindArmy(army)?.Position != march.Way[^1])
+            {
+                _marches.Remove(army);
+            }
+        }
+
+        QueueRedraw();
+    }
+
     /// <summary>
     /// What the map says about the tile under the mouse: who travels there, like "Mercenaries and a merchant". Empty where the
     /// player sees nobody travel.
@@ -92,13 +150,15 @@ public partial class WorldView : TileView
     protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
         .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position)).Concat(_steps.Keys);
 
+    protected override object Version => Session.View;
+
     private protected override Land LandOf(GridPoint tile)
     {
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
         return new Land(
             _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
-            view.IsInSight(tile) ? 0 : Fog, _bare.Contains(tile), IsUnknown: terrain == PlayerView.Unexplored);
+            view.IsInSight(tile) ? 0 : Fog, _covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
     }
 
     /// <summary>The middle of the sign of the first traveller on a tile, or of another one, on the screen.</summary>
@@ -108,11 +168,24 @@ public partial class WorldView : TileView
     public override void _Draw()
     {
         PlayerView view = Session.View;
-        _bare.Clear();
-        foreach (Site site in view.State.Sites)
+        if (_drawn != view)
         {
-            PlaceShape shape = view.PlaceOf(site).Look;
-            _bare.UnionWith(view.Map.Grid.TilesWithin(site.Position, 4 * Torus.DiagonalStep).Where(tile => IsUnder(shape, view.Map.Grid.Delta(site.Position, tile))));
+            _drawn = view;
+            _covered.Clear();
+            foreach (Site site in view.State.Sites)
+            {
+                PlaceShape shape = view.PlaceOf(site).Look;
+                foreach (GridPoint tile in view.Map.Grid.TilesWithin(site.Position, 4 * Torus.DiagonalStep).Where(tile => IsUnder(shape, view.Map.Grid.Delta(site.Position, tile))))
+                {
+                    _covered.TryAdd(tile, (site.Position, shape));
+                }
+            }
+
+            // A place always counts for its own tile, however close the next one is.
+            foreach (Site site in view.State.Sites)
+            {
+                _covered[site.Position] = (site.Position, view.PlaceOf(site).Look);
+            }
         }
 
         _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];
@@ -153,19 +226,35 @@ public partial class WorldView : TileView
 
         if (view.ArmyAt(tile) is { } army)
         {
+            (Vector2 foot, FigurePose? walk) = _marches.TryGetValue(army.Id, out March? march) ? OnTheMarch(march, centre) : (FootOf(tile, centre), null);
+            _shown[army.Id] = tile;
             bool isWild = army.Owner == Player.Nobody;
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             DrawArmy(
-                FootOfArmy(centre, PlaceOn(tile)), LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
-                isSelected: army.Id == Selected?.Id);
+                foot, LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
+                isSelected: army.Id == Selected?.Id, walk);
         }
 
         DrawTravellers(centre, PlaceOn(tile), view.TravellersOn(tile));
     }
 
-    protected override Rect2 BoxOf(GridPoint tile) => PlaceOn(tile) is { } shape ? BoxOfPlace(shape) : base.BoxOf(tile);
+    /// <summary>Where an army on the march is seen, and how it walks.</summary>
+    /// <param name="end">The middle of the tile where it is already.</param>
+    private (Vector2 Foot, FigurePose Walk) OnTheMarch(March march, Vector2 end)
+    {
+        int last = Math.Min((int)march.Walked, march.Way.Count - 2);
+        (Vector2 from, Vector2 to) = (FootOn(last), FootOn(last + 1));
+        Vector2 ahead = Ground.FromView(to - from);
+        return (
+            from.Lerp(to, Math.Min(1, march.Walked - last)),
+            new FigurePose { Facing = ahead.Angle(), Pace = 1, Stride = march.Walked * 2.6f });
 
-    private PlaceShape? PlaceOn(GridPoint tile) => Session.View.SiteAt(tile) is { } site ? Session.View.PlaceOf(site).Look : null;
+        Vector2 FootOn(int step) => FootOf(march.Way[step], end - WayTo(march.Way[step], march.Way[^1]));
+    }
+
+    private Vector2 FootOf(GridPoint tile, Vector2 centre) => FootOfArmy(tile, centre, _covered.TryGetValue(tile, out (GridPoint, PlaceShape) place) ? place : null);
+
+    protected override PlaceShape? PlaceOn(GridPoint tile) => Session.View.SiteAt(tile) is { } site ? Session.View.PlaceOf(site).Look : null;
 
     private LookDef LookOf(Army army, int lord)
     {
@@ -235,16 +324,12 @@ public partial class WorldView : TileView
         }
     }
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point)
-    {
-        PlaceShape? place = PlaceOn(tile);
-        return (place is { } shape && IsOnPlace(centre, shape, point))
-            || (Session.View.ArmyAt(tile) is not null && IsOnArmy(FootOfArmy(centre, place), point))
+    protected override bool IsOnFigure(GridPoint tile, Vector2 centre, Vector2 point) =>
+        (Session.View.ArmyAt(tile) is not null && IsOnArmy(FootOf(tile, centre), point))
             || Enumerable.Range(0, Session.View.TravellersOn(tile).Count).Any(number =>
-                new Rect2(FootOfTraveller(centre, place, number) - new Vector2(TravellerWidth / 2, TravellerHeight), new Vector2(TravellerWidth, TravellerHeight + 8)).HasPoint(point));
-    }
+                new Rect2(FootOfTraveller(centre, PlaceOn(tile), number) - new Vector2(TravellerWidth / 2, TravellerHeight), new Vector2(TravellerWidth, TravellerHeight + 8)).HasPoint(point));
 
-    /// <summary>Travellers stand side by side at the right corner of a place, away from an army before its gate, or in the middle of their tile.</summary>
+    /// <summary>Travellers stand side by side at the right corner of a place, away from an army in its yard, or in the middle of their tile.</summary>
     private static Vector2 FootOfTraveller(Vector2 centre, PlaceShape? place, int number) =>
         centre + (place is { } shape ? Ground.ToView(Scenery.MeasuresOf(shape).Reach + 0.2f, 0.05f) : new Vector2(0, 0)) + new Vector2(number * TravellerWidth, 0);
 
@@ -286,5 +371,12 @@ public partial class WorldView : TileView
         }
 
         return $"Turn {way.Arrives}: {string.Join(", ", who)}";
+    }
+
+    /// <param name="Way">All tiles of it, from the first to the one where the army is.</param>
+    private sealed record March(List<GridPoint> Way)
+    {
+        /// <summary>In tiles.</summary>
+        public float Walked { get; set; }
     }
 }
