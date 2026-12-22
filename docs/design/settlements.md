@@ -93,13 +93,13 @@ screen.
   step to a city costs about ten times as much as the step to a town. Few villages become towns, and only a very long
   game sees more than one city for the home of a faction.
 - Hamlets are the places where raw goods come from. They never grow into villages, see
-  [Local economies](economy.md#local-economies).
+  [Hamlets](economy.md#hamlets).
 - Village hall, town hall and city hall show how far a settlement has come. They decide how many followers find work in
   each industry: 10 in a village, 25 in a town and 60 in a city. Every industry can be extended to have room for more.
 - None of this has anything to do with walls, or with how many guards a place can have.
 - Towns are the centres of their region, for its defence and for its [trade](economy.md#local-economies).
 
-**Built**: villages where followers work, and the step from a village to a town, with the numbers above.
+**Built**: villages where followers work, the step from a village to a town, with the numbers above, and hamlets.
 
 **Not built yet**: cities, village halls and town halls that can be seen, and industries that can be extended for more
 workers. The computer lets none of its villages grow.
