@@ -590,6 +590,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Site? site = SiteAt(pending.Target);
         List<Squad> defenders = DefendersAt(pending.Target);
         int defender = OwnerAt(pending.Target);
+        SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought.
         int attackerStrength = StrengthOf(attacker.Squads);
@@ -614,6 +615,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (battle.Outcome == BattleOutcome.AttackerWins && attacker.Squads.Count > 0)
         {
             loot = ClearTarget(attacker, defendingArmy, site, pending.Target);
+            if (captive is not null)
+            {
+                Free(captive, site!);
+            }
         }
         else
         {
