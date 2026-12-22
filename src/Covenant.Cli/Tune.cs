@@ -48,8 +48,29 @@ internal static class Tune
                 Races = open.Races.Values.Select(race => race with
                 {
                     Deeper = one.Deeper.TryGetValue(race.Id, out SquadChange? change) || other.Deeper.TryGetValue(race.Id, out change) ? [change, change] : null,
-                }).ToFrozenDictionary(race => race.Id),
+                }).Append(new RaceDef("best", "Best", open.Races.Values.First(race => race.Traits is not null).Traits)).ToFrozenDictionary(race => race.Id),
             };
+
+            // "elf@health=9400" is a race with other traits, and "best" has the infantry of elves and everything else of dwarves.
+            Dictionary<string, UnitDef> units = new(open.Units);
+            foreach (UnitDef type in types)
+            {
+                foreach (RaceDef race in open.Races.Values.Where(race => race.Traits is not null))
+                {
+                    int health = one.Name.Contains('@') && one.Faction.Races[0] == race.Id ? int.Parse(one.Name.Split('@')[1]) : race.Traits!.Health;
+                    units[race.VersionOf(type.Id)] = (race with { Traits = race.Traits! with { Health = health } }).VersionOf(type);
+                }
+
+                units[content.Races["best"].VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Infantry ? "base:elf" : "base:dwarf"].VersionOf(type.Id)];
+            }
+
+            content = content with { Units = units.ToFrozenDictionary() };
+            if (one.Name.StartsWith("types", StringComparison.Ordinal))
+            {
+                return $"{one.Name,-30}" + string.Concat(types.Select(type =>
+                    $"{type.Glyph,4}{Appraiser.WorthOf(open.Rules, units[open.Races[one.Faction.Races[0]].VersionOf(type.Id)] with { Id = type.Id }, types, 400, edge, seed: 1) * 100 / type.Price,4}")) + new string(' ', 16);
+            }
+
             double[] leads = [.. Enumerable.Range(0, Seeds).Select(seed => Lead(content, one.Faction, other.Faction, among, battles / Seeds, edge, (ulong)(1000 * seed) + 7) / 100.0)];
             double mean = leads.Average();
             double error = Math.Sqrt(leads.Sum(lead => (lead - mean) * (lead - mean)) / Seeds / (Seeds - 1));
@@ -63,7 +84,7 @@ internal static class Tune
         (string, FactionDef, CultureDef, Dictionary<string, SquadChange>) Parse(string row)
         {
             string[] parts = row.Split('|');
-            string[] picks = [.. parts[1].Split('+').Select(race => "base:" + race)];
+            string[] picks = [.. parts[1].Split('+').Select(race => race == "best" ? race : "base:" + race)];
             List<CustomDef> customs = [];
             Dictionary<string, SquadChange> deeper = [];
             foreach (string[] halves in parts[2].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split(':')))
