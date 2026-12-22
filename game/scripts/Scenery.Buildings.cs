@@ -38,7 +38,7 @@ internal sealed partial class Scenery
             case DistrictShape.Brewery:
                 Shadow(at, 0.62f * size);
                 Chimney(at + (new Vector2(-0.14f, -0.12f) * size), 0.86f * size, size, isSmoking: true);
-                House(at, 1.5f * size, Thatch);
+                Workplace(at, 1.5f * size, Thatch);
                 Barrel(at + (new Vector2(-0.38f, 0.42f) * size), size);
                 Barrel(at + (new Vector2(0.1f, 0.46f) * size), size);
                 Barrel(at + (new Vector2(0.3f, 0.5f) * size), size);
@@ -46,7 +46,7 @@ internal sealed partial class Scenery
             case DistrictShape.Smithy:
                 Shadow(at, 0.62f * size);
                 Chimney(at + (new Vector2(-0.2f, -0.2f) * size), 0.85f * size, 1.4f * size, isSmoking: true);
-                House(at, 1.5f * size, Slate, Stone);
+                Workplace(at, 1.5f * size, Slate, Stone);
                 Glow(at + (new Vector2(0.2f, 0.36f) * size), 0.13f * size);
                 Box(at + (new Vector2(0.42f, 0.42f) * size), 0.05f * size, 0.09f * size, 0, 0.1f * size, new Color("4b4f57"));
                 break;
@@ -61,7 +61,7 @@ internal sealed partial class Scenery
                 break;
             default:
                 Shadow(at, 0.6f * size);
-                House(at, 1.4f * size, tier % 2 == 0 ? Thatch : Brick);
+                Workplace(at, 1.4f * size, tier % 2 == 0 ? Thatch : Brick);
                 break;
         }
     }
@@ -151,13 +151,13 @@ internal sealed partial class Scenery
         {
             default:
                 Shadow(at, 0.7f * size);
-                House(at, 1.75f * size, Brick, Stone);
+                Workplace(at, 1.75f * size, Brick, Stone);
                 Rack(at + (new Vector2(0.12f, 0.52f) * size), size);
                 Flag(at + (new Vector2(0.52f, 0.1f) * size), 0, 0.95f * size, owner);
                 break;
             case BuildingUse.Horses:
                 Shadow(at, 0.66f * size);
-                House(at + (new Vector2(-0.08f, -0.12f) * size), 1.6f * size, Thatch, Timber);
+                Workplace(at + (new Vector2(-0.08f, -0.12f) * size), 1.6f * size, Thatch, Timber);
                 Fence(at + (new Vector2(-0.45f, 0.5f) * size), at + (new Vector2(0.5f, 0.5f) * size), size);
                 Fence(at + (new Vector2(0.5f, 0.5f) * size), at + (new Vector2(0.5f, -0.1f) * size), size);
                 break;
@@ -182,7 +182,7 @@ internal sealed partial class Scenery
         {
             Shadow(at, 0.62f * size);
             Tree(at + (new Vector2(-0.42f, -0.36f) * size), 0.95f * size, new Color("3e6b3a"), 1);
-            House(at, 1.45f * size, tier % 2 == 0 ? Thatch : new Color("5c6b3c"), Timber);
+            Workplace(at, 1.45f * size, tier % 2 == 0 ? Thatch : new Color("5c6b3c"), Timber);
             Target(at + (new Vector2(0.44f, 0.4f) * size), size);
             return;
         }
@@ -291,7 +291,7 @@ internal sealed partial class Scenery
         if (tier < 4)
         {
             Chimney(at + (new Vector2(-0.16f, -0.16f) * size), 0.86f * size, 1.2f * size, isSmoking: true);
-            House(at, 1.5f * size, Brick, Sand);
+            Workplace(at, 1.5f * size, Brick, Sand);
             Glow(at + (new Vector2(0.2f, 0.36f) * size), 0.08f * size);
         }
         else

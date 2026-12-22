@@ -244,6 +244,7 @@ public partial class TownScreen : Control
         _picture.Show(
             [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
             _chosen,
+            town.Houses,
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance == PlaceShape.Castle,
             town.Followers,
