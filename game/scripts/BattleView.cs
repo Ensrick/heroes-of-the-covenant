@@ -84,6 +84,7 @@ public partial class BattleView : Node2D
     private Vector2? _dragStart;
     private Vector2 _dragEnd;
     private Vector2 _mouse;
+    private bool _isCtrlDown;
     private bool _hasMetEnemy;
 
     /// <summary>Whether the battle has stopped by itself because the first blow has fallen, and the player has not gone on yet.</summary>
@@ -139,6 +140,9 @@ public partial class BattleView : Node2D
 
     /// <summary>The selected squads that still have shots. Only they can be told to shoot or to fight hand to hand.</summary>
     public IEnumerable<BattleSquad> SelectedShooters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.HasShotsLeft);
+
+    /// <summary>The selected squads that know a spell. They can be told whether to choose spells by themselves.</summary>
+    public IEnumerable<BattleSquad> SelectedCasters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.Spells.Count > 0);
 
     /// <summary>Who casts the player's spells: the first selected squad that can. Null when none of the selected squads can.</summary>
     public BattleSquad? Caster =>
@@ -200,7 +204,10 @@ public partial class BattleView : Node2D
     internal BattleEffects Effects => _effects;
 
     /// <summary>Whether the caster has to walk before the spell reaches the squad under the mouse.</summary>
-    internal bool IsTooFar => AimedSpell is { } spell && Pointed is { } target && Caster is { } caster && !IsInReach(caster, caster.Spells[spell], target);
+    internal bool IsTooFar => AimedSpell is { } spell && Pointed is { } target && Caster is { } caster && !Battle.IsInReach(caster, caster.Spells[spell], target);
+
+    /// <summary>What a right-click would tell the selected squads now. Null where it would not tell them anything.</summary>
+    internal OrderKind? Offer { get; private set; }
 
     /// <summary>How many orders of the player are being answered on the field at the moment.</summary>
     internal int Answers => _orders.Answers;
@@ -369,9 +376,9 @@ public partial class BattleView : Node2D
     /// <summary>Sends the selected squads against another one.</summary>
     public void Attack(BattleSquad target)
     {
-        if (!HasNobody())
+        if (!HasNobody() && GroupOrder.Attack(Battle, Selected, target))
         {
-            Order(SquadOrder.AttackSquad(target.Index));
+            Sound(SoundCue.March, target);
             _orders.Answer(default, target, OrderKind.Attack);
         }
     }
@@ -413,7 +420,7 @@ public partial class BattleView : Node2D
         int[] told = [.. _selected.Where(squad => Battle.Give(new BattleCommand(Side, squad, order)))];
         if (told.Length > 0)
         {
-            Sound(SoundCue.March, Battle.Squads[order.TargetSquad >= 0 ? order.TargetSquad : told[0]]);
+            Sound(SoundCue.March, Battle.Squads[told[0]]);
         }
     }
 
@@ -436,6 +443,19 @@ public partial class BattleView : Node2D
         {
             _lacksSquads = false;
             Told?.Invoke(null);
+        }
+    }
+
+    private BattleSquad[] Selected => [.. _selected.Order().Select(index => Battle.Squads[index]).Where(squad => squad.IsActive)];
+
+    /// <summary>Lets the selected champions choose spells by themselves, or stops that if all of them do already.</summary>
+    public void SwitchCasting()
+    {
+        List<BattleSquad> casters = [.. SelectedCasters];
+        bool castsAlone = !casters.TrueForAll(squad => squad.CastsAlone);
+        foreach (BattleSquad squad in casters)
+        {
+            Battle.Give(new SpellChoice(Side, squad.Index, castsAlone));
         }
     }
 
@@ -520,6 +540,15 @@ public partial class BattleView : Node2D
         }
     }
 
+    /// <summary>Whatever else a key or the mouse does, the sign beside the mouse knows whether Ctrl is held down.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventWithModifiers keys)
+        {
+            _isCtrlDown = keys is InputEventKey { Keycode: Key.Ctrl } ctrl ? ctrl.Pressed : keys.CtrlPressed;
+        }
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         switch (@event)
@@ -547,7 +576,7 @@ public partial class BattleView : Node2D
                 _dragStart = null;
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } button:
-                OrderAt(button.Position);
+                OrderAt(button.Position, onlyWalk: button.CtrlPressed);
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
                 _mouse = motion.Position;
@@ -884,6 +913,12 @@ public partial class BattleView : Node2D
             DrawBeside(_mouse, "Has to walk closer first");
         }
 
+        if (Offer is { } offer && OnCard is null)
+        {
+            Rect2 area = Stage().Grow(-14);
+            OrderSign.Draw(_marks, offer, (_mouse + new Vector2(22, 20)).Clamp(area.Position, area.End), 1.25f);
+        }
+
         if (_dragStart is { } start)
         {
             _marks.DrawRect(new Rect2(start, _dragEnd - start).Abs(), Colors.White, filled: false, width: 2);
@@ -913,6 +948,12 @@ public partial class BattleView : Node2D
             {
                 _lit[target] = new Color(BattleOrders.ColorOf(squad.Order.Kind), strength);
             }
+
+            // Whoever advances, or has to deal with somebody else first, fights another one than the order says.
+            if (StrengthOf(squad) is > 0 and var seen && squad.Order.Kind is OrderKind.Attack or OrderKind.Advance && squad.Quarry >= 0 && Battle.Squads[squad.Quarry] is { IsActive: true } quarry)
+            {
+                _lit.TryAdd(quarry, new Color(BattleOrders.ColorOf(squad.Order.Kind), seen));
+            }
         }
 
         bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && _selected.Count > 0;
@@ -920,6 +961,12 @@ public partial class BattleView : Node2D
         {
             _lit[Pointed!] = BattleOrders.ColorOf(OrderKind.Attack);
         }
+
+        bool isOnGround = AimedSpell is null && !canAttack && !Battle.IsOver && _dragStart is null && OnCard is null && GetViewport().GuiGetHoveredControl() is null && Stage().HasPoint(_mouse);
+        Offer = IsAutomatic || Selected is not { Length: > 0 } selected ? null
+            : canAttack ? OrderKind.Attack
+            : isOnGround ? OrderOnGround(selected, PointAt(_mouse), _isCtrlDown)
+            : null;
 
         if (AimedSpell is { } aimed && Pointed is { } goal)
         {
@@ -1268,6 +1315,10 @@ public partial class BattleView : Node2D
         {
             _autopilot.Act(Battle);
         }
+        else
+        {
+            _autopilot.Cast(Battle);
+        }
 
         TellWhoGivesUp();
         IReadOnlyList<BattleEvent> events = Battle.Step();
@@ -1385,13 +1436,6 @@ public partial class BattleView : Node2D
         _effects.Tell(target, middle, text, SpellPainter.GlowOf(element).Lightened(0.35f));
     }
 
-    /// <summary>Whether a spell reaches a squad from where the caster stands now. The battle counts it in the same way, from edge to edge.</summary>
-    internal static bool IsInReach(BattleSquad caster, SpellDef spell, BattleSquad target)
-    {
-        long reach = spell.Range + caster.Unit.Radius + target.Unit.Radius;
-        return caster.Figures.Any(from => from.IsAlive && target.Figures.Any(to => to.IsAlive && from.Position.SquaredDistanceTo(to.Position) <= reach * reach));
-    }
-
     /// <summary>The last blow has fallen. The field stays for a moment, so that the player sees how it ended.</summary>
     private void End(BattleOutcome outcome)
     {
@@ -1485,7 +1529,8 @@ public partial class BattleView : Node2D
             .FirstOrDefault();
     }
 
-    private void OrderAt(Vector2 screen)
+    /// <param name="onlyWalk">Whether nobody stops for a fight on the way, wherever it leads.</param>
+    private void OrderAt(Vector2 screen, bool onlyWalk)
     {
         if (HasNobody())
         {
@@ -1498,18 +1543,28 @@ public partial class BattleView : Node2D
             return;
         }
 
-        // Several squads keep their places relative to each other instead of piling onto one spot.
-        Vector2 at = ToTile(screen) * BattlePoint.Tile;
-        List<BattleSquad> squads = [.. _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive)];
-        int middleX = (int)squads.Average(squad => squad.Centre.X);
-        int middleY = (int)squads.Average(squad => squad.Centre.Y);
-        foreach (BattleSquad squad in squads)
+        BattlePoint point = PointAt(screen);
+        OrderKind order = OrderOnGround(Selected, point, onlyWalk);
+        if (order == OrderKind.Advance)
         {
-            BattlePoint place = new((int)at.X + squad.Centre.X - middleX, (int)at.Y + squad.Centre.Y - middleY);
-            Battle.Give(new BattleCommand(Side, squad.Index, SquadOrder.MoveTo(place)));
+            GroupOrder.Advance(Battle, Selected, point);
+        }
+        else
+        {
+            GroupOrder.Move(Battle, Selected, point);
         }
 
-        _orders.Answer(ToTile(screen), null, OrderKind.Move);
+        _orders.Answer(ToTile(screen), null, order);
         Heard?.Invoke(SoundCue.March, screen);
+    }
+
+    /// <summary>Towards an enemy squads advance and fight on the way. Away from them all they only walk, or nobody could ever be led out of a fight.</summary>
+    private OrderKind OrderOnGround(BattleSquad[] squads, BattlePoint point, bool onlyWalk) =>
+        !onlyWalk && GroupOrder.IsTowardsEnemy(Battle, squads, point) ? OrderKind.Advance : OrderKind.Move;
+
+    private BattlePoint PointAt(Vector2 screen)
+    {
+        Vector2 at = ToTile(screen) * BattlePoint.Tile;
+        return new BattlePoint((int)at.X, (int)at.Y);
     }
 }

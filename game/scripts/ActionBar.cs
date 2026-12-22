@@ -6,8 +6,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The square buttons right above the orders of a battle, one for everything that the selected squads can do besides
-/// moving and attacking: swap weapons, and cast the spells of a selected caster. What they cannot do does not show, and
-/// the bar hides when that is everything.
+/// moving and attacking: swap weapons, cast the spells of a selected caster, and let casters choose spells by themselves. What
+/// they cannot do does not show, and the bar hides when that is everything.
 /// </summary>
 internal sealed partial class ActionBar : PanelContainer
 {
@@ -31,22 +31,26 @@ internal sealed partial class ActionBar : PanelContainer
     // The colours with which a spell lights up the squads that it reaches, only darker.
     private static readonly Color Helpful = Colors.Gold.Darkened(0.45f);
     private static readonly Color Harmful = Colors.MediumPurple.Darkened(0.45f);
+    private static readonly Color Alone = new("2f4f4a");
 
     private readonly HFlowContainer _row = new() { Alignment = FlowContainer.AlignmentMode.Center };
     private readonly ActionButton _swap;
     private readonly Label _caster = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly ActionButton _alone;
     private readonly List<ActionButton> _spells = [];
     private readonly Action<int> _aimSpell;
 
     /// <summary>What the buttons show. They change only when it does.</summary>
-    private (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed)? _shown;
+    private (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed, int Casters, int Alone)? _shown;
 
     /// <param name="swapWeapons">Tells the selected shooters to fight hand to hand, or to shoot again.</param>
+    /// <param name="switchCasting">Lets the selected champions choose spells by themselves, or stops that.</param>
     /// <param name="aimSpell">Lets the player choose the target of a spell of the caster, by its number.</param>
-    public ActionBar(Action swapWeapons, Action<int> aimSpell)
+    public ActionBar(Action swapWeapons, Action switchCasting, Action<int> aimSpell)
     {
         _aimSpell = aimSpell;
         _swap = new ActionButton(swapWeapons) { Color = Weapons };
+        _alone = new ActionButton(switchCasting) { Color = Alone };
         AddThemeStyleboxOverride("panel", new PanelFrame(Margin));
 
         // A click between the buttons would otherwise reach the battlefield and select nobody.
@@ -58,11 +62,12 @@ internal sealed partial class ActionBar : PanelContainer
         _caster.AddThemeFontSizeOverride("font_size", 14);
         _row.AddChild(_swap);
         _row.AddChild(_caster);
+        _row.AddChild(_alone);
         AddChild(_row);
     }
 
     /// <summary>The buttons that show, from left to right.</summary>
-    public IEnumerable<ActionButton> Buttons => _spells.Prepend(_swap).Where(button => button.IsVisibleInTree());
+    public IEnumerable<ActionButton> Buttons => ((ActionButton[])[_swap, _alone, .. _spells]).Where(button => button.IsVisibleInTree());
 
     /// <summary>
     /// The room that the bar takes above the panel below it. It stays the same while the bar hides, so that the
@@ -77,9 +82,10 @@ internal sealed partial class ActionBar : PanelContainer
     public void Refresh(BattleView view)
     {
         List<BattleSquad> shooters = [.. view.SelectedShooters];
+        List<BattleSquad> casters = [.. view.SelectedCasters];
         BattleSquad? caster = view.Caster;
-        (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed) shown =
-            (view.Battle, shooters.Count, shooters.Count(squad => squad.FightsHandToHand), caster, caster?.Mana ?? 0, view.AimedSpell);
+        (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed, int Casters, int Alone) shown =
+            (view.Battle, shooters.Count, shooters.Count(squad => squad.FightsHandToHand), caster, caster?.Mana ?? 0, view.AimedSpell, casters.Count, casters.Count(squad => squad.CastsAlone));
         if (_shown == shown)
         {
             return;
@@ -87,6 +93,7 @@ internal sealed partial class ActionBar : PanelContainer
 
         _shown = shown;
         ShowWeapons(shown.Shooters, shown.HandToHand);
+        ShowCasting(shown.Casters, shown.Alone);
         _caster.Visible = caster is not null;
         _caster.Text = caster is null ? string.Empty : $"{caster.Unit.Name}\n{caster.Mana} mana";
         while (_spells.Count < (caster?.Spells.Count ?? 0))
@@ -116,14 +123,14 @@ internal sealed partial class ActionBar : PanelContainer
         int buttons = squads.Max(squad => (int?)squad.Spells.Count) ?? 0;
         Font font = _caster.GetThemeFont("font");
         float name = squads.Where(squad => squad.Spells.Count > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
-        return ((buttons + 1) * (ActionButton.Side + Separation)) + name + (2 * Margin);
+        return ((buttons + (buttons > 0 ? 2 : 1)) * (ActionButton.Side + Separation)) + name + (2 * Margin);
     }
 
     /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than cover the cards beside it.</summary>
     /// <param name="aside">What the cards need at each end of the panel.</param>
     public void Place(Control below, float aside)
     {
-        float wanted = ((Control[])[_swap, _caster, .. _spells]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
+        float wanted = ((Control[])[_swap, _caster, _alone, .. _spells]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
         _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, Math.Max(ActionButton.Side, below.Size.X - (2 * (Gap + Margin + aside)))), 0);
 
         // Shrinks it to what it holds now.
@@ -142,6 +149,33 @@ internal sealed partial class ActionBar : PanelContainer
             ? (Sword, "The selected shooters fight hand to hand and keep their shots.", "Swap to shoot again.")
             : (BowAndSword, "Some of the selected shooters shoot, the others fight hand to hand.", "Swap to make all of them fight hand to hand.");
         _swap.Explain("F", "Swap Weapons", now, then);
+    }
+
+    /// <summary>A star that shines while all selected champions choose spells by themselves, with a word below it that says so.</summary>
+    private void ShowCasting(int casters, int alone)
+    {
+        _alone.Visible = casters > 0;
+        _alone.IsOn = casters > 0 && alone == casters;
+        (string state, string now, string then) = alone == casters
+            ? ("On", $"{(casters == 1 ? "This champion chooses spells alone" : "The selected champions choose spells alone")}, like your captains do. Your orders come first.", "Turn it off to cast every spell yourself.")
+            : alone == 0
+            ? ("Off", $"{(casters == 1 ? "This champion only casts" : "The selected champions only cast")} what you tell them to.", "Turn it on to let them choose spells alone.")
+            : ("Some", "Some of the selected champions choose spells alone, the others only cast what you tell them to.", "Turn it on for all of them.");
+        _alone.Picture = (canvas, square) => DrawCasting(canvas, square, state, alone > 0);
+        _alone.Explain("C", CastAlone, now, then);
+    }
+
+    /// <summary>What the switch for champions who choose spells by themselves is called.</summary>
+    internal const string CastAlone = "Cast Alone";
+
+    private static void DrawCasting(CanvasItem canvas, Rect2 square, string state, bool isShining)
+    {
+        float free = DrawName(canvas, square, state);
+        Vector2 middle = square.Position + new Vector2((square.Size.X / 2) + 4, (free / 2) + 2);
+        float size = free * 0.46f;
+        Vector2[] star = [.. Enumerable.Range(0, 8).Select(corner => middle + (Vector2.FromAngle(corner * Mathf.Tau / 8) * (corner % 2 == 0 ? size : size * 0.36f)))];
+        canvas.DrawColoredPolygon(star, isShining ? Colors.Gold : new Color("7d8488"));
+        canvas.DrawPolyline([.. star, star[0]], new Color(Colors.Black, 0.7f), 1, antialiased: true);
     }
 
     /// <summary>Shows a spell of the caster with its key, and greys it out while there is not enough mana for it.</summary>

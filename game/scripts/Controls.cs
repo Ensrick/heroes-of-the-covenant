@@ -34,10 +34,13 @@ internal static class Controls
     private static readonly (string How, string What)[] InBattle =
     [
         ("Left click, or drag a box", "Select squads. With Shift: more of them"),
-        ("Right-click", "The selected squads move there, or attack that enemy"),
+        ("Right-click on an enemy", "The selected squads attack them, but first whoever strikes them on the way"),
+        ("Right-click on the ground", "Towards an enemy they advance and fight whoever is closest, away from them they walk"),
+        ("Ctrl and right-click", "They only walk there, and fight nobody on the way"),
         ("A", "Select all"),
         ("H", "The selected squads hold their place"),
         ("F", "Shooters fight hand to hand, or shoot again"),
+        ("C", "Champions choose spells alone, or cast only what you tell them to"),
         ("1 to 9", "Take a spell of the selected caster. A left click casts it, a right-click puts it away"),
         ("Space", "Pause, or go on"),
         ("Home", "Show everybody"),
