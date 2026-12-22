@@ -84,8 +84,7 @@ internal sealed partial class SquadCard : Button
             }
         }
 
-        Color health = _squad.Health > 0.66f ? new Color("6cc24a") : _squad.Health > 0.33f ? new Color("e0b13a") : new Color("d8523f");
-        DrawBar(new Rect2(inside.Position.X, inside.End.Y - bars, inside.Size.X, 5), _squad.Health, health);
+        DrawBar(new Rect2(inside.Position.X, inside.End.Y - bars, inside.Size.X, 5), _squad.Health, ColorOf(_squad.Health));
         if (_squad.Mana is { } mana)
         {
             DrawBar(new Rect2(inside.Position.X, inside.End.Y - 3, inside.Size.X, 3), mana, ManaColor);
@@ -108,6 +107,9 @@ internal sealed partial class SquadCard : Button
             DrawColoredPolygon([.. Crown.Select(point => foot + new Vector2(0, -1) + point)], Gold);
         }
     }
+
+    /// <summary>The colour of a bar for so much health, from 0 to 1.</summary>
+    public static Color ColorOf(float health) => new(health > 0.66f ? "6cc24a" : health > 0.33f ? "e0b13a" : "d8523f");
 
     private void DrawBar(Rect2 box, float part, Color color)
     {

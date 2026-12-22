@@ -10,7 +10,9 @@ public static class Settings
     public const double SpeedStep = 0.5;
     private const string FilePath = "user://settings.cfg";
     private static readonly ConfigFile File = Open();
-    private static bool _isTest;
+
+    /// <summary>Whether the game tests itself. See <see cref="UseForTest"/>.</summary>
+    public static bool IsTest { get; private set; }
 
     /// <summary>Battle speed, where 1.0 is real time.</summary>
     public static double BattleSpeed
@@ -53,17 +55,31 @@ public static class Settings
         set => Set("game", "ask_before_end_turn", value);
     }
 
-    /// <summary>The faction that the player put together last, as <see cref="FactionForm.Remember"/> wrote it.</summary>
-    public static string Faction
+    /// <summary>All who took part in the last random world, or could have, the player first. Each of them is a <see cref="Covenant.Content.FactionWish"/> in one line.</summary>
+    public static IReadOnlyList<string> Factions
     {
-        get => File.GetValue("game", "faction", string.Empty).AsString();
-        set => Set("game", "faction", value);
+        get => File.GetValue("game", "factions", System.Array.Empty<string>()).AsStringArray();
+        set => Set("game", "factions", value.ToArray());
+    }
+
+    /// <summary>How many rivals the last random world had.</summary>
+    public static int Rivals
+    {
+        get => File.GetValue("game", "rivals", 1).AsInt32();
+        set => Set("game", "rivals", value);
+    }
+
+    /// <summary>Id of the last difficulty, or nothing at first.</summary>
+    public static string Difficulty
+    {
+        get => File.GetValue("game", "difficulty", string.Empty).AsString();
+        set => Set("game", "difficulty", value);
     }
 
     /// <summary>Forgets and never writes the player's options, so a test is the same everywhere and leaves them alone.</summary>
     public static void UseForTest()
     {
-        _isTest = true;
+        IsTest = true;
         File.Clear();
         InterfaceScale = 1;
         IsFullScreen = false;
@@ -89,7 +105,7 @@ public static class Settings
     private static void Set(string section, string key, Variant value)
     {
         File.SetValue(section, key, value);
-        Error error = _isTest ? Error.Ok : File.Save(FilePath);
+        Error error = IsTest ? Error.Ok : File.Save(FilePath);
         if (error != Error.Ok)
         {
             GD.PushError($"Options could not be saved: {error}");

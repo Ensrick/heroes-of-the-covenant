@@ -3,6 +3,10 @@
 A faction is a faith, a culture and three picks of a race. It stays the same for a whole campaign. Diplomacy never
 changes who somebody is, and never takes troops away.
 
+**Decided**: before a game one chooses the first and the second element of a faith, the primary, the secondary and the
+tertiary race, which can all be the same, and the culture. 36 faiths and three cultures make 108 factions, each with its
+picks of races.
+
 ## Faith
 
 **Decided**
@@ -29,6 +33,8 @@ changes who somebody is, and never takes troops away.
 
 - Celtic, Norse and medieval European to begin with. More can be added as data.
 - A culture is mostly looks, mythology and flavour. It also changes unit stats a little and has a say in diplomacy.
+- It is more than looks: it changes many little things. One of them is the mythology from which the special creatures of a
+  faction come.
 - Two factions can share a faith and differ in culture, as rivals or as allies.
 - History guides the flavour. It is never meant literally.
 
@@ -36,6 +42,8 @@ changes who somebody is, and never takes troops away.
 
 - A culture changes a few stats by 10% at most, and the price of a unit follows from its stats.
 - Sharing a culture never forces peace or war.
+
+**Open**: which other little things a culture changes.
 
 ## Race
 
@@ -130,11 +138,14 @@ changes who somebody is, and never takes troops away.
 ## In the prototype
 
 - Order and Chaos are ready-made: pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
-- Before a game you can also put together a faction of your own from any two elements, a culture and three races. In a
-  random world it meets one of the ready-made factions. On a map it takes the place of one of the factions there, unless
-  the map keeps that start for its own people. The screen says what your choice brings, and what is still missing.
+- One window before a game asks for everything: who you are, who each of your rivals is, how many there are in a random
+  world, and how hard it shall be. Every faction has six lists: Faith 1, Faith 2, primary, secondary and tertiary race,
+  and culture. For a rival each of them can say "Any", which is different in every game. The window says what your choice
+  brings, and what is still missing.
+- On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
+  except where the map keeps a start for its own people.
 - Only Order and Chaos have spells and creatures of their own so far. Nothing is made up for the others.
-- A faction of your own is named after its faith and wears the mixed colours of its elements. If the rival looks too much
-  like it, it is paler.
+- Any other faction is named after its faith and wears the mixed colours of its elements. If that name or that colour is
+  taken, it gets the culture or the race before its name, and another colour.
 - Everyone starts with a champion and four squads, at the same total price.
-- Maps refuse the same faith, culture and races twice in one game.
+- Nobody meets their own people: the same faith, culture and races cannot be in a game twice.

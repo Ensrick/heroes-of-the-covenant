@@ -15,6 +15,7 @@ public partial class Main : Node
 {
     private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+    private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
@@ -53,6 +54,9 @@ public partial class Main : Node
     private StartPicture? _picture;
     private readonly SoundPlayer _sounds = new();
     private BattleView? _battleView;
+
+    /// <summary>The sound with which the last battle has told its result, until the window about it opens.</summary>
+    private SoundCue? _resultHeard;
     private TownScreen _townScreen = null!;
     private OverviewMap _overview = null!;
 
@@ -97,6 +101,10 @@ public partial class Main : Node
 
     /// <summary>Right above the battle bar: what the selected squads can do besides moving and attacking.</summary>
     private ActionBar _actions = null!;
+
+    /// <summary>Beside them: how the squads of both sides are.</summary>
+    private BattleCards _ourCards = null!;
+    private BattleCards _theirCards = null!;
 
     /// <summary>Whether a spell was aimed a frame ago, while the top bar said how to cast it.</summary>
     private bool _wasAiming;
@@ -143,7 +151,7 @@ public partial class Main : Node
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
 
-    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit, _stills);
+    public Main() => _menu = new GameMenu(_dialog, ChangeTo, Edit, _stills);
 
     public override void _Ready()
     {
@@ -205,6 +213,7 @@ public partial class Main : Node
             _wasAiming = _battleView.AimedSpell is not null;
             _actions.Refresh(_battleView);
             _actions.Place(_battleBar);
+            PlaceCards(_battleView);
             return;
         }
 
@@ -276,6 +285,18 @@ public partial class Main : Node
     /// <summary>An open dialog sees keys first and lets only saving and loading through.</summary>
     public override void _UnhandledKeyInput(InputEvent @event)
     {
+        if (_battleView is { IsEnding: true } over)
+        {
+            // Not Space, because whoever wanted to pause would miss the end.
+            if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Enter or Key.KpEnter or Key.Escape })
+            {
+                over.Leave();
+            }
+
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (@event.IsActionPressed("ui_cancel"))
         {
             if (_townScreen.Town is not null)
@@ -312,6 +333,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("select_all"))
             {
                 battle.SelectAll();
+            }
+            else if (@event.IsActionPressed("hold"))
+            {
+                battle.Order(SquadOrder.Hold);
             }
             else if (@event.IsActionPressed("hand_to_hand"))
             {
@@ -380,6 +405,9 @@ public partial class Main : Node
 
     internal ActionBar Actions => _actions;
 
+    /// <summary>The cards of both sides in a battle.</summary>
+    internal (BattleCards Ours, BattleCards Theirs) Cards => (_ourCards, _theirCards);
+
     internal TownScreen TownScreen => _townScreen;
 
     internal OverviewMap Overview => _overview;
@@ -407,7 +435,8 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new[] { _topBar, _turnList, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
+        new Control[] { _topBar, _turnList, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _dialog.Panel }
+            .Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && !IsArriving && _battleView is null && !_dialog.Visible;
 
@@ -431,6 +460,13 @@ public partial class Main : Node
 
     /// <summary>Those of the selected army who follow the next order.</summary>
     private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
+
+    /// <summary>The player begins another game. The one that they leave for it can go on where it is.</summary>
+    private void ChangeTo(GameSession session)
+    {
+        SaveQuietly();
+        StartSession(session);
+    }
 
     internal void StartSession(GameSession session)
     {
@@ -456,7 +492,9 @@ public partial class Main : Node
         _isWatching = false;
         _arrival = null;
         _isNewTurn = session.LastSaved is null;
-        _isTrial = _editor is not null;
+
+        // While the editor waits, the player can also load a real game or begin one on another map.
+        _isTrial = _editor is { } editor && editor.Map.Id == session.Map.Id;
         if (_editor is not null)
         {
             _editor.IsOpen = false;
@@ -520,7 +558,7 @@ public partial class Main : Node
         bool canLoad = File.Exists(GameSession.QuickSave);
         _menu.Begin(
             resume,
-            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : "You have not saved anything yet."),
+            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : NothingToLoad),
             new Choice("Options", () => ShowOptions(GoOn)),
             new Choice("Controls (F1)", () => ShowControls(GoOn)),
             new Choice(Dialog.Quit, Quit));
@@ -1407,14 +1445,8 @@ public partial class Main : Node
     {
         PlayerView campaign = _session.View;
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
-        List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
-        (int ours, int theirs) = isOurAttack ? (attacker.Owner, campaign.OwnerAt(battle.Target)) : (campaign.OwnerAt(battle.Target), attacker.Owner);
-        _fighters =
-        [
-            FightersOf("Your side", isOurAttack ? attacker.Squads : defenders, ours),
-            FightersOf(theirs == Player.Nobody ? "The others" : _session.NameOf(theirs), isOurAttack ? defenders : attacker.Squads, theirs),
-        ];
+        _fighters = SidesOf(battle);
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
@@ -1425,6 +1457,17 @@ public partial class Main : Node
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
         KeepInView(battle.Target);
+    }
+
+    /// <summary>First the side of the player.</summary>
+    private Fighters[] SidesOf(PendingBattle battle)
+    {
+        Army attacker = _session.View.FindArmy(battle.AttackingArmy)!;
+        List<Squad> defenders = _session.View.DefendersAt(battle.Target);
+        int defender = _session.View.OwnerAt(battle.Target);
+        return attacker.Owner == _session.HumanPlayer
+            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(defender == Player.Nobody ? "The others" : _session.NameOf(defender), defenders, defender)]
+            : [FightersOf("Your side", defenders, defender), FightersOf(attacker.Owner == Player.Nobody ? "The others" : _session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
     }
 
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
@@ -1458,11 +1501,13 @@ public partial class Main : Node
     {
         GridPoint place = _session.View.State.Pending!.Target;
         PlayerView view = _session.View;
+        _fighters = SidesOf(view.State.Pending);
         _battleView = new BattleView
         {
             Session = _session,
             Owners = owners,
             FreeArea = AreaBetweenBars,
+            SeenArea = () => AreaBetweenBars().GrowSide(Side.Bottom, _actions.Height),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
@@ -1471,8 +1516,11 @@ public partial class Main : Node
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
         _battleView.Heard = (cue, at) => _sounds.Play(cue, at);
+        _battleView.Told = words => Say(words ?? BattleHint);
         AddChild(_battleView);
         HideWorld();
+        ShowStores(false);
+        _chooseLord.Hide();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
@@ -1486,6 +1534,31 @@ public partial class Main : Node
         {
             TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
             return new Land(new Color(terrain.Color), terrain.Shape, 0, IsUnknown: terrain == PlayerView.Unexplored);
+        }
+    }
+
+    /// <summary>What there was of a squad before the battle, and what its card shows.</summary>
+    private Fighter FighterOf(SquadLeft left) => _fighters.SelectMany(side => side.Squads).First(fighter => fighter.Before.Squad == left.Squad);
+
+    /// <summary>The cards of both sides stand in the row above the orders, with the actions of the selected squads between them.</summary>
+    private void PlaceCards(BattleView view)
+    {
+        _ourCards.Refresh(view);
+        _theirCards.Refresh(view);
+        view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
+        float top = _battleBar.Position.Y - _actions.Height;
+        float middle = _battleBar.Size.X / 2;
+        (float left, float right) = _actions.Visible ? (_actions.Position.X, _actions.Position.X + _actions.Size.X) : (middle, middle);
+        _ourCards.Place(new Rect2(0, top, left, _actions.Height));
+        _theirCards.Place(new Rect2(right, top, _battleBar.Size.X - right, _actions.Height));
+    }
+
+    /// <summary>Nobody buys anything in a battle, so what the top line says about it gets all of the room.</summary>
+    private void ShowStores(bool isVisible)
+    {
+        foreach (Control store in (Control[])[.. Stores, _fame])
+        {
+            store.Visible = isVisible;
         }
     }
 
@@ -1504,7 +1577,9 @@ public partial class Main : Node
 
     private void EndBattle()
     {
-        CommandResult result = _session.FinishPendingBattle(_battleView!.Battle);
+        // The field has just told the result aloud.
+        _resultHeard = BattleView.CueOf(_battleView!.Battle.Outcome, _battleView.Side);
+        CommandResult result = _session.FinishPendingBattle(_battleView.Battle);
         _battleView.QueueFree();
         _battleView = null;
         ShowWorld();
@@ -1524,15 +1599,11 @@ public partial class Main : Node
 
         BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
         bool wasOurAttack = battle.Attacker == _session.HumanPlayer;
-        string title = battle.Outcome == BattleOutcome.Stalemate ? "No decision"
-            : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
-            : "Defeat";
+        int side = wasOurAttack ? Battle.Attacker : Battle.Defender;
+        string title = BattleView.ResultOf(battle.Outcome, side);
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
 
-        if (battle.Outcome != BattleOutcome.Stalemate)
-        {
-            _sounds.Play(title == "Victory" ? SoundCue.Victory : SoundCue.Defeat);
-        }
+        PlayResult(BattleView.CueOf(battle.Outcome, side));
 
         int risen = _fighters[0].RisenWith(left);
         string[] lines =
@@ -1546,6 +1617,17 @@ public partial class Main : Node
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
         KeepInView(battle.Target);
+    }
+
+    /// <summary>Nobody hears the same result twice, on the battlefield and in the window after it.</summary>
+    private void PlayResult(SoundCue? cue)
+    {
+        if (cue is { } result && result != _resultHeard)
+        {
+            _sounds.Play(result);
+        }
+
+        _resultHeard = null;
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
@@ -1580,7 +1662,7 @@ public partial class Main : Node
             { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
-        _sounds.Play(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
+        PlayResult(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
         _session.DeleteAutoSave();
         _dialog.Ask(
             title,
@@ -1602,7 +1684,7 @@ public partial class Main : Node
     private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
     {
         CloseEditor();
-        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
+        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.Prepare(content, played, Nothing), OpenMenu);
         AddChild(_editor);
         ShowEditor();
     }
@@ -1622,7 +1704,6 @@ public partial class Main : Node
     private void LeaveEditor()
     {
         CloseEditor();
-        _isTrial = false;
         if (_session is not null)
         {
             ShowWorld();
@@ -1650,7 +1731,7 @@ public partial class Main : Node
         }
         else
         {
-            _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
+            _dialog.Ask("No saved game", NothingToLoad, GoOn, ("Back", GoOn));
         }
     }
 
@@ -1749,6 +1830,8 @@ public partial class Main : Node
 
     private void BeginNextTurn()
     {
+        // Nobody can save while the others move, so whoever leaves then can go on here.
+        SaveQuietly();
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
@@ -1938,7 +2021,8 @@ public partial class Main : Node
         }
     }
 
-    private bool CanSave => _session is { IsOver: false } && !_isWatching && _battleView is null;
+    /// <summary>Not in the middle of a battle or of what the others do. The news at the beginning of a turn belong to the turn.</summary>
+    private bool CanSave => _session is { IsOver: false, IsWaiting: false } && _battleView is null;
 
     private void Save() => Say(!CanSave ? "You can save on your own turn and before a battle."
         : _session.Save(GameSession.QuickSave) is { } problem ? $"Saving failed: {problem}"
@@ -1948,7 +2032,7 @@ public partial class Main : Node
     /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
     private void SaveQuietly(bool hasJustBegun = false)
     {
-        if (CanSave && !_isTrial && _session.MaySaveItself)
+        if (CanSave && !_isTrial && _session.WouldReplace is null)
         {
             _session.Save(GameSession.AutoSave, hasJustBegun);
         }
@@ -1957,7 +2041,7 @@ public partial class Main : Node
     /// <summary>Whoever asked for a save does not leave without one, unless they say so. Nor does a look at a new world cost them a long game.</summary>
     private void SaveAndQuit()
     {
-        if (!_session.MaySaveItself && SaveFile.Describe(GameSession.AutoSave) is { } before)
+        if (_session.WouldReplace is { } before)
         {
             _dialog.Ask(
                 "Save over another game?",
@@ -1979,7 +2063,7 @@ public partial class Main : Node
                 return;
             }
 
-            _dialog.Ask("Saving failed", $"{problem}\n{LastSave}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
+            _dialog.Ask("Saving failed", $"You can go on playing. {LastSave}\n{problem}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
         }
     }
 
@@ -2158,6 +2242,9 @@ public partial class Main : Node
         _worldBar.Show();
         _battleBar.Hide();
         _actions.Hide();
+        _ourCards.Hide();
+        _theirCards.Hide();
+        ShowStores(true);
     }
 
     /// <summary>
@@ -2537,7 +2624,9 @@ public partial class Main : Node
         orders.AddChild(_speed);
         orders.AddChild(Widgets.Button("Faster", () => ChangeSpeed(Settings.SpeedStep)));
         orders.AddChild(Widgets.Button("Select all (A)", () => _battleView?.SelectAll()));
-        orders.AddChild(Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold)));
+        Button hold = Widgets.Button("Hold", () => _battleView?.Order(SquadOrder.Hold));
+        hold.TooltipText = "(H) The selected squads stay where they are,\nand fight only whoever comes into their reach.";
+        orders.AddChild(hold);
         _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
         orders.AddChild(_retreat);
         _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
@@ -2555,6 +2644,8 @@ public partial class Main : Node
         _actions = new ActionBar(SwapWeapons, AimSpell);
         _interface.AddChild(_actions);
         _actions.Hide();
+        _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });
+        _interface.AddChild(_theirCards = new BattleCards(isOurs: false) { Describe = left => FighterOf(left).Show(left) });
 
         _townScreen = new TownScreen
         {

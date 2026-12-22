@@ -8,9 +8,18 @@ and maps carry their own format versions.
 ### Changed
 
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
+- Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
+  Each new one is answered where it was given. H tells the selected squads to hold.
+- The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
+- Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
+  what it has done. While it is aimed, one sees how far it reaches and whom.
+- A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
   "Continue" goes on with the game that was saved last. The options and the controls are there, too.
-- Whoever leads a faction is shown where the player chooses one, and beside a faction of their own.
+- One window asks for everything before a game, instead of up to five questions one after the other. Faith, races and
+  culture are lists, for you and for each of your rivals, so that each of the 108 factions can meet any other, on maps
+  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The lord of your faction stands beside what it
+  brings. The game remembers what you chose the last time.
 - Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
   has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
   a turn ends, the window stands at one side and leaves in sight what it is about.
@@ -86,9 +95,12 @@ and maps carry their own format versions.
   button that ends the turn has a bright frame.
 - The panel of an army says whose it is, and shows its strength, how many tiles it can still march, and from how far away
   others notice it.
-- The game saves itself when a turn begins, and when the player quits or closes the window, in a file of its own beside
-  the one that F5 writes. "Save and quit" in the menu says so if that does not work. In a battle the menu says from when
-  the last save is.
+- The game saves itself when a turn begins and ends, and when the player quits, closes the window or begins another
+  game, in a file of its own beside the one that F5 writes. "Save and quit" in the menu says so if that does not work.
+  In a battle the menu says from when the last save is.
+- In a battle every squad of both sides has a card above the orders, with its health, its mana, how many are left and
+  what it has been told. Squads can be selected, attacked and aimed at there. One bar for each hurt squad takes the
+  place of one above every head, and gold and goods make room for the hints.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
