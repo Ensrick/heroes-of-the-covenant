@@ -420,7 +420,7 @@
     ],
     "otherGuards": [
       [{ "unit": "base:bandit", "level": 1 }],
-      [{ "unit": "base:goblin", "level": 1 }]
+      [{ "unit": "base:restless-dead", "level": 1 }]
     ],
     "garrison": []
   },
