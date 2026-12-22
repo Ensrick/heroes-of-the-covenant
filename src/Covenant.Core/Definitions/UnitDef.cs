@@ -67,7 +67,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Radius">Body radius in milli-tiles.</param>
 /// <param name="March">Movement points per turn on the world map.</param>
 /// <param name="StrongAgainst">Roles this unit has an advantage over.</param>
-/// <param name="Glyph">Placeholder letter, used until the unit has art.</param>
+/// <param name="Glyph">One or two letters that stand for the unit in reports.</param>
 /// <param name="Charge">Null for everyone who cannot ride others down.</param>
 /// <param name="Braces">Whether it stops a charge with spears when it stands ready.</param>
 /// <param name="Conventional">Whether every faction has it, in the version of each of its races.</param>
@@ -89,6 +89,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// offence of a weapon does not go through adds 1% effective health against it. Spells do not care.
 /// </param>
 /// <param name="Mercenary">Whether it travels the world in bands of mercenaries, whom every player can hire, whatever faction they follow.</param>
+/// <param name="Look">How it is drawn until it has art. Null for something that fits its role.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -118,7 +119,8 @@ public sealed record UnitDef(
     Stagger WorstStagger = Stagger.Flung,
     bool TakesFollower = true,
     int Defence = 0,
-    bool Mercenary = false)
+    bool Mercenary = false,
+    LookDef? Look = null)
 {
     public const int MaximumFigures = 8;
 
