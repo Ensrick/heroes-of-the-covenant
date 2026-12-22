@@ -10,8 +10,11 @@ namespace Covenant.Game;
 /// </summary>
 /// <param name="start">Begins the game that the player has chosen.</param>
 /// <param name="edit">Opens a map in the editor. A new one has no file yet.</param>
-internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<GameContent, MapFolder, MapFile, string?> edit)
+/// <param name="stills">Pictures of units, for those who lead the factions.</param>
+internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<GameContent, MapFolder, MapFile, string?> edit, Stills stills)
 {
+    /// <summary>The map that explains the game.</summary>
+    private const string FirstMap = "base:first-steps";
     private const string CannotStart = "The game could not start";
     private const string CannotRead = "The maps could not be opened";
     private const string WhomToLead = "Whom do you lead? The computer plays everyone else.";
@@ -19,33 +22,49 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     /// <summary>How many others can be in a random world.</summary>
     private static readonly int[] Rivals = [1, 2, 3, 5, 7];
 
-    /// <summary>Asks for a world to play in.</summary>
-    /// <param name="onEscape">What to do when the player wants none, or null when they have to choose.</param>
-    /// <param name="others">What they can do instead.</param>
-    public void ChooseWorld(string title, Action? onEscape, params (string Text, Action Pressed)[] others)
+    /// <summary>The first screen: go on with a game, begin one, or do something else.</summary>
+    /// <param name="resume">Goes on with the game that was saved last, or null if there is none.</param>
+    /// <param name="others">What else the player can do.</param>
+    public void Begin(Choice? resume, params Choice[] others)
     {
-        dialog.Try(CannotStart, Load, loaded => Ask(loaded.Content, loaded.Maps), onEscape);
+        dialog.Try(CannotStart, LoadWorlds, loaded => Ask(loaded.Content, loaded.Maps), back: null);
 
-        static (GameContent Content, IReadOnlyList<MapFile> Maps) Load()
-        {
-            GameContent content = GameSession.LoadContent();
-            return (content, GameSession.LoadMaps(content));
-        }
+        void Ask(GameContent content, IReadOnlyList<MapFile> maps) => dialog.AskOnThePicture(
+            [.. resume is { } last ? [last] : (Choice[])[], .. WorldsOf(content, maps, Again, isFirstGame: resume is null), .. others], resume?.Pressed);
+
+        void Again() => Begin(resume, others);
+    }
+
+    /// <summary>Asks for a world to play in.</summary>
+    /// <param name="back">What to do when the player wants none.</param>
+    public void ChooseWorld(Action back)
+    {
+        dialog.Try(CannotStart, LoadWorlds, loaded => Ask(loaded.Content, loaded.Maps), back);
 
         void Ask(GameContent content, IReadOnlyList<MapFile> maps) => dialog.Ask(
-            title,
-            "Choose a world. Random ones are different every time, and fair to everyone. During a game, F1 shows the controls.",
-            onEscape,
-            [
-                [
-                    new Choice("Random world", () => ChooseFaction(content, Again)),
-                    .. maps.Select(map => new Choice(map.Name, () => ChooseStart(content, map, Again))),
-                ],
-            ],
-            [("Your own maps", () => ChooseMap(Again)), .. others]);
+            "New game",
+            "Choose a world. Random ones are different every time, and fair to everyone.",
+            back,
+            [WorldsOf(content, maps, Again, isFirstGame: false)],
+            ("Back", back));
 
-        void Again() => ChooseWorld(title, onEscape, others);
+        void Again() => ChooseWorld(back);
     }
+
+    private static (GameContent Content, IReadOnlyList<MapFile> Maps) LoadWorlds()
+    {
+        GameContent content = GameSession.LoadContent();
+        return (content, GameSession.LoadMaps(content));
+    }
+
+    /// <summary>Every world that somebody can play in.</summary>
+    /// <param name="isFirstGame">Whether to tell the player where to start.</param>
+    private Choice[] WorldsOf(GameContent content, IReadOnlyList<MapFile> maps, Action back, bool isFirstGame) =>
+    [
+        .. maps.Select(map => new Choice(isFirstGame && map.Id == FirstMap ? $"{map.Name}\nStart here" : map.Name, () => ChooseStart(content, map, back))),
+        new Choice("Random world", () => ChooseFaction(content, back)),
+        new Choice("Your own maps", () => ChooseMap(back)),
+    ];
 
     /// <summary>Asks which map of their own the player wants to play or to change.</summary>
     /// <param name="back">What to do when they want neither.</param>
@@ -59,18 +78,19 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
             map.Name,
             WhomToLead,
             back,
-            [
-                .. map.StartsForPlayers().Select(number => GameSession.OnMap(content, map, number)).Select(offer => (offer.Leader, (Action)(() => ChooseDifficulty(offer, Again)))),
-                .. others,
-                ("Back", back),
-            ]);
+            [[.. map.StartsForPlayers().Select(number => Leader(content, map.Starts[number].Faction, map.Starts[number].Squads, () => ChooseDifficulty(GameSession.OnMap(content, map, number), Again)))]],
+            [.. others, ("Back", back)]);
 
         void Again() => ChooseStart(content, map, back);
     }
 
+    /// <summary>A button with the first lord of a faction on it.</summary>
+    private Choice Leader(GameContent content, FactionDef faction, IReadOnlyList<SquadSpec> army, Action pressed) =>
+        new(faction.Name, pressed, Person: Lords.Of(content, faction, army, stills));
+
     private void BringFaction(GameContent content, MapFile map, Action back)
     {
-        FactionForm form = new(content, Settings.Faction, asksForRival: false);
+        FactionForm form = new(content, Settings.Faction, asksForRival: false, stills);
         dialog.Ask("Your own faction", "Choose who you are.", back, form, ("Next", Next), ("Back", back));
 
         void Next()
@@ -101,18 +121,16 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
             "Random world",
             WhomToLead,
             back,
-            [
-                .. content.ReadyMadeFactions().Select(faction => (faction.Name, (Action)(() => ChooseRivals(content, [faction], Again)))),
-                ("Your own faction", () => CreateFaction(content, Again)),
-                ("Back", back),
-            ]);
+            [[.. content.ReadyMadeFactions().Select(faction => Leader(content, faction, content.StartingArmyOf(faction), () => ChooseRivals(content, [faction], Again)))]],
+            ("Your own faction", () => CreateFaction(content, Again)),
+            ("Back", back));
 
         void Again() => ChooseFaction(content, back);
     }
 
     private void CreateFaction(GameContent content, Action back)
     {
-        FactionForm form = new(content, Settings.Faction, asksForRival: true);
+        FactionForm form = new(content, Settings.Faction, asksForRival: true, stills);
         dialog.Ask("Your own faction", "Choose who you are and whom you fight, in a random world.", back, form, ("Next", Next), ("Back", back));
 
         void Next()
