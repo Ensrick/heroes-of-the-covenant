@@ -43,6 +43,24 @@ public class ChangeTests
         }
     }
 
+    /// <summary>The captains choose by it whom a spell helps most.</summary>
+    [Fact]
+    public void Whoever_shoots_twice_as_fast_does_twice_the_damage_per_second()
+    {
+        Assert.True(DamagePerSecond() > 0);
+        Assert.Equal(2 * DamagePerSecond(), DamagePerSecond(new SquadChange(Interval: -5000)));
+
+        static long DamagePerSecond(params SquadChange[] changes)
+        {
+            Battle battle = Start(changes);
+            while (!battle.Step().OfType<ShotFired>().Any())
+            {
+            }
+
+            return battle.DamagePerSecond(battle.Squads[0].Figures[0]);
+        }
+    }
+
     [Fact]
     public void Whoever_shoots_farther_stops_farther_away()
     {

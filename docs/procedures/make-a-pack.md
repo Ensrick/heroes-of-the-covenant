@@ -78,7 +78,7 @@ the culture, or only those of one `role`: `infantry`, `cavalry` or `missile`.
 ```
 
 A race can have `deeper` in `races.json`: what two picks of it change for its own versions of the nine types, and what
-three picks change instead. So it always has two entries.
+three picks change instead. So it always has two entries. One that is empty, `{}`, changes nothing.
 
 ```json
 "deeper": [

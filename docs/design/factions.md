@@ -49,6 +49,8 @@ picks of races.
 | Norse | Infantry does 10% more damage |
 | Medieval European | Riders have 6 more armour |
 
+- A point of armour counts as 1% here, because it changes the damage that somebody takes by about that or less. So 6 more
+  spare a rider 4 to 5% of it.
 - Customs hold in every battle, for all squads of the faction: those of its armies, its guards, and the recruits from
   [captured towns](settlements.md#captured-towns), who fight like the people of their ruler. That is the simplest rule,
   because a squad does not remember its people yet. It has to change when recruits keep their culture, as it is decided
@@ -92,11 +94,12 @@ needs.
 
 | Picks | Elves | Dwarves | Humans |
 |---|---|---|---|
-| two | strike and shoot 2% faster, shoot 3% farther | 1% more damage, 1 more armour | 2% faster, 1% more damage, 1 more armour |
-| three | strike and shoot 4% faster, shoot 6% farther | 2% more damage, 2 more armour | 3% faster, 2% more damage, 2 more armour |
+| two | strike and shoot 2% faster, shoot 3% farther | 2% more damage | 1% better at all of it: move, strike and shoot faster, shoot farther, more damage |
+| three | strike and shoot 4% faster, shoot 6% farther | 4% more damage | 2% better at all of it |
 
 - These numbers stand in for the improved versions and the special abilities, until those are decided. They are small,
-  so that one race is no better choice than a mixed people that picks the best from each.
+  so that one race is no better choice than a mixed people that picks the best from each. None of them is armour, which is
+  the same for all races.
 
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
