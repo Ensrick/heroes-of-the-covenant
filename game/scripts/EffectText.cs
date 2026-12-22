@@ -26,6 +26,8 @@ internal static class EffectText
                 + Offence(unit.Ranged?.Offence ?? 0)),
             (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),
             (unit.Braces, "Stop a charge if they stand still"),
+            (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
+            (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
@@ -46,7 +48,7 @@ internal static class EffectText
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
         string[] creatures =
         [
-            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
+            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
         return string.Join(

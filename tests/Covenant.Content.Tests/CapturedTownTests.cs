@@ -106,6 +106,20 @@ public class CapturedTownTests
         Assert.Equal("base:order-chaos", campaign.State.Armies.SelectMany(army => army.Squads).Single(squad => squad.Unit == "base:elf-archer").Faith);
     }
 
+    /// <summary>Creatures come for the faith and the culture of the town, and in all other towns for those of the ruler.</summary>
+    [Fact]
+    public void A_captured_town_calls_the_creatures_of_its_own_people()
+    {
+        Campaign campaign = OrderRules("order-air");
+        (Site town, Site home) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        town.Buildings.AddRange(["base:mages-tower", "base:summoning-circle", "base:larger-circle"]);
+        home.Buildings.AddRange(town.Buildings.Except(home.Buildings));
+        Assert.Equal(["base:wolf", "base:valkyrie"], CreaturesAt(town));
+        Assert.Equal(["base:lion", "base:marble-guardian"], CreaturesAt(home));
+
+        IEnumerable<string> CreaturesAt(Site site) => campaign.RecruitableTroops(site).Where(unit => !unit.TakesFollower).Select(unit => unit.Id);
+    }
+
     [Fact]
     public void A_town_belongs_to_the_people_of_the_closest_start()
     {

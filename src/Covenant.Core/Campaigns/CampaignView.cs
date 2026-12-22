@@ -435,6 +435,22 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
     }
 
+    /// <summary>
+    /// How many steps of a way are done at the end of each turn, this one first. Nobody knows today who will stand in the way
+    /// later, so it may take longer.
+    /// </summary>
+    /// <param name="squads">Those who march.</param>
+    public IReadOnlyList<int> StagesOf(TravelPlan plan, IReadOnlyCollection<Squad> squads)
+    {
+        List<int> stages = [plan.ReachableSteps];
+        while (stages[^1] < plan.Path.Steps.Count)
+        {
+            stages.Add(stages[^1] + StepsWith(FullMovement(squads), isRested: true, plan.Path.Steps.Skip(stages[^1])));
+        }
+
+        return stages;
+    }
+
     /// <summary>What it costs an army to get anywhere. Nobody can pass through others.</summary>
     /// <param name="limit">Tiles that cost more than this count as unreachable.</param>
     public TravelField TravelCosts(Army army, int limit = Pathfinder.Unreachable) => new(Map, army.Position, HostileTo(army.Owner), limit);
@@ -533,12 +549,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         return hostile;
     }
 
-    private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path)
+    private int StepsThisTurn(IReadOnlyCollection<Squad> squads, TravelPath path) =>
+        StepsWith(MovementLeft(squads), squads.All(squad => squad.Movement >= Content.Units[squad.Unit].March), path.Steps);
+
+    private static int StepsWith(int movement, bool isRested, IEnumerable<PathStep> way)
     {
-        int movement = MovementLeft(squads);
-        bool isRested = squads.All(squad => squad.Movement >= Content.Units[squad.Unit].March);
         int steps = 0;
-        foreach (PathStep step in path.Steps)
+        foreach (PathStep step in way)
         {
             // A rested army can always take one step, however rough the ground, so it can never be stuck.
             if (step.Cost > movement && !(steps == 0 && isRested))

@@ -13,6 +13,9 @@ public static class Factions
     /// <summary>Two colours that differ by less than this, from 0 to 255 in each of their three parts, are hard to tell apart.</summary>
     private const int LeastDistance = 90;
 
+    /// <summary>How often to try before the wishes for a game count as impossible.</summary>
+    private const int MostAttempts = 20;
+
     /// <summary>For whoever has a colour that is too much like that of somebody else. They are enough for eight players.</summary>
     private static readonly string[] Banners =
     [
@@ -24,41 +27,102 @@ public static class Factions
     public static FactionDef Create(GameContent content, string id, FaithDef faith, CultureDef culture, IReadOnlyList<string> races) =>
         new(id, faith.Name, Mix(content.Elements[faith.Elements[0]].Color, content.Elements[faith.Elements[1]].Color), faith.Id, culture.Id, races);
 
-    /// <summary>
-    /// Everyone who takes part in a game. If the chosen factions are too few, the ready-made ones join them, and then random
-    /// ones, each of another faith as long as there is one. Nobody's name or colour can be mistaken for anybody else's.
-    /// </summary>
-    /// <param name="chosen">They come first, in the same order.</param>
+    /// <summary>Everyone who takes part in a game for which nobody has chosen: the ready-made factions first, and then random ones.</summary>
     /// <param name="seed">The same seed always brings the same factions.</param>
-    public static IReadOnlyList<FactionDef> ForGame(GameContent content, IReadOnlyList<FactionDef> chosen, int count, ulong seed)
+    public static IReadOnlyList<FactionDef> ForGame(GameContent content, int count, ulong seed)
     {
         IReadOnlyList<FactionDef> readyMade = content.ReadyMadeFactions();
-        List<FactionDef> factions = [.. chosen, .. readyMade.Where(faction => !chosen.Any(faction.IsSamePeopleAs)).Take(count - chosen.Count)];
-        Rng rng = Rng.ForPurpose(seed, "factions");
-        for (int attempt = 0; factions.Count < count; attempt++)
-        {
-            if (attempt == 100 * count)
-            {
-                throw new ContentException([$"There are not enough faiths, cultures and races for {count} different factions."]);
-            }
+        IEnumerable<FactionWish> wishes = [.. readyMade.Take(count).Select(faction => FactionWish.For(content, faction)), .. Enumerable.Repeat(FactionWish.Any, Math.Max(0, count - readyMade.Count))];
+        return ForGame(content, [.. wishes], readyMade, seed);
+    }
 
-            FactionDef stranger = CreateRandom(content, factions, rng);
-            if (!factions.Exists(stranger.IsSamePeopleAs))
+    /// <summary>
+    /// Everyone who takes part in a game, one faction for every wish and in the same order. Whatever a wish leaves open is random,
+    /// but each has a faith that nobody else has, as long as there is one. Nobody meets their own people, and nobody's name or
+    /// colour can be mistaken for anybody else's.
+    /// </summary>
+    /// <param name="known">Factions that keep their name and their colour, if somebody wishes for these people.</param>
+    /// <param name="seed">The same seed always brings the same factions.</param>
+    public static IReadOnlyList<FactionDef> ForGame(GameContent content, IReadOnlyList<FactionWish> wishes, IReadOnlyList<FactionDef> known, ulong seed)
+    {
+        FactionDef[] peoples = [.. PeoplesOf(content)];
+        Rng rng = Rng.ForPurpose(seed, "factions");
+
+        // Whoever has the fewest choices goes first, above all of a faith. Even so, the luck of one can leave nobody for another.
+        FactionDef[][] fitting = [.. wishes.Select(wish => Array.FindAll(peoples, people => wish.IsFulfilledBy(content, people)))];
+        int[] order = [.. Enumerable.Range(0, wishes.Count).OrderBy(number => fitting[number].DistinctBy(people => people.Faith).Count()).ThenBy(number => fitting[number].Length)];
+        for (int attempt = 0; attempt < MostAttempts; attempt++)
+        {
+            if (Choose(content, wishes, order, peoples, rng) is { } chosen)
             {
-                factions.Add(stranger);
+                return NameAll(content, chosen, known);
             }
         }
 
-        // The ready-made ones keep the name and the colour that everybody knows.
-        List<FactionDef> known = factions.FindAll(readyMade.Contains);
-        foreach (int number in Enumerable.Range(0, factions.Count).Where(number => !known.Contains(factions[number])))
+        throw new ContentException([$"There are not {wishes.Count} different peoples who fit these choices. Nobody can meet their own people."]);
+    }
+
+    /// <returns>Null if nobody was left for one of the wishes.</returns>
+    private static FactionDef[]? Choose(GameContent content, IReadOnlyList<FactionWish> wishes, IReadOnlyList<int> order, IEnumerable<FactionDef> peoples, Rng rng)
+    {
+        List<FactionDef> free = [.. peoples];
+        FactionDef[] chosen = new FactionDef[wishes.Count];
+        List<FactionDef> taken = [];
+        foreach (int number in order)
         {
-            factions[number] = Distinguish(content, factions[number], known);
-            known.Add(factions[number]);
+            List<FactionDef> choices = free.FindAll(people => wishes[number].IsFulfilledBy(content, people));
+            if (choices.Count == 0)
+            {
+                return null;
+            }
+
+            string faith = LeastUsed(choices.Select(people => people.Faith), taken.Select(other => other.Faith));
+            choices.RemoveAll(people => people.Faith != faith);
+            string culture = LeastUsed(choices.Select(people => people.Culture), taken.Where(other => other.Faith == faith).Select(other => other.Culture));
+            choices.RemoveAll(people => people.Culture != culture);
+            FactionDef choice = choices[rng.Next(choices.Count)];
+            chosen[number] = Create(content, $"game:{number}", content.Faiths[choice.Faith], content.Cultures[choice.Culture], choice.Races);
+            taken.Add(choice);
+            free.RemoveAll(choice.IsSamePeopleAs);
+        }
+
+        return chosen;
+
+        string LeastUsed(IEnumerable<string> ids, IEnumerable<string> used)
+        {
+            ILookup<string, string> uses = used.ToLookup(id => id);
+            string[] rarest = [.. ids.Distinct().GroupBy(id => uses[id].Count()).MinBy(group => group.Key)!];
+            return rarest[rng.Next(rarest.Length)];
+        }
+    }
+
+    private static FactionDef[] NameAll(GameContent content, FactionDef[] factions, IReadOnlyList<FactionDef> known)
+    {
+        FactionDef?[] familiar = [.. factions.Select(faction => known.FirstOrDefault(faction.IsSamePeopleAs))];
+        List<FactionDef> named = [.. familiar.OfType<FactionDef>()];
+        for (int number = 0; number < factions.Length; number++)
+        {
+            if (familiar[number] is { } same)
+            {
+                factions[number] = same;
+                continue;
+            }
+
+            factions[number] = Distinguish(content, factions[number], named);
+            named.Add(factions[number]);
         }
 
         return factions;
     }
+
+    /// <summary>All peoples that there can be, always in the same order. They have no name and no colour yet.</summary>
+    private static IEnumerable<FactionDef> PeoplesOf(GameContent content) =>
+        from faith in content.Faiths.Keys.Order(StringComparer.Ordinal)
+        from culture in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
+        from first in culture.Races
+        from second in culture.Races
+        from third in culture.Races
+        select new FactionDef(string.Empty, string.Empty, string.Empty, faith, culture.Id, [first, second, third]);
 
     /// <summary>The same people with a name and a colour that cannot be mistaken for those of the others.</summary>
     public static FactionDef Distinguish(GameContent content, FactionDef faction, IEnumerable<FactionDef> others)
@@ -82,20 +146,6 @@ public static class Factions
         };
 
         double Distinctness(string color) => colors.Min(other => DistanceOf(color, other));
-    }
-
-    private static FactionDef CreateRandom(GameContent content, List<FactionDef> others, Rng rng)
-    {
-        FaithDef faith = LeastUsed(content.Faiths.Values, faith => faith.Id, others.Select(other => other.Faith));
-        CultureDef culture = LeastUsed(content.Cultures.Values, culture => culture.Id, others.Where(other => other.Faith == faith.Id).Select(other => other.Culture));
-        return Create(content, $"random:{others.Count}", faith, culture, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(_ => culture.Races[rng.Next(culture.Races.Count)])]);
-
-        T LeastUsed<T>(IEnumerable<T> choices, Func<T, string> idOf, IEnumerable<string> used)
-        {
-            ILookup<string, string> uses = used.ToLookup(id => id);
-            T[] rarest = [.. choices.GroupBy(choice => uses[idOf(choice)].Count()).MinBy(group => group.Key)!.OrderBy(idOf, StringComparer.Ordinal)];
-            return rarest[rng.Next(rarest.Length)];
-        }
     }
 
     private static double DistanceOf(string color, string other) => Math.Sqrt(Parse(color).Zip(Parse(other), (one, two) => (one - two) * (one - two)).Sum());

@@ -64,6 +64,24 @@ of its own needs these numbers:
   village with a `ceiling` can only build what gives work. `grows` says what a settlement can become:
   `{ "into": "base:town", "followers": 100, "price": 1000 }`.
 
+### Whom a unit follows
+
+Every faction has the nine types with `"conventional": true`. Anybody else joins those whom `follows` names:
+
+```json
+"building": "base:larger-circle", "takesFollower": false,
+"follows": [{ "faith": "marsh:mist" }, { "faith": "base:water", "culture": "base:celtic" }]
+```
+
+- Each entry can have a `faith`, a `culture` or both, and then both have to fit. One entry that fits is enough, and `{}`
+  fits everybody. Nobody recruits a unit without `follows`. It can still guard places and roam, and travel for hire with
+  `"mercenary": true`.
+- `building` is what has to stand before anybody can recruit it. With `"takesFollower": false` it comes by magic: it
+  needs no follower, and joins at Great Temples too.
+- In the open set each of the three circles has one creature for every faction. Those of the summoning circle and the
+  great circle follow a culture, and those of the larger circle a faith. If your pack has a faith or a culture of its
+  own, give it creatures, or it has none. A town leaves out what its owner has no use for, so that is no mistake.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record

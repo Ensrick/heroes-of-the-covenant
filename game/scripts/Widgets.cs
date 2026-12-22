@@ -7,6 +7,9 @@ internal static class Widgets
 {
     private const string HeadingType = "Heading";
 
+    /// <summary>The kind of button that the Enter key presses. It has a thicker frame.</summary>
+    public const string UsualButton = "UsualButton";
+
     /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
     public static void MakeExplanationsReadable()
     {
@@ -48,35 +51,71 @@ internal static class Widgets
     public static void MakeButtonsStandOut()
     {
         Theme theme = ThemeDB.GetDefaultTheme();
+        StyleBox usual = theme.GetStylebox("normal", nameof(Godot.Button));
         foreach (string type in (string[])[nameof(Godot.Button), nameof(OptionButton), nameof(CheckButton)])
         {
-            StyleBox before = theme.GetStylebox("normal", type);
-            foreach ((string state, string fill, string frame) in ((string, string, string)[])
-                [("normal", "343c4b", "a5854c"), ("hover", "4b5a73", "f3dfa8"), ("pressed", "2f6299", "ffffff"), ("hover_pressed", "3b78b8", "ffffff"), ("disabled", "1b1c20", "45403a")])
-            {
-                theme.SetStylebox(state, type, Framed(before, fill, frame));
-            }
-
+            FrameButtons(theme, type, theme.GetStylebox("normal", type), Vector2.Zero);
             theme.SetColor("font_pressed_color", type, Colors.White);
             theme.SetColor("font_hover_pressed_color", type, Colors.White);
             theme.SetColor("font_disabled_color", type, new Color("8b8f99"));
         }
 
+        theme.SetTypeVariation(UsualButton, nameof(Godot.Button));
+        FrameButtons(theme, UsualButton, usual, Vector2.Zero);
+
         // The same for a line or a number to write.
         theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
+    }
 
-        static StyleBoxFlat Framed(StyleBox before, string fill, string frame)
+    /// <summary>The same buttons with more room around their text, for windows. Lists that open and switches stay as they are.</summary>
+    public static Theme WideButtons()
+    {
+        Theme usual = ThemeDB.GetDefaultTheme();
+        Theme theme = new();
+        foreach ((string type, Vector2 more) in ((string, Vector2)[])
+            [(nameof(Godot.Button), new(10, 3)), (UsualButton, new(10, 3)), (nameof(OptionButton), Vector2.Zero), (nameof(CheckButton), Vector2.Zero)])
         {
-            StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
-            box.SetBorderWidthAll(1);
-            box.SetCornerRadiusAll(3);
+            FrameButtons(theme, type, usual.GetStylebox("normal", type), more);
+        }
+
+        return theme;
+    }
+
+    /// <param name="before">Says how much room there is around the text.</param>
+    /// <param name="more">How much is added on each side, and above and below.</param>
+    private static void FrameButtons(Theme theme, string type, StyleBox before, Vector2 more)
+    {
+        foreach ((string state, string fill, string frame) in ((string, string, string)[])
+            [("normal", "343c4b", "a5854c"), ("hover", "4b5a73", "f3dfa8"), ("pressed", "2f6299", "ffffff"), ("hover_pressed", "3b78b8", "ffffff"), ("disabled", "1b1c20", "45403a")])
+        {
+            StyleBoxFlat box = Framed(before, fill, frame);
             foreach (Side side in Enum.GetValues<Side>())
             {
-                box.SetContentMargin(side, before.GetMargin(side));
+                box.SetContentMargin(side, before.GetMargin(side) + (side is Side.Left or Side.Right ? more.X : more.Y));
             }
 
-            return box;
+            if (type == UsualButton)
+            {
+                box.SetBorderWidthAll(2);
+                box.BorderColor = state == "normal" ? Gilt : box.BorderColor;
+            }
+
+            theme.SetStylebox(state, type, box);
         }
+    }
+
+    /// <summary>A box with a fill and a frame, and as much room inside as another one has.</summary>
+    private static StyleBoxFlat Framed(StyleBox before, string fill, string frame)
+    {
+        StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(3);
+        foreach (Side side in Enum.GetValues<Side>())
+        {
+            box.SetContentMargin(side, before.GetMargin(side));
+        }
+
+        return box;
     }
 
     public static PanelContainer Panel()
@@ -122,15 +161,15 @@ internal static class Widgets
         yield return rest;
     }
 
-    /// <summary>Takes the pictures from all buttons in a part of the screen, where there is not enough room for them.</summary>
+    /// <summary>Takes the pictures of people away from a part of the screen where there is not enough room for them.</summary>
     public static void RemovePortraits(Node within)
     {
-        foreach (Button button in within.FindChildren("*", nameof(Godot.Button), recursive: true, owned: false).OfType<Button>())
+        foreach (Portrait portrait in within.FindChildren("*", nameof(Control), recursive: true, owned: false).OfType<Portrait>())
         {
-            foreach (Portrait portrait in button.GetChildren().OfType<Portrait>())
+            portrait.Hide();
+            if (portrait.GetParent() is Button button)
             {
                 button.Icon = null;
-                portrait.Hide();
             }
         }
     }
@@ -139,14 +178,16 @@ internal static class Widgets
     /// <param name="isDark">For somebody who waits for something else.</param>
     private static void AddPortrait(Button button, Person person, bool isDark)
     {
-        Vector2I size = new(40, 48);
+        Vector2I size = person.IsLeader ? new(56, 64) : new(40, 48);
         button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
-        Portrait portrait = new(person);
+        Portrait portrait = person.IsLeader ? new(person, largest: 0.7f) : new(person);
         button.AddChild(portrait);
         portrait.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
         const float Around = 4;
         (portrait.OffsetTop, portrait.OffsetBottom) = ((-size.Y / 2f) - Around, (size.Y / 2f) + Around);
-        portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
+
+        // Windows have more room around it. The button only knows that once it stands in one.
+        button.Resized += () => portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
         portrait.Modulate = isDark ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
     }
 

@@ -119,9 +119,9 @@ numbers are in the files of the units.
 - Food trades at half the price of the other goods, both ways: two units of it are worth as much as one of drink, however
   many there are. So 20 left over bring 10 gold, and 20 missing cost 12.
 - Ten followers eat one food per turn, at home and on their way, rounded up for the whole realm. A squad eats at least
-  as much as it drinks: 3 to 5 on foot, 8 or 9 for riders, and 4 to 10 for beasts and giants. Champions, the undead and
-  creatures of stone eat nothing. Guards and armies at a place of their side need less food, as they need less of
-  everything.
+  as much as it drinks: 3 to 5 on foot, 8 or 9 for riders, and 4 to 10 for beasts and giants. Champions, the dead,
+  demons, walking trees, water spirits, valkyries and creatures of stone or steel eat nothing. Guards and armies at a
+  place of their side need less food, as they need less of everything.
 - Hunger strikes in proportion to the part of all food that is missing. If there is none at all, each follower, at home or
   on their way, leaves with a chance of 20% and starves with a chance of 10%, and every soldier who eats loses 20% of
   their full health. If half of it is missing, all of that is half as much. Guards suffer like armies, and do not heal
