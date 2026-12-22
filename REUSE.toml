@@ -37,6 +37,12 @@ path = [
 SPDX-FileCopyrightText = "2026 Ensrick and contributors"
 SPDX-License-Identifier = "MIT"
 
+# Pictures of the game, taken by its own self-test in CI. Everything in them is drawn by the game.
+[[annotations]]
+path = "docs/pictures/*.webp"
+SPDX-FileCopyrightText = "2026 Ensrick and contributors"
+SPDX-License-Identifier = "MIT"
+
 [[annotations]]
 path = "game/fonts/Almendra-Bold.ttf"
 SPDX-FileCopyrightText = "2011-2012 Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'"
