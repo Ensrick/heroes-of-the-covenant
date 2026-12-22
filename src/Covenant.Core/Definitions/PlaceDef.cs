@@ -9,7 +9,19 @@ public enum PlaceKind
     Village,
     Temple,
     Town,
+
+    /// <summary>A few people who live from the land. Nobody settles, builds or recruits there.</summary>
+    Hamlet,
 }
+
+/// <summary>
+/// What a hamlet gets out of the land. The player never deals with it: it goes to a settlement of the same side, which makes
+/// gold and goods out of it, each of them as soon as a building stands there that lets followers make the same.
+/// </summary>
+/// <param name="Name">What it is called in the middle of a sentence.</param>
+/// <param name="Income">Gold that can be made out of it every turn.</param>
+/// <param name="Yields">Goods that can be made out of it every turn.</param>
+public sealed record RawDef(string Name, int Income = 0, Goods Yields = default);
 
 /// <summary>What a settlement becomes when enough followers live there.</summary>
 /// <param name="Into">Id of the <see cref="PlaceDef"/>.</param>
@@ -27,13 +39,16 @@ public sealed record GrowthDef(string Into, int Followers, int Price);
 /// <param name="Garrison">Guards who stand here from the beginning for whoever starts here. They count as followers on guard.</param>
 /// <param name="Yields">Goods for its owner every turn.</param>
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
-/// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none.</param>
+/// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none. A hamlet never lies anywhere else.</param>
+/// <param name="Beside">Land or water of which there has to be some right next to it in random worlds. It does not matter if there is none.</param>
 /// <param name="Buildings">What stands here from the beginning.</param>
 /// <param name="Followers">Followers who live here when the game begins. Whoever owns the place can count on them.</param>
 /// <param name="Fame">What it adds to the fame of its owner, which brings new followers.</param>
 /// <param name="Room">Squads of guards that it has room for. Each of them is a follower, and room alone brings nobody.</param>
 /// <param name="Workplaces">Followers who find work in each of its industries, see <see cref="BuildingDef.Pays"/>.</param>
 /// <param name="Grows">What it can become. Null when it stays what it is.</param>
+/// <param name="Raw">What a hamlet gets out of the land. Null for one whose goods need no work, and for all other places.</param>
+/// <param name="Pull">How strongly a settlement draws the raw goods of hamlets. Twice as much reaches twice as far.</param>
 /// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
 public sealed record PlaceDef(
     string Id,
@@ -51,12 +66,15 @@ public sealed record PlaceDef(
     int Healing = 0,
     int Sight = 0,
     IReadOnlyList<string>? Terrains = null,
+    IReadOnlyList<string>? Beside = null,
     IReadOnlyList<string>? Buildings = null,
     int Followers = 0,
     int Fame = 0,
     int Room = 0,
     int Workplaces = 0,
     GrowthDef? Grows = null,
+    RawDef? Raw = null,
+    int Pull = 1,
     PlaceShape? Shape = null)
 {
     public const int HighestTier = 4;
@@ -67,6 +85,7 @@ public sealed record PlaceDef(
         PlaceKind.Town => PlaceShape.Town,
         PlaceKind.Village => PlaceShape.Village,
         PlaceKind.Temple => PlaceShape.Temple,
+        PlaceKind.Hamlet => PlaceShape.Fields,
         _ => PlaceShape.Cave,
     };
 
@@ -75,6 +94,9 @@ public sealed record PlaceDef(
 
     /// <summary>Whether a building could ever stand here. Villages only have those that give work.</summary>
     public bool HasRoomFor(BuildingDef building) => building.Tier <= Ceiling && (HasGuilds || building.Pays);
+
+    /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair nor a hamlet.</summary>
+    public bool IsSettled => Kind is not (PlaceKind.Lair or PlaceKind.Hamlet);
 
     public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }

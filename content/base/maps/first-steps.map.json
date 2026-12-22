@@ -678,6 +678,154 @@
           "level": 2
         }
       ]
+    },
+    {
+      "id": "north-fields",
+      "place": "base:fields",
+      "name": "North fields",
+      "x": 14,
+      "y": 24,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-fields",
+      "place": "base:fields",
+      "name": "South fields",
+      "x": 74,
+      "y": 72,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-vineyard",
+      "place": "base:vineyard",
+      "name": "North vineyard",
+      "x": 20,
+      "y": 30,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-vineyard",
+      "place": "base:vineyard",
+      "name": "South vineyard",
+      "x": 68,
+      "y": 66,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-pasture",
+      "place": "base:pasture",
+      "name": "North pasture",
+      "x": 30,
+      "y": 24,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:wolf",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-pasture",
+      "place": "base:pasture",
+      "name": "South pasture",
+      "x": 58,
+      "y": 72,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:wolf",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-mine",
+      "place": "base:mine",
+      "name": "North mine",
+      "x": 18,
+      "y": 38,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-mine",
+      "place": "base:mine",
+      "name": "South mine",
+      "x": 70,
+      "y": 58,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "north-fishery",
+      "place": "base:fishery",
+      "name": "North fishing huts",
+      "x": 28,
+      "y": 37,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "south-fishery",
+      "place": "base:fishery",
+      "name": "South fishing huts",
+      "x": 60,
+      "y": 59,
+      "loot": 0,
+      "guards": [
+        {
+          "unit": "base:bandit",
+          "level": 1
+        }
+      ]
     }
   ]
 }

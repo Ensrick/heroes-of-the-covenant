@@ -170,7 +170,8 @@ public sealed partial class Campaign
             return "refusal.unknown-place";
         }
 
-        if (PlaceOf(to).Kind == PlaceKind.Lair)
+        // A hamlet has room for guards, but followers who live there would have nothing to do.
+        if (!PlaceOf(to).IsSettled && (order.Guard is null || PlaceOf(to).Kind == PlaceKind.Lair))
         {
             return "refusal.nobody-lives-there";
         }

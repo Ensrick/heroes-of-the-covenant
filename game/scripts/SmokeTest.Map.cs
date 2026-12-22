@@ -192,6 +192,48 @@ internal sealed partial class SmokeTest
         string Listed() => string.Join(" | ", main.TurnList.Rows.Select(row => row.Text));
     }
 
+    /// <summary>Hamlets of every kind around the capital. The panel says where their raw goods go, and what is still missing there.</summary>
+    private async Task OwnHamlets()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Check(main.TurnList.Rows.Any(row => row.Text.Contains("a hamlet", StringComparison.Ordinal)), "the list names hamlets");
+        Site[] hamlets = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Hamlet).DistinctBy(site => site.Place)];
+        Check(hamlets.Length == 5, $"the first map has hamlets of all kinds, not {hamlets.Length}");
+        Arrange(session, () =>
+        {
+            capital.Buildings.Clear();
+            foreach (Site hamlet in hamlets)
+            {
+                hamlet.Owner = session.HumanPlayer;
+            }
+        });
+        foreach (Site hamlet in hamlets)
+        {
+            await LookAt(hamlet);
+            Check(
+                !ButtonsNamed("Enter town").Any() && !ButtonsNamed("Enter village").Any() && !ButtonsNamed("Followers").Any(),
+                $"nobody lives in {hamlet.Name}, so nobody enters it like a town");
+            await Photograph($"hamlet-{campaign.PlaceOf(hamlet).Id.Split(':')[^1]}");
+        }
+
+        Site mine = hamlets.Single(site => campaign.PlaceOf(site).Appearance == PlaceShape.Mine);
+        await LookAt(mine);
+        Check(main.PlacePanel.Words.Contains($"goes to {capital.Name}. Still to build there: ", StringComparison.Ordinal), $"the panel says what the ore needs, not \"{main.PlacePanel.Words}\"");
+        Arrange(session, () => mine.Owner = Player.Nobody);
+        await LookAt(mine.Position);
+        await ClickOn(mine.Position);
+        Check(main.PlacePanel.Words.Contains("comes from here", StringComparison.Ordinal), $"the panel says what others could make of the ore, not \"{main.PlacePanel.Words}\"");
+        await Photograph("hamlet-of-others");
+        Arrange(session, () => mine.Owner = session.HumanPlayer);
+        int armaments = campaign.YieldsOf(session.HumanPlayer).Armaments;
+        Arrange(session, () => capital.Buildings.Add("base:smithy"));
+        Check(campaign.YieldsOf(session.HumanPlayer).Armaments > armaments, "a smithy makes armaments of the ore, even if nobody works there");
+    }
+
     /// <summary>The occupied temple that is closest to the capital of the player.</summary>
     private static Site TempleOf(GameSession session)
     {

@@ -304,6 +304,9 @@ internal static class EffectText
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
     }
 
+    /// <summary>"One, two and three."</summary>
+    public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+
     /// <summary>The same as the end of a sentence about several troops, like "do 5% more damage and have 4 less armour".</summary>
     private static string Does(SquadChange change)
     {
@@ -315,8 +318,7 @@ internal static class EffectText
             (change.Attack, $"do {Percent(change.Attack)}% {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
         ];
-        string[] texts = [.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)];
-        return texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+        return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 
         static int Percent(int share) => Math.Abs(share) / 100;
     }
