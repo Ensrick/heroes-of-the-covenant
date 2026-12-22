@@ -92,6 +92,31 @@ public sealed class GrowthTests : IDisposable
         Assert.Equal("refusal.not-your-place", campaign.Execute(new KeepFollowers(village.Id, true)).Refusal);
     }
 
+    /// <summary>A village that is only called after what it is would have the wrong name afterwards. Any other name stays.</summary>
+    [Theory]
+    [InlineData("Brewing village", "Town")]
+    [InlineData("Riverside", "Riverside")]
+    public void A_town_is_no_longer_called_a_village(string name, string then)
+    {
+        MapFile map = Map();
+        (Campaign campaign, Site village, _) = WithVillage(followers: 100, map with { Sites = [map.Sites[0] with { Name = name }, map.Sites[1]] });
+        Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        Assert.Equal(then, village.Name);
+    }
+
+    /// <summary>Of the new followers that cannot be spread evenly, the first go where the player wants them, not where the fewest live.</summary>
+    [Fact]
+    public void A_village_that_is_to_grow_gets_those_who_are_left_over()
+    {
+        MapFile map = Map();
+        (Campaign campaign, Site village, _) = WithVillage(followers: 30, map with { Sites = [.. map.Sites, new MapSite("other", "base:village", "Other", 20, 20, 0, [])] });
+        Site other = campaign.State.Sites[2];
+        (other.Owner, other.Followers, village.KeepsEveryone) = (0, 0, true);
+        campaign.State.Players[0].FameLeftOver = (3 * Content.Rules.Followers.Fame) - campaign.FameOf(0);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((32, 1), (village.Followers, other.Followers));
+    }
+
     [Fact]
     public void A_village_with_enough_followers_becomes_a_town()
     {
