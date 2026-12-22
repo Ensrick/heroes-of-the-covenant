@@ -6,12 +6,12 @@ public sealed record SquadSpec(string Unit, int Level = 1);
 public enum PlaceKind
 {
     Lair,
-    Village,
-    Temple,
-    Town,
 
     /// <summary>A few people who live from the land. Nobody settles, builds or recruits there.</summary>
     Hamlet,
+    Village,
+    Temple,
+    Town,
 }
 
 /// <summary>
