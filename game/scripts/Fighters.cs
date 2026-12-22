@@ -14,7 +14,7 @@ internal sealed record Fighter(int Squad, int Figures, int Health, SquadState St
 internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter> Squads)
 {
     /// <summary>The most cards beside each other.</summary>
-    private const int Columns = 9;
+    private const int Columns = 7;
 
     private int Figures => Squads.Sum(fighter => fighter.Figures);
 
@@ -27,7 +27,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
     public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left, IReadOnlyDictionary<int, int> levels)
     {
         int lost = Figures - Squads.Sum(fighter => left[fighter.Squad].Figures);
-        string losses = lost == 0 ? "nobody has fallen" : lost == Figures ? $"all {Figures} have fallen" : $"{lost} of {Figures} have fallen";
+        string losses = lost == 0 ? "nobody fell" : lost < Figures ? $"{lost} of {Figures} fell" : lost == 1 ? "fallen" : $"all {Figures} fell";
         return Show($"{Name}, {losses}", Squads.Select(fighter =>
         {
             SquadLeft now = left[fighter.Squad];
@@ -49,7 +49,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
         GridContainer cards = new() { Columns = Columns };
         foreach ((SquadState state, string hint) in squads)
         {
-            SquadCard card = new(isChoice: false) { TooltipText = hint };
+            SquadCard card = new(isChoice: false, isLarge: true) { TooltipText = hint };
             card.Show(state);
             cards.AddChild(card);
         }
