@@ -275,7 +275,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
   it withdraws to a place of its own, and without one it goes on.
 - An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
-- It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
+- It marches two tiles at a time and thinks again after that, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
 - Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
   land where nobody has looked for long. So the computer also finds a rival who hides. A lord only goes when none of

@@ -18,7 +18,7 @@ public sealed class WorldMap
         Grid = grid;
         _tiles = [.. tiles];
         _moveCosts = Array.ConvertAll(_tiles, terrain => terrain.MoveCost);
-        (CheapestTile, MostExpensiveStep) = Extremes();
+        MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
     }
 
     /// <summary>The same world with other terrain on some of its tiles.</summary>
@@ -32,16 +32,13 @@ public sealed class WorldMap
             (_tiles[tile], _moveCosts[tile]) = (terrain, terrain.MoveCost);
         }
 
-        (CheapestTile, MostExpensiveStep) = Extremes();
+        MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
     }
 
     public Torus Grid { get; }
 
     /// <summary>No step on this map costs more than this.</summary>
     public int MostExpensiveStep { get; }
-
-    /// <summary>What a straight step onto the cheapest passable tile of this map costs.</summary>
-    internal int CheapestTile { get; }
 
     public TerrainDef TerrainAt(GridPoint point) => _tiles[Grid.IndexOf(point)];
 
@@ -57,11 +54,15 @@ public sealed class WorldMap
     /// <summary>A diagonal step may not cut the corner of an impassable tile.</summary>
     /// <param name="around">See <see cref="Torus.NeighboursOf"/>.</param>
     /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
-    internal bool CanStep(ReadOnlySpan<int> around, int direction)
+    internal bool CanStep(ReadOnlySpan<int> around, int direction) => _moveCosts[around[direction]] > 0 && !CutsCorner(around, direction);
+
+    /// <summary>Whether a step would go over the corner of an impassable tile. The step back does so too.</summary>
+    /// <param name="around">See <see cref="Torus.NeighboursOf"/>.</param>
+    /// <param name="direction">Number of one of the <see cref="Torus.Directions"/>.</param>
+    internal bool CutsCorner(ReadOnlySpan<int> around, int direction)
     {
         const int Straight = Torus.StraightDirections;
-        return _moveCosts[around[direction]] > 0
-            && (direction < Straight || (_moveCosts[around[direction - Straight]] > 0 && _moveCosts[around[(direction + 1) % Straight]] > 0));
+        return direction >= Straight && (_moveCosts[around[direction - Straight]] == 0 || _moveCosts[around[(direction + 1) % Straight]] == 0);
     }
 
     /// <summary>What it costs to step onto a tile, if that is possible.</summary>
@@ -86,17 +87,5 @@ public sealed class WorldMap
         }
 
         return found;
-    }
-
-    private (int CheapestTile, int MostExpensiveStep) Extremes()
-    {
-        (int least, int most) = (int.MaxValue, 0);
-        foreach (int cost in _moveCosts)
-        {
-            least = cost > 0 && cost < least ? cost : least;
-            most = Math.Max(most, cost);
-        }
-
-        return (least, most * Torus.DiagonalStep / Torus.StraightStep);
     }
 }

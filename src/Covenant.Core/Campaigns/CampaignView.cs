@@ -339,13 +339,14 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
 
     /// <summary>What moving would do, for showing the path before committing to it.</summary>
     /// <param name="squads">Those who march. Null when everyone does.</param>
-    public TravelPlan? PlanTravel(Army army, GridPoint to, IReadOnlyCollection<Squad>? squads = null)
+    /// <param name="costs">The <see cref="TravelCosts"/> of the army, if they are known already.</param>
+    public TravelPlan? PlanTravel(Army army, GridPoint to, IReadOnlyCollection<Squad>? squads = null, TravelField? costs = null)
     {
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
         bool endsInBattle = hostile.Contains(destination);
-        if (Pathfinder.Find(Map, army.Position, destination, hostile) is not { } path)
+        if ((costs ?? new TravelField(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {
             return null;
         }

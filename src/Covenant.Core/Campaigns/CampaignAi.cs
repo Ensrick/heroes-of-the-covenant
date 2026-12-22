@@ -13,6 +13,9 @@ public static class CampaignAi
     /// <summary>A leading army that finds no safe way to any of this many goals stays where it is, or withdraws.</summary>
     private const int MostPlans = 8;
 
+    /// <summary>How many tiles an army marches before the computer thinks again, so that whatever it meets can change the plan.</summary>
+    private const int TilesAtATime = 2;
+
     /// <summary>
     /// Whether it is up to the computer to go on. A human may have something to do first: a turn of their own, an attack to
     /// answer, or the end of the game. Their own defeat counts, as the others could go on for ever.
@@ -50,8 +53,7 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// What the active player, or the roaming creatures, should do next. Armies march one tile at a time, so that whatever
-    /// they meet can change the plan. The same view always gives the same answer.
+    /// What the active player, or the roaming creatures, should do next. The same view always gives the same answer.
     /// </summary>
     /// <param name="campaign">The view of the active player. Only the creatures may know everything, because they do not use it.</param>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
@@ -270,7 +272,8 @@ public static class CampaignAi
     /// <param name="threats">Null for creatures, which fear nobody.</param>
     private static MoveArmy? ChooseStep(CampaignView campaign, Army army, Threats? threats)
     {
-        TravelPlan? plan = threats is null ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army)).FirstOrDefault() : ChoosePlan(campaign, army, threats);
+        TravelField costs = campaign.TravelCosts(army);
+        TravelPlan? plan = threats is null ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army, costs), costs).FirstOrDefault() : ChoosePlan(campaign, army, threats, costs);
         if (plan is null or { ReachableSteps: 0 })
         {
             return null;
@@ -279,7 +282,7 @@ public static class CampaignAi
         // Nobody can stop where a friend stands. The last tile in reach is always free, or the goal itself. If that is a friend
         // who has no room left, the army waits.
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
-        int stop = way.FindIndex(tile => campaign.ArmyAt(tile) is null);
+        int stop = way.FindIndex(Math.Min(TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
         GridPoint to = stop < 0 ? way[^1] : way[stop];
         return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
     }
@@ -295,10 +298,10 @@ public static class CampaignAi
     /// any places it goes on as if nobody was there.
     /// </summary>
     /// <returns>Null when the army should stay where it is.</returns>
-    private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats)
+    private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
-        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats));
+        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs), costs);
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
         if (best is not null || !threats.IsDangerous(army.Position, army))
@@ -306,9 +309,8 @@ public static class CampaignAi
             return best;
         }
 
-        TravelField costs = campaign.TravelCosts(army);
         List<GridPoint> refuges = [.. threats.Places.OrderBy(place => threats.IsDangerous(place, army)).ThenBy(costs.CostOf)];
-        return refuges.Count == 0 ? plans.FirstOrDefault() : refuges[0] == army.Position ? null : PlansFor(campaign, army, refuges).FirstOrDefault();
+        return refuges.Count == 0 ? plans.FirstOrDefault() : refuges[0] == army.Position ? null : PlansFor(campaign, army, refuges, costs).FirstOrDefault();
     }
 
     /// <summary>
@@ -316,10 +318,10 @@ public static class CampaignAi
     /// Whoever has marched already stays until tomorrow, because a step towards another goal would lead away from the best one.
     /// A friend who has no room for the army is no goal at all.
     /// </summary>
-    private static IEnumerable<TravelPlan> PlansFor(CampaignView campaign, Army army, IEnumerable<GridPoint> goals)
+    private static IEnumerable<TravelPlan> PlansFor(CampaignView campaign, Army army, IEnumerable<GridPoint> goals, TravelField costs)
     {
         bool isRested = CampaignView.MovementLeft(army.Squads) >= campaign.FullMovement(army.Squads);
-        return goals.Where(goal => CanEnter(campaign, army, goal)).Select(goal => campaign.PlanTravel(army, goal)).OfType<TravelPlan>()
+        return goals.Where(goal => CanEnter(campaign, army, goal)).Select(goal => campaign.PlanTravel(army, goal, costs: costs)).OfType<TravelPlan>()
             .Where(plan => plan.ReachableSteps > 0 || !isRested);
     }
 
@@ -332,7 +334,7 @@ public static class CampaignAi
         && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads ? lead : null;
 
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
-    private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats)
+    private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         GameRules rules = campaign.Content.Rules;
 
@@ -342,7 +344,7 @@ public static class CampaignAi
             : [];
         if (waiting.Length > 0)
         {
-            foreach ((Site place, int _) in campaign.TravelCosts(army).Closest(waiting, site => site.Position))
+            foreach ((Site place, int _) in costs.Closest(waiting, site => site.Position))
             {
                 yield return place.Position;
             }
@@ -361,7 +363,6 @@ public static class CampaignAi
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > rules.Opponent.Patience;
-        TravelField costs = campaign.TravelCosts(army);
         ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice, target => target.Position);
         IEnumerable<GridPoint> others = Closest(targets[false]);
         foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
