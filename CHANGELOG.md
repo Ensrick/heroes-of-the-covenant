@@ -7,6 +7,12 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
+  Each new one is answered where it was given. H tells the selected squads to hold.
+- The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
+- Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
+  what it has done. While it is aimed, one sees how far it reaches and whom.
+- A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
 - The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
   "Continue" goes on with the game that was saved last. The options and the controls are there, too.
 - Whoever leads a faction is shown where the player chooses one, and beside a faction of their own.
@@ -18,6 +24,8 @@ and maps carry their own format versions.
 - Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
   and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
   roads bend, and a battlefield ends in stones and tall grass instead of a line.
+- Celtic, Norse and medieval European villages and towns look different on the map. A place keeps the houses of the
+  faction that started closest to it.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is

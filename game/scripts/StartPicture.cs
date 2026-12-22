@@ -21,6 +21,7 @@ internal sealed partial class StartPicture : TileView
     private readonly Torus _grid;
     private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands;
     private readonly Dictionary<GridPoint, PlaceShape> _places;
+    private readonly Dictionary<GridPoint, HouseShape> _houses;
     private readonly Dictionary<GridPoint, Color> _owners;
 
     public StartPicture(GameContent content, MapFile map)
@@ -30,6 +31,7 @@ internal sealed partial class StartPicture : TileView
         _grid = new Torus(map.Rows[0].Length, map.Rows.Count);
         _lands = map.Legend.ToDictionary(land => land.Key[0], land => (new Color(content.Terrains[land.Value].Color), content.Terrains[land.Value].Shape));
         _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place].Appearance);
+        _houses = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.HousesOf(content, site));
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
         Cover([.. _places.Select(place => (place.Key, place.Value))]);
     }
@@ -74,7 +76,7 @@ internal sealed partial class StartPicture : TileView
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(
-        centre, _places[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : new Color(Factions.ColorOfNobody), isDangerous: false,
+        centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : new Color(Factions.ColorOfNobody), isDangerous: false,
         (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _places.TryGetValue(tile, out PlaceShape shape) ? shape : null;

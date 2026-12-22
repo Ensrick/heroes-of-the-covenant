@@ -524,10 +524,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
+        float zoom = view.Zoom;
         await LookAroundTheField(view);
         await CastASpell(view);
         await FightHandToHand(view);
+        await GiveOrdersThatShow(view);
         await Choose("Automatic");
+        await WatchBlowsAndShots(view);
         int played = main.Sounds.Played;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
@@ -536,7 +539,19 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);
-        await WaitUntil(() => main.Dialog.Visible);
+        await WaitUntil(() => view.Battle.IsOver);
+        await Click(EmptiestSpot(view), MouseButton.Right);
+        await Press(Key.Escape);
+        Check(view.IsEnding, "whoever is just giving orders when the last blow falls does not skip the end");
+        await WaitUntil(() => view.Result is not null);
+        Check(view.Zoom > zoom, $"the view has closed in on the fight, from {zoom} to {view.Zoom}");
+        Check(!main.Dialog.Visible && main.CurrentBattle == view && view.IsEnding, "the field stays for a moment after the last blow");
+        await WaitUntil(() => view.ResultStrength == 1);
+        await Photograph("victory");
+        await Press(Key.Space);
+        Check(view.IsEnding && !view.IsPaused, "Space, which pauses a battle, does not cut its end short");
+        await Press(Key.Enter);
+        Check(main.CurrentBattle is null && main.Dialog.Visible, "Enter does");
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
@@ -1252,10 +1267,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("attacked");
 
         await Choose("Fight");
-        Check(main.CurrentBattle!.Side == Battle.Defender, "the player leads the defence");
+        BattleView view = main.CurrentBattle!;
+        Check(view.Side == Battle.Defender, "the player leads the defence");
         await Choose("Retreat");
         await Press(Key.Space);
-        await WaitUntil(() => main.Dialog.Visible);
+        await WaitUntil(() => view.ResultStrength == 1);
+        Check(view.Result == "Defeat", $"whoever leaves the field has lost the battle, not \"{view.Result}\"");
+        await Photograph("defeat");
+        await Click(view.FreeArea().GetCenter());
+        Check(main.CurrentBattle is null && main.Dialog.Visible, "a click goes on to the result");
         Check(session.HumanArmies.Contains(ours), "an army that retreats survives");
 
         while (!session.IsOver)
@@ -1702,6 +1722,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-offer");
         await Choose("Fight");
         await Photograph("large-battle");
+        BattleView view = main.CurrentBattle!;
+        await Press(Key.Key1);
+        await MoveMouse(SpotOn(view, view.Battle.Squads.First(squad => squad.Side != view.Side)), Vector2.Zero, 0);
+        Check(view.IsTooFar, "a spell can be aimed with large text too");
+        await Photograph("large-aim");
+        await Press(Key.Escape);
         await Press(Key.F);
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
         Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
@@ -1711,7 +1737,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!swap.IsOn, "they shoot again");
 
         // While an explanation shows, Esc only closes it.
-        BattleView view = main.CurrentBattle!;
         Arena arena = view.Battle.Arena;
         await MoveMouse(view.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile / 2, arena.Height * BattlePoint.Tile / 2)), Vector2.One, 0);
         await Press(Key.Escape);
@@ -1772,17 +1797,34 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!main.World.ShowsWays, "W hides them again");
     }
 
-    /// <summary>Only the first blow of a battle pauses it, and only for a player who gives the orders.</summary>
+    /// <summary>
+    /// Only the first blow of a battle pauses it, and only for a player who gives the orders. Whatever is seen of a battle does
+    /// not change it: one that nobody sees goes the same way.
+    /// </summary>
     private async Task TakeOverAFastBattle()
     {
         BattleView view = main.CurrentBattle!;
+        Battle unseen = main.Session!.CreatePendingBattle();
         await Choose("Automatic");
         await Press(Key.Space);
-        await WaitUntil(() => view.Battle.Figures.Any(figure => !figure.IsAlive));
+        await WaitUntil(() => view.Battle.Figures.Count(figure => !figure.IsAlive) >= 6);
+        BattleAi[] captains = [new(1 - view.Side), new(view.Side)];
+        while (unseen.Tick < view.Battle.Tick)
+        {
+            Array.ForEach(captains, captain => captain.Act(unseen));
+            unseen.Step();
+        }
+
+        Check(unseen.Hash() == view.Battle.Hash(), "a battle goes the same way whether somebody sees it or not");
         await Choose("Automatic");
         int tick = view.Battle.Tick;
         await WaitUntil(() => view.IsPaused || view.Battle.IsOver || view.Battle.Tick > tick + Battle.TicksPerSecond);
         Check(!view.IsPaused, "taking over a battle in full swing does not pause it");
+        await WaitUntil(() => view.ResultStrength == 1);
+        await Photograph("large-victory");
+        await WaitUntil(() => main.CurrentBattle is null);
+        Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
+        await Photograph("large-result");
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>
@@ -1852,7 +1894,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
             GameSession.LoadContent();
         }
 
-        await WalkIntoBattle("pictures-world");
+        GameSession session = await WalkIntoBattle("pictures-world");
+        CampaignState state = session.Truth.State;
+        Arrange(session, () =>
+        {
+            // The leader knows more spells than the first one, and does not run out of mana.
+            state.Sites.First(site => site.Owner == session.HumanPlayer).Buildings.AddRange(["base:library", "base:larger-library"]);
+            session.HumanArmies.First().Squads.Where(squad => squad.Mana > 0).ToList().ForEach(squad => squad.Mana = 400);
+        });
         SquadCard[] cards = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>()];
         Check(cards.Any(card => card.HasStill) && !cards.All(card => card.HasStill), "cards show the same pictures");
         GameSession.ContentFolder = own;
@@ -1863,24 +1912,37 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => view.HasSprites);
         await WaitUntil(() => players.All(player => player.Shown is not null));
         await Photograph("pictures");
-        await Choose("Automatic");
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
-        await RunUntil(view, () =>
-        {
-            seen.UnionWith(onTheScreen);
-            return view.Battle.Tick > 8 * Battle.TicksPerSecond;
-        });
+        BattleSquad caster = view.Caster!;
+        await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
+        await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
+        await Choose("Automatic");
+        await Watch(() => view.Effects.Bursts >= 2);
         await Photograph("pictures-fight");
-        await RunUntil(view, () =>
-        {
-            seen.UnionWith(onTheScreen);
-            return view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]);
-        });
+        await Watch(() => view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]));
         Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
             $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
         await WaitUntil(() => !GodotObject.IsInstanceValid(view) || !view.IsInsideTree() || view.HasSprites);
         Directory.Delete(folder, recursive: true);
+
+        Task Watch(Func<bool> isDone) => RunUntil(view, () =>
+        {
+            seen.UnionWith(onTheScreen);
+            return isDone();
+        });
+
+        async Task SeeSpell(string name, BattleSquad target, string picture)
+        {
+            int number = caster.Spells.Index().First(spell => spell.Item.Name == name).Index;
+            await Press(Key.Key1 + number);
+            await Click(SpotOn(view, target));
+            Check(caster.Order == SquadOrder.Cast(number, target.Index), $"the caster can cast {name}");
+            int mana = caster.Mana;
+            await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
+            Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
+            await Photograph(picture);
+        }
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
@@ -1895,6 +1957,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(view.AimedSpell == 0 && button.IsOn && main.Message.StartsWith($"{spell}: click on", StringComparison.Ordinal),
             $"a digit picks a spell, its button shows it, and the top bar says how to cast it, not \"{main.Message}\"");
         await MoveMouse(SpotOn(view, target), Vector2.Zero, 0);
+        Check(view.Lit.ToHashSet().SetEquals(view.Battle.AffectedBy(caster.Spells[0], target)), "exactly those are marked whom the spell would reach");
+        Check(view.IsTooFar, "it says that the caster has to walk before the spell reaches them");
         await Photograph("aim");
         await Press(Key.Escape);
         Check(view.AimedSpell is null && !button.IsOn && !main.Dialog.Visible && main.Message == Main.BattleHint,
@@ -1905,18 +1969,57 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(view.AimedSpell is null && !main.Dialog.Visible && caster.Order == before && main.Message == Main.BattleHint,
             $"a right-click puts the spell away too, nothing is cast, and the top bar says again how to fight, not \"{main.Message}\"");
 
+        CheckReach();
+
         await Press(Key.Key1);
         await Click(SpotOn(view, target));
         Check(caster.Order == SquadOrder.Cast(0, target.Index) && main.Message == Main.BattleHint,
             $"a click on an enemy casts the spell on them, and the top bar says again how to fight, not \"{main.Message}\"");
         await Press(Key.Space);
         await WaitUntil(() => caster.Mana < mana);
-        if (!view.IsPaused)
-        {
-            await Press(Key.Space);
-        }
-
+        Check(view.IsPaused && view.Notice == "The first blow has fallen. Paused.", $"a fast battle stops at the first blow and says why, not \"{view.Notice}\"");
+        string[] told = [.. view.Effects.Tellings.Select(telling => telling.Text)];
+        int fallen = target.Figures.Count(figure => !figure.IsAlive);
+        int hurt = target.Figures.Count(figure => figure.IsAlive && figure.Health < target.MaximumHealth);
+        string expected = $"{spell}: {string.Join(", ", ((string[])[fallen > 0 ? $"{fallen} fallen" : "", hurt > 0 ? $"{hurt} hurt" : ""]).Where(part => part.Length > 0))}";
+        Check(told.SequenceEqual([expected]), $"it says above them what the spell has done, \"{expected}\" and not \"{string.Join(", ", told)}\"");
         await Photograph("spell");
+
+        // Others strike at the same moment.
+        int by = caster.Figures[0].Id;
+        BattleEvent[] happened =
+        [
+            new FigureHit(90, by + 1, 30, HitKind.Blow), new FigureDied(90, target.Index), new FigureHit(91, by, 30, HitKind.Spell), new FigureDied(91, target.Index),
+            new FigureHit(92, by, 5, HitKind.Spell), new FigureHit(92, by + 1, 30, HitKind.Shot), new FigureDied(92, target.Index), new FigureHit(93, by + 1, 5, HitKind.Spell),
+        ];
+        string text = EffectText.Done(caster.Spells[0], caster, happened, healed: 0);
+        Check(text == $"{spell}: 1 fallen, 1 hurt", $"what others do does not count for a spell, but it says \"{text}\"");
+
+        // In a battle that nobody sees: the view has to say that somebody is out of reach exactly as long as the caster walks.
+        void CheckReach()
+        {
+            Battle unseen = main.Session!.CreatePendingBattle();
+            (BattleSquad walker, BattleSquad enemy) = (unseen.Squads[caster.Index], unseen.Squads[target.Index]);
+            Check(unseen.Give(new BattleCommand(view.Side, walker.Index, SquadOrder.Cast(0, enemy.Index))) && walker.Figures.Count == 1, "one caster can cast in a battle that nobody sees");
+            while (walker.CastingMs == 0)
+            {
+                bool isInReach = BattleView.IsInReach(walker, walker.Spells[0], enemy);
+                unseen.Step();
+                Check(isInReach == walker.CastingMs > 0, $"the spell is in reach exactly when the caster stops for it, on tick {unseen.Tick}");
+            }
+        }
+    }
+
+    /// <summary>At its usual speed a battle shows every blow and every arrow. What nobody has to see any more goes.</summary>
+    private async Task WatchBlowsAndShots(BattleView view)
+    {
+        double before = Settings.BattleSpeed;
+        Settings.BattleSpeed = 1;
+        await RunUntil(view, () => view.Effects.Bursts >= 2);
+        await Photograph("blows");
+        await RunUntil(view, () => view.Effects.ShotsInTheAir >= 2);
+        await Photograph("arrows");
+        Settings.BattleSpeed = before;
     }
 
     /// <summary>
@@ -1964,6 +2067,39 @@ internal sealed class SmokeTest(Main main, string? pictures)
         static int ShotsOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.ShotsLeft);
     }
 
+    /// <summary>What the squads have been told shows on the field, also while the battle is paused. An order that nobody can follow says so.</summary>
+    private async Task GiveOrdersThatShow(BattleView view)
+    {
+        Check(view.IsPaused && view.Notice == "Paused. Give orders, then press Space.", $"a line over the field says that the battle is paused, not \"{view.Notice}\"");
+        await SelectNobody(view);
+        await Click(EmptiestSpot(view), MouseButton.Right);
+        Check(main.Message.StartsWith("Nobody is selected.", StringComparison.Ordinal) && view.Answers == 0, $"an order without squads says why nothing happens, not \"{main.Message}\"");
+        await Press(Key.H);
+        Check(main.Message.StartsWith("Nobody is selected.", StringComparison.Ordinal), "so does an order from the keyboard");
+        await Press(Key.A);
+        Check(view.SelectedSquads.Count > 0 && main.Message == Main.BattleHint, $"once squads are selected the top bar says again how to fight, not \"{main.Message}\"");
+
+        BattleSquad[] ours = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive)];
+        await Press(Key.H);
+        Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
+        await Photograph("hold");
+        await Click(SpotOn(view, ours[^1]));
+        await Click(EmptiestSpot(view), MouseButton.Right);
+        Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground sends them there, and the ground answers");
+
+        // Somebody who still has a way to go, so that one sees it.
+        BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive);
+        BattleSquad attackers = ours[..^1].MaxBy(squad => squad.Centre.SquaredDistanceTo(target.Centre))!;
+        await Click(SpotOn(view, attackers));
+        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
+        await MoveMouse(SpotOn(view, target), Vector2.One, 0);
+        Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross, "the enemy under the mouse is marked while somebody could attack them");
+        await Click(SpotOn(view, target), MouseButton.Right);
+        await MoveMouse(EmptiestSpot(view), Vector2.One, 0);
+        Check(attackers.Order == SquadOrder.AttackSquad(target.Index) && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "and they stay marked while somebody goes for them");
+        await Photograph("orders");
+    }
+
     /// <summary>The view can be moved and zoomed like that of the world, and one key shows everybody again.</summary>
     private async Task LookAroundTheField(BattleView view)
     {
@@ -1992,12 +2128,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
     {
+        await Click(EmptiestSpot(view));
+        Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
+    }
+
+    private static Vector2 EmptiestSpot(BattleView view)
+    {
         Arena arena = view.Battle.Arena;
         Rect2 inside = view.FreeArea().Grow(-10);
-        BattlePoint emptiest = Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
-            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point)));
-        await Click(view.ToScreen(emptiest));
-        Check(view.SelectedSquads.Count == 0, "a click where nobody stands selects nobody");
+        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+            .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point))));
     }
 
     /// <summary>Lets the battle run until something comes true, also past the pause where the armies meet, and pauses it.</summary>
