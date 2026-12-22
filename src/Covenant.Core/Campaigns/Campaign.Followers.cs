@@ -14,13 +14,14 @@ public sealed partial class Campaign
 {
     /// <summary>
     /// At the beginning of a player's turn travellers arrive, fame brings new followers to the villages, and whoever a village
-    /// does not keep sets out for a town.
+    /// does not keep sets out for work elsewhere, or else for a town.
     /// </summary>
     private void MoveFollowers(int player)
     {
         ArriveAll(player);
         Site[] villages = [.. State.Sites.Where(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Village)];
         Attract(player, villages);
+        SendToWork(player, villages);
         foreach (Site village in villages)
         {
             SendToTown(village);
@@ -28,8 +29,8 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// Fame turns into new followers at the villages, spread evenly over them: those that are left over go to the villages
-    /// with the fewest followers. What is left of the fame counts again in the next turn. New followers do not simply appear
+    /// Fame turns into new followers at the villages, spread evenly over them: those that are left over go to the villages that
+    /// are to grow, and then to those with the fewest followers. What is left of the fame counts again in the next turn. New followers do not simply appear
     /// in a town, so whoever has no village gets nobody.
     /// </summary>
     private void Attract(int player, Site[] villages)
@@ -42,10 +43,24 @@ public sealed partial class Campaign
         Player owner = State.Players[player];
         (int newcomers, owner.FameLeftOver) = Math.DivRem(owner.FameLeftOver + FameOf(player), Content.Rules.Followers.Fame);
         (int each, int rest) = Math.DivRem(newcomers, villages.Length);
-        Site[] fewest = [.. villages.OrderBy(village => village.Followers).Take(rest)];
+        Site[] first = [.. villages.OrderBy(village => village.KeepsEveryone ? 0 : 1).ThenBy(village => village.Followers).Take(rest)];
         foreach (Site village in villages)
         {
-            village.Followers += each + (fewest.Contains(village) ? 1 : 0);
+            village.Followers += each + (first.Contains(village) ? 1 : 0);
+        }
+    }
+
+    /// <summary>
+    /// Followers with nothing to do set out for work at other places of their side, see <see cref="CampaignView.WaysToWork"/>.
+    /// They only stay there for as long as they work.
+    /// </summary>
+    /// <param name="places">Where they come from.</param>
+    private void SendToWork(int player, IEnumerable<Site> places)
+    {
+        foreach ((Site from, Site to, int cost, int followers) in WaysToWork(player, places))
+        {
+            TakeFollowers(from, followers);
+            SetOut(player, followers, from.Id, (to, cost));
         }
     }
 
@@ -55,13 +70,7 @@ public sealed partial class Campaign
     /// </summary>
     private void SendToTown(Site village)
     {
-        if (village.KeepsEveryone)
-        {
-            return;
-        }
-
-        int keeps = Content.Rules.Followers.VillageKeeps;
-        int leaving = Math.Min(village.Followers - keeps - village.Settled, IdleAt(village) - keeps);
+        int leaving = FreeToGoFrom(village);
         if (leaving > 0 && ClosestPlace(village.Owner, village.Position, IsTown) is { } town)
         {
             TakeFollowers(village, leaving);

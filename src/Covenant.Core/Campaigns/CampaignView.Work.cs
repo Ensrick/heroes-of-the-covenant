@@ -1,6 +1,7 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
@@ -20,19 +21,81 @@ public partial class CampaignView
     /// <summary>Followers of a place who have nothing to do.</summary>
     public int IdleAt(Site site) => site.Followers - WorkAt(site).Sum(industry => industry.Workers);
 
+    /// <summary>
+    /// The followers of a place who go where they are needed without being sent: all with nothing to do but those whom the owner
+    /// has sent there. A village keeps a few more, or all of them while it is to grow. Nobody goes from a town whose people join
+    /// nobody.
+    /// </summary>
+    public int FreeToGoFrom(Site site)
+    {
+        PlaceKind kind = PlaceOf(site).Kind;
+        return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone
+            || (kind == PlaceKind.Town && AttitudeAt(site, site.Owner) == Attitude.Hostile) ? 0
+            : Math.Max(0, Math.Min(site.Followers - site.Settled, IdleAt(site)) - (kind == PlaceKind.Village ? Content.Rules.Followers.VillageKeeps : 0));
+    }
+
+    /// <summary>
+    /// Where followers with nothing to do find work at another place of their side: first where it ends a shortage of food, then
+    /// of other goods, and then wherever else there is some, each time at the closest place. Those who are on their way already
+    /// come first, and nobody goes where there would be nothing left to do.
+    /// </summary>
+    /// <param name="places">Where they may come from.</param>
+    /// <returns>How many go from where to where, and what the way costs.</returns>
+    private protected IReadOnlyList<(Site From, Site To, int Cost, int Followers)> WaysToWork(int player, IEnumerable<Site> places)
+    {
+        // Most of the time there is nothing to do elsewhere, and then nobody has to know the ways.
+        (Site Site, Lazy<TravelField> Way)[] from =
+            [.. places.Where(site => FreeToGoFrom(site) > 0).Select(site => (site, new Lazy<TravelField>(() => new TravelField(Map, site.Position))))];
+        if (from.Length == 0)
+        {
+            return [];
+        }
+
+        int[] left = [.. from.Select(place => FreeToGoFrom(place.Site))];
+        List<(Site From, Site To, int Cost)> ways = [];
+        RealmOf(player, TradeRulesOf(player), NeedsOf(player), sendTo: Choose);
+        return [.. ways.GroupBy(way => way).Select(way => (way.Key.From, way.Key.To, way.Key.Cost, way.Count()))];
+
+        Industry? Choose(IReadOnlyList<WorkOffer> offers)
+        {
+            (int From, WorkOffer Offer, int Cost)[] choices =
+            [
+                .. Enumerable.Range(0, from.Length).Where(place => left[place] > 0)
+                    .SelectMany(_ => offers, (place, offer) => (From: place, Offer: offer, Cost: from[place].Way.Value.CostOf(offer.Industry.Site.Position)))
+                    .Where(choice => choice.Cost != Pathfinder.Unreachable && choice.Offer.Industry.Site != from[choice.From].Site
+                        && AttitudeAt(choice.Offer.Industry.Site, player) != Attitude.Hostile),
+            ];
+            if (choices.Length == 0)
+            {
+                return null;
+            }
+
+            (int giver, WorkOffer offer, int cost) = choices.MinBy(choice => (-choice.Offer.Urgency, choice.Cost, -choice.Offer.Gain));
+            left[giver]--;
+            ways.Add((from[giver].Site, offer.Industry.Site, cost));
+            return offer.Industry;
+        }
+    }
+
     /// <summary>What a player gets and needs every turn as everything is now.</summary>
     private protected virtual Realm RealmOf(int player) => RealmOf(player, TradeRulesOf(player), NeedsOf(player));
 
     /// <param name="needs">What everyone in the realm needs.</param>
     /// <param name="place">Where something would change, if anything would.</param>
     /// <param name="added">A building that would stand there.</param>
-    /// <param name="leaving">Followers who would no longer be there.</param>
-    private Realm RealmOf(int player, TradeRules rules, Goods needs, Site? place = null, BuildingDef? added = null, int leaving = 0)
+    /// <param name="leaving">Followers who would no longer be there. Below 0 as many more would be there.</param>
+    /// <param name="sendTo">
+    /// Chooses who gets one more follower from elsewhere, out of all that is still left to do once those have arrived who are on
+    /// their way, until it is null.
+    /// </param>
+    private Realm RealmOf(
+        int player, TradeRules rules, Goods needs, Site? place = null, BuildingDef? added = null, int leaving = 0,
+        Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null)
     {
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
         Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, site == place ? added : null))];
         Dictionary<string, int> idle = industries.Select(industry => industry.Site).Distinct()
-            .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0), StringComparer.Ordinal);
+            .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0) + (sendTo is null ? 0 : ArrivingAt(site)), StringComparer.Ordinal);
         int share = State.Players[player].Income;
         int income = places.Sum(site => PlaceOf(site).Income);
         Goods yields = Goods.Sum(places.Select(site => PlaceOf(site).Yields));
@@ -60,6 +123,12 @@ public partial class CampaignView
             Employ(next, 1);
         }
 
+        while (sendTo?.Invoke(OffersOf(rules, share, yields.Each(Shared) - needs, open.Where(industry => industry.Workers < industry.Places))) is { } next)
+        {
+            idle[next.Site.Id]++;
+            Employ(next, 1);
+        }
+
         return new Realm(Shared(income), yields.Each(Shared), needs, rules, industries);
 
         // What the difficulty leaves a player of what their places make.
@@ -84,16 +153,8 @@ public partial class CampaignView
     /// <returns>Null when nobody is left, there is no room, or nobody would bring at least one gold any more.</returns>
     private static Industry? ChooseWork(TradeRules rules, int share, Goods balance, IEnumerable<Industry> open)
     {
-        (Industry Industry, int Urgency, long Gain)[] offers =
-        [
-            .. open.Select(industry => (Industry: industry, Urgency: UrgencyOf(industry.Yields),
-                    Gain: ((long)industry.Income * share) + Trade.GainOf(rules, balance, industry.Yields, share)))
-                .Where(offer => offer.Urgency > 0 || offer.Gain >= FixedMath.Whole),
-        ];
-        return offers.Length == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry))).Industry;
-
-        int UrgencyOf(Goods more) => share == 0 ? 0 : balance.Food < 0 && more.Food > 0 ? 2
-            : (balance.Drink < 0 && more.Drink > 0) || (balance.Armaments < 0 && more.Armaments > 0) || (balance.Crystal < 0 && more.Crystal > 0) ? 1 : 0;
+        WorkOffer[] offers = OffersOf(rules, share, balance, open);
+        return offers.Length == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry)))!.Industry;
 
         long ElsewhereOf(Industry industry)
         {
@@ -107,6 +168,19 @@ public partial class CampaignView
         }
     }
 
+    /// <summary>What one more follower would do in each of these industries, wherever that ends a shortage or brings at least one gold.</summary>
+    private static WorkOffer[] OffersOf(TradeRules rules, int share, Goods balance, IEnumerable<Industry> open)
+    {
+        return
+        [
+            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), ((long)industry.Income * share) + Trade.GainOf(rules, balance, industry.Yields, share)))
+                .Where(offer => offer.Urgency > 0 || offer.Gain >= FixedMath.Whole),
+        ];
+
+        int UrgencyOf(Goods more) => share == 0 ? 0 : balance.Food < 0 && more.Food > 0 ? 2
+            : (balance.Drink < 0 && more.Drink > 0) || (balance.Armaments < 0 && more.Armaments > 0) || (balance.Crystal < 0 && more.Crystal > 0) ? 1 : 0;
+    }
+
     /// <summary>The districts of a place whose buildings make something, with nobody at work yet.</summary>
     private IEnumerable<Industry> IndustriesAt(Site site, BuildingDef? added) =>
         BuildingsAt(site).Concat(added is null ? [] : [added]).Where(building => building.Pays).GroupBy(building => building.District)
@@ -117,6 +191,10 @@ public partial class CampaignView
                 district.Sum(building => building.IncomePerWorker),
                 Goods.Sum(district.Select(building => building.YieldsPerWorker)),
                 site.Work.Find(order => order.District == district.Key)?.Workers));
+
+    /// <param name="Urgency">2 if it ends a shortage of food, 1 for one of another good, and 0 otherwise.</param>
+    /// <param name="Gain">What another follower would bring there, in basis points of a gold piece.</param>
+    private sealed record WorkOffer(Industry Industry, int Urgency, long Gain);
 
     /// <summary>What a player gets and needs every turn, and who works for it.</summary>
     private protected sealed record Realm(int Income, Goods Yields, Goods Needs, TradeRules Rules, IReadOnlyList<Industry> Industries)
