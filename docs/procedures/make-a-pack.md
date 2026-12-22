@@ -42,8 +42,8 @@ All other distances, like `sight` and `march`, stay as they are.
 
 ### What a unit looks like
 
-The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record of a
-unit says how:
+The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record
+of a unit says how:
 
 ```json
 "look": { "weapon": "axe", "shield": "round", "mount": "horse", "size": 10800, "helmet": true, "hide": "4b3a2c" }
@@ -83,10 +83,10 @@ a `beard`, for all of its troops.
 }]
 ```
 
-- **Sheets.** Every motion has eight views, and each of them is a `.png` file with all frames in rows, `columns` in a row.
-  Write its name exactly like the file, with the same capitals and with `/` after a folder.
-  `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a sheet have
-  the same size, and a sheet can be up to 8192 pixels wide and high.
+- **Sheets.** Every motion has eight views, and each of them is a `.png` file, or a `.dds` file made of one, with all
+  frames in rows, `columns` in a row. Write its name exactly like the file, with the same capitals and with `/` after a
+  folder. `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a
+  sheet have the same size, and a sheet can be up to 8192 pixels wide and high.
 - **Views.** The first one looks down to the right on the screen, and the others follow clockwise: down, down to the left,
   left, up to the left, up, up to the right, right.
 - **Camera.** It looks from 30 degrees above the ground, turned by 45 degrees, without perspective. A tile of the
@@ -96,9 +96,9 @@ a `beard`, for all of its troops.
   how far the blue of a pixel is above both its red and its green, as a part of the brightest of the three: up to 20%
   nothing changes, and from 40% on all of it does. Steel and sky blue stay as they are, but navy does not, so paint dark
   cloth nearly grey. With `"dyed": false` nothing changes.
-- **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game plays
-  a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws back their
-  arm before a blow.
+- **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
+  plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
+  back their arm before a blow.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |
@@ -109,15 +109,28 @@ a `beard`, for all of its troops.
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
 
-Sheets need much memory, four bytes for every pixel. Leave three or four empty pixels at every edge of a frame, or
-its neighbours shine through when the game shows it smaller, but no more than that. Leave out frames that nobody would miss. The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
+Sheets need much memory, more than five bytes for every pixel with their smaller copies. Leave three or four empty
+pixels at every edge of a frame, or its neighbours shine through when the game shows it smaller, but no more than that.
+Leave out frames that nobody would miss. When your pictures are done, press them into a quarter of the memory:
+
+```sh
+godot --headless --path game -- --press-sheets=/whole/path/of/your/pack
+```
+
+This needs the project and the editor of Godot, see [how to run the game from source](../../README.md#run-it). It writes
+a `.dds` file beside every `.png` and changes the names in `sprites.json`, and takes about a second for a large sheet.
+After that the game needs only the `.dds` files, so leave the others out of the pack that you give away. Keep them
+yourself: change those, and press again. Only sheets that are newer than their `.dds` file take time then. If you have
+pressed pictures already and give them another size, write the names with `.png` again before that.
+
+The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
 `base:dwarf-light-infantry`.
 
 ### What land, places and districts look like
 
 The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
-`peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the ground,
-and of the trees and rocks on it. A road becomes a line to the roads beside it, and water gets a shore.
+`peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the
+ground, and of the trees and rocks on it. A road becomes a line to the roads beside it, and water gets a shore.
 
 `shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
 town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
@@ -134,8 +147,8 @@ is for: riders come from a barn, `training` happens in a yard, and spells are ta
 [{ "cue": "shot", "volume": 40, "files": ["files/bow-1.ogg", "files/bow-2.ogg"] }]
 ```
 
-The files are Ogg Vorbis (`.ogg`) and lie in the folder of the pack. Write their names exactly like the files, with the same
-capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 100 without it.
+The files are Ogg Vorbis (`.ogg`) and lie in the folder of the pack. Write their names exactly like the files, with the
+same capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 100 without it.
 
 | `cue` | When it is heard |
 |---|---|

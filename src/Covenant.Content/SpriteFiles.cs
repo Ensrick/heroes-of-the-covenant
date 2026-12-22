@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Text.Json;
 using Covenant.Core.Definitions;
 
@@ -15,6 +16,15 @@ internal static class SpriteFiles
 
     /// <summary>With these four, the game can stand in for everything else.</summary>
     private static readonly SpriteAction[] Needed = [SpriteAction.Idle, SpriteAction.Walk, SpriteAction.Attack, SpriteAction.Die];
+
+    /// <summary>Four by four pixels of a .dds file are one block of 16 bytes.</summary>
+    private const int Block = 4;
+
+    /// <summary>Where the blocks of a .dds file begin.</summary>
+    private const int DdsHeader = 148;
+
+    /// <summary>The number of the only format that a .dds file may have, which is known as BC7.</summary>
+    private const int Bc7 = 98;
 
     /// <summary>The signature of a .png file, and that its first part has the measures.</summary>
     private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
@@ -71,18 +81,25 @@ internal static class SpriteFiles
             .. ContentChecks.InRange(name, "y", sheet.Y, -LargestSheet, LargestSheet),
         ];
         problems.AddRange(wrong);
-        if (ContentLoader.FileIn(pack, sheet.File, ".png") is not { } file)
+        if ((ContentLoader.FileIn(pack, sheet.File, ".png") ?? ContentLoader.FileIn(pack, sheet.File, ".dds")) is not { } file)
         {
-            problems.Add($"{name} is not a .png file in this pack.");
+            problems.Add($"{name} is not a .png or .dds file in this pack.");
             return sheet;
         }
+
+        bool isPressed = file.EndsWith(".dds", StringComparison.Ordinal);
 
         if (wrong.Length == 0 && frames is > 0 and <= 1000)
         {
             (long width, long height) = ((long)sheet.Width * sheet.Columns, (long)sheet.Height * ((frames + sheet.Columns - 1) / sheet.Columns));
-            if (SizeOf(file) is not { } size)
+            if (isPressed)
             {
-                problems.Add($"{name} is not a .png file.");
+                (width, height) = ((width + Block - 1) / Block * Block, (height + Block - 1) / Block * Block);
+            }
+
+            if ((isPressed ? SizeOfDds(file) : SizeOfPng(file)) is not { } size)
+            {
+                problems.Add(isPressed ? $"{name} is not a .dds file as the game makes them." : $"{name} is not a .png file.");
             }
             else if (size != (width, height) || Math.Max(width, height) > LargestSheet)
             {
@@ -93,15 +110,50 @@ internal static class SpriteFiles
         return sheet with { File = file };
     }
 
-    private static (long Width, long Height)? SizeOf(string file)
+    private static (long Width, long Height)? SizeOfPng(string file)
     {
         Span<byte> start = stackalloc byte[24];
+        return Begin(file, start) is not null && start.StartsWith(PngStart)
+            ? (BinaryPrimitives.ReadUInt32BigEndian(start[16..]), BinaryPrimitives.ReadUInt32BigEndian(start[20..]))
+            : null;
+    }
+
+    /// <summary>These files go to the graphics card as they are, so they have to be complete, with all smaller copies.</summary>
+    private static (long Width, long Height)? SizeOfDds(string file)
+    {
+        Span<byte> start = stackalloc byte[DdsHeader];
+        if (Begin(file, start) is not { } length || !start.StartsWith("DDS "u8) || !start[84..].StartsWith("DX10"u8) || Number(start, 128) != Bc7)
+        {
+            return null;
+        }
+
+        (long height, long width, long copies) = (Number(start, 12), Number(start, 16), Number(start, 28));
+        if (Math.Max(width, height) is < 1 or > LargestSheet || Math.Min(width, height) < 1 || copies != 1 + BitOperations.Log2((uint)Math.Max(width, height)))
+        {
+            return null;
+        }
+
+        long size = DdsHeader;
+        for (int copy = 0; copy < copies; copy++)
+        {
+            size += Blocks(width >> copy) * Blocks(height >> copy) * Block * Block;
+        }
+
+        return size == length ? (width, height) : null;
+
+        static uint Number(ReadOnlySpan<byte> start, int at) => BinaryPrimitives.ReadUInt32LittleEndian(start[at..]);
+
+        static long Blocks(long pixels) => Math.Max(1, (pixels + Block - 1) / Block);
+    }
+
+    /// <summary>Reads how a file begins.</summary>
+    /// <returns>The length of the whole file, or null if it is too short or nobody can read it.</returns>
+    private static long? Begin(string file, Span<byte> start)
+    {
         try
         {
             using FileStream stream = File.OpenRead(file);
-            return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.StartsWith(PngStart)
-                ? (BinaryPrimitives.ReadUInt32BigEndian(start[16..]), BinaryPrimitives.ReadUInt32BigEndian(start[20..]))
-                : null;
+            return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length ? stream.Length : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

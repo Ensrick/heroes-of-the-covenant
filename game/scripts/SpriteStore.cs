@@ -123,17 +123,18 @@ internal sealed class SpriteStore : IDisposable
     private static Image? Read(string file)
     {
         Image image = new();
-        if (image.Load(file) != Error.Ok)
+        bool isPressed = file.EndsWith(".dds", StringComparison.Ordinal);
+        if ((isPressed ? image.LoadDdsFromBuffer(Godot.FileAccess.GetFileAsBytes(file)) : image.Load(file)) != Error.Ok)
         {
             image.Dispose();
             return null;
         }
 
-        // The smaller copies keep everything from flickering when it is far away. The colours are those times their opacity, so
-        // that empty pixels leave no dark line around everybody. Whoever draws them has to undo that.
-        image.Convert(Image.Format.Rgba8);
-        image.PremultiplyAlpha();
-        image.GenerateMipmaps();
+        if (!isPressed)
+        {
+            SheetPress.Prepare(image);
+        }
+
         return image;
     }
 

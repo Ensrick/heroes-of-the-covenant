@@ -8,6 +8,7 @@ namespace Covenant.Game;
 /// <summary>
 /// Paints a content pack with pictures for the smoke test: a simple soldier in blue with a spear, a shield and a white stripe that
 /// points where it looks. So the test needs no art, and its photographs still show whether everything is where it should be.
+/// Every second view is a pressed sheet, in which four by four pixels have one colour.
 /// </summary>
 internal static class TestSheets
 {
@@ -43,7 +44,8 @@ internal static class TestSheets
 
     private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view)
     {
-        string file = $"{action}-{view}.png";
+        bool isPressed = view % 2 == 1;
+        string file = $"{action}-{view}{(isPressed ? ".dds" : ".png")}";
         using Image image = Image.CreateEmpty(Width * Columns, Height * Mathf.CeilToInt(frames / (float)Columns), useMipmaps: false, Image.Format.Rgba8);
         Vector2 ahead = Vector2.FromAngle(view * Mathf.Tau / 8);
         for (int frame = 0; frame < frames; frame++)
@@ -52,8 +54,62 @@ internal static class TestSheets
             Soldier(image, corner + Feet, ahead, action, (float)frame / Math.Max(1, frames - 1));
         }
 
-        image.SavePng(Path.Combine(pack, file));
+        if (isPressed)
+        {
+            SavePressed(image, Path.Combine(pack, file));
+        }
+        else
+        {
+            image.SavePng(Path.Combine(pack, file));
+        }
+
         return new SpriteSheet(file, Width, Height, Columns, (int)Feet.X, (int)Feet.Y);
+    }
+
+    /// <summary>The exported game cannot press a sheet, but has to show one. So this writes the simplest blocks that there are.</summary>
+    private static void SavePressed(Image image, string file)
+    {
+        SheetPress.FillBlocks(image);
+        SheetPress.Prepare(image);
+        using MemoryStream blocks = new();
+        using BinaryWriter writer = new(blocks);
+        byte[] pixels = image.GetData();
+        int last = image.GetMipmapCount();
+        for (int copy = 0; copy <= last; copy++)
+        {
+            // The copy that is a quarter as wide has the average of every block.
+            int averages = Math.Min(copy + 2, last);
+            (int width, int height) = (Side(image.GetWidth(), averages), Side(image.GetHeight(), averages));
+            for (int y = 0; y < Side(image.GetHeight(), copy); y += 4)
+            {
+                for (int x = 0; x < Side(image.GetWidth(), copy); x += 4)
+                {
+                    int pixel = (int)image.GetMipmapOffset(averages) + (4 * ((Math.Min(y / 4, height - 1) * width) + Math.Min(x / 4, width - 1)));
+                    writer.Write(OneColor(pixels.AsSpan(pixel, 4)));
+                    writer.Write(0UL);
+                }
+            }
+        }
+
+        using Image pressed = Image.CreateFromData(image.GetWidth(), image.GetHeight(), useMipmaps: true, Image.Format.BptcRgba, blocks.ToArray());
+        pressed.SaveDds(file);
+
+        static int Side(int whole, int copy) => Math.Max(1, whole >> copy);
+    }
+
+    /// <summary>
+    /// The first half of a block in mode 6 of BC7: the mode, two colours with seven bits each for red, green, blue and opacity,
+    /// and the lowest bit of the first colour. The second half is empty, so all 16 pixels have the first colour.
+    /// </summary>
+    private static ulong OneColor(ReadOnlySpan<byte> color)
+    {
+        ulong block = 1UL << 6;
+        for (int part = 0; part < 4; part++)
+        {
+            block |= (ulong)(color[part] >> 1) << (7 + (14 * part));
+        }
+
+        return color[3] > 127 ? block | (1UL << 63) : block;
     }
 
     /// <param name="part">How much of the motion is over.</param>

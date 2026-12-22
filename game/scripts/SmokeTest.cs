@@ -1563,8 +1563,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         string[] units = [.. NewGame("Order").Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Distinct()];
-        TestSheets.Paint(Path.Combine(folder, "painted"), units);
+        string painted = Path.Combine(folder, "painted");
+        TestSheets.Paint(painted, units);
         GameSession.ContentFolder = folder;
+        if (SheetPress.CanPress)
+        {
+            Check(SheetPress.Run(painted) == 0 && !File.ReadAllText(Path.Combine(painted, "sprites.json")).Contains(".png"), "the sheets of a pack can be pressed");
+            GameSession.LoadContent();
+        }
+
         await WalkIntoBattle("pictures-world");
         GameSession.ContentFolder = own;
         await Choose("Fight");

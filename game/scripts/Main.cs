@@ -120,6 +120,13 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        if (SheetPress.Pack is { } pack)
+        {
+            SetProcess(false);
+            GetTree().Quit(SheetPress.Run(pack));
+            return;
+        }
+
         bool isTest = OS.GetCmdlineUserArgs().Contains("--smoke-test");
         if (isTest)
         {

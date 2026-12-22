@@ -32,7 +32,7 @@ public enum SpriteAction
 }
 
 /// <summary>A picture with all frames of a motion side by side in rows, as seen from one direction.</summary>
-/// <param name="File">A .png file, from the folder of the pack. Once loaded, it is a whole path.</param>
+/// <param name="File">A .png file, or a .dds file that was made of one, from the folder of the pack. Once loaded, it is a whole path.</param>
 /// <param name="Width">Of one frame, in pixels.</param>
 /// <param name="Columns">How many frames each row has. Only the last one may have fewer.</param>
 /// <param name="X">Where somebody stands on the ground, in pixels from the upper left corner of every frame.</param>
