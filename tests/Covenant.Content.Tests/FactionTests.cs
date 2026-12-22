@@ -96,6 +96,9 @@ public sealed class FactionTests : IDisposable
         {
             Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
             campaign.State.Players[0].Lord = campaign.State.Armies[0].Squads[1].Id;
+
+            // Nobody learns anything from an enemy who only runs away.
+            campaign.State.Armies[1].HasFled = true;
             campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
             int each = Finish(campaign, isPlayed).Events.OfType<BattleResolved>().Single().AttackerExperience;
             Assert.True(each > 0);

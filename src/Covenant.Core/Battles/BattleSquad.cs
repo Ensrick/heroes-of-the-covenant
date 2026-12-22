@@ -89,6 +89,7 @@ public sealed class BattleSquad
         _worth = Combat.WorthOf(rules, Unit, Level);
         CanFlee = setup.CanFlee;
         MaximumHealth = AtLevel(Unit.Health);
+        StrengthAtStart = Combat.StrengthOf(rules, Unit, Level, setup.FigureHealth.Sum());
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
@@ -164,6 +165,9 @@ public sealed class BattleSquad
     public bool HasEscaped { get; internal set; }
 
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
+
+    /// <summary>What it was worth when the battle began, with the wounds that it had already.</summary>
+    public int StrengthAtStart { get; }
 
     /// <summary>What it is worth with the wounds that it has now, see <see cref="Combat.StrengthOf"/>.</summary>
     public int Strength => FixedMath.MulDiv(_worth, FigureList.Sum(figure => Math.Max(0, figure.Health)), (long)MaximumHealth * Unit.Figures);

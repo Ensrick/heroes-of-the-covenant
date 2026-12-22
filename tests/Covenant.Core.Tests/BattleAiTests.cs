@@ -68,12 +68,11 @@ public class BattleAiTests
     [InlineData(Battle.Defender)]
     public void Captains_give_up_what_they_cannot_win_and_save_who_can_get_away(int weaker)
     {
-        SquadSetup[] few = [.. BattleTests.Setups([BattleTests.Riders, BattleTests.Riders]).Select(setup => setup with { CanFlee = true })];
-        SquadSetup[] many = [.. BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy]).Select(setup => setup with { SquadId = setup.SquadId + 100 })];
+        SquadSetup[] few = [.. Fleeing(BattleTests.Riders, BattleTests.Riders, BattleTests.Riders, BattleTests.Riders)];
+        SquadSetup[] many = [.. BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]).Select(setup => setup with { SquadId = setup.SquadId + 100 })];
         Battle battle = weaker == Battle.Attacker ? Fight(few, many) : Fight(many, few);
-        BattleSquad[] fled = [.. battle.Squads.Where(squad => squad.Side == weaker)];
         Assert.Equal(weaker == Battle.Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins, battle.Outcome);
-        Assert.All(fled, squad => Assert.True(squad.HasEscaped));
+        Assert.Contains(battle.Squads, squad => squad.Side == weaker && squad.HasEscaped);
         Assert.DoesNotContain(battle.Squads, squad => squad.Side != weaker && squad.Order.Kind == OrderKind.Retreat);
     }
 
@@ -81,25 +80,33 @@ public class BattleAiTests
     [Fact]
     public void Captains_fight_to_the_end_if_nobody_can_get_away()
     {
-        SquadSetup[] few = [.. BattleTests.Setups([BattleTests.Riders, BattleTests.Riders])];
-        Battle battle = Fight([few[0] with { CanFlee = true }, few[1]], BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy]));
-        Assert.True(battle.Squads[0].HasEscaped);
-        Assert.False(battle.Squads[1].HasEscaped);
-        Assert.DoesNotContain(battle.Squads[1].Figures, figure => figure.IsAlive);
+        Battle battle = Fight(BattleTests.Setups([BattleTests.Riders, BattleTests.Riders]), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy]));
+        Assert.All(battle.Squads.Take(2), squad => Assert.DoesNotContain(squad.Figures, figure => figure.IsAlive));
+    }
+
+    /// <summary>An army that ran away from every enemy without a blow could never be caught.</summary>
+    [Fact]
+    public void Nobody_gives_up_before_the_battle_has_cost_them_a_third()
+    {
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng(1));
+        PlayWhile(battle, () => battle.Squads.Take(2).All(squad => squad.Order.Kind != OrderKind.Retreat));
+        Assert.False(battle.IsOver);
+        Assert.InRange(battle.Squads.Take(2).Sum(squad => squad.Strength), 1, 200 * 2 / 3);
     }
 
     /// <summary>Everybody goes for them, so they do not wait for the others.</summary>
     [Fact]
     public void Wounded_champions_leave_first()
     {
-        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1 };
-        SquadSetup[] ours = [.. BattleTests.Setups([champion, champion, Heavy, Heavy, Heavy]).Select(setup => setup with { CanFlee = true })];
-        ours[0] = ours[0] with { FigureHealth = [Heavy.Health * 2 / 5] };
-        SquadSetup[] theirs = [.. BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy])];
-        Battle battle = new(BattleTests.Rules, BattleTests.Open(), ours, theirs, new Rng(1));
-        new BattleAi(Battle.Attacker).Act(battle);
-        Assert.Equal([true, false, false, false, false], battle.Squads.Take(5).Select(squad => squad.Order.Kind == OrderKind.Retreat));
+        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50 };
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(champion, champion, Heavy, Heavy, Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng(1));
+        PlayWhile(battle, () => battle.Squads.Take(6).All(squad => squad.Order.Kind != OrderKind.Retreat));
+        BattleSquad[] leaving = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Retreat)];
+        Assert.NotEmpty(leaving);
+        Assert.All(leaving, squad => Assert.Equal((UnitRole.Champion, true), (squad.Unit.Role, squad.Strength * 2 < squad.StrengthAtStart)));
     }
+
+    private static SquadSetup[] Fleeing(params UnitDef[] units) => [.. BattleTests.Setups(units).Select(setup => setup with { CanFlee = true })];
 
     private static Battle Fight(IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders)
     {

@@ -1,3 +1,4 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -193,7 +194,7 @@ public class LordTests
     private static IReadOnlyList<CampaignEvent> LoseTheLord(Campaign campaign)
     {
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position)).IsDone);
-        return campaign.Execute(new FightAutomatically()).Events;
+        return CampaignTests.FightToTheEnd(campaign, Battle.Attacker).Events;
     }
 
     /// <summary>The second player has nothing left but an open town of their own people. The army of the first one stands four tiles south of it.</summary>

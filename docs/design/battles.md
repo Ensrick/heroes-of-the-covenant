@@ -401,18 +401,18 @@ one of the player. Captains give this order too, in automatic battles and agains
   alive.
 - Champions stand in front, and everybody goes for them. A champion who has lost half of their health leaves as soon as
   the side is worth less than three quarters of the enemy.
+- Nobody leaves before the battle has cost their side a third of its strength. An army that is far too weak would
+  otherwise run away turn after turn without a blow, and nobody could ever catch it.
 - They only order it for squads that really get away. Guards, creatures, and an army that has fled before in the same turn
   or has no free tile beside it fight to the end, because whoever leaves would be lost all the same.
-- So an army that is far too weak leaves at once and loses nobody. An attack on somebody much stronger only costs it the
-  rest of the march.
 - While the player leads their own side, nobody orders a retreat for them. They have a button for it.
 - A line over the field says when a side gives up, because one who only sees backs would not know why.
 - [What it changes](balance.md#what-a-retreat-saves) is measured, in battles and in whole campaigns.
 
 **Open**
 
-- If a beaten army should lose nearly everybody. A retreat saves about a quarter of an army that has lost an even battle,
-  and half of its champions.
+- If a beaten army should lose nearly everybody. As it is now, a retreat saves about a quarter of an army that has lost an
+  even battle, and half of its champions.
 
 ## How the computer leads squads
 

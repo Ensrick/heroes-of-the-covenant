@@ -46,6 +46,12 @@ public sealed class BattleAi(int side)
     /// </summary>
     private const int DangerousForChampions = 7500;
 
+    /// <summary>
+    /// Nobody leaves before the battle has cost their side one part in this many of its strength. An army that is far too weak
+    /// would otherwise run away turn after turn without a blow, and nobody could ever catch it.
+    /// </summary>
+    private const int LeastLost = 3;
+
     public void Act(Battle battle)
     {
         if (battle.Tick % ThinkTicks != 0)
@@ -53,7 +59,7 @@ public sealed class BattleAi(int side)
             return;
         }
 
-        long share = ShareOf(battle);
+        long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -89,6 +95,19 @@ public sealed class BattleAi(int side)
     /// <param name="share">See <see cref="ShareOf"/>.</param>
     private static bool ShouldLeave(BattleSquad squad, long share) => share < AsGoodAsLost
         || (share < DangerousForChampions && squad.Unit.Role == UnitRole.Champion && squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * 2 < FullHealth(squad));
+
+    /// <summary>Whether the battle has cost this side so much already that nobody can blame them for leaving.</summary>
+    private bool HasFought(Battle battle)
+    {
+        long before = 0;
+        long lost = 0;
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side))
+        {
+            (before, lost) = (before + squad.StrengthAtStart, lost + squad.StrengthAtStart - squad.Strength);
+        }
+
+        return lost * LeastLost >= before;
+    }
 
     /// <summary>What everybody on this side who goes on fighting is worth, in basis points of what the enemy has.</summary>
     private long ShareOf(Battle battle)

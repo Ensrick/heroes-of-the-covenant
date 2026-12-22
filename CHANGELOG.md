@@ -16,8 +16,6 @@ and maps carry their own format versions.
   branch, it wants nothing but creatures in half of its purchases, so rivals bring about four of them instead of one.
 - An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
   second time nobody got away, so a retreat only put off the end.
-- The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
-  whether a beaten army has got away.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
