@@ -652,6 +652,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(cheapest.Name).IsVisibleInTree(), "the town shows its picture and its recruits at once");
         CheckNamesOf(picture);
         CheckPlansOfTowns();
+        await ReadTheCardsOfBuildings(campaign, capital);
         int guild = NumberOf("Warriors' guild");
         Vector2 barracks = picture.PlotOnScreen(guild, 0);
         Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
@@ -741,7 +742,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
 
-        string? Lit() => Find<Button>(main.TownScreen).OfType<ChoiceButton>().SingleOrDefault(button => button.IsLit)?.Text.Split('\n')[0];
+        string? Lit() => Find<Button>(main.TownScreen).OfType<BuildingCard>().SingleOrDefault(button => button.IsLit)?.Text;
     }
 
     /// <summary>A content pack can have any number of districts, with any number of buildings. Their lots never cover each other, nor the square.</summary>

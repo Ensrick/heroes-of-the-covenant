@@ -127,6 +127,10 @@ and maps carry their own format versions.
   faction.
 - The explanations of gold and goods in the top line say that armies away from your places need more, and how much gold
   and goods that is for the armies that you have.
+- The card of every building in a town says in one short line what it does for you: whom it trains, with a picture, what
+  it brings now and with every new worker, or what else comes with it. What cannot be built yet can be read, too. A town
+  opens on the district whose next building brings the most, and explanations open beside the cards instead of on top of
+  them.
 
 ### Added
 

@@ -39,9 +39,19 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   picture. Two clicks without a pause build nothing, because nobody can read the price that fast. The mouse on a plot
   lights up its button in the list, and the other way round. Whatever stands there explains itself while the mouse rests
   on it.
-- In the list, what stands has a check mark, and what can be built now a gilt frame. Whatever waits for gold or for the
+- In the list, every building has a card with its name, its price and one short line about what it does for you, made from
+  the content and from the town as it is now. One that trains troops names them, and shows the picture of the first. One
+  where followers work says what it brings right now and what every new worker adds, like "+8 gold per turn now, +2 for
+  every new worker", and one that stands what its workers make. Others say how many levels, guards, spells or how much
+  mana come with them, and one that does nothing by itself what it is needed for.
+- What stands is green with a check mark, and what can be built now has a gilt frame. Whatever waits for gold or for the
   next turn is duller, with a price in red if there is too little gold. What needs another building is dark and says
-  which.
+  which, but it can be read as well as the others, so that the player can plan.
+- The first time that you look into a town it shows the district whose next building brings the most gold right now, with
+  goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
+  the price. After that the town shows the district that it showed last.
+- The explanation of a card opens beside the list, and that of a recruit or a guard above the strip, so that the cards
+  next to it stay in sight.
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
   goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
   along the walls show how many followers live in the town, and are only there to look at.
