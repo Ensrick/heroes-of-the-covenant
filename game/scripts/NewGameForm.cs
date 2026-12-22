@@ -57,7 +57,6 @@ internal sealed partial class NewGameForm : VBoxContainer
         _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().First(level => level.Item == usual).Index);
         _difficulty.ItemSelected += _ => Refresh();
 
-
         AddFirstRow(starts);
         FactionTable you = new();
         AddRow(you, "You");
