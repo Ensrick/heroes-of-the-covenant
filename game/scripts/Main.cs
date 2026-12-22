@@ -1478,7 +1478,7 @@ public partial class Main : Node
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            "Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
+            "Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience."
                 + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
             null,
             Above(_fighters.Select(side => side.Show())),
