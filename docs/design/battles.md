@@ -32,7 +32,7 @@
   at most three times as fast as usual.
 - Arrows and javelins are light, with a trail and a shadow. Those that hit nobody stay in the ground, up to 80 of them.
 - After the last blow the field stays for two and a half seconds. Whoever falls gets to the ground, the winners raise
-  their arms, and large letters say how it ended. A click, Enter or Esc goes on at once.
+  their arms, and large letters say how it ended. Once they stand there, a click, Enter or Esc goes on at once.
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
   lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
   Only the rocks change the fight.
@@ -275,7 +275,8 @@ automatic battles, and the prices that they measure, stay as they were.
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.
 - Bolts from above strike those whom a spell hurts, light rises from those whom it helps, and sinks onto those whom it
-  weakens. For two seconds a line above the target says what it has done, like "Smite: 1 fallen, 2 hurt".
+  weakens. For two seconds a line above the target says what it has done, like "Smite: 1 fallen, 2 hurt". What others do
+  to them at the same moment does not count.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
   does it cost its mana. A new order ends the attempt, and whoever is knocked down starts again.
 - Spells hurt, heal, or change speed, damage and armour for a while. Some of them reach everyone around their target, but

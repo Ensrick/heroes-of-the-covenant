@@ -370,7 +370,6 @@ internal sealed class FigureModel(Brush brush)
         }
     }
 
-    /// <summary>Where the right hand is, and where the weapon in it points.</summary>
     private static bool IsThrust(WeaponShape weapon) => weapon is WeaponShape.Spear or WeaponShape.Lance;
 
     /// <summary>How a weapon is held when it is drawn back for a blow, and when the blow lands.</summary>
@@ -378,6 +377,7 @@ internal sealed class FigureModel(Brush brush)
         ? ((new Vector3(-0.12f, 0.25f, 0.98f), new Vector3(1, -0.05f, 0.05f)), (new Vector3(0.42f, 0.18f, 0.98f), new Vector3(1, -0.08f, -0.05f)))
         : ((new Vector3(-0.08f, 0.24f, 1.32f), new Vector3(-0.45f, 0, 0.89f)), (new Vector3(0.4f, 0.05f, isRiding ? 0.7f : 0.86f), new Vector3(0.9f, -0.3f, -0.3f)));
 
+    /// <summary>Where the right hand is, and where the weapon in it points.</summary>
     private (Vector3 Hand, Vector3 Along) Grip(WeaponShape weapon, bool isRiding)
     {
         float back = Math.Max(0, -_pose.Strike);

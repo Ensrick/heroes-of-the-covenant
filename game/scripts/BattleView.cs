@@ -33,6 +33,10 @@ public partial class BattleView : Node2D
     private const float EndSeconds = 2.5f;
     private const float FadeSeconds = 0.5f;
 
+    /// <summary>What a spell has done stands in letters of this size, and rises so far until it is gone.</summary>
+    private const int TellingSize = 17;
+    private const float Rise = 16;
+
     /// <summary>A click this close to somebody means them, on the screen.</summary>
     private const float ClickDistance = 18;
 
@@ -264,10 +268,13 @@ public partial class BattleView : Node2D
         _ => null,
     };
 
-    /// <summary>The player has seen enough of a battle that is over.</summary>
+    /// <summary>
+    /// The player has seen enough of a battle that is over. That does nothing until they can read how it ended, because whoever
+    /// is just giving orders when the last blow falls would skip the end by accident.
+    /// </summary>
     public void Leave()
     {
-        if (IsEnding)
+        if (IsEnding && Result is not null)
         {
             _hasFinished = true;
             EmitSignal(SignalName.Finished);
@@ -305,13 +312,13 @@ public partial class BattleView : Node2D
     /// <returns>The spell, if the caster can cast it now.</returns>
     public SpellDef? Aim(int? spell)
     {
-        AimedSpell = spell is { } number && Caster is { } caster && number < caster.Spells.Count && caster.Mana >= caster.Spells[number].Mana ? number : null;
+        AimedSpell = !Battle.IsOver && spell is { } number && Caster is { } caster && number < caster.Spells.Count && caster.Mana >= caster.Spells[number].Mana ? number : null;
         return AimedSpell is { } aimed ? Caster!.Spells[aimed] : null;
     }
 
     public void Order(SquadOrder order)
     {
-        if (HasNobody())
+        if (Battle.IsOver || HasNobody())
         {
             return;
         }
@@ -738,6 +745,12 @@ public partial class BattleView : Node2D
     {
         if (Battle.IsOver)
         {
+            // The last blow may have been that of a spell.
+            foreach (BattleEffects.Telling telling in _effects.Tellings)
+            {
+                DrawTelling(telling);
+            }
+
             DrawResult();
             return;
         }
@@ -752,7 +765,14 @@ public partial class BattleView : Node2D
 
             if (squad.Order.Kind == OrderKind.Hold && StrengthOf(squad) is > 0 and var strength)
             {
-                DrawShield(PlaceAbove(squad, notes.Count + (squad == Pointed ? 1 : 0), 9) - new Vector2(0, 5), strength);
+                Vector2 place = PlaceAbove(squad, notes.Count + (squad == Pointed ? 1 : 0), 9) - new Vector2(0, 5);
+                foreach (Rect2 text in _effects.Tellings.Select(RoomOf).Where(text => text.Grow(10).HasPoint(place)))
+                {
+                    // In a close fight what a spell has done may stand there already, above another squad.
+                    place.Y = Math.Max(Stage().Position.Y + 14, text.Position.Y - 12);
+                }
+
+                DrawShield(place, strength);
             }
         }
 
@@ -847,16 +867,28 @@ public partial class BattleView : Node2D
     /// <summary>What a spell has done, above the squad that it was cast on. It rises a little.</summary>
     private void DrawTelling(BattleEffects.Telling telling)
     {
-        const int Size = 17;
         Font font = ThemeDB.FallbackFont;
         (float rise, float strength) = BattleEffects.ShapeOf(telling);
-        float half = font.GetStringSize(telling.Text, fontSize: Size).X / 2;
-        Vector2 place = telling.Squad.IsActive
+        Vector2 at = PlaceOf(telling) - new Vector2(0, Rise * rise);
+        _marks.DrawStringOutline(font, at, telling.Text, fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, telling.Text, fontSize: TellingSize, modulate: new Color(telling.Color, strength));
+    }
+
+    /// <summary>The left end of the line on which it stands in the beginning.</summary>
+    private Vector2 PlaceOf(BattleEffects.Telling telling)
+    {
+        float half = ThemeDB.FallbackFont.GetStringSize(telling.Text, fontSize: TellingSize).X / 2;
+        Vector2 middle = telling.Squad.IsActive
             ? PlaceAbove(telling.Squad, NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
-            : ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14);
-        Vector2 at = place - new Vector2(half, 4 + (16 * rise));
-        _marks.DrawStringOutline(font, at, telling.Text, fontSize: Size, size: 6, modulate: new Color(0, 0, 0, strength));
-        _marks.DrawString(font, at, telling.Text, fontSize: Size, modulate: new Color(telling.Color, strength));
+            : KeepInside(ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14), half);
+        return middle - new Vector2(half, 4);
+    }
+
+    /// <summary>All of the screen that it covers until it is gone.</summary>
+    private Rect2 RoomOf(BattleEffects.Telling telling)
+    {
+        Vector2 size = ThemeDB.FallbackFont.GetStringSize(telling.Text, fontSize: TellingSize);
+        return new Rect2(PlaceOf(telling) - new Vector2(0, TellingSize + Rise), new Vector2(size.X, TellingSize + Rise));
     }
 
     /// <summary>A few words right below the mouse, or above it at the lower end of the field.</summary>
@@ -946,24 +978,27 @@ public partial class BattleView : Node2D
         float strength = ResultStrength;
         Vector2 middle = new(area.GetCenter().X, area.Position.Y + (area.Size.Y * 0.24f));
 
-        // A dark band that fades out to both sides, so that the word can be read on any ground.
+        // A dark band that fades out to both sides of the word, so that it can be read on any ground.
         (float wide, float high) = (area.Size.X * 0.38f, size * 0.95f);
-        (Color dark, Color clear) = (new(0.04f, 0.04f, 0.06f, 0.72f * strength), new(0.04f, 0.04f, 0.06f, 0));
-        foreach (int side in (int[])[-1, 1])
-        {
-            Vector2 end = new(side * wide, 0);
-            _marks.DrawPolygon([middle + new Vector2(0, -high), middle + end + new Vector2(0, -high), middle + end + new Vector2(0, high), middle + new Vector2(0, high)], [dark, clear, clear, dark]);
-            foreach (float edge in (float[])[-high, high - 2])
-            {
-                (Color line, Color gone) = (new(Widgets.Gilt, 0.8f * strength), new(Widgets.Gilt, 0));
-                _marks.DrawPolygon([middle + new Vector2(0, edge), middle + end + new Vector2(0, edge), middle + end + new Vector2(0, edge + 2), middle + new Vector2(0, edge + 2)], [line, gone, gone, line]);
-            }
-        }
+        float plain = Math.Min((font.GetStringSize(result, fontSize: size).X / 2) + 20, wide - 1);
+        Band(-high, high, new Color(0.04f, 0.04f, 0.06f, 0.62f * strength));
+        Band(-high, 2 - high, new Color(Widgets.Gilt, 0.8f * strength));
+        Band(high - 2, high, new Color(Widgets.Gilt, 0.8f * strength));
 
         Color color = result switch { "Victory" => Widgets.Gilt, "Defeat" => new Color("ee8f7c"), _ => new Color("d5d8de") };
         Vector2 at = new(middle.X - wide, middle.Y + ((font.GetAscent(size) - font.GetDescent(size)) / 2));
         _marks.DrawStringOutline(font, at, result, HorizontalAlignment.Center, 2 * wide, size, 10, new Color(0, 0, 0, strength));
         _marks.DrawString(font, at, result, HorizontalAlignment.Center, 2 * wide, size, new Color(color, strength));
+
+        void Band(float top, float bottom, Color paint)
+        {
+            Color clear = new(paint, 0);
+            (float From, float To, Color First, Color Last)[] parts = [(-wide, -plain, clear, paint), (-plain, plain, paint, paint), (plain, wide, paint, clear)];
+            foreach ((float from, float to, Color first, Color last) in parts)
+            {
+                _marks.DrawPolygon([middle + new Vector2(from, top), middle + new Vector2(to, top), middle + new Vector2(to, bottom), middle + new Vector2(from, bottom)], [first, last, last, first]);
+            }
+        }
     }
 
     /// <summary>A line of text right above the heads of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
@@ -983,9 +1018,15 @@ public partial class BattleView : Node2D
     {
         const int LineHeight = 16;
         float heads = _actors.Where(actor => actor.Squad == squad && IsInTheBattle(actor)).Min(actor => ToScreen(actor.At, FigureModel.HeightOf(actor.Look)).Y);
+        return KeepInside(new Vector2(ToScreen(BattleActor.TileOf(squad.Centre)).X, heads - 14 - (line * LineHeight)), half);
+    }
+
+    /// <summary>No text leaves the part of the screen where the battle is seen.</summary>
+    /// <param name="half">Half of how wide it is.</param>
+    private Vector2 KeepInside(Vector2 place, float half)
+    {
         Rect2 area = Stage();
-        return new Vector2(ToScreen(BattleActor.TileOf(squad.Centre)).X, heads - 14 - (line * LineHeight))
-            .Clamp(area.Position + new Vector2(half + 4, 18), area.End - new Vector2(half + 4, 8));
+        return place.Clamp(area.Position + new Vector2(half + 4, 18), area.End - new Vector2(half + 4, 8));
     }
 
     private BattleSquad? TargetAt(Vector2 screen, int spell) =>
@@ -1022,7 +1063,8 @@ public partial class BattleView : Node2D
             _autopilot.Act(Battle);
         }
 
-        foreach (BattleEvent happened in Battle.Step())
+        IReadOnlyList<BattleEvent> events = Battle.Step();
+        foreach (BattleEvent happened in events)
         {
             switch (happened)
             {
@@ -1042,13 +1084,13 @@ public partial class BattleView : Node2D
                         caster.Release();
                     }
 
-                    ShowSpell(cast, centres);
+                    ShowSpell(cast, events, centres);
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
-                        _effects.Hurt(hit.Figure, PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At, _actors[hit.Figure].Look.Armoured);
+                        _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
@@ -1083,7 +1125,7 @@ public partial class BattleView : Node2D
                     if (avoided.IsSeen)
                     {
                         _actors[avoided.Figure].Shake(stagger: null);
-                        _effects.Parry(avoided.Figure, PlaceOfBlow(avoided.Figure, avoided.ByFigure));
+                        _effects.Parry(_actors[avoided.Figure], PlaceOfBlow(avoided.Figure, avoided.ByFigure));
                     }
 
                     break;
@@ -1107,17 +1149,18 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>Where a blow meets somebody: at the chest, on the side from which it came.</summary>
+    /// <summary>Where a blow meets somebody, from their feet: at the chest, on the side from which it came.</summary>
     private Vector3 PlaceOfBlow(int figure, int byFigure)
     {
         BattleActor actor = _actors[figure];
-        Vector2 at = actor.At + ((_actors[byFigure].At - actor.At).Normalized() * actor.Squad.Unit.Radius * 0.7f / BattlePoint.Tile);
+        Vector2 at = (_actors[byFigure].At - actor.At).Normalized() * actor.Squad.Unit.Radius * 0.7f / BattlePoint.Tile;
         return new Vector3(at.X, at.Y, FigureModel.HeightOf(actor.Look) * 0.62f);
     }
 
     /// <summary>Lights up everybody whom a spell reaches, and says what it has done.</summary>
+    /// <param name="events">Everything that happened together with it.</param>
     /// <param name="centres">Where each squad was before the spell, or null for those who had left the battle already.</param>
-    private void ShowSpell(SpellCast cast, Vector2?[] centres)
+    private void ShowSpell(SpellCast cast, IReadOnlyList<BattleEvent> events, Vector2?[] centres)
     {
         if (centres[cast.AtSquad] is not { } middle)
         {
@@ -1130,16 +1173,14 @@ public partial class BattleView : Node2D
         BattleSquad[] reached = [.. Battle.Squads.Where(squad => squad.Side == target.Side && centres[squad.Index] is { } centre && (squad == target || centre.DistanceTo(middle) <= radius))];
         BattleFigure[] figures = [.. reached.SelectMany(squad => squad.Figures).Where(figure => _healthBefore[figure.Id] > 0)];
         _effects.Cast(cast.Spell, [.. reached.Select(squad => centres[squad.Index]!.Value)], [.. figures.Select(figure => _actors[figure.Id].At)]);
-        string text = EffectText.Done(
-            cast.Spell, figures.Count(figure => !figure.IsAlive), figures.Count(figure => figure.IsAlive && figure.Health < _healthBefore[figure.Id]),
-            figures.Count(figure => figure.Health > _healthBefore[figure.Id]));
+        string text = EffectText.Done(cast.Spell, Battle.Squads[cast.BySquad], events, healed: figures.Count(figure => figure.Health > _healthBefore[figure.Id]));
         _effects.Tell(target, middle, text, BattleEffects.ColorOf(cast.Spell).Lightened(0.35f));
     }
 
-    /// <summary>Whether a spell reaches a squad from where the caster stands now. The battle counts it in the same way.</summary>
-    private static bool IsInReach(BattleSquad caster, SpellDef spell, BattleSquad target)
+    /// <summary>Whether a spell reaches a squad from where the caster stands now. The battle counts it in the same way, from edge to edge.</summary>
+    internal static bool IsInReach(BattleSquad caster, SpellDef spell, BattleSquad target)
     {
-        long reach = spell.Range + caster.Unit.Radius;
+        long reach = spell.Range + caster.Unit.Radius + target.Unit.Radius;
         return caster.Figures.Any(from => from.IsAlive && target.Figures.Any(to => to.IsAlive && from.Position.SquaredDistanceTo(to.Position) <= reach * reach));
     }
 

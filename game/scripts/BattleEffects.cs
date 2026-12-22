@@ -80,12 +80,12 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>Gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
     public static Color ColorOf(SpellDef spell) => spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple.Lightened(0.15f);
 
-    /// <param name="victim">Number of the figure.</param>
-    /// <param name="at">Where the blow has landed, in tiles.</param>
+    /// <param name="at">Where the blow has landed, in tiles from the feet of the victim.</param>
     /// <param name="way">Where it went, on the ground.</param>
-    public void Hurt(int victim, Vector3 at, Vector2 way, bool isOnArmour) => Add(isOnArmour ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
+    public void Hurt(BattleActor victim, Vector3 at, Vector2 way) => Add(victim.Look.Armoured ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
 
-    public void Parry(int victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
+    /// <param name="at">Where it has met the blow, in tiles from its feet.</param>
+    public void Parry(BattleActor victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
 
     /// <summary>Somebody is thrown back or off their feet.</summary>
     public void Throw(Vector2 at) => Add(BurstKind.Throw, new Vector3(at.X, at.Y, 0), default);
@@ -207,7 +207,9 @@ internal sealed class BattleEffects(Brush brush)
         foreach (Burst burst in _bursts)
         {
             float done = burst.Age / LifeOf(burst.Kind);
-            Vector2 at = Ground.ToView(burst.At);
+
+            // In a fast battle the victim would otherwise run away from it.
+            Vector2 at = Ground.ToView(burst.At + (burst.Victim is { } victim ? new Vector3(victim.At.X, victim.At.Y, 0) : Vector3.Zero));
             switch (burst.Kind)
             {
                 case BurstKind.Wound:
@@ -245,7 +247,7 @@ internal sealed class BattleEffects(Brush brush)
         _ => 0.24f,
     };
 
-    private void Add(BurstKind kind, Vector3 at, Vector2 way, int? victim = null)
+    private void Add(BurstKind kind, Vector3 at, Vector2 way, BattleActor? victim = null)
     {
         if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
         {
@@ -480,7 +482,8 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="Age">Seconds since it was said.</param>
     internal readonly record struct Telling(BattleSquad Squad, Vector2 At, string Text, Color Color, float Age);
 
-    private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, int? Victim, int Seed, float Age);
+    /// <param name="At">In tiles, from the feet of the victim if there is one.</param>
+    private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);
 
     private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, bool IsJavelin);
 

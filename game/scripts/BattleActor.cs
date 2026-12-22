@@ -147,8 +147,10 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         }
 
         Approach(ref _staggered, 0, 4);
-        Approach(ref _pose.Reel, figure.IsAlive && figure.ReelingMs > 0 ? 1 : 0.5f * _staggered, 9);
-        bool isFalling = !figure.IsAlive || figure.DownMs > RiseMs;
+
+        // After the last blow no time passes in the battle, so whoever is still down then gets up at once.
+        Approach(ref _pose.Reel, figure.IsAlive && figure.ReelingMs > 0 && !battle.IsOver ? 1 : 0.5f * _staggered, 9);
+        bool isFalling = !figure.IsAlive || (figure.DownMs > RiseMs && !battle.IsOver);
         Approach(ref _fall, isFalling ? 1 : 0, isFalling ? 2 : 3.5f);
         _pose.Fall = _fall * _fall;
 

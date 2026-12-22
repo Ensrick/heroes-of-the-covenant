@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -226,22 +227,35 @@ internal static class EffectText
     }
 
     /// <summary>What a spell has just done, in a few words, like "Smite: 1 fallen, 2 hurt".</summary>
-    public static string Done(SpellDef spell, int fallen, int hurt, int healed)
+    /// <param name="happened">Everything that happened in the moment in which it was done. What others did then does not count.</param>
+    /// <param name="healed">How many are healthier than before.</param>
+    public static string Done(SpellDef spell, BattleSquad caster, IReadOnlyList<BattleEvent> happened, int healed)
     {
         List<string> effects = [];
+        (int fallen, int hurt) = (0, 0);
+        foreach ((int number, BattleEvent one) in happened.Index())
+        {
+            if (one is FigureHit { Kind: HitKind.Spell } hit && caster.Figures.Any(figure => figure.Id == hit.ByFigure))
+            {
+                // Whoever falls does so right after the hit.
+                bool isLast = number + 1 < happened.Count && happened[number + 1] is FigureDied died && died.Figure == hit.Figure;
+                (fallen, hurt) = isLast ? (fallen + 1, hurt) : (fallen, hurt + 1);
+            }
+        }
+
         if (fallen > 0)
         {
             effects.Add($"{fallen} fallen");
         }
 
-        if (hurt > 0 && spell.Damage > 0)
+        if (hurt > 0)
         {
             effects.Add($"{hurt} hurt");
         }
 
         if (spell.Healing > 0)
         {
-            effects.Add(healed > 0 ? $"{healed} healed" : "nobody was hurt");
+            effects.Add(healed > 0 ? $"{healed} healed" : "nobody needed it");
         }
 
         if (spell.Change is { } change)
@@ -249,7 +263,7 @@ internal static class EffectText
             effects.Add(Describe(change));
         }
 
-        return $"{spell.Name}: {string.Join(", ", effects)}";
+        return effects.Count == 0 ? $"{spell.Name}: no effect" : $"{spell.Name}: {string.Join(", ", effects)}";
     }
 
     public static string Describe(ArtifactDef artifact)
