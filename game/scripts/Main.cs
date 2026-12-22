@@ -561,8 +561,9 @@ public partial class Main : Node
             return;
         }
 
+        // An army cannot leave its only squad behind. The card lights up again.
         int squad = army.Squads[number].Id;
-        if (isMarching)
+        if (isMarching || army.Squads.Count == 1)
         {
             _staying.Remove(squad);
         }
@@ -1206,11 +1207,10 @@ public partial class Main : Node
         RefreshBattleBar();
         Say(BattleHint);
 
-        // What nobody has seen yet looks like the land of the battle.
         Land LandAround(int x, int y)
         {
             TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
-            return terrain == PlayerView.Unexplored ? new Land(new Color(view.Map.TerrainAt(place).Color), LandShape.Plain, 0) : new Land(new Color(terrain.Color), terrain.Shape, 0);
+            return new Land(new Color(terrain.Color), terrain.Shape, 0, IsUnknown: terrain == PlayerView.Unexplored);
         }
     }
 
@@ -1458,8 +1458,15 @@ public partial class Main : Node
             return true;
         }
 
+        // Of the army on show, those whom the player told to stay do.
+        List<Squad> marching = id == Selected?.Id ? Marching : army.Squads;
+        if (marching.Count == 0)
+        {
+            return true;
+        }
+
         GridPoint goal = _goals[id];
-        if (view.PlanTravel(army, goal) is not { } plan)
+        if (view.PlanTravel(army, goal, marching) is not { } plan)
         {
             _goals.Remove(id);
             ShowArmy(army);
@@ -1472,13 +1479,21 @@ public partial class Main : Node
             return true;
         }
 
-        CommandResult result = _session.Execute(new MoveArmy(id, goal, [.. army.Squads.Select(squad => squad.Id)]));
+        CommandResult result = _session.Execute(new MoveArmy(id, goal, [.. marching.Select(squad => squad.Id)]));
         if (!result.IsDone)
         {
             return true;
         }
 
         FollowSelected(result);
+        if (result.Events.OfType<ArmySplit>().FirstOrDefault() is { } split && split.Army == id)
+        {
+            // Only those who march have the goal.
+            _goals.Remove(id);
+            id = split.Part;
+            _goals[id] = goal;
+        }
+
         _world.ShowMarch(result.Events);
         if (_session.View.FindArmy(id) is not { } there || there.Position == goal)
         {

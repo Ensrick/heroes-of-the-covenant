@@ -21,7 +21,7 @@ internal sealed class BattleGround
 
     /// <summary>
     /// How far from the middle of the field the land goes on, in points of the view. The camera stays above the field, so nobody
-    /// ever sees more of it.
+    /// sees more of it, unless their screen is far wider or higher than usual. There it ends in bare ground.
     /// </summary>
     private static readonly Vector2 Seen = new(3900, 1900);
 
@@ -39,17 +39,21 @@ internal sealed class BattleGround
 
     /// <param name="width">Of the field, in tiles.</param>
     /// <param name="height">Of the field, in tiles.</param>
-    /// <param name="landAt">What lies around the battle, in tiles of the map from there. The battle itself is at 0, 0.</param>
+    /// <param name="landAt">
+    /// What lies around the battle, in tiles of the map from there. The battle itself is at 0, 0. What nobody has seen yet looks
+    /// like the land of the battle.
+    /// </param>
     /// <param name="place">Whose people defend it, or null for a fight in the open.</param>
     public BattleGround(int width, int height, Func<int, int, Land> landAt, PlaceShape? place)
     {
         _scenery = new Scenery(_brush) { Fog = Shade * 0.6f };
         _field = new Rect2(0, 0, width, height);
-        _landAt = landAt;
         _here = FieldFrom(landAt);
+        Land unknown = _here with { Shape = _here.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain };
+        _landAt = (x, y) => landAt(x, y) is { IsUnknown: false } land ? land : unknown;
         if (place is { } shape)
         {
-            // Behind the field, on the side of those who defend it.
+            // Beside the field, where it hides nobody, on the side of those who defend it.
             float reach = Scenery.MeasuresOf(shape).Reach * Closer;
             _place = (shape, new Vector2(width * 0.7f, -reach - 1.2f), reach);
         }
@@ -65,9 +69,18 @@ internal sealed class BattleGround
         // The corners of what can be seen, in tiles of the map.
         int side = Patch * Mathf.CeilToInt(((Seen.X / Ground.TileWidth) + (Seen.Y / Ground.TileHeight)) / Scale / Patch);
 
+        const float Farthest = 100;
+        Color far = _here.Color.Darkened(Shade);
+        Rect2 all = _field.Grow(Farthest);
+        _brush.Quad(
+            Ground.ToView(all.Position.X, all.Position.Y), Ground.ToView(all.End.X, all.Position.Y), Ground.ToView(all.End.X, all.End.Y), Ground.ToView(all.Position.X, all.End.Y), far, far);
+
         // Growth is painted here instead, because close by it has another size than on the map.
-        LandPainter land = new(_brush, new Brush(), Scale / Closer);
-        _brush.Move(Ground.ToView(_field.GetCenter().X, _field.GetCenter().Y), Closer);
+        Brush flat = new();
+        LandPainter land = new(_brush, flat, new Brush(), Scale / Closer);
+        Vector2 middle = Ground.ToView(_field.GetCenter().X, _field.GetCenter().Y);
+        _brush.Move(middle, Closer);
+        flat.Move(middle, Closer);
         for (int y = -side; y < side; y += Patch)
         {
             for (int x = -side; x < side; x += Patch)
@@ -79,6 +92,7 @@ internal sealed class BattleGround
             }
         }
 
+        _brush.Append(flat);
         _brush.Move(Vector2.Zero, 1);
         Border();
         Patches();
@@ -135,7 +149,7 @@ internal sealed class BattleGround
     {
         Land here = landAt(0, 0);
         IEnumerable<Land> beside = Enumerable.Range(0, 9).Select(number => landAt((number % 3) - 1, (number / 3) - 1));
-        return here.Shape == LandShape.Road ? beside.FirstOrDefault(land => land.Shape is not (LandShape.Road or LandShape.Water), here with { Shape = LandShape.Plain }) : here;
+        return here.Shape == LandShape.Road ? beside.FirstOrDefault(land => !land.IsUnknown && land.Shape is not (LandShape.Road or LandShape.Water), here with { Shape = LandShape.Plain }) : here;
     }
 
     /// <summary>A line on the ground that nobody crosses.</summary>
@@ -165,8 +179,7 @@ internal sealed class BattleGround
             Vector2 at = new Vector2(hash % 9973 / 9973f, hash / 9973 % 9941 / 9941f) * (_field.Size + (2 * Beyond * Vector2.One)) - (Beyond * Vector2.One);
             uint kind = LandPainter.HashOf(number, 6);
             bool isInside = _field.HasPoint(at);
-            Vector2 tile = (at - _field.GetCenter()) / Scale;
-            Land land = GroundAt(Mathf.RoundToInt(tile.X), Mathf.RoundToInt(tile.Y));
+            Land land = LandUnder(at);
 
             // Nothing lies across the border, on a road or on the water.
             float room = number < 90 ? 2.2f : 0.3f;
@@ -179,12 +192,17 @@ internal sealed class BattleGround
             if (number < 90)
             {
                 Color middle = number % 2 == 0 ? color.Lightened(0.08f) : color.Darkened(0.09f);
-                _brush.Disc(at, 1 + (kind % 100 / 80f), middle, new Color(middle, 0));
+                float radius = 1 + (kind % 100 / 80f);
+                if (((Vector2[])[Vector2.Left, Vector2.Right, Vector2.Up, Vector2.Down]).All(way => IsAlike(LandUnder(at + (way * radius)), land)))
+                {
+                    _brush.Disc(at, radius, middle, new Color(middle, 0));
+                }
+
                 continue;
             }
 
             Vector2 foot = Ground.ToView(at.X, at.Y);
-            if (isWet)
+            if (land.Shape == LandShape.Water)
             {
                 if (kind % 4 == 0)
                 {
@@ -218,6 +236,15 @@ internal sealed class BattleGround
             }
         }
     }
+
+    private Land LandUnder(Vector2 at)
+    {
+        Vector2 tile = (at - _field.GetCenter()) / Scale;
+        return GroundAt(Mathf.RoundToInt(tile.X), Mathf.RoundToInt(tile.Y));
+    }
+
+    /// <summary>Whether there is no shore and no edge of a road between them.</summary>
+    private static bool IsAlike(Land one, Land other) => one.Shape != LandShape.Road && (one.Shape == LandShape.Water) == (other.Shape == LandShape.Water);
 
     private void DrawPlace(PlaceShape shape, Vector2 at, Color owner)
     {

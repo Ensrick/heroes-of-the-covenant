@@ -26,6 +26,9 @@ internal sealed partial class SquadCard : Button
     {
         ToggleMode = true;
         FocusMode = FocusModeEnum.None;
+
+        // Spears are longer than whoever holds them.
+        ClipContents = true;
         CustomMinimumSize = new Vector2(52, 72);
         foreach ((string state, string fill, string frame) in ((string, string, string)[])
             [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3")])
