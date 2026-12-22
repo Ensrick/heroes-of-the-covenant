@@ -22,7 +22,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own |
-| Open set of content | 25 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 1 hand-made map, all with working names |
+| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
