@@ -209,7 +209,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         double freed = results.Index().Average(result => result.Item.Freed[result.Index / 2 % 2]);
         double theyFreed = results.Index().Average(result => result.Item.Freed[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, chase of {Chase(results)} turns, creatures called {ours:F1} and {theirs:F1}, "
-            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F1} and {theyFreed:F1}");
+            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -231,7 +231,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
-                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Freed.Sum()),7:F1}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
+                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Freed.Sum()),7:F2}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }
