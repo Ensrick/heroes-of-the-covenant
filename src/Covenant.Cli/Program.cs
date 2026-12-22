@@ -37,7 +37,6 @@ try
         ["play", string map, .. string[] rest] => Play(map, rest),
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
-        ["opponents", string battles, "tune", .. string[] rows] => Tune.Run(int.Parse(battles), rows),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
