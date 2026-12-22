@@ -13,6 +13,11 @@ and maps carry their own format versions.
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
   far more of those who joined a mixed people were conventional troops.
+  hardly anybody else than conventional troops joined a mixed people.
+- An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
+  second time nobody got away, so a retreat only put off the end.
+- The window after a battle says which place is yours now and what it brings every turn, which one you have lost, and
+  whether a beaten army has got away.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
