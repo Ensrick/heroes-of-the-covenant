@@ -205,7 +205,7 @@ public sealed partial class Campaign
     private Site[] SettlementsOf(int player) => [.. State.Sites.Where(site => IsSettlementOf(site, player))];
 
     /// <summary>Whether travellers would visit a player at a place: a town, village or temple of theirs, while they are in the game.</summary>
-    private bool IsSettlementOf(Site site, int player) => site.Owner == player && !State.Players[player].IsDefeated && PlaceOf(site).Kind != PlaceKind.Lair;
+    private bool IsSettlementOf(Site site, int player) => site.Owner == player && !State.Players[player].IsDefeated && PlaceOf(site).IsSettled;
 
     /// <summary>They stay at the place whoever holds it, and only its owner hears of them.</summary>
     private void Arrive(Traveller traveller, Site site, Rng dice)

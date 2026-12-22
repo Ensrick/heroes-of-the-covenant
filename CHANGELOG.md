@@ -96,6 +96,10 @@ and maps carry their own format versions.
 
 ### Added
 
+- Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
+  flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
+  a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
+  hamlet says where that is, and what is missing. Villages make a little less of their own good in return.
 - A list at the left of the world map says what has happened since the last turn, what is left to do in this one, and what
   is worth doing next: armies that can move, places that can build or recruit, the closest temple and village, and places
   that are weaker than the army. A click goes there, and a right-click puts news away. Once nothing is left to do, the

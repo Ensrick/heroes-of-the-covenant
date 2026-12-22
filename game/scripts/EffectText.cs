@@ -76,12 +76,15 @@ internal static class EffectText
         { } more => $"People of {people.Name}. Recruits ask you for {more / 100}% more, now and every turn.",
     };
 
+    public static string Rooms(int squads) => squads == 1 ? "1 squad" : $"{squads} squads";
+
     /// <summary>What a place on a new map gives to its owner, and who holds it at first.</summary>
     public static string Describe(GameContent content, PlaceDef place)
     {
         (bool IsPresent, string Text)[] lines =
         [
             (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
+            (place.Raw is not null, place.Raw is { } raw ? $"A settlement of its owner makes up to {Amounts(raw.Income, raw.Yields)} of its {raw.Name}" : string.Empty),
             (place.Recruits > 0, "Raises new squads"),
             (place.Followers > 0, $"{place.Followers} followers live here"),
             (place.Fame > 0, $"Brings {place.Fame} fame"),
@@ -89,7 +92,7 @@ internal static class EffectText
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
-            (place.Room > 0, $"Its owner has room for {place.Room} squads of guards, each of them a follower"),
+            (place.Room > 0, $"Its owner has room for {Rooms(place.Room)} of guards, each of them a follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
@@ -304,6 +307,9 @@ internal static class EffectText
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
     }
 
+    /// <summary>"One, two and three."</summary>
+    public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+
     /// <summary>The same as the end of a sentence about several troops, like "do 5% more damage and have 4 less armour".</summary>
     private static string Does(SquadChange change)
     {
@@ -315,8 +321,7 @@ internal static class EffectText
             (change.Attack, $"do {Percent(change.Attack)}% {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
         ];
-        string[] texts = [.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)];
-        return texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+        return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 
         static int Percent(int share) => Math.Abs(share) / 100;
     }

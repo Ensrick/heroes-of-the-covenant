@@ -90,6 +90,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadThePeopleOfATown(string.Empty);
         await SendFollowersToWork(string.Empty);
         await LetAVillageGrow(string.Empty);
+        await OwnHamlets();
         await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();

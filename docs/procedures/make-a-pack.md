@@ -64,6 +64,29 @@ of its own needs these numbers:
   village with a `ceiling` can only build what gives work. `grows` says what a settlement can become:
   `{ "into": "base:town", "followers": 100, "price": 1000 }`.
 
+### Hamlets
+
+A place with `"kind": "hamlet"` supplies a settlement of its owner. Nobody builds, recruits or lives there, so it has none
+of the numbers for that.
+
+```json
+{
+  "id": "marsh:reed-beds", "name": "Reed beds", "kind": "hamlet", "tier": 1, "terrains": ["base:marsh"],
+  "beside": ["base:sea", "base:shallows"], "income": 2, "raw": { "name": "reed", "yields": { "drink": 6 } },
+  "healing": 1500, "sight": 500, "room": 1, "lootMinimum": 0, "lootMaximum": 0,
+  "guards": [{ "unit": "base:bandit" }], "garrison": []
+}
+```
+
+- `raw` is what becomes of its raw goods in the settlement that they go to: `income` for gold and `yields` for goods. Each
+  of them needs a building there with `incomePerWorker` or `yieldsPerWorker` for the same. What `yields` of the hamlet
+  itself says comes at once.
+- `beside` lists the terrains of which one has to be next to it, and `terrains` those that it can stand on.
+- `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
+  distance divided by that number is the lowest.
+- A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.
+- Random worlds put up to five of them around every start. A pack without any works, too.
+
 ### What cultures and races change
 
 A culture can have `customs` in `cultures.json`. Each of them changes the nine conventional types of everybody who has

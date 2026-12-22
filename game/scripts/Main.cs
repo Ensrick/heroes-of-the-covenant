@@ -1085,7 +1085,7 @@ public partial class Main : Node
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int[] costs = Pathfinder.CostsFrom(campaign.Map, from.Position);
-        (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind != PlaceKind.Lair)
+        (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site) is var place && (place.IsSettled || (place.Kind == PlaceKind.Hamlet && site.Owner == player)))
             .Select(site => (site, costs[campaign.Map.Grid.IndexOf(site.Position)])).Where(place => place.Item2 != Pathfinder.Unreachable).OrderBy(place => place.Item2)];
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
         _dialog.Ask(
@@ -1096,7 +1096,7 @@ public partial class Main : Node
             back,
             Widgets.Form(("How many", count)),
             [
-                [.. places.Where(place => place.Site.Owner == player && (place.Site != from || campaign.GuardsOffered(from, from).Count > 0)).Select(Offer)],
+                [.. places.Where(place => place.Site.Owner == player && ((place.Site != from && campaign.PlaceOf(place.Site).IsSettled) || campaign.GuardsOffered(from, place.Site).Count > 0)).Select(Offer)],
                 [.. places.Where(place => place.Site.Owner != player).Select(Offer)],
             ],
             [],
@@ -1137,7 +1137,7 @@ public partial class Main : Node
             AskAgain,
             [
                 [
-                    .. to == from ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")],
+                    .. to == from || !campaign.PlaceOf(to).IsSettled ? [] : (Choice[])[new Choice("Live there", () => Send(from, to, followers, null), "They stay there until you send them on or they join an army.")],
                     .. WaysToGuard(from, to, followers, () => followers),
                 ],
             ],
@@ -2448,7 +2448,7 @@ public partial class Main : Node
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
         _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;
-        _followers.Visible = isOurs && place.Kind != PlaceKind.Lair;
+        _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
