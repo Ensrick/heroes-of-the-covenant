@@ -34,6 +34,11 @@ internal sealed partial class SmokeTest
         Check(session.HumanArmies.Count() == 2, "a full army has no room, so the champion stands beside it");
         await Choose("Continue");
         await SeeInTheList(session, lair);
+
+        // The list forgets them when the turn ends, but the journal does not.
+        string[] freed = [.. session.View.State.Players[session.HumanPlayer].Chronicle.Entries.Where(entry => entry.Battle is null).Select(entry => ChronicleText.Tell(session, entry))];
+        Check(freed is [{ } squad, { } hero] && squad.StartsWith("You freed a captive at ", StringComparison.Ordinal) && hero.EndsWith(", your first hero.", StringComparison.Ordinal),
+            $"the journal remembers whom the player has freed, not \"{string.Join(" | ", freed)}\"");
     }
 
     /// <summary>Puts a strong army of the player next to the lair and wins there. The window after the battle stays open.</summary>

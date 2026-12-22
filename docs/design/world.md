@@ -200,7 +200,8 @@ ground costs 50 of them, and a diagonal one 71.
     again and again, always within three turns, only the first time and the last time stay,
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
-  - the first hero, creatures of a kind that never joined before, and villages that became towns,
+  - the first hero, creatures of a kind that never joined before, captives whom they freed, and villages that became
+    towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
 - A battle is as large as its weaker side. So a great army that meets a few wolves makes no history.
 - It holds only what the player knew then. That a rival is out of the game is heard everywhere, but where their lord fell

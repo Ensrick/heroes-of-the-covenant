@@ -106,6 +106,10 @@ public sealed partial class Campaign
                 case SquadRecruited recruited when recruited.Player == player && chronicle.Since == 1:
                     TellOfTheFirst(chronicle, Content.Units[recruited.Unit], [Named(State.Sites.Single(site => site.Id == recruited.Site))]);
                     break;
+
+                case CaptiveFreed freed when freed.Player == player:
+                    Tell(chronicle, freed);
+                    break;
             }
         }
     }
@@ -155,13 +159,21 @@ public sealed partial class Campaign
         }
     }
 
+    private void Tell(Chronicle chronicle, CaptiveFreed freed)
+    {
+        UnitDef unit = Content.Units[freed.Unit];
+        bool isFirstHero = unit.Role == UnitRole.Champion && chronicle.Since == 1 && !chronicle.Entries.Exists(entry => entry.Kind == ChronicleKind.FirstHero);
+        chronicle.Add(new ChronicleEntry(
+            State.Turn, isFirstHero ? ChronicleKind.FirstHero : ChronicleKind.CaptiveFreed, [Named(State.Sites.Single(site => site.Id == freed.Site))], Units: [unit.Name], IsOurDeed: true));
+    }
+
     private void TellOfTheFirst(Chronicle chronicle, UnitDef unit, IReadOnlyList<ChroniclePlace> where)
     {
         if (unit.Role == UnitRole.Champion && !chronicle.Entries.Exists(entry => entry.Kind == ChronicleKind.FirstHero))
         {
             chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.FirstHero, where, Units: [unit.Name]));
         }
-        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind == ChronicleKind.CreaturesCalled && entry.Units!.Contains(unit.Name)))
+        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind is ChronicleKind.CreaturesCalled or ChronicleKind.CaptiveFreed && entry.Units!.Contains(unit.Name)))
         {
             chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CreaturesCalled, where, Units: [unit.Name]));
         }
