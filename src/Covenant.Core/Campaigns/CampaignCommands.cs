@@ -29,7 +29,7 @@ public sealed record ConstructBuilding(string Site, string Building) : CampaignC
 public sealed record PromoteLord(int Squad) : CampaignCommand;
 
 /// <summary>
-/// Sends followers with nothing to do from a place of one's own to another place, where they arrive like all followers. At a
+/// Sends followers from a place of one's own to another place, those with nothing to do first. They arrive like all followers. At a
 /// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
 /// others leave their side at once, and live there for whoever holds it when they arrive.
 /// </summary>
@@ -62,7 +62,17 @@ public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand
 /// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
-/// <summary>Turns off where followers with nothing to do go by themselves at the end of each turn, or on again.</summary>
+/// <summary>
+/// Decides how many followers work in a district of a town of one's own. They stay until the owner decides something else, or
+/// loses the town. Recruits take those with nothing to do first.
+/// </summary>
+/// <param name="Workers">Null lets them go to work there by themselves again, unless the owner sends all followers on their own.</param>
+public sealed record AssignWorkers(string Site, string District, int? Workers) : CampaignCommand;
+
+/// <summary>
+/// Turns off that followers go to work and on guard by themselves, or on again. Whoever works then goes on until the player
+/// decides something else with <see cref="AssignWorkers"/>. Turning it on again ends all of those decisions.
+/// </summary>
 /// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
 public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
 

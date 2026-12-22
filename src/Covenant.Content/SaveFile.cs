@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 24;
+    public const int CurrentVersion = 25;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;
@@ -94,6 +94,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "an army or a site is where it cannot be.";
         }
 
+        if (state.Sites.DistinctBy(site => site.Id).Count() < state.Sites.Count)
+        {
+            yield return "two places have the same id.";
+        }
+
         if (state.Armies.Exists(army => army.Squads.Count == 0))
         {
             yield return "an army has no squads.";
@@ -133,6 +138,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             || !state.Journeys.TrueForAll(journey => IsOwner(journey.Owner) && IsCount(journey.Followers, 1) && IsSite(journey.From) && IsSite(journey.To)))
         {
             yield return "followers are too many or too few, or on their way to a place that does not exist.";
+        }
+
+        if (!sites.TrueForAll(site => site.Work.TrueForAll(order => IsCount(order.Workers, 0)) && site.Work.DistinctBy(order => order.District).Count() == site.Work.Count))
+        {
+            yield return "too many or too few followers work in a town, or a district of it has two orders.";
         }
 
         // Those who were sent away have left their side, so they neither guard anybody nor stay for anybody who sent them.

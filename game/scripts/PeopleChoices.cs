@@ -10,7 +10,7 @@ public sealed record RecruitChoices(
 
 /// <summary>What the player can do with the followers and guards of a place, for its panel and for the town.</summary>
 /// <param name="Text">How many there are, and what they do by themselves.</param>
-/// <param name="CanSend">Whether anybody here has nothing to do and goes where the player wants.</param>
+/// <param name="CanSend">Whether anybody lives here and goes where the player wants.</param>
 /// <param name="Guards">Each of them can join the army.</param>
-/// <param name="Switch">Whether followers with nothing to do go anywhere by themselves.</param>
+/// <param name="Switch">Whether followers go to work and on guard by themselves.</param>
 public sealed record FollowerChoices(string Text, bool CanSend, IReadOnlyList<Choice> Guards, Choice Switch);

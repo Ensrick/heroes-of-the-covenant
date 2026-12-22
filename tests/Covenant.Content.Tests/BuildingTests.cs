@@ -22,7 +22,7 @@ public class BuildingTests
         BuildingDef house = Content.Buildings[House];
         int income = campaign.IncomeOf(site);
         Assert.Equal([new BuildingFinished(0, site.Id, House)], campaign.Execute(new ConstructBuilding(site.Id, House)).Events);
-        Assert.Equal((1000 - house.Price, income + house.Income), (player.Gold, campaign.IncomeOf(site)));
+        Assert.Equal((1000 - house.Price, income + (site.Followers * house.IncomePerWorker)), (player.Gold, campaign.IncomeOf(site)));
         Refuse(campaign, "refusal.has-built", Vaults);
         Refuse(campaign, "refusal.has-built", "base:brewery");
 
@@ -74,11 +74,15 @@ public class BuildingTests
         Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
         campaign.Execute(new ConstructBuilding(site.Id, House));
-        (int ours, int theirs) = (campaign.IncomeOf(0), campaign.IncomeOf(1));
+        (int ours, int theirs) = (campaign.IncomeOf(0) - campaign.IncomeOf(site), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
         (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
         Assert.Contains(new SiteTaken(site.Id, 0, 1), campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, site.Position)).Events);
-        Assert.Equal((ours - campaign.IncomeOf(site), theirs + campaign.IncomeOf(site)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
+
+        // Whoever has not fled works there for the new owner.
+        Assert.Contains(House, site.Buildings);
+        Assert.Equal(site.Followers, campaign.WorkAt(site).Sum(industry => industry.Workers));
+        Assert.Equal((ours, theirs + campaign.IncomeOf(site)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
 
         // It can build there at once, even if the old owner already has this turn.
         Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Vaults)).IsDone);

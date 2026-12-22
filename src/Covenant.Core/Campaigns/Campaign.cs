@@ -94,6 +94,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 BuyArtifact order => Buy(order),
                 BuyTrade order => Deal(order),
                 DirectFollowers order => Direct(order),
+                AssignWorkers order => Assign(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -376,7 +377,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return loot;
     }
 
-    /// <summary>The new owner has decided nothing here yet, so nobody stays because they were sent.</summary>
+    /// <summary>The new owner has decided nothing here yet, so nobody stays or works because they were told to.</summary>
     private void ChangeOwner(Site site, int owner)
     {
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
@@ -384,6 +385,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.Recruited = 0;
         site.HasBuilt = false;
         site.Settled = 0;
+        site.Work.Clear();
     }
 
     private string? Recruit(RecruitSquad order)

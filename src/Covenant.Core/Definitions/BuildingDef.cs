@@ -48,8 +48,8 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// <param name="Tier">The higher it is, the larger a town has to be. See <see cref="PlaceDef.Ceiling"/>.</param>
 /// <param name="Price">Gold, paid once.</param>
 /// <param name="After">The building of a lower tier in the same district that it extends. Null if it stands on its own.</param>
-/// <param name="Income">Gold for the owner of the town every turn.</param>
-/// <param name="Yields">Goods for the owner of the town every turn.</param>
+/// <param name="IncomePerWorker">Gold that every follower who works in its district makes each turn.</param>
+/// <param name="YieldsPerWorker">Goods that every follower who works in its district makes each turn.</param>
 /// <param name="Needs">Goods that it uses up every turn.</param>
 /// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
 /// <param name="Room">Squads of guards that the town has room for on top of its own, see <see cref="PlaceDef.Room"/>.</param>
@@ -61,8 +61,8 @@ public sealed record BuildingDef(
     int Tier,
     int Price,
     string? After = null,
-    int Income = 0,
-    Goods Yields = default,
+    int IncomePerWorker = 0,
+    Goods YieldsPerWorker = default,
     Goods Needs = default,
     int Training = 0,
     int Room = 0,
@@ -70,6 +70,6 @@ public sealed record BuildingDef(
 {
     public const int HighestTier = 5;
 
-    /// <summary>Whether it earns back its price some day.</summary>
-    public bool Pays => Income > 0 || Yields != default;
+    /// <summary>Whether followers can work in it. Then it earns back its price some day.</summary>
+    public bool Pays => IncomePerWorker > 0 || YieldsPerWorker != default;
 }

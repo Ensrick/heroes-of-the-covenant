@@ -174,6 +174,12 @@ public sealed class CampaignState
         hash.Add(site.Recruited);
         hash.Add(site.Followers);
         hash.Add(site.Settled);
+        foreach (WorkOrder order in site.Work)
+        {
+            hash.Add(order.District);
+            hash.Add(order.Workers);
+        }
+
         hash.Add(site.EmptyUntil ?? -1);
         hash.Add(site.HasBuilt ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
@@ -228,8 +234,8 @@ public sealed class Player
     public int FameLeftOver { get; set; }
 
     /// <summary>
-    /// Whether the player has turned off where followers with nothing to do go by themselves at the end of each turn, and
-    /// sends all of them on their own. The computer never does. Nobody else knows.
+    /// Whether the player has turned off that followers go to work and on guard by themselves, and sends all of them on their
+    /// own. The computer never does. Nobody else knows.
     /// </summary>
     public bool DirectsFollowers { get; set; }
 
@@ -406,7 +412,10 @@ public sealed class Site
     /// <summary>Squads that its owner has recruited here this turn.</summary>
     public int Recruited { get; set; }
 
-    /// <summary>People of the place whom its owner can count on, and who have nothing to do. Nobody else knows how many there are.</summary>
+    /// <summary>
+    /// People of the place whom its owner can count on. Those who neither work nor travel have nothing to do. Nobody else knows how
+    /// many there are.
+    /// </summary>
     public int Followers { get; set; }
 
     /// <summary>
@@ -414,6 +423,12 @@ public sealed class Site
     /// turn nor a village that keeps only a few. Nobody else knows of them.
     /// </summary>
     public int Settled { get; set; }
+
+    /// <summary>
+    /// In which districts its owner has decided how many followers work, see <see cref="AssignWorkers"/>. In all others they go
+    /// by themselves, see <see cref="CampaignView.WorkAt"/>. Nobody else knows of it.
+    /// </summary>
+    public List<WorkOrder> Work { get; init; } = [];
 
     /// <summary>Turn on which creatures move into this lair, unless an army is here. Null while some live here.</summary>
     public int? EmptyUntil { get; set; }
@@ -443,6 +458,9 @@ public sealed class Site
         Guards = [.. Guards.Select(squad => squad.Copy())],
     };
 }
+
+/// <summary>How many followers work in a district, as its owner has decided. Fewer do if there are not enough.</summary>
+public sealed record WorkOrder(string District, int Workers);
 
 /// <summary>Where something precious is right now. What nobody has and no site holds is lost, until a lair has it again.</summary>
 public sealed class Artifact

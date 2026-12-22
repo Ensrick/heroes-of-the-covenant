@@ -128,7 +128,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         string sent = site.Settled > 0 ? $", {site.Settled} of them sent here by you" : string.Empty;
         string coming = arriving > 0 ? $", and {arriving} on their way here" : string.Empty;
         _followers.Text = arriving > 0 ? $"{site.Followers} (+{arriving})" : $"{site.Followers}";
-        _followers.TooltipText = $"Followers with nothing to do: {site.Followers}{sent}{coming}.";
+        int working = site.Followers - campaign.IdleAt(site);
+        _followers.TooltipText = working > 0 ? $"Followers: {site.Followers}{sent}{coming}. {working} of them work." : $"Followers with nothing to do: {site.Followers}{sent}{coming}.";
         if (site.Followers == 0 && recruits)
         {
             lines.Add($"No followers{coming}. Nobody joins without one, except magical creatures.");

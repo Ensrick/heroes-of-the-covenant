@@ -6,7 +6,7 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The inside of a town. A picture shows what stands in its districts. The panel at the side buys what the chosen one offers.
-/// Below the picture the player recruits, and decides what the followers and guards of the town do.
+/// Below the picture the player recruits, and decides who works and what the other followers and the guards of the town do.
 /// </summary>
 public partial class TownScreen : Control
 {
@@ -26,8 +26,10 @@ public partial class TownScreen : Control
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
 
-    // Below the picture: whom the town recruits, and what its followers and guards do.
+    // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
     private readonly GridContainer _people = new();
+    private readonly VBoxContainer _followers = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    private readonly Label _aboutWork = LongLabel();
     private readonly Label _aboutRecruits = LongLabel();
     private readonly HFlowContainer _races = new();
     private readonly VBoxContainer _recruits = new();
@@ -41,6 +43,7 @@ public partial class TownScreen : Control
     /// <summary>The choices of each part. Those of one part are all as wide as each other.</summary>
     private readonly List<List<Button>> _choices = [];
 
+    private WorkTable _work = null!;
     private PanelContainer _ground = null!;
     private PanelContainer _side = null!;
     private ScrollContainer _scroll = null!;
@@ -61,6 +64,9 @@ public partial class TownScreen : Control
 
     /// <summary>Whom the player can recruit in a town.</summary>
     public Func<Site, RecruitChoices> RecruitsOf { get; set; } = null!;
+
+    /// <summary>Sends so many followers to work in a district of a town, or lets them go by themselves without a number.</summary>
+    public Action<Site, string, int?> Assign { get; set; } = null!;
 
     /// <summary>What the player can do with the followers and guards of a town.</summary>
     public Func<Site, FollowerChoices> FollowersOf { get; set; } = null!;
@@ -84,6 +90,12 @@ public partial class TownScreen : Control
     /// <summary>What stands in the town.</summary>
     internal TownPicture Picture => _picture;
 
+    /// <summary>Who works in the town.</summary>
+    internal WorkTable Work => _work;
+
+    /// <summary>How many followers go on guard or elsewhere.</summary>
+    internal SpinBox HowMany => _howMany;
+
     /// <summary>The ground with everything on it that can be scrolled, and the panel beside it. Both have to fit on the screen.</summary>
     public IEnumerable<Control> Panels => [_ground, _side];
 
@@ -98,7 +110,10 @@ public partial class TownScreen : Control
         town.AddChild(_picture);
         town.AddChild(_people);
         AddRecruits();
+        AddWork();
         AddFollowers();
+        _followers.AddThemeConstantOverride("separation", Gap);
+        _people.AddChild(_followers);
         _people.AddThemeConstantOverride("h_separation", Gap);
         _people.AddThemeConstantOverride("v_separation", Gap);
 
@@ -217,6 +232,7 @@ public partial class TownScreen : Control
 
         _choices.Clear();
         ShowRecruits(RecruitsOf(town));
+        ShowWork(town);
         ShowFollowers(town, FollowersOf(town));
         FitTo(FreeArea().Size.X);
     }
@@ -225,31 +241,39 @@ public partial class TownScreen : Control
     private void AddRecruits()
     {
         _recruits.AddThemeConstantOverride("separation", Gap);
-        AddPart("Recruit", _aboutRecruits, _races, _recruits);
+        AddPart(_people, "Recruit", _aboutRecruits, _races, _recruits);
+    }
+
+    /// <summary>The part where the player decides how many followers work in each industry.</summary>
+    private void AddWork()
+    {
+        _work = new WorkTable(KeepKeysOf) { Assign = (district, workers) => Assign(_town!, district, workers) };
+        AddPart(_followers, "Work", _aboutWork, _work);
     }
 
     /// <summary>The part where guards join the army, and where followers go on guard or elsewhere.</summary>
     private void AddFollowers()
     {
-        // The field gets every key while the player writes in it. These two mean the same as everywhere in the town.
-        LineEdit field = _howMany.GetLineEdit();
-        field.GuiInput += pressed =>
-        {
-            Action? order = pressed.IsActionPressed("ui_cancel") ? Leave : pressed.IsActionPressed("next_place") ? NextTown : null;
-            if (order is not null)
-            {
-                field.AcceptEvent();
-                field.ReleaseFocus();
-                order();
-            }
-        };
+        KeepKeysOf(_howMany.GetLineEdit());
         _sending.AddChild(new Label { Text = "How many followers" });
         _sending.AddChild(_howMany);
         _sending.AddChild(Widgets.Button("Send elsewhere", () => SendElsewhere(_town!, Widgets.NumberIn(_howMany))));
-        AddPart("Followers and guards", _aboutFollowers, _guards, new HSeparator(), _sending, _waysToGuard, _switch);
+        AddPart(_followers, "Followers and guards", _aboutFollowers, _guards, new HSeparator(), _sending, _waysToGuard, _switch);
     }
 
-    private void AddPart(string title, params Control[] rows)
+    /// <summary>A field gets every key while the player writes in it. These two mean the same as everywhere in the town.</summary>
+    private void KeepKeysOf(LineEdit field) => field.GuiInput += pressed =>
+    {
+        Action? order = pressed.IsActionPressed("ui_cancel") ? Leave : pressed.IsActionPressed("next_place") ? NextTown : null;
+        if (order is not null)
+        {
+            field.AcceptEvent();
+            field.ReleaseFocus();
+            order();
+        }
+    };
+
+    private static void AddPart(Container into, string title, params Control[] rows)
     {
         VBoxContainer column = new();
         column.AddChild(Widgets.Heading(24, title));
@@ -261,7 +285,7 @@ public partial class TownScreen : Control
         PanelContainer part = Widgets.Panel();
         part.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         part.AddChild(column);
-        _people.AddChild(part);
+        into.AddChild(part);
     }
 
     private void ShowRecruits(RecruitChoices recruits)
@@ -286,6 +310,20 @@ public partial class TownScreen : Control
         }
 
         _choices.Add(all);
+    }
+
+    private void ShowWork(Site town)
+    {
+        PlayerView campaign = Session.View;
+        IReadOnlyList<Industry> industries = campaign.WorkAt(town);
+        int working = industries.Sum(industry => industry.Workers);
+        string[] kinds = [.. campaign.BuildingsFor(town).Where(building => building.Pays).Select(building => Session.Content.Districts[building.District].Name).Distinct()];
+        bool isByHand = campaign.State.Players[Session.HumanPlayer].DirectsFollowers;
+        _aboutWork.Text = industries.Count > 0
+            ? $"{working} of {town.Followers} followers work. "
+                + (isByHand ? "You send all followers yourself, so nobody else begins to work until you say so." : "Recruits take those who have nothing to do first.")
+            : $"There is no work here yet. Followers find it once something stands in one of these districts: {string.Join(", ", kinds)}.";
+        _work.Fill(Session.Content, industries, town.Followers, isByHand);
     }
 
     private void ShowFollowers(Site town, FollowerChoices followers)

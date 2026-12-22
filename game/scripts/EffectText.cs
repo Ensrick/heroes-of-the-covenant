@@ -73,6 +73,7 @@ internal static class EffectText
             (place.Recruits > 0, "Raises new squads"),
             (place.Followers > 0, $"{place.Followers} followers live here"),
             (place.Fame > 0, $"Brings {place.Fame} fame"),
+            (place.Workplaces > 0, $"Each of its industries has work for {place.Workplaces} followers"),
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),

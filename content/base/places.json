@@ -16,6 +16,7 @@
     "followers": 6,
     "fame": 4,
     "room": 4,
+    "workplaces": 25,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
@@ -87,6 +88,7 @@
     "followers": 3,
     "fame": 2,
     "room": 3,
+    "workplaces": 25,
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [

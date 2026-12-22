@@ -195,6 +195,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.patience", rules.Opponent.Patience, 0, 1000),
         .. InRange("rules", "opponent.dangerOdds", rules.Opponent.DangerOdds, FixedMath.Whole, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.focusOdds", rules.Opponent.FocusOdds, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.guards", rules.Opponent.Guards, 0, 100),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
@@ -364,6 +365,8 @@ internal static class ContentChecks
         .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, content.Rules.ArmyMaximumSquads),
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
+        .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
+        .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],
         .. InRange(place.Id, "ceiling", place.Ceiling, 0, BuildingDef.HighestTier),
         .. (place.Buildings ?? []).Where(building => !CanStandAt(place, building, content)).Select(building => $"{place.Id}: '{building}' cannot stand there from the beginning."),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
@@ -394,8 +397,8 @@ internal static class ContentChecks
             ? (string[])[] : [$"{building.Id}: can only extend a building of a lower tier in the same district, and '{before}' is none."],
         .. InRange(building.Id, "tier", building.Tier, 1, BuildingDef.HighestTier),
         .. InRange(building.Id, "price", building.Price, 1, 100_000),
-        .. InRange(building.Id, "income", building.Income, 0, 10_000),
-        .. CheckGoods(building.Id, "yields", building.Yields),
+        .. InRange(building.Id, "income per worker", building.IncomePerWorker, 0, 1000),
+        .. CheckGoods(building.Id, "yields per worker", building.YieldsPerWorker),
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),

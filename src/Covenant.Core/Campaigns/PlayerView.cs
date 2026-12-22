@@ -16,6 +16,9 @@ public sealed class PlayerView : CampaignView
     private readonly Knowledge _knowledge;
     private readonly Lazy<bool[]> _inSight;
 
+    /// <summary>What everyone gets and needs. A view shows one moment, but its screens and the computer ask for this many times.</summary>
+    private readonly Dictionary<int, Realm> _realms = [];
+
     internal PlayerView(Campaign truth, int player)
         : base(truth.Content, truth.MapOf(player), Recall(truth, player))
     {
@@ -36,6 +39,16 @@ public sealed class PlayerView : CampaignView
 
     /// <summary>The turn in which a place looked like this.</summary>
     public int SeenOn(Site site) => site.Owner == Viewer ? State.Turn : _knowledge.Sites.Find(seen => seen.Site == site)?.Turn ?? State.Turn;
+
+    private protected override Realm RealmOf(int player)
+    {
+        if (!_realms.TryGetValue(player, out Realm? realm))
+        {
+            _realms[player] = realm = base.RealmOf(player);
+        }
+
+        return realm;
+    }
 
     private bool[] LookAround()
     {

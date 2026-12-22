@@ -89,7 +89,30 @@ public static class CampaignAi
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
             .Select(army => ChooseStep(campaign, army, threats))
-            .FirstOrDefault(step => step is not null) ?? (CampaignCommand)new EndTurn();
+            .FirstOrDefault(step => step is not null) ?? (player == Player.Nobody ? null : ChooseGuard(campaign, player)) ?? (CampaignCommand)new EndTurn();
+    }
+
+    /// <summary>
+    /// A follower who goes to guard a place of the player that has fewer guards than the player wants everywhere, from the
+    /// closest town. By themselves followers work first, so without this nobody would guard anything for a long time.
+    /// </summary>
+    /// <returns>Null when all places have enough guards, or nobody can go there.</returns>
+    private static SendFollowers? ChooseGuard(CampaignView campaign, int player)
+    {
+        Site[] places = [.. campaign.State.Sites.Where(site => site.Owner == player)];
+        Site[] wanting = [.. places.Where(site => campaign.FreeRoomAt(site) > 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count < campaign.Content.Rules.Opponent.Guards)];
+        if (wanting.Length == 0)
+        {
+            return null;
+        }
+
+        Site[] givers = [.. places.Where(site => site.Followers > 0 && campaign.PlaceOf(site).Ceiling > 0 && campaign.AttitudeAt(site, player) != Attitude.Hostile)];
+        TravelField[] costs = [.. givers.Select(town => new TravelField(campaign.Map, town.Position))];
+        return wanting.SelectMany(place => givers.Select((town, number) => (Town: town, Place: place, Cost: costs[number].CostOf(place.Position))))
+            .Where(way => way.Cost != Pathfinder.Unreachable && campaign.GuardsOffered(way.Town, way.Place).Count > 0)
+            .OrderBy(way => campaign.PlaceOf(way.Place).Ceiling > 0 ? 0 : 1).ThenBy(way => way.Cost)
+            .Select(way => new SendFollowers(way.Town.Id, way.Place.Id, 1, campaign.ChooseGuard(campaign.GuardsOffered(way.Town, way.Place), way.Place).Id))
+            .FirstOrDefault();
     }
 
     /// <summary>
@@ -220,18 +243,18 @@ public static class CampaignAi
     /// </summary>
     private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
     {
-        int hungry = campaign.HungerOf(player).Missing;
-        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold
-            && campaign.HungerOf(project.Town, project.Building).Missing <= hungry)];
+        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
         if (offers.Length == 0)
         {
             return null;
         }
 
+        int hungry = campaign.HungerOf(player).Missing;
         int before = campaign.NetIncomeOf(player);
         return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Town, offer.Building) - before))
             .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Building.Price)
             .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Building.Price)
+            .Where(choice => campaign.HungerOf(choice.Offer.Town, choice.Offer.Building).Missing <= hungry)
             .Select(choice => new ConstructBuilding(choice.Offer.Town.Id, choice.Offer.Building.Id))
             .FirstOrDefault();
     }

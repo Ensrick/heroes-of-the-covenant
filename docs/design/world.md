@@ -287,9 +287,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   the menu both say so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others, unless there would be no gold left for food. It
-  leaves out those that would take longer. Then it draws lots: in seven of ten cases it wants another building and
-  otherwise a squad, as long as its gold lasts for ten more turns. New squads march to the army of their lord when the
-  way is safe.
+  leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
+  that it has now, less what they would no longer make in their old work. Then it draws lots: in seven of ten cases it
+  wants another building and otherwise a squad, as long as its gold lasts for ten more turns. New squads march to the
+  army of their lord when the way is safe.
+- At the end of its turn it sends a follower to guard each place of its own that has no guards, from the closest town
+  and even from their work. Against each other, computers win as often without that, but a human could walk into place
+  after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, and what extends them. It still recruits whoever else it can.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys

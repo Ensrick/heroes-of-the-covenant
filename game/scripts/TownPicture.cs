@@ -52,7 +52,7 @@ internal sealed partial class TownPicture : Control
     /// <param name="chosen">Number of the district that the player has chosen, or -1.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
     /// <param name="hasKeep">Whether it is a capital.</param>
-    /// <param name="followers">How many people have nothing to do and stand around.</param>
+    /// <param name="followers">How many people live here. Some of them stand around.</param>
     /// <param name="guards">What those who stand guard look like.</param>
     public void Show(IReadOnlyList<TownLot> lots, int chosen, Color owner, bool hasKeep, int followers, IReadOnlyList<LookDef> guards)
     {
