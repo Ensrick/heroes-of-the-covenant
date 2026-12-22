@@ -242,8 +242,8 @@ public partial class WorldView : TileView
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile), (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
-                isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered);
+                centre, shape, site.Houses, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile),
+                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered);
         }
 
         if (view.ArmyAt(tile) is { } army)
