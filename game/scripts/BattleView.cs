@@ -1019,7 +1019,7 @@ public partial class BattleView : Node2D
     private void DrawHealth(BattleSquad squad)
     {
         const float Wide = 36;
-        float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Figures.Count);
+        float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
         if (health >= 1 || squad == Pointed)
         {
             return;
@@ -1034,8 +1034,8 @@ public partial class BattleView : Node2D
     private void DrawName(BattleSquad squad)
     {
         int alive = squad.Figures.Count(figure => figure.IsAlive);
-        long health = squad.Figures.Sum(figure => (long)figure.Health) * 100 / ((long)squad.MaximumHealth * squad.Figures.Count);
-        string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Figures.Count}, {health}% health";
+        long health = squad.Figures.Sum(figure => (long)figure.Health) * 100 / ((long)squad.MaximumHealth * squad.Unit.Figures);
+        string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Unit.Figures}, {health}% health";
         DrawAbove(squad, NotesOf(squad).Count, text, 15, Colors.White);
     }
 
