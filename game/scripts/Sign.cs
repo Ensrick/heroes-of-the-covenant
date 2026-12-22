@@ -188,18 +188,20 @@ internal sealed partial class SignLabel : HBoxContainer
     }
 
     /// <summary>Shows what there is, and in brackets what comes or goes every turn.</summary>
-    public void ShowStore(string amount, int change) => Show(amount, Widgets.Gilt, change, ColorOf(change));
-
-    /// <summary>Shows what is left over or missing every turn, and in brackets what that is worth in gold.</summary>
-    public void ShowBalance(int balance, int worth) => Show($"{balance:+0;-0;0}", ColorOf(balance), worth, Widgets.Gilt);
-
-    private void Show(string text, Color color, int inBrackets, Color colorInBrackets)
+    public void ShowStore(string amount, int change)
     {
-        _label.Text = text;
-        _label.AddThemeColorOverride("font_color", color);
-        _inBrackets.Text = $"({inBrackets:+0;-0;0})";
-        _inBrackets.AddThemeColorOverride("font_color", colorInBrackets);
+        _label.Text = amount;
+        _label.AddThemeColorOverride("font_color", Widgets.Gilt);
+        _inBrackets.Text = $"({change:+0;-0;0})";
+        _inBrackets.AddThemeColorOverride("font_color", ColorOf(change));
         _inBrackets.Show();
+    }
+
+    /// <summary>Shows what is left over or missing every turn.</summary>
+    public void ShowBalance(int balance)
+    {
+        _label.Text = $"{balance:+0;-0;0}";
+        _label.AddThemeColorOverride("font_color", ColorOf(balance));
     }
 
     private static Color ColorOf(int change) => change switch { > 0 => new Color("9fdc8a"), < 0 => new Color("ff8a70"), _ => Colors.White };

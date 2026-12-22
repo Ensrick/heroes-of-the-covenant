@@ -2460,7 +2460,7 @@ public partial class Main : Node
 
     private int FullHealth(UnitDef unit, int level) => Combat.AtLevel(_session.Content.Rules, unit, unit.Health, level) * unit.Figures;
 
-    /// <summary>Every balance with its worth in gold, and how the gold changes every turn with all of that in it.</summary>
+    /// <summary>Every balance, and how the gold changes every turn with all of them in it. What each is worth in gold stands in its explanation.</summary>
     private void RefreshGoods(int gold)
     {
         PlayerView view = _session.View;
@@ -2485,7 +2485,7 @@ public partial class Main : Node
         void ShowGood(SignLabel label, string name, string use, int made, int needed, string compared)
         {
             int worth = Trade.GoldFor(rules, made - needed);
-            label.ShowBalance(made - needed, worth);
+            label.ShowBalance(made - needed);
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
                 : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.") + compared;
@@ -2496,7 +2496,7 @@ public partial class Main : Node
             int left = yields.Food - needs.Food;
             int worth = Trade.GoldForFood(rules, left);
             Hunger hunger = view.HungerOf(player);
-            _food.ShowBalance(left, worth);
+            _food.ShowBalance(left);
             _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
                 + (left == 0 ? "That is just enough."
                     : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")

@@ -636,6 +636,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string[] stores = [.. main.Stores.Select(store => store.Text)];
         Check(stores[0].StartsWith($"1,{gold - 1000:000} (", StringComparison.Ordinal) && main.Stores.Skip(1).Select(store => store.TooltipText.Split(' ')[0]).SequenceEqual(["Food", "Drink", "Armaments", "Crystal"]),
             $"the top line shows gold and goods, not \"{string.Join("  ", stores)}\"");
+        Check(stores.Skip(1).All(store => int.TryParse(store, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out _)),
+            $"every good has a single number there, not \"{string.Join("  ", stores)}\"");
         await RestMouseOn(main.Stores.ElementAt(1));
         await Photograph("goods");
         Check(main.Fame.Text == $"{campaign.FameOf(session.HumanPlayer)}", $"the top line shows fame, not \"{main.Fame.Text}\"");
