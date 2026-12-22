@@ -56,6 +56,10 @@ and maps carry their own format versions.
 
 ### Added
 
+- Creatures for all 36 faiths and all three cultures, one from each circle of the mages' guild: boars and giants for the
+  Celts, and for the faiths ghosts, skeletons, demons, walking trees, sun riders, water horses, wild hunters, fire hounds,
+  living armour and valkyries beside the marble guardians and the ogres. Goblins and wolf riders also join some blends of
+  Chaos.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.

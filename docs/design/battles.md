@@ -75,20 +75,23 @@
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
   it lands. Charges, spears against a charge and spells always land.
 - Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
-  10%. Troops do not yet. Charges and spells can be neither parried nor dodged. The most is `mostAvoidance` in
+  10%. Troops do not yet, and of all creatures only ghosts, through whom half of the blows and shots go. Charges and
+  spells can be neither parried nor dodged. The most is `mostAvoidance` in
   `content/base/rules.json`, and `avoidance` of each unit says how much it has.
 - Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry reach 0.7, and as long as
   every unit has only one blow, all of its blows do. Later only its spears against a charge will.
 - Defence and offence are counted in points, from 0 to 100, like armour. So defence alone never takes away more than
   half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
   `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
-- The large creatures have defence by their size and toughness: the unicorn, swift rather than tough, 20, the ogre 30,
-  the cave troll 40, and the marble guardian, the heaviest of them, 50. Lions and wolves are not large enough, and
-  troops, riders, champions and heroes have none. Against weapons without offence the guardian takes two thirds of the
-  damage that gets through its armour, and the unicorn five sixths.
-- Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do the large
-  creatures, whose blows are heavy enough for it. So against them only 10 points of the defence of the troll count and
-  20 of the guardian, and nothing of the others.
+- The large creatures have defence by their size and toughness: the unicorn, swift rather than tough, and the demon 20,
+  the ogre 30, the cave troll and the giant 40, and the marble guardian and the walking tree, the heaviest of them, 50.
+  Lions, boars and wolves are not large enough, and troops, riders, champions, heroes and all other creatures have none.
+  Against weapons without offence the guardian takes two thirds of the damage that gets through its armour, and the
+  unicorn five sixths.
+- Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do valkyries,
+  sun riders and living armour, who are armed like them, and the large creatures, whose blows are heavy enough for it.
+  So against them only 10 points of the defence of the troll and the giant count and 20 of the guardian and the tree,
+  and nothing of the others.
 - Riders charge, and spearmen meet a charge, with the offence of their blows. Spells ignore defence, as they ignore
   armour. Against them resistance counts instead.
 
@@ -100,7 +103,7 @@
   creatures.
 - If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
-- Who parries and dodges how well. Only champions and heroes do for now.
+- Who parries and dodges how well. Only champions, heroes and ghosts do for now.
 - Small improvements that a single squad buys or finds and keeps are an idea for later.
 
 ### Force and poise
@@ -147,7 +150,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 - Mass is the weight of one figure with all that it carries, in kilograms, and with its mount for riders. Figures of
   human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
-  guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses.
+  guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses. Of the other creatures ghosts weigh 20, skeletons
+  45, fire hounds 70, demons 180, boars 240, water horses 480, giants 700 and walking trees 1,200.
 - Poise is 60% mass, 25% full health and 15% [defence](#blows-and-shots), measured against an ordinary human of 80 kg
   with 1,500 health and no defence. Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence.
   Three times as much health gives half as much again, and no amount of it twice as much. Defence counts the same way,
@@ -180,7 +184,9 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   interrupt the defender with an average roll.
 - After an interruption a figure resists ordinary ones for another 1.5 seconds. After three of them it resists them
   until it has attacked. A charge, and a hit that would throw it through the air, are not ordinary.
-- `worstStagger` of a unit says what is the worst that can happen to it. No unit is immune to anything yet.
+- `worstStagger` of a unit says what is the worst that can happen to it. Demons fear nothing and at worst stagger
+  lightly, so nothing interrupts them, and there is nothing of a ghost that could be pushed. Nobody else is immune to
+  anything yet.
 - With these numbers equals stagger each other lightly once in twenty blows, and troops of human size never interrupt
   each other. Ogres and cave trolls throw back or knock down figures of human size, and the warlord and lions stagger
   goblins heavily.

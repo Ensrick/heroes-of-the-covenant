@@ -20,8 +20,8 @@ changes who somebody is, and never takes troops away.
 **Provisional**
 
 - Heroes serve the god of their own faction. Spells come from the faith.
-- Every faith can be played. Those without spells, creatures or a starting army of their own do without spells, get the
-  creatures that their culture brings, and start like most others.
+- Every faith can be played, and has a [creature](#creatures) of its own. Those without spells or a starting army of their
+  own do without spells and start like most others.
 
 ## Culture
 
@@ -29,6 +29,7 @@ changes who somebody is, and never takes troops away.
 
 - Celtic, Norse and medieval European to begin with. More can be added as data.
 - A culture is mostly looks, mythology and flavour. It also changes unit stats a little and has a say in diplomacy.
+- The mythology of a culture decides which kind of special creatures its peoples can have.
 - Two factions can share a faith and differ in culture, as rivals or as allies.
 - History guides the flavour. It is never meant literally.
 
@@ -36,6 +37,8 @@ changes who somebody is, and never takes troops away.
 
 - A culture changes a few stats by 10% at most, and the price of a unit follows from its stats.
 - Sharing a culture never forces peace or war.
+
+**Open**: the many other little things that a culture changes. The designer has more of them in mind.
 
 ## Race
 
@@ -97,17 +100,50 @@ changes who somebody is, and never takes troops away.
 - All light infantry carries spears, which stop a charge. **Decided, not built yet**: it starts with a spear only where
   its race may use one, see [Equipment](equipment.md). If spears stop a charge at all is open, see
   [Battles](battles.md).
-- A creature can name a faith, a culture or both. It follows every faction that has all that it names. Each of the three
-  circles of the mages' guild calls one more. Outsiders come with the guild of the troops that they are most like.
+- A creature can name a faith, a culture or both. It follows every faction that has all that it names. Outsiders come
+  with the guild of the troops that they are most like.
 
-**Open**: which creatures join whom, and what outsiders ask for. Until that is decided, these stand in:
+**Open**: which creatures join whom, and what outsiders ask for. Until that is decided, those below stand in, under
+working titles.
 
-| Comes with | Faith of Order | Medieval European culture | Faith of Chaos | Norse culture |
-|---|---|---|---|---|
-| barracks and stables, they are outsiders | | | Goblins, Wolf Riders | |
-| summoning circle | | Lions | | Wolves |
-| larger circle | Marble Guardians | | Ogres | |
-| great circle | | Unicorns | | Cave Trolls |
+## Creatures
+
+**Provisional**
+
+- Each of the three circles of the mages' guild calls one creature for every faction. The first and the last come from the
+  mythology of its culture, and the one of the larger circle from its faith.
+- Every faith is named by itself, because a blend is more than its two elements. Several faiths can share a creature.
+- A creature that belongs to one mythology only comes to a faith in that culture. The same faith has somebody else in the
+  others.
+- Creatures differ in what they do in a fight, and cost what they are worth there, see [Balance](balance.md).
+
+| Culture | Summoning circle | Great circle |
+|---|---|---|
+| Celtic | Boars, who charge and then hold their own | Giants, whose rare blows throw people through the air |
+| Norse | Wolves, many and quick | Cave Trolls, slow and tough |
+| Medieval European | Lions, few and strong | Unicorns, the fastest charge |
+
+| Larger circle | Faiths | Why them | In a fight |
+|---|---|---|---|
+| Marble Guardians | Order, Earth, Order and Earth, and Death and Order unless they are Norse | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt |
+| Valkyries | only the Norse of Death and Order, and of Order and Air | They bring the fallen to their hall with honour | hold a line and stop a charge |
+| Sun Riders | Life and Fire, Life and Order, Life and Air, and Order and Air unless they are Norse | The sun, its warmth, its light in the sky and its steady course | two of them, with a heavy charge |
+| Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | What grows, and what nobody keeps from growing | the slowest and the toughest |
+| Ghosts | Death, Life and Death, Death and Water | Neither alive nor gone, and those whom the sea has kept | half of all blows go through them, and nothing throws them |
+| Skeletons | Death and Chaos, Death and Earth | The dead called up out of the ground | eight of them, weak one by one |
+| Demons | Chaos and Fire, Order and Chaos | Fire without a law, or bound by a contract | strong and quick, and no blow stops them |
+| Ogres | Chaos, Chaos and Earth | Raw force | slow, and throw people around |
+| Wild Hunters | Air, Chaos and Air, Death and Air, Air and Earth | The hunt that rides with the storm, over hills and with the dead | riders who shoot |
+| Fire Hounds | Fire, Air and Fire, Death and Fire | Flames that run, with the wind or over a pyre | fast, fierce, and soon dead |
+| Living Armour | Order and Fire, Earth and Fire, Fire and Water | What a forge makes out of ore, fire and water | slow, with the hardest armour |
+| Water Horses | Water, Life and Water, Order and Water, Chaos and Water, Air and Water | Rivers and waves, wild or led by a bridle | fast, ride through everybody, but bite weakly |
+
+- Goblins and Wolf Riders are outsiders and no creatures of a circle. They stay at home with Chaos, and come with the
+  barracks and the stables. Both also join Life and Chaos, the wilderness. Goblins join Chaos and Earth, because they
+  live in caves, and Wolf Riders join Chaos and Air. The other blends of Chaos have none.
+
+**Open**: the legendary creature that each faction will have at its Great Temple, and what else the temple will do.
+Nothing stands in for either, see [Settlements](settlements.md).
 
 ## Spells
 
@@ -133,7 +169,8 @@ changes who somebody is, and never takes troops away.
 - Before a game you can also put together a faction of your own from any two elements, a culture and three races. In a
   random world it meets one of the ready-made factions. On a map it takes the place of one of the factions there, unless
   the map keeps that start for its own people. The screen says what your choice brings, and what is still missing.
-- Only Order and Chaos have spells and creatures of their own so far. Nothing is made up for the others.
+- Only Order and Chaos have spells of their own so far. Nothing is made up for the others. Every faith and every culture
+  has its [creatures](#creatures).
 - A faction of your own is named after its faith and wears the mixed colours of its elements. If the rival looks too much
   like it, it is paler.
 - Everyone starts with a champion and four squads, at the same total price.
