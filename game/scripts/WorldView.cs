@@ -253,9 +253,11 @@ public partial class WorldView : TileView
             _shown[army.Id] = tile;
             bool isWild = army.Owner == Player.Nobody;
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
+            UnitDef leader = LeaderOf([.. army.Squads.Select(squad => (Session.Content.Units[squad.Unit], squad.Level))], lord);
             DrawArmy(
-                foot, LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
-                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered);
+                foot, leader.Look ?? LookDef.Of(leader.Role), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
+                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered,
+                Session.Content.PicturesOf(leader, Session.CultureOf(army.Owner)) is { } pictures ? (army.Id, pictures) : null);
         }
 
         DrawTravellers(tile, centre);
@@ -301,12 +303,6 @@ public partial class WorldView : TileView
     }
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => Session.View.SiteAt(tile) is { } site ? Session.View.PlaceOf(site).Appearance : null;
-
-    private LookDef LookOf(Army army, int lord)
-    {
-        UnitDef leader = LeaderOf([.. army.Squads.Select(squad => (Session.Content.Units[squad.Unit], squad.Level))], lord);
-        return leader.Look ?? LookDef.Of(leader.Role);
-    }
 
     /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
     protected override void DrawOnTop()

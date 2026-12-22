@@ -5,11 +5,30 @@ using Godot;
 
 namespace Covenant.Game;
 
+/// <summary>Which picture shows somebody at the moment.</summary>
+internal interface ISpriteState
+{
+    SpriteDef Sprites { get; }
+
+    /// <summary>How much wider and higher somebody is than in the pictures.</summary>
+    Vector2 Size { get; }
+
+    SpriteMotion Motion { get; }
+
+    int Frame { get; }
+
+    /// <summary>Number of the direction from which it is seen.</summary>
+    int View { get; }
+
+    /// <summary>The last frame whose sheet was there. It shows until the next one has been loaded.</summary>
+    (SpriteSheet Sheet, int Frame)? Shown { get; set; }
+}
+
 /// <summary>
 /// Finds the picture that shows somebody in a battle: what they do, how far they are with it, and from where they are seen. The
 /// battle decides when a blow strikes and how long somebody lies on the ground, and the pictures keep to that.
 /// </summary>
-internal sealed class SpritePlayer
+internal sealed class SpritePlayer : ISpriteState
 {
     private const int Views = 8;
     private const float EighthOfATurn = Mathf.Tau / Views;
@@ -88,7 +107,6 @@ internal sealed class SpritePlayer
 
     public SpriteDef Sprites => _sprites;
 
-    /// <summary>How much wider and higher somebody is than in the pictures.</summary>
     public Vector2 Size { get; }
 
     public static Vector2 SizeOf(UnitPictures pictures) => new Vector2(pictures.Width, pictures.Height) / FixedMath.Whole;
@@ -97,10 +115,8 @@ internal sealed class SpritePlayer
 
     public int Frame { get; private set; }
 
-    /// <summary>Number of the direction from which it is seen.</summary>
     public int View { get; private set; }
 
-    /// <summary>The last frame whose sheet was there. It shows until the next one has been loaded.</summary>
     public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 
     /// <summary>Whether a dead body has reached the ground.</summary>

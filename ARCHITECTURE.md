@@ -82,7 +82,8 @@ the ground, and the frames before and after fit in between. `SpriteStore` reads 
 those that nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes
 them a quarter as large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or
 the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. `Stills` cuts a
-single frame out of the sheets for cards and buttons. On the world map and in towns everybody is still a figure.
+single frame out of the sheets for cards and buttons. On the world map `MapFigures` shows the leaders of armies with the
+same sheets, on a layer between the map and its signs. In towns everybody is still a figure.
 
 ## How it sounds
 

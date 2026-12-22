@@ -1989,7 +1989,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             File.Copy(file, copy);
         }
 
-        string[] units = [.. NewGame("Order").Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Distinct()];
+        // Whoever leads the army of the player shows on the world map.
+        GameSession first = NewGame("Order");
+        string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
+        string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
         TestSheets.Paint(painted, units);
         GameSession.ContentFolder = folder;
@@ -1999,6 +2002,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             GameSession.LoadContent();
         }
 
+        await MarchInPictures();
         GameSession session = await WalkIntoBattle("pictures-world");
         CampaignState state = session.Truth.State;
         Arrange(session, () =>
@@ -2049,6 +2053,31 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
         }
+    }
+
+    /// <summary>An army whose leader has pictures shows them on the world map too: standing, and running while it is on its way.</summary>
+    private async Task MarchInPictures()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Army army = session.HumanArmies.Single();
+        GridPoint home = army.Position;
+        await WaitUntil(() => main.World.Pictured.IsReady);
+        Check(main.World.Pictured.Actions.All(action => action == SpriteAction.Idle), "whoever waits on the map stands there in the pictures of the pack");
+        await Photograph("pictures-map");
+        GridPoint goal = session.View.Map.Grid.TilesWithin(home, session.Content.Rules.Sight.Homeland)
+            .First(tile => session.View.PlanTravel(army, tile) is { Path.Steps.Count: 6, EndsInBattle: false } way && way.Path.TotalCost * 2 <= session.View.FullMovement(army.Squads));
+        await SendTo(goal);
+        Check(army.Position == goal && main.World.IsMarching, "an army with pictures walks like any other");
+        await WaitUntil(() => main.World.Pictured.Actions.Contains(SpriteAction.Run) || !main.World.IsMarching);
+        Check(main.World.IsMarching, "whoever is on the way runs in the pictures of the pack");
+        await Photograph("pictures-march", whileMoving: true);
+        await WaitUntil(() => !main.World.IsMarching);
+        await SendTo(home);
+        Check(army.Position == home, "it finds its way back");
+        await WaitUntil(() => !main.World.IsMarching && main.World.Pictured.IsReady);
+        await ClickOnArmy(home);
+        Check(main.World.Selected == army, "a click on the picture of a leader selects the army");
     }
 
     /// <summary>
