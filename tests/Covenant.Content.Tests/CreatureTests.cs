@@ -49,12 +49,19 @@ public class CreatureTests
         Assert.All(Peoples.GroupBy(people => people.Culture), culture => Assert.True(culture.SelectMany(people => CreaturesOf(people, OfTheFaith)).Distinct().Count() > 6, culture.Key));
     }
 
-    /// <summary>Valkyries belong to the tales of the north. Peoples of the same faith from elsewhere have somebody else.</summary>
+    /// <summary>
+    /// Valkyries and fire giants belong to the tales of the north, and water horses to those of the north and of the Celts. Peoples
+    /// of the same faith from elsewhere have somebody else.
+    /// </summary>
     [Theory]
     [InlineData("base:death-order", "base:norse", "base:valkyrie")]
     [InlineData("base:death-order", "base:celtic", "base:marble-guardian")]
     [InlineData("base:order-air", "base:norse", "base:valkyrie")]
     [InlineData("base:order-air", "base:medieval-european", "base:sun-rider")]
+    [InlineData("base:fire", "base:norse", "base:fire-giant")]
+    [InlineData("base:fire", "base:celtic", "base:fire-hound")]
+    [InlineData("base:water", "base:norse", "base:water-horse")]
+    [InlineData("base:water", "base:medieval-european", "base:water-spirit")]
     public void A_creature_of_one_mythology_only_follows_a_faith_in_its_own_culture(string faith, string culture, string creature) =>
         Assert.Equal([creature], CreaturesOf(Peoples.Single(people => people.Faith == faith && people.Culture == culture), OfTheFaith));
 

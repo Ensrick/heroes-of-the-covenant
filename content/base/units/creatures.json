@@ -86,8 +86,10 @@
     "glyph": "Gu",
     "follows": [
       { "faith": "base:order" },
-      { "faith": "base:order-earth" },
-      { "faith": "base:earth" },
+      { "faith": "base:earth", "culture": "base:celtic" },
+      { "faith": "base:earth", "culture": "base:medieval-european" },
+      { "faith": "base:order-earth", "culture": "base:celtic" },
+      { "faith": "base:order-earth", "culture": "base:medieval-european" },
       { "faith": "base:death-order", "culture": "base:celtic" },
       { "faith": "base:death-order", "culture": "base:medieval-european" }
     ]
@@ -438,10 +440,10 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 305,
-    "needs": { "food": 6, "drink": 3, "crystal": 12 },
+    "price": 280,
+    "needs": { "food": 6, "drink": 3, "crystal": 11 },
     "figures": 2,
-    "health": 5400,
+    "health": 5700,
     "armour": 40,
     "melee": {
       "attack": 422,
@@ -451,17 +453,25 @@
       "accuracy": 9000,
       "offence": 30
     },
-    "ranged": null,
+    "ranged": {
+      "attack": 900,
+      "intervalMs": 2600,
+      "range": 5500,
+      "shots": 6,
+      "projectileSpeed": 12000,
+      "accuracy": 8000,
+      "force": 500
+    },
     "charge": {
       "runUp": 5000,
-      "impact": 1080
+      "impact": 600
     },
     "speed": 3000,
     "radius": 500,
     "mass": 650,
     "march": 900,
     "strongAgainst": [],
-    "look": { "weapon": "lance", "mount": "horse", "cloth": "f6e3a1", "hide": "e2a92e", "hair": "f0c84a", "helmet": true, "cape": true },
+    "look": { "weapon": "lance", "shot": "javelin", "mount": "horse", "cloth": "f6e3a1", "hide": "e2a92e", "hair": "f0c84a", "helmet": true, "cape": true },
     "glyph": "Sr",
     "follows": [
       { "faith": "base:life-fire" },
@@ -502,11 +512,12 @@
     "look": { "body": "horse", "skin": "2f7480", "mane": true },
     "glyph": "Ho",
     "follows": [
-      { "faith": "base:water" },
-      { "faith": "base:life-water" },
-      { "faith": "base:order-water" },
-      { "faith": "base:chaos-water" },
-      { "faith": "base:air-water" }
+      { "faith": "base:water", "culture": "base:celtic" },
+      { "faith": "base:water", "culture": "base:norse" },
+      { "faith": "base:chaos-water", "culture": "base:celtic" },
+      { "faith": "base:chaos-water", "culture": "base:norse" },
+      { "faith": "base:air-water", "culture": "base:celtic" },
+      { "faith": "base:air-water", "culture": "base:norse" }
     ]
   },
   {
@@ -580,9 +591,12 @@
     "look": { "body": "hound", "size": 13000, "girth": 8500, "skin": "e2571c" },
     "glyph": "Fh",
     "follows": [
-      { "faith": "base:fire" },
-      { "faith": "base:air-fire" },
-      { "faith": "base:death-fire" }
+      { "faith": "base:fire", "culture": "base:celtic" },
+      { "faith": "base:fire", "culture": "base:medieval-european" },
+      { "faith": "base:air-fire", "culture": "base:celtic" },
+      { "faith": "base:air-fire", "culture": "base:medieval-european" },
+      { "faith": "base:death-fire", "culture": "base:celtic" },
+      { "faith": "base:death-fire", "culture": "base:medieval-european" }
     ]
   },
   {
@@ -613,8 +627,11 @@
     "glyph": "La",
     "follows": [
       { "faith": "base:order-fire" },
-      { "faith": "base:earth-fire" },
-      { "faith": "base:fire-water" }
+      { "faith": "base:fire-water" },
+      { "faith": "base:earth-fire", "culture": "base:celtic" },
+      { "faith": "base:earth-fire", "culture": "base:medieval-european" },
+      { "faith": "base:earth", "culture": "base:norse" },
+      { "faith": "base:order-earth", "culture": "base:norse" }
     ]
   },
   {
@@ -647,6 +664,75 @@
     "follows": [
       { "faith": "base:death-order", "culture": "base:norse" },
       { "faith": "base:order-air", "culture": "base:norse" }
+    ]
+  },
+  {
+    "id": "base:fire-giant",
+    "name": "Fire Giant",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 315,
+    "needs": { "food": 10, "drink": 6, "crystal": 10 },
+    "figures": 2,
+    "health": 7200,
+    "armour": 10,
+    "defence": 30,
+    "melee": {
+      "attack": 867,
+      "intervalMs": 1900,
+      "reach": 700,
+      "force": 3000,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "speed": 2100,
+    "radius": 650,
+    "mass": 450,
+    "march": 700,
+    "strongAgainst": [],
+    "look": { "weapon": "sword", "size": 19000, "girth": 13000, "skin": "3f2a24", "cloth": "8c2f12", "hair": "ff8a1f", "mane": true },
+    "glyph": "Fg",
+    "follows": [
+      { "faith": "base:fire", "culture": "base:norse" },
+      { "faith": "base:air-fire", "culture": "base:norse" },
+      { "faith": "base:death-fire", "culture": "base:norse" },
+      { "faith": "base:earth-fire", "culture": "base:norse" }
+    ]
+  },
+  {
+    "id": "base:water-spirit",
+    "name": "Water Spirit",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 275,
+    "needs": { "crystal": 14 },
+    "figures": 4,
+    "health": 4500,
+    "armour": 0,
+    "melee": {
+      "attack": 222,
+      "intervalMs": 1100,
+      "reach": 500,
+      "force": 7500,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "speed": 2300,
+    "radius": 380,
+    "mass": 200,
+    "march": 750,
+    "strongAgainst": [],
+    "look": { "size": 11500, "girth": 9500, "skin": "3f9ec6", "cloth": "1c5a80", "hair": "dff6f7", "mane": true },
+    "glyph": "Ws",
+    "follows": [
+      { "faith": "base:life-water" },
+      { "faith": "base:order-water" },
+      { "faith": "base:water", "culture": "base:medieval-european" },
+      { "faith": "base:chaos-water", "culture": "base:medieval-european" },
+      { "faith": "base:air-water", "culture": "base:medieval-european" }
     ]
   }
 ]

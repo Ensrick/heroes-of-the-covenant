@@ -76,18 +76,18 @@
   it lands. Charges, spears against a charge and spells always land.
 - Champions and heroes parry or dodge 20% of the blows and shots that would land on them, the rogue 30% and the mage
   10%. Troops do not yet, and of all creatures only ghosts, through whom half of the blows and shots go. Charges and
-  spells can be neither parried nor dodged. The most is `mostAvoidance` in
-  `content/base/rules.json`, and `avoidance` of each unit says how much it has.
+  spells can be neither parried nor dodged. The most is `mostAvoidance` in `content/base/rules.json`, and `avoidance` of
+  each unit says how much it has.
 - Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry and of valkyries reach 0.7,
   and as long as every unit has only one blow, all of its blows do. Later only its spears against a charge will.
 - Defence and offence are counted in points, from 0 to 100, like armour. So defence alone never takes away more than
   half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
   `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
 - The large creatures have defence by their size and toughness: the unicorn, swift rather than tough, and the demon 20,
-  the ogre 30, the cave troll and the giant 40, and the marble guardian and the walking tree, the heaviest of them, 50.
-  Lions, boars and wolves are not large enough, and troops, riders, champions, heroes and all other creatures have none.
-  Against weapons without offence the guardian takes two thirds of the damage that gets through its armour, and the
-  unicorn five sixths.
+  the ogre and the fire giant 30, the cave troll and the giant 40, and the marble guardian and the walking tree, the
+  heaviest of them, 50. Lions, boars and wolves are not large enough, and troops, riders, champions, heroes and all
+  other creatures have none. Against weapons without offence the guardian takes two thirds of the damage that gets
+  through its armour, and the unicorn five sixths.
 - Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do valkyries,
   sun riders and living armour, who are armed like them, and the large creatures, whose blows are heavy enough for it.
   So against them only 10 points of the defence of the troll and the giant count and 20 of the guardian and the tree,
@@ -97,8 +97,8 @@
 
 **Open**
 
-- If armour is still counted in points. For now it is, and 100 is the most that helps. Living
-  armour has 90 and nobody else more than 60, but spells and artifacts can get there.
+- If armour is still counted in points. For now it is, and 100 is the most that helps. Living armour has 90 and nobody
+  else more than 60, but spells and artifacts can get there.
 - If champions and heroes should go through defence. For now nobody does but those named above.
 - If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
@@ -150,7 +150,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Mass is the weight of one figure with all that it carries, in kilograms, and with its mount for riders. Figures of
   human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
   guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses. Of the other creatures ghosts weigh 20, skeletons
-  45, fire hounds 70, demons 180, boars 240, water horses 480, giants 700 and walking trees 1,200.
+  45, fire hounds 70, demons 180, water spirits 200, boars 240, fire giants 450, water horses 480, giants 700 and
+  walking trees 1,200.
 - Poise is 60% mass, 25% full health and 15% [defence](#blows-and-shots), measured against an ordinary human of 80 kg
   with 1,500 health and no defence. Such a human has a poise of 80: 48 from mass, 20 from health and 12 from defence.
   Three times as much health gives half as much again, and no amount of it twice as much. Defence counts the same way,
@@ -158,10 +159,10 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   of 12, and 100 points 16. So whoever has no defence keeps the poise that everyone had before, levels add a little
   poise, and an ogre has almost three times as much as a human.
 - A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less. Some
-  units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and mounted
-  archers put 3% into a shot. Ogres put 50% of their mass into a blow, the warlord 60%, giants 60%, cave trolls 40%,
-  demons 35%, lions, boars and the rogue 30%, walking trees 25%, the marble guardian 15%, the unicorn 12% and water
-  horses 10%.
+  units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and riders
+  put 3% to 5% into a shot. Water spirits put 75% of their mass into a blow, giants and the warlord 60%, ogres 50%, cave
+  trolls 40%, demons 35%, lions, boars, fire giants and the rogue 30%, walking trees 25%, the marble guardian 15%, the
+  unicorn 12% and water horses 10%.
 - Three dice of six change the force by up to a fifth, up or down. Nobody rolls when the dice could not change what
   happens.
 - Force as a share of poise:
@@ -188,8 +189,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   lightly, so nothing interrupts them, and there is nothing of a ghost that could be pushed. Nobody else is immune to
   anything yet.
 - With these numbers equals stagger each other lightly once in twenty blows, and troops of human size never interrupt
-  each other. Ogres and cave trolls throw back or knock down figures of human size, and the warlord and lions stagger
-  goblins heavily.
+  each other. Ogres, cave trolls and water spirits throw back or knock down figures of human size, and the warlord and
+  lions stagger goblins heavily.
 
 **Open**
 

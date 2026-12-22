@@ -79,7 +79,7 @@ equal price. CI prints it for every pull request and fails unless
 - the version that each race has of them is also worth the price, give or take 10%. It fights the same battles as the
   standard one for that.
 
-Creatures come by magic and take no follower. That is not in their price, which only says what they are worth in a fight.
+Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
