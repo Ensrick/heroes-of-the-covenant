@@ -180,7 +180,10 @@ makes a difference of 15:
 - What is left of the lead does not come from the further picks: without what they change it is 445 and 349. Experience
   did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race won 487
   games and lost 305, with the computer as it was before.
-- All of this was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
+- Since the computer keeps its line, 100 games for each row gave between 46 and 56 won and between 35 and 43 lost.
+  Medieval Europeans against Norse were the farthest apart, 56 to 35, but in the 800 battles of the balance report the
+  Norse are the better of the two. So that is mostly chance.
+- All the rest was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
   have the same spells.
 
 ## Spells
@@ -240,15 +243,15 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts
 
 lets the computer play campaigns, asks its captains again and again [what they expect](battles.md#what-captains-expect) of
 a battle against somebody whom that player knows of, and then really fights that battle eight times. In 40 games on First
-Steps and random worlds, up to turn 40, that made 3,329 battles:
+Steps and random worlds, up to turn 40, that made 6,116 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 3,179 | 100% | 0% | 92%, 91% | 8.1, 8.1 |
-| probably a victory | 18 | 81% | 19% | 27%, 26% | 4.4, 3.7 |
-| it can go either way | 22 | 35% | 65% | 11%, 8% | 1.6, 1.1 |
-| probably a defeat | 12 | 20% | 80% | 0%, 5% | 0, 1.0 |
-| a defeat | 98 | 1% | 99% | 0%, 0% | 0, 0 |
+| a victory | 5,549 | 100% | 0% | 90%, 90% | 8.7, 8.7 |
+| probably a victory | 70 | 84% | 16% | 39%, 35% | 5.1, 4.7 |
+| it can go either way | 97 | 46% | 54% | 21%, 22% | 3.3, 3.6 |
+| probably a defeat | 72 | 23% | 77% | 19%, 20% | 2.5, 3.0 |
+| a defeat | 328 | 3% | 97% | 24%, 23% | 3.2, 3.0 |
 
 ## Leading by hand
 
