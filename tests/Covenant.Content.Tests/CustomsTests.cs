@@ -31,6 +31,7 @@ public sealed class CustomsTests : IDisposable
     };
 
     private static readonly FactionDef Celts = Open.Factions["base:order"] with { Culture = "base:celtic", Races = ["base:human", "base:elf", "base:elf"] };
+    private static readonly FactionDef Norse = Celts with { Culture = "base:norse", Races = ["base:human", "base:human", "base:human"] };
 
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-tests-").FullName;
 
@@ -73,14 +74,14 @@ public sealed class CustomsTests : IDisposable
         CheckNumbers(celts[2], SquadChange.Sum([Fierce, Twice]));
         CheckNumbers(celts[3], new SquadChange());
 
-        BattleSquad[] norse = [.. Attack(Celts with { Culture = "base:norse", Races = ["base:human", "base:human", "base:human"] }, Player.Nobody).Squads.Where(squad => squad.Side == Battle.Attacker)];
+        BattleSquad[] norse = [.. Attack(Norse, Player.Nobody).Squads.Where(squad => squad.Side == Battle.Attacker)];
         Assert.All(norse, squad => CheckNumbers(squad, new SquadChange()));
     }
 
     [Fact]
     public void Guards_fight_by_the_customs_of_the_owner_of_their_place_and_those_of_nobody_have_none()
     {
-        CheckNumbers(Attack(Celts, owner: 1).Squads.Single(squad => squad.Side == Battle.Defender), SquadChange.Sum([Fierce, Armoured]));
+        CheckNumbers(Attack(Norse, owner: 1).Squads.Single(squad => squad.Side == Battle.Defender), SquadChange.Sum([Fierce, Armoured]));
         CheckNumbers(Attack(Celts, Player.Nobody).Squads.Single(squad => squad.Side == Battle.Defender), new SquadChange());
     }
 
@@ -163,7 +164,7 @@ public sealed class CustomsTests : IDisposable
     }
 
     /// <summary>A captain, infantry, elves and wolves of these people attack a camp with one squad of riders on guard.</summary>
-    /// <param name="owner">Whom the camp belongs to: the second player, who has the same culture as the first, or nobody.</param>
+    /// <param name="owner">Whom the camp belongs to: the second player, who is always a Celt, or nobody.</param>
     private static Battle Attack(FactionDef people, int owner, string? artifact = null)
     {
         MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 0, [new SquadSpec(Riders)]));
@@ -172,7 +173,7 @@ public sealed class CustomsTests : IDisposable
             Starts =
             [
                 new MapStart(people, 4, 4, [new SquadSpec("base:captain"), new SquadSpec(Infantry), new SquadSpec(Elves), new SquadSpec("base:wolf")]),
-                map.Starts[1] with { Faction = map.Starts[1].Faction with { Culture = people.Culture } },
+                map.Starts[1] with { Faction = map.Starts[1].Faction with { Culture = Celts.Culture } },
             ],
         }).StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Artifacts.Clear();
