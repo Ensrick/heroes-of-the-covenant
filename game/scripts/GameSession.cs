@@ -130,6 +130,9 @@ public sealed class GameSession
     /// <summary>The player gave an order. It may have been refused.</summary>
     public event Action<CampaignCommand, CommandResult>? Executed;
 
+    /// <summary>Whether something is in the journal that the player has not been told.</summary>
+    public bool HasNews => Journal.Skip(_told).Any(entry => entry.Text.Length > 0);
+
     /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
     /// <returns>Where it happened as well, if the player sees that place or has just been shown the land there.</returns>
     public (string Name, string Text, GridPoint? Place)? NextNews()

@@ -46,6 +46,27 @@ public class ArmyTests
         Assert.Equal(campaign.FullMovement(army.Squads), Campaign.MovementLeft(army.Squads));
     }
 
+    [Fact]
+    public void The_stages_of_a_way_say_where_an_army_is_at_the_end_of_each_turn()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map());
+        Army army = campaign.State.Armies[0];
+        GridPoint far = new(4, 24);
+        TravelPlan plan = campaign.PlanTravel(army, far)!;
+        IReadOnlyList<int> stages = campaign.StagesOf(plan, army.Squads);
+        Assert.True(stages.Count > 1);
+        Assert.Equal((plan.ReachableSteps, plan.Path.Steps.Count), (stages[0], stages[^1]));
+        foreach (int steps in stages)
+        {
+            Assert.True(campaign.Execute(new MoveArmy(army.Id, far)).IsDone);
+            Assert.Equal(plan.Path.Steps[steps - 1].Point, army.Position);
+            foreach (Squad squad in army.Squads)
+            {
+                squad.Movement = Content.Units[squad.Unit].March;
+            }
+        }
+    }
+
     /// <summary>Otherwise riders could pass from one army to the next and cross the world in a turn.</summary>
     [Fact]
     public void Changing_armies_gives_no_movement_back()
