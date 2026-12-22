@@ -51,14 +51,23 @@ internal static class Tune
                 }).Append(new RaceDef("best", "Best", open.Races.Values.First(race => race.Traits is not null).Traits)).ToFrozenDictionary(race => race.Id),
             };
 
-            // "elf@health=9400" is a race with other traits, and "best" has the infantry of elves and everything else of dwarves.
+            // "elf@health=9400,shot=9600" is a race with other traits, and "best" has the infantry of elves and everything else of dwarves.
             Dictionary<string, UnitDef> units = new(open.Units);
             foreach (UnitDef type in types)
             {
                 foreach (RaceDef race in open.Races.Values.Where(race => race.Traits is not null))
                 {
-                    int health = one.Name.Contains('@') && one.Faction.Races[0] == race.Id ? int.Parse(one.Name.Split('@')[1]) : race.Traits!.Health;
-                    units[race.VersionOf(type.Id)] = (race with { Traits = race.Traits! with { Health = health } }).VersionOf(type);
+                    Dictionary<string, int> instead = one.Name.Contains('@') && one.Faction.Races[0] == race.Id
+                        ? one.Name.Split('@')[1].Split(',').Select(number => number.Split('=')).ToDictionary(pair => pair[0], pair => int.Parse(pair[1])) : [];
+                    RaceTraits traits = race.Traits! with
+                    {
+                        Health = instead.GetValueOrDefault("health", race.Traits.Health),
+                        Blow = instead.GetValueOrDefault("blow", race.Traits.Blow),
+                        Shot = instead.GetValueOrDefault("shot", race.Traits.Shot),
+                        Interval = instead.GetValueOrDefault("interval", race.Traits.Interval),
+                        Accuracy = instead.GetValueOrDefault("accuracy", race.Traits.Accuracy),
+                    };
+                    units[race.VersionOf(type.Id)] = (race with { Traits = traits }).VersionOf(type);
                 }
 
                 units[content.Races["best"].VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Infantry ? "base:elf" : "base:dwarf"].VersionOf(type.Id)];
@@ -67,14 +76,14 @@ internal static class Tune
             content = content with { Units = units.ToFrozenDictionary() };
             if (one.Name.StartsWith("types", StringComparison.Ordinal))
             {
-                return $"{one.Name,-30}" + string.Concat(types.Select(type =>
+                return $"{one.Name,-40}" + string.Concat(types.Select(type =>
                     $"{type.Glyph,4}{Appraiser.WorthOf(open.Rules, units[open.Races[one.Faction.Races[0]].VersionOf(type.Id)] with { Id = type.Id }, types, 400, edge, seed: 1) * 100 / type.Price,4}")) + new string(' ', 16);
             }
 
             double[] leads = [.. Enumerable.Range(0, Seeds).Select(seed => Lead(content, one.Faction, other.Faction, among, battles / Seeds, edge, (ulong)(1000 * seed) + 7) / 100.0)];
             double mean = leads.Average();
             double error = Math.Sqrt(leads.Sum(lead => (lead - mean) * (lead - mean)) / Seeds / (Seeds - 1));
-            return $"{one.Name,-30} {other.Name,-20}{mean,8:F2} +- {error,4:F2}";
+            return $"{one.Name,-40} {other.Name,-10}{mean,8:F2} +- {error,4:F2}";
         }
 
         static int Lead(GameContent content, FactionDef one, FactionDef other, UnitDef[] among, int battles, int edge, ulong seed) => other.Culture == "a:plain"
