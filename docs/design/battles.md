@@ -78,8 +78,8 @@
   10%. Troops do not yet, and of all creatures only ghosts, through whom half of the blows and shots go. Charges and
   spells can be neither parried nor dodged. The most is `mostAvoidance` in
   `content/base/rules.json`, and `avoidance` of each unit says how much it has.
-- Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry reach 0.7, and as long as
-  every unit has only one blow, all of its blows do. Later only its spears against a charge will.
+- Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry and of valkyries reach 0.7,
+  and as long as every unit has only one blow, all of its blows do. Later only its spears against a charge will.
 - Defence and offence are counted in points, from 0 to 100, like armour. So defence alone never takes away more than
   half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
   `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
@@ -97,10 +97,9 @@
 
 **Open**
 
-- If armour is still counted in points. For now it is, and 100 is the most that helps. No unit has more than 60, but
-  spells and artifacts can get there.
-- If champions and heroes should go through defence. For now nobody does but heavy infantry, heavy cavalry and the large
-  creatures.
+- If armour is still counted in points. For now it is, and 100 is the most that helps. Living
+  armour has 90 and nobody else more than 60, but spells and artifacts can get there.
+- If champions and heroes should go through defence. For now nobody does but those named above.
 - If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
 - Who parries and dodges how well. Only champions, heroes and ghosts do for now.
@@ -158,10 +157,11 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   with 100 + defence against the 100 of the human, as it multiplies what a figure can take: 50 points give 14.4 instead
   of 12, and 100 points 16. So whoever has no defence keeps the poise that everyone had before, levels add a little
   poise, and an ogre has almost three times as much as a human.
-- A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less.
-  Some units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and
-  mounted archers put 3% into a shot. Ogres put 50% of their mass into a blow, the warlord 60%, cave trolls 40%, lions
-  and the rogue 30%, the marble guardian 15% and the unicorn 12%.
+- A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less. Some
+  units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and mounted
+  archers put 3% into a shot. Ogres put 50% of their mass into a blow, the warlord 60%, giants 60%, cave trolls 40%,
+  demons 35%, lions, boars and the rogue 30%, walking trees 25%, the marble guardian 15%, the unicorn 12% and water
+  horses 10%.
 - Three dice of six change the force by up to a fifth, up or down. Nobody rolls when the dice could not change what
   happens.
 - Force as a share of poise:
