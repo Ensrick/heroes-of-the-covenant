@@ -47,7 +47,8 @@
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
-  squad has lost health. Everybody in the squad under the mouse has a bar of their own.
+  squad has lost health. Everybody in the squad under the mouse has a bar of their own. No banner hides another one:
+  where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
