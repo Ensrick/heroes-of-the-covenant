@@ -337,7 +337,7 @@ public partial class TownScreen : Control
         }
 
         PlaceDef next = Session.Content.Places[growth.Into];
-        _aboutGrowth.Text = $"{place.Followers} of the {growth.Followers} followers live here whom it takes to become larger.";
+        _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
         _keep.ButtonPressed = place.KeepsEveryone;
         _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
