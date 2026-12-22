@@ -210,6 +210,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.focusOdds", rules.Opponent.FocusOdds, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.guards", rules.Opponent.Guards, 0, 100),
         .. InRange("rules", "opponent.creatureOdds", rules.Opponent.CreatureOdds, 0, FixedMath.Whole),
+        .. AtLeast("rules", "opponent.creaturesAfter", rules.Opponent.CreaturesAfter, 0),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]

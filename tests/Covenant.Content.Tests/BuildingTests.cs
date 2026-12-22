@@ -223,19 +223,24 @@ public class BuildingTests
         Assert.Contains(Content.Units.Values, unit => unit.Building is { } own && Content.WayTo(Content.Buildings[own]).Any(step => step.Id == first.Building));
     }
 
-    /// <summary>For a whole campaign the computer buys buildings for troops in a single branch, whichever it is.</summary>
-    [Fact]
-    public void The_computer_buys_buildings_for_troops_in_only_one_branch()
+    /// <summary>
+    /// For a whole campaign the computer buys buildings for troops in a single branch, whichever it is. Only once that is complete,
+    /// one that wants creatures begins with theirs.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(FixedMath.Whole)]
+    public void The_computer_buys_buildings_for_troops_in_one_branch_after_the_other(int creatureOdds)
     {
-        Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole } } });
+        OpponentRules opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole, CreatureOdds = creatureOdds };
+        Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = opponent } });
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
 
         // The rival stays where it is and is far too strong to attack, so that nothing ends the game early.
         campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
-        HashSet<string> roots = [];
+        List<string> roots = [];
         int built = 0;
-        int forTroops = 0;
-        for (int step = 0; step < 200 && campaign.State.Turn <= 12 && campaign.State.Winner is null; step++)
+        for (int step = 0; step < 200 && campaign.State.Turn <= 40 && campaign.State.Winner is null; step++)
         {
             if (campaign.State.ActivePlayer == 1)
             {
@@ -249,14 +254,16 @@ public class BuildingTests
                 built++;
                 if (Content.Units.Values.Any(unit => unit.Building == finished.Building))
                 {
-                    forTroops++;
                     roots.Add(Content.WayTo(Content.Buildings[finished.Building])[0].Id);
                 }
             }
         }
 
-        Assert.True(forTroops >= 3, $"{forTroops} of {built} buildings bring troops, until turn {campaign.State.Turn}");
-        Assert.Single(roots);
+        Assert.True(roots.Count >= 3, $"{roots.Count} of {built} buildings bring troops, until turn {campaign.State.Turn}");
+        string own = roots[0];
+        string[] others = [.. roots.SkipWhile(root => root == own)];
+        Assert.All(others, root => Assert.Equal("base:mages-tower", root));
+        Assert.Equal(creatureOdds > 0 && own != "base:mages-tower", others.Length > 0);
     }
 
     [Fact]

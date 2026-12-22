@@ -134,9 +134,12 @@ public static class CampaignAi
         string? focus = FocusOf(campaign, player);
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
 
-        // Whom a people calls shows who they are, so now and then it wants nothing else. A second branch too early makes it much
-        // weaker, so its own one has to be complete.
-        bool hasBranch = focus is null || !towns.SelectMany(town => campaign.OffersAt(town)).Any(building => campaign.Content.WayTo(building)[0].Id == focus);
+        // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
+        Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
+
+        // Whom a people calls shows who they are, so now and then it wants nothing else, once some of its own branch stands.
+        bool hasBranch = focus is null
+            || home?.Buildings.Count(building => campaign.Content.WayTo(campaign.Content.Buildings[building])[0].Id == focus) >= rules.CreaturesAfter;
         bool wantsCreatures = hasTroops && hasBranch && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
         Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false
@@ -165,8 +168,6 @@ public static class CampaignAi
         }
         else
         {
-            // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
-            Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
             if (wantsCreatures && Array.Exists(projects, LeadsToCreatures))
             {
