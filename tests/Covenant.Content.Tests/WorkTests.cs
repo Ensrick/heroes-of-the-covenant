@@ -451,10 +451,11 @@ public class WorkTests
         (Campaign campaign, Site capital) = WithCapital([], followers);
         Assert.Equal(new BuildingGain(2 * workers, default, left), campaign.GainOf(capital, Content.Buildings["base:counting-house"]));
 
-        // The gold of a good is worth what the player would pay for it, or get.
+        // A good is worth what the player would pay for it, or get. More of it than anybody wants brings nobody there.
         BuildingGain market = campaign.GainOf(capital, Content.Buildings["base:market"]);
-        Assert.Equal((new Goods(Food: 4 * workers), left), (market.Yields, market.FreePlaces));
         Assert.Equal(campaign.NetIncomeOf(capital, Content.Buildings["base:market"]) - campaign.NetIncomeOf(0), market.Net);
+        Assert.Equal((followers > 0, default), (market.Yields.Food > 0, market.Yields with { Food = 0 }));
+        Assert.Equal(followers > 25 ? 0 : 25 - (market.Yields.Food / 4), market.FreePlaces);
 
         // Nobody works in barracks, and a tower uses crystal up.
         Assert.Equal(default, campaign.GainOf(capital, Content.Buildings["base:light-armoury"]));
