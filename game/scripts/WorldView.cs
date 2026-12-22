@@ -8,8 +8,6 @@ namespace Covenant.Game;
 /// <summary>Shows the world as the player knows it, and the path that they plan.</summary>
 public partial class WorldView : TileView
 {
-    /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
-    private const float Fog = 0.42f;
     private const float TravellerHeight = 58;
 
     /// <summary>Up to which part of the strength of an army guards count as weaker, and up to which as about as strong.</summary>
@@ -194,7 +192,7 @@ public partial class WorldView : TileView
         TerrainDef terrain = view.Map.TerrainAt(tile);
         return new Land(
             _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
-            view.IsInSight(tile) ? 0 : Fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
+            view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze);
     }
 
     internal override IEnumerable<Mark> Marks =>
@@ -245,7 +243,7 @@ public partial class WorldView : TileView
             // What is out of sight may not look like this any more.
             DrawPlace(
                 centre, shape, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile), (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
-                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog, isLit: tile == _hovered);
+                isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered);
         }
 
         if (view.ArmyAt(tile) is { } army)

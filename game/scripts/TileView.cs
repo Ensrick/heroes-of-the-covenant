@@ -46,9 +46,12 @@ public abstract partial class TileView : Node2D
     private const float WayLineHeight = 17;
     private const float WayTextDescent = 4;
 
+    /// <summary>How much brighter a place is while the mouse points at it.</summary>
+    private const float Light = 0.12f;
     private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
 
     private readonly LandLayer _land = new(Step);
+    private LandWaves? _waves;
     private readonly Brush _places = new();
     private readonly Scenery _scenery;
 
@@ -217,7 +220,12 @@ public abstract partial class TileView : Node2D
         Vector2 origin = (size / 2) - (_camera * _zoom);
         Rect2 seen = new(_camera - (size / 2 / _zoom), size / _zoom);
         (_land.Position, _land.Scale) = (origin, Vector2.One * _zoom);
-        _land.Show(PatchesIn(seen.Grow(Outside)), (x, y) => LandOf(Grid.Wrap(x, y)), Version);
+        if (_waves?.Fits(Grid) != true)
+        {
+            _waves = new LandWaves(Grid);
+        }
+
+        _land.Show(PatchesIn(seen.Grow(Outside)), LandAt, Version);
 
         DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
@@ -251,6 +259,12 @@ public abstract partial class TileView : Node2D
         }
 
         DrawOnTop();
+
+        Land LandAt(int x, int y)
+        {
+            GridPoint tile = Grid.Wrap(x, y);
+            return LandOf(tile) with { Wave = _waves.At(tile) };
+        }
     }
 
     /// <summary>Another object whenever land may look different than before.</summary>
@@ -304,20 +318,26 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// The tile that a click means. Places and armies are drawn larger than their tile, so a click on any part of them that shows
-    /// means them: armies first, because they are drawn in front of all places, and of several the one in front.
+    /// means them: armies first, because they are drawn in front of all places, and of several
+    /// the one closest to it, or in front of the others.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
         foreach (Depth depth in (Depth[])[Depth.Sign, Depth.Figure, Depth.Place])
         {
-            if (_things.FindLastIndex(thing => IsOn(thing, depth, point)) is >= 0 and int hit)
+            Thing[] hits = [.. _things.Where(thing => IsOn(thing, depth, point)).Reverse()];
+            if (hits.Length > 0)
             {
-                return _things[hit].Tile;
+                return hits.MinBy(thing => depth == Depth.Figure ? AsideOf(thing) : 0).Tile;
             }
         }
 
         return Grid.Wrap(CellAt(point));
+
+        // How far to the side of a figure the point is, in steps so large that figures right behind each other are the same.
+        int AsideOf(Thing thing) => _boxes[thing.Boxes.From..thing.Boxes.To].Where(box => box.Depth == Depth.Figure)
+            .Select(box => (int)(Math.Abs(box.Box.GetCenter().X - point.X) / (ArmyHalfWidth / 3))).DefaultIfEmpty(int.MaxValue).Min();
     }
 
     private bool IsOn(Thing thing, Depth depth, Vector2 point)
@@ -465,11 +485,12 @@ public abstract partial class TileView : Node2D
     /// <param name="name">Written on a banner below it. Without one there is no banner.</param>
     /// <param name="owner">Colour of its owner, or null if it belongs to nobody.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
-    /// <param name="fog">How much darker it is drawn, if nobody sees it at the moment.</param>
+    /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
-    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, float fog = 0, bool isLit = false)
+    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
     {
-        _scenery.Fog = isLit ? fog - 0.12f : fog;
+        (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
+        _scenery.Fog -= isLit ? Light : 0;
         _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind);
         if (name.Length == 0)
         {
@@ -477,7 +498,7 @@ public abstract partial class TileView : Node2D
         }
 
         Vector2 top = centre + new Vector2(0, NameLine(shape));
-        Banner banner = new(name, danger, top, SizeFromAfar) { Owner = owner ?? Banner.OfNobody, IsRemembered = fog > 0, IsLit = isLit };
+        Banner banner = new(name, danger, top, SizeFromAfar) { Owner = owner ?? Banner.OfNobody, IsRemembered = isRemembered, IsLit = isLit };
         banner.KeepClearOf(_banners);
         banner.PaintOn(_cloth);
         _banners.Add(banner);

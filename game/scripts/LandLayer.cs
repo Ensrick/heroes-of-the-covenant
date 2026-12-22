@@ -10,15 +10,11 @@ internal sealed partial class LandLayer : Node2D
 {
     public const int PatchSize = 16;
     private readonly Dictionary<Vector2I, Patch> _patches = [];
-    private readonly Brush _ground = new();
-    private readonly Brush _flat = new();
-    private readonly Brush _growth = new();
-    private readonly LandPainter _painter;
 
-    /// <summary>All growth lies in front of all roads, and these in front of all ground, whichever patch they belong to.</summary>
-    private readonly Node2D _lower = new();
-    private readonly Node2D _middle = new();
-    private readonly Node2D _upper = new();
+    /// <summary>Ground, what lies on it, growth, the veil over what is unknown, and mist. Each lies in front of all that come before it, whichever patch they belong to.</summary>
+    private readonly Brush[] _brushes = [new(), new(), new(), new(), new()];
+    private readonly Node2D[] _layers = [new(), new(), new(), new(), new()];
+    private readonly LandPainter _painter;
 
     /// <summary>What the map was like when all patches were last compared with it.</summary>
     private object? _version;
@@ -26,11 +22,12 @@ internal sealed partial class LandLayer : Node2D
     /// <param name="step">How far apart the middles of two tiles are, in the tiles of <see cref="Ground"/>.</param>
     public LandLayer(float step)
     {
-        _painter = new LandPainter(_ground, _flat, _growth, step);
+        _painter = new LandPainter(_brushes[0], _brushes[1], _brushes[2], _brushes[3], _brushes[4], step);
         ShowBehindParent = true;
-        AddChild(_lower);
-        AddChild(_middle);
-        AddChild(_upper);
+        foreach (Node2D layer in _layers)
+        {
+            AddChild(layer);
+        }
     }
 
     /// <summary>Has some patches painted, and forgets all others.</summary>
@@ -66,11 +63,13 @@ internal sealed partial class LandLayer : Node2D
                 Free(old);
             }
 
-            _ground.Clear();
-            _flat.Clear();
-            _growth.Clear();
+            foreach (Brush brush in _brushes)
+            {
+                brush.Clear();
+            }
+
             _painter.Paint(patch * PatchSize, PatchSize, landAt);
-            _patches[patch] = new Patch(stamp, ItemOf(_ground, _lower, patch), ItemOf(_flat, _middle, patch), ItemOf(_growth, _upper, patch));
+            _patches[patch] = new Patch(stamp, [.. _brushes.Zip(_layers, (brush, layer) => ItemOf(brush, layer, patch))]);
         }
     }
 
@@ -89,9 +88,10 @@ internal sealed partial class LandLayer : Node2D
 
     private static void Free(Patch patch)
     {
-        RenderingServer.FreeRid(patch.Ground);
-        RenderingServer.FreeRid(patch.Flat);
-        RenderingServer.FreeRid(patch.Growth);
+        foreach (Rid item in patch.Items)
+        {
+            RenderingServer.FreeRid(item);
+        }
     }
 
     /// <summary>Nearer patches are drawn later.</summary>
@@ -104,13 +104,13 @@ internal sealed partial class LandLayer : Node2D
         return item;
     }
 
-    /// <summary>The same number as long as the patch looks the same. The painter looks two tiles beyond it.</summary>
+    /// <summary>The same number as long as the patch looks the same.</summary>
     private static int StampOf(Vector2I patch, Func<int, int, Land> landAt)
     {
         HashCode stamp = default;
-        for (int y = -2; y < PatchSize + 2; y++)
+        for (int y = -LandPainter.Beyond; y < PatchSize + LandPainter.Beyond; y++)
         {
-            for (int x = -2; x < PatchSize + 2; x++)
+            for (int x = -LandPainter.Beyond; x < PatchSize + LandPainter.Beyond; x++)
             {
                 stamp.Add(landAt((patch.X * PatchSize) + x, (patch.Y * PatchSize) + y));
             }
@@ -119,5 +119,5 @@ internal sealed partial class LandLayer : Node2D
         return stamp.ToHashCode();
     }
 
-    private readonly record struct Patch(int Stamp, Rid Ground, Rid Flat, Rid Growth);
+    private readonly record struct Patch(int Stamp, Rid[] Items);
 }

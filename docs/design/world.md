@@ -18,6 +18,8 @@
 - Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
   leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
+  not see now, is pale. What is drawn there is what was seen last.
 - The name of a place stands on a banner in the colour of its owner. The banner is grey where nobody owns the place, and
   paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there: one
   if they have at most 66% of the strength of the army that would attack, two up to 110%, and three above that. Those of
