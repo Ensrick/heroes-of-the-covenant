@@ -1175,7 +1175,7 @@ public partial class BattleView : Node2D
         : SquadRank.None;
 
     /// <summary>The cloth is cut in the way of those who carry it. Nobody has one of their own.</summary>
-    private HouseShape? CutOf(int side) => Session.CultureOf(OwnerOf(side)) is { } culture ? Session.Content.Cultures[culture].Houses : null;
+    private HouseShape? CutOf(int side) => Session.FactionOf(OwnerOf(side)) is { } faction ? Session.Content.Cultures[faction.Culture].Houses : null;
 
     /// <summary>For the test: where the banner of a squad is seen, or null.</summary>
     internal SquadBanners.Shown? BannerOf(BattleSquad squad) => _banners.Of(squad.Index);
