@@ -102,6 +102,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeAttackedAndLose();
         await WinTheGame();
         await StartEveryGame();
+        await LearnTheGame();
         await PlayWithLargerText();
         await TakeOverAFastBattle();
     }
@@ -109,7 +110,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task ChooseNothingYet()
     {
         await Photograph("start");
-        Check(!ButtonsNamed("Continue").Any() && ButtonNamed("Load (F9)").Disabled && ButtonNamed("First Steps").Text == "First Steps\nStart here", "whoever plays for the first time reads where to start");
+        Check(!ButtonsNamed("Continue").Any() && ButtonNamed("Load (F9)").Disabled && ButtonNamed("First Steps").Text == "First Steps\nStart here, it explains the game", "whoever plays for the first time reads where to start");
         await Press(Key.Enter);
         await Press(Key.F5);
         await Press(Key.Escape);
@@ -189,7 +190,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Back");
         await Photograph("large-start");
         Rect2 screen = main.GetViewport().GetVisibleRect();
-        Check(((string[])["First Steps", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
+        Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
@@ -1629,7 +1630,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOn(new GridPoint(16, 36));
         await WriteInto(Find<LineEdit>(main.Dialog).First(), "The goal");
         Select(Find<OptionButton>(main.Dialog).First(), "only Order");
-        Select(Find<OptionButton>(main.Dialog).ElementAt(4), "The old bridge");
+        Select(Find<OptionButton>(main.Dialog).ElementAt(5), "The old bridge");
         Select(Find<OptionButton>(main.Dialog).Last(), "is won");
         await Choose("Done");
         await ClickOn(new GridPoint(16, 36), above: 10, MouseButton.Right);
@@ -1754,7 +1755,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task StartEveryGame()
     {
-        foreach ((string world, string leader) in ((string, string)[])[("First Steps", "Chaos"), ("First Steps", "Order"), ("Random world", "Order"), ("Random world", "Chaos")])
+        foreach ((string world, string leader) in ((string, string)[])[("First Steps with other factions", "Chaos"), ("First Steps with other factions", "Order"), ("Random world", "Order"), ("Random world", "Chaos")])
         {
             if (!main.Dialog.Visible)
             {
@@ -1838,11 +1839,19 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOn(await LookAtOpen(Enumerable.Range(24, 8).Select(tile => new GridPoint(tile, tile + 4))));
         await Photograph("large-event");
         await Choose("Cancel");
-        Check(main.Editor!.Map.Events.Count == 0, "nothing is left of an event that nobody has planned");
+        MapEvent[] lessons = [.. GameSession.LoadMaps(GameSession.LoadContent())[0].Events];
+        Check(main.Editor!.Map.Events.SequenceEqual(lessons), "nothing is left of an event that nobody has planned");
+        await LookAt(lessons[0].Position);
+        await ClickOn(lessons[0].Position, above: 10, MouseButton.Right);
+        await ScrollTo(Find<CheckButton>(main.Dialog).Single());
+        await Photograph("large-lesson-form");
+        await Choose("Done");
+        Check(main.Editor.Map.Events.SequenceEqual(lessons), "the form knows everything that an explanation can be");
         await Press(Key.Escape);
         await Photograph("large-editor-menu");
         await Choose("Leave the editor");
         await ShowWaysOfEveryKind();
+        await ReadLargeLessons();
         GameSession session = NewGame("Order");
         main.StartSession(session);
         await UnfoldTheList();

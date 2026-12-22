@@ -14,7 +14,8 @@ in a turn, and two players have enough room on a map that is 96 to 128 tiles wid
    once, so another click moves it. Put a start into a town, and the town belongs to that faction from the beginning,
    with its whole garrison. That works with temples and villages too, but not with lairs.
 4. **Plan events**, if the map is to tell a story. Choose "Event", click on a tile, and say when it happens and what it
-   does. It waits for everything that you choose, and nothing else. Players never see the sign with the "!".
+   does. It waits for everything that you choose, and nothing else. Players never see the sign with the "!". An event that
+   "only explains the game" is for people who are new to it: the computer never gets it, and players can turn it off.
 5. **Play it.** The top line says what is still missing. When nothing is, "Play" starts a game. The menu of that game
    (Esc) leads back to the editor.
 

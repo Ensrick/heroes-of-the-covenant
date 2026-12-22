@@ -55,6 +55,13 @@ public static class Settings
         set => Set("game", "ask_before_end_turn", value);
     }
 
+    /// <summary>Whether maps may explain the game to the player.</summary>
+    public static bool Explains
+    {
+        get => File.GetValue("game", "explains", true).AsBool();
+        set => Set("game", "explains", value);
+    }
+
     /// <summary>All who took part in the last random world, or could have, the player first. Each of them is a <see cref="Covenant.Content.FactionWish"/> in one line.</summary>
     public static IReadOnlyList<string> Factions
     {
@@ -84,8 +91,9 @@ public static class Settings
         InterfaceScale = 1;
         IsFullScreen = false;
 
-        // The tests end many turns, and turn this on where they look at it.
+        // The tests end many turns on the map that explains the game, and turn both on where they look at them.
         AsksBeforeEndTurn = false;
+        Explains = false;
     }
 
     private static double UsualInterfaceScale => Math.Max(1, Math.Max(DisplayServer.ScreenGetDpi() / 96.0, DisplayServer.ScreenGetSize().Y / 1080.0));

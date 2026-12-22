@@ -46,7 +46,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         _rivals = Widgets.Choice(Enumerable.Range(1, MostRivals).Select(count => count.ToString(CultureInfo.InvariantCulture)), Math.Clamp(Settings.Rivals, 1, MostRivals) - 1);
         _rivals.ItemSelected += _ => Refresh();
         IReadOnlyList<DifficultyDef> levels = content.Rules.Difficulties;
-        _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().OrderByDescending(level => level.Item.Id == Settings.Difficulty).ThenByDescending(level => level.Item.IsFair).First().Index);
+        DifficultyDef usual = UsualDifficulty(content);
+        _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().First(level => level.Item == usual).Index);
         _difficulty.ItemSelected += _ => Refresh();
 
         AddFirstRow(starts);
@@ -72,6 +73,10 @@ internal sealed partial class NewGameForm : VBoxContainer
 
     /// <summary>As the list says. It is gone when somebody tries again to start a game that could not begin.</summary>
     private DifficultyDef Difficulty { get; set; } = null!;
+
+    /// <summary>The level that the player chose last, or the fair one.</summary>
+    public static DifficultyDef UsualDifficulty(GameContent content) =>
+        content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.IsFair).First();
 
     /// <summary>How many take part, with the player.</summary>
     private int Count { get; set; }

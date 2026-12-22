@@ -628,7 +628,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Ids of everything that counts for the recruits of a place. A town has to do with its own buildings, and all other places with those of the realm.</summary>
     private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).HasGuilds ? site.Buildings : BuildingsOf(site.Owner);
 
-    private bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
+    private protected bool IsHuman(int player) => player != Player.Nobody && State.Players[player].IsHuman;
 
     /// <summary>What a player has in sight right now. Whoever asks about many things should ask the same lookout, because it takes a while to find all who look around.</summary>
     private protected sealed class Lookout(CampaignView campaign, int player)
