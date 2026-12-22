@@ -21,7 +21,7 @@ what is there. It cannot contain code.
 3. To change something that exists, copy its whole record and keep the id, like `base:archer`. The last pack with an id
    wins. `rules.json` holds the numbers of the game itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
-   what your units are worth, and `campaigns` lets the computer play with them.
+   what your units and spells are worth, and `campaigns` lets the computer play with them.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
@@ -138,6 +138,32 @@ Every faction has the nine types with `"conventional": true`. Anybody else joins
 - In the open set each of the three circles has one creature for every faction. Those of the summoning circle and the
   great circle follow a culture, and those of the larger circle a faith. If your pack has a faith or a culture of its
   own, give it creatures, or it has none. A town leaves out what its owner has no use for, so that is no mistake.
+
+### Who knows a spell
+
+A spell names every faith that knows it, in `spells.json`:
+
+```json
+[{
+  "id": "marsh:bog", "name": "Bog", "element": "base:water", "faiths": ["base:water", "base:earth-water"],
+  "building": "base:library", "mana": 60, "castMs": 1000, "range": 8000, "target": "foe", "radius": 3000,
+  "durationMs": 20000, "change": { "speed": -6000, "attack": -2500 }
+}]
+```
+
+- `element` has to be an element of every faith in `faiths`. It decides who [resists](../design/battles.md#resistance) the
+  spell. No faith knows a spell just because it has this element.
+- `building` teaches it. Without one, everybody of these faiths knows it from the start.
+- `target` is `foe` or `friend`. With a `radius` it also reaches all others of that side who are this close to the target.
+- `damage` and `healing` work at once, and `change` for `durationMs`. A spell can do several of them.
+- A new faith knows nothing until spells name it. To let it have a spell that exists, copy the whole record of the spell,
+  keep its id, and add your faith to the list.
+
+`spells 800 marsh:bog` shows what a cast of it is worth, which should be its mana. With the id of a faith it shows what all
+of its spells are worth together.
+
+Until December 2026 a spell had one `faith` instead of `faiths`. With the old name a pack does not load: write
+`"faiths": ["base:order"]` in place of `"faith": "base:order"`.
 
 ### What a unit looks like
 

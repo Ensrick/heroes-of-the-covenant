@@ -499,8 +499,11 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
     [
-        .. content.Faiths.TryGetValue(spell.Faith, out FaithDef? faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
-        .. faith is null || faith.Elements.Contains(spell.Element) ? (string[])[] : [$"{spell.Id}: belongs to '{spell.Element}', which is not an element of its faith."],
+        .. spell.Faiths.Count > 0 ? (string[])[] : [$"{spell.Id}: no faith knows it."],
+        .. spell.Faiths.Count == spell.Faiths.Distinct().Count() ? (string[])[] : [$"{spell.Id}: names a faith twice."],
+        .. spell.Faiths.Where(faith => !content.Faiths.ContainsKey(faith)).Select(faith => $"{spell.Id}: unknown faith '{faith}' knows it."),
+        .. spell.Faiths.Where(faith => content.Faiths.TryGetValue(faith, out FaithDef? known) && !known.Elements.Contains(spell.Element))
+            .Select(faith => $"{spell.Id}: belongs to '{spell.Element}', which is not an element of '{faith}'."),
         .. CheckSource(spell.Id, spell.Building, content),
         .. InRange(spell.Id, "mana", spell.Mana, 1, 10_000),
         .. InRange(spell.Id, "castMs", spell.CastMs, 0, 20_000),

@@ -275,8 +275,8 @@ automatic battles, and the prices that they measure, stay as they were.
 
 **Decided**
 
-- Every spell belongs to one of the eight [elements](factions.md#faith), whether it hurts or weakens. For now each
-  belongs to an element of its faith.
+- Every spell belongs to one of the eight [elements](factions.md#faith), whether it hurts or weakens. For now it is an
+  element of every faith that knows it.
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
@@ -348,7 +348,8 @@ automatic battles, and the prices that they measure, stay as they were.
 
 - If somebody who resists half of a spell that weakens them has half the time of it, or half the chance to avoid it.
 - Whose elements count for creatures and for mercenaries: their own, or those of the faction that they fight for.
-- Which spells people with two different elements in their faith know.
+- Which spells people with two different elements in their faith know. For now three of each element, see
+  [Factions](factions.md#spells).
 
 ## How the computer leads squads
 
@@ -358,7 +359,10 @@ automatic battles, and the prices that they measure, stay as they were.
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what a
-  change adds to the damage that the squad deals at that moment, or spares it. It keeps its mana when nothing is worth it.
+  change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let it. It
+  keeps its mana when nothing is worth it.
+- A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are worth.
+  So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or fight.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

@@ -7,14 +7,14 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, peoples, balance, opponents, scale, mapcheck]
+        options: [campaigns, peoples, balance, spells, opponents, scale, mapcheck]
         default: campaigns
       games:
-        description: Games for every row, turns for scale, or maps for mapcheck
+        description: Games or battles for every row, turns for scale, or maps for mapcheck
         type: number
         default: 400
       changes:
-        description: Other numbers for the computer, like patience=20 rivalOdds=8000. For scale and mapcheck numbers of players
+        description: Other numbers for the computer, like patience=20 rivalOdds=8000. For scale and mapcheck numbers of players, for spells ids like base:fire
         type: string
         default: ""
 

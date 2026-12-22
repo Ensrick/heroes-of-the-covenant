@@ -180,8 +180,21 @@ public sealed class ContentTests : IDisposable
         "mod:squire: only a hero can come with a whole district, and then without a building.")]
     [InlineData(
         "spells.json",
-        """[{ "id": "mod:spark", "name": "Spark", "faith": "base:order", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
-        "mod:spark: belongs to 'base:fire', which is not an element of its faith.")]
+        """
+        [
+          { "id": "mod:spark", "name": "Spark", "faiths": ["base:fire", "base:order"], "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 },
+          { "id": "mod:secret", "name": "Secret", "faiths": [], "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 },
+          { "id": "mod:rumour", "name": "Rumour", "faiths": ["mod:doubt", "base:fire", "base:fire"], "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }
+        ]
+        """,
+        "mod:spark: belongs to 'base:fire', which is not an element of 'base:order'.",
+        "mod:secret: no faith knows it.",
+        "mod:rumour: names a faith twice.",
+        "mod:rumour: unknown faith 'mod:doubt' knows it.")]
+    [InlineData(
+        "spells.json",
+        """[{ "id": "mod:spark", "name": "Spark", "faith": "base:fire", "element": "base:fire", "mana": 10, "castMs": 1000, "range": 8000, "target": "foe", "damage": 100 }]""",
+        "spells.json: ")]
     [InlineData(
         "units/painted.json",
         """

@@ -30,17 +30,17 @@ Each step ends with a test that can fail. Open work is tracked in
 | 23. Equipment | Starting kits, weapons that each race can use, craftsmanship, loot that fits every race, consecration in the temple | Armies that differ only in their weapon families win equally often |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from the mages'
-guild, so there is no separate research. Of step 10, you can put together any faction and choose a rival. All of them have
-creatures, which stand in until the designer decides about them. Blends have no spells yet. Steps 12 and 13 are built, the
-towns of step 14 have pictures that do not differ by culture, faith and land yet, and step 15 with three heroes that all
+guild, so there is no separate research. Of step 10, you can put together any faction and choose a rival. All of them
+have spells and creatures, which stand in until the designer decides about them. Steps 12 and 13 are built, the towns of
+step 14 have pictures that differ by culture, but not by faith and land yet, and step 15 with three heroes that all
 factions share. Step 16 is built. Of step 17, fame brings followers to the villages, they travel to the towns, every
 recruit takes one, and they guard the places of their side, also where the player sends them. The player hears what
 happens to them on the way and can show their ways. Everybody eats, and goes hungry without food and gold. Followers
 work in the districts of towns and villages, by themselves or where the player wants them, and a large village can
 become a town. Cities come later. Of step 18, there are hamlets, whose raw goods a settlement of their owner works up.
-Of step 20, mercenaries and merchants visit every player in turn, and the campaigns
-report counts the visits of each. Patrols and legendary creatures come later. What is decided about steps 14 to 23 is
-told under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
+Of step 20, mercenaries and merchants visit every player in turn, and the campaigns report counts the visits of each.
+Patrols and legendary creatures come later. What is decided about steps 14 to 23 is told under
+[Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 

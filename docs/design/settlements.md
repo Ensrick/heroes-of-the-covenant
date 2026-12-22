@@ -157,8 +157,8 @@ workers. The computer lets none of its villages grow.
   [usual start](starts.md) until starts can be chosen.
 - What helps the whole realm counts once, however many towns have it: mana, spells, and what villages and temples
   recruit.
-- A town offers nothing that its ruler cannot use. A faith without spells gets no libraries, and a people without
-  creatures no circles.
+- A town offers nothing that its ruler cannot use. A faith without spells, which only a content pack can add now, gets no
+  libraries, and a people without creatures no circles.
 - These districts can be built today. Each has three buildings, of tiers 1, 2 and 4:
 
   | District | Buildings | Price in gold | What they add |

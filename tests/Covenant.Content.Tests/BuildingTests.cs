@@ -183,7 +183,7 @@ public class BuildingTests
         Assert.Equal((0, 0), (first.Followers, second.Followers));
     }
 
-    /// <summary>Order and Chaos have spells and creatures for every step of the mages' guild.</summary>
+    /// <summary>They have spells and creatures for every step of the mages' guild.</summary>
     [Fact]
     public void A_ready_made_faction_has_a_use_for_every_building()
     {
@@ -194,7 +194,7 @@ public class BuildingTests
         }
     }
 
-    /// <summary>In a content pack a faith can have no spells, and a people no creatures. Nobody pays for a building that does nothing.</summary>
+    /// <summary>A pack can have faiths without spells, and peoples without creatures. Nobody pays for a building that does nothing.</summary>
     [Fact]
     public void A_town_offers_nothing_that_its_owner_cannot_use()
     {

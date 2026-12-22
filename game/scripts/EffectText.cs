@@ -63,7 +63,7 @@ internal static class EffectText
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1 && content.Races[picks.Key].Deeper is not null)
                 .Select(picks => $"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops {Does(content.Races[picks.Key].Deeper![picks.Count() - 2])}."),
             creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
-            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.",
+            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells.",
         ];
         return string.Join('\n', lines);
     }

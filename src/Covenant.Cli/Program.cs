@@ -12,6 +12,8 @@ const string Usage = """
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith, culture or race is better off than another.
+    covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
+                                                 spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players]          Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
@@ -32,6 +34,7 @@ try
     {
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
+        ["spells", .. string[] rest] => Spells(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
@@ -68,11 +71,13 @@ static int Balance(IReadOnlyList<string> packs)
 {
     const int MixedBattles = 400;
     const int PairBattles = 40;
+    const int SpellBattles = 300;
+    const int FaithBattles = 250;
     const int Tolerance = 10;
     GameContent content = ContentLoader.Load(packs);
     List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
         .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
-    List<UnitDef> troops = [.. units.Where(unit => unit.Conventional)];
+    List<UnitDef> troops = [.. StandardTroops(content)];
     Stopwatch watch = Stopwatch.StartNew();
     int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, MixedBattles, seed: 1);
     Console.WriteLine($"Worth: from {MixedBattles} battles between mixed armies of equal price. In those, 10% more army gives a margin of {edge / 100}%.");
@@ -111,10 +116,24 @@ static int Balance(IReadOnlyList<string> packs)
     CompareLevels(content, troops);
     CompareRaces(content, troops, edge, problems);
     ComparePeoples(content, troops, edge, problems);
-    CompareSpells(content, troops, edge, problems);
+    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
+
+static int Spells(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    int battles = options.Length > 0 ? int.Parse(options[0]) : 800;
+    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<string> problems = [];
+    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, [.. options.Skip(1)], problems);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+/// <summary>The nine conventional types as they are in the unit files, the cheapest first.</summary>
+static IEnumerable<UnitDef> StandardTroops(GameContent content) => content.Units.Values
+    .Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal);
 
 /// <summary>How far levels reach. Champions fight the cheapest infantry, and everyone else basic squads of their own kind.</summary>
 static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
@@ -196,52 +215,6 @@ static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, i
 
     (string, GameContent, FactionDef, string?) People(string? group, params RaceDef[] picks) =>
         (string.Join(", ", picks.Select(race => race.Name)), peoples, anyone with { Races = [.. picks.Select(race => race.Id)] }, group);
-}
-
-/// <summary>The mana of a spell is what one cast of it is worth. What a faith knows has to be worth as much as what the others know.</summary>
-static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
-{
-    const int Battles = 800;
-    const int Tolerance = 20;
-    List<(string Title, string? Library, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
-    foreach (FactionDef faction in content.ReadyMadeFactions())
-    {
-        UnitDef caster = content.StartingArmyOf(faction).Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
-        IReadOnlyList<SpellDef> spells = content.SpellsOf(faction.Faith);
-        rows.AddRange(spells.Select(spell => (spell.Id, (string?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
-        foreach (string? library in spells.Select(spell => spell.Building).Distinct())
-        {
-            IReadOnlyList<BuildingDef> standing = library is null ? [] : content.WayTo(content.Buildings[library]);
-            string title = library is null ? "No library" : content.Buildings[library].Name;
-            rows.Add((
-                $"{title}, {faction.Name}",
-                title,
-                caster with { Mana = Combat.ManaOf(content.Rules, caster, 1, standing.Sum(building => building.Mana)) },
-                [.. spells.Where(spell => spell.Building is not { } building || standing.Contains(content.Buildings[building]))]));
-        }
-    }
-
-    int[] worth = new int[rows.Count];
-    Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
-        worth[row] = Appraiser.WorthOfMana(content.Rules, rows[row].Caster, rows[row].Spells, troops, Battles, edge, seed: 1));
-    Console.WriteLine($"Spells: gold that the mana is worth to a champion of level 1, from {Battles} battles. First one cast of every spell, then all that a faith knows.");
-    for (int row = 0; row < rows.Count; row++)
-    {
-        int mana = rows[row].Caster.Mana;
-        Console.WriteLine($"{rows[row].Title,-26}{mana,7} mana{worth[row],7} gold");
-        if (rows[row].Library is null && Math.Abs(worth[row] - mana) * 100 > mana * Tolerance)
-        {
-            problems.Add($"{rows[row].Title} costs {mana} mana but is worth {worth[row]} gold.");
-        }
-    }
-
-    foreach (IGrouping<string?, int> books in Enumerable.Range(0, rows.Count).Where(row => rows[row].Library is not null).GroupBy(row => rows[row].Library, row => worth[row]))
-    {
-        if ((books.Max() - books.Min()) * 100 > books.Max() * Tolerance)
-        {
-            problems.Add($"{books.Key}: one faith gets {books.Min()} gold out of its mana, and another one {books.Max()}.");
-        }
-    }
 }
 
 static int Generate(ulong seed, string[] options)
