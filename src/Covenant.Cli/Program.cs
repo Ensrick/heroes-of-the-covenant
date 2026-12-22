@@ -201,7 +201,7 @@ static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, in
 static int Generate(ulong seed, string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : 64, content.ReadyMadeFactions()), seed).ToJson());
+    Console.Write(MapGenerator.Generate(content, new MapSettings(options.Length > 0 ? int.Parse(options[0]) : MapSettings.SizeFor(players: 2), content.ReadyMadeFactions()), seed).ToJson());
     return 0;
 }
 

@@ -18,6 +18,10 @@ and maps carry their own format versions.
 - The map shows land, buildings and figures instead of coloured tiles, boxes and round signs: woods, hills, mountains,
   shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads. Armies walk to
   their goal, and the view follows those that you send.
+- The tiles of the world are half as wide, so armies march, stop and turn more finely. Distances, sights and the time that
+  a way takes stay as they were. Saves of earlier versions do not open any more, and maps made with them have ways half
+  as long.
+- Lakes and seas have no islands or ponds of a single tile.
 - Behind the first menu a random world drifts by.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
   round signs with letters. The view can be moved and zoomed, and shows everybody until it is.

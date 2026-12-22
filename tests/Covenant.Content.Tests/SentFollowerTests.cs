@@ -16,13 +16,13 @@ public class SentFollowerTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>At the start of the first player, with the guards that it begins with.</summary>
-    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 2, 2, 0, []);
+    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 4, 4, 0, []);
 
-    /// <summary>The village lies eight tiles of open ground from the town, two turns away.</summary>
+    /// <summary>The village lies sixteen tiles of open ground from the town, two turns away.</summary>
     [Fact]
     public void Followers_sent_to_guard_stand_guard_when_they_arrive_one_squad_each()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Village("village", 2, 16)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 16), Village("village", 4, 32)));
         (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, village.Owner, town.Followers, village.Followers) = (0, 0, 5, 0);
         Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
@@ -31,7 +31,7 @@ public class SentFollowerTests
 
         int gold = campaign.State.Players[0].Gold;
         CommandResult sent = campaign.Execute(new SendFollowers(town.Id, village.Id, 2, Infantry));
-        int arrives = campaign.State.Turn + TurnsFor(8);
+        int arrives = campaign.State.Turn + TurnsFor(16);
         Assert.Equal([new FollowersSent(0, town.Id, village.Id, 2, Infantry, arrives)], sent.Events.OfType<FollowersSent>());
         Assert.Equal((3, 2, gold), (town.Followers, campaign.GuardsComingTo(village).Count, campaign.State.Players[0].Gold));
         Assert.All(campaign.State.Journeys, journey => Assert.Equal((0, 1, arrives, true), (journey.Owner, journey.Followers, journey.Arrives, journey.Settles)));
@@ -54,7 +54,7 @@ public class SentFollowerTests
     [Fact]
     public void A_village_keeps_the_followers_whom_the_player_has_sent_there()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Village("village", 2, 12)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 16), Village("village", 4, 24)));
         (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, village.Owner, town.Followers, village.Followers) = (0, 0, 5, 0);
         Assert.True(campaign.Execute(new SendFollowers(town.Id, village.Id, 4)).IsDone);
@@ -84,7 +84,7 @@ public class SentFollowerTests
     [Fact]
     public void The_end_of_the_turn_leaves_those_whom_the_player_has_sent_where_they_are()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Town("other", 2, 12)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 16), Town("other", 4, 24)));
         (Site town, Site other) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, other.Owner, town.Followers, other.Followers) = (0, 0, 0, 3);
         Assert.True(campaign.Execute(new SendFollowers(other.Id, town.Id, 3)).IsDone);
@@ -106,7 +106,7 @@ public class SentFollowerTests
     [Fact]
     public void A_player_can_turn_off_where_followers_go_at_the_end_of_the_turn_and_on_again()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 12)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 24)));
         Site town = campaign.State.Sites[0];
         (town.Owner, town.Followers) = (0, 5);
         Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
@@ -126,13 +126,13 @@ public class SentFollowerTests
     }
 
     /// <summary>
-    /// Both towns of the other side are two turns away: six tiles to the east and four to the north, and seven to the east and
-    /// one to the south. The player takes the second one before the followers arrive.
+    /// Both towns of the other side are two turns away: twelve tiles to the east and eight to the north, and fourteen to the
+    /// east and two to the south. The player takes the second one before the followers arrive.
     /// </summary>
     [Fact]
     public void Followers_sent_away_leave_their_side_and_live_there_for_whoever_holds_it_when_they_arrive()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Town("theirs", 8, 4), Town("taken", 9, 9)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 16), Town("theirs", 16, 8), Town("taken", 18, 18)));
         (Site town, Site theirs, Site taken) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         (town.Owner, theirs.Owner, taken.Owner) = (0, 1, 1);
         (town.Followers, theirs.Followers, taken.Followers) = (5, 0, 0);
@@ -193,12 +193,12 @@ public class SentFollowerTests
     public void Orders_that_cannot_be_followed_change_nothing()
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(
-            Town("town", 2, 8),
-            Village("village", 2, 12),
-            Town("hostile", 14, 10),
-            Town("theirs", 8, 4),
-            Village("unknown", 12, 12),
-            new MapSite("den", "base:wolf-den", "Den", 4, 5, 0, [])));
+            Town("town", 4, 16),
+            Village("village", 4, 24),
+            Town("hostile", 28, 20),
+            Town("theirs", 16, 8),
+            Village("unknown", 24, 24),
+            new MapSite("den", "base:wolf-den", "Den", 8, 10, 0, [])));
         Site[] sites = [.. campaign.State.Sites];
         (sites[0].Owner, sites[1].Owner, sites[2].Owner, sites[3].Owner) = (0, 0, 0, 1);
         (sites[0].Followers, sites[2].Followers) = (5, 3);
@@ -243,7 +243,7 @@ public class SentFollowerTests
     [Fact]
     public void Followers_sent_by_hand_and_the_switch_are_saved()
     {
-        MapFile map = CampaignTests.Map(Town("town", 2, 8), Village("village", 2, 16), Town("theirs", 8, 4));
+        MapFile map = CampaignTests.Map(Town("town", 4, 16), Village("village", 4, 32), Town("theirs", 16, 8));
         Campaign campaign = CampaignTests.Start(map);
         (Site town, Site village, Site theirs) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         (town.Owner, village.Owner, theirs.Owner, town.Followers) = (0, 0, 1, 8);

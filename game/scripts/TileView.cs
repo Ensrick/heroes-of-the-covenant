@@ -10,8 +10,8 @@ namespace Covenant.Game;
 /// </summary>
 public abstract partial class TileView : Node2D
 {
-    private const int TileWidth = 96;
-    private const int TileHeight = 48;
+    private const int TileWidth = 48;
+    private const int TileHeight = 24;
     private const float ScrollSpeed = 900;
 
     /// <summary>Tall or wide things show although the middle of their tile is this far off the screen.</summary>
@@ -346,9 +346,9 @@ public abstract partial class TileView : Node2D
         Vector2 way = new Vector2(delta.X, delta.Y) * Step;
         float far = Math.Max(Math.Abs(way.X), Math.Abs(way.Y));
 
-        // Whoever is farther away stays farther away, up to the first tile that the place does not cover.
+        // Between the walls and the first tile that the place does not cover, all of them have the same room.
         float open = (MathF.Floor((reach + (Step / 2)) / Step) + 1) * Step;
-        Vector2 aside = way * Math.Max(0, (Mathf.Lerp(reach + 0.1f, Math.Min(open, reach + 0.5f), far / open) / far) - 1);
+        Vector2 aside = way * Math.Max(0, (Mathf.Lerp(reach + 0.1f, open, far / open) / far) - 1);
         return centre + Ground.ToView(aside.X, aside.Y);
     }
 

@@ -26,7 +26,7 @@ public sealed partial class Battle
     private const int UnderFireTicks = 5 * TicksPerSecond;
 
     /// <summary>Way left at which a moving figure starts to look for its own place in the formation.</summary>
-    private const int FormingDistance = 3 * Torus.StraightStep;
+    private const int FormingDistance = 3 * Arena.StraightStep;
 
     private readonly GameRules _rules;
     private readonly Rng _rng;

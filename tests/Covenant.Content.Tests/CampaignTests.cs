@@ -18,14 +18,14 @@ public class CampaignTests
     {
         Campaign campaign = Start(Map());
         Army army = campaign.State.Armies[0];
-        TravelPlan plan = campaign.PlanTravel(army, new GridPoint(2, 12))!;
+        TravelPlan plan = campaign.PlanTravel(army, new GridPoint(4, 24))!;
         int stepCost = Content.Terrains["base:grass"].MoveCost;
         int steps = Content.Units[army.Squads[0].Unit].March / stepCost;
         Assert.Equal(steps, plan.ReachableSteps);
-        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 12))).IsDone);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 24))).IsDone);
         Assert.Equal(plan.Path.Steps[steps - 1].Point, army.Position);
         Assert.InRange(Campaign.MovementLeft(army.Squads), 0, stepCost - 1);
-        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(2, 12))).Refusal);
+        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 24))).Refusal);
     }
 
     [Fact]
@@ -34,23 +34,23 @@ public class CampaignTests
         MapFile map = Map() with { Legend = new Dictionary<string, string> { ["."] = "base:mountain" } };
         GameContent slow = Content with { Terrains = Content.Terrains.Values.Select(terrain => terrain with { MoveCost = 1000 }).ToFrozenDictionary(terrain => terrain.Id) };
         Campaign campaign = map.StartCampaign(slow, 1, humanStart: 0);
-        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(3, 2))).IsDone);
-        Assert.Equal(new GridPoint(3, 2), campaign.State.Armies[0].Position);
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 4))).IsDone);
+        Assert.Equal(new GridPoint(5, 4), campaign.State.Armies[0].Position);
     }
 
     [Fact]
     public void Winning_at_a_site_gives_experience_loot_and_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:bandit")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")])));
         Army army = campaign.State.Armies[0];
-        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2))).IsDone);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(8, 4))).IsDone);
         Assert.NotNull(campaign.State.Pending);
         Assert.Equal("refusal.battle-pending", campaign.Execute(new EndTurn()).Refusal);
 
         BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
         Assert.Equal(BattleOutcome.AttackerWins, result.Outcome);
         Assert.Equal(Content.Rules.StartingGold + 150, campaign.State.Players[0].Gold);
-        Assert.Equal(new GridPoint(4, 2), army.Position);
+        Assert.Equal(new GridPoint(8, 4), army.Position);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
         Assert.All(army.Squads, squad => Assert.Equal(result.AttackerExperience, squad.Experience));
         Assert.True(result.AttackerExperience > 0);
@@ -59,12 +59,12 @@ public class CampaignTests
     [Fact]
     public void A_fought_battle_and_an_automatic_one_give_the_same_result()
     {
-        MapFile map = Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")]));
+        MapFile map = Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")]));
         Campaign automatic = Start(map);
         Campaign watched = Start(map);
         foreach (Campaign campaign in (Campaign[])[automatic, watched])
         {
-            campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(4, 2)));
+            campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(8, 4)));
         }
 
         automatic.Execute(new FightAutomatically());
@@ -77,9 +77,9 @@ public class CampaignTests
     [Fact]
     public void Retreating_keeps_the_army_but_not_the_site()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:cave-troll")])));
         Army army = campaign.State.Armies[0];
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 2)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(8, 4)));
         GridPoint beside = army.Position;
         FightWithRetreat(campaign, Battle.Attacker);
         Assert.Equal(beside, army.Position);
@@ -90,7 +90,7 @@ public class CampaignTests
     [Fact]
     public void Defenders_learn_from_the_losses_of_the_attacker()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)], distance: 3));
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)], distance: 6));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
         BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
         Assert.Equal((0, 1, BattleOutcome.DefenderWins), (result.Attacker, result.Defender, result.Outcome));
@@ -102,15 +102,15 @@ public class CampaignTests
     [Fact]
     public void A_beaten_army_does_not_flee_across_a_closed_corner()
     {
-        MapFile map = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:wolf-rider")], distance: 3);
+        MapFile map = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:wolf-rider")], distance: 6);
         char[][] rows = [.. map.Rows.Select(row => row.ToCharArray())];
-        rows[1][5] = rows[2][6] = '~';
+        rows[3][10] = rows[4][11] = '~';
         Campaign campaign = Start(map with { Rows = [.. rows.Select(row => new string(row))], Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } });
         Army fleeing = campaign.State.Armies[1];
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, fleeing.Position));
         FightWithRetreat(campaign, Battle.Defender);
         Assert.Contains(fleeing, campaign.State.Armies);
-        Assert.Equal(new GridPoint(5, 3), fleeing.Position);
+        Assert.Equal(new GridPoint(10, 5), fleeing.Position);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class CampaignTests
     [Fact]
     public void The_guards_of_a_site_heal_too()
     {
-        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
+        Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
         List<Squad> guards = campaign.State.Sites[0].Guards;
         int[][] full = [.. guards.Select(squad => squad.FigureHealth.ToArray())];
         guards.ForEach(squad => squad.FigureHealth[0] = 1);
@@ -150,9 +150,9 @@ public class CampaignTests
     [Fact]
     public void An_army_goes_around_a_friendly_one_to_attack()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5));
+        Campaign campaign = Start(Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 10));
         (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
-        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
+        Army friend = Reinforcement(campaign, new GridPoint(13, 4), squads: 1);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, enemy.Position)).IsDone);
         Assert.Equal(new PendingBattle(army.Id, enemy.Position), campaign.State.Pending);
         Assert.True(campaign.Map.Grid.AreAdjacent(army.Position, enemy.Position));
@@ -162,26 +162,26 @@ public class CampaignTests
     [Fact]
     public void An_army_waits_behind_a_friendly_one_that_stands_in_a_pass()
     {
-        string sea = new('~', 24);
-        MapFile pass = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 5) with
+        string sea = new('~', 48);
+        MapFile pass = Duel([new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 10) with
         {
             Legend = new Dictionary<string, string> { ["."] = "base:grass", ["~"] = "base:sea" },
-            Rows = [sea, sea, new string('.', 24), .. Enumerable.Repeat(sea, 21)],
+            Rows = [.. Enumerable.Repeat(sea, 4), new string('.', 48), .. Enumerable.Repeat(sea, 43)],
         };
         Campaign campaign = Start(pass);
         Army army = campaign.State.Armies[0];
-        Army friend = Reinforcement(campaign, new GridPoint(6, 2), squads: 1);
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2)));
+        Army friend = Reinforcement(campaign, new GridPoint(13, 4), squads: 1);
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(14, 4)));
         Assert.Null(campaign.State.Pending);
-        Assert.Equal((new GridPoint(5, 2), new GridPoint(6, 2)), (army.Position, friend.Position));
-        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 2))).Refusal);
+        Assert.Equal((new GridPoint(12, 4), new GridPoint(13, 4)), (army.Position, friend.Position));
+        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(14, 4))).Refusal);
     }
 
     /// <summary>Leaving a battle at once costs nothing, so otherwise a lord could run for ever.</summary>
     [Fact]
     public void An_army_gets_away_only_once_between_two_turns_of_its_own()
     {
-        MapFile map = Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:warlord"), new SquadSpec("base:goblin")], distance: 2);
+        MapFile map = Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:warlord"), new SquadSpec("base:goblin")], distance: 4);
         Campaign campaign = Start(map);
         (Army hunter, Army lord) = (campaign.State.Armies[0], campaign.State.Armies[1]);
         Hunt(canFlee: true);
@@ -203,8 +203,8 @@ public class CampaignTests
     [Fact]
     public void Losing_the_only_army_loses_the_game()
     {
-        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:goblin")], distance: 3));
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(5, 2)));
+        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:goblin")], distance: 6));
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(10, 4)));
         CommandResult result = campaign.Execute(new FightAutomatically());
         Assert.Contains(new CampaignEnded(0), result.Events);
         Assert.Equal("refusal.game-over", campaign.Execute(new EndTurn()).Refusal);
@@ -215,7 +215,7 @@ public class CampaignTests
     public void When_the_last_two_armies_destroy_each_other_the_game_is_a_draw()
     {
         GameContent nobodyParries = Content with { Rules = Content.Rules with { MostAvoidance = 0 } };
-        Campaign campaign = Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3).StartCampaign(nobodyParries, 1, humanStart: 0);
+        Campaign campaign = Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 6).StartCampaign(nobodyParries, 1, humanStart: 0);
         campaign.State.Armies.ForEach(army => army.Squads[0].FigureHealth[0] = 1);
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
         CommandResult result = campaign.Execute(new FightAutomatically());
@@ -237,7 +237,7 @@ public class CampaignTests
     [Fact]
     public void Wounds_count_when_the_computer_decides_about_an_attack()
     {
-        Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3));
+        Campaign campaign = Start(Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 6));
         campaign.State.Players[1].Gold = 10_000;
         Squad lord = campaign.State.Armies[1].Squads[0];
         int full = lord.FigureHealth[0];
@@ -254,17 +254,17 @@ public class CampaignTests
 
     /// <summary>It could still take a step towards the other camp, but that would lead away from the closer one.</summary>
     [Theory]
-    [InlineData(141, true)]
-    [InlineData(140, false)]
+    [InlineData(Torus.DiagonalStep, true)]
+    [InlineData(Torus.DiagonalStep - 1, false)]
     public void A_tired_computer_army_waits_for_the_next_day(int movement, bool marches)
     {
         SquadSpec[] guards = [new("base:bandit")];
-        MapFile map = Map(new MapSite("near", "base:bandit-camp", "Camp", 5, 5, 50, guards), new MapSite("far", "base:bandit-camp", "Camp", 2, 8, 50, guards));
+        MapFile map = Map(new MapSite("near", "base:bandit-camp", "Camp", 10, 10, 50, guards), new MapSite("far", "base:bandit-camp", "Camp", 4, 16, 50, guards));
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry"), 4)] }, map.Starts[1]] })
             .StartCampaign(Content, 1, humanStart: 1);
         Army army = campaign.State.Armies[0];
         army.Squads.ForEach(squad => squad.Movement = movement);
-        CampaignCommand expected = marches ? new MoveArmy(army.Id, new GridPoint(3, 3)) : new EndTurn();
+        CampaignCommand expected = marches ? new MoveArmy(army.Id, new GridPoint(5, 5)) : new EndTurn();
         Assert.Equal(expected, CampaignAi.Decide(campaign.ViewOf(0)));
     }
 
@@ -272,12 +272,12 @@ public class CampaignTests
     public void The_computer_dares_an_even_fight_with_a_rival_but_not_with_guards()
     {
         SquadSpec[] ogres = [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)];
-        Campaign rivals = Start(Duel(ogres, ogres, distance: 3));
+        Campaign rivals = Start(Duel(ogres, ogres, distance: 6));
         rivals.Execute(new EndTurn());
         PlayOthers(rivals);
         Assert.NotNull(rivals.State.Pending);
 
-        MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 10) with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 14, 2, 150, ogres)] };
+        MapFile camp = Duel([.. ogres, .. ogres], ogres, distance: 20) with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 28, 4, 150, ogres)] };
         Campaign guarded = Start(camp);
         guarded.Execute(new EndTurn());
         PlayOthers(guarded);
@@ -288,7 +288,7 @@ public class CampaignTests
     [Fact]
     public void A_human_answers_an_attack_before_the_computer_goes_on()
     {
-        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 6));
+        Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 12));
         Army attacked = campaign.State.Armies[0];
         campaign.Execute(new EndTurn());
         PlayOthers(campaign);
@@ -307,8 +307,8 @@ public class CampaignTests
     [Fact]
     public void Computer_players_stop_when_the_last_human_is_defeated()
     {
-        MapFile map = Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 6);
-        Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 20, 20, [new SquadSpec("base:wolf")])] });
+        MapFile map = Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 6)], distance: 12);
+        Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 40, 40, [new SquadSpec("base:wolf")])] });
         campaign.Execute(new EndTurn());
         PlayOthers(campaign);
         Assert.Contains(new PlayerDefeated(0), campaign.Execute(new FightAutomatically()).Events);
@@ -345,16 +345,16 @@ public class CampaignTests
         "test:field",
         "Field",
         new Dictionary<string, string> { ["."] = "base:grass" },
-        [.. Enumerable.Repeat(new string('.', 24), 24)],
+        [.. Enumerable.Repeat(new string('.', 48), 48)],
         [
-            new MapStart(Order, 2, 2, [new SquadSpec("base:heavy-infantry")]),
-            new MapStart(Chaos, 14, 14, [new SquadSpec("base:goblin")]),
+            new MapStart(Order, 4, 4, [new SquadSpec("base:heavy-infantry")]),
+            new MapStart(Chaos, 28, 28, [new SquadSpec("base:goblin")]),
         ],
         sites);
 
     /// <summary>Two armies on one row, Order in the west.</summary>
     internal static MapFile Duel(IReadOnlyList<SquadSpec> order, IReadOnlyList<SquadSpec> chaos, int distance) =>
-        Map() with { Starts = [new MapStart(Order, 2, 2, order), new MapStart(Chaos, 2 + distance, 2, chaos)] };
+        Map() with { Starts = [new MapStart(Order, 4, 4, order), new MapStart(Chaos, 4 + distance, 4, chaos)] };
 
     internal static Campaign Start(MapFile map)
     {

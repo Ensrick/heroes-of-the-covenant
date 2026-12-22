@@ -17,7 +17,7 @@ public sealed class MapEditorTests : IDisposable
     public void The_brush_paints_across_the_seams_and_nothing_else()
     {
         MapEditor editor = new(Content, MapEditor.Blank("Islands", 32));
-        editor.Paint(new GridPoint(0, 31), reach: 150, "base:sea");
+        editor.Paint(new GridPoint(0, 31), reach: 75, "base:sea");
         (int, int)[] sea = [.. Enumerable.Range(0, 32 * 32).Select(index => (X: index % 32, Y: index / 32)).Where(tile => editor.Map.Rows[tile.Y][tile.X] == MapLegend.Sea)];
         Assert.Equal([(0, 0), (1, 0), (31, 0), (0, 30), (1, 30), (31, 30), (0, 31), (1, 31), (31, 31)], sea);
     }
@@ -64,7 +64,7 @@ public sealed class MapEditorTests : IDisposable
     {
         MapEditor editor = new(Content, MapEditor.Blank("Meadow", 32));
         editor.BeginStep();
-        editor.Paint(new GridPoint(3, 3), reach: 300, "base:grass");
+        editor.Paint(new GridPoint(3, 3), reach: 150, "base:grass");
         editor.Clear(new GridPoint(3, 3));
         Assert.False(editor.CanUndo);
     }

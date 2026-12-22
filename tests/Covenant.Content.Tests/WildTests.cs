@@ -24,7 +24,7 @@ public class WildTests
         Assert.Empty(lair.Guards);
         Assert.InRange(lair.EmptyUntil!.Value, day + 1, day + Rules.RefillTurns);
 
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(4, 4)));
         campaign.State.Turn = lair.EmptyUntil!.Value;
         Assert.Equal(0, lair.Owner);
         Assert.Contains(new LairFilled(lair.Id, 0), CampaignTests.PlayRound(campaign));
@@ -67,7 +67,7 @@ public class WildTests
     public void Creatures_know_how_far_out_their_lair_is()
     {
         (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(2, 2)));
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(4, 4)));
         (campaign.State.Turn, lair.EmptyUntil) = (1, 1);
         campaign.State.Starts.ForEach(start => Assert.True(campaign.Map.Grid.Distance(start, lair.Position) is 200 or > 1000));
         CampaignTests.PlayRound(campaign);
@@ -77,7 +77,7 @@ public class WildTests
     [Fact]
     public void Bands_set_out_but_not_at_once_and_never_too_many()
     {
-        MapFile map = MapGenerator.Generate(Content, new MapSettings(48, Content.ReadyMadeFactions()), seed: 1);
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(96, Content.ReadyMadeFactions()), seed: 1);
         Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
         bool wereThereAny = false;
         while (campaign.State.Turn <= 60)
@@ -100,7 +100,7 @@ public class WildTests
     [Fact]
     public void Nobody_suffers_more_because_there_are_more_lairs_around_them()
     {
-        MapSite[] dens = [.. new GridPoint[] { new(5, 5), new(11, 11), new(17, 11), new(11, 17), new(17, 17), new(14, 18), new(18, 14) }
+        MapSite[] dens = [.. new GridPoint[] { new(10, 10), new(22, 22), new(34, 22), new(22, 34), new(34, 34), new(28, 36), new(36, 28) }
             .Select((point, number) => new MapSite($"den-{number}", Den.Id, "Den", point.X, point.Y, 0, Den.Guards))];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(dens));
         const int Turns = 600;
@@ -123,7 +123,7 @@ public class WildTests
     public void A_lair_without_guards_is_empty_at_first_and_holds_no_artifact()
     {
         MapSite[] caves = [.. Enumerable.Range(0, 2).Select(number =>
-            new MapSite($"cave-{number}", "base:troll-cave", "Cave", 6 + (4 * number), 2, 0, number == 0 ? [] : [new SquadSpec("base:cave-troll")]))];
+            new MapSite($"cave-{number}", "base:troll-cave", "Cave", 12 + (8 * number), 4, 0, number == 0 ? [] : [new SquadSpec("base:cave-troll")]))];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(caves));
         Assert.InRange(campaign.State.Sites[0].EmptyUntil!.Value, 2, 1 + Rules.RefillTurns);
         Assert.Null(campaign.State.Sites[1].EmptyUntil);
@@ -133,10 +133,10 @@ public class WildTests
     [Fact]
     public void Creatures_that_take_a_village_stay_there_as_its_guards()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 10, 10, 0, [])));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 20, 20, 0, [])));
         Site village = campaign.State.Sites[0];
         village.Owner = 0;
-        Army band = AddBand(campaign, new GridPoint(12, 10), "base:wolf");
+        Army band = AddBand(campaign, new GridPoint(24, 20), "base:wolf");
         IReadOnlyList<CampaignEvent> events = PlayTheWild(campaign);
         Assert.Contains(new SiteTaken(village.Id, 0, Player.Nobody), events);
         Assert.Equal(Player.Nobody, village.Owner);
@@ -148,7 +148,7 @@ public class WildTests
     public void Creatures_that_win_at_an_empty_lair_take_it_back()
     {
         (Campaign campaign, Site lair) = AtEmptyLair(seed: 1);
-        Army band = AddBand(campaign, new GridPoint(6, 2), [.. Enumerable.Repeat("base:cave-troll", 6)]);
+        Army band = AddBand(campaign, new GridPoint(12, 4), [.. Enumerable.Repeat("base:cave-troll", 6)]);
         PlayTheWild(campaign);
         campaign.Execute(new FightAutomatically());
         Assert.Equal((lair.Position, Player.Nobody), (band.Position, lair.Owner));
@@ -158,7 +158,7 @@ public class WildTests
     public void Creatures_leave_those_alone_who_are_too_strong_for_them()
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
-        Army band = AddBand(campaign, new GridPoint(4, 2), "base:wolf");
+        Army band = AddBand(campaign, new GridPoint(8, 4), "base:wolf");
         HashSet<GridPoint> visited = [band.Position];
         for (int turn = 0; turn < 10; turn++)
         {
@@ -176,7 +176,7 @@ public class WildTests
         MapFile map = CampaignTests.Map();
         Campaign campaign = CampaignTests.Start(map);
         Army ours = campaign.State.Armies[0];
-        Army band = AddBand(campaign, new GridPoint(4, 2), [.. Enumerable.Repeat("base:cave-troll", 6)]);
+        Army band = AddBand(campaign, new GridPoint(8, 4), [.. Enumerable.Repeat("base:cave-troll", 6)]);
         PlayTheWild(campaign);
         Assert.Equal(new PendingBattle(band.Id, ours.Position), campaign.State.Pending);
 
@@ -198,15 +198,15 @@ public class WildTests
         MapFile map = CampaignTests.Duel(
             [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 3)],
             [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), Content.Rules.ArmyMaximumSquads - 1)],
-            distance: 6) with
+            distance: 12) with
         {
-            Sites = [new MapSite("den", Den.Id, "Den", 8, 5, 500, [new SquadSpec("base:wolf")])],
+            Sites = [new MapSite("den", Den.Id, "Den", 16, 10, 500, [new SquadSpec("base:wolf")])],
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.State.Players[1].Gold = 10_000;
         campaign.Execute(new EndTurn());
         CampaignAi.PlayTurn(campaign);
-        Assert.Equal((0, 2), (campaign.State.BattleCount, campaign.State.Armies[1].Position.Y));
+        Assert.Equal((0, 4), (campaign.State.BattleCount, campaign.State.Armies[1].Position.Y));
     }
 
     private static IEnumerable<Army> Bands(Campaign campaign) => campaign.State.Armies.Where(army => army.Owner == Player.Nobody);
@@ -242,8 +242,8 @@ public class WildTests
     /// <summary>The army of the first player has just walked into a lair without guards.</summary>
     private static (Campaign Campaign, Site Lair) AtEmptyLair(ulong seed)
     {
-        Campaign campaign = CampaignTests.Map(new MapSite("den", Den.Id, "Den", 4, 2, 100, [])).StartCampaign(Content, seed, humanStart: 0);
-        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(4, 2))).IsDone);
+        Campaign campaign = CampaignTests.Map(new MapSite("den", Den.Id, "Den", 8, 4, 100, [])).StartCampaign(Content, seed, humanStart: 0);
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(8, 4))).IsDone);
         return (campaign, campaign.State.Sites[0]);
     }
 }

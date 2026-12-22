@@ -79,15 +79,14 @@ internal static class Wild
     }
 
     /// <summary>Where a band would like to go, the best first: to the closest prey that it can beat, or else anywhere nearby.</summary>
-    internal static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army band)
+    /// <param name="costs">What it costs the band to get anywhere.</param>
+    internal static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army band, TravelField costs)
     {
         Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
         long strength = (long)campaign.StrengthOf(band.Squads) * FixedMath.Whole;
-        int[] costs = campaign.TravelCosts(band);
-        foreach (GridPoint prey in Prey(campaign)
-            .Where(prey => costs[grid.IndexOf(prey)] <= rules.Range && strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey)) * rules.FightOdds)
-            .OrderBy(prey => costs[grid.IndexOf(prey)]))
+        foreach ((GridPoint prey, int _) in costs.Closest(Prey(campaign).Where(prey => costs.IsWithin(prey, rules.Range)), prey => prey)
+            .Where(prey => strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey.Item)) * rules.FightOdds))
         {
             yield return prey;
         }

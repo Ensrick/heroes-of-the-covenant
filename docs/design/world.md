@@ -55,25 +55,25 @@
 
 **Provisional**
 
-- An army sees six tiles far, a village seven, a smaller town eight, and a capital or a temple nine. Lairs of your own
-  have nobody who looks out for you.
-- Everyone knows the land within ten tiles of where they start, and so their first temple. All other land is unknown
+- An army sees 12 tiles far, a village 14, a smaller town 16, and a capital or a temple 18. Lairs of your own have nobody
+  who looks out for you.
+- Everyone knows the land within 20 tiles of where they start, and so their first temple. All other land is unknown
   until you have seen it. From then on it stays on your map.
 - You remember places as you last saw them, and the game tells you when that was. Armies, mercenaries and merchants are
   only on your map while you see them.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
-- The smaller an army, the closer others have to be to see it: three tiles for a single squad, and one more for every
+- The smaller an army, the closer others have to be to see it: six tiles for a single squad, and two more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
   armies, but villages and temples still notice larger ones from farther away.
 - Rangers do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone, and an army of
-  nobody but rangers is only seen from the next tile.
+  nobody but rangers is only seen from two tiles away.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
 - Nobody can tell from outside how much loot a lair holds, or when it fills again.
 - In a battle everyone sees everything.
 
-The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 100 of them, and a
-diagonal step 141.
+The numbers are in `content/base/rules.json` and `content/base/places.json`. On open ground a tile is 50 of them, and a
+diagonal step 71.
 
 ## Victory and defeat
 
@@ -212,10 +212,10 @@ that can be looted, see [Plunder](economy.md#plunder).
 
   | Tiles to the closest start | Levels at first |
   |---|---|
-  | fewer than 8 | 1 |
-  | 8 to 14 | 1 or 2 |
-  | 15 to 21 | 2 or 3 |
-  | 22 and more | 2 to 4 |
+  | fewer than 16 | 1 |
+  | 16 to 29 | 1 or 2 |
+  | 30 to 43 | 2 or 3 |
+  | 44 and more | 2 to 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
 - Every turn there is a chance of 10% for each start that a band sets out from one of the guarded lairs around it. A
@@ -246,8 +246,8 @@ All of this is **provisional**, and the names are working titles.
 |---|---|---|
 | War Banner | 10% more damage for the whole army | 400 |
 | Enchanted Armour | 60 more armour for its bearer | 250 |
-| Light Boots | 200 more movement for the army, which is two tiles of open ground | 300 |
-| Seeing Stone | the army sees three tiles farther | 200 |
+| Light Boots | 200 more movement for the army, which is four tiles of open ground | 300 |
+| Seeing Stone | the army sees six tiles farther | 200 |
 | Healing Cup | the army heals another 10% of its health every turn | 300 |
 | Mana Crystal | 80 more mana for its bearer | 250 |
 
@@ -293,7 +293,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
   it withdraws to a place of its own, and without one it goes on.
 - An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
-- It marches one tile at a time and thinks again after every step, so whatever it meets can change its plan.
+- It marches two tiles at a time and thinks again after that, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).
 - Whoever looks for something goes where they learn the most for the way: to land that nobody has seen yet, and then to
   land where nobody has looked for long. So the computer also finds a rival who hides. A lord only goes when none of
@@ -307,14 +307,14 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Decided.** There is no limit to the size of a world or the number of players without a good reason. What the game can
   do is measured before anybody promises it.
 - **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
-  everyone has as much land as in a duel, which takes 64 tiles in both directions. Who you did not choose yourself joins
+  everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself joins
   by chance: first the ready-made factions, then others, each of another faith.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
   the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple
   can be freed on the first turn.
-- **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 120 tiles of land.
+- **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.
   Every second one of these is empty at first.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
