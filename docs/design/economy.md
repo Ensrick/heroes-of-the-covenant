@@ -51,17 +51,17 @@ The numbers are in `trade` of `content/base/rules.json`.
 | Capital | 15 | 20 | 15 | 15 | |
 | Smaller town | 10 | 10 | 5 | 5 | |
 | Great Temple | 15 | | | | 5 |
-| Brewing village | 5 | 10 | 15 | | |
-| Smithing village | 5 | 10 | | 15 | |
-| Crystal village | 5 | 10 | | | 15 |
+| Brewing village | 5 | 10 | 10 | | |
+| Smithing village | 5 | 10 | | 10 | |
+| Crystal village | 5 | 10 | | | 10 |
 
 - Everything else comes from followers who [work](settlements.md#work) in the districts of a town. With the first
   building of the brewing, smithing or temple district each of them makes 2 units per turn, and 1 more with each of the
   two others. The treasury does the same for gold. In provisions it is twice as much food, because food is worth half as
   much. So a counting house pays for itself in 8 turns with 5 followers who had nothing to do before, and in 2 turns
   with 25. Goods take longer once there is more of them than the realm needs.
-- A place makes what the table says without anybody working there. That lasts until [hamlets](#local-economies) make
-  the raw goods.
+- A place makes what the table says without anybody working there. That lasts until all raw goods come from
+  [hamlets](#hamlets). The villages already make less of their own good than before there were any.
 - In random worlds every player finds one village of each kind.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.
@@ -137,9 +137,9 @@ buildings, in `yields` of places and in `yieldsPerWorker` of buildings.
 
 ## Local economies
 
-Today there is one treasury and one balance of each good for a whole realm, and places make food, drink, armaments and
-crystal out of nothing. **Nothing of what follows is built yet**, except that followers [work](settlements.md#work) in
-the districts of towns.
+Today there is one treasury and one balance of each good for a whole realm, and towns, temples and villages make food,
+drink, armaments and crystal out of nothing. **Of what follows, only this is built**: followers
+[work](settlements.md#work) in the districts of towns and villages, and [hamlets](#hamlets) add raw goods.
 
 **Decided**
 
@@ -195,6 +195,38 @@ the districts of towns.
 - If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
 - What roads, ships and trading towns add, when traders set out, and who can see them.
+
+### Hamlets
+
+**Provisional**: a first step towards local economies, on top of what the towns and villages make.
+
+| Hamlet | Stands | Gold | Right away | With its building |
+|---|---|---|---|---|
+| Fields and mill | on grass | 2 | | 12 food from flour |
+| Pasture | on grass or hills | 2 | 6 food | |
+| Fishing huts | beside the sea | 2 | 6 food | |
+| Vineyard | in hills | 2 | | 8 drink from grapes |
+| Mine | beside mountains | 2 | | 4 gold, 4 armaments and 4 crystal from ore |
+
+- Raw goods go to the settlement of their owner that pulls the strongest: the distance divided by the pull is the lowest
+  there. A village pulls with 1, and a town or a capital with 3. So a village gets only what is made in the quarter of
+  the way that lies closest to it.
+- What a building of that settlement can work up becomes goods: flour needs the first building of the provisions, and
+  grapes that of the brewing district. A mine shares its ore between treasury, smithing and temple, and each of the three
+  gets its part once the first building of its district stands. Whoever has no such building still gets the gold.
+- It does not matter how many followers work there. They make their own goods on top of it.
+- The balance of the realm counts all of that, so what is left over brings less and less, as with any other good.
+- Weak guards hold a hamlet, and it has room for one squad of guards. Nobody lives there, recruits there or builds there,
+  and no traveller stays. Whoever has only hamlets left, and no army, is out of the game.
+- The panel of a hamlet tells where its raw goods go and what is still missing there. The names of raw goods show only
+  there.
+- In random worlds, all starts find the same hamlets at the same distances, on land that suits them: up to five each.
+  Where one start has no such land, the others do not get that hamlet either.
+
+**Not built yet**: that whoever flees can go to a hamlet, razing them, several producers in one hamlet, logging camps and
+quarries, and everything else that the list above says about regions, networks and caravans.
+
+The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`.
 
 ## Plunder
 

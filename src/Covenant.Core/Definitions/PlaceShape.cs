@@ -13,6 +13,21 @@ public enum PlaceShape
 
     /// <summary>A larger town with a keep.</summary>
     Castle,
+
+    /// <summary>Fields around a windmill.</summary>
+    Fields,
+
+    /// <summary>Beasts behind a fence.</summary>
+    Pasture,
+
+    /// <summary>Huts and boats.</summary>
+    Fishery,
+
+    /// <summary>Rows of vines.</summary>
+    Vineyard,
+
+    /// <summary>A hole in the rock, with a cart in front of it.</summary>
+    Mine,
 }
 
 /// <summary>How a people builds when the game draws its villages and towns. No rule reads this.</summary>

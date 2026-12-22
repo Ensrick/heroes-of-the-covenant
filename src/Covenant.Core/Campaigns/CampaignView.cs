@@ -42,14 +42,15 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
     public int IncomeOf(int player) => RealmOf(player).Income;
 
-    /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income);
+    /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
+    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
 
     /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
     public Goods YieldsOf(int player) => RealmOf(player).Yields;
 
-    /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)));
+    /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
+    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
+        + WorkedUp(site, MarketOf(site)).Yields;
 
     /// <summary>
     /// Goods that the armies, guards, followers and buildings of a player need every turn. Guards need less, and so do armies

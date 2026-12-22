@@ -61,7 +61,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         bool isOurs = site.Owner == campaign.Viewer;
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
-        _name.TooltipText = isLair ? string.Empty
+        _name.TooltipText = isLair || place.Healing == 0 ? string.Empty
             : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.";
         Goods yields = campaign.YieldsOf(site);
         ShowPay(_gold, campaign.IncomeOf(site), "gold");
@@ -74,7 +74,12 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
         ShowGuards(campaign, site, attack, stateOf);
         List<string> lines = [];
-        ShowFollowers(campaign, site, isOurs && !isLair, recruits, lines);
+        ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
+        if (place.Kind == PlaceKind.Hamlet)
+        {
+            lines.Add(DescribeHamlet(campaign, site, isOurs));
+        }
+
         AddNews(campaign, site, isOurs, lines);
         _words.Text = string.Join('\n', lines);
         _words.Visible = lines.Count > 0;
@@ -88,6 +93,49 @@ internal sealed partial class PlacePanel : VBoxContainer
         }
     }
 
+    /// <summary>Where its goods go, and what is still missing there to make more of them. The raw goods have a name, but nobody has to count them.</summary>
+    private static string DescribeHamlet(PlayerView campaign, Site site, bool isOurs)
+    {
+        PlaceDef place = campaign.PlaceOf(site);
+        if (place.Raw is not { } raw)
+        {
+            return "What they make here needs no more work. It comes to its owner every turn.";
+        }
+
+        (string Name, int Amount, Func<BuildingDef, int> PerWorker)[] parts =
+        [
+            .. ((string, int, Func<BuildingDef, int>)[])
+            [
+                ("gold", raw.Income, building => building.IncomePerWorker),
+                ("food", raw.Yields.Food, building => building.YieldsPerWorker.Food),
+                ("drink", raw.Yields.Drink, building => building.YieldsPerWorker.Drink),
+                ("armaments", raw.Yields.Armaments, building => building.YieldsPerWorker.Armaments),
+                ("crystal", raw.Yields.Crystal, building => building.YieldsPerWorker.Crystal),
+            ],
+        ];
+        parts = [.. parts.Where(part => part.Amount > 0)];
+        if (!isOurs)
+        {
+            return $"{Capital(raw.Name)} comes from here. A settlement of its owner makes up to {EffectText.Listed([.. parts.Select(part => $"{part.Amount} {part.Name}")])} of it per turn.";
+        }
+
+        if (campaign.MarketOf(site) is not { } market)
+        {
+            return $"{Capital(raw.Name)} comes from here, but you have no village or town that could make anything of it.";
+        }
+
+        BuildingDef[] standing = [.. campaign.BuildingsAt(market)];
+        string[] missing =
+        [
+            .. parts.Where(part => !Array.Exists(standing, building => part.PerWorker(building) > 0))
+                .Select(part => (Part: part, Building: campaign.Content.Buildings.Values.Where(building => part.PerWorker(building) > 0).OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault()))
+                .Where(gap => gap.Building is not null).Select(gap => $"{gap.Building!.Name} for {gap.Part.Amount} {gap.Part.Name}"),
+        ];
+        return $"Its {raw.Name} goes to {market.Name}." + (missing.Length == 0 ? string.Empty : $" Still to build there: {EffectText.Listed(missing)}.");
+
+        static string Capital(string text) => char.ToUpperInvariant(text[0]) + text[1..];
+    }
+
     private void ShowGuards(PlayerView campaign, Site site, int? attack, Func<Squad, SquadState> stateOf)
     {
         bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
@@ -95,7 +143,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _strength.Visible = site.Guards.Count > 0 || !isLair;
         _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
         _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
-            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.")
+            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {EffectText.Rooms(campaign.RoomAt(site))} of guards." : $", room for {campaign.RoomAt(site)}.")
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : "."));
         while (_guards.GetChildCount() < site.Guards.Count)

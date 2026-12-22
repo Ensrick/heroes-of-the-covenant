@@ -96,11 +96,11 @@ public static class CampaignAi
     /// A follower who goes to guard a place of the player that has fewer guards than the player wants everywhere, from the
     /// closest town. By themselves followers work first, so without this nobody would guard anything for a long time.
     /// </summary>
-    /// <returns>Null when all places have enough guards, or nobody can go there.</returns>
+    /// <returns>Null when all places have enough guards, or nobody can go there. Hamlets only get those who have nothing else to do.</returns>
     private static SendFollowers? ChooseGuard(CampaignView campaign, int player)
     {
         Site[] places = [.. campaign.State.Sites.Where(site => site.Owner == player)];
-        Site[] wanting = [.. places.Where(site => campaign.FreeRoomAt(site) > 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count < campaign.Content.Rules.Opponent.Guards)];
+        Site[] wanting = [.. places.Where(site => campaign.PlaceOf(site).IsSettled && campaign.FreeRoomAt(site) > 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count < campaign.Content.Rules.Opponent.Guards)];
         if (wanting.Length == 0)
         {
             return null;
