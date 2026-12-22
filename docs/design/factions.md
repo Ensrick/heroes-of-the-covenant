@@ -87,7 +87,7 @@ needs.
 | Picks | Elves | Dwarves | Humans |
 |---|---|---|---|
 | two | strike and shoot 2% faster, shoot 3% farther | 1% more damage, 1 more armour | 2% faster, 1% more damage, 1 more armour |
-| three | strike and shoot 4% faster, shoot 6% farther | 2% more damage, 3 more armour | 3% faster, 2% more damage, 2 more armour |
+| three | strike and shoot 4% faster, shoot 6% farther | 2% more damage, 2 more armour | 3% faster, 2% more damage, 2 more armour |
 
 - These numbers stand in for the improved versions and the special abilities, until those are decided. They are small,
   so that one race is no better choice than a mixed people that picks the best from each.

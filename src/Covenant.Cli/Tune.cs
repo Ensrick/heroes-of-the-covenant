@@ -51,7 +51,7 @@ internal static class Tune
                 }).Append(new RaceDef("best", "Best", open.Races.Values.First(race => race.Traits is not null).Traits)).ToFrozenDictionary(race => race.Id),
             };
 
-            // "elf@health=9400,shot=9600" is a race with other traits, and "best" has the infantry of elves and everything else of dwarves.
+            // "elf@health=9400,shot=9600" is a race with other traits, and "best" has the riders of dwarves and everything else of elves.
             Dictionary<string, UnitDef> units = new(open.Units);
             foreach (UnitDef type in types)
             {
@@ -72,7 +72,7 @@ internal static class Tune
 
                 if (content.Races.TryGetValue("best", out RaceDef? best))
                 {
-                    units[best.VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Infantry ? "base:elf" : "base:dwarf"].VersionOf(type.Id)];
+                    units[best.VersionOf(type.Id)] = units[open.Races[type.Role == UnitRole.Cavalry ? "base:dwarf" : "base:elf"].VersionOf(type.Id)];
                 }
             }
 
