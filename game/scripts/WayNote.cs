@@ -56,6 +56,7 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
         Rect2[] near = [.. taken.Where(other => around.Intersects(other))];
         (WayNote? Note, float Cost) clear = (null, float.MaxValue);
         (WayNote? Note, float Cost) crossed = (null, float.MaxValue);
+        (WayNote Note, float Cost) closest = (default, float.MaxValue);
 
         // From the middle to both ends, and no further than anything could still be better. The map draws this again and again
         // while it moves, and a way can be as long as the world.
@@ -67,6 +68,7 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
                 {
                     WayNote note = At(ahead * Step, side * (reach + (aside * Step)));
                     float cost = note.Gap + (step * Step * Slant) + (side < 0 ? Left : 0);
+                    closest = cost < closest.Cost ? (note, cost) : closest;
                     if (cost >= clear.Cost || Array.Exists(near, other => other.Intersects(note.Box)))
                     {
                         continue;
@@ -84,7 +86,7 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
             }
         }
 
-        return clear.Note ?? crossed.Note ?? At(0, reach);
+        return clear.Note ?? crossed.Note ?? closest.Note;
 
         WayNote At(float ahead, float aside)
         {
@@ -92,14 +94,14 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
             Rect2 box = new(centre - (size / 2), size);
 
             // A line and a box that do not cross are closest at an end of the line or at a corner of the box.
-            WayNote closest = new(lines, box, Closest(centre));
+            WayNote note = new(lines, box, Closest(centre));
             foreach (Vector2 way in (ReadOnlySpan<Vector2>)
                 [arrow.From, arrow.To, Closest(box.Position), Closest(box.End), Closest(new Vector2(box.Position.X, box.End.Y)), Closest(new Vector2(box.End.X, box.Position.Y))])
             {
-                closest = closest with { Way = closest.Gap <= new WayNote(lines, box, way).Gap ? closest.Way : way };
+                note = note with { Way = note.Gap <= new WayNote(lines, box, way).Gap ? note.Way : way };
             }
 
-            return closest;
+            return note;
         }
 
         Vector2 Closest(Vector2 point) => arrow.From + (along * Mathf.Clamp((point - arrow.From).Dot(along), 0, arrow.From.DistanceTo(arrow.To)));
