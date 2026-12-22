@@ -27,6 +27,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     {
         CustomMinimumSize = new Vector2(300, 0);
         _name.MouseFilter = MouseFilterEnum.Stop;
+        _name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _signs.AddThemeConstantOverride("h_separation", 14);
         _guards.AddThemeConstantOverride("h_separation", 3);
         _guards.AddThemeConstantOverride("v_separation", 3);

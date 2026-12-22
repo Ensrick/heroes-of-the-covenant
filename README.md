@@ -39,8 +39,12 @@ You need [Godot 4.7.2 .NET](https://godotengine.org/download/archive/4.7.2-stabl
 git clone https://github.com/Ensrick/heroes-of-the-covenant.git
 cd heroes-of-the-covenant
 dotnet build game/Covenant.Game.csproj
+godot --headless --path game --import
 godot --path game
 ```
+
+The import prepares the typeface. Let it finish before the game starts, and repeat it when a pull brings new files of that
+kind.
 
 Windows builds of each change are attached to the [CI runs](https://github.com/Ensrick/heroes-of-the-covenant/actions).
 They hold the engine and the open set.
