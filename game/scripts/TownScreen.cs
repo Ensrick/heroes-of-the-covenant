@@ -272,7 +272,11 @@ public partial class TownScreen : Control
         _chosen = districts.FindIndex(district => district.District.Id == _district);
         _picture.Choose = number => Choose(districts[number].District.Id);
         _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
-        _picture.Describe = (number, plot) => (districts[number].Buildings[plot].Name, StateOf(town, districts[number].Buildings[plot], offers));
+        _picture.Describe = (number, plot) =>
+        {
+            BuildingDef building = districts[number].Buildings[plot];
+            return (building.Name, StateOf(town, building, offers), NextFor(town, building, offers, gold));
+        };
         _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
         _picture.Points = LightUp;
         _picture.Show(
@@ -567,6 +571,10 @@ public partial class TownScreen : Control
 
     private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
         town.Buildings.Contains(building.Id) ? "built" : offers.Contains(building) ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+
+    /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
+    private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
+        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "Not this turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
 
     /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
     private void LightUp((int Lot, int Plot)? at)
