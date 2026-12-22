@@ -28,6 +28,8 @@ const string Usage = """
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
                                                  times, and how long that takes.
+    covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
+                                                 computer, for armies of so many squads.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -48,6 +50,7 @@ try
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["forecasts", .. string[] rest] => Foresee(rest),
+        ["orders", .. string[] rest] => LeadByHand(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
@@ -311,6 +314,14 @@ static int Foresee(string[] options)
     GameContent content = ContentLoader.Load(packs);
     new ForecastReport(content, MapFile.LoadAll(content, packs))
         .Print(options.Length > 0 ? int.Parse(options[0]) : 40, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [Encounter.UsualForecast]);
+    return 0;
+}
+
+static int LeadByHand(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new OrdersReport(content, [.. StandardTroops(content)])
+        .Print(options.Length > 0 ? int.Parse(options[0]) : 200, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [3, 5, 8]);
     return 0;
 }
 

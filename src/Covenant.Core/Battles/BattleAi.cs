@@ -75,6 +75,23 @@ public sealed class BattleAi(int side)
         }
     }
 
+    /// <summary>Lets the champions of the side cast, and leaves everything else to whoever leads it.</summary>
+    public void Cast(Battle battle)
+    {
+        if (battle.Tick % ThinkTicks != 0)
+        {
+            return;
+        }
+
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Order.Kind is OrderKind.Guard or OrderKind.Attack))
+        {
+            if (BestSpell(battle, squad) is { } spell)
+            {
+                battle.Give(new BattleCommand(side, squad.Index, spell));
+            }
+        }
+    }
+
     /// <summary>Plays the rest of a battle with an AI on both sides. Automatic battles are exactly this.</summary>
     /// <param name="watch">Is told everything that happens. It cannot change anything.</param>
     public static void PlayOut(Battle battle, Action<BattleEvent>? watch = null)
