@@ -299,6 +299,18 @@ The last row shows what luck alone can do:
 Preferring buildings that unlock troops, or the most expensive squad that can be recruited, did not help either, in 400
 games each.
 
+The creatures of a people show who it is, but they need a second branch of buildings, and that costs games when it comes
+too early. In 200 games for each number:
+
+| Wants nothing but creatures | wins of 100 games, First Steps | in random worlds | creatures in a game |
+|---|---|---|---|
+| never | 49 | 42 | 0.5 and 0.7 |
+| in a quarter of its purchases | 42 | 28 | 2.2 and 2.9 |
+| in a quarter, once its own branch is complete | 45 | 37 | 1.5 and 1.6 |
+| in half of them, once its own branch is complete | 44 | 35 | 2.2 and 2.8 |
+
+So every computer player does the third. That costs little, and as all of them do it, none has an advantage.
+
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
 if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.
