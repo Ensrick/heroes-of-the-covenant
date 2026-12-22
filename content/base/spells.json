@@ -64,7 +64,7 @@
     "castMs": 1000,
     "range": 6000,
     "target": "friend",
-    "healing": 1900,
+    "healing": 1700,
     "durationMs": 25000,
     "change": { "attack": 3300 }
   },
@@ -397,7 +397,7 @@
     "range": 15000,
     "target": "foe",
     "radius": 6000,
-    "damage": 2150
+    "damage": 2000
   },
   {
     "id": "base:boulder",
@@ -479,7 +479,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 2100,
+    "damage": 2250,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },

@@ -305,7 +305,7 @@ public class WorkTests
     {
         (Campaign campaign, Site capital) = WithCapital(["base:brewery"], followers: 20);
         campaign.State.Players[0].Income = 2000;
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
         Assert.True(campaign.YieldsOf(0).Drink < campaign.NeedsOf(0).Drink);
         Assert.Equal(20, campaign.WorkAt(capital)[0].Workers);
     }
@@ -348,7 +348,7 @@ public class WorkTests
         (Campaign campaign, Site capital, Site near, Site far) = WithVillages(followers: 3);
         near.Buildings.Add("base:counting-house");
         far.Buildings.Add("base:smithy");
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
         Assert.True(campaign.YieldsOf(0).Armaments + 6 <= campaign.NeedsOf(0).Armaments);
         Assert.True(campaign.Execute(new EndTurn()).IsDone);
         Assert.Equal((0, 3), (campaign.ArrivingAt(near), campaign.ArrivingAt(far)));
