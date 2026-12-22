@@ -203,7 +203,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   interruptions for the moment.
 - Below 30%, or when nobody new is ahead, the charge is over and riders fight from the saddle.
 - A spearman who has stood still for half a second, and is not fighting anyone, stops a rider at the length of the
-  spear. The rider takes up to 13 times a normal blow, and the spear never misses. The spearman is then busy with this
+  spear. The rider takes up to ten times a normal blow, and the spear never misses. The spearman is then busy with this
   rider, so every spear stops only one.
 - Spearmen without orders, or led by the computer, stand still while riders charge at them.
 - An order to move also rides through enemies on the way.
