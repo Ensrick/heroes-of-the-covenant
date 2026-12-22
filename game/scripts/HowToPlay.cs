@@ -19,7 +19,7 @@ internal static class HowToPlay
         ("Towns", "Double-click a town of yours with the left button to enter it. Some buildings bring gold and goods, others new kinds of troops, spells or room for guards. Esc leads back to the map."),
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
         ("Followers", "New followers come to your villages, more of them the more places you own. They work, stand guard and become recruits."),
-        ("Magical creatures", "They join you at a temple of your own once the building that calls them stands in one of your towns. The window for recruits there says which one it is."),
+        ("Magical creatures", "They join you at a Great Temple that you hold once the building that calls them stands in one of your towns. The window for recruits there says which one it is."),
         ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click the ground or an enemy to send them. Space stops the time while you think."),
     ];
 

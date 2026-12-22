@@ -60,14 +60,14 @@ internal static class EffectText
         [
             .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"Your culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1)
-                .Select(picks => ($"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
+                .Select(picks => ($"{content.Races[picks.Key].Name} chosen {(picks.Count() == 2 ? "twice" : "three times")}: {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
         ];
         string[] lines =
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt your troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             $"You recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
+            .. races.Length > 1 ? [$"Your primary race leads: your first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
         ];
         return string.Join('\n', lines);
@@ -293,7 +293,10 @@ internal static class EffectText
         return effects.Count == 0 ? $"{spell.Name}: no effect" : $"{spell.Name}: {string.Join(", ", effects)}";
     }
 
-    public static string Describe(ArtifactDef artifact)
+    public static string Describe(ArtifactDef artifact) => $"{artifact.Name}: {EffectOf(artifact)}";
+
+    /// <summary>What an artifact does, like "+2 movement for the army".</summary>
+    public static string EffectOf(ArtifactDef artifact)
     {
         (bool IsPresent, string Text)[] effects =
         [
@@ -304,7 +307,7 @@ internal static class EffectText
             (artifact.Healing > 0, $"the army heals {artifact.Healing / 100}% more per turn"),
             (artifact.Mana > 0, $"+{artifact.Mana} mana"),
         ];
-        return $"{artifact.Name}: {string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text))}";
+        return string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
 
     private static string Describe(SquadChange? change)

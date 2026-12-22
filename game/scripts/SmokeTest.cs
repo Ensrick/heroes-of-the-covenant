@@ -1263,6 +1263,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("travellers");
         Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
             "the travellers show whom the player can hire and what the merchant sells");
+        Check(ButtonNamed(artifact.Name).Text.Replace('\n', ' ').EndsWith($" gold {EffectText.EffectOf(artifact)}", StringComparison.OrdinalIgnoreCase), $"what it does stands on the button too, not \"{ButtonNamed(artifact.Name).Text}\"");
         (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
         Check(ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
         await Choose("Wolf Rider, level 2");
@@ -1758,7 +1759,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
         Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
-        Check(WordsInDialog().Contains("You meet Chaos and 2 whom luck decides about."), "one line says whom the player meets");
+        Check(WordsInDialog().Contains("You meet Chaos and 2 other rivals."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
@@ -1776,7 +1777,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
         string described = EffectText.Describe(session.Content, player.Faction);
-        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
+        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("Elf chosen twice: Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
         await Choose("Recruit");
         await Photograph("recruit-dwarves");

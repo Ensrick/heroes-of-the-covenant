@@ -147,6 +147,9 @@ and maps carry their own format versions.
   rings of bandits and creatures are broken, so that they are not taken for those of a player.
 - The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
   text is large.
+- The names of places lie in front of armies, whose flags rise above them. With large text the marks on the small map no
+  longer hide the land. The top line shows a single number for each good, the buttons of spells show their sign above
+  their name, large creatures keep their arms, and many short texts say more plainly what they mean.
 
 ### Added
 
