@@ -970,7 +970,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         });
         await LookAt(village);
         await Choose("Enter village");
-        Check(main.TownScreen.Town == village && ButtonNamed($"{session.Content.Places[growth.Into].Name}: {growth.Price} gold") is { Disabled: true }, "a small village cannot become a town yet");
+        Check(main.TownScreen.Town == village && ButtonNamed($"{session.Content.Places[growth.Into].Name}: {EffectText.Gold(growth.Price)} gold") is { Disabled: true }, "a small village cannot become a town yet");
         BuildingDef house = session.Content.Buildings["base:counting-house"];
         await Choose("Treasury");
         await Choose(house.Name);
@@ -984,7 +984,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Arrange(session, () => village.Followers = growth.Followers);
         await LookAt(village);
         await Choose("Enter village");
-        await Choose($"{session.Content.Places[growth.Into].Name}: {growth.Price} gold");
+        await Choose($"{session.Content.Places[growth.Into].Name}: {EffectText.Gold(growth.Price)} gold");
         Check(village.Place == growth.Into && village.Followers == growth.Followers && main.TownScreen.Town == village, $"the village is a town now, not \"{main.Message}\"");
         await Photograph($"{pictures}village-grown");
         await Press(Key.Escape);
