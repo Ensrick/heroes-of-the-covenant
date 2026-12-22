@@ -196,7 +196,7 @@ public sealed partial class Campaign
             return "refusal.no-room";
         }
 
-        int cost = Pathfinder.CostsFrom(Map, from.Position)[Map.Grid.IndexOf(to.Position)];
+        int cost = new TravelField(Map, from.Position).CostOf(to.Position);
         if (cost == Pathfinder.Unreachable)
         {
             return "refusal.no-path";
@@ -263,23 +263,8 @@ public sealed partial class Campaign
     private (Site Site, int Cost)? ClosestPlace(int player, GridPoint from, Func<Site, bool> isWanted)
     {
         Site[] wanted = [.. State.Sites.Where(site => site.Owner == player && isWanted(site))];
-        if (wanted.Length == 0)
-        {
-            return null;
-        }
-
-        int[] costs = Pathfinder.CostsFrom(Map, from);
-        (Site Site, int Cost)? closest = null;
-        foreach (Site site in wanted)
-        {
-            int cost = costs[Map.Grid.IndexOf(site.Position)];
-            if (cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
-            {
-                closest = (site, cost);
-            }
-        }
-
-        return closest;
+        return wanted.Length == 0 ? null
+            : new TravelField(Map, from).Closest(wanted, site => site.Position).Select(place => ((Site, int)?)place).FirstOrDefault();
     }
 
     private bool IsTown(Site site) => PlaceOf(site).Kind == PlaceKind.Town;

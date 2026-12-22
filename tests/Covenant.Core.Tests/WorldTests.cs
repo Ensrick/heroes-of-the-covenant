@@ -7,8 +7,8 @@ namespace Covenant.Core.Tests;
 
 public class WorldTests
 {
-    private static readonly TerrainDef Grass = new("t:grass", "Grass", 100, "00ff00");
-    private static readonly TerrainDef Forest = new("t:forest", "Forest", 150, "008800");
+    private static readonly TerrainDef Grass = new("t:grass", "Grass", 50, "00ff00");
+    private static readonly TerrainDef Forest = new("t:forest", "Forest", 75, "008800");
     private static readonly TerrainDef Sea = new("t:sea", "Sea", 0, "0000ff");
     private static readonly Torus Grid = new(20, 14);
 
@@ -25,8 +25,8 @@ public class WorldTests
     public bool The_tiles_within_a_distance_are_all_that_are_so_close(byte x, byte y, byte distance)
     {
         GridPoint centre = Grid.Wrap(x, y);
-        return Grid.TilesWithin(centre, 5 * distance).ToHashSet()
-            .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 5 * distance));
+        return Grid.TilesWithin(centre, 3 * distance).ToHashSet()
+            .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 3 * distance));
     }
 
     [Property]
@@ -44,21 +44,67 @@ public class WorldTests
         Assert.Equal(3 * Torus.DiagonalStep, path.TotalCost);
     }
 
-    /// <summary>Moving a whole world sideways must not change any route's cost.</summary>
+    /// <summary>Moving a whole world sideways must not change any route, nor its cost.</summary>
     [Property(MaxTest = 60)]
-    public bool Path_cost_does_not_depend_on_where_the_map_is_cut(ulong seed, byte dx, byte dy)
+    public bool A_path_does_not_depend_on_where_the_map_is_cut(ulong seed, byte dx, byte dy)
     {
         Rng rng = new(seed);
         TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 or 1 => Sea, < 5 => Forest, _ => Grass })];
         GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
         GridPoint to = Grid.PointAt(rng.Next(Grid.Count));
         GridPoint shift = new(dx, dy);
-        int? original = Pathfinder.Find(Map(point => tiles[Grid.IndexOf(point)]), from, to)?.TotalCost;
-        int? shifted = Pathfinder.Find(
+        TravelPath? original = Pathfinder.Find(Map(point => tiles[Grid.IndexOf(point)]), from, to);
+        TravelPath? shifted = Pathfinder.Find(
             Map(point => tiles[Grid.IndexOf(new GridPoint(point.X - dx, point.Y - dy))]),
             Grid.Offset(from, shift),
-            Grid.Offset(to, shift))?.TotalCost;
-        return original == shifted;
+            Grid.Offset(to, shift));
+        return original is null ? shifted is null : shifted is not null
+            && original.Steps.Select(step => step with { Point = Grid.Offset(step.Point, shift) }).SequenceEqual(shifted.Steps);
+    }
+
+    /// <summary>Compares with the simplest search there is: every tile tells its neighbours what it costs, until nothing changes any more.</summary>
+    [Property(MaxTest = 60)]
+    public bool A_path_can_be_walked_and_no_other_one_costs_less(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng _) = RandomWorld(seed);
+        Dictionary<GridPoint, int> least = new() { [from] = 0 };
+        Queue<GridPoint> changed = new(least.Keys);
+        while (changed.TryDequeue(out GridPoint tile))
+        {
+            foreach ((GridPoint next, int cost) in StepsFrom(tile).Where(_ => tile == from || !held.Contains(tile)))
+            {
+                if (!least.TryGetValue(next, out int known) || least[tile] + cost < known)
+                {
+                    least[next] = least[tile] + cost;
+                    changed.Enqueue(next);
+                }
+            }
+        }
+
+        return Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(goal => goal != from).All(goal =>
+        {
+            TravelPath? path = Pathfinder.Find(map, from, goal, held);
+            GridPoint[] way = [from, .. path?.Steps.Select(step => step.Point) ?? []];
+            int cost = least.GetValueOrDefault(goal, Pathfinder.Unreachable);
+            return path is null ? cost == Pathfinder.Unreachable : path.TotalCost == cost && path.Destination == goal
+                && way.Zip(path.Steps).All(step => StepsFrom(step.First).Contains((step.Second.Point, step.Second.Cost)))
+                && !way[1..^1].Any(held.Contains);
+        });
+
+        IEnumerable<(GridPoint Tile, int Cost)> StepsFrom(GridPoint tile) => Torus.Directions.Where(direction => map.CanStep(tile, direction))
+            .Select(direction => (Next: Grid.Offset(tile, direction), Length: direction.X != 0 && direction.Y != 0 ? Torus.DiagonalStep : Torus.StraightStep))
+            .Select(step => (step.Next, map.TerrainAt(step.Next).MoveCost * step.Length / Torus.StraightStep));
+    }
+
+    /// <summary>Among many ways that cost the same, a path takes one that does not zigzag.</summary>
+    [Fact]
+    public void A_path_over_open_ground_turns_only_once()
+    {
+        TravelPath path = Pathfinder.Find(Map(_ => Grass), new GridPoint(2, 2), new GridPoint(10, 5))!;
+        GridPoint[] way = [new GridPoint(2, 2), .. path.Steps.Select(step => step.Point)];
+        GridPoint[] headings = [.. way.Zip(way.Skip(1), Grid.Delta)];
+        Assert.Equal(8, headings.Length);
+        Assert.Equal(1, headings.Zip(headings.Skip(1)).Count(turn => turn.First != turn.Second));
     }
 
     /// <summary>The computer compares costs to pick a goal, and then asks for the path to it.</summary>
@@ -72,7 +118,38 @@ public class WorldTests
         GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
         int[] costs = Pathfinder.CostsFrom(map, from, held);
         return Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(from))
-            .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held.Contains)?.TotalCost ?? Pathfinder.Unreachable));
+            .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held)?.TotalCost ?? Pathfinder.Unreachable));
+    }
+
+    /// <summary>A search goes on where the last question left it, so the order of the questions must not matter.</summary>
+    [Property(MaxTest = 60)]
+    public bool A_search_that_stops_early_knows_the_same_costs(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng rng) = RandomWorld(seed);
+        int[] costs = Pathfinder.CostsFrom(map, from, held);
+        TravelField field = new(map, from, held);
+        return Enumerable.Range(0, 40).All(_ =>
+        {
+            int tile = rng.Next(Grid.Count);
+            int limit = rng.Next(1000);
+            return field.IsWithin(Grid.PointAt(tile), limit) == costs[tile] <= limit && (limit % 3 > 0 || field.CostOf(Grid.PointAt(tile)) == costs[tile]);
+        });
+    }
+
+    /// <summary>Whoever is as close as somebody else keeps their place in the order.</summary>
+    [Property(MaxTest = 60)]
+    public bool The_closest_tiles_come_first(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng rng) = RandomWorld(seed);
+        int[] costs = Pathfinder.CostsFrom(map, from, held);
+        (int Tile, int Cost)[] reachable = [.. costs.Index().Where(tile => tile.Item < Pathfinder.Unreachable)];
+        int[] some = [.. Enumerable.Range(0, 30).Select(_ => rng.Next(Grid.Count))];
+        TravelField field = new(map, from, held);
+        (int, int)[] closest = [.. field.Closest(some, Grid.PointAt)];
+        (int Tile, int Cost)[] outwards = [.. field.Outwards()];
+        return closest.SequenceEqual(some.Where(tile => costs[tile] < Pathfinder.Unreachable).OrderBy(tile => costs[tile]).Select(tile => (tile, costs[tile])))
+            && outwards.OrderBy(tile => tile.Tile).SequenceEqual(reachable)
+            && outwards.Select(tile => tile.Cost).SequenceEqual(reachable.Select(tile => tile.Cost).Order());
     }
 
     /// <summary>
@@ -86,7 +163,7 @@ public class WorldTests
         TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 => Sea, < 5 => Forest, _ => Grass })];
         WorldMap map = Map(point => tiles[Grid.IndexOf(point)]);
         GridPoint goal = Grid.PointAt(rng.Next(Grid.Count));
-        int limit = 300 + rng.Next(1500);
+        int limit = 150 + rng.Next(750);
         int[] costs = Pathfinder.CostsTo(map, goal, limit);
         return !map.TerrainAt(goal).IsPassable || Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(goal))
             .All(index => costs[index] == (tiles[index].IsPassable && Pathfinder.Find(map, Grid.PointAt(index), goal)?.TotalCost is int cost && cost <= limit
@@ -106,6 +183,15 @@ public class WorldTests
     {
         TravelPath path = Pathfinder.Find(Map(point => point == new GridPoint(3, 2) ? Sea : Grass), new GridPoint(2, 2), new GridPoint(3, 3))!;
         Assert.Equal([new GridPoint(2, 3), new GridPoint(3, 3)], path.Steps.Select(step => step.Point));
+    }
+
+    /// <summary>A world with some sea, tiles that others hold, and a tile to set out from.</summary>
+    private static (WorldMap Map, GridPoint From, HashSet<GridPoint> Held, Rng Rng) RandomWorld(ulong seed)
+    {
+        Rng rng = new(seed);
+        TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 or 1 => Sea, < 5 => Forest, _ => Grass })];
+        HashSet<GridPoint> held = [.. Enumerable.Range(0, Grid.Count / 5).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
+        return (new WorldMap(Grid, tiles), Grid.PointAt(rng.Next(Grid.Count)), held, rng);
     }
 
     private static WorldMap Map(Func<GridPoint, TerrainDef> terrain) =>

@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -8,6 +9,12 @@ namespace Covenant.Content;
 /// <summary>Rules a JSON schema cannot express: ranges and references between records.</summary>
 internal static class ContentChecks
 {
+    /// <summary>Nobody sees farther than this, in movement points over open ground.</summary>
+    private const int MostSight = 60 * Torus.StraightStep;
+
+    /// <summary>Events reach no farther than this, in tiles. That is half of the largest map, so all of it.</summary>
+    private const int MostTiles = MapFile.LargestSize / 2;
+
     public static IEnumerable<string> Run(GameContent content)
     {
         IEnumerable<string> problems = CheckRules(content.Rules)
@@ -20,7 +27,7 @@ internal static class ContentChecks
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
             problems = problems
-                .Concat(InRange(terrain.Id, "moveCost", terrain.MoveCost, 0, 1000))
+                .Concat(InRange(terrain.Id, "moveCost", terrain.MoveCost, 0, 500))
                 .Concat(IsColor(terrain.Id, terrain.Color));
         }
 
@@ -71,9 +78,9 @@ internal static class ContentChecks
             foreach (string problem in (string[])
                 [
                     .. InRange(id, "turn", when.Turn, 1, 10_000),
-                    .. InRange(id, "within", when.Within ?? 0, 0, 128),
+                    .. InRange(id, "within", when.Within ?? 0, 0, MostTiles),
                     .. InRange(id, "gold", then.Gold, -100_000, 100_000),
-                    .. InRange(id, "reveals", then.Reveals, 0, 128),
+                    .. InRange(id, "reveals", then.Reveals, 0, MostTiles),
                     .. InRange(id, "troops", then.Troops?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
                     .. InRange(id, "creatures", then.Creatures?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
                     .. CheckSquads(id, [.. then.Troops ?? [], .. then.Creatures ?? []], content),
@@ -194,12 +201,12 @@ internal static class ContentChecks
         .. CheckLevels(rules.Wild.Levels),
         .. InRange("rules", "wild.fightOdds", rules.Wild.FightOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
-        .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 20),
+        .. InRange("rules", "wild.roam", rules.Wild.Roam, 1, 40),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
-        .. InRange("rules", "sight.army", rules.Sight.Army, 2 * Torus.StraightStep, 30 * Torus.StraightStep),
-        .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 100 * Torus.StraightStep),
-        .. InRange("rules", "sight.smallest", rules.Sight.Smallest, Torus.DiagonalStep, 30 * Torus.StraightStep),
-        .. InRange("rules", "sight.perSquad", rules.Sight.PerSquad, 0, 30 * Torus.StraightStep),
+        .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
+        .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
+        .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),
+        .. InRange("rules", "sight.perSquad", rules.Sight.PerSquad, 0, MostSight),
         .. InRange("rules", "resistance.perElement", rules.Resistance.PerElement, 0, FixedMath.Whole),
         .. InRange("rules", "resistance.most", rules.Resistance.Most, 0, FixedMath.Whole),
         .. InRange("rules", "followers.fame", rules.Followers.Fame, 1, 1000),
@@ -358,7 +365,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "followers", place.Followers, 0, 10_000),
         .. InRange(place.Id, "fame", place.Fame, 0, 1000),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
-        .. InRange(place.Id, "sight", place.Sight, 0, 30 * Torus.StraightStep),
+        .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
         .. (place.Terrains ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),

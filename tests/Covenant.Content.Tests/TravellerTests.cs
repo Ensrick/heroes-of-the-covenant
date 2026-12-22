@@ -10,8 +10,8 @@ public sealed class TravellerTests : IDisposable
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly TravellerRules Rules = Content.Rules.Travellers;
-    private static readonly MapSite West = new("west", "base:capital", "West", 2, 2, 0, []);
-    private static readonly MapSite East = new("east", "base:capital", "East", 14, 14, 0, []);
+    private static readonly MapSite West = new("west", "base:capital", "West", 4, 4, 0, []);
+    private static readonly MapSite East = new("east", "base:capital", "East", 28, 28, 0, []);
 
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-travellers-").FullName;
 
@@ -62,7 +62,7 @@ public sealed class TravellerTests : IDisposable
         MapFile map = Map() with
         {
             Legend = new Dictionary<string, string> { ["."] = "base:grass", ["h"] = "base:hills", ["~"] = "base:sea" },
-            Rows = [.. Enumerable.Range(0, 24).Select(y => new string([.. Enumerable.Range(0, 24).Select(x => Ground(x, y))]))],
+            Rows = [.. Enumerable.Range(0, 48).Select(y => new string([.. Enumerable.Range(0, 48).Select(x => Ground(x, y))]))],
         };
         Campaign campaign = Start(map);
         WorldMap world = campaign.Map;
@@ -104,12 +104,12 @@ public sealed class TravellerTests : IDisposable
 
         int Cost(GridPoint from, GridPoint to) => Pathfinder.Find(world, from, to)?.TotalCost ?? 0;
 
-        static char Ground(int x, int y) => x is >= 4 and <= 9 && y is >= 4 and <= 10 ? '~'
+        static char Ground(int x, int y) => x is >= 8 and <= 19 && y is >= 8 and <= 21 ? '~'
             : ((x * 7) + (y * 3)) % 11 == 0 ? 'h'
             : '.';
     }
 
-    /// <summary>The way to the other player costs 1692. At a pace of 100 per turn that takes 17 turns, not the 4 that chance gave them.</summary>
+    /// <summary>The way to the other player costs 1704. At a pace of 100 per turn that takes 18 turns, not the 4 that chance gave them.</summary>
     [Fact]
     public void A_way_too_long_for_the_time_drawn_takes_as_long_as_it_takes_at_the_pace_of_an_army()
     {
@@ -120,8 +120,8 @@ public sealed class TravellerTests : IDisposable
         Assert.NotNull(band.Site);
 
         PlayUntil(campaign, Rules.First + Rules.Stay);
-        Assert.Equal(1692, Pathfinder.Find(campaign.Map, new GridPoint(2, 2), new GridPoint(14, 14))!.TotalCost);
-        int arrives = campaign.State.Turn + 16;
+        Assert.Equal(1704, Pathfinder.Find(campaign.Map, new GridPoint(4, 4), new GridPoint(28, 28))!.TotalCost);
+        int arrives = campaign.State.Turn + 17;
         Assert.Equal(arrives, band.Until);
         PlayUntil(campaign, arrives - 1);
         Assert.Null(band.Site);
@@ -133,7 +133,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void Travellers_come_from_afar_and_all_arrive_on_the_same_turn_at_first()
     {
-        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(64, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(128, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
         CampaignState state = campaign.State;
         Assert.All(state.Travellers, traveller => Assert.True(state.Starts.Min(start => campaign.Map.Grid.Distance(start, traveller.Position)) > Content.Rules.Sight.Homeland));
         Assert.All(Enumerable.Range(0, state.Players.Count), player => Assert.Empty(campaign.ViewOf(player).State.Travellers));
@@ -147,7 +147,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void Travellers_turn_to_another_place_when_their_host_loses_theirs()
     {
-        MapFile map = Map(new MapSite("hamlet", "base:village", "Hamlet", 20, 20, 0, []));
+        MapFile map = Map(new MapSite("hamlet", "base:village", "Hamlet", 40, 40, 0, []));
         Campaign campaign = Start(map);
         Site hamlet = campaign.State.Sites.Single(site => site.Id == "hamlet");
         hamlet.Owner = 1;
@@ -242,7 +242,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void Whoever_takes_the_place_takes_the_artifact_that_waits_there()
     {
-        MapFile map = Map(new MapSite("hamlet", "base:village", "Hamlet", 8, 8, 0, []));
+        MapFile map = Map(new MapSite("hamlet", "base:village", "Hamlet", 16, 16, 0, []));
         Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:captain"), new SquadSpec("base:goblin")] }] });
         PlayUntil(campaign, Rules.First);
         Site hamlet = campaign.State.Sites.Single(site => site.Id == "hamlet");
@@ -259,7 +259,7 @@ public sealed class TravellerTests : IDisposable
         Assert.True(campaign.Execute(new EndTurn()).IsDone);
         Army rival = campaign.State.Armies.Single(army => army.Owner == 1);
         int captain = rival.Squads[0].Id;
-        rival.Position = new GridPoint(9, 8);
+        rival.Position = new GridPoint(18, 16);
         CommandResult taken = campaign.Execute(new MoveArmy(rival.Id, hamlet.Position));
         Assert.Equal(1, hamlet.Owner);
         Assert.Contains(new ArtifactTaken(1, sold, captain), taken.Events);
@@ -437,7 +437,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void Travellers_pass_over_whoever_is_out_of_the_game()
     {
-        MapSite south = new("south", "base:capital", "South", 2, 14, 0, []);
+        MapSite south = new("south", "base:capital", "South", 4, 28, 0, []);
         MapFile map = Map(south);
         Campaign campaign = Start(map with { Starts = [.. map.Starts, map.Starts[0] with { X = south.X, Y = south.Y }] });
         PlayUntil(campaign, Rules.First);
@@ -454,7 +454,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void Whoever_starts_without_a_settlement_has_the_first_visit_if_they_have_one_in_time()
     {
-        Campaign campaign = Start(CampaignTests.Map([West, East with { X = 17, Y = 14 }]));
+        Campaign campaign = Start(CampaignTests.Map([West, East with { X = 34, Y = 28 }]));
         Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
         Assert.NotEqual(1, east.Owner);
         Assert.Equal(Rules.Bands + Rules.Merchants, campaign.State.Travellers.Count(traveller => traveller.Host == 1));
@@ -512,8 +512,8 @@ public sealed class TravellerTests : IDisposable
         Campaign campaign = Start();
         Traveller near = campaign.State.Travellers.First(traveller => traveller.Host == 1);
         Traveller far = campaign.State.Travellers.Last(traveller => traveller.Host == 1);
-        near.Position = new GridPoint(4, 3);
-        far.Position = new GridPoint(14, 3);
+        near.Position = new GridPoint(8, 6);
+        far.Position = new GridPoint(28, 6);
         PlayerView view = campaign.ViewOf(0);
         Assert.True(view.IsInSight(near.Position));
         Assert.False(view.IsInSight(far.Position));
@@ -525,7 +525,7 @@ public sealed class TravellerTests : IDisposable
         // Nothing that only their host may know changes what others know, and neither does anything out of sight.
         ulong known = view.State.Hash();
         (near.Until, near.Goal, near.Host) = (near.Until + 7, West.Id, 0);
-        (far.Position, far.Until, far.Goal) = (new GridPoint(14, 4), far.Until + 3, West.Id);
+        (far.Position, far.Until, far.Goal) = (new GridPoint(28, 8), far.Until + 3, West.Id);
         Assert.Equal(known, campaign.ViewOf(0).State.Hash());
         Assert.Empty(campaign.ViewOf(1).State.Travellers);
     }
@@ -620,7 +620,7 @@ public sealed class TravellerTests : IDisposable
         Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:wolf-rider"), 8)] }] });
         PlayUntil(campaign, Rules.First);
         campaign.State.Players[1].Gold = 1000;
-        campaign.State.Armies[1].Position = new GridPoint(14, 11);
+        campaign.State.Armies[1].Position = new GridPoint(28, 22);
         Assert.True((campaign.NetIncomeWithDeal(1) - campaign.NetIncomeOf(1)) * Content.Rules.Opponent.Payback >= Rules.TradePrice);
         campaign.Execute(new EndTurn());
         Assert.Contains(new TradeImproved(1, East.Id, Rules.TradeTurns), CampaignAi.PlayTurn(campaign, _ => false));
@@ -630,7 +630,7 @@ public sealed class TravellerTests : IDisposable
     [Fact]
     public void The_computer_buys_an_artifact_and_its_lord_fetches_it()
     {
-        MapFile map = Map(new MapSite("village", "base:village", "Village", 14, 8, 0, []));
+        MapFile map = Map(new MapSite("village", "base:village", "Village", 28, 16, 0, []));
         Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:warlord")] }] });
         Site village = campaign.State.Sites.Single(site => site.Id == "village");
         village.Owner = 1;

@@ -11,8 +11,8 @@ public sealed class EventTests : IDisposable
     private static readonly EventCause AtOnce = new();
     private static readonly EventEffect Nothing = new();
 
-    /// <summary>South of the first army, which starts at (2, 2).</summary>
-    private static readonly GridPoint Here = new(2, 6);
+    /// <summary>South of the first army, which starts at (4, 4).</summary>
+    private static readonly GridPoint Here = new(4, 12);
 
     private readonly string _file = Path.GetTempFileName();
 
@@ -59,11 +59,11 @@ public sealed class EventTests : IDisposable
     [Fact]
     public void An_army_stops_when_its_player_is_told_something_and_can_go_on()
     {
-        GridPoint goal = new(2, 7);
-        Campaign campaign = Start(Plan(new EventCause(Within: 1), new EventEffect("Who goes there?")));
+        GridPoint goal = new(4, 14);
+        Campaign campaign = Start(Plan(new EventCause(Within: 2), new EventEffect("Who goes there?")));
         Army army = campaign.State.Armies[0];
         Assert.Single(StoryOf(campaign.Execute(new MoveArmy(army.Id, goal)).Events));
-        Assert.Equal(new GridPoint(2, 5), army.Position);
+        Assert.Equal(new GridPoint(4, 10), army.Position);
         Assert.Empty(StoryOf(campaign.Execute(new MoveArmy(army.Id, goal)).Events));
         Assert.Equal(goal, army.Position);
     }
@@ -71,8 +71,8 @@ public sealed class EventTests : IDisposable
     [Fact]
     public void An_army_does_not_stop_for_a_secret()
     {
-        GridPoint goal = new(2, 7);
-        Campaign campaign = Start(Plan(new EventCause(Within: 1), Nothing));
+        GridPoint goal = new(4, 14);
+        Campaign campaign = Start(Plan(new EventCause(Within: 2), Nothing));
         Assert.Single(StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, goal)).Events));
         Assert.Equal(goal, campaign.State.Armies[0].Position);
     }
@@ -80,10 +80,10 @@ public sealed class EventTests : IDisposable
     [Fact]
     public void Taking_a_place_can_set_it_off()
     {
-        MapFile map = CampaignTests.Map(new MapSite("mill", "base:village", "Mill", 4, 2, 0, []));
+        MapFile map = CampaignTests.Map(new MapSite("mill", "base:village", "Mill", 8, 4, 0, []));
         Campaign campaign = CampaignTests.Start(map with { Events = [Plan(new EventCause(Holds: "mill"), Nothing)] });
         Assert.Empty(campaign.State.Players[0].Journal);
-        Assert.Single(StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(4, 2))).Events));
+        Assert.Single(StoryOf(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(8, 4))).Events));
     }
 
     [Fact]
@@ -128,21 +128,21 @@ public sealed class EventTests : IDisposable
         List<Army> crowd = [.. campaign.Map.Grid.TilesWithin(Here, Torus.DiagonalStep).Select(tile => CampaignTests.Reinforcement(campaign, tile, 1))];
         Assert.Equal(9, crowd.Count);
         Assert.Empty(StoryOf(CampaignTests.PlayRound(campaign)));
-        Assert.Single(StoryOf(campaign.Execute(new MoveArmy(crowd[^1].Id, new GridPoint(2, 10))).Events));
+        Assert.Single(StoryOf(campaign.Execute(new MoveArmy(crowd[^1].Id, new GridPoint(4, 20))).Events));
     }
 
     [Fact]
     public void It_can_show_land_that_nobody_has_seen()
     {
-        MapFile map = CampaignTests.Map(new MapSite("mill", "base:village", "Mill", 13, 2, 0, []));
-        MapEvent planned = Plan(new EventCause(Player: 0, Turn: 2), new EventEffect(Reveals: 3)) with { X = 14, Y = 2 };
+        MapFile map = CampaignTests.Map(new MapSite("mill", "base:village", "Mill", 26, 4, 0, []));
+        MapEvent planned = Plan(new EventCause(Player: 0, Turn: 2), new EventEffect(Reveals: 6)) with { X = 28, Y = 4 };
         Campaign campaign = CampaignTests.Start(map with { Events = [planned] });
-        Assert.Null(campaign.ViewOf(0).SiteAt(new GridPoint(13, 2)));
+        Assert.Null(campaign.ViewOf(0).SiteAt(new GridPoint(26, 4)));
         CampaignTests.PlayRound(campaign);
         PlayerView view = campaign.ViewOf(0);
-        Assert.Equal("Mill", view.SiteAt(new GridPoint(13, 2))?.Name);
-        Assert.True(view.IsExplored(new GridPoint(14, 5)));
-        Assert.False(view.IsExplored(new GridPoint(14, 6)));
+        Assert.Equal("Mill", view.SiteAt(new GridPoint(26, 4))?.Name);
+        Assert.True(view.IsExplored(new GridPoint(28, 10)));
+        Assert.False(view.IsExplored(new GridPoint(28, 11)));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class EventTests : IDisposable
         MapFile map = CampaignTests.Map();
         map = map with
         {
-            Starts = [.. map.Starts, new MapStart(Content.Factions["base:order"] with { Culture = "base:celtic" }, 20, 4, [new SquadSpec("base:archer")])],
+            Starts = [.. map.Starts, new MapStart(Content.Factions["base:order"] with { Culture = "base:celtic" }, 40, 8, [new SquadSpec("base:archer")])],
             Events =
             [
                 Plan(new EventCause(Player: 1, Turn: 2), new EventEffect(Ending: EventEnding.Defeat)) with { Id = "end" },
@@ -238,11 +238,11 @@ public sealed class EventTests : IDisposable
         MapFile sea = map with
         {
             Legend = new Dictionary<string, string> { ["."] = "base:grass", ["~"] = "base:sea" },
-            Rows = [.. map.Rows.Select((row, y) => y == Here.Y ? $"..~{row[3..]}" : row)],
+            Rows = [.. map.Rows.Select((row, y) => y == Here.Y ? $"....~{row[5..]}" : row)],
         };
         Assert.Contains("where nobody can go", Assert.Single(sea.Check(Content)), StringComparison.Ordinal);
         Assert.Empty((sea with { Events = [planned with { Then = Nothing }] }).Check(Content));
-        Assert.Contains("outside the map", Assert.Single((map with { Events = [planned with { X = 24 }] }).Check(Content)), StringComparison.Ordinal);
+        Assert.Contains("outside the map", Assert.Single((map with { Events = [planned with { X = 48 }] }).Check(Content)), StringComparison.Ordinal);
         Assert.Contains("used twice", Assert.Single((map with { Events = [planned, planned] }).Check(Content)), StringComparison.Ordinal);
     }
 
@@ -256,8 +256,8 @@ public sealed class EventTests : IDisposable
             [
                 .. map.Sites.SelectMany((site, number) => (MapEvent[])
                     [
-                        new MapEvent($"near-{number}", "Near", site.X, site.Y, new EventCause(Within: 2), new EventEffect(Gold: 5)),
-                        new MapEvent($"taken-{number}", "Taken", site.X, site.Y, new EventCause(Holds: site.Id), new EventEffect(Creatures: [new SquadSpec("base:wolf")], Reveals: 4)),
+                        new MapEvent($"near-{number}", "Near", site.X, site.Y, new EventCause(Within: 4), new EventEffect(Gold: 5)),
+                        new MapEvent($"taken-{number}", "Taken", site.X, site.Y, new EventCause(Holds: site.Id), new EventEffect(Creatures: [new SquadSpec("base:wolf")], Reveals: 8)),
                         new MapEvent($"help-{number}", "Help", site.X, site.Y, new EventCause(IsForFirst: true, After: $"taken-{number}"), new EventEffect(Troops: [new SquadSpec("base:archer")])),
                     ]),
             ],

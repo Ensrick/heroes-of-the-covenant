@@ -33,7 +33,7 @@ public sealed class FactionTests : IDisposable
     [Fact]
     public void Squads_in_a_battle_resist_what_their_faction_resists()
     {
-        Campaign campaign = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 1).StartCampaign(Content, seed: 1, humanStart: null);
+        Campaign campaign = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 2).StartCampaign(Content, seed: 1, humanStart: null);
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
         Battle battle = campaign.CreatePendingBattle();
         BattleSquad order = battle.Squads.Single(squad => squad.Side == Battle.Attacker);
@@ -90,7 +90,7 @@ public sealed class FactionTests : IDisposable
     public void Squads_of_mixed_factions_learn_more_slowly_but_champions_do_not(string races, int percent)
     {
         MapFile map = CampaignTests.Duel(
-            [new SquadSpec("base:captain"), new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 3);
+            [new SquadSpec("base:captain"), new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:goblin")], distance: 6);
         map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races(races) } }, map.Starts[1]] };
         foreach (bool isPlayed in (bool[])[false, true])
         {
@@ -142,9 +142,9 @@ public sealed class FactionTests : IDisposable
     [Fact]
     public void The_leading_race_fills_the_starting_army_and_the_garrisons()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:warlord")], distance: 14) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:light-cavalry")], [new SquadSpec("base:warlord")], distance: 28) with
         {
-            Sites = [new MapSite("capital", "base:capital", "Capital", 2, 2, 0, [])],
+            Sites = [new MapSite("capital", "base:capital", "Capital", 4, 4, 0, [])],
         };
         map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races("dwarf elf elf") } }, map.Starts[1]] };
         Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
@@ -190,7 +190,7 @@ public sealed class FactionTests : IDisposable
         ];
         for (ulong seed = 0; seed < 3; seed++)
         {
-            MapFile map = MapGenerator.Generate(Content, new MapSettings(64, factions), seed);
+            MapFile map = MapGenerator.Generate(Content, new MapSettings(128, factions), seed);
             Campaign campaign = map.StartCampaign(Content, seed, humanStart: 0);
             SaveFile.Write(_file, map, campaign.State);
             Campaign loaded = SaveFile.Load(_file, Content).Campaign;
