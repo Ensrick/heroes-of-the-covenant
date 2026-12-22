@@ -170,7 +170,7 @@ and maps carry their own format versions.
 - Games end sooner once they are decided. A rival who has lost every town goes for one with all that is left, instead of
   running from place to place, and rivals take towns before villages. When only an army is left of a rival, the line that
   says how to win names it, and a click shows it.
-- What extends a bakery, a brewery, a smithy or a temple is worth its price now. These buildings cost a third less, and
+- What extends a market, a brewery, a smithy or a temple is worth its price now. These buildings cost a third less, and
   the drink, weapons, crystals and food that they add are twice as much. The mint costs 200 gold instead of 225.
 
 ### Added

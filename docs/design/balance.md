@@ -410,7 +410,7 @@ against somebody who does both and prefers its own troops in two of three purcha
 |---|---|---|---|
 | never prefers the troops of its own branch | 147 and 94 | 136 and 114 | 2.2, not 4.9 |
 | hunts for rivals after turn 25, not after 20 to 35 | 121 and 135 | 127 and 122 | the same |
-| all of it | 153 and 101 | 146 and 105 | 2.1, not 4.9 |
+| both | 153 and 101 | 146 and 105 | 2.1, not 4.9 |
 
 Own troops are those that nobody has at first. They are worth their price in a battle, but the buildings for them come
 first, so an army of cheap troops is larger early on. Patience makes no difference that is more than luck.

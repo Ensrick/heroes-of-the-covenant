@@ -417,9 +417,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures that roam and the guards of free places when it is twice as
-  strong, lairs when it is 1.6 times as strong, or 1.6 times if they hold more gold than half of what they are worth,
-  armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
-  with creatures cost more squads than they bring.
+  strong, lairs when it is 1.6 times as strong because they pay more, armies and places of rivals when it has at least
+  90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
