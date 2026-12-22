@@ -5,7 +5,8 @@ namespace Covenant.Game;
 
 /// <param name="Pressed">Null for something that is not possible now.</param>
 /// <param name="Hint">Shown while the mouse rests on it.</param>
-public readonly record struct Choice(string Text, Action? Pressed, string Hint = "");
+/// <param name="Person">Whose picture stands beside the text, if it is about somebody.</param>
+public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null);
 
 /// <summary>
 /// A question in front of the game. While it is open it takes every click and every key press except saving
@@ -143,6 +144,12 @@ public partial class Dialog : Control
             if (!IsInstanceValid(body) || !body.IsInsideTree())
             {
                 return;
+            }
+
+            // With the largest text there is only room for the words.
+            if (_panel.GetCombinedMinimumSize().X > Size.X)
+            {
+                Widgets.RemovePortraits(body);
             }
 
             if (body is ScrollContainer)

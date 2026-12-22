@@ -1,10 +1,10 @@
 [
-  { "id": "base:warriors-guild", "name": "Warriors' guild" },
-  { "id": "base:thieves-guild", "name": "Thieves' guild" },
-  { "id": "base:mages-guild", "name": "Mages' guild" },
-  { "id": "base:treasury", "name": "Treasury" },
-  { "id": "base:brewing", "name": "Brewing" },
-  { "id": "base:smithing", "name": "Smithing" },
-  { "id": "base:temple-district", "name": "Temple" },
-  { "id": "base:garrison", "name": "Garrison" }
+  { "id": "base:warriors-guild", "name": "Warriors' guild", "shape": "barracks" },
+  { "id": "base:thieves-guild", "name": "Thieves' guild", "shape": "range" },
+  { "id": "base:mages-guild", "name": "Mages' guild", "shape": "tower" },
+  { "id": "base:treasury", "name": "Treasury", "shape": "vault" },
+  { "id": "base:brewing", "name": "Brewing", "shape": "brewery" },
+  { "id": "base:smithing", "name": "Smithing", "shape": "smithy" },
+  { "id": "base:temple-district", "name": "Temple", "shape": "temple" },
+  { "id": "base:garrison", "name": "Garrison", "shape": "guardhouse" }
 ]

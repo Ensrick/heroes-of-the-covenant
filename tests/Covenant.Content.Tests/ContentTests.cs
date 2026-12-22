@@ -259,6 +259,37 @@ public sealed class ContentTests : IDisposable
         Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
     }
 
+    /// <summary>The picture of a town shows a kind of building for each of them.</summary>
+    [Fact]
+    public void Districts_say_what_they_look_like()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(Enum.GetValues<DistrictShape>().Where(shape => shape != DistrictShape.Houses), content.Districts.Values.Select(district => district.Shape).Order());
+
+        WritePack();
+        Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour" }]""");
+        Assert.Equal(DistrictShape.Houses, ContentLoader.Load(Folders.BaseContent, _folder).Districts["mod:harbour"].Shape);
+    }
+
+    /// <summary>The picture of a building follows from what it is for. Its neighbours have no say in it, nor has its owner.</summary>
+    [Fact]
+    public void A_building_shows_what_it_is_for()
+    {
+        WritePack();
+        Write("buildings.json", """
+            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "after": "base:mages-tower" },
+             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50 }]
+            """);
+        foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
+        {
+            Assert.Equal(["base:drill-ground", "base:master-archers", "base:practice-yard", "base:weapon-masters"], For(BuildingUse.Practice));
+            Assert.Equal(["base:coursers", "base:destriers", "base:stables"], For(BuildingUse.Horses));
+            Assert.Equal(["base:great-library", "base:larger-library", "base:library", "base:mages-tower"], For(BuildingUse.Spells));
+
+            string[] For(BuildingUse use) => [.. content.Buildings.Values.Where(building => content.UseOf(building) == use).Select(building => building.Id).Order(StringComparer.Ordinal)];
+        }
+    }
+
     /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
     [Fact]
     public void Every_unit_of_the_open_set_has_a_look_that_fits()

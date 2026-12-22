@@ -355,6 +355,16 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("fame");
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
+
+        // The picture shows the barracks of the warriors' guild, the last of the districts by name.
+        TownPicture picture = main.TownScreen.Picture;
+        int guild = Find<Button>(picture).Count() - 1;
+        Vector2 barracks = picture.PlotOnScreen(guild, 0);
+        Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
+        Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
+        Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
+        await Click(barracks);
+        Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
@@ -410,6 +420,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(army.Position, MouseButton.Right);
         Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 3, "two right-clicks on another army join it");
         await SaveAndLoad();
+
+        string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
     }
 
     private async Task LeaveTheLordBehind()
@@ -1309,6 +1321,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(!main.Dialog.Visible, "Esc goes back from where followers go to the followers of the place, and then closes");
         await Choose("Enter town");
         await Choose("Warriors' guild");
+        Check(ButtonNamed("Warriors' guild").ButtonPressed, "a click on the name of a district chooses it");
         await Photograph("large-town");
         await Press(Key.P);
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
