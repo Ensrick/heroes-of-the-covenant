@@ -47,7 +47,7 @@ internal static class EffectText
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
         string[] creatures =
         [
-            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
+            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
         return string.Join(
