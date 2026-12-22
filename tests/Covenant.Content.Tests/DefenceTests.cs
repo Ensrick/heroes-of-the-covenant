@@ -23,7 +23,7 @@ public class DefenceTests
         if (isStrong)
         {
             (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
-            Assert.True(campaign.TravelCosts(enemy)[campaign.Map.Grid.IndexOf(army.Position)] > campaign.FullMovement(enemy.Squads));
+            Assert.True(campaign.TravelCosts(enemy).CostOf(army.Position) > campaign.FullMovement(enemy.Squads));
         }
     }
 

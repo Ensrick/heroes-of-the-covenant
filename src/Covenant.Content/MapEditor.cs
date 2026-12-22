@@ -14,6 +14,9 @@ public sealed class MapEditor(GameContent content, MapFile map)
     private readonly Stack<MapFile> _earlier = new();
     private readonly Stack<MapFile> _undone = new();
 
+    /// <summary>No change makes a map larger or smaller.</summary>
+    private readonly Torus _grid = new(map.Rows[0].Length, map.Rows.Count);
+
     /// <summary>Whether the next change still belongs to the last step.</summary>
     private bool _isInStep;
 
@@ -22,8 +25,6 @@ public sealed class MapEditor(GameContent content, MapFile map)
     public bool CanUndo => _earlier.Count > 0;
 
     public bool CanRedo => _undone.Count > 0;
-
-    private Torus Grid => new(Map.Rows[0].Length, Map.Rows.Count);
 
     /// <summary>How many tiles wide and high a new map can be.</summary>
     public static IReadOnlyList<int> Sizes { get; } = [64, 96, 128, 192, 256];
@@ -40,7 +41,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
     {
         (IReadOnlyDictionary<string, string> legend, char sign) = SignFor(terrain);
         string[] rows = [.. Map.Rows];
-        foreach (IGrouping<int, GridPoint> brush in Grid.TilesWithin(centre, reach).GroupBy(tile => tile.Y))
+        foreach (IGrouping<int, GridPoint> brush in _grid.TilesWithin(centre, reach).GroupBy(tile => tile.Y))
         {
             char[] row = rows[brush.Key].ToCharArray();
             foreach (GridPoint tile in brush)

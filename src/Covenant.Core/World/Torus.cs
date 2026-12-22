@@ -33,7 +33,11 @@ public sealed class Torus
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 3);
         Width = width;
         Height = height;
-        _neighbours = [.. Enumerable.Range(0, Count).SelectMany(_ => Directions, (tile, direction) => IndexOf(Offset(PointAt(tile), direction)))];
+        _neighbours = new int[Count * Directions.Length];
+        for (int index = 0; index < _neighbours.Length; index++)
+        {
+            _neighbours[index] = IndexOf(Offset(PointAt(index / Directions.Length), Directions[index % Directions.Length]));
+        }
     }
 
     public int Width { get; }

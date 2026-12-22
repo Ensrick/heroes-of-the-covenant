@@ -225,14 +225,23 @@ public static class MapGenerator
     }
 
     /// <summary>For every tile the number of the start that gets there first, or -1 where nobody does, or several at the same time.</summary>
-    private static int[] FirstToArrive(List<int[]> costs) =>
-    [
-        .. Enumerable.Range(0, costs[0].Length).Select(tile =>
+    private static int[] FirstToArrive(List<int[]> costs)
+    {
+        int[] first = new int[costs[0].Length];
+        for (int tile = 0; tile < first.Length; tile++)
         {
-            int least = costs.Min(field => field[tile]);
-            return least < Pathfinder.Unreachable && costs.Count(field => field[tile] == least) == 1 ? costs.FindIndex(field => field[tile] == least) : -1;
-        }),
-    ];
+            (int start, int least) = (-1, Pathfinder.Unreachable);
+            for (int other = 0; other < costs.Count; other++)
+            {
+                int cost = costs[other][tile];
+                (start, least) = cost < least ? (other, cost) : (cost == least ? -1 : start, least);
+            }
+
+            first[tile] = start;
+        }
+
+        return first;
+    }
 
     private static void ClearAround(Torus grid, char[] tiles, GridPoint centre)
     {
@@ -296,7 +305,8 @@ public static class MapGenerator
     /// <summary>Gives every start the same kinds of sites at similar travel costs, or null when the land does not allow it.</summary>
     private static List<MapSite>? PlaceSites(GameContent content, WorldMap world, List<GridPoint> starts, List<int[]> costs, Rng rng)
     {
-        int[] owners = FirstToArrive(costs);
+        // Their tiles, by the number of the start.
+        ILookup<int, int> lands = FirstToArrive(costs).Select((owner, tile) => (owner, tile)).ToLookup(land => land.owner, land => land.tile);
         List<MapSite> sites = [];
         HashSet<string> used = [];
         List<GridPoint> taken = [];
@@ -311,7 +321,7 @@ public static class MapGenerator
 
         // The rest of the land gets more lairs, the more dangerous the farther out. Where not everybody has room for one, nobody
         // gets it. Every second one is empty, so that there is not too much to fear at first.
-        int[] ways = [.. costs[0].Where((cost, tile) => owners[tile] == 0 && cost >= NearestLair)];
+        int[] ways = [.. lands[0].Select(tile => costs[0][tile]).Where(cost => cost >= NearestLair)];
         int wanted = costs[0].Count(cost => cost < Pathfinder.Unreachable) / starts.Count / LandPerLair;
         int lairs = SitePlan.Count(plan => plan.Kind == PlaceKind.Lair);
         for (int attempt = 0; attempt < 3 * wanted && lairs < wanted && ways.Length > 0; attempt++)
@@ -338,13 +348,13 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(world, IsTheirs, [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(world, lands[owner].Where(IsRight), [.. taken, .. found], chosen, rng) is not { } point)
                 {
                     return false;
                 }
 
                 // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
-                bool IsTheirs(int tile) => owners[tile] == owner && Math.Abs(costs[owner][tile] - way) <= way / 10
+                bool IsRight(int tile) => Math.Abs(costs[owner][tile] - way) <= way / 10
                     && (kind != PlaceKind.Town || world.Grid.ClosestTo(world.Grid.PointAt(tile), starts) == owner);
 
                 found.Add(point);
@@ -372,11 +382,10 @@ public static class MapGenerator
     }
 
     /// <summary>One of these tiles that is free, on land that the place likes if there is some.</summary>
-    private static GridPoint? FindPlace(WorldMap world, Predicate<int> fits, List<GridPoint> taken, PlaceDef place, Rng rng)
+    private static GridPoint? FindPlace(WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
         Torus grid = world.Grid;
-        List<GridPoint> candidates = [.. Enumerable.Range(0, grid.Count).Where(tile => fits(tile)).Select(grid.PointAt)
-            .Where(point => taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))];
+        List<GridPoint> candidates = [.. tiles.Select(grid.PointAt).Where(point => taken.TrueForAll(other => grid.StepsBetween(other, point) >= SiteSpacing))];
         List<GridPoint> liked = candidates.FindAll(point => place.Terrains?.Contains(world.TerrainAt(point).Id) == true);
         List<GridPoint> choices = liked.Count > 0 ? liked : candidates;
         return choices.Count == 0 ? null : choices[rng.Next(choices.Count)];

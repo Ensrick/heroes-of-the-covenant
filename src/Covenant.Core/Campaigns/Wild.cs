@@ -84,10 +84,8 @@ internal static class Wild
         Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
         long strength = (long)campaign.StrengthOf(band.Squads) * FixedMath.Whole;
-        int[] costs = campaign.TravelCosts(band);
-        foreach (GridPoint prey in Prey(campaign)
-            .Where(prey => costs[grid.IndexOf(prey)] <= rules.Range && strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey)) * rules.FightOdds)
-            .OrderBy(prey => costs[grid.IndexOf(prey)]))
+        foreach ((GridPoint prey, int _) in campaign.TravelCosts(band, rules.Range).Closest(Prey(campaign), prey => prey)
+            .Where(prey => strength >= (long)campaign.StrengthOf(campaign.DefendersAt(prey.Item)) * rules.FightOdds))
         {
             yield return prey;
         }

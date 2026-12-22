@@ -11,6 +11,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 {
     private readonly List<CampaignEvent> _events = [];
 
+    /// <summary>
+    /// What somebody has looked at in this turn, from where and how far. Land never changes, so looking there again shows
+    /// nothing new.
+    /// </summary>
+    private readonly HashSet<(int Player, GridPoint Centre, int Distance)> _explored = [];
+    private int _turnExplored;
+
+    /// <summary>The world as each player knows it, and what they have explored since it was drawn.</summary>
+    private readonly Dictionary<int, (WorldMap Map, List<int> News)> _drawn = [];
+
     /// <summary>Shows every player their homeland, and lets the creatures know of the lairs that are still empty. Only a new campaign needs this.</summary>
     public void Begin()
     {
@@ -39,6 +49,27 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     /// <summary>The campaign as a player knows it right now. Ask again after every command.</summary>
     public PlayerView ViewOf(int player) => new(this, player);
+
+    /// <summary>What a player knows of what another one knows. All views share it, because it takes room for the whole world.</summary>
+    internal Knowledge NoKnowledge => field ??= Knowledge.None(Map.Grid.Count);
+
+    /// <summary>The world as a player knows it right now. Most of it is as before, so only what is new gets drawn.</summary>
+    internal WorldMap MapOf(int player)
+    {
+        if (!_drawn.TryGetValue(player, out (WorldMap Map, List<int> News) drawn))
+        {
+            Knowledge knowledge = State.Players[player].Knowledge;
+            drawn = (new WorldMap(Map.Grid, [.. Enumerable.Range(0, Map.Grid.Count).Select(tile => knowledge.IsExplored(tile) ? Map.TerrainAt(tile) : PlayerView.Unexplored)]), []);
+            _drawn[player] = drawn;
+        }
+        else if (drawn.News.Count > 0)
+        {
+            drawn = (drawn.Map.With([.. drawn.News.Select(tile => (tile, Map.TerrainAt(tile)))]), []);
+            _drawn[player] = drawn;
+        }
+
+        return drawn.Map;
+    }
 
     public CommandResult Execute(CampaignCommand command)
     {
@@ -127,26 +158,44 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private bool LookAround(int player)
     {
         bool isNew = false;
-        foreach ((GridPoint position, int sight) in Watchers(player))
+        Lookout lookout = new(this, player);
+        foreach ((GridPoint position, int sight) in lookout.Watchers)
         {
             isNew |= Explore(player, position, sight);
         }
 
-        foreach (Site site in State.Sites.Where(site => site.Owner != player && Sees(player, site.Position)))
+        foreach (Site site in State.Sites.Where(site => site.Owner != player && lookout.Sees(site.Position)))
         {
             isNew |= State.Players[player].Knowledge.Remember(State.Turn, site);
         }
 
-        State.Players[player].Knowledge.Remember(State.Armies.FindAll(army => army.Owner != player && Sees(player, army)), seen => Sees(player, seen));
+        State.Players[player].Knowledge.Remember(State.Armies.FindAll(army => army.Owner != player && lookout.Sees(army)), lookout.Sees);
         return isNew;
     }
 
     private bool Explore(int player, GridPoint centre, int distance)
     {
-        bool isNew = false;
-        foreach (GridPoint tile in Map.Grid.TilesWithin(centre, distance))
+        if (_turnExplored != State.Turn)
         {
-            isNew |= State.Players[player].Knowledge.See(State.Turn, Map.Grid.IndexOf(tile));
+            _explored.Clear();
+            _turnExplored = State.Turn;
+        }
+
+        if (!_explored.Add((player, centre, distance)))
+        {
+            return false;
+        }
+
+        bool isNew = false;
+        List<int>? news = _drawn.TryGetValue(player, out (WorldMap Map, List<int> News) drawn) ? drawn.News : null;
+        foreach (GridPoint point in Map.Grid.TilesWithin(centre, distance))
+        {
+            int tile = Map.Grid.IndexOf(point);
+            if (State.Players[player].Knowledge.See(State.Turn, tile))
+            {
+                isNew = true;
+                news?.Add(tile);
+            }
         }
 
         return isNew;
@@ -266,12 +315,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     /// <summary>Where a player sees an army that they did not know of, or their goal if its guards are stronger than they knew.</summary>
     private GridPoint? FindSurprise(int player, GridPoint goal, CampaignView known)
     {
-        if (State.Armies.Find(army => army.Owner != player && known.FindArmy(army.Id) is null && Sees(player, army)) is { } stranger)
+        Lookout lookout = new(this, player);
+        if (State.Armies.Find(army => army.Owner != player && known.FindArmy(army.Id) is null && lookout.Sees(army)) is { } stranger)
         {
             return stranger.Position;
         }
 
-        return SiteAt(goal) is { } site && site.Owner != player && Sees(player, goal) && StrengthOf(site.Guards) > StrengthOf(known.SiteAt(goal)?.Guards ?? [])
+        return SiteAt(goal) is { } site && site.Owner != player && lookout.Sees(goal) && StrengthOf(site.Guards) > StrengthOf(known.SiteAt(goal)?.Guards ?? [])
             ? goal : null;
     }
 

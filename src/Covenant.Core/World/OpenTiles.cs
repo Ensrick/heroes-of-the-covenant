@@ -23,8 +23,8 @@ internal sealed class OpenTiles
     {
         _first = new int[BitOperations.RoundUpToPowerOf2((uint)mostExpensiveStep + 1)];
         Array.Fill(_first, None);
-        _next = new int[tiles];
-        _previous = new int[tiles];
+        _next = GC.AllocateUninitializedArray<int>(tiles);
+        _previous = GC.AllocateUninitializedArray<int>(tiles);
     }
 
     public void Add(int tile, int cost)

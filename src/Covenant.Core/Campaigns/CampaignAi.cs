@@ -306,8 +306,8 @@ public static class CampaignAi
             return best;
         }
 
-        int[] costs = campaign.TravelCosts(army);
-        List<GridPoint> refuges = [.. threats.Places.OrderBy(place => threats.IsDangerous(place, army)).ThenBy(place => costs[campaign.Map.Grid.IndexOf(place)])];
+        TravelField costs = campaign.TravelCosts(army);
+        List<GridPoint> refuges = [.. threats.Places.OrderBy(place => threats.IsDangerous(place, army)).ThenBy(costs.CostOf)];
         return refuges.Count == 0 ? plans.FirstOrDefault() : refuges[0] == army.Position ? null : PlansFor(campaign, army, refuges).FirstOrDefault();
     }
 
@@ -342,8 +342,7 @@ public static class CampaignAi
             : [];
         if (waiting.Length > 0)
         {
-            int[] near = campaign.TravelCosts(army);
-            foreach (Site place in waiting.OrderBy(site => near[campaign.Map.Grid.IndexOf(site.Position)]))
+            foreach ((Site place, int _) in campaign.TravelCosts(army).Closest(waiting, site => site.Position))
             {
                 yield return place.Position;
             }
@@ -362,21 +361,29 @@ public static class CampaignAi
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > rules.Opponent.Patience;
-        int[] costs = campaign.TravelCosts(army);
-        ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner)
-            .Where(target => strength >= target.Needed && CostOf(target.Position) < Pathfinder.Unreachable)
-            .OrderBy(target => CostOf(target.Position)).ToLookup(IsFirstChoice, target => target.Position);
-        IEnumerable<GridPoint> lookouts = campaign.State.Armies.Exists(IsCatchingUp) ? [] : Scout.Lookouts(campaign, costs);
-        foreach (GridPoint goal in targets[true].Concat(isHunting ? lookouts.Concat(targets[false]) : targets[false].Concat(lookouts)))
+        TravelField costs = campaign.TravelCosts(army);
+        ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice, target => target.Position);
+        IEnumerable<GridPoint> others = Closest(targets[false]);
+        foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
         {
             yield return goal;
         }
 
-        int CostOf(GridPoint tile) => costs[campaign.Map.Grid.IndexOf(tile)];
+        if (!campaign.State.Armies.Exists(IsCatchingUp) && Scout.FindLookout(campaign, costs) is { } lookout)
+        {
+            yield return lookout;
+        }
+
+        foreach (GridPoint goal in isHunting ? others : [])
+        {
+            yield return goal;
+        }
+
+        IEnumerable<GridPoint> Closest(IEnumerable<GridPoint> tiles) => costs.Closest(tiles, tile => tile).Select(tile => tile.Item);
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
-            && CostOf(other.Position) <= 2 * campaign.FullMovement(other.Squads);
+            && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
 
         bool IsFirstChoice(Target target) =>
             (isHunting && target.Owner != Player.Nobody) || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)

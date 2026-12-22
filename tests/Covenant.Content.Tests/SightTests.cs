@@ -280,6 +280,23 @@ public class SightTests
         }
     }
 
+    /// <summary>The map of a player is only drawn once, and grows with what they explore. After a save is loaded it is drawn anew.</summary>
+    [Fact]
+    public void The_map_of_a_player_is_the_same_however_it_was_drawn()
+    {
+        Campaign campaign = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content).StartCampaign(Content, seed: 3, humanStart: null);
+        for (int turn = 0; turn < 12; turn++)
+        {
+            CampaignAi.PlayTurn(campaign);
+            Campaign loaded = new(Content, campaign.Map, campaign.State);
+            for (int player = 0; player < campaign.State.Players.Count; player++)
+            {
+                (WorldMap grown, WorldMap drawn) = (campaign.ViewOf(player).Map, loaded.ViewOf(player).Map);
+                Assert.All(Enumerable.Range(0, grown.Grid.Count).Select(grown.Grid.PointAt), tile => Assert.Same(drawn.TerrainAt(tile), grown.TerrainAt(tile)));
+            }
+        }
+    }
+
     /// <summary>Whoever only looks at the closest unknown tile, or counts what cannot be seen from there, paces up and down.</summary>
     [Fact]
     public void A_scouting_army_never_walks_in_circles_on_the_same_day()

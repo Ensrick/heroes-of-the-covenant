@@ -72,7 +72,38 @@ public class WorldTests
         GridPoint from = Grid.PointAt(rng.Next(Grid.Count));
         int[] costs = Pathfinder.CostsFrom(map, from, held);
         return Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(from))
-            .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held.Contains)?.TotalCost ?? Pathfinder.Unreachable));
+            .All(index => costs[index] == (Pathfinder.Find(map, from, Grid.PointAt(index), held)?.TotalCost ?? Pathfinder.Unreachable));
+    }
+
+    /// <summary>A search goes on where the last question left it, so the order of the questions must not matter.</summary>
+    [Property(MaxTest = 60)]
+    public bool A_search_that_stops_early_knows_the_same_costs(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng rng) = RandomWorld(seed);
+        int[] costs = Pathfinder.CostsFrom(map, from, held);
+        TravelField field = new(map, from, held);
+        return Enumerable.Range(0, 40).All(_ =>
+        {
+            int tile = rng.Next(Grid.Count);
+            int limit = rng.Next(1000);
+            return field.IsWithin(Grid.PointAt(tile), limit) == costs[tile] <= limit && (limit % 3 > 0 || field.CostOf(Grid.PointAt(tile)) == costs[tile]);
+        });
+    }
+
+    /// <summary>Whoever is as close as somebody else keeps their place in the order.</summary>
+    [Property(MaxTest = 60)]
+    public bool The_closest_tiles_come_first(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng rng) = RandomWorld(seed);
+        int[] costs = Pathfinder.CostsFrom(map, from, held);
+        (int Tile, int Cost)[] reachable = [.. costs.Index().Where(tile => tile.Item < Pathfinder.Unreachable)];
+        int[] some = [.. Enumerable.Range(0, 30).Select(_ => rng.Next(Grid.Count))];
+        TravelField field = new(map, from, held);
+        (int, int)[] closest = [.. field.Closest(some, Grid.PointAt)];
+        (int Tile, int Cost)[] outwards = [.. field.Outwards()];
+        return closest.SequenceEqual(some.Where(tile => costs[tile] < Pathfinder.Unreachable).OrderBy(tile => costs[tile]).Select(tile => (tile, costs[tile])))
+            && outwards.OrderBy(tile => tile.Tile).SequenceEqual(reachable)
+            && outwards.Select(tile => tile.Cost).SequenceEqual(reachable.Select(tile => tile.Cost).Order());
     }
 
     /// <summary>
@@ -106,6 +137,15 @@ public class WorldTests
     {
         TravelPath path = Pathfinder.Find(Map(point => point == new GridPoint(3, 2) ? Sea : Grass), new GridPoint(2, 2), new GridPoint(3, 3))!;
         Assert.Equal([new GridPoint(2, 3), new GridPoint(3, 3)], path.Steps.Select(step => step.Point));
+    }
+
+    /// <summary>A world with some sea, tiles that others hold, and a tile to set out from.</summary>
+    private static (WorldMap Map, GridPoint From, HashSet<GridPoint> Held, Rng Rng) RandomWorld(ulong seed)
+    {
+        Rng rng = new(seed);
+        TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 or 1 => Sea, < 5 => Forest, _ => Grass })];
+        HashSet<GridPoint> held = [.. Enumerable.Range(0, Grid.Count / 5).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
+        return (new WorldMap(Grid, tiles), Grid.PointAt(rng.Next(Grid.Count)), held, rng);
     }
 
     private static WorldMap Map(Func<GridPoint, TerrainDef> terrain) =>

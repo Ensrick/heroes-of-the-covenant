@@ -49,16 +49,15 @@ public sealed partial class Campaign
             return;
         }
 
-        int[][] costs = [.. givers.Select(town => Pathfinder.CostsFrom(Map, places[town].Position))];
+        TravelField[] costs = [.. givers.Select(town => new TravelField(Map, places[town].Position))];
         foreach (int place in wanting)
         {
-            int tile = Map.Grid.IndexOf(places[place].Position);
             for (int free = FreeRoomAt(places[place]); free > 0; free--)
             {
                 (int Town, int Cost)? closest = null;
                 for (int giver = 0; giver < givers.Length; giver++)
                 {
-                    int cost = costs[giver][tile];
+                    int cost = costs[giver].CostOf(places[place].Position);
                     if (FreeToGoFrom(places[givers[giver]]) > 0 && cost != Pathfinder.Unreachable && (closest is null || cost < closest.Value.Cost))
                     {
                         closest = (givers[giver], cost);
