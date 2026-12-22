@@ -60,7 +60,7 @@ internal sealed class EndPainter(Brush brush)
 {
     /// <summary>Height of the box for which everything has its usual size.</summary>
     private const float UsualHeight = 240;
-    private const float CastleSize = 1.75f;
+    private const float CastleSize = 1.5f;
     private const float RulerSize = 1.15f;
     private const float PeopleSize = 0.78f;
     private const float OthersSize = 0.82f;
@@ -88,7 +88,7 @@ internal sealed class EndPainter(Brush brush)
         brush.Move(middle + new Vector2(0, 74 * scale), scale);
         brush.Disc(Vector2.Zero, 3.6f, glow with { A = 0.5f }, glow with { A = 0 });
         Scenery scenery = new(brush) { Outline = 1, Fog = isBright ? 0 : 0.25f };
-        brush.Move(middle + new Vector2(0, 104 * scale), CastleSize * scale);
+        brush.Move(middle + new Vector2(0, 112 * scale), CastleSize * scale);
         scenery.Place(PlaceShape.Castle, Vector2.Zero, first?.Cloth ?? new Color("696969"), kind: 0, houses);
 
         FigureModel figures = new(brush) { Outline = 1.6f };
