@@ -183,8 +183,26 @@ public sealed class BattleSquad
         }
     }
 
+    /// <summary>
+    /// What one more change would do to the squad as it is now, with all limits: speed and attack in basis points of what they are
+    /// at the moment, and armour in points.
+    /// </summary>
+    public SquadChange EffectOf(SquadChange change)
+    {
+        int armour = Math.Clamp(Unit.Armour + SumOfChanges(other => other.Armour) + change.Armour, LeastArmour, Combat.MostArmour);
+        return new SquadChange(Relative(other => other.Speed), Relative(other => other.Attack), armour - Armour);
+
+        int Relative(Func<SquadChange, int> part)
+        {
+            int sum = SumOfChanges(part);
+            return ((ShareLeft(sum + part(change)) - ShareLeft(sum)) * FixedMath.Whole) / ShareLeft(sum);
+        }
+    }
+
+    private static int ShareLeft(int sum) => Math.Max(LeastShare, FixedMath.Whole + sum);
+
     private int WithChanges(int value, Func<SquadChange, int> part) => ChangeList.Count == 0 && _lasting.Count == 0 ? value
-        : FixedMath.ApplyBasisPoints(value, Math.Max(LeastShare, FixedMath.Whole + SumOfChanges(part)));
+        : FixedMath.ApplyBasisPoints(value, ShareLeft(SumOfChanges(part)));
 
     private int SumOfChanges(Func<SquadChange, int> part)
     {

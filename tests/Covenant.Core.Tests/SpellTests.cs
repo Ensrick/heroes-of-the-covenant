@@ -256,7 +256,68 @@ public class SpellTests
         Assert.Equal(expected, cast.AtSquad);
     }
 
-    private static SpellDef Spell(string id) => new($"test:{id}", id, "test:faith", "test:element", 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
+    /// <summary>Slowing somebody down is only worth something while they come closer.</summary>
+    [Fact]
+    public void The_computer_slows_whoever_comes_and_nobody_who_stands()
+    {
+        Battle battle = Start(Spell("mud") with { Mana = 5, DurationMs = 20_000, Change = new SquadChange(Speed: -9000) });
+        BattleAi ours = new(Battle.Attacker);
+        Run(battle, 1000);
+        ours.Act(battle);
+        Assert.NotEqual(OrderKind.Cast, battle.Squads[Caster].Order.Kind);
+
+        Give(battle, Caster, SquadOrder.Hold);
+        Give(battle, OtherFoe, SquadOrder.AttackSquad(Caster));
+        Run(battle, 1000);
+        ours.Act(battle);
+        Assert.Equal(SquadOrder.Cast(0, OtherFoe), battle.Squads[Caster].Order);
+    }
+
+    [Fact]
+    public void The_computer_hurries_its_squads_before_they_fight_and_not_afterwards()
+    {
+        SpellDef haste = Spell("haste") with { Mana = 5, Target = SpellTarget.Friend, DurationMs = 20_000, Change = new SquadChange(Speed: 9000) };
+        Battle battle = Start(haste, foe: Crowd with { Health = 100_000 });
+        BattleAi ours = new(Battle.Attacker);
+        Give(battle, Friend, SquadOrder.AttackSquad(Foe));
+        Run(battle, 500);
+        ours.Act(battle);
+        Assert.Equal(OrderKind.Cast, battle.Squads[Caster].Order.Kind);
+
+        Give(battle, Caster, SquadOrder.Hold);
+        while (battle.Squads[Friend].Figures.Any(figure => battle.DamagePerSecond(figure) == 0) || battle.Tick % Battle.TicksPerSecond != 0)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            battle.Step();
+        }
+
+        ours.Act(battle);
+        Assert.NotEqual(SquadOrder.Cast(0, Friend), battle.Squads[Caster].Order);
+    }
+
+    /// <summary>A fifth of the speed and of the damage is always left, and armour ends at 100.</summary>
+    [Theory]
+    [InlineData(-5000, -5000, 20, -5000, -5000, 20)]
+    [InlineData(-9000, 10_000, 90, -8000, 10_000, 60)]
+    [InlineData(0, 0, -200, 0, 0, -90)]
+    public void One_more_change_counts_only_as_far_as_the_limits(int speed, int attack, int armour, int faster, int stronger, int tougher)
+    {
+        Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([Crowd with { Armour = 40 }]), BattleTests.Setups([Crowd]), new Rng(1));
+        Assert.Equal(new SquadChange(faster, stronger, tougher), battle.Squads[0].EffectOf(new SquadChange(speed, attack, armour)));
+    }
+
+    [Fact]
+    public void What_a_squad_already_lost_cannot_be_taken_again()
+    {
+        SquadChange most = new(Speed: -9000, Attack: -8000);
+        Battle battle = new(Rules, BattleTests.Open(), [new SquadSetup(0, Crowd, 1, [1000], Changes: [most])], BattleTests.Setups([Crowd]), new Rng(1));
+        Assert.Equal(new SquadChange(), battle.Squads[0].EffectOf(most));
+
+        // Twice as much of what is left is not twice as much of the whole.
+        Assert.Equal(new SquadChange(Attack: 40_000), battle.Squads[0].EffectOf(new SquadChange(Attack: 8000)));
+    }
+
+    private static SpellDef Spell(string id) => new($"test:{id}", id, ["test:faith"], "test:element", 30, 1000, 40 * BattlePoint.Tile, SpellTarget.Foe);
 
     private static SquadSetup Setup(UnitDef unit, IReadOnlyList<int> health, params IReadOnlyList<SpellDef> spells) => new(0, unit, 1, health, unit.Mana, spells);
 
