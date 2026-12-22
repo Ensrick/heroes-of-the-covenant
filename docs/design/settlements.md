@@ -325,8 +325,9 @@ When a place is conquered, whatever kind of place it is:
 
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
 follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food
-that all of them eat, and [work](#work) in the districts of towns. At the end of each turn followers with nothing to do
-go to the defence of towns, and last to that of other places, see [Garrisons](#garrisons). The player can also send
+that all of them eat, and [work](#work) in the districts of towns and villages. At the end of each turn followers with
+nothing to do go to work at other places, then to the defence of towns, and last to that of other places, see
+[Garrisons](#garrisons). The player can also send
 followers themselves: to live at or guard a place of their own, or away to a place of others. What the player has
 decided stays as it is, and the player can turn off that followers go to work and on guard by themselves. Only the owner
 knows how many followers a place has and who is on the way. The owner hears when their followers arrive, go on, are lost
@@ -346,11 +347,12 @@ there.
   village. They are `fame` in `places.json`. The top line shows it.
 - At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
   the next turn, so nothing is lost. Nobody comes in the first turn.
-- New followers come only to villages, the same number to each. Those left over go to the villages with the fewest
-  followers, first to the one that comes first in the map when several have as many. A player without a village gets
-  nobody.
-- A village keeps 2 followers and all who [work](#work) there. All others set out for the closest town of its owner at the
-  beginning of the turn, unless the player [lets it grow](#villages-towns-and-cities). They
+- New followers come only to villages, the same number to each. Those left over go to the villages that the player
+  [lets grow](#villages-towns-and-cities), and then to those with the fewest followers, first to the one that comes
+  first in the map when several have as many. A player without a village gets nobody.
+- A village keeps 2 followers and all who [work](#work) there. At the beginning of the turn, when new followers have
+  come, all others set out for work at another place, and without any for the closest town of its owner, unless the
+  player lets the village grow. They
   travel 700 movement points per turn, 14 tiles of open ground, and the way costs them what it costs an army. They take at
   least one turn, nobody stops them, and they arrive at the beginning of their side's turn.
 - Whoever arrives at a town that their side has lost goes on to the closest town of their side from there. With none
@@ -451,6 +453,12 @@ Villages have work too, for 10 in each industry, as soon as one is built there.
 - Recruits take followers with nothing to do first, and then those who bring the least. The button of a recruit counts
   what their work brought. When followers are sent somewhere, those with nothing to do go first as well.
 - Followers whom the player has sent to live in a town work there like all others.
+- Those of a town or a village who find no work at home go where there is some at another town or village of their side:
+  first where they end a shortage of food, then of other goods, and then wherever else there is work, each of them to
+  the closest place that has some. From towns they set out at the end of the turn, before anyone goes on guard, and from
+  villages also when new followers have come. Those who are on their way already count, so no more of them go than find
+  work when they set out. They stay for as long as they work. Whom the player has sent somewhere stays there, and the
+  followers of a Great Temple stay with it.
 - People of a hostile faith work for a ruler whom they do not join. If they should is open.
 - Nobody knows who works for others.
 

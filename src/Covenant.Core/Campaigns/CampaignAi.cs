@@ -249,7 +249,8 @@ public static class CampaignAi
 
     /// <summary>
     /// The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.
-    /// Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it.
+    /// Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it. Followers with nothing to
+    /// do elsewhere will come to work in it, so it counts them.
     /// </summary>
     private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
     {
@@ -261,7 +262,7 @@ public static class CampaignAi
 
         int hungry = campaign.HungerOf(player).Missing;
         int before = campaign.NetIncomeOf(player);
-        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeOf(offer.Town, offer.Building) - before))
+        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeWhenManned(offer.Town, offer.Building) - before))
             .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Building.Price)
             .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Building.Price)
             .Where(choice => campaign.HungerOf(choice.Offer.Town, choice.Offer.Building).Missing <= hungry)
