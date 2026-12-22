@@ -142,7 +142,10 @@ internal sealed partial class SmokeTest
         PendingBattle battle = state.Pending ?? throw new InvalidOperationException("Expected that the rival attacks.");
         Check(battle.Target == target.Position, $"the rival attacks {target.Name}");
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-attacked");
-        CheckTheWindowBefore(battle);
+
+        // The plate on the map speaks of an attack by the player, so it says nothing about this one.
+        string warning = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<ForecastLabel>().Single().Text;
+        Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and guards never come back, not \"{warning}\"");
         string wayOut = isCapital ? "You can order a retreat during the fight. Your army then moves to a tile beside this one. Guards who leave the field are lost." : "Your troops cannot get away this time.";
         Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
         string brought = BattleNews.Brings(session.View, target);
