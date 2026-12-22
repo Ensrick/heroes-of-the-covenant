@@ -27,9 +27,10 @@
   like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
 - The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
   after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
-  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. Where
-  nobody can go, a plate says so for two seconds, on the tile that was clicked. Nobody knows today who will stand in the
-  way later, so the turns are what it takes if nobody does.
+  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An
+  army that has set out already needs none, except to begin a battle. Where nobody can go, a plate says so for two
+  seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so the turns are what it
+  takes if nobody does.
 - Whatever the mouse points at lights up. Once the mouse has rested there for a moment, a plate says how strong those
   are who hold it, and when the player saw them last. The pointer is a hand over armies and places, a cross over those
   whom the selected army would have to fight, and a barred circle where nobody can walk.
@@ -46,10 +47,12 @@
 - Nobody has to wait for that picture. A click or a key first shows every army where it is already, and then does what
   it always does. While others move, it goes on to their next move. Whoever only moves the view or zooms lets them walk.
 - When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
-  to arrive. A click or a key opens it at once, and does nothing else.
+  to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
+  army, so the window opens there at once.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
-  battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
+  battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
+  something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game

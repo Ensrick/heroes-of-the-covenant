@@ -518,8 +518,10 @@ public abstract partial class TileView : Node2D
     /// <param name="isSelected">Gives it a second, white ring.</param>
     /// <param name="walk">Where it looks, and how it moves.</param>
     /// <param name="isLit">Whether the mouse points at it. That gives it a thinner ring.</param>
+    /// <param name="goal">Colour of a wide ring that marks it as the goal of somebody.</param>
     private protected void DrawArmy(
-        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null, bool isLit = false)
+        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null, bool isLit = false,
+        Color? goal = null)
     {
         float height = -Ground.ToView(0, 0, FigureModel.HeightOf(leader)).Y * FigureSize;
         _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, height + 5), new Vector2(ArmyHalfWidth * 2, height + 15))));
@@ -534,6 +536,12 @@ public abstract partial class TileView : Node2D
         else if (isLit)
         {
             _front.Ring(Vector2.Zero, radius + 0.1f, radius + 0.17f, new Color(1, 1, 1, 0.8f));
+        }
+
+        if (goal is { } color)
+        {
+            _front.Ring(Vector2.Zero, radius + 0.27f, radius + 0.45f, new Color(0, 0, 0, 0.55f));
+            _front.Ring(Vector2.Zero, radius + 0.3f, radius + 0.42f, color);
         }
 
         _front.Move(foot, 1);

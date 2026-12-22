@@ -1087,6 +1087,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await SeeTravellersOn(near, "Mercenaries");
         await Photograph("travellers-on-the-way");
+        await SendSomebodyToTravellers(session, near);
         await EndTurn();
         Check(band.Site == capital.Id && band.Position == capital.Position
             && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),

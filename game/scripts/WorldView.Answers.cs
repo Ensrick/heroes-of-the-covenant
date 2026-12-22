@@ -21,6 +21,9 @@ public partial class WorldView
     private static readonly Color Night = new("14151a");
 
     private readonly Brush _way = new();
+
+    /// <summary>Where the last picture has its plates.</summary>
+    private readonly List<Rect2> _plates = [];
     private TravelPlan? _plan;
 
     /// <summary>How many steps of the plan are done at the end of each turn, this one first.</summary>
@@ -49,8 +52,8 @@ public partial class WorldView
         get => _plan;
         set
         {
-            _plan = value;
             _stages = value is null ? [] : Session.View.StagesOf(value, Marching());
+            _plan = value;
             _refusal = null;
             IsUnderWay = false;
             QueueRedraw();
@@ -75,8 +78,8 @@ public partial class WorldView
     /// <summary>Why nobody goes where the player has just sent them.</summary>
     internal MapNote? Refusal => _refusal?.Note;
 
-    /// <summary>What an order to go to the tile under the mouse would mean.</summary>
-    internal Input.CursorShape Cursor { get; private set; } = Input.CursorShape.Arrow;
+    /// <summary>Where the plates with these answers are on the screen.</summary>
+    internal IReadOnlyList<Rect2> Plates => _plates;
 
     /// <summary>Says for a moment at a tile why nobody goes there.</summary>
     public void Refuse(GridPoint tile, string why)
@@ -96,10 +99,11 @@ public partial class WorldView
 
     public override void _Notification(int what)
     {
-        if (what == NotificationExitTree || (what == NotificationVisibilityChanged && !IsVisibleInTree()))
+        if (what == NotificationExitTree || (long)what == NotificationWMMouseExit || (what == NotificationVisibilityChanged && !IsVisibleInTree()))
         {
-            (_hovered, _mouse) = (null, null);
-            Point(Input.CursorShape.Arrow);
+            _mouse = null;
+            PointAt(null);
+            Pointer.Shape = Input.CursorShape.Arrow;
         }
     }
 
@@ -145,23 +149,14 @@ public partial class WorldView
         (_hovered, _rested) = (tile, 0);
         if (tile is { } there)
         {
-            Point(CursorOn(there));
-        }
-    }
-
-    /// <summary>Panels have cursors of their own, so this one can stay as it is while the mouse is over them.</summary>
-    private void Point(Input.CursorShape shape)
-    {
-        if (Cursor != shape)
-        {
-            Cursor = shape;
-            Input.SetDefaultCursorShape(shape);
+            Pointer.Shape = CursorOn(there);
         }
     }
 
     private bool HoldsSomething(GridPoint? tile) =>
         tile is { } at && (Session.View.SiteAt(at) is not null || Session.View.ArmyAt(at) is not null || Session.View.TravellersOn(at).Count > 0);
 
+    /// <summary>What an order to go to a tile would mean. Panels have pointers of their own, so this one can stay while the mouse is over them.</summary>
     private Input.CursorShape CursorOn(GridPoint tile)
     {
         PlayerView view = Session.View;
@@ -214,7 +209,7 @@ public partial class WorldView
             _way.Move(centre, size);
             if (step == plan.Path.Steps.Count - 1)
             {
-                // Around a place or an army, the ground below them shows it.
+                // Around a place or an army, a ring shows it.
                 if (PlaceOn(tile) is null && Session.View.ArmyAt(tile) is null)
                 {
                     _way.Ring(Vector2.Zero, 0.14f, 0.29f, Night);
@@ -249,23 +244,16 @@ public partial class WorldView
         }
     }
 
-    /// <summary>A light on the ground below whatever the mouse points at, or where the path on show ends.</summary>
+    /// <summary>The colour that marks whatever stands where the path on show ends. Null for all other tiles.</summary>
+    private Color? GoalColorOf(GridPoint tile) =>
+        _plan is not { } plan || plan.Path.Destination != tile ? null : plan.EndsInBattle ? Attack : _stages.Count == 1 ? ThisTurn : LaterTurn;
+
+    /// <summary>A light on the ground below the place that the mouse points at, or where the path on show ends.</summary>
     private void DrawGround(GridPoint tile, Vector2 centre)
     {
-        bool isGoal = _plan?.Path.Destination == tile;
-        if (!isGoal && _hovered != tile)
-        {
-            return;
-        }
-
-        Color color = !isGoal ? Colors.White : _plan!.EndsInBattle ? Attack : _stages.Count == 1 ? ThisTurn : LaterTurn;
-        if (PlaceOn(tile) is { } shape)
+        if ((GoalColorOf(tile) ?? (_hovered == tile ? Colors.White : null)) is { } color && PlaceOn(tile) is { } shape)
         {
             DrawRing(centre, Scenery.MeasuresOf(shape).Reach * 1.45f, color);
-        }
-        else if (isGoal && Session.View.ArmyAt(tile) is not null)
-        {
-            DrawRing(FootOfArmy(tile, centre), 0.62f, color);
         }
     }
 
@@ -273,6 +261,7 @@ public partial class WorldView
     private void DrawNotes()
     {
         DrawSetTransform(Vector2.Zero);
+        _plates.Clear();
         if (GoalNote is { } goal)
         {
             DrawNoteOn(_plan!.Path.Destination, goal);
@@ -300,6 +289,13 @@ public partial class WorldView
         }
 
         (Rect2 about, Vector2 size) = (ExtentOf(tile), note.Size);
+        if (tile == _hovered && Session.View.TravellersOn(tile).Count > 0)
+        {
+            // Above their heads stands who they are.
+            float top = ToScreen(tile, above: HintHeight - FootOfTraveller(tile, Vector2.Zero, 0).Y).Y;
+            about = about.GrowSide(Side.Top, Math.Max(0, about.Position.Y - top));
+        }
+
         float left = Math.Clamp(about.GetCenter().X - (size.X / 2), free.Position.X, Math.Max(free.Position.X, free.End.X - size.X));
         Rect2[] choices =
         [
@@ -313,7 +309,9 @@ public partial class WorldView
         Rect2 ours = Selected is { } army && army.Position != tile ? ExtentOf(army.Position) : default;
         int best = Array.FindIndex(choices, choice => Fits(choice) && !ours.Intersects(choice));
         best = best < 0 ? Array.FindIndex(choices, Fits) : best;
-        note.DrawOn(this, best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best], about);
+        Rect2 box = best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best];
+        note.DrawOn(this, box, about);
+        _plates.Add(box);
 
         bool Fits(Rect2 choice) => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice));
     }
