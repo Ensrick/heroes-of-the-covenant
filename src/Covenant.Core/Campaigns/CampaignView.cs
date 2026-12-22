@@ -115,12 +115,28 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
     /// does anyone go hungry.
     /// </summary>
-    public Hunger HungerOf(int player)
+    public Hunger HungerOf(int player) => HungerOf(player, State.Players[player].Gold + IncomeOf(player), YieldsOf(player), NeedsOf(player));
+
+    /// <summary>The same for the owner of a town who has just bought a building there.</summary>
+    public Hunger HungerOf(Site town, BuildingDef building)
+    {
+        int player = town.Owner;
+        int gold = State.Players[player].Gold - building.Price + IncomeOf(player) + FixedMath.ApplyBasisPoints(building.Income, State.Players[player].Income);
+        return HungerOf(player, gold, YieldsOf(player) + ShareOf(player, building.Yields), NeedsOf(player) + building.Needs);
+    }
+
+    /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
+    public IEnumerable<Squad> EatersOf(int player) =>
+        State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads)
+            .Concat(State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
+            .Where(squad => NeedsOf(player, squad).Food > 0);
+
+    /// <param name="gold">All that the player has, with what their places pay.</param>
+    private Hunger HungerOf(int player, int gold, Goods yields, Goods needs)
     {
         TradeRules rules = TradeRulesOf(player);
-        Goods needs = NeedsOf(player);
-        Goods balance = YieldsOf(player) - needs;
-        int gold = State.Players[player].Gold + IncomeOf(player) + Trade.GoldFor(rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
+        Goods balance = yields - needs;
+        gold += Trade.GoldFor(rules, (balance with { Food = 0 }).Each(amount => Math.Max(0, amount)));
         int missing = Math.Max(0, -balance.Food);
         int bought = missing;
         while (bought > 0 && gold + Trade.GoldForFood(rules, -bought) < 0)

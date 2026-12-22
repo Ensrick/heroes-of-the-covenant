@@ -21,8 +21,7 @@ internal static class FollowerNews
                 FollowersWentOn wentOn => $"{NameOf(wentOn.Lost)} is no longer yours, so {Count(wentOn.Followers)} on the way there go on to {NameOf(wentOn.To)}, "
                     + $"which they reach on turn {wentOn.Arrives}.",
                 FollowersLost lost => $"Lost on the way to {NameOf(lost.To)}: {Count(lost.Followers)}, with no place of yours left to go to.",
-                HungerStruck hungry => $"There was no gold for {hungry.Hunger.Missing} of the {hungry.Hunger.Needed} food that your people need. "
-                    + $"{(hungry.Left + hungry.Starved == 0 ? "Nobody left yet" : $"{Count(hungry.Left)} left and {hungry.Starved} starved")}, and your soldiers have lost health.",
+                HungerStruck hungry => $"Hunger: there was no gold for {hungry.Hunger.Missing} of the {hungry.Hunger.Needed} food that your people need. {WhatHungerDid(hungry)}",
                 _ => null,
             };
             if (sentence is not null)
@@ -54,6 +53,19 @@ internal static class FollowerNews
         // Like "3 at Capital, 1 at Town", in the order in which they arrived.
         string Places(IEnumerable<FollowersArrived> arrivals) =>
             string.Join(", ", arrivals.GroupBy(arrival => arrival.Site).Select(place => $"{place.Sum(arrival => arrival.Followers)} at {NameOf(place.Key)}"));
+    }
+
+    /// <summary>Like "3 followers left, 1 follower starved, 4 squads lost health."</summary>
+    private static string WhatHungerDid(HungerStruck hungry)
+    {
+        (int Number, string Text)[] all =
+        [
+            (hungry.Left, $"{Count(hungry.Left)} left"),
+            (hungry.Starved, $"{Count(hungry.Starved)} starved"),
+            (hungry.Weakened, $"{hungry.Weakened} {(hungry.Weakened == 1 ? "squad" : "squads")} lost health"),
+        ];
+        string text = string.Join(", ", all.Where(entry => entry.Number > 0).Select(entry => entry.Text));
+        return text.Length > 0 ? $"{text}." : "Everybody has stayed so far.";
     }
 
     /// <summary>Like "1 follower" or "3 followers".</summary>

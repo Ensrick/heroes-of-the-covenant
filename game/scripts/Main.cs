@@ -964,7 +964,7 @@ public partial class Main : Node
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn",
                     rules.TradePrice > gold ? null : () => BuyTrade(place),
-                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each."));
+                    $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that."));
         }
 
         _dialog.Ask(
@@ -1441,7 +1441,7 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>Ends the turn, or asks first: before anyone goes hungry, and while armies could still do something that nobody has told them.</summary>
+    /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
     {
         if (_isWatching || !_session.View.IsHumanTurn)
@@ -1449,22 +1449,6 @@ public partial class Main : Node
             return;
         }
 
-        if (_session.View.HungerOf(_session.HumanPlayer) is { Missing: > 0 } hunger)
-        {
-            _dialog.Ask("End the turn?", $"{Describe(hunger)} A market makes food, and more gold buys it.", Nothing, ("End the turn", EndOrAsk), ("Back", Nothing));
-            _dialog.AgreeByRepeating(EndOrAsk);
-            return;
-        }
-
-        EndOrAsk();
-    }
-
-    /// <summary>What happens when the turn ends without enough food or gold.</summary>
-    private static string Describe(Hunger hunger) =>
-        $"Your people need {hunger.Needed} food each turn, and there is no gold for {hunger.Missing} of it. If nothing changes, followers will leave or starve and your soldiers will lose health.";
-
-    private void EndOrAsk()
-    {
         List<Army> idle = Settings.AsksBeforeEndTurn ? [.. _session.HumanArmies.Where(IsIdle)] : [];
         if (idle.Count == 0)
         {
@@ -1510,7 +1494,10 @@ public partial class Main : Node
     /// <summary>Whether this way ends in a battle that could begin this turn.</summary>
     private static bool IsAttack(TravelPlan plan) => plan.EndsInBattle && plan.ReachableSteps == plan.Path.Steps.Count;
 
-    /// <summary>Everyone with a goal marches on, and then the turn ends. If one of them meets something, the player sees that first.</summary>
+    /// <summary>
+    /// Everyone with a goal marches on, and then the turn ends. If one of them meets something, the player sees that first. The
+    /// game also asks before anyone goes hungry, and only now, because whoever leaves a place of their own needs more food.
+    /// </summary>
     private void FinishTurn()
     {
         foreach (Army army in _session.HumanArmies.Where(army => _goals.ContainsKey(army.Id)).ToArray())
@@ -1521,6 +1508,30 @@ public partial class Main : Node
             }
         }
 
+        if (_session.View.HungerOf(_session.HumanPlayer) is { Missing: > 0 } hunger)
+        {
+            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn", BeginNextTurn), ("Back", Nothing));
+            _dialog.AgreeByRepeating(BeginNextTurn);
+            return;
+        }
+
+        BeginNextTurn();
+    }
+
+    /// <summary>What happens at the beginning of the next turn if there is still too little food and gold.</summary>
+    private string Describe(Hunger hunger)
+    {
+        (bool IsTrue, string Text)[] victims =
+        [
+            (_session.View.FollowersOf(_session.HumanPlayer) > 0, "followers will leave or starve"),
+            (_session.View.EatersOf(_session.HumanPlayer).Any(), "your soldiers will lose health"),
+        ];
+        return $"Your people need {hunger.Needed} food each turn, and there is no gold for {hunger.Missing} of it. Until there is enough again, "
+            + $"{string.Join(" and ", victims.Where(victim => victim.IsTrue).Select(victim => victim.Text))}.";
+    }
+
+    private void BeginNextTurn()
+    {
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;

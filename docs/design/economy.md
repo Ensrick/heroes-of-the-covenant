@@ -1,6 +1,6 @@
 # Economy
 
-Gold is saved up. Drink, armaments and crystal flow every turn. What is left over is sold, and what is missing is
+Gold is saved up. Food, drink, armaments and crystal flow every turn. What is left over is sold, and what is missing is
 bought.
 
 ## Gold and goods
@@ -8,8 +8,8 @@ bought.
 **Decided**
 
 - Gold is the only thing that can be kept. It pays for recruits, buildings and everything else that is bought.
-- Drink, armaments and crystal flow every turn. Drink is for the troops and everyone else in the realm. Armaments are
-  weapons and armour. Crystal is for magic, spells and magical creatures.
+- Food, drink, armaments and crystal flow every turn. Food and drink are for the troops and everyone else in the realm.
+  Armaments are weapons and armour. Crystal is for magic, spells and magical creatures.
 - Ale, wine, mead and cider are the same good. Which of them people drink depends on the land or the culture.
 - Every good has a balance of its own: what is made, less what is needed. Once per turn each balance turns into gold.
   Goods never make up for each other.
@@ -56,7 +56,8 @@ The numbers are in `trade` of `content/base/rules.json`.
 | Crystal village | 5 | 10 | | | 15 |
 
 - The districts of brewing, smithing and the temple make 10, 15 and 20 more with their three buildings, and the
-  treasury does the same for gold. Provisions make 20, 30 and 40 more food, because it is worth half as much. See [Districts](settlements.md#districts). They pay for themselves within 8 to 12
+  treasury does the same for gold. Provisions make 20, 30 and 40 more food, because it is worth half as much, so
+  they are as good a bargain. See [Districts](settlements.md#districts). They pay for themselves within 8 to 12
   turns, so that villages stay worth fighting for.
 - In random worlds every player finds one village of each kind.
 
@@ -111,26 +112,28 @@ numbers are in the files of the units.
 
 **Provisional**
 
-- Food trades at half the price of the other goods, both ways. A shortage of 20 costs 16 gold instead of 32, and 20 left
-  over bring 9 instead of 18.
+- Food trades at half the price of the other goods, both ways: two units of it are worth as much as one of drink, however
+  many there are. So 20 left over bring 10 gold, and 20 missing cost 12.
 - Ten followers eat one food per turn, at home and on their way, rounded up for the whole realm. A squad eats at least as
-  much as it drinks: 3 or 4 on foot, 8 or 9 on horseback. Champions, the undead and creatures of stone eat nothing. Guards
+  much as it drinks: 3 to 5 on foot, 8 or 9 for riders, and 4 to 10 for beasts and giants. Champions, the undead and creatures of stone eat nothing. Guards
   and armies at a place of their side need less food, as they need less of everything.
-- Hunger strikes in proportion to the part of all food that is missing. If there is none at all, each follower leaves with
-  a chance of 20% and starves with a chance of 10%, and every soldier who eats loses 20% of their full health. If half of
-  it is missing, all of that is half as much. Nobody in an army dies of it: they keep the last bit of their health, and
-  are easy to beat.
+- Hunger strikes in proportion to the part of all food that is missing. If there is none at all, each follower, at home or
+  on their way, leaves with a chance of 20% and starves with a chance of 10%, and every soldier who eats loses 20% of
+  their full health. If half of it is missing, all of that is half as much. Guards suffer like armies, and do not heal
+  before there is enough again. No soldier dies of hunger: they keep the last bit of their health, and are easy to beat.
 - Whoever leaves for hunger is gone. They do not turn up in the settlements of others yet.
-- The warning comes whenever the turn ends without enough food and gold for the next one, also for those who have turned
-  off other questions.
+- The warning comes whenever a turn is about to end without enough food and gold for the next one, after all armies with a
+  goal have marched on, and also for those who have turned off the other question.
+- The computer buys no building that would leave too little gold for food. Whoever is short of gold looks for places that pay
+  first, see [the computer player](world.md#the-computer-player).
 
 The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` and `yields` of units,
 places and buildings.
 
 ## Local economies
 
-Today there is one treasury and one balance of each good for a whole realm, and places make drink, armaments and crystal
-out of nothing. **Nothing of what follows is built yet.**
+Today there is one treasury and one balance of each good for a whole realm, and places make food, drink, armaments and
+crystal out of nothing. **Nothing of what follows is built yet.**
 
 **Decided**
 
@@ -182,7 +185,7 @@ out of nothing. **Nothing of what follows is built yet.**
 - How much everything makes, and how you share out the ore. Where the followers work could decide that.
 - How far a network carries an army. Proposal: as far as its goods and gold go without its own people going hungry.
 - What an army pays far from home. Proposal: the price of what is missing, as at home.
-- If ore, timber, wood and stone can be stored. Drink, armaments and crystal cannot: what is left over is sold.
+- If ore, timber, wood and stone can be stored. Food, drink, armaments and crystal cannot: what is left over is sold.
 - If a longer way means fewer goods. Raids without an end or a blockade could still cut off a region.
 - If robbers live on captured goods for a turn and sell the rest.
 - What roads, ships and trading towns add, when traders set out, and who can see them.

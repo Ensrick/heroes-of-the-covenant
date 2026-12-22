@@ -89,14 +89,14 @@ public sealed record LordRules(int Experience, int Relief);
 /// <param name="Discount">How much less.</param>
 /// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
 /// <param name="Surcharge">How much more.</param>
-/// <param name="FoodPrice">What food is worth, to buy and to sell, as a share of the other goods.</param>
+/// <param name="FoodPrice">What food is worth, to buy and to sell, as a share of the other goods. Its steps are as much longer.</param>
 public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge, int FoodPrice);
 
-/// <summary>Who eats, and what happens when there is neither food nor gold to buy it. Shares are in basis points.</summary>
+/// <summary>How much followers eat, and what happens when there is neither food nor gold to buy it. Shares are in basis points.</summary>
 /// <param name="Followers">So many of them eat one food per turn.</param>
 /// <param name="Leave">The chance that a follower leaves in a turn without any food. With some of it, it is as much smaller.</param>
 /// <param name="Starve">The same for dying.</param>
-/// <param name="Weaken">The share of their full health that soldiers lose in a turn without any food. Hunger alone kills none of them.</param>
+/// <param name="Weaken">The share of their full health that all soldiers who eat lose in a turn without any food. Hunger alone kills none of them.</param>
 public sealed record FoodRules(int Followers, int Leave, int Starve, int Weaken);
 
 /// <summary>What recruits of a captured town ask for on top of the usual, at once and every turn, in basis points.</summary>

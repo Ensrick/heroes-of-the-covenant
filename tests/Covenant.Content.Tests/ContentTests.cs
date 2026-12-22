@@ -193,6 +193,24 @@ public sealed class ContentTests : IDisposable
         Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
     }
 
+    /// <summary>Nobody can leave and starve, and food stays the cheapest good, also for whoever trades with a merchant.</summary>
+    [Theory]
+    [InlineData("food.starve", 9000, "rules: food.starve is 9000, outside")]
+    [InlineData("food.followers", 0, "rules: food.followers is 0, outside")]
+    [InlineData("trade.foodPrice", 12000, "rules: trade.foodPrice is 12000, outside")]
+    [InlineData("trade.foodPrice", 0, "rules: trade.foodPrice is 0, outside")]
+    [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
+    public void Rules_of_food_make_sense(string number, int value, string expected)
+    {
+        JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!;
+        string[] way = number.Split('.');
+        way[..^1].Aggregate(rules, (part, name) => part[name]!)[way[^1]] = value;
+        WritePack();
+        Write("rules.json", rules.ToJsonString());
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_open_set_has_a_sound_for_everything_that_can_be_heard()
     {

@@ -243,7 +243,7 @@ internal sealed partial class Scenery
             }
 
             Box(at, 0.4f * size, 0.34f * size, 0.12f * size, 0.5f * size, Timber.Lightened(0.12f));
-            Hull(Straw, 12, [.. Disc(at, 0.5f * size, 0.5f * size, 0.52f * size), Up(at, 0.92f * size, 0.03f * size)]);
+            Hull(Straw, 12, [.. Disc(at, 0.62f * size, 0.48f * size, 0.5f * size), Up(at, 0.94f * size, 0.03f * size)]);
         }
 
         foreach (Vector2 sack in (Vector2[])[new(-0.36f, 0.46f), new(-0.2f, 0.5f), new(0.44f, 0.42f)])
@@ -256,15 +256,16 @@ internal sealed partial class Scenery
     private void Stall(Vector2 at, float size, Color cloth)
     {
         (float half, float high) = (0.16f * size, 0.36f * size);
-        foreach (Vector2 pole in (Vector2[])[new(-1, -1), new(1, -1), new(-1, 1), new(1, 1)])
-        {
-            Hull(Timber, 5, Up(at + (pole * half), 0, 0.016f * size), Up(at + (pole * half), high, 0.016f * size));
-        }
-
+        Pole(new Vector2(-1, -1));
+        Pole(new Vector2(1, -1));
+        Pole(new Vector2(-1, 1));
         Box(at, half * 0.9f, half * 0.6f, 0.1f * size, 0.15f * size, Timber);
         Hull(new Color("c0502e"), 7, Up(at + (new Vector2(-0.07f, 0.02f) * size), 0.18f * size, 0.035f * size));
         Hull(new Color("d9b04c"), 7, Up(at + (new Vector2(0.06f, 0.02f) * size), 0.18f * size, 0.035f * size));
+        Pole(new Vector2(1, 1));
         Box(at, half * 1.15f, half * 1.15f, high, high + (0.04f * size), cloth);
+
+        void Pole(Vector2 corner) => Hull(Timber, 5, Up(at + (corner * half), 0, 0.016f * size), Up(at + (corner * half), high, 0.016f * size));
     }
 
     private void Yard(Vector2 at, float size)

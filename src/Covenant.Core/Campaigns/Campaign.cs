@@ -787,11 +787,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>Guards and bands rest, then the lairs stir.</summary>
+    /// <summary>Guards and bands rest, then the lairs stir. Nobody heals who is about to go hungry.</summary>
     private void BeginWildTurn()
     {
         Refresh(Player.Nobody);
-        foreach (Squad squad in State.Sites.SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+        HashSet<int> hungry = [.. Enumerable.Range(0, State.Players.Count).Where(player => HungerOf(player).Missing > 0)];
+        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
         }
@@ -862,24 +863,28 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     }
 
     /// <summary>
-    /// The more food is missing, the worse: chance decides for every follower whether they leave, starve or stay, and soldiers
-    /// lose health. It goes on every turn until there is enough food again.
+    /// The more food is missing, the worse: chance decides for every follower, at home or on their way, whether they leave,
+    /// starve or stay, and all soldiers who eat lose health. It goes on every turn until there is enough food again.
     /// </summary>
     private void GoHungry(int player, Hunger hunger)
     {
         FoodRules rules = Content.Rules.Food;
         (int leave, int starve, int weaken) = (ShareOf(rules.Leave), ShareOf(rules.Starve), ShareOf(rules.Weaken));
         (int left, int starved) = (0, 0);
-        foreach (Site site in State.Sites.Where(site => site.Owner == player && site.Followers > 0))
+        Rng dice = Rng.ForPurpose(State.Seed, $"hunger-{player}", State.Turn);
+        foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
-            Rng dice = Rng.ForPurpose(State.Seed, $"hunger-{site.Id}", State.Turn);
-            int[] fates = [.. Enumerable.Range(0, site.Followers).Select(_ => dice.Between(0, FixedMath.Whole - 1))];
-            (int leaving, int dying) = (fates.Count(fate => fate < leave), fates.Count(fate => fate >= leave && fate < leave + starve));
-            TakeFollowers(site, leaving + dying);
-            (left, starved) = (left + leaving, starved + dying);
+            TakeFollowers(site, GoneOf(site.Followers));
         }
 
-        foreach (Squad squad in State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Where(squad => Content.Units[squad.Unit].Needs.Food > 0))
+        foreach (Journey journey in State.Journeys.Where(journey => journey.Owner == player))
+        {
+            journey.Followers -= GoneOf(journey.Followers);
+        }
+
+        State.Journeys.RemoveAll(journey => journey.Followers == 0);
+        Squad[] weakened = [.. EatersOf(player)];
+        foreach (Squad squad in weakened)
         {
             UnitDef unit = Content.Units[squad.Unit];
             int lost = FixedMath.ApplyBasisPoints(Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), weaken);
@@ -889,7 +894,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
         }
 
-        _events.Add(new HungerStruck(player, hunger, left, starved));
+        _events.Add(new HungerStruck(player, hunger, left, starved, weakened.Length));
+
+        int GoneOf(int followers)
+        {
+            int[] fates = [.. Enumerable.Range(0, followers).Select(_ => dice.Between(0, FixedMath.Whole - 1))];
+            (int leaving, int dying) = (fates.Count(fate => fate < leave), fates.Count(fate => fate >= leave && fate < leave + starve));
+            (left, starved) = (left + leaving, starved + dying);
+            return leaving + dying;
+        }
 
         int ShareOf(int whole) => FixedMath.MulDiv(whole, hunger.Missing, hunger.Needed);
     }

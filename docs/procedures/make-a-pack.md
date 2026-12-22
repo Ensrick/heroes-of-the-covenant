@@ -40,6 +40,17 @@ these files, change it:
 
 All other distances, like `sight` and `march`, stay as they are.
 
+### Who eats
+
+Since there is food, a pack from before needs a few more numbers:
+
+- `rules.json`: `food`, and `foodPrice` in both `trade` and `travellers.trade`, where it has to be the same. Without them the
+  pack does not load.
+- `places.json`: `food` in the `yields` of places, like 20 for a capital, and 10 for a town or a village.
+- Units: `food` in `needs`, at least as much as `drink` for everyone who drinks.
+
+Nothing warns you when you forget the last two. Then nobody makes food there, or nobody needs any.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record of a

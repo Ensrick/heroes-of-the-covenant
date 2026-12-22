@@ -151,7 +151,8 @@ public sealed record FollowersFled(int Player, string From, string? To, int Foll
 /// <summary>A player had neither enough food nor the gold to buy it, so followers have left or starved, and soldiers have lost health.</summary>
 /// <param name="Left">Followers who are gone.</param>
 /// <param name="Starved">Followers who have died.</param>
-public sealed record HungerStruck(int Player, Hunger Hunger, int Left, int Starved) : FollowerEvent(Player);
+/// <param name="Weakened">Squads that have lost health, guards among them.</param>
+public sealed record HungerStruck(int Player, Hunger Hunger, int Left, int Starved, int Weakened) : FollowerEvent(Player);
 
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 

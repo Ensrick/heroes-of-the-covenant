@@ -54,7 +54,8 @@ and maps carry their own format versions.
 
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
-  lose health. The game warns before the turn ends. A content pack with rules of its own needs `food` and `foodPrice`.
+  lose health. The game warns before the turn ends. A content pack with rules, places or units of its own needs
+  [new numbers](docs/procedures/make-a-pack.md#who-eats).
 - Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in battles
   and gives the colour of the side. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
 - Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
@@ -106,10 +107,10 @@ and maps carry their own format versions.
   that stands there. Every game starts close to an occupied temple.
 - Captured towns keep their own people. The faiths of both decide if recruits cost more, now and every turn, or if nobody
   joins.
-- Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
+- Recruiting, and an economy of gold and four goods. Squads need food, drink, armaments and crystal every turn. What is left
   over is sold, for less and less, and what is missing is bought, for more and more. Without enough gold nobody heals.
-- Districts and guilds in towns: 37 buildings in eight districts, from tier 1 to 5. Guilds unlock the troops that a town
-  recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
+- Districts and guilds in towns: 40 buildings in nine districts, from tier 1 to 5. Guilds unlock the troops that a town
+  recruits, and every branch of them can come first. The treasury, provisions, brewing, smithing and the temple pay gold and goods,
   the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
   smaller town has no room for tiers 4 and 5. Villages recruit what the towns of their owner unlock, and temples the
   creatures among them.
