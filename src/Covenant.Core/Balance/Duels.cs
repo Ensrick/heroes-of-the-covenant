@@ -16,10 +16,12 @@ public static class Duels
 {
     /// <param name="spells">What the casters of the first side know, with all their mana. Those of the second side know nothing.</param>
     public static DuelResult Play(
-        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null)
+        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null) =>
+        Play(rules, Setups(first, spells), Setups(second), battles, seed);
+
+    /// <summary>The same for squads that differ in more than what they are.</summary>
+    public static DuelResult Play(GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed)
     {
-        List<SquadSetup> ours = Setups(first, spells);
-        List<SquadSetup> theirs = Setups(second, null);
         int wins = 0;
         int losses = 0;
         long margin = 0;
@@ -52,9 +54,12 @@ public static class Duels
         return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles), casts);
     }
 
-    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells) =>
+    /// <summary>Healthy squads of level 1.</summary>
+    /// <param name="changesOf">What is different about each of them, see <see cref="GameContent.ChangesOf"/>.</param>
+    public static List<SquadSetup> Setups(
+        IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells = null, Func<UnitDef, IReadOnlyList<SquadChange>>? changesOf = null) =>
         [.. units.Select((unit, index) => new SquadSetup(
-            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null))];
+            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit)))];
 
     private static int HealthShare(Battle battle, int side)
     {

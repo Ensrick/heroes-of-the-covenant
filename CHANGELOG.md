@@ -11,6 +11,8 @@ and maps carry their own format versions.
   guard. The computer counts on it, so it builds in its villages, too. New followers that cannot be spread evenly come
   first to a village that you let grow, and a village that was only called after its kind is no longer called a village
   once it has become a town.
+- The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
+  hardly anybody else than conventional troops joined a mixed people.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
@@ -181,6 +183,10 @@ and maps carry their own format versions.
   change](docs/procedures/make-a-pack.md#who-knows-a-spell).
 - Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
+- Cultures change a little of how troops fight: those of the Celts are fast and fierce with less armour, the infantry of
+  the Norse hits harder, and medieval European riders have better armour. A second pick of the same race makes its
+  troops better at what they are good at, and a third one even more. The window in which you put together a faction says
+  how much. Content packs can give [customs](docs/procedures/make-a-pack.md#what-cultures-and-races-change) to theirs.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
 - Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit

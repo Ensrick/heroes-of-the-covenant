@@ -63,14 +63,14 @@ public sealed record SquadSetup(
 
 public sealed class BattleSquad
 {
-    /// <summary>However many spells work together, this much of the speed and of the damage is left.</summary>
+    /// <summary>However many changes work together, this much of every number is left.</summary>
     private const int LeastShare = 2000;
     private const int LeastArmour = -50;
 
     private readonly int _meleeAttack;
     private readonly int _rangedAttack;
     private readonly int _impact;
-    private readonly IReadOnlyList<SquadChange> _lasting;
+    private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
@@ -82,7 +82,7 @@ public sealed class BattleSquad
         Level = setup.Level;
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
-        _lasting = setup.Changes ?? [];
+        _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
         MaximumHealth = AtLevel(Unit.Health);
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
@@ -118,6 +118,15 @@ public sealed class BattleSquad
     public int Impact => WithChanges(_impact, change => change.Attack);
 
     public int Speed => WithChanges(Unit.Speed, change => change.Speed);
+
+    /// <summary>Time between two blows of one figure.</summary>
+    public int MeleeInterval => WithChanges(Unit.Melee.IntervalMs, change => change.Interval);
+
+    /// <summary>Time between two shots of one figure. 0 for whoever does not shoot.</summary>
+    public int RangedInterval => WithChanges(Unit.Ranged?.IntervalMs ?? 0, change => change.Interval);
+
+    /// <summary>How far it shoots. 0 for whoever does not.</summary>
+    public int Range => WithChanges(Unit.Ranged?.Range ?? 0, change => change.Range);
 
     public int Armour => Math.Clamp(Unit.Armour + SumOfChanges(change => change.Armour), LeastArmour, Combat.MostArmour);
 
@@ -184,13 +193,18 @@ public sealed class BattleSquad
     }
 
     /// <summary>
-    /// What one more change would do to the squad as it is now, with all limits: speed and attack in basis points of what they are
-    /// at the moment, and armour in points.
+    /// What one more change would do to the squad as it is now, with all limits: armour in points, and everything else in basis
+    /// points of what it is at the moment.
     /// </summary>
     public SquadChange EffectOf(SquadChange change)
     {
         int armour = Math.Clamp(Unit.Armour + SumOfChanges(other => other.Armour) + change.Armour, LeastArmour, Combat.MostArmour);
-        return new SquadChange(Relative(other => other.Speed), Relative(other => other.Attack), armour - Armour);
+        return new SquadChange(
+            Relative(other => other.Speed),
+            Relative(other => other.Attack),
+            armour - Armour,
+            Relative(other => other.Interval),
+            Relative(other => other.Range));
 
         int Relative(Func<SquadChange, int> part)
         {
@@ -201,17 +215,12 @@ public sealed class BattleSquad
 
     private static int ShareLeft(int sum) => Math.Max(LeastShare, FixedMath.Whole + sum);
 
-    private int WithChanges(int value, Func<SquadChange, int> part) => ChangeList.Count == 0 && _lasting.Count == 0 ? value
-        : FixedMath.ApplyBasisPoints(value, ShareLeft(SumOfChanges(part)));
+    private int WithChanges(int value, Func<SquadChange, int> part) =>
+        SumOfChanges(part) is not 0 and int sum ? FixedMath.ApplyBasisPoints(value, ShareLeft(sum)) : value;
 
     private int SumOfChanges(Func<SquadChange, int> part)
     {
-        int sum = 0;
-        foreach (SquadChange change in _lasting)
-        {
-            sum += part(change);
-        }
-
+        int sum = part(_lasting);
         foreach ((SpellDef spell, _) in ChangeList)
         {
             sum += part(spell.Change!);

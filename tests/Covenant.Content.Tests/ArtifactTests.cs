@@ -116,10 +116,12 @@ public class ArtifactTests
             BattleSquad[] normal = InBattle(without);
             for (int squad = 0; squad < changed.Length; squad++)
             {
-                SquadChange[] changes = [.. new[] { artifact.Army, squad == 0 ? artifact.Bearer : null }.OfType<SquadChange>()];
-                Assert.Equal(changes.Sum(change => change.Armour), changed[squad].Armour - normal[squad].Armour);
-                Assert.Equal(Share(normal[squad].MeleeAttack, changes.Sum(change => change.Attack)), changed[squad].MeleeAttack);
-                Assert.Equal(Share(normal[squad].Speed, changes.Sum(change => change.Speed)), changed[squad].Speed);
+                // It comes on top of what the culture and the races of the army change.
+                SquadChange change = SquadChange.Sum(new[] { artifact.Army, squad == 0 ? artifact.Bearer : null }.OfType<SquadChange>());
+                SquadChange all = SquadChange.Sum([change, .. Content.ChangesOf(with.State.Players[0].Faction, changed[squad].Unit)]);
+                Assert.Equal(change.Armour, changed[squad].Armour - normal[squad].Armour);
+                Assert.Equal(Share(changed[squad].Unit.Melee.Attack, all.Attack), changed[squad].MeleeAttack);
+                Assert.Equal(Share(changed[squad].Unit.Speed, all.Speed), changed[squad].Speed);
             }
         }
 
