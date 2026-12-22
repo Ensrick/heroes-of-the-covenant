@@ -362,10 +362,9 @@ alone often makes such a difference in a hundred games.
 
 [Captives](world.md#captives) from strong lairs are a surprise now and then, and decide no games. The workflow
 "Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
-in a game and free 0.56 captives, so somebody is freed in about every second game. Games end as soon as without
-captives: the middle of them on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes
-easily. A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a
-game.
+in a game and free 0.56 captives, about one in two games. These games do not end sooner or later than without captives:
+the middle of them ends on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes easily.
+A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game.
 
 On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
 first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
