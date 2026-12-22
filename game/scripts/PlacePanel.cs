@@ -199,7 +199,8 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[campaign.Viewer].Faction))
         {
-            lines.Add(EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)));
+            string? why = FollowerText.WhyNobodyJoins(content, people, campaign.State.Players[campaign.Viewer].Faction, wouldBe: !isOurs);
+            lines.Add(why is null ? EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)) : isOurs ? $"{why} {FollowerText.StillGoodFor}" : why);
         }
 
         // A captured town keeps buildings that its new owner could not build, and they cost as much as before.
@@ -210,9 +211,9 @@ internal sealed partial class PlacePanel : VBoxContainer
                 .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
-        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } newGuards)
+        if (isOurs && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
         {
-            lines.Add($"On their way to stand guard: {EffectText.Squads(content, newGuards)}.");
+            lines.Add(newGuards);
         }
 
         // Also one that was bought here, and waits for a champion of the player.

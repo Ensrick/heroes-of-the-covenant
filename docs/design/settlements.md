@@ -299,6 +299,8 @@ to what level.
   see [Garrisons](#garrisons). Elsewhere the guards of a town are of its own people, and those of another faith need
   more, like its recruits.
 - The numbers are in `surcharges` of `content/base/rules.json`.
+- Where nobody joins, the panel of the town and its list of recruits say why, with the names of both faiths, and what the
+  town is still good for: its people work and pay all the same, and it can build.
 
 A few examples:
 
@@ -361,7 +363,8 @@ there.
   as many squads as the computer recruits in a game. Games between equals hardly changed with twice as many in the towns,
   but with these numbers anyone who recruits more needs villages sooner.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
-  village. They are `fame` in `places.json`. The top line shows it.
+  village. They are `fame` in `places.json`. The top line shows it and explains it in three lines: how much of it brings a
+  new follower, where they come to, and what the followers of the player do now.
 - At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
   the next turn, so nothing is lost. Nobody comes in the first turn.
 - New followers come only to villages, the same number to each. Those left over go to the villages that the player
@@ -399,10 +402,11 @@ there.
   So sending them tells nobody who holds a place by now.
 - The player can turn off that followers go to work and on guard by themselves, and send all of them. Whoever works at
   that moment goes on, as if the player had decided it, and nobody begins to work until the player says so. When the
-  player turns it on again, those numbers end, also the ones from before, and everyone goes by themselves. Guards still
-  rise with their guilds in the meantime, villages still send new followers to the towns, followers still flee from a
-  conquered place, and those whose place is lost still go on. The game saves the switch, and nobody else knows of it. The
-  computer always leaves it on.
+  player turns it on again, those numbers end, also the ones from before, and everyone goes by themselves. The switch
+  shows which of both is true, wherever it stands, and says that it is the same for all places. Guards still rise with
+  their guilds in the meantime, villages still send new followers to the towns, followers still flee from a conquered
+  place, and those whose place is lost still go on. The game saves the switch, and nobody else knows of it. The computer
+  always leaves it on.
 - The owner hears of their followers on the way with the other news at the start of their turn: who flees, how many,
   from where and to where, or that they are lost; who goes on from a place that is lost, and to where; who is lost on
   the way; and who has arrived. Those who arrived in one turn are told in one line, place by place, and those who came
@@ -414,9 +418,11 @@ there.
   theirs, because the top line and the panel of the armies have no room left with large text. It draws an arrow in the
   colour of their side from where followers set out to where they go, the short way round, and says how many come to
   live there, as whom the others come to guard it, and in which turn they arrive. Those who set out from the same place
-  and arrive together share a line. Followers who come to guard the place where they already are get a frame around it
-  instead. The view shows neither where they are now nor which way they take, because that is still open. Those who go
-  on from a lost place show from where they first set out. Those whom the player sends away never show.
+  and arrive together share a line. Every text lies on a plate right beside its own arrow, or a thin line leads back to
+  it, and covers no place, no army and no other text. Followers who come to guard the place where they already are get a
+  frame around it instead. The view shows neither where they are now nor which way they take, because that is still
+  open. Those who go on from a lost place show from where they first set out. Those whom the player sends away never
+  show.
 
 **Open**
 

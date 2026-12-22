@@ -35,9 +35,8 @@ public abstract partial class TileView : Node2D
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
 
-    /// <summary>How far an arrow keeps to its right, and how far at a time its text moves further aside to keep clear of places.</summary>
+    /// <summary>How far an arrow keeps to its right.</summary>
     private const float WayAside = 5;
-    private const float WayStep = 4;
     private const float ArrowLength = 14;
     private const float ArrowWidth = 8;
     private const int WayTextSize = 14;
@@ -45,8 +44,6 @@ public abstract partial class TileView : Node2D
     /// <summary>From far away names shrink more slowly than the land, but only so much larger than usual, or they would cover each other.</summary>
     private const float SmallestName = 0.75f;
     private const float LargestName = 1.5f;
-    private const float WayLineHeight = 17;
-    private const float WayTextDescent = 4;
 
     /// <summary>How much brighter a place is while the mouse points at it.</summary>
     private const float Light = 0.12f;
@@ -73,6 +70,10 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Around names, figures and signs. They are small from far away, so a click close beside them means them too.</summary>
     private readonly List<(Depth Depth, Rect2 Box)> _boxes = [];
+
+    /// <summary>The arrows on show with what they say, and the notes once all arrows are known.</summary>
+    private readonly List<(Vector2 From, Vector2 To, IReadOnlyList<string> Lines, Color Color)> _arrows = [];
+    private readonly List<(WayNote Note, Color Color)> _wayNotes = [];
 
     /// <summary>Numbers and signs. They lie in front of everything that stands on the tiles.</summary>
     private readonly List<Action> _signs = [];
@@ -662,9 +663,12 @@ public abstract partial class TileView : Node2D
         Pen.DrawString(font, at, text, fontSize: size, modulate: color);
     }
 
+    /// <summary>What the arrows on show say, and what these notes must not cover.</summary>
+    internal (IReadOnlyList<WayNote> Notes, IReadOnlyList<Rect2> Taken) WayNotes => ([.. _wayNotes.Select(note => note.Note)], TakenByOthers());
+
     /// <summary>
-    /// An arrow from one tile to another, the short way round, with lines of text beside its middle. Near a seam it is drawn
-    /// from both ends, so that each end shows where it belongs.
+    /// An arrow from one tile to another, the short way round, with lines of text beside it. Near a seam it is drawn from both
+    /// ends, so that each end shows where it belongs. The text shows with <see cref="DrawWayNotes"/>, in front of all arrows.
     /// </summary>
     protected void DrawWay(GridPoint from, GridPoint to, IReadOnlyList<string> lines, Color color)
     {
@@ -689,8 +693,37 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
-    protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines) =>
-        DrawLines(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 16 - (lines.Count * WayLineHeight / 2f)), lines);
+    protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines, Color color) =>
+        _wayNotes.Add((WayNote.Above(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 12), lines), color));
+
+    /// <summary>Forgets what the ways said in the last picture.</summary>
+    protected void ForgetWayNotes()
+    {
+        _arrows.Clear();
+        _wayNotes.Clear();
+    }
+
+    /// <summary>What the ways say, in front of all arrows and beside whatever stands on the land.</summary>
+    protected void DrawWayNotes()
+    {
+        List<Rect2> taken = [.. TakenByOthers(), .. _wayNotes.Select(note => note.Note.Box)];
+        for (int arrow = 0; arrow < _arrows.Count; arrow++)
+        {
+            (Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color) = _arrows[arrow];
+            WayNote note = WayNote.Beyond((from, to), lines, taken, [.. _arrows.Where((_, other) => other != arrow).Select(other => (other.From, other.To))]);
+            _wayNotes.Add((note, color));
+            taken.Add(note.Box);
+        }
+
+        _wayNotes.ForEach(note => note.Note.DrawOn(Pen, note.Color));
+    }
+
+    /// <summary>Everything that stands on the tiles in sight: places with their names, armies, and whoever else travels.</summary>
+    private List<Rect2> TakenByOthers() =>
+        [.. _boxes.Select(box => box.Box), .. _things.Where(thing => PlaceOn(thing.Tile) is not null).Select(thing => Around(thing.Centre, BoxOf(thing.Tile)))];
+
+    /// <summary>A box that is known from the middle of its tile.</summary>
+    private static Rect2 Around(Vector2 centre, Rect2 box) => new(centre + box.Position, box.Size);
 
     /// <summary>What stands on a tile, with its name, around the middle of the tile. Ways and their text keep clear of it.</summary>
     private Rect2 BoxOf(GridPoint tile) => PlaceOn(tile) is { } shape ? BoxOfPlace(shape) : new Rect2(-24, -24, 48, 48);
@@ -701,13 +734,13 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// It begins and ends outside the buildings and names of both places, and it keeps to its right, so that the ways there and
-    /// back lie side by side. The text lies on the same side, further aside where it would cover one of the two places.
+    /// back lie side by side. The text lies on the same side, see <see cref="WayNote"/>.
     /// </summary>
     /// <param name="leave">What stands where it begins, around that point.</param>
     /// <param name="arrive">What stands where it ends, around that point.</param>
     private void DrawArrow(Vector2 from, Vector2 to, Rect2 leave, Rect2 arrive, IReadOnlyList<string> lines, Color color)
     {
-        Rect2[] places = [new(from + leave.Position, leave.Size), new(to + arrive.Position, arrive.Size)];
+        Rect2[] places = [Around(from, leave), Around(to, arrive)];
         (from, to) = (places[0].GetCenter(), places[1].GetCenter());
         Vector2 along = (to - from).Normalized();
         Vector2 right = new(-along.Y, along.X);
@@ -721,33 +754,9 @@ public abstract partial class TileView : Node2D
         Pen.DrawLine(start, neck, color, WidthOf(3));
         Pen.DrawColoredPolygon(head, color);
         Pen.DrawPolyline([.. head, head[0]], Colors.Black, 2);
-        if (lines.Count == 0)
-        {
-            return;
-        }
-
-        Font font = ThemeDB.FallbackFont;
-        Vector2 size = new(lines.Max(line => font.GetStringSize(line, fontSize: WayTextSize).X), lines.Count * WayLineHeight);
-        Vector2 middle = start.Lerp(neck, 0.5f);
-        float aside = WayAside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
-        for (int step = 0; step < 40 && Array.Exists(places, place => place.Intersects(new Rect2(middle + (right * aside) - (size / 2), size))); step++)
-        {
-            aside += WayStep;
-        }
-
-        DrawLines(middle + (right * aside), lines);
+        _arrows.Add((start, neck, lines, color));
 
         float GapOf(Rect2 box) => Math.Min(Math.Min(box.Size.X / 2 / Math.Abs(along.X), box.Size.Y / 2 / Math.Abs(along.Y)), from.DistanceTo(to) / 3);
-    }
-
-    /// <summary>Lines of text around a point, one below the other.</summary>
-    private void DrawLines(Vector2 middle, IReadOnlyList<string> lines)
-    {
-        float top = middle.Y - (lines.Count * WayLineHeight / 2f);
-        for (int line = 0; line < lines.Count; line++)
-        {
-            DrawLabel(new Vector2(middle.X, top + ((line + 1) * WayLineHeight) - WayTextDescent), lines[line], WayTextSize, Colors.White);
-        }
     }
 
     /// <summary>From one tile to another the short way round, in points of the view.</summary>
