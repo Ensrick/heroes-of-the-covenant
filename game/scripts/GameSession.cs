@@ -223,6 +223,9 @@ public sealed class GameSession
     public Color ColorOf(int owner) =>
         new(owner < 0 ? Factions.ColorOfNobody : View.State.Players[owner].Faction.Color);
 
+    /// <summary>Id of the culture of an owner. Null for nobody.</summary>
+    public string? CultureOf(int owner) => owner < 0 ? null : View.State.Players[owner].Faction.Culture;
+
     /// <summary>Whatever belongs to nobody is led by creatures.</summary>
     public string NameOf(int owner) => owner < 0 ? "Creatures" : View.State.Players[owner].Faction.Name;
 

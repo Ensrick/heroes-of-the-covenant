@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>What somebody does in a battle, as far as pictures show it.</summary>
@@ -47,4 +49,10 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has.</param>
 /// <param name="Scale">How many pixels there are to a point of the view. A tile of the battlefield is 96 points wide and 48 high.</param>
 /// <param name="Dyed">Whether everything that is clearly blue takes the colour of the side.</param>
-public sealed record SpriteDef(string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true);
+/// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
+public sealed record SpriteDef(string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null);
+
+/// <summary>The pictures that show somebody.</summary>
+/// <param name="Width">How much wider than in the pictures they are, in basis points. Whoever has pictures of their own is exactly like them.</param>
+/// <param name="Height">How much higher.</param>
+public readonly record struct UnitPictures(SpriteDef Sprites, int Width = FixedMath.Whole, int Height = FixedMath.Whole);
