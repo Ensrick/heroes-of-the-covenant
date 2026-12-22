@@ -1687,19 +1687,27 @@ public partial class Main : Node
         PlayResult(BattleView.CueOf(battle.Outcome, side));
 
         int risen = _fighters[0].RisenWith(left);
-        string[] lines =
+        string[] news =
         [
             .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
             .. result.Events.Select(Rumour).OfType<string>(),
-            BattleNews.WhatNow(_session, battle),
+            BattleNews.WhatNow(_session, result.Events, _fighters[0]),
+        ];
+
+        // A town that falls has much to tell. With large text all of it only fits where it can be scrolled.
+        string[] details =
+        [
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
             risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
             .. DescribeFinds(result),
             .. FollowerNews.Describe(_session, result.Events),
         ];
-        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
+        IEnumerable<Control> sides = _fighters.Select(side => side.ShowWith(left));
+        _dialog.Ask(title, Joined(news), GoOn, Above(Joined(details) is { Length: > 0 } rest ? sides.Prepend(new Label { Text = rest, AutowrapMode = TextServer.AutowrapMode.WordSmart }) : sides), ("Continue", GoOn));
         KeepInView(battle.Target);
+
+        static string Joined(string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
     }
 
     /// <summary>Nobody hears the same result twice, on the battlefield and in the window after it.</summary>

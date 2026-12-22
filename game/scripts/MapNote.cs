@@ -14,6 +14,9 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
     private const int DetailSize = 13;
     private const float DetailHeight = 18;
     private const float PointerSize = 7;
+
+    /// <summary>A longer line goes on in the next one. With the largest text a plate has only half of the screen between the panels.</summary>
+    private const float WidestLine = 320;
     private static readonly Vector2 Margin = new(12, 7);
     private static readonly Color Faint = new("c9ced8");
     private static readonly StyleBoxFlat Plate = MakePlate();
@@ -23,7 +26,8 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
         Lines.Select(line => WidthOf(line.Text, DetailSize)).Append(WidthOf(Title, TitleSize)).Max(), TitleSize + 4 + (DetailHeight * Lines.Count())).Ceil() + (Margin * 2);
 
     /// <summary>All that goes below the title.</summary>
-    private IEnumerable<(string Text, Color Color)> Lines => Expected.Split('\n').Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
+    private IEnumerable<(string Text, Color Color)> Lines =>
+        Expected.Split('\n').SelectMany(Broken).Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
 
     private static Font Font => ThemeDB.FallbackFont;
 
@@ -84,6 +88,12 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
         void Write(string text, int size, float at, Color color) =>
             item.DrawString(Font, new Vector2(box.GetCenter().X - (WidthOf(text, size) / 2), at).Round(), text, fontSize: size, modulate: color);
+    }
+
+    private static string[] Broken(string line)
+    {
+        int comma = WidthOf(line, DetailSize) > WidestLine ? line.LastIndexOf(", ", StringComparison.Ordinal) : -1;
+        return comma < 0 ? [line] : [line[..(comma + 1)], line[(comma + 2)..]];
     }
 
     private static float WidthOf(string text, int size) => Font.GetStringSize(text, fontSize: size).X;
