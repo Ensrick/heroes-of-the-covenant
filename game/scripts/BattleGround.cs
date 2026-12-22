@@ -40,6 +40,7 @@ internal sealed class BattleGround
 
     /// <summary>The place that is attacked, and how far it reaches.</summary>
     private readonly (PlaceShape Shape, Vector2 At, float Reach)? _place;
+    private readonly HouseShape _houses;
 
     /// <param name="width">Of the field, in tiles.</param>
     /// <param name="height">Of the field, in tiles.</param>
@@ -48,9 +49,11 @@ internal sealed class BattleGround
     /// like the land of the battle.
     /// </param>
     /// <param name="place">Whose people defend it, or null for a fight in the open.</param>
-    public BattleGround(int width, int height, Func<int, int, Land> landAt, PlaceShape? place)
+    /// <param name="houses">How they build.</param>
+    public BattleGround(int width, int height, Func<int, int, Land> landAt, PlaceShape? place, HouseShape houses)
     {
         _scenery = new Scenery(_brush) { Fog = Shade * 0.6f };
+        _houses = houses;
         _field = new Rect2(0, 0, width, height);
         _here = FieldFrom(landAt);
         Land unknown = _here with { Shape = _here.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain };
@@ -323,7 +326,7 @@ internal sealed class BattleGround
     {
         _brush.Move(Ground.ToView(at.X, at.Y), Closer);
         _scenery.Outline = 0.35f;
-        _scenery.Place(shape, Vector2.Zero, owner, 3);
+        _scenery.Place(shape, Vector2.Zero, owner, 3, _houses);
         _scenery.Outline = 1.2f;
         _brush.Move(Vector2.Zero, 1);
     }
