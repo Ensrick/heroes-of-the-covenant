@@ -1,8 +1,8 @@
 # Settlements, followers and travellers
 
 Towns stand in the world already. What they, temples and villages pay and do is told under
-[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, join armies and
-guard places, but they do not work or eat yet. Of the travellers, mercenaries and merchants visit the players. Patrols
+[World](world.md#towns-temples-villages-and-gold). Followers live in every settlement, come with fame, eat, join armies
+and guard places, but they do not work yet. Of the travellers, mercenaries and merchants visit the players. Patrols
 and wild creatures are **not built yet**.
 
 ## Towns
