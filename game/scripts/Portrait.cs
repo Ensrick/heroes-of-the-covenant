@@ -69,13 +69,16 @@ internal sealed class PortraitPainter
         }
     }
 
+    /// <summary>For the test: what shows of whoever was drawn last.</summary>
+    internal Rect2 Shown => _brush.BoundsOf((0, _brush.Mark));
+
     /// <param name="usual">Points of the screen for one of the view. Whoever does not fit into the box is drawn smaller.</param>
     public void Paint(Person person, Rect2 box, float usual)
     {
         LookDef look = person.Look;
         bool isLong = look.Mount is not null || look.Body != BodyShape.Person;
         float high = -Ground.ToView(0, 0, FigureModel.HeightOf(look)).Y;
-        float wide = Ground.Unit * (isLong ? Length * (look.Mount is null ? look.Size / 10000f : 1) : 0.9f);
+        float wide = Ground.Unit * (isLong ? Length : 0.9f) * (look.Mount is null ? look.Size / 10000f : 1);
         float scale = Math.Min(usual, Math.Min(box.Size.Y / (high + 8), box.Size.X / wide));
         Vector2 feet = new(box.GetCenter().X, box.End.Y - (8 * scale));
         _still = person.Still is { } still ? (still.Texture, new Rect2(feet - (still.Feet * scale), still.Size * scale)) : null;
