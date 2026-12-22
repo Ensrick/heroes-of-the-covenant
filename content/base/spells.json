@@ -31,13 +31,13 @@
     "element": "base:life",
     "faiths": ["base:life", "base:life-order", "base:life-air", "base:life-fire"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
     "radius": 5000,
     "durationMs": 40000,
-    "change": { "armour": 35 }
+    "change": { "armour": 30 }
   },
   {
     "id": "base:thorns",
@@ -45,12 +45,12 @@
     "element": "base:life",
     "faiths": ["base:life", "base:life-chaos", "base:life-earth"],
     "building": "base:larger-library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
     "radius": 3500,
-    "damage": 1700,
+    "damage": 1500,
     "durationMs": 20000,
     "change": { "speed": -6000 }
   },
@@ -60,7 +60,7 @@
     "element": "base:life",
     "faiths": ["base:life", "base:life-death", "base:life-order", "base:life-air", "base:life-fire", "base:life-water"],
     "building": "base:larger-library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 6000,
     "target": "friend",
@@ -74,7 +74,7 @@
     "element": "base:life",
     "faiths": ["base:life", "base:life-death", "base:life-chaos", "base:life-earth", "base:life-fire"],
     "building": "base:great-library",
-    "mana": 95,
+    "mana": 90,
     "castMs": 2500,
     "range": 8000,
     "target": "friend",
@@ -115,11 +115,11 @@
     "element": "base:death",
     "faiths": ["base:death", "base:life-death", "base:death-chaos", "base:death-earth", "base:death-water"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1300,
+    "damage": 1200,
     "durationMs": 30000,
     "change": { "armour": -40 }
   },
@@ -129,11 +129,11 @@
     "element": "base:death",
     "faiths": ["base:death", "base:death-chaos", "base:death-air", "base:death-earth", "base:death-water"],
     "building": "base:larger-library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
-    "damage": 2200,
+    "damage": 2000,
     "durationMs": 20000,
     "change": { "speed": -8000, "attack": -4000 }
   },
@@ -143,12 +143,12 @@
     "element": "base:death",
     "faiths": ["base:death", "base:life-death", "base:death-order", "base:death-fire"],
     "building": "base:larger-library",
-    "mana": 70,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
     "durationMs": 25000,
-    "change": { "attack": 4500, "armour": 35 }
+    "change": { "attack": 4000, "armour": 30 }
   },
   {
     "id": "base:plague",
@@ -156,12 +156,12 @@
     "element": "base:death",
     "faiths": ["base:death", "base:death-chaos", "base:death-air", "base:death-fire", "base:death-water"],
     "building": "base:great-library",
-    "mana": 95,
+    "mana": 90,
     "castMs": 2500,
     "range": 9000,
     "target": "foe",
     "radius": 4500,
-    "damage": 1200,
+    "damage": 1000,
     "durationMs": 20000,
     "change": { "attack": -2000, "armour": -25 }
   },
@@ -271,12 +271,12 @@
     "element": "base:chaos",
     "faiths": ["base:chaos", "base:order-chaos", "base:chaos-earth", "base:chaos-water"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
     "durationMs": 33000,
-    "change": { "armour": -60 }
+    "change": { "armour": -55 }
   },
   {
     "id": "base:panic",
@@ -298,7 +298,7 @@
     "element": "base:chaos",
     "faiths": ["base:chaos", "base:life-chaos", "base:chaos-air", "base:chaos-water"],
     "building": "base:larger-library",
-    "mana": 85,
+    "mana": 75,
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
@@ -336,12 +336,12 @@
     "element": "base:air",
     "faiths": ["base:air", "base:life-air", "base:order-air", "base:air-fire"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 300,
     "range": 13000,
     "target": "friend",
     "durationMs": 22000,
-    "change": { "speed": 8000, "attack": 6500 }
+    "change": { "speed": 8000, "attack": 6000 }
   },
   {
     "id": "base:gust",
@@ -354,7 +354,7 @@
     "range": 12000,
     "target": "foe",
     "radius": 3000,
-    "durationMs": 12000,
+    "durationMs": 11000,
     "change": { "attack": -5000 }
   },
   {
@@ -363,13 +363,13 @@
     "element": "base:air",
     "faiths": ["base:air", "base:life-air", "base:order-air", "base:air-earth"],
     "building": "base:larger-library",
-    "mana": 75,
+    "mana": 60,
     "castMs": 500,
     "range": 12000,
     "target": "friend",
     "radius": 7000,
     "durationMs": 25000,
-    "change": { "speed": 6000, "armour": 20 }
+    "change": { "speed": 5000, "armour": 18 }
   },
   {
     "id": "base:squall",
@@ -377,12 +377,12 @@
     "element": "base:air",
     "faiths": ["base:air", "base:death-air", "base:chaos-air", "base:air-fire", "base:air-water"],
     "building": "base:larger-library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 500,
     "range": 12000,
     "target": "foe",
     "radius": 3000,
-    "damage": 900,
+    "damage": 800,
     "durationMs": 8000,
     "change": { "speed": -6000, "attack": -4000 }
   },
@@ -392,12 +392,12 @@
     "element": "base:air",
     "faiths": ["base:air", "base:life-air", "base:chaos-air", "base:air-earth", "base:air-water"],
     "building": "base:great-library",
-    "mana": 95,
+    "mana": 110,
     "castMs": 1500,
     "range": 15000,
     "target": "foe",
     "radius": 6000,
-    "damage": 2500
+    "damage": 2450
   },
   {
     "id": "base:boulder",
@@ -406,9 +406,9 @@
     "faiths": ["base:earth", "base:life-earth", "base:chaos-earth", "base:air-earth", "base:earth-fire", "base:earth-water"],
     "mana": 60,
     "castMs": 3000,
-    "range": 6000,
+    "range": 5000,
     "target": "foe",
-    "damage": 3600
+    "damage": 3700
   },
   {
     "id": "base:harden",
@@ -435,7 +435,7 @@
     "target": "foe",
     "radius": 4500,
     "durationMs": 25000,
-    "change": { "speed": -7000, "armour": -20 }
+    "change": { "speed": -7000, "armour": -23 }
   },
   {
     "id": "base:stand-firm",
@@ -443,13 +443,13 @@
     "element": "base:earth",
     "faiths": ["base:earth", "base:life-earth", "base:order-earth", "base:earth-water"],
     "building": "base:larger-library",
-    "mana": 70,
+    "mana": 60,
     "castMs": 2000,
     "range": 6000,
     "target": "friend",
     "radius": 5000,
     "durationMs": 30000,
-    "change": { "speed": -3000, "armour": 50 }
+    "change": { "speed": -3000, "armour": 42 }
   },
   {
     "id": "base:tremor",
@@ -457,12 +457,12 @@
     "element": "base:earth",
     "faiths": ["base:earth", "base:death-earth", "base:chaos-earth", "base:air-earth", "base:earth-fire"],
     "building": "base:larger-library",
-    "mana": 70,
+    "mana": 60,
     "castMs": 2500,
     "range": 7000,
     "target": "foe",
     "radius": 4000,
-    "damage": 1300,
+    "damage": 1100,
     "durationMs": 12000,
     "change": { "attack": -3000 }
   },
@@ -472,12 +472,12 @@
     "element": "base:earth",
     "faiths": ["base:earth", "base:death-earth", "base:order-earth"],
     "building": "base:great-library",
-    "mana": 95,
+    "mana": 90,
     "castMs": 4000,
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 2200,
+    "damage": 2100,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },
@@ -511,12 +511,12 @@
     "element": "base:fire",
     "faiths": ["base:fire", "base:death-fire", "base:chaos-fire", "base:air-fire", "base:fire-water"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 2400
+    "damage": 2250
   },
   {
     "id": "base:white-heat",
@@ -525,8 +525,8 @@
     "faiths": ["base:fire", "base:death-fire", "base:order-fire", "base:earth-fire"],
     "building": "base:larger-library",
     "mana": 90,
-    "castMs": 2500,
-    "range": 6000,
+    "castMs": 1500,
+    "range": 8000,
     "target": "foe",
     "damage": 5200
   },
@@ -536,13 +536,13 @@
     "element": "base:fire",
     "faiths": ["base:fire", "base:life-fire", "base:chaos-fire", "base:air-fire", "base:fire-water"],
     "building": "base:larger-library",
-    "mana": 70,
+    "mana": 60,
     "castMs": 1500,
     "range": 6000,
     "target": "friend",
     "radius": 4000,
     "durationMs": 15000,
-    "change": { "attack": 6500 }
+    "change": { "attack": 5000 }
   },
   {
     "id": "base:fire-rain",
@@ -552,10 +552,10 @@
     "building": "base:great-library",
     "mana": 120,
     "castMs": 3000,
-    "range": 9000,
+    "range": 7000,
     "target": "foe",
-    "radius": 3500,
-    "damage": 4600
+    "radius": 2500,
+    "damage": 5400
   },
   {
     "id": "base:frost",
@@ -590,13 +590,13 @@
     "element": "base:water",
     "faiths": ["base:water", "base:death-water", "base:order-water", "base:chaos-water", "base:fire-water"],
     "building": "base:library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
     "radius": 3500,
     "durationMs": 25000,
-    "change": { "speed": -6000, "attack": -3200 }
+    "change": { "speed": -6000, "attack": -2800 }
   },
   {
     "id": "base:healing-rain",
@@ -604,12 +604,12 @@
     "element": "base:water",
     "faiths": ["base:water", "base:life-water", "base:air-water", "base:earth-water"],
     "building": "base:larger-library",
-    "mana": 70,
+    "mana": 60,
     "castMs": 2000,
     "range": 8000,
     "target": "friend",
     "radius": 5500,
-    "healing": 2700
+    "healing": 2400
   },
   {
     "id": "base:freeze",
@@ -617,12 +617,12 @@
     "element": "base:water",
     "faiths": ["base:water", "base:death-water", "base:order-water", "base:chaos-water", "base:fire-water"],
     "building": "base:larger-library",
-    "mana": 65,
+    "mana": 60,
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
     "radius": 2500,
-    "durationMs": 8000,
+    "durationMs": 7500,
     "change": { "speed": -10000, "attack": -10000 }
   },
   {
@@ -631,7 +631,7 @@
     "element": "base:water",
     "faiths": ["base:water", "base:life-water", "base:order-water", "base:chaos-water", "base:earth-water", "base:fire-water"],
     "building": "base:great-library",
-    "mana": 95,
+    "mana": 90,
     "castMs": 3000,
     "range": 9000,
     "target": "foe",

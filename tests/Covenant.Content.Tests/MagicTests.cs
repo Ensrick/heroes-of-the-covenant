@@ -107,9 +107,13 @@ public class MagicTests
         Assert.Equal(0, soldiers.Mana);
     }
 
-    /// <summary>Whether two spells do the same to the same side, and differ by more than a quarter in one number at most.</summary>
-    private static bool AreAlike(SpellDef one, SpellDef other) => one.Target == other.Target
-        && Numbers(one).Zip(Numbers(other)).Count(pair => Math.Abs(pair.First - pair.Second) * 4 > Math.Max(Math.Abs(pair.First), Math.Abs(pair.Second))) <= 1;
+    /// <summary>Whether two spells do the same things to the same side, and differ by more than a quarter in one number at most.</summary>
+    private static bool AreAlike(SpellDef one, SpellDef other)
+    {
+        (int First, int Second)[] pairs = [.. Numbers(one).Zip(Numbers(other))];
+        return one.Target == other.Target && pairs.All(pair => pair.First == 0 == (pair.Second == 0))
+            && pairs.Count(pair => Math.Abs(pair.First - pair.Second) * 4 > Math.Max(Math.Abs(pair.First), Math.Abs(pair.Second))) <= 1;
+    }
 
     private static int[] Numbers(SpellDef spell) =>
     [
