@@ -30,24 +30,44 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
 - The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
-  there. Each kind of district has buildings of its own, larger ones for higher tiers. Stakes stand where something can
-  be built, and a dark plot waits for what it extends. A click on a lot opens the district, and whatever stands there
-  explains itself while the mouse rests on it.
-- The people in the streets are followers, up to twelve of them, and at the wall stand the guards. A capital has a keep.
+  there. The districts with the most buildings have the largest lots, in the front row. Each kind of district has
+  buildings of its own, larger ones for higher tiers. The whole town is in sight at once.
+- A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold or
+  for the next turn, and a dark one for the building that it extends.
+- A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and one more
+  click on the same plot builds, like the button in the list beside the picture. Two clicks without a pause build nothing,
+  because nobody can read the price that fast. The mouse on a plot lights up its button in the list, and the other way
+  round. Whatever stands there explains itself while the mouse rests on it.
+- In the list, what stands has a check mark, what can be built now a gilt frame, and the rest is dark and says what is
+  missing: gold in red, or another building.
+- A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
+  goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
+  along the walls show how many followers live in the town. They are not for sale and take no click.
 
-**Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
-in the colour of their owner.
+- On the map, beside a battlefield and in the picture of a town, every culture builds its villages and towns in its own
+  way. Celts live in round houses under thatch, behind a round wall of rubble, and a capital has a tall tower that grows
+  narrower toward its top. The Norse live in longhouses of wood and turf behind stakes, and a capital has a hall.
+  Medieval Europeans have gabled houses, stone walls and a keep.
+- A place keeps the houses of the faction that started closest to it, whoever rules it later. So the villages around you
+  show what kind of people your neighbours are.
 
-Below the picture the same screen shows these parts, the first beside the others or above them where there is little
-room:
+**Not built yet**: pictures that differ with faith and land. Workshops, towers and markets have the same shapes
+everywhere.
 
-- **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
-  Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
-  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one
-  of them at a time.
+A strip below the picture shows one of these parts at a time, Recruit at first. Its buttons say in a few words how each
+of them stands, like "Recruit: 1 left" or "Work: 3 of 6", and explain the rules while the mouse rests on them. The strip
+stays on the same part from town to town. The picture stays in sight above it, except on a low screen, where the two
+take turns and the picture comes first.
+
+- **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
+  for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
+  the same way stand together, with the heroes last. Each of them is a button with their picture, the price, what the
+  squad changes every turn and what it needs, or with what is missing. A gilt frame means that a click recruits at once,
+  a price in red that there is too little gold, and a dark picture that a building is missing. A town of several races
+  shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
-- **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
+- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
   A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
   that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
   for followers who go by themselves is there too.

@@ -10,6 +10,8 @@ and maps carry their own format versions.
 - Unseen land lies under banks of mist instead of darkness, and land out of sight is pale instead of dark. Hills are round
   and green, a few high mountains stand among many low ones, meadows and seas have lighter and darker parts, coasts and
   roads bend, and a battlefield ends in stones and tall grass instead of a line.
+- Celtic, Norse and medieval European villages and towns look different, on the map and from the inside. A place keeps the
+  houses of the faction that started closest to it.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
@@ -38,12 +40,19 @@ and maps carry their own format versions.
   stands beside the field, on the side of those who defend it.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
-- Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
-  guard join the army or sets followers on guard, without a question in between. The small Recruit and Followers buttons
-  there are gone. Those on the world map stay.
+- Recruits, guards and followers of a town are on the town screen itself. A strip below the picture shows recruits, work
+  or guards, and the picture stays in sight. A click recruits, lets a guard join the army or sets followers on guard,
+  without a question in between. The small Recruit and Followers buttons there are gone. Those on the world map stay.
+- Whoever can join right now comes first among the recruits. The rules of recruiting, work and guards show while the mouse
+  rests on the button of each part, and no longer stand above the choices. Long explanations have several short lines.
 - A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
+- That picture shows the whole town at once: the guilds on large lots in front, a paved street from the gate to the well
+  and the keep, and houses that become more with the followers. Ropes stand only where a click builds right now. The first
+  click on such a plot says what it costs, and the second builds. The mouse on a plot lights up its button in the list.
+- The buttons of whatever can be built, recruited, hired or bought show by their colours if that is possible now, waits
+  for gold or another turn, or needs a building first. What stands already has a check mark.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who
   guards it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.

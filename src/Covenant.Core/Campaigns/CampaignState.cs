@@ -405,6 +405,9 @@ public sealed class Site
     /// <summary>The faction that a town belonged to first. Its people stay who they are, whoever rules them. Null where everyone follows the owner.</summary>
     public FactionDef? People { get; set; }
 
+    /// <summary>How they built it. That stays, too. No rule reads this.</summary>
+    public HouseShape Houses { get; init; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
@@ -456,6 +459,7 @@ public sealed class Site
         Name = Name,
         Position = Position,
         People = People,
+        Houses = Houses,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
