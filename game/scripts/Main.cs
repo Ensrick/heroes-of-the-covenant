@@ -550,7 +550,12 @@ public partial class Main : Node
         }
         else if (state.Pending is { } battle)
         {
-            _world.Show(battle.Target);
+            if (_world.IsMoving)
+            {
+                // The camera goes with whoever attacks.
+                _world.Follow(battle.Target);
+            }
+
             WhenArrived(() => OfferBattle(battle));
         }
         else
