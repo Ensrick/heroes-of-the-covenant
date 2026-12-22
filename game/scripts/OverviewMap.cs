@@ -18,7 +18,6 @@ internal sealed partial class OverviewMap : Control
 
     /// <summary>While the computer plays, the world changes many times in a second.</summary>
     private const ulong PauseMs = 150;
-    private static readonly Color Unknown = new("15171c");
     private static readonly Color Edge = new("a5854c");
 
     private TileView? _view;
@@ -169,7 +168,7 @@ internal sealed partial class OverviewMap : Control
         for (int index = 0; index < _grid.Count; index++)
         {
             Land land = _view!.LandOf(_grid.Wrap(_middle.X - (_grid.Width / 2) + (index % _grid.Width), _middle.Y - (_grid.Height / 2) + (index / _grid.Width)));
-            Color color = land.IsUnknown ? Unknown : land.Color.Darkened(land.Fog);
+            Color color = land.IsUnknown ? Land.Unknown : land.Dim(land.Color);
             (pixels[index * 3], pixels[(index * 3) + 1], pixels[(index * 3) + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
         }
 
