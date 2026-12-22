@@ -360,6 +360,17 @@ Steps and 8.8 and 8.5 on random worlds. In the rows with a handicap the two play
 Chaos has no villages on First Steps: 8.3 and 8.9. Whoever moves second won 45 of the 80 decided games there, and chance
 alone often makes such a difference in a hundred games.
 
+[Captives](world.md#captives) from strong lairs are a surprise now and then, and decide no games. The workflow
+"Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
+in a game and free 0.56 captives, so somebody is freed in about every second game. Games end as soon as without
+captives: the middle of them on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes
+easily. A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a
+game.
+
+On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
+first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
+other creatures have moved in.
+
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
