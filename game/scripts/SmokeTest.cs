@@ -102,6 +102,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FindANewLord();
         await BeRaided();
         await FindAnArtifact();
+        await SeeALairGrow();
         await BeAttackedAndLose();
         await TakeAnOpenPlace();
         await RetreatInTime();

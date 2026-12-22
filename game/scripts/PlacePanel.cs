@@ -143,6 +143,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
         _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
             + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {EffectText.Rooms(campaign.RoomAt(site))} of guards." : $". Room for {EffectText.Rooms(campaign.RoomAt(site))}.")
+            + HowTheyGrow(campaign, site)
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : ".") + $"\n{expected}.");
         while (_guards.GetChildCount() < site.Guards.Count)
@@ -165,6 +166,15 @@ internal sealed partial class PlacePanel : VBoxContainer
         }
 
         _guards.Visible = site.Guards.Count > 0;
+    }
+
+    /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>
+    private static string HowTheyGrow(PlayerView campaign, Site site)
+    {
+        (int perLevel, int perSquad) = (campaign.Content.Rules.Wild.TurnsPerLevel, campaign.Content.Rules.Wild.TurnsPerSquad);
+        return !CampaignView.AreGrowing(site) ? string.Empty
+            : $" Every {perLevel} turns each squad here gains a level"
+                + (campaign.AreJoinedByOthers(site) ? $", and {(perSquad == perLevel ? string.Empty : $"every {perSquad} turns ")}another one joins them." : ".");
     }
 
     private void ShowFollowers(PlayerView campaign, Site site, bool isShown, bool recruits, List<string> lines)
@@ -194,6 +204,14 @@ internal sealed partial class PlacePanel : VBoxContainer
         if (site.Guards.Count == 0 && campaign.PlaceOf(site).Kind == PlaceKind.Lair)
         {
             lines.Add("Empty. Some day creatures move in, unless an army is here.");
+        }
+
+        // Out of sight, the last line says it.
+        bool isOld = !isOurs && !campaign.IsInSight(site.Position);
+        bool haveGrown = isOld && campaign.HaveGrownSince(site, campaign.SeenOn(site));
+        if (CampaignView.AreGrowing(site) && !haveGrown)
+        {
+            lines.Add("Its guards grow stronger with time.");
         }
 
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[campaign.Viewer].Faction))
@@ -232,9 +250,9 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(visitors);
         }
 
-        if (!isOurs && !campaign.IsInSight(site.Position))
+        if (isOld)
         {
-            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
+            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}." + (haveGrown ? " By now its guards are probably stronger." : string.Empty));
         }
     }
 }
