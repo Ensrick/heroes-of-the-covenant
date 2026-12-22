@@ -28,7 +28,7 @@ internal static class EffectText
             (unit.Mana > 0, "Casts spells"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
-            (unit.Stealthy, "Hard to see: others do not notice them in an army, and an army of nobody else is only seen from the next tile"),
+            (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
             (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
@@ -178,8 +178,9 @@ internal static class EffectText
         return string.Join(", ", who);
     }
 
-    /// <summary>Like "4 tiles away".</summary>
-    public static string Away(int distance) => distance <= Torus.DiagonalStep ? "the next tile" : $"{Hundredths(distance)} tiles away";
+    /// <summary>Like "4 tiles away". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
+    public static string Away(int distance) =>
+        $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles away";
 
     private static string Name(UnitRole role) => role switch
     {
@@ -222,7 +223,7 @@ internal static class EffectText
             (artifact.Army is not null, $"{Describe(artifact.Army)} for the whole army"),
             (artifact.Bearer is not null, Describe(artifact.Bearer)),
             (artifact.March > 0, $"+{artifact.March} movement for the army"),
-            (artifact.Sight > 0, $"the army sees {Hundredths(artifact.Sight)} tiles farther"),
+            (artifact.Sight > 0, $"the army sees {Tiles(artifact.Sight)} tiles farther"),
             (artifact.Healing > 0, $"the army heals {artifact.Healing / 100}% more per turn"),
             (artifact.Mana > 0, $"+{artifact.Mana} mana"),
         ];
@@ -243,8 +244,8 @@ internal static class EffectText
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
     private static string Tenths(int thousandths) => Number(thousandths / 1000f);
 
-    /// <summary>A tile of open ground on the world map is 100 movement points.</summary>
-    private static string Hundredths(int points) => Number(points / 100f);
+    /// <summary>So many tiles of open ground on the world map.</summary>
+    private static string Tiles(int points) => Number((float)points / Torus.StraightStep);
 
     private static string Number(float value) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{value:0.#}");
 }

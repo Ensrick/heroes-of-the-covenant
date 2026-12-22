@@ -17,7 +17,7 @@ internal sealed partial class EditorScreen : Node
     /// <summary>Painting changes the map many times a second. The file and the search for problems can wait that long.</summary>
     private const double SecondsBetweenFiles = 0.3;
 
-    private static readonly int[] BrushSizes = [1, 3, 5, 9];
+    private static readonly int[] BrushSizes = [1, 3, 5, 9, 17];
 
     private readonly GameContent _content;
     private readonly MapFolder _folder;
@@ -42,7 +42,7 @@ internal sealed partial class EditorScreen : Node
     private readonly List<Tool> _tools = [];
     private readonly List<Button> _brushes = [];
     private Tool _tool;
-    private int _brush = BrushSizes[1];
+    private int _brush = BrushSizes[2];
 
     /// <summary>Where the map is kept. Null for a new one, until its first change.</summary>
     private string? _file;

@@ -187,6 +187,13 @@ public partial class WorldView : TileView
             view.IsInSight(tile) ? 0 : Fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
     }
 
+    /// <summary>Where the figure of an army on this tile can be clicked.</summary>
+    internal Vector2 ArmyOnScreen(GridPoint tile)
+    {
+        Vector2 foot = FootOfArmy(tile, Vector2.Zero);
+        return ToScreen(tile, above: 30 - foot.Y, aside: foot.X);
+    }
+
     /// <summary>The middle of the sign of the first traveller on a tile, or of another one, on the screen.</summary>
     internal Vector2 TravellerOnScreen(GridPoint tile, int number = 0)
     {
@@ -216,7 +223,7 @@ public partial class WorldView : TileView
             Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
 
             // The goal has to show around what stands there.
-            float size = !isLast ? 0.36f : PlaceOn(tile) is { } goal ? FrameAround(goal) * 1.25f : view.ArmyAt(tile) is null ? 0.75f : 1.1f / Step;
+            float size = !isLast ? 0.45f : PlaceOn(tile) is { } goal ? FrameAround(goal) * 1.25f : view.ArmyAt(tile) is null ? 0.95f : 1.1f / Step;
             DrawDiamond(centre, size, color with { A = 0.85f });
         }
 

@@ -14,7 +14,7 @@ public class RealmTests
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly PlaceDef Temple = Content.Places["base:temple"];
-    private static readonly GridPoint PlacePosition = new(4, 2);
+    private static readonly GridPoint PlacePosition = new(8, 4);
 
     /// <summary>The level changes what the same places pay to computer players, and nothing for a human.</summary>
     [Fact]
@@ -24,7 +24,7 @@ public class RealmTests
         Assert.Contains(Content.Rules.Difficulties, level => level.Income > FixedMath.Whole);
         foreach (DifficultyDef level in Content.Rules.Difficulties)
         {
-            Campaign campaign = CampaignTests.Map(TempleWith(), TempleWith() with { Id = "other", X = 8 }).StartCampaign(Content, seed: 1, humanStart: 0, level);
+            Campaign campaign = CampaignTests.Map(TempleWith(), TempleWith() with { Id = "other", X = 16 }).StartCampaign(Content, seed: 1, humanStart: 0, level);
             campaign.State.Sites[0].Owner = 0;
             campaign.State.Sites[1].Owner = 1;
             Assert.Equal((Temple.Income, FixedMath.ApplyBasisPoints(Temple.Income, level.Income)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
@@ -70,7 +70,7 @@ public class RealmTests
     {
         Campaign campaign = WithTemple("base:ogre");
         Squad inside = campaign.State.Armies[0].Squads[0];
-        Squad outside = CampaignTests.Reinforcement(campaign, new GridPoint(8, 8), squads: 1).Squads[0];
+        Squad outside = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 1).Squads[0];
         Assert.Equal(Content.Rules.HealingPerTurn, HealingOf(outside));
         Assert.Equal(Content.Rules.HealingPerTurn + Temple.Healing, HealingOf(inside));
 
@@ -95,7 +95,7 @@ public class RealmTests
         Assert.Equal(Content.Rules.StartingGold - Content.Units[Cheapest].Price, campaign.State.Players[0].Gold);
 
         CampaignTests.PlayRound(campaign);
-        campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 2)));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(12, 4)));
         Army second = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.NotSame(army, second);
         Assert.Equal((0, PlacePosition), (second.Owner, second.Position));
@@ -175,7 +175,7 @@ public class RealmTests
 
         Army recruits = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.True(campaign.Map.Grid.AreAdjacent(PlacePosition, recruits.Position));
-        Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(8, 8))).IsDone);
+        Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(16, 16))).IsDone);
 
         CampaignTests.PlayRound(campaign);
         foreach (GridPoint direction in Torus.Directions)
@@ -190,7 +190,7 @@ public class RealmTests
     [Fact]
     public void An_army_takes_every_undefended_place_on_its_way()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 3);
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 5);
         Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith()] });
         Site temple = campaign.State.Sites[0];
         temple.Owner = 1;
@@ -205,7 +205,7 @@ public class RealmTests
     [InlineData(6, BattleOutcome.AttackerWins)]
     public void An_army_at_its_own_place_fights_side_by_side_with_the_garrison(int attackers, BattleOutcome outcome)
     {
-        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", attackers == 1 ? 1 : 5), attackers)], [new SquadSpec("base:warlord")], distance: 12);
+        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", attackers == 1 ? 1 : 5), attackers)], [new SquadSpec("base:warlord")], distance: 24);
         Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:light-infantry"), new SquadSpec("base:archer"))] });
         Site temple = campaign.State.Sites[0];
         temple.Owner = 1;
@@ -230,7 +230,7 @@ public class RealmTests
     public void A_champion_who_falls_is_carried_off_the_field_unless_their_side_loses(BattleOutcome outcome)
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Duel(
-            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 3));
+            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 6));
         Army army = campaign.State.Armies[0];
         Squad lord = army.Squads[0];
         lord.FigureHealth[0] = 1;
@@ -275,18 +275,18 @@ public class RealmTests
     [Fact]
     public void The_computer_frees_a_temple_before_it_robs_a_lair()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 14) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 4)], distance: 28) with
         {
             Sites =
             [
-                new MapSite("den", "base:wolf-den", "Den", 18, 2, 500, [new SquadSpec("base:wolf")]),
-                new MapSite("temple", "base:temple", "Temple", 12, 2, 0, [new SquadSpec("base:wolf")]),
+                new MapSite("den", "base:wolf-den", "Den", 36, 4, 500, [new SquadSpec("base:wolf")]),
+                new MapSite("temple", "base:temple", "Temple", 24, 4, 0, [new SquadSpec("base:wolf")]),
             ],
         };
         Campaign campaign = CampaignTests.Start(map);
         campaign.Execute(new EndTurn());
         BattleResolved first = CampaignTests.PlayOthers(campaign).OfType<BattleResolved>().First();
-        Assert.Equal(new GridPoint(12, 2), first.Target);
+        Assert.Equal(new GridPoint(24, 4), first.Target);
     }
 
     [Fact]
@@ -294,9 +294,9 @@ public class RealmTests
     {
         // Nobody would dare to attack the human, so all the turns are played.
         SquadSpec[] strong = [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 11)];
-        MapFile map = CampaignTests.Duel(strong, [new SquadSpec("base:warlord")], distance: 14) with
+        MapFile map = CampaignTests.Duel(strong, [new SquadSpec("base:warlord")], distance: 28) with
         {
-            Sites = [new MapSite("temple", "base:temple", "Temple", 18, 2, 0, [])],
+            Sites = [new MapSite("temple", "base:temple", "Temple", 36, 4, 0, [])],
         };
         Campaign campaign = CampaignTests.Start(map with { Sites = [.. map.Sites, Capital(20, 20)] });
 
@@ -360,13 +360,13 @@ public class RealmTests
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), new SquadSpec("base:wolf-rider")], distance: 14) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord"), new SquadSpec("base:wolf-rider")], distance: 28) with
         {
             Sites =
             [
-                new MapSite("capital", "base:capital", "Capital", 14, 2, 0, []),
-                new MapSite("temple", "base:temple", "Temple", 17, 5, 0, []),
-                new MapSite("village", "base:village", "Village", 14, 8, 0, []),
+                new MapSite("capital", "base:capital", "Capital", 28, 4, 0, []),
+                new MapSite("temple", "base:temple", "Temple", 34, 10, 0, []),
+                new MapSite("village", "base:village", "Village", 28, 16, 0, []),
             ],
         };
         Campaign campaign = CampaignTests.Start(map);
@@ -397,7 +397,7 @@ public class RealmTests
     /// <summary>A game in which the first player already stands at a place of their own, and owns a capital far away.</summary>
     private static Campaign With(MapSite place, string[] squads)
     {
-        MapFile map = CampaignTests.Duel([.. squads.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 14);
+        MapFile map = CampaignTests.Duel([.. squads.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 28);
         Campaign campaign = CampaignTests.Start(map with { Sites = [place, Capital(4, 20)] });
         campaign.State.Sites[1].Owner = 0;
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, PlacePosition)).IsDone);

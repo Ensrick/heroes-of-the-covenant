@@ -16,9 +16,9 @@ public class LordTests
     [Fact]
     public void A_faction_goes_on_without_its_lord()
     {
-        Campaign campaign = AgainstOgres(new MapSite("temple", "base:temple", "Temple", 2, 8, 0, []));
+        Campaign campaign = AgainstOgres(new MapSite("temple", "base:temple", "Temple", 4, 16, 0, []));
         campaign.State.Sites[0].Owner = 0;
-        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 3);
+        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(32, 32), squads: 3);
         IReadOnlyList<CampaignEvent> events = LoseTheLord(campaign);
         Assert.Contains(new LordFell(0), events);
         Assert.DoesNotContain(new PlayerDefeated(0), events);
@@ -40,7 +40,7 @@ public class LordTests
     [InlineData("base:village", "order", false)]
     public void Without_an_army_only_a_town_whose_people_would_join_keeps_a_player_in_the_game(string place, string people, bool goesOn)
     {
-        Campaign campaign = AgainstOgres([new MapSite("last", place, "Last", 14, 18, 0, [])], people);
+        Campaign campaign = AgainstOgres([new MapSite("last", place, "Last", 28, 36, 0, [])], people);
         Site last = campaign.State.Sites[0];
         last.Owner = 0;
         last.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1));
@@ -59,7 +59,7 @@ public class LordTests
     {
         Campaign campaign = WithLastTown();
         Army army = campaign.State.Armies[0];
-        IReadOnlyList<CampaignEvent> events = campaign.Execute(new MoveArmy(army.Id, new GridPoint(14, 3))).Events;
+        IReadOnlyList<CampaignEvent> events = campaign.Execute(new MoveArmy(army.Id, new GridPoint(28, 6))).Events;
         Assert.Contains(new PlayerDefeated(1), events);
         Assert.Contains(new CampaignEnded(0), events);
         Assert.Equal(campaign.State.Sites[0].Position, army.Position);
@@ -73,7 +73,7 @@ public class LordTests
         {
             Id = campaign.State.TakeId(),
             Owner = Player.Nobody,
-            Position = new GridPoint(14, 4),
+            Position = new GridPoint(28, 8),
             Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:wolf", level: 1)],
         });
         campaign.Execute(new EndTurn());
@@ -87,7 +87,7 @@ public class LordTests
     public void Any_champion_of_the_faction_can_follow_a_fallen_lord()
     {
         Campaign campaign = AgainstOgres();
-        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 1);
+        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(32, 32), squads: 1);
         Squad heir = Squad.Fresh(Content, campaign.State.TakeId(), "base:warlord", level: 1, faith: "base:chaos");
         Squad enemy = Squad.Fresh(Content, campaign.State.TakeId(), Captain, level: 1);
         others.Squads.Add(heir);
@@ -110,7 +110,7 @@ public class LordTests
     public void A_lord_needs_nothing_and_the_others_in_their_army_need_less()
     {
         Campaign campaign = AgainstOgres();
-        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 0);
+        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(32, 32), squads: 0);
         Squad heir = Squad.Fresh(Content, campaign.State.TakeId(), Captain, level: 1);
         others.Squads.AddRange([heir, .. Enumerable.Range(0, 5).Select(_ => NewRiders())]);
         campaign.State.Armies[0].Squads.AddRange([NewRiders(), NewRiders()]);
@@ -131,7 +131,7 @@ public class LordTests
     [Fact]
     public void A_lord_learns_faster_than_other_champions()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec(Captain), new SquadSpec(Riders, 5)], [new SquadSpec("base:goblin")], distance: 3);
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec(Captain), new SquadSpec(Riders, 5)], [new SquadSpec("base:goblin")], distance: 6);
         Campaign campaign = CampaignTests.Start(map);
         Army army = campaign.State.Armies[0];
         campaign.Execute(new MoveArmy(army.Id, campaign.State.Armies[1].Position));
@@ -146,7 +146,7 @@ public class LordTests
     {
         MapEvent news = new("news", "News", 1, 1, new EventCause(Player: 1, Fallen: 0), new EventEffect("Their lord is dead."));
         Campaign campaign = AgainstOgres([], "order", news);
-        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(16, 16), squads: 0);
+        Army others = CampaignTests.Reinforcement(campaign, new GridPoint(32, 32), squads: 0);
         others.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), Captain, level: 1));
         LoseTheLord(campaign);
         Assert.True(campaign.Execute(new PromoteLord(others.Squads[0].Id)).IsDone);
@@ -156,7 +156,7 @@ public class LordTests
     [Fact]
     public void The_computer_promotes_its_strongest_champion_at_once()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec(Captain, 4), new SquadSpec(Captain, 2)], [new SquadSpec("base:warlord")], distance: 12);
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec(Captain, 4), new SquadSpec(Captain, 2)], [new SquadSpec("base:warlord")], distance: 24);
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Players[0].Lord = null;
         Assert.Equal(new LordPromoted(0, campaign.State.Armies[0].Squads[1].Id), CampaignAi.Step(campaign)[0]);
@@ -185,9 +185,9 @@ public class LordTests
     /// <param name="south">The faith of the third one. All towns close to them belong to their people.</param>
     private static Campaign AgainstOgres(IReadOnlyList<MapSite> sites, string south, params MapEvent[] events)
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [.. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 6)], distance: 3);
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [.. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 6)], distance: 6);
         FactionDef third = map.Starts[0].Faction with { Id = "test:third", Name = "Third", Faith = $"base:{south}", Culture = "base:celtic" };
-        return CampaignTests.Start(map with { Starts = [.. map.Starts, new MapStart(third, 14, 14, [new SquadSpec("base:wolf")])], Sites = sites, Events = events });
+        return CampaignTests.Start(map with { Starts = [.. map.Starts, new MapStart(third, 28, 28, [new SquadSpec("base:wolf")])], Sites = sites, Events = events });
     }
 
     private static IReadOnlyList<CampaignEvent> LoseTheLord(Campaign campaign)
@@ -196,16 +196,16 @@ public class LordTests
         return campaign.Execute(new FightAutomatically()).Events;
     }
 
-    /// <summary>The second player has nothing left but an open town of their own people. The army of the first one stands two tiles south of it.</summary>
+    /// <summary>The second player has nothing left but an open town of their own people. The army of the first one stands four tiles south of it.</summary>
     private static Campaign WithLastTown()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [new SquadSpec("base:warlord")], distance: 12) with
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [new SquadSpec("base:warlord")], distance: 24) with
         {
-            Sites = [new MapSite("last", "base:capital", "Last town", 14, 5, 0, [])],
+            Sites = [new MapSite("last", "base:capital", "Last town", 28, 10, 0, [])],
         };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 1;
-        campaign.State.Armies[0].Position = new GridPoint(14, 7);
+        campaign.State.Armies[0].Position = new GridPoint(28, 14);
         campaign.State.Armies.RemoveAt(1);
         campaign.State.Players[1].Lord = null;
         return campaign;

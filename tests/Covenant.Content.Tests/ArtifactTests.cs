@@ -12,7 +12,7 @@ public class ArtifactTests
     private const string Banner = "base:war-banner";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
-    private static readonly GridPoint Cave = new(4, 2);
+    private static readonly GridPoint Cave = new(8, 4);
 
     /// <summary>
     /// Every merchant sets out with one of them, so the lairs hold the others. However many merchants there are, they carry at
@@ -30,7 +30,7 @@ public class ArtifactTests
             HashSet<string> carriers = [];
             for (ulong seed = 1; seed <= 5; seed++)
             {
-                Campaign campaign = MapGenerator.Generate(content, new MapSettings(64, content.ReadyMadeFactions()), seed).StartCampaign(content, seed, humanStart: 0);
+                Campaign campaign = MapGenerator.Generate(content, new MapSettings(128, content.ReadyMadeFactions()), seed).StartCampaign(content, seed, humanStart: 0);
                 Artifact[] artifacts = [.. campaign.State.Artifacts.OrderBy(artifact => artifact.Id, StringComparer.Ordinal)];
                 Traveller[] merchants = [.. campaign.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Merchant)];
                 string[] carried = [.. merchants.Select(merchant => merchant.Artifact).OfType<string>()];
@@ -82,7 +82,7 @@ public class ArtifactTests
         Campaign campaign = Start([new SquadSpec("base:captain", 5), new SquadSpec("base:heavy-cavalry", 5), new SquadSpec("base:heavy-cavalry", 5)]);
         Artifact banner = CarriedBy(campaign, campaign.State.Players[1].Lord);
         Army riders = campaign.State.Armies[0];
-        Army captain = new() { Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(2, 12), Squads = [riders.Squads[0]] };
+        Army captain = new() { Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(4, 24), Squads = [riders.Squads[0]] };
         riders.Squads.RemoveAt(0);
         campaign.State.Armies.Add(captain);
         Beat(campaign, riders);
@@ -125,7 +125,7 @@ public class ArtifactTests
 
         static int Share(int value, int more) => FixedMath.ApplyBasisPoints(value, FixedMath.Whole + more);
 
-        static int Sight(Campaign campaign) => Torus.StraightStep * Enumerable.Range(0, 12).Last(distance => campaign.Sees(0, new GridPoint(2, 2 + distance)));
+        static int Sight(Campaign campaign) => Torus.StraightStep * Enumerable.Range(0, 24).Last(distance => campaign.Sees(0, new GridPoint(4, 4 + distance)));
 
         static BattleSquad[] InBattle(Campaign campaign)
         {
@@ -152,8 +152,8 @@ public class ArtifactTests
     /// <summary>The first player stands before a cave that holds the banner and nobody guards, the second one right behind it.</summary>
     private static Campaign Start(IReadOnlyList<SquadSpec> squads)
     {
-        MapFile map = CampaignTests.Duel(squads, [new SquadSpec("base:warlord")], distance: 3);
-        MapStart third = new(map.Starts[1].Faction with { Culture = map.Starts[0].Faction.Culture }, 14, 14, map.Starts[1].Squads);
+        MapFile map = CampaignTests.Duel(squads, [new SquadSpec("base:warlord")], distance: 6);
+        MapStart third = new(map.Starts[1].Faction with { Culture = map.Starts[0].Faction.Culture }, 28, 28, map.Starts[1].Squads);
         Campaign campaign = CampaignTests.Start(map with
         {
             Starts = [.. map.Starts, third],

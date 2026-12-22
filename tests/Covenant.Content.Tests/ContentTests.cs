@@ -75,7 +75,7 @@ public sealed class ContentTests : IDisposable
         Assert.Equal("Tide Folk", faction.Name);
         Assert.Equal("Giant Archer", content.Units["mod:giant-archer"].Name);
 
-        MapFile map = MapGenerator.Generate(content, new MapSettings(64, content.ReadyMadeFactions()), 1);
+        MapFile map = MapGenerator.Generate(content, new MapSettings(128, content.ReadyMadeFactions()), 1);
         Assert.Equal(content.ReadyMadeFactions(), map.Starts.Select(start => start.Faction));
     }
 
@@ -317,17 +317,17 @@ public sealed class ContentTests : IDisposable
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
         MapFile map = CampaignTests.Map();
-        string[] sea = [.. map.Rows.Select((row, y) => y == 2 ? "." + new string('~', 3) + row[4..] : row)];
+        string[] sea = [.. map.Rows.Select((row, y) => y == 4 ? ".." + new string('~', 6) + row[8..] : row)];
         MapFile coast = map with { Rows = sea, Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" } };
-        Assert.Contains("start of 'Order' at (2, 2) is on ground that nobody can enter", Problem(coast), StringComparison.Ordinal);
+        Assert.Contains("start of 'Order' at (4, 4) is on ground that nobody can enter", Problem(coast), StringComparison.Ordinal);
         Assert.Contains("unknown terrain ''", Problem(map with { Legend = new Dictionary<string, string> { ["."] = null! } }), StringComparison.Ordinal);
         Assert.Contains("outside the map", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 99 }] }), StringComparison.Ordinal);
-        Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 2, Y = 2 }] }), StringComparison.Ordinal);
-        Assert.Contains("'den' shares its tile", Problem(map with { Sites = [new MapSite("den", "base:wolf-den", "Den", 2, 2, 0, [])] }), StringComparison.Ordinal);
-        Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 24)] }), StringComparison.Ordinal);
+        Assert.Contains("shares its tile", Problem(map with { Starts = [map.Starts[0], map.Starts[1] with { X = 4, Y = 4 }] }), StringComparison.Ordinal);
+        Assert.Contains("'den' shares its tile", Problem(map with { Sites = [new MapSite("den", "base:wolf-den", "Den", 4, 4, 0, [])] }), StringComparison.Ordinal);
+        Assert.Contains("not in the legend", Problem(map with { Rows = [.. map.Rows.Skip(1), new string('?', 48)] }), StringComparison.Ordinal);
         Assert.Contains("format version 9", Problem(map with { FormatVersion = 9 }), StringComparison.Ordinal);
-        Assert.Contains("unknown place, 'mod:ruin'", Problem(map with { Sites = [new MapSite("ruin", "mod:ruin", "Ruin", 4, 2, 0, [])] }), StringComparison.Ordinal);
-        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, -5, [])] }), StringComparison.Ordinal);
+        Assert.Contains("unknown place, 'mod:ruin'", Problem(map with { Sites = [new MapSite("ruin", "mod:ruin", "Ruin", 8, 4, 0, [])] }), StringComparison.Ordinal);
+        Assert.Contains("loot of -5", Problem(map with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, -5, [])] }), StringComparison.Ordinal);
 
         string Problem(MapFile broken) => Assert.Single(broken.Check(content));
     }
@@ -374,7 +374,7 @@ public sealed class ContentTests : IDisposable
     public void A_loaded_game_continues_exactly_like_the_original()
     {
         (string file, MapFile map, Campaign original) = NewGame();
-        original.Execute(new MoveArmy(original.State.Armies[0].Id, new GridPoint(4, 2)));
+        original.Execute(new MoveArmy(original.State.Armies[0].Id, new GridPoint(8, 4)));
         Assert.NotNull(original.State.Pending);
 
         SaveFile.Write(file, map, original.State);
@@ -421,7 +421,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("no end", Problem(state => state.Winner = 7), StringComparison.Ordinal);
         Assert.Contains("who does not exist", Problem(state => state.Sites[0].Owner = 2), StringComparison.Ordinal);
         Assert.Contains("started where nobody can be", Problem(state => state.Starts.RemoveAt(0)), StringComparison.Ordinal);
-        Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
+        Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = new GridPoint(198, 4)), StringComparison.Ordinal);
         Assert.Contains("where it cannot be", Problem(state => state.Armies[0].Position = state.Armies[1].Position), StringComparison.Ordinal);
         Assert.Contains("no squads", Problem(state => state.Armies[0].Squads.Clear()), StringComparison.Ordinal);
         Assert.Contains("the artifact 'mod:stone'", Problem(state => state.Artifacts.Add(new Artifact { Id = "mod:stone" })), StringComparison.Ordinal);
@@ -431,7 +431,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("unknown faith, 'mod:none'", Problem(state => state.Armies[0].Squads[0] = new Squad { Id = 1, Unit = "base:wolf", Faith = "mod:none", FigureHealth = [100] }), StringComparison.Ordinal);
         Assert.Contains("same id", Problem(state => state.NextId = 1), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);
-        Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(9, 9))), StringComparison.Ordinal);
+        Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(18, 18))), StringComparison.Ordinal);
         Assert.Contains("$.state.armies[2] must not be null", Problem(state => state.Armies.Add(null!)), StringComparison.Ordinal);
         Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, "ruin")))), StringComparison.Ordinal);
         Assert.Contains("no loaded pack provides the place 'mod:ruin'", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, state.Sites[0].Id)))), StringComparison.Ordinal);
@@ -442,7 +442,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Host = 2), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Site = "nowhere"), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", FigureHealth = [100] })), StringComparison.Ordinal);
-        Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Position = new GridPoint(99, 2)), StringComparison.Ordinal);
+        Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Position = new GridPoint(198, 4)), StringComparison.Ordinal);
         Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Goal = "nowhere"), StringComparison.Ordinal);
         Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Site = state.Sites[0].Id), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state =>
@@ -579,7 +579,7 @@ public sealed class ContentTests : IDisposable
 
     private (string File, MapFile Map, Campaign Campaign) NewGame()
     {
-        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 4, 2, 150, [new SquadSpec("base:wolf")]));
+        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:wolf")]));
         return (Path.Combine(_folder, "game.save.json"), map, CampaignTests.Start(map));
     }
 
