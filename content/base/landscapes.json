@@ -1,0 +1,8 @@
+[
+  { "id": "base:mixed", "name": "Mixed land", "sea": 18, "hills": 11, "mountains": 7, "woods": 32, "marshes": 20 },
+  { "id": "base:plains", "name": "Open plains", "sea": 8, "hills": 6, "mountains": 3, "woods": 14, "marshes": 8 },
+  { "id": "base:woods", "name": "Deep woods", "sea": 10, "hills": 9, "mountains": 5, "woods": 62, "marshes": 10 },
+  { "id": "base:highlands", "name": "Highlands", "sea": 8, "hills": 26, "mountains": 15, "woods": 24, "marshes": 8 },
+  { "id": "base:coasts", "name": "Coasts", "sea": 34, "hills": 7, "mountains": 4, "woods": 30, "marshes": 6 },
+  { "id": "base:wetlands", "name": "Wetlands", "sea": 20, "hills": 5, "mountains": 3, "woods": 52, "marshes": 45 }
+]

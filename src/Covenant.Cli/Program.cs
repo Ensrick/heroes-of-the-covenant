@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Diagnostics;
 using Covenant.Cli;
@@ -5,6 +6,7 @@ using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 const string Usage = """
     covenant validate [packs]                    Check every content file and map.
@@ -15,7 +17,8 @@ const string Usage = """
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
-    covenant mapcheck [count] [players]          Generate many maps and report how it went.
+    covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
+                                                 far the first two players are from each other.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
@@ -236,13 +239,15 @@ static int CheckMaps(string[] options)
     GameContent content = ContentLoader.Load(OrAll());
     int players = options.Length > 1 ? int.Parse(options[1]) : 2;
     int size = MapSettings.SizeFor(players);
+    LandscapeDef? landscape = options.Length > 2 ? content.Landscapes[options[2]] : null;
     int failed = 0;
+    ConcurrentBag<MapFile> worlds = [];
     Stopwatch watch = Stopwatch.StartNew();
     Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
     {
         try
         {
-            MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, players, (ulong)seed)), (ulong)seed);
+            worlds.Add(MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, players, (ulong)seed), landscape), (ulong)seed));
         }
         catch (InvalidOperationException error)
         {
@@ -251,6 +256,14 @@ static int CheckMaps(string[] options)
         }
     });
     Console.WriteLine($"{count - failed} of {count} seeds gave a valid map of {size} tiles for {players} players, in {watch.Elapsed.TotalSeconds:F1} s.");
+    foreach (IGrouping<string, MapFile> group in worlds.GroupBy(world => world.Name.Split(": ")[^1]).OrderBy(group => group.Key, StringComparer.Ordinal))
+    {
+        // The length of a road says more than the distance on paper.
+        int[] ways = [.. group.Select(world => Pathfinder.CostsFrom(world.BuildWorld(content), new GridPoint(world.Starts[0].X, world.Starts[0].Y))[(world.Starts[1].Y * size) + world.Starts[1].X]).Order()];
+        Console.WriteLine($"{group.Key}: {ways.Length} worlds, from start 1 to start 2 {ways[ways.Length / 10]} / {ways[ways.Length / 2]} / {ways[ways.Length * 9 / 10]} movement points, "
+            + $"{group.Average(world => world.Sites.Count(site => content.Places[site.Place].Kind == PlaceKind.Hamlet)) / players:F1} hamlets for each player.");
+    }
+
     return failed == 0 ? 0 : 1;
 }
 

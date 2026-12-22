@@ -1713,6 +1713,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Choose your rivals");
         Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
+        Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == GameSession.LoadContent().Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
@@ -1746,10 +1747,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         FactionDef shown = Summary().Faction!;
+        Select(Land!, "Highlands");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
         GameSession session = main.Session!;
+        Check(session.Map.Name.EndsWith(": Highlands", StringComparison.Ordinal) && main.Message.StartsWith(session.Map.Name, StringComparison.Ordinal), $"the world has the land that the player chose, and says so, not \"{main.Message}\"");
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
         Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
         Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
@@ -2738,7 +2741,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private static IEnumerable<T> Find<T>(Node within)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
 
-    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+    /// <summary>All lists in the open window but that for the land, which only random worlds have.</summary>
+    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog).Where(list => list != Land);
+
+    /// <summary>The list that says what most of a random world looks like.</summary>
+    private OptionButton? Land => Find<OptionButton>(main.Dialog).SingleOrDefault(list => list.TooltipText == NewGameForm.AboutLand);
 
     /// <summary>What the window before a game says about the faction of the player.</summary>
     private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(VBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();

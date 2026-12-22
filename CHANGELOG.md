@@ -321,3 +321,6 @@ and maps carry their own format versions.
 - One page "How to play", which F1 leads to.
 - A small banner above every squad in a battle, in the colour of its side and cut as its culture likes it. A crown marks a
   lord and a star every other champion. A click on a banner means its squad.
+- Random worlds have one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts or wetlands. You
+  choose it or leave it to luck, and the first line of a game names it. In a duel the way to your rival is not always
+  equally long any more.

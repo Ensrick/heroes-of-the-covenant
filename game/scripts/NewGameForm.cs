@@ -11,6 +11,9 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>In a random world. A map says itself how many there are.</summary>
     private const int MostRivals = 7;
 
+    /// <summary>The explanation of the list that chooses the land.</summary>
+    internal const string AboutLand = "What most of the world looks like. Armies are slow in woods, hills and marshes, and nobody crosses the open sea.";
+
     private readonly GameContent _content;
     private readonly MapFile? _map;
 
@@ -27,6 +30,8 @@ internal sealed partial class NewGameForm : VBoxContainer
     private readonly FactionSummary _summary;
     private readonly Button _surprise;
     private readonly OptionButton _rivals;
+    private readonly OptionButton _land;
+    private readonly List<LandscapeDef> _landscapes;
 
     /// <summary>Whom the player meets, in one line. The lists for it only open for whoever wants to choose.</summary>
     private readonly Label _others = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -53,6 +58,10 @@ internal sealed partial class NewGameForm : VBoxContainer
         DifficultyDef usual = UsualDifficulty(content);
         _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().First(level => level.Item == usual).Index);
         _difficulty.ItemSelected += _ => Refresh();
+
+        _landscapes = [.. content.Landscapes.Values.OrderBy(landscape => landscape.Name, StringComparer.Ordinal)];
+        _land = Widgets.Choice([FactionPicks.Open, .. _landscapes.Select(landscape => landscape.Name)], _landscapes.FindIndex(landscape => landscape.Id == Settings.Landscape) + 1);
+        _land.TooltipText = AboutLand;
 
         AddFirstRow(starts);
         FactionTable you = new();
@@ -95,6 +104,9 @@ internal sealed partial class NewGameForm : VBoxContainer
     public static DifficultyDef UsualDifficulty(GameContent content) =>
         content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.IsFair).First();
 
+    /// <summary>What most of the random world looks like. Null when luck shall decide.</summary>
+    private LandscapeDef? Landscape => _land.Selected == 0 ? null : _landscapes[_land.Selected - 1];
+
     /// <summary>How many take part, with the player.</summary>
     private int Count { get; set; }
 
@@ -108,9 +120,10 @@ internal sealed partial class NewGameForm : VBoxContainer
             return GameSession.OnMap(_content, _map.WithFactions(_content, _wishes, seed), _start, seed, Difficulty);
         }
 
+        Settings.Landscape = Landscape?.Id ?? string.Empty;
         Settings.Rivals = Count - 1;
         Settings.Factions = [.. _wishes.Select(wish => wish.ToString())];
-        return GameSession.InRandomWorld(_content, _wishes[..Count], seed, Difficulty);
+        return GameSession.InRandomWorld(_content, _wishes[..Count], Landscape, seed, Difficulty);
     }
 
     /// <summary>In a random world: what was chosen the last time, and at first the ready-made factions, with everybody else left to luck.</summary>
@@ -135,6 +148,12 @@ internal sealed partial class NewGameForm : VBoxContainer
             };
             row.AddChild(new Label { Text = "You take the place of" });
             row.AddChild(leader);
+        }
+
+        if (_map is null)
+        {
+            row.AddChild(new Label { Text = "Land" });
+            row.AddChild(Fixed(_land, 150));
         }
 
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });

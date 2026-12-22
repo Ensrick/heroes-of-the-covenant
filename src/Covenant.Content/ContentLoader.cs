@@ -39,6 +39,7 @@ public static partial class ContentLoader
         Dictionary<string, RaceDef> races = [];
         Dictionary<string, FactionDef> factions = [];
         Dictionary<string, TerrainDef> terrains = [];
+        Dictionary<string, LandscapeDef> landscapes = [];
         Dictionary<string, UnitDef> units = [];
         Dictionary<string, PlaceDef> places = [];
         Dictionary<string, DistrictDef> districts = [];
@@ -58,6 +59,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "races.json"), races, race => race.Id, [], problems);
             Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
             Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
+            Collect(Path.Combine(folder, "landscapes.json"), landscapes, landscape => landscape.Id, [], problems);
             Collect(Path.Combine(folder, "places.json"), places, place => place.Id, [], problems);
             Collect(Path.Combine(folder, "districts.json"), districts, district => district.Id, [], problems);
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
@@ -115,6 +117,7 @@ public static partial class ContentLoader
             Races = races.ToFrozenDictionary(),
             Factions = factions.ToFrozenDictionary(),
             Terrains = terrains.ToFrozenDictionary(),
+            Landscapes = landscapes.ToFrozenDictionary(),
             Units = units.ToFrozenDictionary(),
             Places = places.ToFrozenDictionary(),
             Districts = districts.ToFrozenDictionary(),
