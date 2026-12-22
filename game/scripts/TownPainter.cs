@@ -15,25 +15,56 @@ internal enum PlotState
 /// <param name="Extends">Whether it extends another building.</param>
 internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends);
 
+/// <summary>Where the lots of a town lie, in points of the view.</summary>
+/// <param name="RowHeight">From one row to the next. There is a street between them, with room for the names of the lots.</param>
+internal readonly record struct TownPlan(int Columns, float RowHeight)
+{
+    /// <summary>The middle of a lot. Those of every second row lie between those of the row before.</summary>
+    public Vector2 CentreOf(int lot)
+    {
+        int row = lot / Columns;
+        return new Vector2(((lot % Columns) + 0.5f + (row % 2 * 0.5f)) * TownPainter.LotWidth, row * RowHeight);
+    }
+
+    /// <summary>The corners of a lot: at the back, on the right, in front and on the left.</summary>
+    public Vector2[] CornersOf(int lot)
+    {
+        Vector2 centre = CentreOf(lot);
+        Vector2 half = new(TownPainter.Reach * Ground.TileWidth, TownPainter.Reach * Ground.TileHeight);
+        return [centre - new Vector2(0, half.Y), centre + new Vector2(half.X, 0), centre + new Vector2(0, half.Y), centre - new Vector2(half.X, 0)];
+    }
+
+    /// <summary>The middle of a plot.</summary>
+    /// <param name="count">How many plots the lot has.</param>
+    public Vector2 PlotCentre(int lot, int plot, int count)
+    {
+        Vector2 place = TownPainter.PlotsFor(count).Places[plot];
+        return CentreOf(lot) + Ground.ToView(place.X, place.Y);
+    }
+
+    /// <summary>How far down the last row reaches.</summary>
+    public float BottomOf(int lots) => ((((lots + Columns - 1) / Columns) - 1) * RowHeight) + TownPainter.Below;
+}
+
 /// <summary>
 /// Draws a town from inside of its walls: a lot for every district, which fills with what is built there, and the people who
 /// live there. Distances are in points of the view, as large as the <see cref="Ground"/> says. Real art will replace it.
 /// </summary>
 internal sealed class TownPainter
 {
-    /// <summary>From one lot to the next in a row. The lots of every second row lie between those of the row before.</summary>
+    /// <summary>From one lot to the next in a row.</summary>
     public const float LotWidth = 336;
     public const float LotHeight = LotWidth / 2;
 
-    /// <summary>From one row to the next. There is a street between them, with room for the names of the lots.</summary>
-    public const float RowHeight = 116;
+    /// <summary>See <see cref="TownPlan"/>. Large names need more.</summary>
+    public const float LeastRowHeight = 116;
 
     /// <summary>What lies above the middle of the first row, and below that of the last one.</summary>
     public const float Above = 184;
     public const float Below = 118;
 
     /// <summary>How far a lot reaches from its middle along the ground, in tiles.</summary>
-    private const float Reach = 1.62f;
+    public const float Reach = 1.62f;
     private const float WallFoot = -LotHeight / 2;
     private const float WallHeight = 34;
     private const float PersonSize = 0.27f;
@@ -49,6 +80,9 @@ internal sealed class TownPainter
     private readonly Scenery _scenery;
     private readonly FigureModel _figures;
     private readonly List<(int Lot, int Plot, int From, int To)> _parts = [];
+
+    /// <summary>The bare earth of plots where nothing stands yet, which is on the ground.</summary>
+    private readonly List<(int Lot, int Plot, int From, int To)> _squares = [];
     private Vector2 _origin;
     private float _scale = 1;
 
@@ -64,13 +98,6 @@ internal sealed class TownPainter
     /// <summary>What stands on it.</summary>
     public Brush Over => _things;
 
-    /// <summary>The middle of a lot.</summary>
-    public static Vector2 CentreOf(int lot, int columns)
-    {
-        int row = lot / columns;
-        return new Vector2(((lot % columns) + 0.5f + (row % 2 * 0.5f)) * LotWidth, row * RowHeight);
-    }
-
     /// <param name="origin">Where the middle of the first row begins on the screen.</param>
     /// <param name="scale">Points of the screen for one of the view.</param>
     /// <param name="sides">Where the picture begins and ends on the left and on the right, in points of the view.</param>
@@ -79,25 +106,25 @@ internal sealed class TownPainter
     /// <param name="people">Those who stand around, one figure for each.</param>
     /// <param name="guards">Those who stand at the wall.</param>
     public void Paint(
-        Vector2 origin, float scale, Vector2 sides, int columns, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, Color owner, bool hasKeep,
+        Vector2 origin, float scale, Vector2 sides, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, Color owner, bool hasKeep,
         IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards)
     {
         _ground.Clear();
         _things.Clear();
         _parts.Clear();
+        _squares.Clear();
         (_origin, _scale) = (origin, scale);
         _ground.Move(origin, scale);
         _things.Move(origin, scale);
-        int rows = Math.Max(1, (lots.Count + columns - 1) / columns);
-        Land(sides.X, sides.Y, rows);
-        Wall(sides.X, sides.Y, columns, owner, hasKeep);
+        Land(sides.X, sides.Y, plan.BottomOf(lots.Count));
+        Wall(sides.X, sides.Y, plan.Columns, owner, hasKeep);
         List<(float Depth, Action Draw)> things = [];
         for (int lot = 0; lot < lots.Count; lot++)
         {
-            AddLot(lot, CentreOf(lot, columns), lots[lot].Shape, lots[lot].Plots, owner, things);
+            AddLot(lot, plan.CentreOf(lot), lots[lot].Shape, lots[lot].Plots, owner, things);
         }
 
-        AddPeople(columns, people, guards, owner, things);
+        AddPeople(plan.Columns, people, guards, owner, things);
         foreach ((float _, Action draw) in things.OrderBy(thing => thing.Depth))
         {
             draw();
@@ -115,27 +142,19 @@ internal sealed class TownPainter
             }
         }
 
+        foreach ((int lot, int plot, int from, int to) in _squares)
+        {
+            if (_ground.Covers(point, (from, to)))
+            {
+                return (lot, plot);
+            }
+        }
+
         return null;
     }
 
-    /// <summary>The middle of a plot, in points of the view.</summary>
-    /// <param name="count">How many plots the lot has.</param>
-    public static Vector2 PlotCentre(int lot, int plot, int count, int columns)
-    {
-        Vector2 place = PlotsFor(count).Places[plot];
-        return CentreOf(lot, columns) + Ground.ToView(place.X, place.Y);
-    }
-
-    /// <summary>The corners of a lot, in points of the view: at the back, on the right, in front and on the left.</summary>
-    public static Vector2[] CornersOf(int lot, int columns)
-    {
-        Vector2 centre = CentreOf(lot, columns);
-        Vector2 half = new(Reach * Ground.TileWidth, Reach * Ground.TileHeight);
-        return [centre - new Vector2(0, half.Y), centre + new Vector2(half.X, 0), centre + new Vector2(0, half.Y), centre - new Vector2(half.X, 0)];
-    }
-
     /// <summary>Where the buildings of a lot stand, in tiles from its middle, and how large they are.</summary>
-    private static (Vector2[] Places, float Size) PlotsFor(int count)
+    public static (Vector2[] Places, float Size) PlotsFor(int count)
     {
         // As many rows as columns, so that they stay on the lot however many there are.
         int side = Mathf.CeilToInt(Mathf.Sqrt(count));
@@ -153,9 +172,8 @@ internal sealed class TownPainter
 
     private static float ShadeOf(int number) => 0.03f * (((number * 7) % 5) - 2);
 
-    private void Land(float left, float right, int rows)
+    private void Land(float left, float right, float bottom)
     {
-        float bottom = ((rows - 1) * RowHeight) + Below;
         const float Top = -Above;
         _ground.Quad(new Vector2(left, Top), new Vector2(right, Top), new Vector2(right, WallFoot), new Vector2(left, WallFoot), Meadow.Darkened(0.3f), Meadow);
 
@@ -166,7 +184,7 @@ internal sealed class TownPainter
         // Stones in the streets.
         for (int stone = 0; stone < (int)((right - left) * (bottom - WallFoot) / 900); stone++)
         {
-            uint hash = LandPainter.HashOf(stone, rows);
+            uint hash = LandPainter.HashOf(stone, 3);
             Vector2 at = new(left + (hash % 4093 / 4093f * (right - left)), WallFoot + (hash / 4093 % 1021 / 1021f * (bottom - WallFoot)));
             Color tone = stone % 2 == 0 ? Street.Lightened(0.09f) : Street.Darkened(0.16f);
             _ground.Quad(at - new Vector2(5, 0), at - new Vector2(0, 2.5f), at + new Vector2(5, 0), at + new Vector2(0, 2.5f), tone, tone);
@@ -240,7 +258,9 @@ internal sealed class TownPainter
             Color earth = plot.State == PlotState.Waiting ? floor.Darkened(0.1f) : new Color("8d7650");
             if (plot.State != PlotState.Built)
             {
+                int before = _ground.Mark;
                 Square(at, 0.42f * size, earth);
+                _squares.Add((lot, number, before, _ground.Mark));
             }
 
             int own = number;
@@ -267,7 +287,7 @@ internal sealed class TownPainter
         _ground.Quad(Corner(-1, -1), Corner(1, -1), Corner(1, 1), Corner(-1, 1), color.Lightened(0.06f), color.Darkened(0.06f));
     }
 
-    /// <summary>People stand on the squares between two lots of a row, and guards in front of the wall.</summary>
+    /// <summary>People stand on the squares between two lots of a row, and guards beside the towers of the wall, where no house hides them.</summary>
     private void AddPeople(
         int columns, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards, Color owner, List<(float Depth, Action Draw)> things)
     {
@@ -280,10 +300,14 @@ internal sealed class TownPainter
             Add(people[number], at, hash % 628 / 100f);
         }
 
+        // One on each side of every tower, and the next ones farther from it.
+        int posts = 2 * columns;
         for (int number = 0; number < guards.Count; number++)
         {
-            float step = LotWidth * columns / (guards.Count + 1);
-            Add(guards[number], new Vector2(((number + 1) * step) + 30, WallFoot + 12), Mathf.Pi / 4);
+            int turn = number / posts;
+            int post = number % posts * posts / Math.Min(posts, guards.Count - (turn * posts));
+            float aside = (post % 2 == 0 ? 1 : -1) * (42 + (24 * turn));
+            Add(guards[number], new Vector2(((post + 1) / 2 * LotWidth) + aside, WallFoot + 12), Mathf.Pi / 4);
         }
 
         void Add(LookDef look, Vector2 view, float facing)

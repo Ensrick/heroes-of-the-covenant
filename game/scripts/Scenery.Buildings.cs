@@ -37,9 +37,9 @@ internal sealed partial class Scenery
                 break;
             case DistrictShape.Brewery:
                 Shadow(at, 0.62f * size);
-                Barrel(at + (new Vector2(-0.38f, 0.3f) * size), size);
+                Chimney(at + (new Vector2(-0.14f, -0.12f) * size), 0.86f * size, size, isSmoking: true);
                 House(at, 1.5f * size, Thatch);
-                Chimney(at + (new Vector2(-0.14f, -0.12f) * size), 0.72f * size, size, isSmoking: true);
+                Barrel(at + (new Vector2(-0.38f, 0.42f) * size), size);
                 Barrel(at + (new Vector2(0.1f, 0.46f) * size), size);
                 Barrel(at + (new Vector2(0.3f, 0.5f) * size), size);
                 break;
@@ -101,14 +101,14 @@ internal sealed partial class Scenery
                 break;
             case BuildingUse.Practice:
                 Yard(at, size);
-                Dummy(at + (new Vector2(-0.22f, -0.2f) * size), size);
-                Dummy(at + (new Vector2(0.26f, -0.12f) * size), size);
-                Dummy(at + (new Vector2(-0.05f, 0.3f) * size), size);
                 if (extends)
                 {
                     Flag(at + (new Vector2(-0.42f, -0.42f) * size), 0, 0.95f * size, owner);
                 }
 
+                Dummy(at + (new Vector2(-0.22f, -0.2f) * size), size);
+                Dummy(at + (new Vector2(0.26f, -0.12f) * size), size);
+                Dummy(at + (new Vector2(-0.05f, 0.3f) * size), size);
                 break;
         }
     }
