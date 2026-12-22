@@ -17,11 +17,11 @@ internal sealed partial class SmokeTest
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
         Arrange(session, () =>
         {
-            // Nobody on this side shoots, so nobody comes to meet them.
+            // Nobody on this side shoots, so nobody comes to meet them. Rangers cost enough for a spell to be worth its mana.
             army.RemoveRange(1, army.Count - 1);
             Add(army, level: 3, "base:captain", "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
             guards.Clear();
-            Add(guards, level: 1, "base:light-infantry", "base:archer", "base:light-infantry", "base:light-infantry", "base:archer");
+            Add(guards, level: 1, "base:light-infantry", "base:ranger", "base:light-infantry", "base:light-infantry", "base:archer");
         });
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
@@ -33,9 +33,12 @@ internal sealed partial class SmokeTest
         await LetThemCome(view, ours, theirs);
         await ChooseTheWay(view, ours);
 
-        // On the way their champions cast without a word from the player, and go on with them.
+        // On the way their champions cast without a word from the player, and go on with them. At full speed such a moment is over
+        // before a slow computer has stopped the battle.
+        await RunUntil(view, () => Array.Exists(casters, squad => theirs.Any(enemy => enemy.IsActive && FixedDistance(squad, enemy) < 13 * BattlePoint.Tile)));
+        Settings.BattleSpeed = 1;
         await RunUntil(view, () => FindCasting() is not null || view.Battle.IsOver);
-        Check(FindCasting() is { Told.Kind: OrderKind.Advance }, "a champion chooses a spell on an advance, and has not forgotten the advance");
+        Check(FindCasting() is { Told.Kind: OrderKind.Advance }, $"a champion chooses a spell on an advance, and has not forgotten the advance, not {string.Join(", ", casters.Select(squad => $"{squad.Order.Kind} instead of {squad.Told.Kind} with {squad.Mana} mana"))}");
         await Photograph("casts-alone");
         await RunUntil(view, () => Array.Exists(ours, squad => squad.IsActive && squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0) || view.Battle.IsOver);
         BattleSquad first = ours.First(squad => squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0);
@@ -51,6 +54,7 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => FindBusy() is not null || !target.IsActive || view.Battle.IsOver);
         Check(FindBusy() is { } busy && view.Lit.Contains(view.Battle.Squads[busy.Quarry]) && view.Lit.Contains(target), "whoever is struck on the way fights that one first, and both are marked");
         await Photograph("first-the-closest");
+        Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
