@@ -87,6 +87,20 @@ of the numbers for that.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.
 - Random worlds put up to five of them around every start. A pack without any works, too.
 
+### Who guards a place
+
+`guards` are those who usually hold a place at first. `otherGuards` is a list of other groups that can stand there
+instead of them, and each is as likely as the others:
+
+```json
+"guards": [{ "unit": "base:wolf" }, { "unit": "base:wolf" }],
+"otherGuards": [[{ "unit": "base:goblin" }, { "unit": "base:wolf" }], [{ "unit": "base:bandit", "level": 2 }]]
+```
+
+Chance picks one of them for every place of a random world, and for a lair whenever creatures move in again. The
+editor puts the usual ones there. Groups of one place should be about equally strong, because its loot is the same for
+all of them.
+
 ### Who knows a spell
 
 A spell names every faith that knows it, in `spells.json`:
@@ -263,8 +277,8 @@ The game draws them too. `shape` in the record of a terrain says what stands on 
 `peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the
 ground, and of the trees and rocks on it. A road becomes a line to the roads beside it, and water gets a shore.
 
-`shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
-town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
+`shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound`, `fort`, `ruins`,
+`thicket` or `stones`. Without it a town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
 
 `houses` in the record of a culture says how its people build their villages and towns: `gabled`, `longhouse` or
 `roundhouse`. Without it their houses are `gabled`.

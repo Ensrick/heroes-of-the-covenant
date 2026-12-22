@@ -389,6 +389,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
+        .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, content.Rules.ArmyMaximumSquads).Concat(CheckSquads(place.Id, group, content))),
         .. CheckSquads(place.Id, place.Garrison, content),
         .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),

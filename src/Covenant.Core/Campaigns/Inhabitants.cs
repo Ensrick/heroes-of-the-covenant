@@ -17,10 +17,11 @@ public sealed record Inhabitants(IReadOnlyList<SquadSpec> Squads, int Loot)
         WildRules rules = content.Rules.Wild;
         LevelRange levels = rules.Levels.Last(range => range.Distance <= distance);
         int later = turn / rules.TurnsPerLevel;
-        SquadSpec[] squads = [.. lair.Guards.Select(squad =>
+        IReadOnlyList<SquadSpec> creatures = lair.DrawGuards(dice);
+        SquadSpec[] squads = [.. creatures.Select(squad =>
             squad with { Level = Math.Min(squad.Level - 1 + dice.Between(levels.Lowest, levels.Highest) + later, Combat.MaximumLevel) })];
         int loot = dice.Between(lair.LootMinimum, lair.LootMaximum);
-        return new Inhabitants(squads, FixedMath.MulDiv(loot, squads.Sum(WorthOf), lair.Guards.Sum(WorthOf)));
+        return new Inhabitants(squads, FixedMath.MulDiv(loot, squads.Sum(WorthOf), creatures.Sum(WorthOf)));
 
         int WorthOf(SquadSpec squad) => Combat.WorthOf(content.Rules, content.Units[squad.Unit], squad.Level);
     }

@@ -63,6 +63,26 @@ public class WildTests
         }
     }
 
+    /// <summary>Nobody knows whom they will meet, but no choice may be a trap or a gift.</summary>
+    [Fact]
+    public void Chance_decides_who_holds_a_place_among_those_who_are_about_equally_strong()
+    {
+        foreach (PlaceDef place in Content.Places.Values.Where(place => place.OtherGuards is not null))
+        {
+            string[] choices = [.. place.OtherGuards!.Prepend(place.Guards).Select(NamesOf)];
+            string[] drawn = [.. Enumerable.Range(0, 200).Select(seed => NamesOf(place.DrawGuards(new Rng((ulong)seed))))];
+            Assert.Equal(choices.Order(), drawn.Distinct().Order());
+            Assert.All(drawn.CountBy(names => names), names => Assert.InRange(names.Value * choices.Length, 100, 320));
+
+            int usual = WorthOf(place.Guards);
+            Assert.All(place.OtherGuards!, guards => Assert.True(WorthOf(guards) * 100 / usual is >= 70 and <= 130, $"{place.Id}: {NamesOf(guards)} are worth {WorthOf(guards)}, not about {usual}"));
+        }
+
+        static string NamesOf(IEnumerable<SquadSpec> squads) => string.Join(", ", squads.Select(squad => squad.Unit).Order(StringComparer.Ordinal));
+
+        static int WorthOf(IEnumerable<SquadSpec> squads) => squads.Sum(squad => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level));
+    }
+
     [Fact]
     public void Creatures_know_how_far_out_their_lair_is()
     {

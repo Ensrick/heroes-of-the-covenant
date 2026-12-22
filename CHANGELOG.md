@@ -19,6 +19,8 @@ and maps carry their own format versions.
 - The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
 - Blows, parries, falls, arrows and spells can be seen in battle. Arrows that miss stay in the ground, and a spell says
   what it has done. While it is aimed, one sees how far it reaches and whom.
+- The first fights of a game are no longer nearly the same. There are eight more kinds of lairs, from a goblin camp to a
+  ring of stones where giants live, and most places have one of several groups of guards. Every start has the same ones.
 - Every spell looks like its element: light, wild lightning, thorns, smoke, flames, rocks, ice or a storm. The buttons
   show a sign of it, too.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
