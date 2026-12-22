@@ -47,11 +47,12 @@ They hold the engine and the open set.
 **Controls.** World: a left click selects an army or a place, a right-click shows the path of the selected army, and a
 second one on the same tile goes. The mouse at an edge of the screen, right-drag and the arrow keys move the camera, the
 wheel zooms, Tab goes to the next army and P to the next place, W shows where your followers are going, Enter ends the
-turn, F5 saves, F9 loads. Town: P goes to the next town, Esc leaves. Battle: click a squad or drag a box to select,
-right-click to move or attack, F swaps the weapons of the selected shooters to fight hand to hand or to shoot again, 1
-to 9 aim the spells of a selected caster, Space pauses. The buttons above the orders explain themselves with their keys.
-Esc opens the menu during your turn and in battle, with the size of text and buttons. The game
-fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
+turn, F5 saves, F9 loads. Town: build, recruit, let guards join the army and set followers on guard with a click, the
+wheel scrolls, P goes to the next town, Esc leaves. Battle: click a squad or drag a box to select, right-click to move
+or attack, F swaps the weapons of the selected shooters to fight hand to hand or to shoot again, 1 to 9 aim the spells
+of a selected caster, Space pauses. The buttons above the orders explain themselves with their keys. Esc opens the menu
+during your turn and in battle, with the size of text and buttons. The game fills the screen as a window without a
+frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
 

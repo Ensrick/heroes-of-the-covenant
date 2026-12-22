@@ -14,6 +14,44 @@ internal static class Widgets
         ThemeDB.GetDefaultTheme().SetStylebox("panel", "TooltipPanel", background);
     }
 
+    /// <summary>
+    /// Buttons have a fill and a frame that show on our panels and on any ground, brighter under the mouse, blue while they are
+    /// down, and dark when they cannot be used. Godot's own ones hardly show. The room around their text stays the same.
+    /// </summary>
+    public static void MakeButtonsStandOut()
+    {
+        Theme theme = ThemeDB.GetDefaultTheme();
+        foreach (string type in (string[])[nameof(Godot.Button), nameof(OptionButton), nameof(CheckButton)])
+        {
+            StyleBox before = theme.GetStylebox("normal", type);
+            foreach ((string state, string fill, string frame) in ((string, string, string)[])
+                [("normal", "343c4b", "8793a8"), ("hover", "4b5a73", "dfe7f3"), ("pressed", "2f6299", "ffffff"), ("hover_pressed", "3b78b8", "ffffff"), ("disabled", "1b1c20", "3f434c")])
+            {
+                theme.SetStylebox(state, type, Framed(before, fill, frame));
+            }
+
+            theme.SetColor("font_pressed_color", type, Colors.White);
+            theme.SetColor("font_hover_pressed_color", type, Colors.White);
+            theme.SetColor("font_disabled_color", type, new Color("8b8f99"));
+        }
+
+        // The same for a line or a number to write.
+        theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
+
+        static StyleBoxFlat Framed(StyleBox before, string fill, string frame)
+        {
+            StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(3);
+            foreach (Side side in Enum.GetValues<Side>())
+            {
+                box.SetContentMargin(side, before.GetMargin(side));
+            }
+
+            return box;
+        }
+    }
+
     public static PanelContainer Panel()
     {
         PanelContainer panel = new();
@@ -40,18 +78,21 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>Something that the player can do. It is dimmed when that is not possible now.</summary>
+    /// <param name="choose">Gets what the button does when it is pressed.</param>
+    public static Button Button(Choice choice, Action<Action> choose)
+    {
+        Button button = Button(choice.Text, () => choose(choice.Pressed!));
+        button.Disabled = choice.Pressed is null;
+        button.TooltipText = choice.Hint;
+        return button;
+    }
+
     /// <summary>A button that stays down, for a choice between a few that are all in sight.</summary>
     public static Button Toggle(string text, Action pressed)
     {
         Button button = Button(text, pressed);
         button.ToggleMode = true;
-        StyleBoxFlat chosen = new() { BgColor = new Color(0.25f, 0.33f, 0.45f), BorderColor = Colors.LightSteelBlue };
-        chosen.SetBorderWidthAll(1);
-        chosen.SetCornerRadiusAll(3);
-        chosen.SetContentMarginAll(4);
-        button.AddThemeStyleboxOverride("pressed", chosen);
-        button.AddThemeStyleboxOverride("hover_pressed", chosen);
-        button.AddThemeColorOverride("font_pressed_color", Colors.White);
         return button;
     }
 

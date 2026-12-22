@@ -68,6 +68,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await LeadThePeopleOfATown(string.Empty);
         await HireMercenariesAndTrade();
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
@@ -409,6 +410,105 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers - 2,
             "a guard joins the army at the capital for the usual price, without another follower");
         await SaveAndLoad();
+    }
+
+    /// <summary>
+    /// Everything that the player does with the people of a town, inside the town and without any question: recruit, let a guard
+    /// join the army, and set followers on guard. The capital recruits once per turn, and all its room for guards is taken.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task LeadThePeopleOfATown(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Arrange(session, () => player.Gold += 1000);
+        await LookAt(capital);
+        await Choose("Enter town");
+        Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
+        await Photograph($"{pictures}town-people");
+
+        UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
+        UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
+        Check(ButtonNamed(later.Name) is { Disabled: true } waiting && waiting.Text.EndsWith($"\nneeds {session.Content.Buildings[later.Building!].Name}", StringComparison.Ordinal),
+            "whoever cannot join yet says what has to be built for them");
+        (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
+        Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
+        await RestMouseOn(ButtonNamed(recruit.Name));
+        await Photograph($"{pictures}town-recruit-hint");
+        ScrollContainer ground = Find<ScrollContainer>(main.TownScreen).First();
+        int scrolled = ground.ScrollVertical;
+        await Choose(recruit.Name);
+        Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
+            $"a click in the town recruits at once, not \"{main.Message}\"");
+        Check(InTown(capital) && main.Stores.First().Text.StartsWith($"Gold {EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
+            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.EndsWith("\ncan join next turn", StringComparison.Ordinal),
+            "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
+        Check(ground.ScrollVertical == scrolled, "the town stays where the player has scrolled to");
+        string guard = $"{session.Content.Units[capital.Guards[0].Unit].Name}, level {capital.Guards[0].Level}";
+        Check(ButtonsNamed(guard).All(button => button.Disabled), "a guard who joins the army counts as a recruit");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody can stand guard without room");
+        await Photograph($"{pictures}town-recruited");
+
+        // Followers who go on guard by themselves would take the room that the guard leaves.
+        await Choose("Send all of them yourself");
+        Check(player.DirectsFollowers && InTown(capital) && ButtonsNamed("Let them go by themselves").Any(), "the switch for followers works in the town");
+        await Press(Key.Escape);
+        await EndTurn();
+        await LookAt(capital);
+        await Choose("Enter town");
+        Squad enlisted = capital.Guards[0];
+        int guards = capital.Guards.Count;
+        (gold, followers, price) = (player.Gold, capital.Followers, campaign.PriceOf(session.HumanPlayer, enlisted));
+        await Pick(guard);
+        Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers && InTown(capital),
+            $"a click in the town lets a guard join the army, not \"{main.Message}\"");
+        await Photograph($"{pictures}town-guard-joined");
+
+        // The number that the player writes counts at once. More than there is room for do not go.
+        LineEdit howMany = Find<SpinBox>(main.TownScreen).Single().GetLineEdit();
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "2");
+        await Choose($"Stand guard as {recruit.Name}");
+        Check(capital.Followers == followers && main.Message == "There is not enough room for that many guards there.", $"two followers do not fit where one guard has left, not \"{main.Message}\"");
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Choose($"Stand guard as {recruit.Name}");
+        Check(capital.Followers == followers - 1 && campaign.GuardsComingTo(capital).SequenceEqual([recruit.Id]) && InTown(capital),
+            $"a click in the town sets a follower on guard, not \"{main.Message}\"");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}").Disabled, "the room is promised to them");
+        await Photograph($"{pictures}town-on-guard");
+
+        // Only for other places there is a question, and it leads back to the town.
+        await Choose("Send elsewhere");
+        Check(main.Dialog.Visible, "whoever sends followers elsewhere is asked where to");
+        await Photograph($"{pictures}town-send-elsewhere");
+        await Press(Key.Escape);
+        Check(InTown(capital), "Esc leads back to the town from there");
+        await Choose("Let them go by themselves");
+        Check(!player.DirectsFollowers && InTown(capital), "followers can go by themselves again");
+
+        // The town of the rival has fallen to the player too, and nobody there joins them.
+        Site hostile = campaign.State.Sites.First(site => site.Owner == 1 - session.HumanPlayer && campaign.PlaceOf(site).Kind == PlaceKind.Town);
+        Arrange(session, () => hostile.Owner = session.HumanPlayer);
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Press(Key.P);
+        Check(InTown(hostile), "P goes to the next town, even while the player writes a number");
+        Check(!ButtonsNamed(recruit.Name).Any() && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody joins or goes anywhere in a hostile town");
+        await Photograph($"{pictures}town-hostile");
+        await Press(Key.P);
+        await ScrollTo(howMany);
+        await WriteInto(howMany, "1");
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town, even while the player writes a number");
+        await SaveAndLoad();
+
+        bool InTown(Site town) => main.TownScreen.Town == town && !main.Dialog.Visible;
     }
 
     /// <summary>
@@ -931,6 +1031,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("recruit-elves");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
+        await Choose("Enter town");
+        Check(ButtonNamed("Elven troops").ButtonPressed && ButtonsNamed("Elven Archer").Any(), "the town begins with the race that the player recruited last");
+        await Choose("Dwarven troops");
+        Check(ButtonNamed("Dwarven troops").ButtonPressed && !ButtonsNamed("Elven Archer").Any() && ButtonsNamed("Dwarven Archer").Any(), "the town shows its other races too");
+        await Photograph("town-races");
+        await Press(Key.Escape);
         await SaveAndLoad();
     }
 
@@ -1067,6 +1173,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
+        await LeadThePeopleOfATown("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");
@@ -1388,6 +1495,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Pick(string button, int nth = 0)
     {
         await NextFrames();
+        await ScrollTo(ButtonsNamed(button).ElementAt(nth));
         await Click(ButtonsNamed(button).ElementAt(nth).GetGlobalRect().GetCenter());
     }
 
@@ -1398,7 +1506,32 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Choose(string button)
     {
         await NextFrames();
+        await ScrollTo(ButtonNamed(button));
         await Click(ButtonNamed(button).GetGlobalRect().GetCenter());
+    }
+
+    /// <summary>Turns the mouse wheel over a part that can be scrolled, until the middle of something in it can be seen.</summary>
+    private async Task ScrollTo(Control control)
+    {
+        Node? around = control;
+        while (around is not null and not ScrollContainer)
+        {
+            around = around.GetParent();
+        }
+
+        if (around is not ScrollContainer scroll)
+        {
+            return;
+        }
+
+        const float Edge = 4;
+        while (!scroll.GetGlobalRect().Grow(-Edge).HasPoint(control.GetGlobalRect().GetCenter()))
+        {
+            int before = scroll.ScrollVertical;
+            Rect2 shown = scroll.GetGlobalRect();
+            await Click(shown.GetCenter(), control.GetGlobalRect().GetCenter().Y > shown.GetCenter().Y ? MouseButton.WheelDown : MouseButton.WheelUp);
+            Check(scroll.ScrollVertical != before, $"the mouse wheel scrolls on to the button at {control.GetGlobalRect()} within {shown}");
+        }
     }
 
     /// <summary>What lies behind the panels: the world, or the map in the editor.</summary>
@@ -1457,6 +1590,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task RestMouseOn(Control control)
     {
         Check(control.TooltipText.Length > 0, $"'{control}' has an explanation");
+        await ScrollTo(control);
         await MoveMouse(control.GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
     }

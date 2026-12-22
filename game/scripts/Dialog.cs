@@ -84,9 +84,7 @@ public partial class Dialog : Control
 
         Button ButtonFor(Choice choice)
         {
-            Button button = Widgets.Button(choice.Text, () => Answer(choice.Pressed!));
-            button.Disabled = choice.Pressed is null;
-            button.TooltipText = choice.Hint;
+            Button button = Widgets.Button(choice, Answer);
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             return button;
         }
@@ -125,6 +123,9 @@ public partial class Dialog : Control
         _onEscape = onEscape;
         _onEnter = choices.Length == 1 ? choices[0].Pressed : null;
         Show();
+
+        // Whoever wrote something behind the dialog has stopped now. Otherwise the keys would still go there.
+        GetViewport().GuiReleaseFocus();
 
         Callable.From(FitToScreen).CallDeferred();
         if (body is ScrollContainer)
