@@ -1,0 +1,72 @@
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What every key and mouse button does, to look up in the game.</summary>
+internal static class Controls
+{
+    private static readonly (string How, string What)[] Everywhere =
+    [
+        ("Mouse at an edge, arrow keys", "Move the view"),
+        ("Wheel", "Zoom, or scroll a list"),
+        ("F1", "Show the controls"),
+        ("F11 or Alt+Enter", "Switch between full screen and window"),
+    ];
+
+    private static readonly (string How, string What)[] InTheWorld =
+    [
+        ("Left click", "Select an army or a place"),
+        ("Right-click", "Show the way of the selected army. On the same tile again: go, or attack"),
+        ("Right-click on the selected army", "It stays where it is, even if it was on its way"),
+        ("Click on a squad below", "Leave it behind when the army marches, or take it along"),
+        ("Right-drag or middle-drag", "Move the view"),
+        ("Click on the small map", "Show that part of the world"),
+        ("Tab", "Next army"),
+        ("P", "Next place, or the next town while you are in one"),
+        ("W", "Show where your followers are going"),
+        ("Space or Enter", "End the turn"),
+        ("F5 and F9", "Save and load"),
+        ("Esc", "Leave a town, or open the menu"),
+        .. Everywhere,
+    ];
+
+    private static readonly (string How, string What)[] InBattle =
+    [
+        ("Left click, or drag a box", "Select squads. With Shift: more of them"),
+        ("Right-click", "The selected squads move there, or attack that enemy"),
+        ("A", "Select all"),
+        ("F", "Shooters fight hand to hand, or shoot again"),
+        ("1 to 9", "Take a spell of the selected caster. A left click casts it, a right-click puts it away"),
+        ("Space", "Pause, or go on"),
+        ("Home", "Show everybody"),
+        ("Middle-drag", "Move the view"),
+        ("Esc", "Put a spell away, or open the menu"),
+        .. Everywhere,
+    ];
+
+    /// <summary>All of them in two columns, which can be scrolled if the screen is too small.</summary>
+    public static Control Show(bool isBattle)
+    {
+        GridContainer grid = new() { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 16);
+        foreach ((string how, string what) in isBattle ? InBattle : InTheWorld)
+        {
+            Label key = Cell(how, 210);
+            key.AddThemeColorOverride("font_color", Widgets.Gilt);
+            grid.AddChild(key);
+            grid.AddChild(Cell(what, 330));
+        }
+
+        return Widgets.Scroll(grid);
+    }
+
+    private static Label Cell(string text, int width) => new()
+    {
+        Text = text,
+        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        CustomMinimumSize = new Vector2(width, 0),
+        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        VerticalAlignment = VerticalAlignment.Top,
+        SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
+    };
+}

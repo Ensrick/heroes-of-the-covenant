@@ -58,7 +58,7 @@ the army and set followers on guard with a click, the wheel scrolls, P goes to t
 a squad or drag a box to select, right-click to move or attack, F swaps the weapons of the selected shooters to fight
 hand to hand or to shoot again, 1 to 9 aim the spells of a selected caster, Space pauses. The view moves as on the world
 map, but the right button gives orders, so the middle one drags it, and Home shows everybody. The buttons above the
-orders explain themselves with their keys. Esc opens the menu during your turn and in battle, with the options. The game
+orders explain themselves with their keys. Esc opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The game
 fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
