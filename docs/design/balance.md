@@ -427,6 +427,17 @@ Again in 800 games for each number, whoever let them set out alone won 366 and l
 waited until they were five, and with three it was 332 and 301. So they wait until they are three. Before they were
 allowed to take empty places on the way, five of them lost 257 and 382.
 
+Whoever lost their last town used to run from place to place, and the winner walked after them. Now they go for a town
+with all that is left, and who hunts a rival goes for towns and the army of a lord first. The reports call the time from
+the first player without a town until the end the chase. 400 games for each number, the same worlds before and after:
+
+| | chase, the middle of the games | the middle of the games ends by turn | nobody has won by turn 60 |
+|---|---|---|---|
+| First Steps | 14 turns, now 5 | 48, now 41 | 86, now 55 |
+| random worlds | 10 turns, now 4 | 46, now 39 | 73, now 41 |
+
+In one of ten games the chase still takes more than 27 and 20 turns.
+
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
 if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.
@@ -479,7 +490,7 @@ that again when heroes learn skills.
   and Order 33.
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 16 of 100 games between computer players on First Steps, and in 24 of 100 in random worlds, nobody has won by turn
+- In 14 of 100 games between computer players on First Steps, and in 10 of 100 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
