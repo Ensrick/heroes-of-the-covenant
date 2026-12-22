@@ -108,7 +108,8 @@
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
-  beaten attacker stays where it was.
+  beaten attacker stays where it was. [Captains order a retreat](battles.md#when-captains-give-up) from a battle that they
+  cannot win, too.
 - An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
   a battle at once costs nothing, so without this rule a lord could run for ever.
 - An army that has driven another one away stands still until its next turn. Without this it would attack again at once,

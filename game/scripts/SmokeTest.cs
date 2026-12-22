@@ -103,6 +103,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await BeAttackedAndLose();
+        await RetreatInTime();
         await WinTheGame();
         await StartEveryGame();
         await LearnTheGame();
@@ -1501,6 +1502,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
+        await Choose("Automatic");
+        await Photograph("taken");
+        Check(session.Truth.State.Armies.Contains(rival) && session.Truth.State.Winner is null, "a rival who cannot win gets away once");
+        await Choose("Continue");
+        await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");

@@ -391,6 +391,30 @@ automatic battles, and the prices that they measure, stay as they were.
 - They do not know how the player leads. Whoever leads well does better than they say.
 - [How often they are right](balance.md#how-often-captains-are-right) is measured.
 
+## When captains give up
+
+**Provisional**. What becomes of whoever leaves the field is a rule of [the world](world.md), and an order like any other
+one of the player. Captains give this order too, in automatic battles and against the player.
+
+- They give up a battle that is as good as lost: once everybody who still fights for them is worth less than half of what
+  the enemy has left. From there hardly anybody ever wins, one side in a hundred, but about a third of an army is still
+  alive.
+- Champions stand in front, and everybody goes for them. A champion who has lost half of their health leaves as soon as
+  the side is worth less than three quarters of the enemy.
+- They only order it for squads that really get away. Guards, creatures, and an army that has fled before in the same turn
+  or has no free tile beside it fight to the end, because whoever leaves would be lost all the same.
+- So an army that is far too weak leaves at once and loses nobody. An attack on somebody much stronger only costs it the
+  rest of the march.
+- While the player leads their own side, nobody orders a retreat for them. They have a button for it.
+- A line over the field says when a side gives up, because one who only sees backs would not know why.
+- [What it changes](balance.md#what-a-retreat-saves) is measured, in battles and in whole campaigns.
+
+**Open**
+
+- If a beaten army should lose nearly everybody. A retreat saves about a quarter of an army that has lost an even battle,
+  and half of its champions. But whoever has won can march on, and catches an army that has fled in the same turn, when it
+  cannot flee again. So a retreat hardly ever saves an army that was attacked in the open.
+
 ## How the computer leads squads
 
 **Provisional**. It plays its own side, and both sides of an automatic battle.
@@ -406,4 +430,5 @@ automatic battles, and the prices that they measure, stay as they were.
   fight.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.
+- It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

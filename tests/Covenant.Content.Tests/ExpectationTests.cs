@@ -52,6 +52,41 @@ public class ExpectationTests
         }
     }
 
+    /// <summary>An automatic battle used to cost the whole army and the lord, although the player could have ordered a retreat.</summary>
+    [Theory]
+    [InlineData(Battle.Attacker)]
+    [InlineData(Battle.Defender)]
+    public void Captains_save_an_army_from_a_battle_that_it_cannot_win(int weaker)
+    {
+        SquadSpec[] few = [new("base:captain", 3), new("base:light-infantry")];
+        SquadSpec[] many = [new("base:warlord", 3), .. Enumerable.Repeat(new SquadSpec("base:goblin", 4), 6)];
+        Campaign campaign = CampaignTests.Start(weaker == Battle.Attacker ? CampaignTests.Duel(few, many, distance: 6) : CampaignTests.Duel(many, few, distance: 6));
+        (Army attacker, Army defender) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Army fled = weaker == Battle.Attacker ? attacker : defender;
+        int[] squads = [.. fled.Squads.Select(squad => squad.Id)];
+        Assert.True(campaign.Execute(new MoveArmy(attacker.Id, defender.Position)).IsDone);
+        BattleResolved battle = campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>().Single();
+        Assert.Equal(weaker == Battle.Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins, battle.Outcome);
+        Assert.Equal(squads, fled.Squads.Select(squad => squad.Id));
+        Assert.Contains(fled, campaign.State.Armies);
+        Assert.NotNull(campaign.State.Players[fled.Owner].Lord);
+    }
+
+    /// <summary>Guards belong to their place, creatures to their lair, and nobody gets away twice.</summary>
+    [Fact]
+    public void Only_armies_with_somewhere_to_go_can_flee()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")])));
+        Army army = campaign.State.Armies[0];
+        Encounter raid = campaign.EncounterAt(campaign.State.Sites[0].Position, army.Squads, army.Owner);
+        Assert.All(raid.Attackers, squad => Assert.True(squad.CanFlee));
+        Assert.All(raid.Defenders, squad => Assert.False(squad.CanFlee));
+        Assert.All(campaign.EncounterAt(army.Position, army.Squads, Player.Nobody).Attackers, squad => Assert.False(squad.CanFlee));
+        Assert.All(campaign.EncounterAt(army.Position, army.Squads, Player.Nobody).Defenders, squad => Assert.True(squad.CanFlee));
+        army.HasFled = true;
+        Assert.All(campaign.EncounterAt(army.Position, army.Squads, Player.Nobody).Defenders, squad => Assert.False(squad.CanFlee));
+    }
+
     /// <summary>Everybody knows the dice of the captains, and nobody those of the battle.</summary>
     [Fact]
     public void Captains_play_with_other_dice_than_the_battle()
