@@ -363,3 +363,4 @@ and maps carry their own format versions.
 - The last window of a game says below its picture how many turns it took, how many battles you won and lost, how many
   places you held, how strong your strongest army was, and what will be remembered. After a defeat it says what decided
   it. From there you can read the journal, or look at the whole world without anything hidden.
+- Now and then a squad or a champion was held captive in a strong lair, and joins whoever beats the creatures there.
