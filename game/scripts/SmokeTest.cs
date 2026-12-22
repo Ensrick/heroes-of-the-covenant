@@ -465,6 +465,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         TownPicture picture = main.TownScreen.Picture;
         Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(cheapest.Name).IsVisibleInTree(), "the town shows its picture and its recruits at once");
         CheckNamesOf(picture);
+        CheckPlansOfTowns();
         int guild = NumberOf("Warriors' guild");
         Vector2 barracks = picture.PlotOnScreen(guild, 0);
         Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
@@ -548,6 +549,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
         string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
 
         int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
+    }
+
+    /// <summary>A content pack can have any number of districts, with any number of buildings. Their lots never cover each other, nor the square.</summary>
+    private static void CheckPlansOfTowns()
+    {
+        for (int lots = 0; lots <= 20; lots++)
+        {
+            foreach (int[] plots in (int[][])[[.. Enumerable.Repeat(3, lots)], [.. Enumerable.Range(1, lots)]])
+            {
+                TownPlan plan = new(plots);
+                (Vector2 Middle, float Reach)[] all = [(plan.Square, TownPlan.SquareReach), .. plots.Select((_, lot) => (plan.CentreOf(lot), plan.ReachOf(lot)))];
+                foreach (((Vector2 one, float reach), int number) in all.Select((entry, number) => (entry, number)))
+                {
+                    Check(all.Skip(number + 1).All(other => Ground.FromView(one - other.Middle).Abs() is var way && Math.Max(way.X, way.Y) >= reach + other.Reach - 0.01f),
+                        $"number {number} in a town of {lots} districts has its ground for itself");
+                }
+            }
+        }
     }
 
     /// <summary>The picture of a town shows all of it at once, so the name of every district can be read and clicked.</summary>

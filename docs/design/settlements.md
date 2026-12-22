@@ -391,9 +391,9 @@ its own yet, so those of the mages' guild come there. Villages do not grow into 
 - You can decide yourself who works where. That stays as it is.
 
 **Built**: work in capitals and smaller towns, with room for 25 in each industry. The [screen of a town](#towns) has a
-line for each industry. It says what is made there and how many work there, takes another number, and lets followers go
-by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves, except that it
-wants a guard at each of its places.
+card for each industry. It says what is made there, shows how many of its places are taken, takes another number, and
+lets followers go by themselves again. The computer goes by the same rules. It leaves all of them to go by themselves,
+except that it wants a guard at each of its places.
 
 **Decided, not built yet**: work in villages, which have no industries yet, and in cities, which do not exist yet.
 

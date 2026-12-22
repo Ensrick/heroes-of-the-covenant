@@ -273,7 +273,9 @@ public partial class TownScreen : Control
 
         _choices.Clear();
         int idle = campaign.IdleAt(town);
-        _living.Text = $"{idle} of {town.Followers} idle";
+
+        // On a low screen this has to fit in one line with everything else, and the explanation has the rest.
+        _living.Text = FreeArea().Size.Y < LowScreen ? $"{idle} idle" : $"{idle} of {town.Followers} idle";
         _living.TooltipText = $"Followers here: {town.Followers}, and {idle} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
         ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
