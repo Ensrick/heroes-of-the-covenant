@@ -19,7 +19,7 @@ internal sealed partial class OverviewMap : Control
     /// <summary>While the computer plays, the world changes many times in a second.</summary>
     private const ulong PauseMs = 150;
     private static readonly Color Unknown = new("15171c");
-    private static readonly Color Edge = new("8793a8");
+    private static readonly Color Edge = new("a5854c");
 
     private TileView? _view;
     private GridPoint _middle;
