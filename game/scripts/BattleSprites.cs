@@ -89,7 +89,8 @@ internal sealed class BattleSprites : IDisposable
         (SpriteSheet sheet, int frame) = shown;
         Vector2 size = new(sheet.Width, sheet.Height);
         Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
-        Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) / player.Sprites.Scale), size / player.Sprites.Scale);
+        Vector2 scale = player.Size / player.Sprites.Scale;
+        Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
         Color paint = player.Sprites.Dyed ? side : Colors.Black;
         RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
         return true;

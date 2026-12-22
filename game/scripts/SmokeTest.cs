@@ -1329,6 +1329,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         Check(SaveFile.Describe(GameSession.AutoSave)!.Turn == 13, "a look at a new game costs nobody the one before");
         await Press(Key.Escape);
+        await Choose("Save and quit");
+        await Photograph("save-over");
+        Check(WordsInDialog().Any(text => text.Contains("Order, turn 13", StringComparison.Ordinal)), "nobody saves over another game without knowing which one");
+        await Choose("Back");
         await Choose("New game");
 
         int SeaTiles() => editor.Map.Rows.Sum(row => row.Count(tile => tile == Sea));

@@ -1,5 +1,6 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Godot;
 
 namespace Covenant.Game;
@@ -59,9 +60,11 @@ internal sealed class SpritePlayer
     private bool _wardsOff;
 
     /// <param name="facing">Where it looks in the beginning, as an angle on the ground.</param>
-    public SpritePlayer(SpriteDef sprites, BattleFigure figure, BattleSquad squad, float facing)
+    public SpritePlayer(UnitPictures pictures, BattleFigure figure, BattleSquad squad, float facing)
     {
+        SpriteDef sprites = pictures.Sprites;
         (_sprites, _figure, _squad) = (sprites, figure, squad);
+        Size = SizeOf(pictures);
         foreach (SpriteMotion motion in sprites.Motions.Reverse())
         {
             _motions[(int)motion.Action] = motion;
@@ -84,6 +87,11 @@ internal sealed class SpritePlayer
     }
 
     public SpriteDef Sprites => _sprites;
+
+    /// <summary>How much wider and higher somebody is than in the pictures.</summary>
+    public Vector2 Size { get; }
+
+    public static Vector2 SizeOf(UnitPictures pictures) => new Vector2(pictures.Width, pictures.Height) / FixedMath.Whole;
 
     public SpriteMotion Motion { get; private set; }
 
@@ -275,7 +283,7 @@ internal sealed class SpritePlayer
         // It takes a little more to change than to go on, or somebody in the middle would change all the time.
         bool isRunning = Motion.Action == SpriteAction.Run;
         SpriteMotion motion = isStopping && Motion.Stride > 0 ? Motion : Always(_speed > _runningSpeed * (isRunning ? 0.9f : 1.1f) ? SpriteAction.Run : SpriteAction.Walk);
-        _rounds = Mathf.PosMod(_rounds + (_speed * seconds * 1000 / motion.Stride), 1);
+        _rounds = Mathf.PosMod(_rounds + (_speed * seconds * 1000 / motion.Stride / Size.Y), 1);
         Show(motion, _rounds * motion.Frames);
         _sinceBusy = float.MaxValue;
     }
@@ -358,7 +366,7 @@ internal sealed class SpritePlayer
     private float LengthOf(SpriteMotion motion) => (float)motion.Frames / _sprites.FramesPerSecond;
 
     /// <summary>In tiles per second, when nobody plays it slower or faster.</summary>
-    private float SpeedOf(SpriteMotion motion) => motion.Stride / 1000f / LengthOf(motion);
+    private float SpeedOf(SpriteMotion motion) => motion.Stride * Size.Y / 1000f / LengthOf(motion);
 
     /// <summary>Some frames of a motion, up to but without the last one.</summary>
     private readonly record struct Part(SpriteMotion Motion, int From, int To)

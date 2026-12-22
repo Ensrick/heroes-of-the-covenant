@@ -18,6 +18,8 @@
 - Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
   leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
+  not see now, is pale. What is drawn there is what was seen last.
 - A small map in the corner shows the whole world with places, armies and what is on the screen. A click goes there. The
   place where the player began is in its middle, because a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
@@ -40,8 +42,8 @@
   the newest save. Until then the first map says that it is the place to start.
 - The game saves itself when a turn of the player begins, and when they leave in the middle of one. It has a file of its
   own for that and never touches the one that F5 writes and F9 reads. A new game takes the place of the one before in
-  that file only from its second turn on, and a game that only tries a map from the editor never does. When a game is
-  over, its file goes away.
+  that file only from its second turn on, or when the player says so, and a game that only tries a map from the editor
+  never does. When a game is over, its file goes away.
 - Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
   the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.

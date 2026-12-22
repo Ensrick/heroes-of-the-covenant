@@ -16,6 +16,6 @@ internal static class Lords
         }
 
         Color cloth = new(faction.Color);
-        return new Person(BattleActor.LookOf(lord), cloth, stills.Of(content.Sprites.GetValueOrDefault(lord.Id), cloth));
+        return new Person(BattleActor.LookOf(lord), cloth, stills.Of(content.PicturesOf(lord, faction.Culture), cloth), IsLeader: true);
     }
 }
