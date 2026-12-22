@@ -25,9 +25,13 @@ public partial class WorldView : TileView
 
     private PlayerView? _drawn;
 
-    /// <summary>How far an army walks in a second when the map shows its march, in tiles of a battlefield, and how long the longest march takes.</summary>
-    private const float MarchSpeed = 11;
-    private const float LongestMarch = 1.1f;
+    /// <summary>How many tiles an army walks in a second when the map shows its march, and how many seconds the longest march takes, about.</summary>
+    private const float MarchSpeed = 8;
+    private const float LongestMarch = 2;
+
+    /// <summary>Over so many tiles an army gets going, and comes to a halt. It never walks slower than this part of its speed.</summary>
+    private const float EaseTiles = 1.5f;
+    private const float SlowestPart = 0.35f;
 
     /// <summary>Whoever goes on after less than this never stood still.</summary>
     private const float ShortestRest = 0.1f;
@@ -82,13 +86,12 @@ public partial class WorldView : TileView
     }
 
     /// <summary>Also while an army is still seen on the way.</summary>
-    internal override bool IsMoving => base.IsMoving || _marches.Count > 0;
+    internal override bool IsMoving => base.IsMoving || IsMarching;
 
-    /// <summary>
-    /// Shows armies walk to where they have just gone. It is only a picture: in the game they are there already, and nothing waits
-    /// for them.
-    /// </summary>
-    /// <param name="pace">How many seconds each tile takes. Without it, the map picks a pace that nobody has to wait for.</param>
+    internal bool IsMarching => _marches.Count > 0;
+
+    /// <summary>Shows armies walk to where they have just gone. It is only a picture: in the game they are there already.</summary>
+    /// <param name="pace">How many seconds each tile takes. Without it, the map picks a pace that is easy to follow and soon over.</param>
     public void ShowMarch(IEnumerable<CampaignEvent> events, double pace = 0)
     {
         foreach (CampaignEvent happened in events)
@@ -102,6 +105,32 @@ public partial class WorldView : TileView
                 Extend(step, (float)pace);
             }
         }
+    }
+
+    /// <summary>Shows every army where it is already.</summary>
+    public void FinishMarches()
+    {
+        foreach ((int army, March march) in _marches)
+        {
+            _facings[army] = Ground.FromView(WayTo(march.Way[^2], march.Way[^1])).Angle();
+        }
+
+        if (IsMarching)
+        {
+            _marches.Clear();
+            QueueRedraw();
+        }
+    }
+
+    protected override Vector2 SeenOnTheWay(GridPoint goal, Vector2 centre)
+    {
+        if (_marches.Values.FirstOrDefault(march => march.Way[^1] == goal) is not { } march)
+        {
+            return centre;
+        }
+
+        int last = Math.Min((int)march.Walked, march.Way.Count - 2);
+        return (centre - WayTo(march.Way[last], goal)).Lerp(centre - WayTo(march.Way[last + 1], goal), march.Walked - last);
     }
 
     private void Extend(ArmyMoved step, float pace)
@@ -139,7 +168,8 @@ public partial class WorldView : TileView
         foreach ((int army, March march) in _marches.ToList())
         {
             int end = march.Way.Count - 1;
-            float speed = march.Pace > 0 ? 1 / march.Pace : Math.Max(MarchSpeed / Step, end / LongestMarch);
+            float speed = march.Pace > 0 ? 1 / march.Pace
+                : Math.Max(MarchSpeed, end / LongestMarch) * Math.Clamp(Math.Min(march.Walked, end - march.Walked) / EaseTiles, SlowestPart, 1);
             march.Rested = march.Walked >= end ? march.Rested + (float)delta : 0;
             march.Walked = Math.Min(end, march.Walked + (speed * (float)delta));
             if (march.Rested > ShortestRest || Session.View.FindArmy(army)?.Position != march.Way[^1])

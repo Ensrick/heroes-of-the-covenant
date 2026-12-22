@@ -100,6 +100,51 @@ internal sealed partial class SmokeTest
         Check(main.World.GoalNote is { Detail: "On its way" }, "once the army has set out, the plate at its goal says so");
     }
 
+    /// <summary>An army is seen to walk, but nobody has to wait for that. The window with a battle opens once it has arrived.</summary>
+    private async Task WatchAMarch()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        PlayerView view = session.View;
+        Army army = session.HumanArmies.Single();
+        GridPoint home = army.Position;
+        GridPoint goal = view.Map.Grid.TilesWithin(home, session.Content.Rules.Sight.Homeland)
+            .First(tile => view.PlanTravel(army, tile) is { Path.Steps.Count: 6, EndsInBattle: false } way && way.Path.TotalCost * 2 <= view.FullMovement(army.Squads) && way.Path.Steps.All(step => view.SiteAt(step.Point) is null));
+        await ClickOn(goal, with: MouseButton.Right);
+        await ClickOn(goal, with: MouseButton.Right);
+        ulong start = Time.GetTicksMsec();
+        Check(army.Position == goal && main.World.IsMarching && main.IsPlayersTurn, "an army is still seen to walk when it is already there, and the player can go on");
+        await WaitUntil(() => !main.World.IsMarching);
+        Check(Time.GetTicksMsec() - start > 500, $"a march can be followed with the eyes, and does not take {Time.GetTicksMsec() - start} ms");
+        await SendTo(home);
+        Check(army.Position == home && main.World.IsMarching, "it is seen to walk back");
+        await Press(Key.W);
+        Check(!main.World.IsMarching && main.Ways.ButtonPressed, "a key shows at once where the army is, and does what it always does");
+        await Press(Key.W);
+
+        // Seen from here, the temple is a few steps away.
+        GridPoint temple = TempleOf(session).Position;
+        await MarchTo(temple);
+        await Photograph("march", whileMoving: true);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(!main.World.IsMarching && !main.IsArriving && session.Truth.State.Pending is not null, "the battle is offered once the army has arrived");
+        await SaveAndLoad();
+        Check(main.Dialog.Visible && !main.World.IsMoving, "after loading, the offer is there at once");
+
+        session = NewGame("Order");
+        main.StartSession(session);
+        await MarchTo(temple);
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && !main.World.IsMarching && session.Truth.State is { Turn: 1, Pending: not null }, "a key ends the march, and only opens the window");
+
+        async Task MarchTo(GridPoint place)
+        {
+            await ClickOn(place, above: 28, MouseButton.Right);
+            await ClickOn(place, above: 28, MouseButton.Right);
+            Check(session.Truth.State.Pending is not null && main.IsArriving && !main.Dialog.Visible && !main.IsPlayersTurn, "the player sees the army walk before a window covers the map");
+        }
+    }
+
     /// <summary>The occupied temple that is closest to the capital of the player.</summary>
     private static Site TempleOf(GameSession session)
     {

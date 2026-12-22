@@ -37,9 +37,14 @@
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
   in front of buildings. A click on any part of something that shows means it: armies first, and of several
   things the one in front.
-- An army is seen walking its way. The view follows it when the player sends it, and stays where it is when the army
-  marches on by itself at the end of the turn. That is only a picture. In the game it is there at once, so the player can
-  give the next order while it still walks, and an army that joins another one is there without a walk.
+- An army is seen walking its way, about eight tiles in a second, and a long way takes little more than two seconds. The
+  view goes with it when the player sends it, and stays where it is when the army marches on by itself at the end of the
+  turn. That is only a picture. In the game it is there at once, and an army that joins another one is there without a
+  walk.
+- Nobody has to wait for that picture. A click or a key first shows every army where it is already, and then does what
+  it always does. While others move, it goes on to their next move. Whoever only moves the view or zooms lets them walk.
+- When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
+  to arrive. A click or a key opens it at once, and does nothing else.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.

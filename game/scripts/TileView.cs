@@ -118,6 +118,23 @@ public abstract partial class TileView : Node2D
     /// <summary>Moves the view to a tile, quickly but so that the eye can follow. The player can take over at any time.</summary>
     public void Follow(GridPoint point) => _follows = point;
 
+    /// <summary>Shows a tile in the middle, as if the camera went there with whoever has just been seen to move.</summary>
+    public void GoTo(GridPoint point)
+    {
+        if (IsMoving && GetViewportRect().HasPoint(ToScreen(point)))
+        {
+            Follow(point);
+        }
+        else
+        {
+            Focus(point);
+        }
+    }
+
+    /// <summary>What the view looks at while it follows somebody to a tile: the tile, or where they are seen on the way.</summary>
+    /// <param name="centre">The middle of the tile.</param>
+    protected virtual Vector2 SeenOnTheWay(GridPoint goal, Vector2 centre) => centre;
+
     /// <summary>Moves the view by so many points of the map.</summary>
     protected void Move(Vector2 by)
     {
@@ -143,9 +160,10 @@ public abstract partial class TileView : Node2D
         else if (_follows is { } goal)
         {
             // Fast at first and slow in the end, whatever the length of a frame.
-            Vector2 to = NearestCentreOf(goal);
+            Vector2 centre = NearestCentreOf(goal);
+            Vector2 to = SeenOnTheWay(goal, centre);
             _camera = _camera.Lerp(to, 1 - MathF.Exp(-FollowSpeed * (float)delta));
-            if (_camera.DistanceTo(to) < 0.5f / _zoom)
+            if (to == centre && _camera.DistanceTo(to) < 0.5f / _zoom)
             {
                 Focus(goal);
             }

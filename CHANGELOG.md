@@ -52,6 +52,8 @@ and maps carry their own format versions.
 - The path of an army is a line of dots in front of the buildings, with the number of the turn wherever a turn ends. At
   the goal stands how long it takes, whom the army joins, or how strong both sides are. A right-click where nobody can
   go is answered there too.
+- Armies walk slowly enough to follow them with the eyes, and the view goes with those that you send. The window with a
+  battle or an event waits until they have arrived. Any order ends the walk at once, also that of others in their turn.
 - Whatever the mouse points at on the world map lights up and says how strong those are who hold it, and the pointer
   shows whether a right-click there means a fight, a walk or nothing.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are

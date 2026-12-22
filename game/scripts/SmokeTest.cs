@@ -66,6 +66,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnWhatOverlaps();
         await ReadTheBanners();
         await AskTheMap();
+        await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();
         await MarchOnByItself();
@@ -1642,6 +1643,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
 
             await ClickOn(target, above: 28, MouseButton.Right);
+            await WaitUntil(() => !main.IsArriving);
             if (state.Pending is null)
             {
                 await EndTurn();
@@ -2022,17 +2024,19 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => !Shown.IsMoving);
     }
 
-    /// <summary>The first right-click shows the way, the second goes.</summary>
+    /// <summary>The first right-click shows the way, the second goes. A window that comes of it opens once the army has arrived.</summary>
     private async Task SendTo(GridPoint tile)
     {
         await ClickOn(tile, with: MouseButton.Right);
         await ClickOn(tile, with: MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving);
     }
 
     private async Task SendToArmy(GridPoint tile)
     {
         await ClickOnArmy(tile, MouseButton.Right);
         await ClickOnArmy(tile, MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving);
     }
 
     /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
@@ -2114,10 +2118,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>Checks that everything fits the screen, and takes a picture if there is a folder for it.</summary>
-    private async Task Photograph(string name)
+    /// <param name="whileMoving">Otherwise it waits until nobody is seen to walk any more.</param>
+    private async Task Photograph(string name, bool whileMoving = false)
     {
         await NextFrames();
-        await WaitUntil(() => main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {

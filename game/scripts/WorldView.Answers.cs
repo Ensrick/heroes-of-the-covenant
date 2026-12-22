@@ -96,7 +96,7 @@ public partial class WorldView
 
     public override void _Notification(int what)
     {
-        if ((long)what is NotificationVisibilityChanged or NotificationExitTree && !IsVisibleInTree())
+        if (what == NotificationExitTree || (what == NotificationVisibilityChanged && !IsVisibleInTree()))
         {
             (_hovered, _mouse) = (null, null);
             Point(Input.CursorShape.Arrow);
