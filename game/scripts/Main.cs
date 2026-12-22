@@ -15,6 +15,7 @@ public partial class Main : Node
 {
     private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+    private const string GuardsAreLost = "Guards who leave the field are lost.";
     private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
@@ -63,6 +64,9 @@ public partial class Main : Node
 
     /// <summary>Both sides of the battle that waits for the player or was fought last, first the one of the player.</summary>
     private Fighters[] _fighters = [];
+
+    /// <summary>What the place that is attacked brought the player before the battle. Empty if it is not theirs.</summary>
+    private string _paid = string.Empty;
 
     /// <summary>Stays here, out of sight, while the player tries the map in a game.</summary>
     private EditorScreen? _editor;
@@ -1464,7 +1468,7 @@ public partial class Main : Node
             ShowGoal();
         }
 
-        Say(string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), stop]));
+        Say(string.Join(' ', [.. BattleNews.Taken(_session, result.Events), .. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), stop]));
         if (_session.View.State.Pending is { } battle)
         {
             WhenArrived(() => OfferBattle(battle));
@@ -1511,17 +1515,25 @@ public partial class Main : Node
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
         _fighters = SidesOf(battle);
+        _paid = campaign.SiteAt(battle.Target) is { } place && place.Owner == _session.HumanPlayer ? BattleNews.Brings(campaign, place) : string.Empty;
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            "Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
-                + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
+            $"Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
             null,
             Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
         KeepInView(battle.Target);
     }
+
+    /// <summary>Whether the player can order a retreat in the battle that waits, and what becomes of whoever follows it.</summary>
+    private string WayOut(int side) => !_session.View.CanFlee(side) ? NoWayOut
+        : side == Battle.Attacker ? "You can order a retreat during the fight. Your army then stays where it is now."
+        : $"You can order a retreat during the fight. Your army then moves to a tile beside this one.{(HasGuards(side) ? $" {GuardsAreLost}" : string.Empty)}";
+
+    /// <summary>Whether somebody fights for the player there who never leaves the place.</summary>
+    private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 };
 
     /// <summary>First the side of the player.</summary>
     private Fighters[] SidesOf(PendingBattle battle)
@@ -1595,9 +1607,7 @@ public partial class Main : Node
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
-        _retreat.TooltipText = _retreat.Disabled ? NoWayOut
-            : side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 } ? "Guards who leave the field are lost."
-            : string.Empty;
+        _retreat.TooltipText = _retreat.Disabled ? NoWayOut : HasGuards(side) ? GuardsAreLost : string.Empty;
         RefreshBattleBar();
         Say(BattleHint);
 
@@ -1679,11 +1689,13 @@ public partial class Main : Node
         int risen = _fighters[0].RisenWith(left);
         string[] lines =
         [
+            .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. result.Events.Select(Rumour).OfType<string>(),
+            BattleNews.WhatNow(_session, battle),
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
             risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
             .. DescribeFinds(result),
-            .. result.Events.Select(Rumour).OfType<string>(),
             .. FollowerNews.Describe(_session, result.Events),
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
@@ -1972,7 +1984,7 @@ public partial class Main : Node
         }
 
         ArmyHalted? halted = result.Events.OfType<ArmyHalted>().SingleOrDefault();
-        string news = string.Join(' ', [.. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), halted is null ? string.Empty : Explain(halted)]).Trim();
+        string news = string.Join(' ', [.. BattleNews.Taken(_session, result.Events), .. DescribeFinds(result), .. result.Events.Select(Rumour).OfType<string>(), halted is null ? string.Empty : Explain(halted)]).Trim();
         if (halted is not null)
         {
             // It goes on only when the player means it.

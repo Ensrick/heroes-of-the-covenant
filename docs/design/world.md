@@ -57,6 +57,10 @@
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
+  fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
+  it brings per turn, then who got away and with how much. After a defeat it says what is lost and one thing to do now.
+  A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.
@@ -91,6 +95,8 @@
   cannot win, too.
 - An army gets away only once between two turns of its own. If it is caught again, it has to win or it is lost. Leaving
   a battle at once costs nothing, so without this rule a lord could run for ever.
+- An army that has driven another one away stands still until its next turn. Without this it would attack again at once,
+  and the second time nobody gets away, so that a retreat would save nobody. Another army can still catch them.
 
 ## What you know
 
