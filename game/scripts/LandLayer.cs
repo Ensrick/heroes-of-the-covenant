@@ -11,11 +11,13 @@ internal sealed partial class LandLayer : Node2D
     public const int PatchSize = 16;
     private readonly Dictionary<Vector2I, Patch> _patches = [];
     private readonly Brush _ground = new();
+    private readonly Brush _flat = new();
     private readonly Brush _growth = new();
     private readonly LandPainter _painter;
 
-    /// <summary>All growth lies in front of all ground, whichever patch it belongs to.</summary>
+    /// <summary>All growth lies in front of all roads, and these in front of all ground, whichever patch they belong to.</summary>
     private readonly Node2D _lower = new();
+    private readonly Node2D _middle = new();
     private readonly Node2D _upper = new();
 
     /// <summary>What the map was like when all patches were last compared with it.</summary>
@@ -24,9 +26,10 @@ internal sealed partial class LandLayer : Node2D
     /// <param name="step">How far apart the middles of two tiles are, in the tiles of <see cref="Ground"/>.</param>
     public LandLayer(float step)
     {
-        _painter = new LandPainter(_ground, _growth, step);
+        _painter = new LandPainter(_ground, _flat, _growth, step);
         ShowBehindParent = true;
         AddChild(_lower);
+        AddChild(_middle);
         AddChild(_upper);
     }
 
@@ -64,9 +67,10 @@ internal sealed partial class LandLayer : Node2D
             }
 
             _ground.Clear();
+            _flat.Clear();
             _growth.Clear();
             _painter.Paint(patch * PatchSize, PatchSize, landAt);
-            _patches[patch] = new Patch(stamp, ItemOf(_ground, _lower, patch), ItemOf(_growth, _upper, patch));
+            _patches[patch] = new Patch(stamp, ItemOf(_ground, _lower, patch), ItemOf(_flat, _middle, patch), ItemOf(_growth, _upper, patch));
         }
     }
 
@@ -86,6 +90,7 @@ internal sealed partial class LandLayer : Node2D
     private static void Free(Patch patch)
     {
         RenderingServer.FreeRid(patch.Ground);
+        RenderingServer.FreeRid(patch.Flat);
         RenderingServer.FreeRid(patch.Growth);
     }
 
@@ -114,5 +119,5 @@ internal sealed partial class LandLayer : Node2D
         return stamp.ToHashCode();
     }
 
-    private readonly record struct Patch(int Stamp, Rid Ground, Rid Growth);
+    private readonly record struct Patch(int Stamp, Rid Ground, Rid Flat, Rid Growth);
 }
