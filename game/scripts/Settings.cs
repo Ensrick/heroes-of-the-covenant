@@ -15,7 +15,7 @@ public static class Settings
     /// <summary>Battle speed, where 1.0 is real time.</summary>
     public static double BattleSpeed
     {
-        get => Math.Clamp(File.GetValue("game", "battle_speed", 2.0).AsDouble(), SlowestSpeed, FastestSpeed);
+        get => Math.Clamp(File.GetValue("game", "battle_speed", 1.0).AsDouble(), SlowestSpeed, FastestSpeed);
         set => Set("game", "battle_speed", Math.Clamp(Math.Round(value / SpeedStep) * SpeedStep, SlowestSpeed, FastestSpeed));
     }
 

@@ -7,7 +7,7 @@
     "price": 110,
     "needs": { "drink": 4, "armaments": 2 },
     "figures": 6,
-    "health": 800,
+    "health": 1200,
     "armour": 5,
     "melee": {
       "attack": 72,
@@ -36,7 +36,7 @@
     "price": 150,
     "needs": { "drink": 4, "armaments": 4 },
     "figures": 5,
-    "health": 1200,
+    "health": 1800,
     "armour": 15,
     "melee": {
       "attack": 128,
@@ -69,7 +69,7 @@
     "price": 280,
     "needs": { "drink": 4, "armaments": 10 },
     "figures": 4,
-    "health": 2700,
+    "health": 4050,
     "armour": 60,
     "melee": {
       "attack": 289,
@@ -98,7 +98,7 @@
     "price": 185,
     "needs": { "drink": 5, "armaments": 4 },
     "figures": 4,
-    "health": 1850,
+    "health": 2775,
     "armour": 15,
     "melee": {
       "attack": 183,
@@ -110,7 +110,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 250
+      "impact": 375
     },
     "speed": 3400,
     "radius": 500,
@@ -131,7 +131,7 @@
     "price": 180,
     "needs": { "drink": 5, "armaments": 4 },
     "figures": 4,
-    "health": 1900,
+    "health": 2850,
     "armour": 5,
     "melee": {
       "attack": 106,
@@ -151,7 +151,7 @@
     },
     "charge": {
       "runUp": 3500,
-      "impact": 150
+      "impact": 225
     },
     "speed": 3300,
     "radius": 500,
@@ -170,7 +170,7 @@
     "price": 400,
     "needs": { "drink": 6, "armaments": 14 },
     "figures": 3,
-    "health": 3300,
+    "health": 4950,
     "armour": 55,
     "melee": {
       "attack": 356,
@@ -183,7 +183,7 @@
     "ranged": null,
     "charge": {
       "runUp": 5500,
-      "impact": 800
+      "impact": 1200
     },
     "speed": 2800,
     "radius": 500,
@@ -202,7 +202,7 @@
     "price": 100,
     "needs": { "drink": 3, "armaments": 2 },
     "figures": 5,
-    "health": 800,
+    "health": 1200,
     "armour": 0,
     "melee": {
       "attack": 56,
@@ -235,7 +235,7 @@
     "price": 180,
     "needs": { "drink": 3, "armaments": 6 },
     "figures": 4,
-    "health": 2000,
+    "health": 3000,
     "armour": 45,
     "melee": {
       "attack": 200,
@@ -268,7 +268,7 @@
     "price": 245,
     "needs": { "drink": 4, "armaments": 8 },
     "figures": 4,
-    "health": 1500,
+    "health": 2250,
     "armour": 15,
     "melee": {
       "attack": 156,

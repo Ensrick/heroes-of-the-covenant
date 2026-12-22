@@ -6,7 +6,7 @@
     "price": 300,
     "needs": { "crystal": 5 },
     "figures": 1,
-    "health": 6080,
+    "health": 9120,
     "armour": 40,
     "melee": {
       "attack": 644,
@@ -32,7 +32,7 @@
     "price": 300,
     "needs": { "crystal": 5 },
     "figures": 1,
-    "health": 6240,
+    "health": 9360,
     "armour": 25,
     "melee": {
       "attack": 853,
@@ -61,7 +61,7 @@
     "price": 300,
     "needs": { "crystal": 5 },
     "figures": 1,
-    "health": 6080,
+    "health": 9120,
     "armour": 40,
     "melee": {
       "attack": 644,
@@ -89,7 +89,7 @@
     "price": 250,
     "needs": { "crystal": 5 },
     "figures": 1,
-    "health": 5200,
+    "health": 7800,
     "armour": 20,
     "melee": {
       "attack": 467,
@@ -126,7 +126,7 @@
     "price": 225,
     "needs": { "crystal": 5 },
     "figures": 1,
-    "health": 4600,
+    "health": 6900,
     "armour": 10,
     "melee": {
       "attack": 422,

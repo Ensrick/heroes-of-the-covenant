@@ -8,7 +8,7 @@
     "price": 130,
     "needs": { "drink": 2, "crystal": 5 },
     "figures": 5,
-    "health": 960,
+    "health": 1440,
     "armour": 0,
     "melee": {
       "attack": 111,
@@ -39,7 +39,7 @@
     "price": 110,
     "needs": { "crystal": 6 },
     "figures": 5,
-    "health": 1440,
+    "health": 2160,
     "armour": 0,
     "melee": {
       "attack": 111,
@@ -65,7 +65,7 @@
     "price": 270,
     "needs": { "crystal": 14 },
     "figures": 1,
-    "health": 10400,
+    "health": 15600,
     "armour": 60,
     "defence": 50,
     "melee": {
@@ -99,7 +99,7 @@
     "price": 260,
     "needs": { "drink": 6, "crystal": 7 },
     "figures": 1,
-    "health": 9600,
+    "health": 14400,
     "armour": 50,
     "defence": 30,
     "melee": {
@@ -133,7 +133,7 @@
     "price": 285,
     "needs": { "drink": 5, "crystal": 9 },
     "figures": 1,
-    "health": 13600,
+    "health": 20400,
     "armour": 30,
     "defence": 40,
     "melee": {
@@ -167,7 +167,7 @@
     "price": 215,
     "needs": { "drink": 3, "crystal": 8 },
     "figures": 3,
-    "health": 2300,
+    "health": 3450,
     "armour": 0,
     "melee": {
       "attack": 311,
@@ -201,7 +201,7 @@
     "price": 320,
     "needs": { "drink": 2, "crystal": 14 },
     "figures": 2,
-    "health": 4300,
+    "health": 6450,
     "armour": 15,
     "defence": 20,
     "melee": {
@@ -224,7 +224,7 @@
     "glyph": "Un",
     "charge": {
       "runUp": 4500,
-      "impact": 700
+      "impact": 1050
     },
     "follows": [
       {

@@ -8,7 +8,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1900
+    "damage": 2850
   },
   {
     "id": "base:mend",
@@ -20,7 +20,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "healing": 2400
+    "healing": 3600
   },
   {
     "id": "base:shield",
@@ -32,7 +32,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "durationMs": 20000,
+    "durationMs": 30000,
     "change": {
       "armour": 80
     }
@@ -47,7 +47,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "durationMs": 20000,
+    "durationMs": 30000,
     "change": {
       "speed": -8000,
       "attack": -7000
@@ -64,7 +64,7 @@
     "range": 8000,
     "target": "friend",
     "radius": 4500,
-    "durationMs": 20000,
+    "durationMs": 30000,
     "change": {
       "speed": 1500,
       "attack": 3500
@@ -81,7 +81,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2400
+    "damage": 3600
   },
   {
     "id": "base:wild-bolt",
@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1900
+    "damage": 2850
   },
   {
     "id": "base:frenzy",
@@ -104,7 +104,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "durationMs": 20000,
+    "durationMs": 30000,
     "change": {
       "attack": 10000,
       "armour": -25
@@ -120,7 +120,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "durationMs": 25000,
+    "durationMs": 37500,
     "change": {
       "armour": -60
     }
@@ -136,7 +136,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 4500,
-    "durationMs": 12000,
+    "durationMs": 18000,
     "change": {
       "speed": -3000,
       "attack": -4500
@@ -153,7 +153,7 @@
     "range": 8000,
     "target": "friend",
     "radius": 4500,
-    "durationMs": 20000,
+    "durationMs": 30000,
     "change": {
       "speed": 5000,
       "attack": 3000
@@ -170,6 +170,6 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2200
+    "damage": 3300
   }
 ]

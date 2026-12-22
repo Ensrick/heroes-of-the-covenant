@@ -15,8 +15,8 @@ This is Lanchester's square law for small numbers: a squad loses attackers as fi
 square of its size. The root turns strength into a price, so that twice the gold buys about twice the army.
 `M` is the battle size we price for, because a swarm is worth more in a large battle than in a duel.
 
-`d` is the average over a battle in which the figure fights for 20 seconds. Blows alone give the usual damage per
-second of those that land. On top of that come
+`d` is the average over a battle in which the figure fights for a while: 20 seconds in the examples below, 30 in the open
+set. Blows alone give the usual damage per second of those that land. On top of that come
 
 - two collisions at full momentum for a rider,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
@@ -33,6 +33,25 @@ Worked examples, which are also unit tests:
 | Shots or charge | | | | 5 shots of 150 at 80%, 2.0 s, 8 tiles | impact 400 |
 | `d`, `E` | 120, 600 | 160, 1375 | 450, 9000 | 63, 700 | 160, 2500 |
 | Value | 1469 | 1729 | 2012 | 774 | 1766 |
+
+## How long battles last
+
+The designer played the first builds and found battles over too quickly: units died off before one could do anything.
+Since then a battle runs at 1x instead of 2x unless the player changes it, and everybody has half as much health again.
+What works only once or for a time was raised with it, or it would have lost a third of its worth: spells, collisions and
+the spears that stop them.
+
+Seconds from the first blow to the end, on average of 24 battles that the computer plays on both sides:
+
+| Battle | Before, at 2x | Now, at 1x |
+|---|---|---|
+| The starting army against the guards of its temple | 6 | 17 |
+| Two starting armies | 31 | 92 |
+| Eight squads against eight, all types of troops | 25 | 72 |
+| Twelve against twelve | 31 | 86 |
+
+Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
+still loses nearly everybody, unless they flee in time.
 
 ## Measured prices
 
