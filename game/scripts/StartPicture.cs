@@ -1,0 +1,80 @@
+using Covenant.Content;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// The world behind the first menu, which drifts by. It is another one every time the game starts, and nobody can do anything
+/// in it.
+/// </summary>
+internal sealed partial class StartPicture : TileView
+{
+    /// <summary>How far the view moves in a second, in points.</summary>
+    private static readonly Vector2 Drift = new(16, 5);
+
+    private readonly MapFile _map;
+    private readonly Torus _grid;
+    private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands;
+    private readonly Dictionary<GridPoint, PlaceShape> _places;
+    private readonly Dictionary<GridPoint, Color> _owners;
+
+    public StartPicture(GameContent content, MapFile map)
+    {
+        _map = map;
+        _grid = new Torus(map.Rows[0].Length, map.Rows.Count);
+        _lands = map.Legend.ToDictionary(land => land.Key[0], land => (new Color(content.Terrains[land.Value].Color), content.Terrains[land.Value].Shape));
+        _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place].Appearance);
+        _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
+        Cover([.. _places.Select(place => (place.Key, place.Value))]);
+    }
+
+    protected override Torus Grid => _grid;
+
+    protected override IEnumerable<GridPoint> Occupied => _places.Keys;
+
+    protected override object Version => _map;
+
+    /// <summary>Some world for the players of the open set. Null if the content is broken, which the menu says by itself.</summary>
+    public static StartPicture? TryMake()
+    {
+        try
+        {
+            GameContent content = GameSession.LoadContent();
+            IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
+            MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), GameSession.NewSeed());
+            StartPicture picture = new(content, map);
+            picture.Focus(new GridPoint(map.Starts[0].X, map.Starts[0].Y));
+            return picture;
+        }
+        catch (Exception error) when (error is ContentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    public override void _Ready()
+    {
+        base._Ready();
+        SetProcessUnhandledInput(false);
+    }
+
+    public override void _Process(double delta) => Move(Drift * (float)delta);
+
+    private protected override Land LandOf(GridPoint tile)
+    {
+        (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
+        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));
+    }
+
+    protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(
+        centre, _places[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : new Color(Factions.ColorOfNobody), isDangerous: false,
+        (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+
+    protected override PlaceShape? PlaceOn(GridPoint tile) => _places.TryGetValue(tile, out PlaceShape shape) ? shape : null;
+
+    protected override void OnLeftClick(Vector2 at)
+    {
+    }
+}

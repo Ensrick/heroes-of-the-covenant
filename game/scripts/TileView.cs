@@ -109,6 +109,13 @@ public abstract partial class TileView : Node2D
     /// <summary>Moves the view to a tile, quickly but so that the eye can follow. The player can take over at any time.</summary>
     public void Follow(GridPoint point) => _follows = point;
 
+    /// <summary>Moves the view by so many points of the map.</summary>
+    protected void Move(Vector2 by)
+    {
+        _camera += by;
+        QueueRedraw();
+    }
+
     /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
     public Vector2 ToScreen(GridPoint point, float above = 0) =>
         ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
