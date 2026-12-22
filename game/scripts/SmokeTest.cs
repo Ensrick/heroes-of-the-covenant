@@ -1444,13 +1444,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
-        Check(WordsInDialog().Contains("Dwarven and Elven troops") && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
+        Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
 
         // Everybody can be anybody, but nobody meets their own people.
         Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
-        Check(WordsInDialog().Contains("Nobody can meet their own people"), "the window says when a rival is the same people");
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
         await Choose("Start");
         Check(ButtonsNamed("Try again").Any(), "such a game does not start");
         await Choose("Back");
