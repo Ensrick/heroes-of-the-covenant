@@ -57,6 +57,12 @@ draws the skin around them, so every direction and movement works without a pict
 it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
 `Brush` draws all of them at once. Final art takes the place of `FigureModel` and keeps the rest.
 
+## How it sounds
+
+`SoundCue` lists everything that can be heard, and `sounds.json` in a content pack says which files belong to each. Only the
+interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from where it
+happens on the screen. A pack without sounds makes a silent game, not a broken one.
+
 ## Known limits
 
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.

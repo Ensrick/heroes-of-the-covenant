@@ -243,8 +243,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(state.Turn == 5, "Space once more ends the turn");
 
         await Press(Key.Escape);
+        int played = main.Sounds.Played;
         await Choose("Options");
+        Check(main.Sounds.Played > played, "a button can be heard");
         await Photograph("options");
+        int volume = Settings.Volume;
+        await Choose($"Louder, now {volume}%");
+        Check(Settings.Volume == volume + 10, "sounds can be louder");
+        await Choose("Quieter");
+        Check(Settings.Volume == volume && ButtonNamed($"Louder, now {volume}%").IsVisibleInTree(), "sounds can be quieter");
         await Choose("Ask before a turn ends while armies can move: on");
         Check(!Settings.AsksBeforeEndTurn && main.Dialog.Visible, "the question can be turned off");
         await Press(Key.Escape);
@@ -277,8 +284,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await CastASpell(view);
         await FightHandToHand(view);
         await Choose("Automatic");
+        int played = main.Sounds.Played;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        Check(main.Sounds.Played > played, "a battle can be heard");
         await Press(Key.Space);
         await Photograph("battle");
         await CommandEverySquad(view);

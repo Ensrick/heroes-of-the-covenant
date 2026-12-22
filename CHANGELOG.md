@@ -35,6 +35,9 @@ and maps carry their own format versions.
 
 ### Added
 
+- Sounds for buttons, orders, news, marches and battles, and for the land around. They come from a free collection and can
+  be made louder and quieter in the options. The game is silent while another program is in front. A content pack can
+  bring its own.
 - A world map that wraps around in both directions, with a path preview and a second click to go.
 - Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never begin
   a battle that way, and stop when they meet something.

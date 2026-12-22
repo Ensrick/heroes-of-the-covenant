@@ -99,6 +99,9 @@ public partial class BattleView : Node2D
     /// <summary>Colour of the land where the battle takes place.</summary>
     public Color Land { get; set; } = new("6f9a4d");
 
+    /// <summary>Told what can be heard, and where on the screen.</summary>
+    public Action<SoundCue, Vector2>? Heard { get; set; }
+
     /// <summary>The part of the screen that no bar covers.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
@@ -648,10 +651,16 @@ public partial class BattleView : Node2D
                     Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
                     _shots.Add(new Shot(from, shot.WillHit ? to : to + aside, 0, (double)shot.FlightTicks / Battle.TicksPerSecond));
                     _actors[shot.ByFigure].Shoot();
+                    Sound(SoundCue.Shot, shot.ByFigure);
                     break;
                 case SpellCast cast:
                     Color color = cast.Spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple;
                     float radius = (float)cast.Spell.Radius / BattlePoint.Tile;
+                    if (centres[cast.AtSquad] is { } middle)
+                    {
+                        Heard?.Invoke(SoundCue.Spell, ToScreen(middle));
+                    }
+
                     foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.Side == Battle.Squads[cast.AtSquad].Side))
                     {
                         if (centres[squad.Index] is { } centre && (squad.Index == cast.AtSquad || centres[cast.AtSquad]?.DistanceTo(centre) <= radius))
@@ -663,6 +672,11 @@ public partial class BattleView : Node2D
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
+                    if (hit.Kind != HitKind.Spell)
+                    {
+                        Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
+                    }
+
                     if (hit.Kind is not (HitKind.Shot or HitKind.Spell))
                     {
                         _actors[hit.ByFigure].Strike();
@@ -681,11 +695,13 @@ public partial class BattleView : Node2D
                     break;
                 case BlowMissed missed:
                     _actors[missed.ByFigure].Strike();
+                    Sound(SoundCue.Miss, missed.ByFigure);
                     break;
                 case FigureAvoided avoided:
                     if (avoided.Kind != HitKind.Shot)
                     {
                         _actors[avoided.ByFigure].Strike();
+                        Sound(avoided.IsSeen ? SoundCue.Parry : SoundCue.Miss, avoided.Figure);
                     }
 
                     if (avoided.IsSeen)
@@ -697,6 +713,9 @@ public partial class BattleView : Node2D
                 case FigureStaggered staggered:
                     _actors[staggered.Figure].Stagger();
                     break;
+                case FigureDied died:
+                    Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
+                    break;
                 case BattleEnded:
                     EmitSignal(SignalName.Finished);
                     break;
@@ -704,6 +723,14 @@ public partial class BattleView : Node2D
                     break;
             }
         }
+    }
+
+    private void Sound(SoundCue cue, int figure) => Heard?.Invoke(cue, ToScreen(_actors[figure].At));
+
+    private static SoundCue DeathOf(LookDef look)
+    {
+        const int Giant = 13000;
+        return look.Body != BodyShape.Person ? SoundCue.AnimalDeath : look.Size >= Giant ? SoundCue.GiantDeath : SoundCue.Death;
     }
 
     private void Select(Vector2 from, Vector2 to, bool isAdding)

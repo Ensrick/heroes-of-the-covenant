@@ -42,4 +42,4 @@ decided about steps 14 to 23 is told under
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 
-Later: more factions, sieges with walls to fight on, diplomacy, final art, sound and music.
+Later: more factions, sieges with walls to fight on, diplomacy, music, final art and final sounds. The sounds of now are free ones that stand in for them.
