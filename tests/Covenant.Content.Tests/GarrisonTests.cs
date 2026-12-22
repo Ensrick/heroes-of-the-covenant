@@ -199,6 +199,27 @@ public class GarrisonTests
         Assert.InRange(Content.Rules.Garrisons.ArmyNeeds, 1, FixedMath.Whole - 1);
     }
 
+    /// <summary>Whoever plans a march wants to know before it what it costs.</summary>
+    [Fact]
+    public void Everyone_can_ask_what_their_armies_need_at_home_and_away()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 24)));
+        Site town = campaign.State.Sites[0];
+        town.Owner = 0;
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        foreach (bool areAway in (bool[])[false, true])
+        {
+            (Goods needs, int net) = (campaign.NeedsWithArmies(0, areAway), campaign.NetIncomeWithArmies(0, areAway));
+            GridPoint before = campaign.State.Armies[0].Position;
+            campaign.State.Armies[0].Position = areAway ? new GridPoint(4, 4) : town.Position;
+            Assert.Equal((needs, net), (campaign.NeedsOf(0), campaign.NetIncomeOf(0)));
+            Assert.Equal(needs, campaign.NeedsWithArmies(0, areAway));
+            campaign.State.Armies[0].Position = before;
+        }
+
+        Assert.True(campaign.NetIncomeWithArmies(0, areAway: true) < campaign.NetIncomeWithArmies(0, areAway: false));
+    }
+
     /// <summary>Only where an army stands counts: the tile beside a place, a lair or a place of others are not places of its own.</summary>
     [Fact]
     public void Armies_need_the_full_amount_anywhere_else()

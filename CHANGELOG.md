@@ -125,6 +125,8 @@ and maps carry their own format versions.
   moment when it is of use, say what to do next and with which button of the mouse. Enter passes over them, one click
   turns them off, and the options turn them on again. "First Steps with other factions" leads to the window with every
   faction.
+- The explanations of gold and goods in the top line say that armies away from your places need more, and how much gold
+  and goods that is for the armies that you have.
 
 ### Added
 

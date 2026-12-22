@@ -112,7 +112,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, TakenBy(recruit));
 
     private int NetIncomeOnTheMarch(int player, Goods joining, Site? place, int leaving) =>
-        RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, marching: true, leaving: leaving) + joining, place, leaving: leaving).Net;
+        RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, areAway: true, leaving: leaving) + joining, place, leaving: leaving).Net;
+
+    /// <summary>What <see cref="NeedsOf(int)"/> of a player would be with all of their armies at places of their own, or with all of them away.</summary>
+    public Goods NeedsWithArmies(int player, bool areAway) => NeedsOf(player, default, null, areAway: areAway);
+
+    /// <summary>What <see cref="NetIncomeOf(int)"/> of a player would be with all of their armies at places of their own, or with all of them away.</summary>
+    public int NetIncomeWithArmies(int player, bool areAway) => RealmOf(player, TradeRulesOf(player), NeedsWithArmies(player, areAway)).Net;
 
     /// <summary>
     /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
@@ -580,9 +586,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <param name="recruit">What someone needs who would come on top.</param>
     /// <param name="place">Where they would come, if anyone would. They gather there as <see cref="GatheringPoint"/> says.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
-    /// <param name="marching">Whether to count every army as away from home.</param>
+    /// <param name="areAway">Whether to count every army as away from home, or none. Null when each counts as it stands.</param>
     /// <param name="leaving">Followers who would become that someone.</param>
-    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool marching = false, int leaving = 0)
+    private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool? areAway = null, int leaving = 0)
     {
         Army? led = ArmyOfLord(player);
         Army? host = place is null ? null : HostAt(place);
@@ -592,7 +598,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         {
             Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
             needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;
-            (atHome, away) = IsAtHome(army) && !marching ? (atHome + needs, away) : (atHome, away + needs);
+            (atHome, away) = areAway ?? !IsAtHome(army) ? (atHome, away + needs) : (atHome + needs, away);
         }
 
         if (place is not null && host is null)
