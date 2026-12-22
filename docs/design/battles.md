@@ -409,7 +409,8 @@ automatic battles, and the prices that they measure, stay as they were.
   nothing certain, three a defeat. Swords and words come from the same nine battles, so they always agree.
 - The captains think in the background, and first about what the mouse points at. They remember what they have found out
   until somebody is hurt, comes or goes. If the same two sides are still there, the old swords stay until then.
-- They do not know how the player leads. Whoever leads well does better than they say.
+- They do not know how the player leads. Whoever leads well does better than they say. [How far simple orders
+  get](balance.md#leading-by-hand) is measured.
 - [How often they are right](balance.md#how-often-captains-are-right) is measured.
 
 ## When captains give up

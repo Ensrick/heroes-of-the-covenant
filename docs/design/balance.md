@@ -210,6 +210,40 @@ Steps and random worlds, up to turn 40, that made 3,329 battles:
 | probably a defeat | 12 | 20% | 80% | 0%, 5% | 0, 1.0 |
 | a defeat | 98 | 1% | 99% | 0%, 0% | 0, 0 |
 
+## Leading by hand
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- orders 400
+```
+
+lets one side of a battle be led by simple orders, the kind that a player can give without much thought, and the other
+one by the computer. Both armies are drawn by lot and worth the same. The first champion comes with the starting army and
+knows the spells of the first library, and an army of eight squads has two of them. Nobody gives up. Each army is led by
+hand twice, once as the attacker and once as the defender, so whoever leads as well as the captains wins 50%. The numbers
+are battles won out of 400, so they are off by less than 5.
+
+| The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
+|---|---|---|---|---|---|---|
+| uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
+| advances into the middle of the enemies | 51% | 53% | 51% | | | |
+| sends each squad at the closest enemy | 28% | 17% | 14% | 32% | 24% | 19% |
+| sends everybody at the same enemy | 48% | 39% | 25% | 30% | 19% | 12% |
+| walks into the middle of the enemies | 1% | 1% | 0% | 0% | 0% | 0% |
+| waits until they are close, then uses "Automatic" | 42% | 50% | 45% | 73% | 83% | 83% |
+| gives no order at all | 17% | 21% | 17% | 43% | 44% | 26% |
+
+"Before" is the same report before squads could advance, when the computer sent its squads in one after the other. Then
+the best that a player could do was to wait for them. Now it keeps [its line](battles.md#how-the-computer-leads-squads),
+and to advance is as good as what the captains do. Who sends squads one by one still loses, because they arrive one by
+one.
+
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 10% of these
+battles whatever else they do, because the other side does cast. Before, every battle that was led by hand was like that
+unless the player aimed each spell.
+
+Whoever attacks and only waits cannot win any more: about half of these battles end undecided with three squads, and 15
+to 25% of those with more, and then the attacker withdraws.
+
 ## Whole campaigns
 
 ```
