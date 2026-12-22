@@ -18,6 +18,8 @@
 - Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
   leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
+  not see now, is pale. What is drawn there is what was seen last.
 - A small map in the corner shows the whole world with places, armies and what is on the screen. A click goes there. The
   place where the player began is in its middle, because a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
