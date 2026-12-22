@@ -30,7 +30,20 @@ and wild creatures are **not built yet**.
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
 **Not built yet**: the picture of each town. Until then a plain screen stands in for it, with a lot for every district
-and a house for each building that can stand there: filled once it is built, framed while it can be bought.
+and a house for each building that can stand there: filled once it is built, framed while it can be bought. Below the
+districts the same screen shows two parts side by side, or below each other where there is little room:
+
+- **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
+  Each of them is a button with the price, what the squad changes every turn and what it needs, or with what is missing:
+  a building, a follower, or the next turn. A click recruits at once. A town of several races shows one of them at a
+  time.
+- **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
+  A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
+  that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
+  for followers who go by themselves is there too.
+
+Recruit and Followers in the panel of a place on the map offer the same, because villages and temples have no such
+screen.
 
 **Open**
 
@@ -290,7 +303,8 @@ Temple yet. Villages do not grow into towns yet either, see
 - Without followers a place can only raise magical creatures. The computer then buys buildings instead. A town without
   followers still keeps its owner in the game.
 - The numbers of the journeys are `followers` in `content/base/rules.json`.
-- The player sends followers with nothing to do from a place of their own, as many as they choose with one order. They
+- The player sends followers with nothing to do from a place of their own, as many as they choose with one order: with
+  Followers in the panel of the place, or on the [screen of a town](#towns), where they also go on guard at once. They
   can go to a place of the player, or to a place of others that the player has seen, but not to a lair, where nobody
   lives. Their journey is that of any other follower. Nobody goes from a town whose people join nobody, because it is
   still open whether followers keep their faith when they move.
@@ -361,7 +375,7 @@ place without a guild gets its guards from a town. At the end of every turn foll
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
 and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
 turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
-recruit. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
+recruit, all of it on the [screen of a town](#towns) too. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
 their own need less, and the panel of the place says so. The view of the ways of followers shows those who are on the
 way to stand guard, see [Followers](#followers).
 
