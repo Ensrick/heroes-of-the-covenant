@@ -14,7 +14,8 @@ and maps carry their own format versions.
 - Space ends the turn, and Enter still does. The game asks first while an army can still move, which can be turned off in
   the new options of the menu.
 - The map shows land, buildings and figures instead of coloured tiles, boxes and round signs: woods, hills, mountains,
-  shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads.
+  shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads. Armies walk to
+  their goal, and the view follows them.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
   round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
