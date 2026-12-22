@@ -141,6 +141,11 @@ internal sealed partial class SmokeTest
         foreach (BattleSquad squad in view.Battle.Squads)
         {
             Check(view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Cloth), $"the banner of {squad.Unit.Name} can be seen");
+            foreach (float half in (float[])[9, 60])
+            {
+                Vector2 mark = view.PlaceAbove(squad, line: 0, half);
+                Check(!new Rect2(mark - new Vector2(half, 12), 2 * half, 12).Intersects(view.BannerOf(squad)!.Value.Cloth), $"what is said about {squad.Unit.Name} does not hide its banner");
+            }
         }
 
         BattleSquad lord = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.SquadId == session.View.State.Players[session.HumanPlayer].Lord);
