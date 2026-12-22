@@ -58,9 +58,35 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => view.ResultStrength == 1);
         await Click(view.FreeArea().GetCenter());
         await Photograph("got-away");
+        Check(SaidInDialog("Your army got away, nobody is lost."), "the window after a battle says who got away");
         Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
         Settings.BattleSpeed = before;
     }
+
+    /// <summary>What a place brings shows wherever the player gets one, with a battle or without.</summary>
+    private async Task TakeAnOpenPlace()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Site village = session.View.State.Sites.Where(site => session.View.PlaceOf(site).Kind == PlaceKind.Village && site.Owner == Player.Nobody)
+            .MinBy(site => session.View.Map.Grid.Distance(session.HumanStart, site.Position))!;
+        Site open = session.Truth.State.Sites.Single(site => site.Id == village.Id);
+        Arrange(session, () =>
+        {
+            open.Guards.Clear();
+            session.HumanArmies.Single().Position = StepsFrom(session.Truth, open.Position).First();
+        });
+        await ClickOn(open.Position, above: 28, MouseButton.Right);
+        await ClickOn(open.Position, above: 28, MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving);
+        string brings = BattleNews.Brings(session.View, open);
+        Check(open.Owner == session.HumanPlayer && brings.Contains(" per turn", StringComparison.Ordinal) && main.Message.StartsWith($"{open.Name} is yours: {brings}.", StringComparison.Ordinal),
+            $"whoever walks into a place without guards reads what it brings, not \"{main.Message}\"");
+        await Photograph("open-place");
+    }
+
+    /// <summary>Whether one of the lines in the window is this one.</summary>
+    private bool SaidInDialog(string line) => WordsInDialog().Any(words => words.Split('\n').Contains(line));
 
     /// <summary>It says the same as the plate before it, because nothing has changed in between.</summary>
     private void CheckTheWindowBefore(PendingBattle battle)

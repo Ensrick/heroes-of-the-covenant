@@ -330,3 +330,6 @@ and maps carry their own format versions.
 - Captains play a battle ahead before anybody goes into it. The plate under the mouse, the one at the goal of a path, the
   list of what is worth doing and the window before a battle say what they expect: who wins, about how many squads that
   costs or how many would get away, and whether the lord could fall.
+- The window after a battle says first what was won or lost: a place and what it brings per turn, and who got away with
+  how much. After a defeat it says what to do now. A place that is taken without a fight is told in the same words.
+- The window before a battle says if you can order a retreat during the fight, and where your army goes then.
