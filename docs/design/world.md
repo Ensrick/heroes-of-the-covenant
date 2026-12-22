@@ -217,7 +217,7 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Whoever frees a village or hamlet in the region of an ally's settlement can hand it to that ally, which counts in
   diplomacy.
 
-**Not built yet**: hamlets, and handing places to allies, which waits for diplomacy.
+**Not built yet**: handing places to allies, which waits for diplomacy.
 
 **Provisional**
 
@@ -381,6 +381,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
   the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple
   can be freed on the first turn.
+- **Provisional.** Each start also gets up to five [hamlets](economy.md#hamlets), the same for everybody, on land that
+  suits them.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.
   Every second one of these is empty at first.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.

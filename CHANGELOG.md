@@ -97,6 +97,10 @@ and maps carry their own format versions.
 
 ### Added
 
+- Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
+  flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
+  a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
+  hamlet says where that is, and what is missing. Villages make a little less of their own good in return.
 - Creatures for all 36 faiths and all three cultures, one from each circle of the mages' guild: boars and giants for the
   Celts, and for the faiths ghosts, skeletons, demons, walking trees, sun riders, water horses, water spirits, wild
   hunters, fire hounds, fire giants, living armour and valkyries beside the marble guardians and the ogres. Some of them
