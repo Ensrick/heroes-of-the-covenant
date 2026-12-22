@@ -206,6 +206,67 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>The list at the left says what is left to do. A click on a row goes there, and what is done leaves the list.</summary>
+    private async Task FollowTheList()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        const string Move = "Move: your lord's army";
+        string build = $"Build: {capital.Name}";
+        Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("Defeat your rivals to win"), $"the list names what a new player can do, not \"{Listed()}\"");
+        Check(ButtonNamed("End turn (Space)").ThemeTypeVariation.IsEmpty, "nothing asks for the end of the turn while there is something left to do");
+        await Photograph("to-do");
+
+        await Pick(build);
+        Check(!main.World.Visible && main.Place?.Id == capital.Id && !main.TurnList.Visible, "a click on what can be built enters the town");
+        await Press(Key.Escape);
+        Check(main.World.Visible && main.TurnList.Visible, "the list is back outside of the town");
+
+        await LookAt(capital.Position);
+        await Pick(Move);
+        await WaitUntil(() => !main.World.IsMoving);
+        Check(main.World.Selected?.Id == army.Id, "a click on an army that can move selects it");
+        await Press(Key.S);
+        Check(!Has(Move), "an army that stays where it is has nothing left to do");
+        Arrange(session, () => session.Truth.State.Players[session.HumanPlayer].Gold = 0);
+        await Press(Key.S);
+        await ClickOn(capital.Position);
+        Check(!Has(build) && ButtonNamed("End turn (Space)").ThemeTypeVariation == Widgets.UsualButton, $"without gold and marches only the end of the turn is left, not \"{Listed()}\"");
+
+        // News stays until the player puts it away.
+        Arrange(session, () => (session.Truth.State.Players[session.HumanPlayer].Gold, capital.Followers) = (1000, 40));
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await ClickOn(capital.Position);
+        foreach (TurnRow news in main.TurnList.Rows.Where(row => row.Kind == TurnRowKind.News).ToArray())
+        {
+            await Click(ButtonNamed(news.Text).GetGlobalRect().GetCenter(), MouseButton.Right);
+            Check(!main.TurnList.Rows.Any(row => row.Text == news.Text), $"a right-click puts \"{news.Text}\" away");
+        }
+
+        bool Has(string start) => main.TurnList.Rows.Any(row => row.Text.StartsWith(start, StringComparison.Ordinal));
+
+        string Listed() => string.Join(" | ", main.TurnList.Rows.Select(row => row.Text));
+    }
+
+    /// <summary>Beside large text there is only room for a button. It opens the list, and the wheel leads to every row of it.</summary>
+    private async Task UnfoldTheList()
+    {
+        await NextFrames();
+        string title = $"To do: {main.TurnList.Rows.Count}";
+        await Choose(title);
+        await Click(Find<Button>(main.TurnList).Single(row => row.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
+        await NextFrames();
+        Check(Find<Button>(main.TurnList).Count(row => main.TurnList.Rows.Any(own => own.Text == row.Text)) == main.TurnList.Rows.Count, "all that is left to do is in the list");
+        await ScrollTo(ButtonNamed(main.TurnList.Rows[^1].Text));
+        await Photograph("large-to-do");
+        await Choose(title);
+        Check(!Find<Button>(main.TurnList).Any(row => row.Text == main.TurnList.Rows[^1].Text), "a second click folds the list again");
+    }
+
     /// <summary>Behind the picture of a town nobody is seen to walk, and the view does not go on. So nothing waits for that.</summary>
     private async Task HearOfItInTown()
     {
