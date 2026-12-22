@@ -15,6 +15,8 @@ public sealed class GameSession
     /// <summary>How many entries of their journal the player has been told.</summary>
     private int _told;
 
+    private bool _isRevealed;
+
     /// <summary>The turn in which the player began or loaded this game.</summary>
     private readonly int _firstTurn;
 
@@ -236,10 +238,14 @@ public sealed class GameSession
     }
 
     /// <summary>A view stays as it was, so there has to be a new one after every change.</summary>
-    internal void RenewView() => View = Truth.ViewOf(HumanPlayer);
+    internal void RenewView() => View = _isRevealed ? Truth.RevealTo(HumanPlayer) : Truth.ViewOf(HumanPlayer);
 
     /// <summary>Whoever has come to the end of the game may see everything.</summary>
-    public void Reveal() => View = Truth.RevealTo(HumanPlayer);
+    public void Reveal()
+    {
+        _isRevealed = true;
+        RenewView();
+    }
 
     public Color ColorOf(int owner) =>
         new(owner < 0 ? Factions.ColorOfNobody : View.State.Players[owner].Faction.Color);

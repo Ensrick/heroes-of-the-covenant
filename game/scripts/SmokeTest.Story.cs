@@ -74,12 +74,18 @@ internal sealed partial class SmokeTest
         await Choose("See the world");
         Check(!main.Dialog.Visible && Enumerable.Range(0, session.View.Map.Grid.Count).All(tile => session.View.IsExplored(session.View.Map.Grid.PointAt(tile)) && session.View.IsInSight(session.View.Map.Grid.PointAt(tile))), "after the end one sees the whole world");
         Check(session.View.State.Sites.Count == session.Truth.State.Sites.Count, "and all of its places");
+        Check(!Find<Button>(main).Any(button => button.Text == "Stay here (S)"), "after the end no army gets an order");
         await Photograph($"{pictures}world-revealed");
         await Press(Key.Escape);
         await Photograph($"{pictures}menu-after-the-end");
         await Choose("Back to the end");
         CheckTitle("You have won");
         await Choose("See the world");
+        GridPoint home = session.HumanArmies.First().Position;
+        GridPoint near = (await OpenTilesNear(session.Truth, home)).First();
+        await ClickOn(near, with: MouseButton.Right);
+        await ClickOn(near, with: MouseButton.Right);
+        Check(session.HumanArmies.First().Position == home && session.View.IsExplored(session.View.Map.Grid.PointAt(0)), "no army marches any more, and whoever tries it still sees everything");
         await Press(Key.Space);
         CheckTitle("You have won");
         if (pictures.Length > 0)

@@ -48,7 +48,7 @@ internal enum SignShape
 internal sealed partial class Sign : Control
 {
     /// <summary>All shapes below are drawn in a square of this size.</summary>
-    private const float Side = 18;
+    internal const float Side = 18;
 
     private static readonly Color Dark = new("14151a");
     private static readonly Color Gold = new("f2c94c");

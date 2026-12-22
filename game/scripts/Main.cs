@@ -791,7 +791,7 @@ public partial class Main : Node
     /// <summary>The selected army stays where it is, even if it was on its way, and nobody asks about it when the turn ends.</summary>
     private void Stay()
     {
-        if (_isWatching || Selected is not { } army)
+        if (_isWatching || _session.IsOver || Selected is not { } army)
         {
             return;
         }
@@ -1321,7 +1321,7 @@ public partial class Main : Node
     /// <summary>Shows the inside of the chosen town, where the player builds.</summary>
     private void EnterTown()
     {
-        if (Place is not { } town || _isWatching)
+        if (Place is not { } town || _isWatching || _session.IsOver)
         {
             return;
         }
@@ -2338,7 +2338,7 @@ public partial class Main : Node
         RefreshFame();
         _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
-        _stay.Visible = Selected is not null;
+        _stay.Visible = Selected is not null && !_session.IsOver;
         _stay.Disabled = Selected is { } waiting && _goals.TryGetValue(waiting.Id, out GridPoint goal) && goal == waiting.Position;
         _stay.TooltipText = _stay.Disabled ? "This army stays here until you send it somewhere."
             : "The army stays here until you send it somewhere, even if it was on its way. Nobody asks about it when you end the turn.";
@@ -2353,7 +2353,7 @@ public partial class Main : Node
         int fullMovement = marching.Count > 0 ? Math.Max(movement, _session.View.FullMovement(marching)) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
-        _details.Text = Selected is not { } army ? "You have no army. Recruit one in a town."
+        _details.Text = Selected is not { } army ? _session.IsOver ? "You have no army left." : "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
             : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
             : Capitalized(NameOf(army));

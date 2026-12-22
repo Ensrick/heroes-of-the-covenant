@@ -5,6 +5,10 @@ namespace Covenant.Game;
 /// <summary>One thing that has happened: a sign, and a sentence that takes as many lines as it needs. A click can show where it was.</summary>
 internal sealed partial class StoryLine : HBoxContainer
 {
+    /// <summary>Where the text begins, right of the sign.</summary>
+    internal const int TextBegins = (int)Sign.Side + Gap;
+
+    private const int Gap = 8;
     private static readonly Color Lit = new("4b5a73");
     private readonly Action? _pressed;
     private bool _isLit;
@@ -13,7 +17,7 @@ internal sealed partial class StoryLine : HBoxContainer
     public StoryLine(SignShape sign, string text, Color color, Action? pressed = null)
     {
         _pressed = pressed;
-        AddThemeConstantOverride("separation", 8);
+        AddThemeConstantOverride("separation", Gap);
 
         // The wheel still scrolls whatever is around it.
         MouseFilter = pressed is null ? MouseFilterEnum.Ignore : MouseFilterEnum.Pass;
