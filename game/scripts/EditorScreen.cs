@@ -28,6 +28,7 @@ internal sealed partial class EditorScreen : Node
     private readonly CanvasLayer _interface = new();
     private readonly PanelContainer _top = Widgets.Panel();
     private readonly PanelContainer _bottom = Widgets.Panel();
+    private readonly ScrollContainer _toolbox;
     private readonly LineEdit _name = new() { CustomMinimumSize = new Vector2(180, 0), MaxLength = 40, SelectAllOnFocus = true };
     private readonly Button _undo;
     private readonly Button _redo;
@@ -88,7 +89,8 @@ internal sealed partial class EditorScreen : Node
         }
 
         _top.AddChild(row);
-        _bottom.AddChild(Toolbox());
+        _toolbox = Widgets.Scroll(Toolbox());
+        _bottom.AddChild(_toolbox);
         _bottom.GrowVertical = Control.GrowDirection.Begin;
         foreach ((PanelContainer panel, Control.LayoutPreset edge) in ((PanelContainer, Control.LayoutPreset)[])[(_top, Control.LayoutPreset.TopWide), (_bottom, Control.LayoutPreset.BottomWide)])
         {
@@ -125,6 +127,7 @@ internal sealed partial class EditorScreen : Node
 
     public override void _Process(double delta)
     {
+        FitToolbox();
         _sinceFile += delta;
         if (_sinceFile >= SecondsBetweenFiles)
         {
@@ -302,6 +305,14 @@ internal sealed partial class EditorScreen : Node
 
     /// <summary>Half a tile more than the straight way to its edge, which makes the brush round.</summary>
     private int Reach => (_brush / 2 * Torus.StraightStep) + (Torus.StraightStep / 2);
+
+    /// <summary>With large text there are more lines of tools than fit below the middle of the map. Then they scroll.</summary>
+    private void FitToolbox()
+    {
+        const float MostOfScreen = 0.42f;
+        float all = _toolbox.GetChild<Control>(0).GetCombinedMinimumSize().Y;
+        _toolbox.CustomMinimumSize = new Vector2(0, Math.Min(all, MostOfScreen * _view.GetViewportRect().Size.Y));
+    }
 
     private VBoxContainer Toolbox()
     {
