@@ -943,7 +943,7 @@ public partial class Main : Node
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (takesFollowers ? string.Empty : " Only magical creatures come here, once one of your towns has the building for them."),
+                + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}"),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
@@ -989,9 +989,8 @@ public partial class Main : Node
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
                 + (unit.TakesFollower ? "\nTakes a follower, and joins the army here or forms a new one" : "\nJoins the army here or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
-            string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
             Person person = PersonOf(unit);
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person, ChoiceState.Locked)
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\n{MissingFor(place, unit)}", null, hint, person, ChoiceState.Locked)
                 : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"

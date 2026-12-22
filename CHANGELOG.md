@@ -119,6 +119,8 @@ and maps carry their own format versions.
   shows land nobody has seen, and then which town to take, with its strength and that of your army. With several rivals
   it says how many are left. An army of a rival in sight comes before everything else, and without a weaker place around
   there is one to grow strong for.
+- The list and the window for recruits say what a Great Temple pays and what its creatures wait for. Once the temple is
+  free, a new goal leads to the buildings that call the first of them, and opens the town where they can be built.
 
 ### Added
 
