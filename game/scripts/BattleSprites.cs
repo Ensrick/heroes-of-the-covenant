@@ -1,0 +1,103 @@
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Draws those in a battle for whom a content pack has pictures.</summary>
+internal sealed class BattleSprites : IDisposable
+{
+    /// <summary>
+    /// Gives clear blue the colour of the side, as light or dark as it was. Red, green and blue of a sprite are that colour, or
+    /// black to leave it as it is, and its opacity is half of how bright it is. The sheets hold colours times opacity. Whatever the brush draws has only the tiny white
+    /// picture of the engine, and stays as it is.
+    /// </summary>
+    private const string Dye = """
+        shader_type canvas_item;
+
+        varying vec4 paint;
+
+        void vertex() {
+            paint = COLOR;
+        }
+
+        void fragment() {
+            if (textureSize(TEXTURE, 0).x > 8) {
+                vec4 pixel = texture(TEXTURE, UV);
+                pixel.rgb /= max(pixel.a, 0.001);
+                float most = max(pixel.r, max(pixel.g, pixel.b));
+                float least = min(pixel.r, min(pixel.g, pixel.b));
+                float blue = smoothstep(0.2, 0.4, (pixel.b - max(pixel.r, pixel.g)) / max(most, 0.001));
+                float side = max(paint.r, max(paint.g, paint.b));
+                vec3 dyed = vec3(least) + ((most - least) * paint.rgb / max(side, 0.001));
+                COLOR = vec4(mix(pixel.rgb, dyed, side > 0.0 ? blue : 0.0) * paint.a * 2.0, pixel.a);
+            }
+        }
+        """;
+
+    private readonly SpriteStore _sheets = new();
+    private readonly Shader _shader = new() { Code = Dye };
+
+    public BattleSprites() => Material = new ShaderMaterial { Shader = _shader };
+
+    /// <summary>For whatever the sprites are drawn on.</summary>
+    public ShaderMaterial Material { get; }
+
+    /// <summary>Whether every sheet that somebody asked for is there.</summary>
+    public bool IsReady => _sheets.IsIdle;
+
+    /// <summary>Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it.</summary>
+    public void Prepare(SpritePlayer player)
+    {
+        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
+        {
+            for (int aside = -1; aside <= 1; aside++)
+            {
+                _sheets.Prepare(motion.Views[(player.View + aside + motion.Views.Count) % motion.Views.Count].File);
+            }
+        }
+
+        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run)))
+        {
+            _sheets.Prepare(motion.Views[player.View].File);
+        }
+    }
+
+    public void Update() => _sheets.Update();
+
+    /// <param name="feet">Where it stands, in points of the view.</param>
+    /// <param name="light">How bright it is. One is as in the picture, and more than two is not possible.</param>
+    /// <returns>Whether there was a picture. In the first moments there may be none.</returns>
+    public bool Draw(CanvasItem field, SpritePlayer player, Vector2 feet, Color side, float light)
+    {
+        SpriteSheet wanted = player.Motion.Views[player.View];
+        Texture2D? texture = _sheets.Find(wanted.File);
+        if (texture is not null)
+        {
+            player.Shown = (wanted, player.Frame);
+        }
+        else if (player.Shown is { } before)
+        {
+            texture = _sheets.Find(before.Sheet.File);
+        }
+
+        if (texture is null || player.Shown is not { } shown)
+        {
+            return false;
+        }
+
+        (SpriteSheet sheet, int frame) = shown;
+        Vector2 size = new(sheet.Width, sheet.Height);
+        Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
+        Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) / player.Sprites.Scale), size / player.Sprites.Scale);
+        Color paint = player.Sprites.Dyed ? side : Colors.Black;
+        RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
+        return true;
+    }
+
+    public void Dispose()
+    {
+        _sheets.Dispose();
+        Material.Dispose();
+        _shader.Dispose();
+    }
+}

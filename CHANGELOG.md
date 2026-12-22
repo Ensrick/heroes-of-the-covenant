@@ -55,6 +55,8 @@ and maps carry their own format versions.
 - Food, the cheapest good. Followers and troops eat every turn, capitals, towns and villages make some, and a new district
   makes more: a market, bakers and a granary. Whoever has neither food nor gold for it loses followers, and their soldiers
   lose health. The game warns before the turn ends. A content pack with rules of its own needs `food` and `foodPrice`.
+- Content packs can have pictures for their units: sheets with eight views of every motion, which the game shows in battles
+  and gives the colour of the side. See [how to make them](docs/procedures/make-a-pack.md#pictures-for-a-unit).
 - Before a battle the window shows both sides as cards, and after it who has fallen, who is hurt and who gained a level.
 - A small map of the whole world in the corner. It shows places and armies in their colours and frames what is on the
   screen, and a click goes there.

@@ -67,6 +67,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ZoomAllTheWayOut();
         await WatchTheRival();
         await MarchOnByItself();
+        await FightWithPictures();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -446,13 +447,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("fame");
 
         // Two thousand people eat far more than there is, and nobody can buy anything without gold.
-        (int spent, int lived, int turn) = (player.Gold, capital.Followers, state.Turn);
+        (int spent, int lived, int turn) = (player.Gold, capital.Followers, campaign.State.Turn);
         (player.Gold, capital.Followers) = (0, 2000);
         await Press(Key.Space);
         Check(main.Dialog.Visible && WordsInDialog().Any(text => text.StartsWith("Your people need ", StringComparison.Ordinal)), "the game warns before anybody goes hungry");
         await Photograph("hunger");
         await Choose("Back");
-        Check(!main.Dialog.Visible && state.Turn == turn, "and the turn goes on, so that the player can do something about it");
+        Check(!main.Dialog.Visible && campaign.State.Turn == turn, "and the turn goes on, so that the player can do something about it");
         (player.Gold, capital.Followers) = (spent, lived);
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
@@ -1554,6 +1555,53 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         return session;
+    }
+
+    /// <summary>
+    /// A content pack can have pictures of its units. This one is painted here, for some on both sides, so that they fight beside
+    /// others whom the game draws. It leaves out some motions, for which others have to stand in.
+    /// </summary>
+    private async Task FightWithPictures()
+    {
+        string folder = Directory.CreateTempSubdirectory("covenant-sprites-").FullName;
+        string own = GameSession.ContentFolder;
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(own, "base"), "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(folder, Path.GetRelativePath(own, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+
+        string[] units = [.. NewGame("Order").Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Distinct()];
+        TestSheets.Paint(Path.Combine(folder, "painted"), units);
+        GameSession.ContentFolder = folder;
+        await WalkIntoBattle("pictures-world");
+        GameSession.ContentFolder = own;
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        SpritePlayer[] players = [.. view.SpritePlayers];
+        Check(players.Length > 6 && players.Length < view.Battle.Figures.Count, "some have pictures, and some do not");
+        await WaitUntil(() => view.HasSprites);
+        await WaitUntil(() => players.All(player => player.Shown is not null));
+        await Photograph("pictures");
+        await Choose("Automatic");
+        HashSet<SpriteAction> seen = [];
+        IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
+        await RunUntil(view, () =>
+        {
+            seen.UnionWith(onTheScreen);
+            return view.Battle.Tick > 8 * Battle.TicksPerSecond;
+        });
+        await Photograph("pictures-fight");
+        await RunUntil(view, () =>
+        {
+            seen.UnionWith(onTheScreen);
+            return view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]);
+        });
+        Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
+            $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
+        await WaitUntil(() => !GodotObject.IsInstanceValid(view) || !view.IsInsideTree() || view.HasSprites);
+        Directory.Delete(folder, recursive: true);
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
