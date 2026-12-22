@@ -64,10 +64,10 @@ internal sealed partial class Scenery
         Shadow(at + (new Vector2(-0.26f, -0.26f) * size), 0.34f * size);
         House(at + (new Vector2(-0.26f, -0.26f) * size), 1.05f * size, Thatch, Timber);
         Flag(at + (new Vector2(0.1f, -0.36f) * size), 0, 0.66f * size, owner);
-        Cow(new Vector2(0.34f, -0.16f), new Color("8a5a3a"), 1);
-        Cow(new Vector2(0.06f, 0.14f), new Color("e6dfd2"), -1);
-        Cow(new Vector2(-0.3f, 0.32f), new Color("6b4630"), 1);
-        Cow(new Vector2(0.32f, 0.3f), new Color("c79a68"), 1);
+        Cow(at + (new Vector2(0.34f, -0.16f) * size), size, new Color("8a5a3a"), 1);
+        Cow(at + (new Vector2(0.06f, 0.14f) * size), size, new Color("e6dfd2"), -1);
+        Cow(at + (new Vector2(-0.3f, 0.32f) * size), size, new Color("6b4630"), 1);
+        Cow(at + (new Vector2(0.32f, 0.3f) * size), size, new Color("c79a68"), 1);
         Rail(new Vector2(half, -half), new Vector2(half, half));
         Rail(new Vector2(-half, half), new Vector2(half, half));
 
@@ -88,21 +88,20 @@ internal sealed partial class Scenery
                 Hull(Timber, 5, Up(foot, 0, 0.016f * size), Up(foot, 0.18f * size, 0.014f * size));
             }
         }
+    }
 
-        // Its head is at the left or at the right end.
-        void Cow(Vector2 where, Color hide, int way)
+    /// <param name="way">Whether its head is at the right end, 1, or at the left one, -1.</param>
+    public void Cow(Vector2 at, float size, Color hide, int way)
+    {
+        Vector2 along = new Vector2(0.06f, -0.06f) * way * size;
+        Shadow(at, 0.12f * size);
+        foreach (Vector2 leg in (Vector2[])[along * -1.1f, along * 0.9f])
         {
-            Vector2 middle = at + (where * size);
-            Vector2 along = new Vector2(0.06f, -0.06f) * way * size;
-            Shadow(middle, 0.12f * size);
-            foreach (Vector2 leg in (Vector2[])[along * -1.1f, along * 0.9f])
-            {
-                Hull(hide.Darkened(0.35f), 5, Up(middle + leg, 0, 0.018f * size), Up(middle + leg, 0.12f * size, 0.022f * size));
-            }
-
-            Hull(hide, 9, Up(middle - along, 0.17f * size, 0.062f * size), Up(middle + along, 0.18f * size, 0.055f * size));
-            Hull(hide.Lightened(0.1f), 7, Up(middle + (along * 2.1f), 0.24f * size, 0.035f * size), Up(middle + (along * 2.6f), 0.19f * size, 0.022f * size));
+            Hull(hide.Darkened(0.35f), 5, Up(at + leg, 0, 0.018f * size), Up(at + leg, 0.12f * size, 0.022f * size));
         }
+
+        Hull(hide, 9, Up(at - along, 0.17f * size, 0.062f * size), Up(at + along, 0.18f * size, 0.055f * size));
+        Hull(hide.Lightened(0.1f), 7, Up(at + (along * 2.1f), 0.24f * size, 0.035f * size), Up(at + (along * 2.6f), 0.19f * size, 0.022f * size));
     }
 
     /// <summary>Huts with boats on the beach, and fish that dry in the wind.</summary>

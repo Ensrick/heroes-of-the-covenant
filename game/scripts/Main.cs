@@ -106,6 +106,12 @@ public partial class Main : Node
     private BattleCards _ourCards = null!;
     private BattleCards _theirCards = null!;
 
+    /// <summary>The buttons in the battle bar.</summary>
+    private HBoxContainer _orders = null!;
+
+    /// <summary>How high the cards of a battle stand above the battle bar.</summary>
+    private float _cardsAbove;
+
     /// <summary>Whether a spell was aimed a frame ago, while the top bar said how to cast it.</summary>
     private bool _wasAiming;
     private CheckButton _automatic = null!;
@@ -212,7 +218,6 @@ public partial class Main : Node
 
             _wasAiming = _battleView.AimedSpell is not null;
             _actions.Refresh(_battleView);
-            _actions.Place(_battleBar);
             PlaceCards(_battleView);
             return;
         }
@@ -947,11 +952,13 @@ public partial class Main : Node
 
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
         bool takesFollowers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower);
+        bool isMissingATown = !_session.View.PlaceOf(place).HasGuilds
+            && recruits.Troops.SelectMany(group => group).Concat(recruits.Heroes).Any(choice => choice.State == ChoiceState.Locked);
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}"),
+                + (!takesFollowers ? $" {WhoComesHere(place)}" : isMissingATown ? " What the others need has to stand in a town of yours." : string.Empty),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
@@ -1528,7 +1535,7 @@ public partial class Main : Node
             Session = _session,
             Owners = owners,
             FreeArea = AreaBetweenBars,
-            SeenArea = () => AreaBetweenBars().GrowSide(Side.Bottom, _actions.Height),
+            SeenArea = () => AreaBetweenBars() with { End = new Vector2(_topBar.Size.X, _battleBar.Position.Y) },
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
@@ -1553,25 +1560,49 @@ public partial class Main : Node
 
         Land LandAround(int x, int y)
         {
-            TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
-            return new Land(new Color(terrain.Color), terrain.Shape, 0, IsUnknown: terrain == PlayerView.Unexplored);
+            GridPoint tile = view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y));
+            TerrainDef terrain = view.Map.TerrainAt(tile);
+            return new Land(new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsUnknown: terrain == PlayerView.Unexplored);
         }
     }
 
     /// <summary>What there was of a squad before the battle, and what its card shows.</summary>
     private Fighter FighterOf(SquadLeft left) => _fighters.SelectMany(side => side.Squads).First(fighter => fighter.Before.Squad == left.Squad);
 
-    /// <summary>The cards of both sides stand in the row above the orders, with the actions of the selected squads between them.</summary>
+    /// <summary>
+    /// The cards of both sides stand in the corners at the lower edge, with the orders and the actions of the selected squads
+    /// between them. Where there is no room beside the orders, they stand above them.
+    /// </summary>
     private void PlaceCards(BattleView view)
     {
         _ourCards.Refresh(view);
         _theirCards.Refresh(view);
         view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
-        float top = _battleBar.Position.Y - _actions.Height;
-        float middle = _battleBar.Size.X / 2;
-        (float left, float right) = _actions.Visible ? (_actions.Position.X, _actions.Position.X + _actions.Size.X) : (middle, middle);
-        _ourCards.Place(new Rect2(0, top, left, _actions.Height));
-        _theirCards.Place(new Rect2(right, top, _battleBar.Size.X - right, _actions.Height));
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        float beside = (screen.X - _orders.GetCombinedMinimumSize().X) / 2 - 24;
+        bool isBeside = CardLayout.FitsBeside(beside);
+        float least = ActionBar.LeastHeight + (isBeside ? _battleBar.Size.Y - (2 * CardLayout.Margin) : -2 * CardLayout.Gap);
+        float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view.Battle, view.Side)) / 2) - (3 * CardLayout.Gap);
+        CardLayout ours = CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside);
+        CardLayout theirs = CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside);
+        float high = Math.Max(least, Math.Max(ours.Height, theirs.Height)) + (2 * (isBeside ? CardLayout.Margin : CardLayout.Gap));
+        if (isBeside)
+        {
+            _ourCards.Place(ours, new Rect2(0, screen.Y - high, beside, high), hasFrame: true);
+            _theirCards.Place(theirs, new Rect2(screen.X - beside, screen.Y - high, beside, high), hasFrame: true);
+            (_battleBar.OffsetLeft, _battleBar.OffsetRight) = (_ourCards.Size.X, -_theirCards.Size.X);
+            _actions.Place(_battleBar, aside: 0);
+            _cardsAbove = high - _battleBar.Size.Y;
+            return;
+        }
+
+        (_battleBar.OffsetLeft, _battleBar.OffsetRight) = (0, 0);
+        _actions.Place(_battleBar, width);
+        float top = _battleBar.Position.Y - high;
+        (float left, float right) = _actions.Visible ? (_actions.Position.X, _actions.Position.X + _actions.Size.X) : (screen.X / 2, screen.X / 2);
+        _ourCards.Place(ours, new Rect2(0, top, left, high), hasFrame: false);
+        _theirCards.Place(theirs, new Rect2(right, top, screen.X - right, high), hasFrame: false);
+        _cardsAbove = high;
     }
 
     /// <summary>Nobody buys anything in a battle, so what the top line says about it gets all of the room.</summary>
@@ -1583,11 +1614,11 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>Between the top bar and the actions above the battle bar, so that nothing covers the battlefield.</summary>
+    /// <summary>Between the top bar and whatever stands higher, the cards or the actions above the battle bar, so that nothing covers the battlefield.</summary>
     private Rect2 AreaBetweenBars()
     {
         Vector2 screen = GetViewport().GetVisibleRect().Size;
-        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y - _actions.Height);
+        return new Rect2(0, _topBar.Size.Y, screen.X, screen.Y - _topBar.Size.Y - _battleBar.Size.Y - Math.Max(_actions.Height, _cardsAbove));
     }
 
     private Rect2 AreaBelowTopBar()
@@ -2692,7 +2723,7 @@ public partial class Main : Node
         _placeBar.AddChild(placeColumn);
 
         _battleBar = AddBar(Control.LayoutPreset.BottomWide);
-        HBoxContainer orders = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        HBoxContainer orders = _orders = new() { Alignment = BoxContainer.AlignmentMode.Center };
         _pause = Widgets.Button("Start (Space)", () => _battleView?.SetPaused(!_battleView.IsPaused));
         _speed = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Center };
         orders.AddChild(_pause);

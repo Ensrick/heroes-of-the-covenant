@@ -227,7 +227,8 @@ end. How sieges work, with walls to fight on.
 - A Great Temple follows the same rule as a village, but recruits only magical creatures, no soldiers and no heroes. So
   nobody joins there until a town of the owner has a circle in its mages' guild. A people without creatures recruits
   nobody there. The list at the left says so: it leads from the free temple to the next building that the first
-  creatures need, and the window for recruits names the building, its guild and that it stands in a town.
+  creatures need, and the window for recruits names the building, its guild and that it stands in a town. The window of
+  a village says the latter only once, because many more recruits are on it.
 - Every training building gives one level to the recruits of its guild, in its own town. At villages and temples the
   training of all towns of the owner counts, but every building only once.
 

@@ -66,7 +66,7 @@ internal sealed partial class EventForm : VBoxContainer
             ("From turn", _turn),
             ("Their army", _within.List),
             ("They hold", _holds.List),
-            ("They hold", _holdsAny.List),
+            ("They also hold", _holdsAny.List),
             ("Fallen lord", _fallen.List),
             ("After", _after.List),
             ("Then", new Label { Text = "this happens to them:" }),

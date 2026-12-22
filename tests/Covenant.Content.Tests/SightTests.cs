@@ -386,6 +386,28 @@ public class SightTests
         Assert.Contains(all.State.Sites, site => site.Owner == 1);
     }
 
+    /// <summary>A click on a line of the list leads there, also around a place of a rival. In these two worlds a guarded place would be the best lookout.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Nobody_is_led_into_a_battle_to_see_new_land(ulong seed)
+    {
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(96, Factions.ForGame(Content, 3, seed)), seed);
+        Campaign campaign = map.StartCampaign(Content, seed, humanStart: 0);
+        Army army = campaign.State.Armies.First(army => army.Owner == 0);
+        campaign.State.Armies.RemoveAll(other => other != army);
+        for (int march = 0; march < 10; march++)
+        {
+            PlayerView view = campaign.ViewOf(0);
+            GridPoint[] lookouts = [.. view.State.Sites.Select(site => site.Position).Prepend(army.Position).Select(view.WhereToLook).OfType<GridPoint>()];
+            Assert.Equal(view.State.Sites.Count + 1, lookouts.Length);
+            Assert.DoesNotContain(lookouts, tile => view.OwnerAt(tile) != 0 && view.DefendersAt(tile).Count > 0);
+            army.Position = lookouts[0];
+            campaign.State.Turn++;
+            campaign.Begin();
+        }
+    }
+
     /// <summary>So many that everyone sees them who sees the land where they stand.</summary>
     private static string[] Crowd => [.. Enumerable.Repeat("base:light-cavalry", 8)];
 

@@ -882,7 +882,7 @@
         "turn": 2
       },
       "then": {
-        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army then, and they join it."
+        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army twice then, and they join it."
       },
       "isLesson": true
     },
@@ -910,15 +910,15 @@
         "holdsAny": "hamlet"
       },
       "then": {
-        "message": "This place supplies your Capital. The line at the top shows what is left every turn: let the mouse rest on it to read where all of it goes. Troops need less while they stay at a town, a village or a temple of yours."
+        "message": "You have a hamlet now. Click it with the left button to read what it brings, and whether you have to build something for that. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
       },
       "isLesson": true
     },
     {
       "id": "north-followers",
       "name": "People",
-      "x": 19,
-      "y": 27,
+      "x": 6,
+      "y": 28,
       "when": {
         "player": 0,
         "holdsAny": "village"
@@ -979,7 +979,7 @@
         "turn": 2
       },
       "then": {
-        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army then, and they join it."
+        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army twice then, and they join it."
       },
       "isLesson": true
     },
@@ -1007,15 +1007,15 @@
         "holdsAny": "hamlet"
       },
       "then": {
-        "message": "This place supplies your Capital. The line at the top shows what is left every turn: let the mouse rest on it to read where all of it goes. Troops need less while they stay at a town, a village or a temple of yours."
+        "message": "You have a hamlet now. Click it with the left button to read what it brings, and whether you have to build something for that. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
       },
       "isLesson": true
     },
     {
       "id": "south-followers",
       "name": "People",
-      "x": 69,
-      "y": 69,
+      "x": 82,
+      "y": 68,
       "when": {
         "player": 1,
         "holdsAny": "village"

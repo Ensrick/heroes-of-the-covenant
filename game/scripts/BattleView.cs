@@ -52,6 +52,7 @@ public partial class BattleView : Node2D
     private readonly Brush _brush = new();
     private readonly BattleOrders _orders;
     private readonly BattleEffects _effects;
+    private readonly SquadBanners _banners;
     private readonly FigureModel _model;
 
     /// <summary>Only there if a content pack has pictures of somebody.</summary>
@@ -67,6 +68,8 @@ public partial class BattleView : Node2D
     private BattleAi _autopilot = null!;
     private BattlePoint[] _previous = [];
     private BattleActor[] _actors = [];
+    private Vector2[] _places = [];
+    private Crowd _crowd = null!;
     private GridPoint[] _rocks = [];
     private BattleGround _land = null!;
     private EdgeScroll _edge = null!;
@@ -105,6 +108,7 @@ public partial class BattleView : Node2D
         _model = new FigureModel(_brush);
         _orders = new BattleOrders(_brush);
         _effects = new BattleEffects(_brush);
+        _banners = new SquadBanners(_brush);
     }
 
     /// <summary>The battle is over, and the player has seen how it ended.</summary>
@@ -229,6 +233,10 @@ public partial class BattleView : Node2D
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
+        _places = [.. battle.Figures.Select(figure => BattleActor.TileOf(figure.Position))];
+        _crowd = new Crowd(
+            [.. _actors.Select(actor => actor.Squad.Side)], [.. _actors.Select(actor => (float)actor.Squad.Unit.Radius / BattlePoint.Tile)],
+            _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], new Vector2(battle.Arena.Width, battle.Arena.Height));
         _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place, Houses);
         _effects.Dust = _land.Color.Lightened(0.5f);
         SelectAll();
@@ -459,10 +467,15 @@ public partial class BattleView : Node2D
 
         // Between two ticks a figure is on its way from where it was to where it is.
         float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
+        for (int id = 0; id < _places.Length; id++)
+        {
+            _places[id] = BattleActor.TileOf(_previous[id]).Lerp(BattleActor.TileOf(Battle.Figures[id].Position), part);
+        }
+
+        _crowd.Move(_places, id => !IsInTheBattle(_actors[id]));
         foreach (BattleActor actor in _actors)
         {
-            int id = actor.Figure.Id;
-            actor.Move(Battle, BattleActor.TileOf(_previous[id]).Lerp(BattleActor.TileOf(actor.Figure.Position), part), (float)passed);
+            actor.Move(Battle, _crowd, (float)passed);
             if (actor.HasJustLanded)
             {
                 _effects.Fall(actor.At);
@@ -488,6 +501,7 @@ public partial class BattleView : Node2D
 
         CloseIn((float)delta);
         PlaceCamera();
+        PlaceBanners((float)delta);
         _sprites?.Update();
         _field.QueueRedraw();
         _marks.QueueRedraw();
@@ -758,7 +772,7 @@ public partial class BattleView : Node2D
             return;
         }
 
-        _brush.Ring(actor.At, radius - 0.09f, radius, new Color(color, Fading));
+        SquadBanners.Ring(_brush, actor.At, radius, color, isBroken: OwnerOf(squad.Side) < 0, Fading);
         bool isSelected = _selected.Contains(squad.Index);
         if (isSelected)
         {
@@ -816,6 +830,7 @@ public partial class BattleView : Node2D
     /// <summary>Text and signs that are as large at every distance.</summary>
     private void DrawMarks()
     {
+        DrawBanners();
         if (Battle.IsOver)
         {
             // The last blow may have been that of a spell.
@@ -834,7 +849,7 @@ public partial class BattleView : Node2D
             List<(string Text, Color Color)> notes = NotesOf(squad);
             foreach ((int line, (string text, Color color)) in notes.Index())
             {
-                DrawAbove(squad, line, text, 13, color);
+                DrawAbove(squad, line, text, 14, color);
             }
 
             if (squad.Order.Kind == OrderKind.Hold && StrengthOf(squad) is > 0 and var strength)
@@ -1020,17 +1035,17 @@ public partial class BattleView : Node2D
         _marks.DrawString(Widgets.HeadingFont, new Vector2(middle - half, baseline), notice, HorizontalAlignment.Center, 2 * half, size, Widgets.Gilt);
     }
 
-    /// <summary>One bar for a squad that has lost health or figures, above its heads and below everything that is written there.</summary>
+    /// <summary>One bar for a squad that has lost health or figures, right below its banner.</summary>
     private void DrawHealth(BattleSquad squad)
     {
         const float Wide = 36;
         float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
-        if (health >= 1 || squad == Pointed)
+        if (health >= 1 || squad == Pointed || _banners.Of(squad.Index) is not { } banner)
         {
             return;
         }
 
-        Rect2 bar = new(PlaceAbove(squad, 0, Wide / 2) + new Vector2(-Wide / 2, 5), new Vector2(Wide, 4));
+        Rect2 bar = new(banner.Cloth.GetCenter().X - (Wide / 2), banner.Cloth.End.Y + 3, Wide, 4);
         _marks.DrawRect(bar.Grow(1), Colors.Black);
         _marks.DrawRect(new Rect2(bar.Position, new Vector2(Wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
     }
@@ -1098,7 +1113,7 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>A line of text right above the heads of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
+    /// <summary>A line of text right above the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
     /// <param name="line">How many other lines are below it.</param>
     private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
     {
@@ -1114,9 +1129,59 @@ public partial class BattleView : Node2D
     private Vector2 PlaceAbove(BattleSquad squad, int line, float half)
     {
         const int LineHeight = 16;
-        float heads = _actors.Where(actor => actor.Squad == squad && IsInTheBattle(actor)).Min(actor => ToScreen(actor.At, FigureModel.HeightOf(actor.Look)).Y);
-        return KeepInside(new Vector2(ToScreen(BattleActor.TileOf(squad.Centre)).X, heads - 14 - (line * LineHeight)), half);
+        Vector2 top = _banners.Of(squad.Index) is { } banner ? banner.Top - new Vector2(0, 6)
+            : ToScreen(BattleActor.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14);
+        return KeepInside(top - new Vector2(0, line * LineHeight), half);
     }
+
+    /// <summary>Every squad has a banner above it. They fade away after the last blow, like everything else that helps to lead.</summary>
+    private void PlaceBanners(float seconds)
+    {
+        List<(int Figure, Vector2 Head)>[] heads = [.. Battle.Squads.Select(_ => new List<(int, Vector2)>())];
+        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        {
+            heads[actor.Squad.Index].Add((actor.Figure.Id, ToScreen(actor.At, FigureModel.HeightOf(actor.Look))));
+        }
+
+        _banners.Place(
+            [.. Battle.Squads.Select(squad => (squad.Index, RankOf(squad), (IReadOnlyList<(int, Vector2)>)heads[squad.Index]))],
+            Stage(), BannerSize, seconds);
+    }
+
+    /// <summary>They grow with the people, but never so small that one cannot tell the colours.</summary>
+    private float BannerSize => Math.Clamp(_zoom * 1.25f, 1, 1.6f);
+
+    private void DrawBanners()
+    {
+        if (Fading <= 0)
+        {
+            return;
+        }
+
+        _brush.Clear();
+        foreach (BattleSquad squad in Battle.Squads.OrderBy(squad => _banners.Of(squad.Index)?.Head.Y ?? 0))
+        {
+            Color? edge = _lit.TryGetValue(squad, out Color light) ? light : _selected.Contains(squad.Index) ? Colors.White : null;
+            _banners.Draw(squad.Index, RankOf(squad), CutOf(squad.Side), ColorOf(squad), edge, Fading);
+        }
+
+        _brush.DrawOn(_marks);
+    }
+
+    /// <summary>The lord of a side, one of its other champions, or neither.</summary>
+    internal SquadRank RankOf(BattleSquad squad) =>
+        OwnerOf(squad.Side) is >= 0 and var owner && Session.View.State.Players[owner].Lord == squad.SquadId ? SquadRank.Lord
+        : squad.Unit.Role == UnitRole.Champion ? SquadRank.Champion
+        : SquadRank.None;
+
+    /// <summary>The cloth is cut in the way of those who carry it. Nobody has one of their own.</summary>
+    private HouseShape? CutOf(int side) => Session.FactionOf(OwnerOf(side)) is { } faction ? Session.Content.Cultures[faction.Culture].Houses : null;
+
+    /// <summary>For the test: where the banner of a squad is seen, or null.</summary>
+    internal SquadBanners.Shown? BannerOf(BattleSquad squad) => _banners.Of(squad.Index);
+
+    /// <summary>For the test: where somebody is drawn, and where the rules say that they are.</summary>
+    internal (Vector2 Drawn, Vector2 Real) PlaceOf(BattleFigure figure) => (_crowd.PlaceOf(figure.Id), _places[figure.Id]);
 
     /// <summary>No text leaves the part of the screen where the battle is seen.</summary>
     /// <param name="half">Half of how wide it is.</param>
@@ -1160,8 +1225,8 @@ public partial class BattleView : Node2D
             switch (happened)
             {
                 case ShotFired shot:
-                    Vector2 from = BattleActor.TileOf(Battle.Figures[shot.ByFigure].Position);
-                    Vector2 to = BattleActor.TileOf(Battle.Figures[shot.AtFigure].Position);
+                    Vector2 from = _crowd.PlaceOf(shot.ByFigure);
+                    Vector2 to = _crowd.PlaceOf(shot.AtFigure);
                     Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
                     _effects.Shoot(
                         from, shot.WillHit ? to : to + aside, shot.WillHit ? _actors[shot.AtFigure] : null, (double)shot.FlightTicks / Battle.TicksPerSecond,
@@ -1329,17 +1394,26 @@ public partial class BattleView : Node2D
 
     /// <summary>
     /// The squad of whoever is seen at a point of the screen, or null. Where bodies cover each other, the one in front counts, as
-    /// it is drawn. A click close beside a body still means it, because figures are small from far away.
+    /// it is drawn. Next comes the banner under the mouse. A click close beside a body still means it, because figures are small
+    /// from far away.
     /// </summary>
     /// <param name="isOurs">Null for either side.</param>
-    private int? SquadAt(Vector2 screen, bool? isOurs) => _actors
-        .Where(actor => IsInTheBattle(actor) && (isOurs is null || (actor.Squad.Side == Side) == isOurs))
-        .Select(actor => (actor.Squad.Index, Depth: DepthOf(actor), Distance: DistanceTo(actor, screen)))
-        .Where(candidate => candidate.Distance < ClickDistance)
-        .OrderBy(candidate => candidate.Distance)
-        .ThenByDescending(candidate => candidate.Depth)
-        .Select(candidate => (int?)candidate.Index)
-        .FirstOrDefault();
+    private int? SquadAt(Vector2 screen, bool? isOurs)
+    {
+        (BattleActor? found, float closest) = (null, ClickDistance);
+        foreach (BattleActor actor in _actors.Where(actor => IsInTheBattle(actor) && IsWanted(actor.Squad)))
+        {
+            float distance = DistanceTo(actor, screen);
+            if (distance < closest || (distance == closest && found is not null && DepthOf(actor) > DepthOf(found)))
+            {
+                (found, closest) = (actor, distance);
+            }
+        }
+
+        return (closest > 0 ? _banners.At(screen, squad => IsWanted(Battle.Squads[squad])) : null) ?? found?.Squad.Index;
+
+        bool IsWanted(BattleSquad squad) => squad.IsActive && (isOurs is null || (squad.Side == Side) == isOurs);
+    }
 
     /// <summary>Whoever has more of it is drawn in front.</summary>
     private static float DepthOf(BattleActor actor) => actor.At.X + actor.At.Y;

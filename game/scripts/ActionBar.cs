@@ -65,7 +65,10 @@ internal sealed partial class ActionBar : PanelContainer
     /// The room that the bar takes above the panel below it. It stays the same while the bar hides, so that the
     /// battlefield keeps its size whatever is selected.
     /// </summary>
-    public float Height => Gap + Math.Max(ActionButton.Side + (2 * Margin), Visible ? Size.Y : 0);
+    public float Height => Math.Max(LeastHeight, Visible ? Gap + Size.Y : 0);
+
+    /// <summary>With all buttons in one row.</summary>
+    public const float LeastHeight = Gap + ActionButton.Side + (2 * Margin);
 
     /// <summary>Shows what the selected squads can do now.</summary>
     public void Refresh(BattleView view)
@@ -103,15 +106,26 @@ internal sealed partial class ActionBar : PanelContainer
         Visible = _swap.Visible || caster is not null;
     }
 
+    /// <summary>How wide the bar becomes at most in a battle, whoever is selected.</summary>
+    public float WidestIn(Battle battle, int side)
+    {
+        BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
+        int buttons = squads.Max(squad => (int?)squad.Spells.Count) ?? 0;
+        Font font = _caster.GetThemeFont("font");
+        float name = squads.Where(squad => squad.Spells.Count > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
+        return ((buttons + 1) * (ActionButton.Side + Separation)) + name + (2 * Margin);
+    }
+
     /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than cover the cards beside it.</summary>
-    public void Place(Control below)
+    /// <param name="aside">What the cards need at each end of the panel.</param>
+    public void Place(Control below, float aside)
     {
         float wanted = ((Control[])[_swap, _caster, .. _spells]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
-        _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, below.Size.X - (2 * (Gap + Margin + BattleCards.LeastWidth))), 0);
+        _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, Math.Max(ActionButton.Side, below.Size.X - (2 * (Gap + Margin + aside)))), 0);
 
         // Shrinks it to what it holds now.
         Size = Vector2.Zero;
-        Position = new Vector2((below.Size.X - Size.X) / 2, below.Position.Y - Gap - Size.Y);
+        Position = new Vector2(below.Position.X + ((below.Size.X - Size.X) / 2), below.Position.Y - Gap - Size.Y);
     }
 
     /// <summary>The picture shows whether the selected shooters shoot, fight hand to hand, or some of each.</summary>

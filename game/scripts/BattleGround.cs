@@ -5,10 +5,10 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// Paints where a battle takes place: an open field, and around it the land that the map shows there, seen from close by. What
-/// grows or stands there never hides anybody on the field.
+/// Paints where a battle takes place: a field with what belongs to the place and the land there, and around it the land that the
+/// map shows, seen from close by. What grows or stands there never hides anybody on the field.
 /// </summary>
-internal sealed class BattleGround
+internal sealed partial class BattleGround
 {
     /// <summary>How many tiles of the battle one tile of the map measures here.</summary>
     public const int Scale = 3;
@@ -42,6 +42,9 @@ internal sealed class BattleGround
     private readonly (PlaceShape Shape, Vector2 At, float Reach)? _place;
     private readonly HouseShape _houses;
 
+    /// <summary>Two places of the same kind look a little different, but each of them always the same.</summary>
+    private readonly uint _seed;
+
     /// <param name="width">Of the field, in tiles.</param>
     /// <param name="height">Of the field, in tiles.</param>
     /// <param name="landAt">
@@ -56,6 +59,7 @@ internal sealed class BattleGround
         _houses = houses;
         _field = new Rect2(0, 0, width, height);
         _here = FieldFrom(landAt);
+        _seed = landAt(0, 0).Hash;
         Land unknown = _here with { Shape = _here.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain };
         _landAt = (x, y) => landAt(x, y) is { IsUnknown: false } land ? land : unknown;
         if (place is { } shape)
@@ -68,6 +72,9 @@ internal sealed class BattleGround
 
     /// <summary>Of the field.</summary>
     public Color Color => _here.Color;
+
+    /// <summary>The part of the brush with everything that stands beside the field, once it has been painted.</summary>
+    public (int From, int To) Standing { get; private set; }
 
     /// <param name="owner">Colour of whoever owns the place.</param>
     /// <returns>A brush with all of it. Nothing on it changes during the battle.</returns>
@@ -98,9 +105,12 @@ internal sealed class BattleGround
             }
         }
 
-        _brush.Append(flat);
         _brush.Move(Vector2.Zero, 1);
+        FieldPainter floor = new(_brush, _field, ShownAt, _here, _place?.Shape, new Vector2(_place?.At.X ?? (_field.Size.X * 0.7f), 0), _seed);
         Patches();
+        floor.PaintFloor();
+        _brush.Append(flat);
+        floor.PaintLitter();
         Surroundings();
         Edge();
         List<(float Depth, Action Draw)> things = [];
@@ -120,11 +130,15 @@ internal sealed class BattleGround
             }
         }
 
+        AddRows(things);
+
+        int before = _brush.Mark;
         foreach ((float _, Action draw) in things.OrderBy(thing => thing.Depth))
         {
             draw();
         }
 
+        Standing = (before, _brush.Mark);
         return _brush;
     }
 
@@ -313,6 +327,13 @@ internal sealed class BattleGround
         }
     }
 
+    /// <summary>What the map shows at a point of the battlefield, also where the field itself hides it.</summary>
+    private Land ShownAt(Vector2 at)
+    {
+        Vector2 tile = (at - _field.GetCenter()) / Scale;
+        return _landAt(Mathf.RoundToInt(tile.X), Mathf.RoundToInt(tile.Y));
+    }
+
     private Land LandUnder(Vector2 at)
     {
         Vector2 tile = (at - _field.GetCenter()) / Scale;
@@ -376,14 +397,16 @@ internal sealed class BattleGround
         // From 0 to almost 1.
         float Part(int shift) => ((hash >> shift) & 15) / 16f;
 
-        void Add(Vector2 aside, float high, float reach, Action<Vector2> draw)
-        {
-            Vector2 at = MiddleOf(x, y) + aside;
-            if (_field.Grow(reach + 0.4f).HasPoint(at) || IsAtPlace(at, reach + 0.8f) || Hides(at, high, reach))
-            {
-                return;
-            }
+        void Add(Vector2 aside, float high, float reach, Action<Vector2> draw) => this.Add(things, MiddleOf(x, y) + aside, high, reach, draw);
+    }
 
+    /// <summary>Something that stands beside the field, unless it would stand on it, in the place or in front of either.</summary>
+    /// <param name="high">Of its top, in tiles.</param>
+    /// <param name="reach">From its middle to its sides.</param>
+    private void Add(List<(float Depth, Action Draw)> things, Vector2 at, float high, float reach, Action<Vector2> draw)
+    {
+        if (!_field.Grow(reach + 0.4f).HasPoint(at) && !IsAtPlace(at, reach + 0.8f) && !Hides(at, high, reach))
+        {
             things.Add((at.X + at.Y, () => draw(at)));
         }
     }

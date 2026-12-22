@@ -301,18 +301,18 @@ games each.
 
 The creatures of a people show who it is, but they need a second branch of buildings, and that costs games when it comes
 too early: who wanted creatures from the start in a quarter of its purchases won 142 of 350 decided games. Once three
-buildings of its own branch stand, that costs hardly anything. In 200 games for each number in each world, against
-somebody who wants them in a quarter of the purchases after three buildings:
+buildings of its own branch stand, it costs less. In 200 games for each number in each world, against somebody who then
+wants them in half of its purchases:
 
 | Wants nothing but creatures | won and lost, First Steps | in random worlds | creatures in a game |
 |---|---|---|---|
-| never | 94 and 78 | 101 and 81 | 0.7 and 0.6 |
-| in a quarter of its purchases, after two buildings | 90 and 89 | 90 and 84 | 2.0 and 2.7 |
-| in a quarter, after three (two equal players) | 79 and 93 | 93 and 90 | 1.8 and 2.1 |
-| in half of them, after three | 93 and 88 | 88 and 95 | 2.5 and 3.2 |
+| never | 101 and 75 | 101 and 72 | 0.7 and 0.9 |
+| in a quarter of its purchases | 91 and 81 | 96 and 82 | 2.4 and 3.0 |
+| in all of them | 85 and 89 | 80 and 89 | 5.8 and 7.8 |
 
-The row of equals shows how much of that is luck. Every computer player does what the last row says, so none has an
-advantage, and rivals bring about three creatures.
+Two equal players came out as far apart as 79 and 93, so only the first row is more than luck. Every computer player
+wants them in half of its purchases, so none has an advantage, and rivals bring about four creatures. A rival who called
+none would be somewhat harder to beat, but all of them would look alike.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
