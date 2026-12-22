@@ -113,13 +113,14 @@ A spell names every faith that knows it, in `spells.json`:
 }]
 ```
 
-- `element` has to be an element of every faith in `faiths`. It decides who [resists](../design/battles.md#resistance) the
-  spell. No faith knows a spell just because it has this element.
+- `element` has to be an element of every faith in `faiths`. It decides who [resists](../design/battles.md#resistance)
+  the spell. No faith knows a spell just because it has this element.
 - `building` teaches it. Without one, everybody of these faiths knows it from the start.
-- `target` is `foe` or `friend`. With a `radius` it also reaches all others of that side who are this close to the target.
+- `target` is `foe` or `friend`. With a `radius` it also reaches all others of that side who are this close to the
+  target.
 - `damage` and `healing` work at once, and `change` for `durationMs`. A spell can do several of them.
-- A new faith knows nothing until spells name it. To let it have a spell that exists, copy the whole record of the spell,
-  keep its id, and add your faith to the list.
+- A new faith knows nothing until spells name it. To let it have a spell that exists, copy the whole record of the
+  spell, keep its id, and add your faith to the list.
 
 `spells 800 marsh:bog` shows what a cast of it is worth, which should be its mana. With the id of a faith it shows what
 all of its spells are worth together.
