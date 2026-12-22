@@ -114,7 +114,14 @@ public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : Cam
 /// <param name="Left">What is left of every squad that fought, first of the attacker's. An army that got away is left too, but not guards who did.</param>
 public sealed record BattleResolved(
     int Attacker, int Defender, GridPoint Target, BattleOutcome Outcome, int AttackerExperience, int DefenderExperience, int Loot,
-    IReadOnlyList<SquadLeft> Left) : CampaignEvent;
+    IReadOnlyList<SquadLeft> Left) : CampaignEvent
+{
+    /// <summary>How strong the attacker came to the battle, and what was lost there. Those who cannot flee are lost, too.</summary>
+    public required ArmyForce Attacking { get; init; }
+
+    /// <summary>The same of the army and the guards who were attacked.</summary>
+    public required ArmyForce Defending { get; init; }
+}
 
 /// <summary>What there is of a squad at one moment.</summary>
 /// <param name="Figures">How many of them are alive, or 0 when the squad is lost.</param>
