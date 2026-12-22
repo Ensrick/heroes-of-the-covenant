@@ -14,7 +14,8 @@ internal static class Scout
     /// </summary>
     /// <param name="costs">What it costs the army to get anywhere.</param>
     /// <param name="isOnlyForNewLand">Whether land that somebody has seen before is worth nothing any more, however long ago that was.</param>
-    public static GridPoint? FindLookout(CampaignView campaign, TravelField costs, bool isOnlyForNewLand = false)
+    /// <param name="avoided">Tiles where nobody should go just to look around. Null when there are none.</param>
+    public static GridPoint? FindLookout(CampaignView campaign, TravelField costs, bool isOnlyForNewLand = false, IReadOnlySet<GridPoint>? avoided = null)
     {
         Torus grid = campaign.Map.Grid;
         int[] ages = new int[grid.Count];
@@ -30,7 +31,7 @@ internal static class Scout
         int[] news = SumAlong(SumAlong(ages, grid.Width, 1, reach), grid.Height, grid.Width, reach);
         int most = news.Max();
         (int Tile, long Worth) best = (0, 0);
-        foreach ((int tile, int cost) in costs.Outwards().Where(tile => tile.Cost > 0))
+        foreach ((int tile, int cost) in costs.Outwards().Where(tile => tile.Cost > 0 && avoided?.Contains(grid.PointAt(tile.Tile)) != true))
         {
             if (most * 1_000_000L / cost < best.Worth)
             {

@@ -59,12 +59,14 @@
   in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
   into one button.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
-  - as long as nobody knows a place of a rival, to find them. A click shows the way to where an army would see the most
-    new land for its way,
+  - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
+    most new land for its way, and never leads into a battle,
   - when only a hamlet, a village or a temple of theirs is known, to find their town. The click then leads to new land
     around that place,
   - after that, which town to take, with the strength of those who guard it and that of your army. It is a town that
     keeps its owner in the game: of the closest rival, the one with the most fame,
+  - when the town where a rival began is theirs, and that rival still has an army or a town that they do not know, to beat
+    the last of them. The click then leads to new land again,
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.

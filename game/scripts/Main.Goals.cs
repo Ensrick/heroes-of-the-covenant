@@ -48,7 +48,7 @@ public partial class Main
         Site[] others = [.. view.State.Sites.Where(site => site.Owner != _session.HumanPlayer).OrderBy(site => view.Map.Grid.Distance(home, site.Position))];
         Site? capital = NextToTake(others);
         HashSet<string> named = capital is null ? [] : [capital.Id];
-        if (HowToGoOnWinning(capital) is { } victory)
+        if (HowToGoOnWinning(capital, others) is { } victory)
         {
             yield return victory;
         }
@@ -111,8 +111,9 @@ public partial class Main
     private string Pays(Site site)
     {
         PlaceDef place = _session.View.PlaceOf(site);
-        return $"It pays {EffectText.Amounts(place.Income, place.Yields)} per turn."
-            + (place.Raw is { } raw ? $" One of your settlements makes up to {EffectText.Amounts(raw.Income, raw.Yields)} of its {raw.Name}." : string.Empty);
+        string pays = EffectText.Amounts(place.Income, place.Yields);
+        return (pays.Length > 0 ? $"It pays {pays} per turn." : "It pays nothing by itself.")
+            + (place.Raw is { } raw ? $" With the right buildings, a settlement of yours makes up to {EffectText.Amounts(raw.Income, raw.Yields)} more out of what it brings." : string.Empty);
     }
 
     /// <summary>The magical creatures among the people of the player, those who need the lowest building first. They are the only ones who join at a temple.</summary>
@@ -172,14 +173,13 @@ public partial class Main
         };
     }
 
-    /// <summary>What a recruit waits for at a place of the player. Only towns have guilds, so all others count on what stands in any town.</summary>
+    /// <summary>What a recruit waits for at a place of the player. Few come to a temple, so there is room to say where that has to stand.</summary>
     private string MissingFor(Site place, UnitDef unit)
     {
         BuildingDef? building = unit.Building is { } id ? _session.Content.Buildings[id] : null;
         string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
-        return _session.View.PlaceOf(place).HasGuilds ? $"needs {building?.Name ?? $"the {district}"}"
-            : building is null ? $"needs the {district}\nin a town of yours"
-            : $"needs {building.Name}\nin a town of yours ({district})";
+        return $"needs {building?.Name ?? $"the {district}"}"
+            + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
     }
 
     /// <summary>Who comes to a temple, and what the first of them waits for.</summary>
@@ -194,19 +194,22 @@ public partial class Main
 
     /// <summary>
     /// The town of a rival that would bring the player closest to victory: of the rival who is closest, the one with the most fame.
-    /// A town whose people do not join them does not keep them in the game. Null as long as the player knows of none.
+    /// A town whose people do not join them does not keep them in the game, and nobody has to beat whoever is out of it already.
+    /// Null as long as the player knows of none.
     /// </summary>
     /// <param name="others">All places of others that the player knows, the closest first.</param>
     private Site? NextToTake(IEnumerable<Site> others)
     {
         PlayerView view = _session.View;
-        return others.Where(site => site.Owner != Player.Nobody && view.PlaceOf(site).Kind == PlaceKind.Town && view.AttitudeAt(site, site.Owner) != Attitude.Hostile)
+        return others.Where(site => site.Owner != Player.Nobody && !view.State.Players[site.Owner].IsDefeated
+                && view.PlaceOf(site).Kind == PlaceKind.Town && view.AttitudeAt(site, site.Owner) != Attitude.Hostile)
             .GroupBy(site => site.Owner).FirstOrDefault()?.MaxBy(site => view.PlaceOf(site).Fame);
     }
 
     /// <summary>The next step on the way to victory: to find a rival, or to take the town that keeps one in the game. Null when nobody has to be beaten.</summary>
     /// <param name="capital">See <see cref="NextToTake"/>.</param>
-    private TurnRow? HowToGoOnWinning(Site? capital)
+    /// <param name="others">All places of others that the player knows, the closest first.</param>
+    private TurnRow? HowToGoOnWinning(Site? capital, Site[] others)
     {
         PlayerView view = _session.View;
         int[] all = [.. Enumerable.Range(0, view.State.Players.Count).Where(player => player != _session.HumanPlayer)];
@@ -231,15 +234,17 @@ public partial class Main
             };
         }
 
-        // A place or an army of theirs shows roughly where they live.
-        Site? trace = view.State.Sites.Find(site => left.Contains(site.Owner));
-        string name = all.Length > 1 ? "a rival" : _session.NameOf(left[0]);
+        // A place of theirs shows roughly where they live, unless the player has taken the town where they began.
+        Site? trace = Array.Find(others, site => left.Contains(site.Owner));
+        int? rival = trace?.Owner ?? (left.Length == 1 ? left[0] : null);
+        string name = rival is { } number ? _session.NameOf(number) : "your rivals";
+        bool isBeaten = rival is { } beaten && _session.Map.Starts[beaten] is { } start
+            && _session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == PlaceKind.Town && site.Position == new GridPoint(start.X, start.Y));
+        (string what, string why) = isBeaten ? ($"beat the last of {name}", $"Their first town is yours, but {name} still has an army, or a town that you do not know.")
+            : trace is null ? ($"find {name}", $"You do not know any place of {name}.")
+            : ($"find the town of {name}", $"{trace.Name} belongs to {name}, so their town may be close to it.");
         GridPoint from = trace?.Position ?? Selected?.Position ?? _session.HumanStart;
-        return new TurnRow(
-            TurnRowKind.Victory,
-            trace is null ? $"Win: find {(all.Length > 1 ? "your rivals" : name)}" : $"Win: find the town of {_session.NameOf(trace.Owner)}",
-            $"{HowToWin}\n{(trace is null ? $"You have not seen a place of {name} yet." : $"{trace.Name} belongs to {_session.NameOf(trace.Owner)}, so their town cannot be far.")} A click shows where there is land that you do not know.",
-            () => ShowWhereToLook(from))
+        return new TurnRow(TurnRowKind.Victory, $"Win: {what}", $"{HowToWin}\n{why} A click shows where there is land that you do not know.", () => ShowWhereToLook(from))
         {
             Detail = all.Length == 1 ? "A click shows where to look" : $"A click shows where to look. {howMany}",
         };
@@ -249,13 +254,21 @@ public partial class Main
     private void ShowWhereToLook(GridPoint from)
     {
         PlayerView view = _session.View;
-        if (view.WhereToLook(from) is not { } tile)
+        Army? army = Selected ?? _session.HumanArmies.MaxBy(army => view.StrengthOf(army.Squads));
+        GridPoint? lookout = view.WhereToLook(from);
+        if (army is not null && lookout is { } beyond && view.PlanTravel(army, beyond) is null)
+        {
+            // Somebody holds the only way to it, so the army looks around where it can go.
+            lookout = view.WhereToLook(army.Position);
+        }
+
+        if (lookout is not { } tile)
         {
             Say("You know all the land that anybody could walk to.");
             return;
         }
 
-        if ((Selected ?? _session.HumanArmies.MaxBy(army => view.StrengthOf(army.Squads))) is { } army)
+        if (army is not null)
         {
             if (Selected != army)
             {
@@ -264,7 +277,10 @@ public partial class Main
             }
 
             ShowPath(army, tile);
-            Say("There is land that you do not know. Another right-click on the marked tile sends your army there.");
+            if (_world.Plan is not null)
+            {
+                Say("There is land that you do not know. Another right-click on the marked tile sends your army there.");
+            }
         }
 
         _world.Show(tile);
