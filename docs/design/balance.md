@@ -116,8 +116,8 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 - **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
   0.2%.
 - **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has,
-  gets 3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three
-  races keep only 80% of their experience.
+  gets 3.1% without any further pick, as much as three picks give. The computer does not do that. Squads of three races
+  keep only 80% of their experience, which this comparison leaves out.
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- peoples
@@ -129,20 +129,22 @@ makes a difference of 15:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 138 | 117 | 45 |
-| Celtic | Norse | 120 | 137 | 43 |
-| medieval European | Norse | 135 | 127 | 38 |
-| three picks of dwarves | three of humans | 139 | 113 | 48 |
-| three picks of elves | three of humans | 149 | 116 | 35 |
-| three picks of dwarves | one of each race | 156 | 103 | 41 |
-| three picks of elves | one of each race | 159 | 101 | 40 |
-| three picks of humans | one of each race | 164 | 100 | 36 |
+| Celtic | medieval European | 138 | 136 | 26 |
+| Celtic | Norse | 139 | 125 | 36 |
+| medieval European | Norse | 142 | 118 | 40 |
+| three picks of dwarves | three of humans | 128 | 133 | 39 |
+| three picks of elves | three of humans | 142 | 125 | 33 |
+| three picks of dwarves | one of each race | 146 | 119 | 35 |
+| three picks of elves | one of each race | 146 | 113 | 41 |
+| three picks of humans | one of each race | 137 | 134 | 29 |
 
-- No culture is better than the others. Each of them beats one and loses to one, by no more than chance allows.
-- Three picks of one race win 479 of these 900 games against one of each, and lose 304. Without what further picks
-  change it is 475 and 306. So a mixed people is behind because it learns more slowly, and not because of the further
-  picks. The computer also never picks the best that each race has. If mixing should cost less, the 80% are the number
-  to change.
+- No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
+  creatures that follow only some of them, too.
+- Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
+  because the computer drew one of all versions of its troops at once. A people of three races has three versions of
+  every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
+- Experience does not decide it. When squads of three races kept all of theirs instead of 80%, one race still won 487
+  games and lost 305, with the computer as it was before.
 
 ## Spells
 

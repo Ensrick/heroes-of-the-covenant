@@ -12,7 +12,7 @@ and maps carry their own format versions.
   first to a village that you let grow, and a village that was only called after its kind is no longer called a village
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
-  hardly anybody else than conventional troops joined a mixed people.
+  far more of those who joined a mixed people were conventional troops.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
