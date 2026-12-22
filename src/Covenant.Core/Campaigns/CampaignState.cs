@@ -408,6 +408,9 @@ public sealed class Site
     /// <summary>How they built it. That stays, too. No rule reads this.</summary>
     public HouseShape Houses { get; init; }
 
+    /// <summary>How they built it. That stays, too. No rule reads this.</summary>
+    public HouseShape Houses { get; init; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
