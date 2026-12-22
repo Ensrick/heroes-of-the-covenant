@@ -77,9 +77,15 @@ public partial class Main : Node
     private Button _ways = null!;
     private Button _chooseLord = null!;
     private Label _details = null!;
+    private readonly HBoxContainer _traits = new();
+    private readonly SignLabel _strength = new(SignShape.Strength);
+    private readonly SignLabel _march = new(SignShape.March);
+    private readonly SignLabel _noticed = new(SignShape.Noticed);
     private Label _artifacts = null!;
     private GridContainer _squads = null!;
     private Label _message = null!;
+    private TurnList _turnList = null!;
+    private Button _endTurn = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
     private Button _nextArmy = null!;
@@ -140,7 +146,7 @@ public partial class Main : Node
     private readonly Stills _stills = new();
 
     /// <summary>What the player has to know about the turns of the others.</summary>
-    private readonly List<string> _news = [];
+    private readonly List<News> _news = [];
 
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
@@ -434,7 +440,8 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
+        new Control[] { _topBar, _turnList, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _dialog.Panel }
+            .Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && !IsArriving && _battleView is null && !_dialog.Visible;
 
@@ -486,6 +493,7 @@ public partial class Main : Node
         _goals.Clear();
         _news.Clear();
         _heard.Clear();
+        _told.Clear();
         _isWatching = false;
         _arrival = null;
         _isNewTurn = session.LastSaved is null;
@@ -509,7 +517,7 @@ public partial class Main : Node
             Session = session,
             Marching = () => Marching,
             FreeArea = AreaBelowTopBar,
-            Panels = () => new Control[] { _worldBar, _placeBar, _overview }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
+            Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
             ShowsWays = _ways.ButtonPressed,
         };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
@@ -572,6 +580,7 @@ public partial class Main : Node
                 _isWatching = true;
                 _isNewTurn = true;
                 _untilNextMove = 0;
+                RefreshTurnList();
             }
 
             return;
@@ -600,14 +609,23 @@ public partial class Main : Node
                 ShowGoal();
             }
 
+            News[] news =
+            [
+                .. _isPaid ? (News[])[] : [new News("Your gold did not cover the upkeep, so nobody healed.")],
+                .. _news,
+                .. FollowerNews.Describe(_session, _heard).Select(sentence => new News(sentence)),
+            ];
             if (_isNewTurn)
             {
+                // The top line forgets them with the next click. The list keeps them until the turn ends.
                 _isNewTurn = false;
+                _told.Clear();
+                _told.AddRange(news);
                 SaveQuietly(hasJustBegun: true);
             }
 
-            string[] news = [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news, .. FollowerNews.Describe(_session, _heard)];
-            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', news.Where(part => part.Length > 0)));
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Text)]));
+            RefreshTurnList();
         }
     }
 
@@ -1837,6 +1855,7 @@ public partial class Main : Node
             _world.Plan = null;
             _news.Clear();
             _heard.Clear();
+            _told.Clear();
             GoOn();
         }
     }
@@ -1978,15 +1997,17 @@ public partial class Main : Node
                 Say(Report(battle));
                 return BattleReportSeconds;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
-                _news.Add($"Lost: {SiteNamed(taken.Site).Name}.");
+                _news.Add(new News($"Lost: {SiteNamed(taken.Site).Name}.", SiteNamed(taken.Site).Position));
                 break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
-                _news.Add($"New creatures: {SiteNamed(filled.Site).Name}.");
+                _news.Add(new News($"New creatures: {SiteNamed(filled.Site).Name}.", SiteNamed(filled.Site).Position));
                 break;
             case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
-                string visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site)?.Name ?? "one of your places";
-                _news.Add($"{(arrived.Kind == TravellerKind.Mercenaries ? "Mercenaries" : "A merchant")} came to {visited}, until turn {arrived.Leaves - 1}.");
+                Site? visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site);
+                _news.Add(new News(
+                    $"{(arrived.Kind == TravellerKind.Mercenaries ? "Mercenaries" : "A merchant")} came to {visited?.Name ?? "one of your places"}, until turn {arrived.Leaves - 1}.",
+                    visited?.Position));
                 break;
             case FollowerEvent heard when heard.Player == _session.HumanPlayer:
                 // Nobody hears of the followers of others, wherever they go.
@@ -1995,7 +2016,7 @@ public partial class Main : Node
             default:
                 if (Rumour(happened) is { } rumour)
                 {
-                    _news.Add(rumour);
+                    _news.Add(new News(rumour));
                 }
 
                 break;
@@ -2228,6 +2249,7 @@ public partial class Main : Node
         _overview.Hide();
         _worldBar.Hide();
         _placeBar.Hide();
+        RefreshTurnList();
     }
 
     private void ShowWorld()
@@ -2288,10 +2310,23 @@ public partial class Main : Node
         int fullMovement = marching.Count > 0 ? Math.Max(movement, _session.View.FullMovement(marching)) : 0;
         _movement.MaxValue = Math.Max(1, fullMovement);
         _movement.Value = movement;
-        _details.Text = squads.Count == 0 ? "You have no army. Recruit one in a town."
+        _details.Text = Selected is not { } army ? "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
-            : (marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads: movement" : "Movement")
-                + $" {movement} of {fullMovement}, seen from {EffectText.Away(_session.View.VisibilityOf(marching))}";
+            : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
+            : Capitalized(NameOf(army));
+        _traits.Visible = marching.Count > 0;
+        if (marching.Count > 0)
+        {
+            int tiles = movement / Torus.StraightStep;
+            string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
+            _strength.Text = $"{_session.View.StrengthOf(marching)}";
+            _strength.TooltipText = "Strength: who has more of it should win a battle. Swords beside the name of a place compare its guards with your army: one if they are weaker, two if they are about as strong, three if they are stronger.";
+            _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
+            _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
+            _noticed.Text = noticed.Split(' ')[0];
+            _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
+        }
+
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
         _artifacts.Visible = artifacts.Count > 0;
         _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
@@ -2317,6 +2352,8 @@ public partial class Main : Node
                     + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
+
+        RefreshTurnList();
     }
 
     private bool IsLord(Squad squad, int owner) => owner != Player.Nobody && squad.Id == _session.View.State.Players[owner].Lord;
@@ -2340,7 +2377,7 @@ public partial class Main : Node
         PlayerView view = _session.View;
         int player = _session.HumanPlayer;
         (int net, int income, int deal) = (view.NetIncomeOf(player), view.IncomeOf(player), view.State.Players[player].TradeDeal);
-        _gold.Text = $"{EffectText.Gold(gold)} ({Signed(net)})";
+        _gold.ShowStore(EffectText.Gold(gold), net);
         _gold.TooltipText = $"Gold: every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
             + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
@@ -2353,7 +2390,7 @@ public partial class Main : Node
         void ShowGood(SignLabel label, string name, string use, int made, int needed)
         {
             int worth = Trade.GoldFor(rules, made - needed);
-            label.Text = $"{Signed(made - needed)} ({Signed(worth)})";
+            label.ShowBalance(made - needed, worth);
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
                 : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
@@ -2364,7 +2401,7 @@ public partial class Main : Node
             int left = yields.Food - needs.Food;
             int worth = Trade.GoldForFood(rules, left);
             Hunger hunger = view.HungerOf(player);
-            _food.Text = $"{Signed(left)} ({Signed(worth)})";
+            _food.ShowBalance(left, worth);
             _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
                 + (left == 0 ? "That is just enough."
                     : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")
@@ -2517,6 +2554,8 @@ public partial class Main : Node
         _overview = new OverviewMap { FreeArea = AreaBelowTopBar };
         _interface.AddChild(_overview);
         _overview.Hide();
+        _turnList = new TurnList { FreeArea = AreaForTurnList };
+        _interface.AddChild(_turnList);
 
         _worldBar = AddBar(Control.LayoutPreset.BottomLeft);
         HBoxContainer sideRow = new();
@@ -2529,25 +2568,29 @@ public partial class Main : Node
         };
         _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
         _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
-        _details = new Label
+        _details = Widgets.Heading(18);
+        _details.CustomMinimumSize = new Vector2(330, 0);
+        _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _traits.AddThemeConstantOverride("separation", 18);
+        foreach (SignLabel trait in (SignLabel[])[_strength, _march, _noticed])
         {
-            CustomMinimumSize = new Vector2(330, 0),
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MouseFilter = Control.MouseFilterEnum.Stop,
-            TooltipText = "The more squads an army has, the farther away others see it.\nNobody sees it from beyond their own sight.",
-        };
+            _traits.AddChild(trait);
+        }
+
         _squads = new GridContainer { Columns = SquadsInARow };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
+        sideColumn.AddChild(_traits);
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
         sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
         _stay = Widgets.Button("Stay here (S)", Stay);
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
+        _endTurn = Widgets.Button("End turn (Space)", EndTurn);
 
         // Whatever is about armies stands right below the army.
-        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [Widgets.Button("End turn (Space)", EndTurn), _nextPlace]])
+        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [_endTurn, _nextPlace]])
         {
             HBoxContainer buttons = new();
             foreach (Button button in row)
@@ -2580,7 +2623,8 @@ public partial class Main : Node
         _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
             + "Those whom you send away to others belong to nobody on the way, so they do not show.";
-        foreach (Button button in (Button[])[_recruit, _build, _followers, _travellers, _ways])
+        placeColumn.AddChild(_build);
+        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

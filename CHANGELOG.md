@@ -7,6 +7,7 @@ and maps carry their own format versions.
 
 ### Changed
 
+- In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
 - The view of a battle closes in on the fight by itself, and stays for a moment after the last blow to show how it ended.
@@ -96,6 +97,12 @@ and maps carry their own format versions.
 
 ### Added
 
+- A list at the left of the world map says what has happened since the last turn, what is left to do in this one, and what
+  is worth doing next: armies that can move, places that can build or recruit, the closest temple and village, and places
+  that are weaker than the army. A click goes there, and a right-click puts news away. Once nothing is left to do, the
+  button that ends the turn has a bright frame.
+- The panel of an army says whose it is, and shows its strength, how many tiles it can still march, and from how far away
+  others notice it.
 - The game saves itself when a turn begins and ends, and when the player quits, closes the window or begins another
   game, in a file of its own beside the one that F5 writes. "Save and quit" in the menu says so if that does not work.
   In a battle the menu says from when the last save is.

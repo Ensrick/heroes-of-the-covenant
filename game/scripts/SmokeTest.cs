@@ -75,6 +75,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnWhatOverlaps();
         await ReadTheBanners();
         await AskTheMap();
+        await FollowTheList();
         await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();
@@ -1797,6 +1798,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ShowWaysOfEveryKind();
         GameSession session = NewGame("Order");
         main.StartSession(session);
+        await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
         {
