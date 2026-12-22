@@ -85,9 +85,11 @@
     "look": { "weapon": "club", "size": 18000, "girth": 12500, "skin": "cfccc4", "cloth": "bdbab2", "hair": "bdbab2" },
     "glyph": "Gu",
     "follows": [
-      {
-        "faith": "base:order"
-      }
+      { "faith": "base:order" },
+      { "faith": "base:order-earth" },
+      { "faith": "base:earth" },
+      { "faith": "base:death-order", "culture": "base:celtic" },
+      { "faith": "base:death-order", "culture": "base:medieval-european" }
     ]
   },
   {
@@ -119,9 +121,8 @@
     "look": { "weapon": "club", "size": 17500, "girth": 15500, "skin": "a58a5c", "cloth": "6a4d34", "hair": "5a4630" },
     "glyph": "Og",
     "follows": [
-      {
-        "faith": "base:chaos"
-      }
+      { "faith": "base:chaos" },
+      { "faith": "base:chaos-earth" }
     ]
   },
   {
@@ -230,6 +231,422 @@
       {
         "culture": "base:medieval-european"
       }
+    ]
+  },
+  {
+    "id": "base:boar",
+    "name": "Boar",
+    "role": "creature",
+    "building": "base:summoning-circle",
+    "takesFollower": false,
+    "price": 220,
+    "needs": { "food": 8, "drink": 3, "crystal": 8 },
+    "figures": 3,
+    "health": 3300,
+    "armour": 10,
+    "melee": {
+      "attack": 233,
+      "intervalMs": 1200,
+      "reach": 450,
+      "force": 3000,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 3500,
+      "impact": 570
+    },
+    "speed": 2900,
+    "radius": 450,
+    "mass": 240,
+    "march": 800,
+    "strongAgainst": ["infantry"],
+    "look": { "body": "hound", "size": 11000, "girth": 27000, "skin": "54382a", "mane": true },
+    "glyph": "Bo",
+    "follows": [
+      { "culture": "base:celtic" }
+    ]
+  },
+  {
+    "id": "base:giant",
+    "name": "Giant",
+    "role": "creature",
+    "building": "base:great-circle",
+    "takesFollower": false,
+    "price": 330,
+    "needs": { "food": 10, "drink": 7, "crystal": 9 },
+    "figures": 1,
+    "health": 21000,
+    "armour": 0,
+    "defence": 40,
+    "melee": {
+      "attack": 1500,
+      "intervalMs": 2800,
+      "reach": 1000,
+      "force": 6000,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "speed": 2000,
+    "radius": 800,
+    "mass": 700,
+    "march": 700,
+    "strongAgainst": [],
+    "look": { "weapon": "club", "size": 24000, "girth": 11000, "skin": "dba27c", "cloth": "4c6b3c", "hair": "b4481e", "mane": true },
+    "glyph": "Gi",
+    "follows": [
+      { "culture": "base:celtic" }
+    ]
+  },
+  {
+    "id": "base:demon",
+    "name": "Demon",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 270,
+    "needs": { "crystal": 14 },
+    "figures": 2,
+    "health": 5700,
+    "armour": 25,
+    "defence": 20,
+    "melee": {
+      "attack": 467,
+      "intervalMs": 1150,
+      "reach": 500,
+      "force": 3500,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "speed": 2500,
+    "radius": 500,
+    "mass": 180,
+    "worstStagger": "light",
+    "march": 750,
+    "strongAgainst": [],
+    "look": { "weapon": "axe", "size": 14500, "girth": 12500, "skin": "b3261e", "cloth": "2c1c1c", "hair": "1c1010", "horn": true },
+    "glyph": "De",
+    "follows": [
+      { "faith": "base:chaos-fire" },
+      { "faith": "base:order-chaos" }
+    ]
+  },
+  {
+    "id": "base:ghost",
+    "name": "Ghost",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 235,
+    "needs": { "crystal": 12 },
+    "figures": 4,
+    "health": 2250,
+    "armour": 0,
+    "avoidance": 5000,
+    "melee": {
+      "attack": 233,
+      "intervalMs": 1250,
+      "reach": 450,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "speed": 1900,
+    "radius": 350,
+    "mass": 20,
+    "worstStagger": "none",
+    "march": 700,
+    "strongAgainst": [],
+    "stealthy": true,
+    "look": { "girth": 8500, "skin": "e3edf5", "cloth": "c7d5e6", "hair": "f2f7fb", "cape": true },
+    "glyph": "Gh",
+    "follows": [
+      { "faith": "base:death" },
+      { "faith": "base:life-death" },
+      { "faith": "base:death-water" }
+    ]
+  },
+  {
+    "id": "base:skeleton",
+    "name": "Skeleton",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 200,
+    "needs": { "crystal": 10 },
+    "figures": 8,
+    "health": 1500,
+    "armour": 10,
+    "melee": {
+      "attack": 128,
+      "intervalMs": 1250,
+      "reach": 450,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "speed": 1500,
+    "radius": 330,
+    "mass": 45,
+    "march": 550,
+    "strongAgainst": [],
+    "look": { "weapon": "sword", "shield": "round", "girth": 5500, "skin": "ece6d2", "cloth": "d2cab0", "hair": "ece6d2", "helmet": true },
+    "glyph": "Sn",
+    "follows": [
+      { "faith": "base:death-chaos" },
+      { "faith": "base:death-earth" }
+    ]
+  },
+  {
+    "id": "base:walking-tree",
+    "name": "Walking Tree",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 290,
+    "needs": { "crystal": 15 },
+    "figures": 1,
+    "health": 30000,
+    "armour": 20,
+    "defence": 50,
+    "melee": {
+      "attack": 789,
+      "intervalMs": 2600,
+      "reach": 900,
+      "force": 2500,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "speed": 1000,
+    "radius": 800,
+    "mass": 1200,
+    "march": 450,
+    "strongAgainst": [],
+    "look": { "size": 23500, "girth": 8000, "skin": "6b4f36", "cloth": "57412d", "hair": "4f8a35", "mane": true },
+    "glyph": "Wt",
+    "follows": [
+      { "faith": "base:life" },
+      { "faith": "base:life-earth" },
+      { "faith": "base:life-chaos" },
+      { "faith": "base:earth-water" }
+    ]
+  },
+  {
+    "id": "base:sun-rider",
+    "name": "Sun Rider",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 305,
+    "needs": { "food": 6, "drink": 3, "crystal": 12 },
+    "figures": 2,
+    "health": 5400,
+    "armour": 40,
+    "melee": {
+      "attack": 422,
+      "intervalMs": 1400,
+      "reach": 450,
+      "force": 800,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 5000,
+      "impact": 1080
+    },
+    "speed": 3000,
+    "radius": 500,
+    "mass": 650,
+    "march": 900,
+    "strongAgainst": [],
+    "look": { "weapon": "lance", "mount": "horse", "cloth": "f6e3a1", "hide": "e2a92e", "hair": "f0c84a", "helmet": true, "cape": true },
+    "glyph": "Sr",
+    "follows": [
+      { "faith": "base:life-fire" },
+      { "faith": "base:life-order" },
+      { "faith": "base:life-air" },
+      { "faith": "base:order-air", "culture": "base:celtic" },
+      { "faith": "base:order-air", "culture": "base:medieval-european" }
+    ]
+  },
+  {
+    "id": "base:water-horse",
+    "name": "Water Horse",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 270,
+    "needs": { "food": 6, "drink": 3, "crystal": 11 },
+    "figures": 4,
+    "health": 3300,
+    "armour": 0,
+    "melee": {
+      "attack": 178,
+      "intervalMs": 1200,
+      "reach": 600,
+      "force": 1000,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "charge": {
+      "runUp": 3500,
+      "impact": 930
+    },
+    "speed": 3600,
+    "radius": 500,
+    "mass": 480,
+    "march": 1000,
+    "strongAgainst": ["missile"],
+    "look": { "body": "horse", "skin": "2f7480", "mane": true },
+    "glyph": "Ho",
+    "follows": [
+      { "faith": "base:water" },
+      { "faith": "base:life-water" },
+      { "faith": "base:order-water" },
+      { "faith": "base:chaos-water" },
+      { "faith": "base:air-water" }
+    ]
+  },
+  {
+    "id": "base:wild-hunter",
+    "name": "Wild Hunter",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 225,
+    "needs": { "food": 6, "drink": 3, "crystal": 8 },
+    "figures": 3,
+    "health": 3600,
+    "armour": 5,
+    "melee": {
+      "attack": 122,
+      "intervalMs": 1200,
+      "reach": 400,
+      "force": 1000,
+      "accuracy": 9000
+    },
+    "ranged": {
+      "attack": 528,
+      "intervalMs": 2400,
+      "range": 7000,
+      "shots": 24,
+      "projectileSpeed": 14000,
+      "accuracy": 7500,
+      "force": 300
+    },
+    "charge": {
+      "runUp": 3500,
+      "impact": 225
+    },
+    "speed": 3500,
+    "radius": 500,
+    "mass": 480,
+    "march": 1050,
+    "strongAgainst": [],
+    "look": { "weapon": "sword", "shot": "bow", "mount": "horse", "skin": "a9b8a6", "cloth": "3b3350", "hide": "25262e", "hair": "1d1d24", "cape": true, "horn": true },
+    "glyph": "Wh",
+    "follows": [
+      { "faith": "base:air" },
+      { "faith": "base:air-earth" },
+      { "faith": "base:chaos-air" },
+      { "faith": "base:death-air" }
+    ]
+  },
+  {
+    "id": "base:fire-hound",
+    "name": "Fire Hound",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 225,
+    "needs": { "food": 6, "drink": 2, "crystal": 9 },
+    "figures": 4,
+    "health": 2250,
+    "armour": 0,
+    "melee": {
+      "attack": 278,
+      "intervalMs": 900,
+      "reach": 400,
+      "accuracy": 9000
+    },
+    "ranged": null,
+    "speed": 3500,
+    "radius": 400,
+    "mass": 70,
+    "march": 900,
+    "strongAgainst": ["infantry"],
+    "look": { "body": "hound", "size": 13000, "girth": 8500, "skin": "e2571c" },
+    "glyph": "Fh",
+    "follows": [
+      { "faith": "base:fire" },
+      { "faith": "base:air-fire" },
+      { "faith": "base:death-fire" }
+    ]
+  },
+  {
+    "id": "base:living-armour",
+    "name": "Living Armour",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 270,
+    "needs": { "crystal": 14 },
+    "figures": 4,
+    "health": 3600,
+    "armour": 90,
+    "melee": {
+      "attack": 311,
+      "intervalMs": 1700,
+      "reach": 450,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "speed": 1200,
+    "radius": 400,
+    "mass": 120,
+    "march": 500,
+    "strongAgainst": [],
+    "look": { "weapon": "sword", "size": 12500, "girth": 12500, "skin": "17181d", "cloth": "3a3f48", "helmet": true, "armoured": true },
+    "glyph": "La",
+    "follows": [
+      { "faith": "base:order-fire" },
+      { "faith": "base:earth-fire" },
+      { "faith": "base:fire-water" }
+    ]
+  },
+  {
+    "id": "base:valkyrie",
+    "name": "Valkyrie",
+    "role": "creature",
+    "building": "base:larger-circle",
+    "takesFollower": false,
+    "price": 280,
+    "needs": { "crystal": 14 },
+    "figures": 3,
+    "health": 4200,
+    "armour": 45,
+    "melee": {
+      "attack": 278,
+      "intervalMs": 1200,
+      "reach": 700,
+      "accuracy": 9000,
+      "offence": 30
+    },
+    "ranged": null,
+    "braces": true,
+    "speed": 2200,
+    "radius": 380,
+    "mass": 95,
+    "march": 750,
+    "strongAgainst": ["cavalry"],
+    "look": { "weapon": "spear", "shield": "round", "size": 11000, "skin": "e8c0a0", "cloth": "e8edf5", "hair": "e8cf7c", "helmet": true, "armoured": true, "cape": true, "horn": true },
+    "glyph": "Va",
+    "follows": [
+      { "faith": "base:death-order", "culture": "base:norse" },
+      { "faith": "base:order-air", "culture": "base:norse" }
     ]
   }
 ]

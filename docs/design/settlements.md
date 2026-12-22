@@ -81,7 +81,7 @@ screen.
 - How far smaller towns grow in the end, and what else can be built in a village.
 - The legendary creature that each faction gets at its Great Temple, and the special things that the temple does, now that
   the buildings have moved to the town. Until that is decided, the creatures of the mages' guild come there, see
-  [Guilds](#guilds).
+  [Guilds](#guilds), and nobody legendary.
 
 ## Villages, towns and cities
 
@@ -214,10 +214,10 @@ end. How sieges work, with walls to fight on.
 
   | Guild | Bought | Tier | Gold | Asks for | Unlocks or adds |
   |---|---|---|---|---|---|
-  | Warriors | Barracks | 1 | 75 | | light infantry, and goblins for Chaos |
+  | Warriors | Barracks | 1 | 75 | | light infantry, and goblins for [Chaos and some of its blends](factions.md#creatures) |
   | | Light armoury | 2 | 75 | barracks | skirmishers |
   | | Heavy armoury | 3 | 150 | barracks | heavy infantry |
-  | | Stables | 1 | 75 | | light cavalry, and wolf riders for Chaos |
+  | | Stables | 1 | 75 | | light cavalry, and wolf riders for Chaos and some of its blends |
   | | Coursers | 2 | 75 | stables | mounted archers |
   | | Destriers | 3 | 150 | stables | heavy cavalry |
   | | Drill ground | 2 | 100 | | one level |
@@ -231,9 +231,9 @@ end. How sieges work, with walls to fight on.
   | | Library | 2 | 75 | mages' tower | the first [spells](factions.md#spells) |
   | | Larger library | 3 | 125 | library | more spells, 60 more mana, for 5 more crystal |
   | | Great library | 5 | 200 | larger library | the last spells, 60 more mana, for 5 more crystal |
-  | | Summoning circle | 2 | 75 | mages' tower | the first [creatures](factions.md#troops) |
-  | | Larger circle | 3 | 125 | summoning circle | stronger creatures |
-  | | Great circle | 5 | 200 | larger circle | the strongest creatures |
+  | | Summoning circle | 2 | 75 | mages' tower | the first [creature](factions.md#creatures), which comes with the culture |
+  | | Larger circle | 3 | 125 | summoning circle | the creature of the faith |
+  | | Great circle | 5 | 200 | larger circle | the strongest creature of the culture |
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
 

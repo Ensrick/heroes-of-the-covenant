@@ -1,0 +1,113 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Which creatures and outsiders join whom. The lists are in docs/design/factions.md.</summary>
+public class CreatureTests
+{
+    private const string Guild = "base:mages-guild";
+    private const string OfTheFaith = "base:larger-circle";
+
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    /// <summary>All pairs of a faith and a culture. Races never matter for creatures.</summary>
+    private static readonly FactionDef[] Peoples =
+    [
+        .. Content.Faiths.Values.SelectMany(_ => Content.Cultures.Values, (faith, culture) =>
+            Factions.Create(Content, $"test:{faith.Id[5..]}-{culture.Id[5..]}", faith, culture, [.. Enumerable.Repeat(culture.Races[0], FactionDef.RacePicks)])),
+    ];
+
+    private static readonly string[] Circles =
+        [.. Content.Units.Values.Where(unit => !unit.TakesFollower).Select(unit => unit.Building!).Distinct().OrderBy(building => Content.Buildings[building].Tier)];
+
+    /// <summary>Two would make a people stronger than the others, and none would leave a circle without any use.</summary>
+    [Fact]
+    public void Every_circle_calls_exactly_one_creature_for_every_faith_and_culture()
+    {
+        Assert.Equal(["base:summoning-circle", OfTheFaith, "base:great-circle"], Circles);
+        Assert.All(Peoples, people => Assert.All(Circles, circle =>
+        {
+            string[] creatures = CreaturesOf(people, circle);
+            Assert.True(creatures.Length == 1, $"{people.Id} has {creatures.Length} creatures from {circle}: {string.Join(", ", creatures)}");
+        }));
+    }
+
+    /// <summary>The mythology of its culture brings the first and the last creature of a people, and its faith the one in between.</summary>
+    [Fact]
+    public void Culture_decides_about_the_first_and_the_last_creature_and_faith_about_the_one_in_between()
+    {
+        foreach (string circle in Circles.Where(circle => circle != OfTheFaith))
+        {
+            string[] ofCultures = [.. Peoples.GroupBy(people => people.Culture).Select(culture => Assert.Single(culture.SelectMany(people => CreaturesOf(people, circle)).Distinct()))];
+            Assert.Equal(Content.Cultures.Count, ofCultures.Distinct().Count());
+        }
+
+        // Every faith is named, so that no creature follows from a single element.
+        Assert.All(Content.Units.Values.Where(unit => unit.Building == OfTheFaith), unit => Assert.All(unit.Follows!, allegiance => Assert.NotNull(allegiance.Faith)));
+        Assert.All(Peoples.GroupBy(people => people.Culture), culture => Assert.True(culture.SelectMany(people => CreaturesOf(people, OfTheFaith)).Distinct().Count() > 6, culture.Key));
+    }
+
+    /// <summary>Valkyries belong to the tales of the north. Peoples of the same faith from elsewhere have somebody else.</summary>
+    [Theory]
+    [InlineData("base:death-order", "base:norse", "base:valkyrie")]
+    [InlineData("base:death-order", "base:celtic", "base:marble-guardian")]
+    [InlineData("base:order-air", "base:norse", "base:valkyrie")]
+    [InlineData("base:order-air", "base:medieval-european", "base:sun-rider")]
+    public void A_creature_of_one_mythology_only_follows_a_faith_in_its_own_culture(string faith, string culture, string creature) =>
+        Assert.Equal([creature], CreaturesOf(Peoples.Single(people => people.Faith == faith && people.Culture == culture), OfTheFaith));
+
+    /// <summary>Goblins and wolf riders are at home with Chaos and with some blends of it, and with nobody else.</summary>
+    [Fact]
+    public void Outsiders_only_follow_faiths_that_Chaos_is_a_part_of()
+    {
+        UnitDef[] outsiders = [.. Content.Units.Values.Where(unit => unit is { Mercenary: true, Follows: not null })];
+        Assert.NotEmpty(outsiders);
+        Assert.All(outsiders, unit =>
+        {
+            Assert.True(unit.TakesFollower);
+            Assert.Contains(unit.Follows!, allegiance => allegiance.Faith == "base:chaos");
+            Assert.All(unit.Follows!, allegiance => Assert.Contains("base:chaos", Content.Faiths[allegiance.Faith!].Elements));
+        });
+    }
+
+    /// <summary>For peoples of all cultures and of many faiths the computer builds the circles and calls whoever comes out of each.</summary>
+    [Theory]
+    [InlineData("base:life-fire", "base:celtic")]
+    [InlineData("base:death-order", "base:norse")]
+    [InlineData("base:chaos-fire", "base:medieval-european")]
+    [InlineData("base:air", "base:norse")]
+    public void The_computer_builds_every_circle_and_calls_its_creatures(string faith, string culture)
+    {
+        FactionDef leader = Peoples.Single(people => people.Faith == faith && people.Culture == culture);
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord", 60)], distance: 28) with
+        {
+            Sites = [new MapSite("capital", "base:capital", "Capital", 4, 4, 0, []), new MapSite("temple", "base:temple", "Temple", 8, 4, 0, [])],
+        };
+        OpponentRules opponent = Content.Rules.Opponent with { FocusOdds = 0 };
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = leader }, map.Starts[1]] })
+            .StartCampaign(Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: 1, humanStart: null);
+        campaign.State.Sites.ForEach(site => site.Owner = 0);
+        HashSet<string> called = [];
+        string[] wanted = [.. Circles.SelectMany(circle => CreaturesOf(leader, circle))];
+        while (!called.IsSupersetOf(wanted))
+        {
+            Assert.True(campaign.State.Turn < 60, $"only {string.Join(" and ", called)} came until turn {campaign.State.Turn}");
+            if (campaign.State.ActivePlayer == 1)
+            {
+                campaign.Execute(new EndTurn());
+                continue;
+            }
+
+            // Gold for everything, and hardly anybody left from the turn before, so that new squads are wanted all the time.
+            campaign.State.Players[0].Gold = 5000;
+            campaign.State.Armies.Where(army => army.Owner == 0).ToList().ForEach(army => army.Squads.RemoveRange(1, army.Squads.Count - 1));
+            called.UnionWith(CampaignAi.PlayTurn(campaign, building => building.District == Guild).OfType<SquadRecruited>()
+                .Select(recruited => recruited.Unit).Where(unit => !Content.Units[unit].TakesFollower));
+        }
+    }
+
+    private static string[] CreaturesOf(FactionDef people, string circle) =>
+        [.. Content.RecruitsOf(people).Where(unit => unit.Building == circle).Select(unit => unit.Id)];
+}
