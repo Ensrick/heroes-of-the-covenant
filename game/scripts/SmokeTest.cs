@@ -271,6 +271,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
         await Photograph("end-turn");
+        CheckIsInSight(army.Position, "the army that can still move");
+        Check(ButtonNamed("End the turn (Space)").ThemeTypeVariation == Widgets.UsualButton && ButtonNamed("Back").ThemeTypeVariation.IsEmpty, "a frame marks the answer that Enter gives");
         await Choose("Show me");
         Check(main.IsPlayersTurn && main.World.Selected == army, "it shows who can still move");
 
@@ -303,9 +305,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
+        await Press(Key.Escape);
+        await Press(Key.S);
+        Check(ButtonNamed("Stay here (S)").Disabled, "S lets an army stay, and its button says so");
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(state.Turn == 5, "Space once more ends the turn");
+        Check(state.Turn == 5, "nobody asks about that army either");
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        Check(!ButtonNamed("Stay here (S)").Disabled, "after a new order it can be told to stay again");
+        await Press(Key.Space);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 6, "Space once more ends the turn");
 
         await Press(Key.Escape);
         int played = main.Sounds.Played;
@@ -327,7 +338,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(state.Turn == 6, "then the turn ends at once");
+        Check(state.Turn == 7, "then the turn ends at once");
 
         // Whoever is told to stay does so too when the others march on by themselves.
         int squads = army.Squads.Count;
@@ -356,6 +367,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = await WalkIntoBattle("world");
         CampaignState state = session.Truth.State;
         await Photograph("offer");
+        CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
 
@@ -387,6 +399,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.Dialog.Visible);
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         await Photograph("result");
+        CheckIsInSight(target, "the place of the battle");
         await Press(Key.Space);
         Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
         await Choose("End turn (Space)");
@@ -1286,6 +1299,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendTo(new GridPoint(16, 30));
         Check(session.HumanArmies.Single().Position == new GridPoint(16, 26) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
         await Photograph("event");
+        CheckIsInSight(new GridPoint(16, 28), "the place where something happens");
         await Choose("Continue");
         Check(main.IsPlayersTurn && session.View.State.Players[session.HumanPlayer].Gold == gold + 75, "then the player can go on, and has the gold");
         await SaveAndLoad();
@@ -1613,6 +1627,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         int tick = view.Battle.Tick;
         await WaitUntil(() => view.IsPaused || view.Battle.IsOver || view.Battle.Tick > tick + Battle.TicksPerSecond);
         Check(!view.IsPaused, "taking over a battle in full swing does not pause it");
+    }
+
+    /// <summary>A window that is about something on the map does not cover it.</summary>
+    private void CheckIsInSight(GridPoint tile, string what)
+    {
+        Vector2 at = main.World.ToScreen(tile);
+        Rect2 window = main.Dialog.Panel.GetGlobalRect();
+        Check(main.GetViewport().GetVisibleRect().HasPoint(at) && !window.Grow(20).HasPoint(at), $"{what} at {at} can be seen beside the window at {window}");
     }
 
     private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();
@@ -2116,6 +2138,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         await WaitUntil(() => main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => !main.Dialog.IsOpening);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {

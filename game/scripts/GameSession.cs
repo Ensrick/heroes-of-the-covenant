@@ -109,14 +109,17 @@ public sealed class GameSession
     public event Action<CampaignCommand, CommandResult>? Executed;
 
     /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
-    public (string Name, string Text)? NextNews()
+    /// <returns>Where it happened as well, if the player sees that place or has just been shown the land there.</returns>
+    public (string Name, string Text, GridPoint? Place)? NextNews()
     {
         while (_told < Journal.Count)
         {
-            (_, string name, string text) = Journal[_told++];
+            (_, string name, string text) = Journal[_told];
+            string id = View.State.Players[HumanPlayer].Journal[_told++].Event;
             if (text.Length > 0)
             {
-                return (name, text);
+                MapEvent happened = View.State.Events.Find(planned => planned.Id == id)!;
+                return (name, text, View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null);
             }
         }
 

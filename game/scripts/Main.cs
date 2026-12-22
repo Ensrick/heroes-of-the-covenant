@@ -72,6 +72,7 @@ public partial class Main : Node
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
     private Button _nextArmy = null!;
+    private Button _stay = null!;
     private Button _nextPlace = null!;
     private Control _placeBar = null!;
     private PlacePanel _placePanel = null!;
@@ -269,6 +270,10 @@ public partial class Main : Node
         {
             ShowNextPlace();
         }
+        else if (@event.IsActionPressed("stay", exactMatch: true))
+        {
+            Stay();
+        }
         else if (@event.IsActionPressed("show_ways"))
         {
             _ways.ButtonPressed = !_ways.ButtonPressed;
@@ -382,6 +387,7 @@ public partial class Main : Node
         _world = new WorldView { Session = session, ShowsWays = _ways.ButtonPressed };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
+        _world.Focus(session.HumanArmies.FirstOrDefault()?.Position ?? session.HumanStart);
         _overview.Begin(_world, session.HumanStart);
         _dialog.Hide();
         _topBar.Show();
@@ -436,14 +442,13 @@ public partial class Main : Node
         }
         else if (state.Pending is { } battle)
         {
-            _world.Focus(battle.Target);
             OfferBattle(battle);
         }
         else
         {
             if (Selected is { } army)
             {
-                _world.Focus(army.Position);
+                _world.Show(army.Position);
                 ShowGoal();
             }
 
@@ -464,8 +469,26 @@ public partial class Main : Node
 
         _sounds.Play(SoundCue.Message);
         _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
+        if (news.Place is { } place)
+        {
+            KeepInView(place);
+        }
 
         void Next() => TellNews(goOn);
+    }
+
+    /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
+    private void KeepInView(GridPoint place)
+    {
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        float across = _world.ToScreen(place).X;
+        _dialog.StandAside(isOnTheLeft: across > screen.X * 0.55f && across < screen.X, beside =>
+        {
+            Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
+            float top = _topBar.Size.Y;
+            float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
+            _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
+        });
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
@@ -551,9 +574,7 @@ public partial class Main : Node
         }
         else if (tile == army.Position)
         {
-            _goals[army.Id] = tile;
-            _world.Plan = null;
-            Say("This army stays here until you send it somewhere.");
+            Stay();
         }
         else if (_world.Plan?.Path.Destination == tile)
         {
@@ -563,6 +584,20 @@ public partial class Main : Node
         {
             ShowPath(army, tile);
         }
+    }
+
+    /// <summary>The selected army stays where it is, even if it was on its way, and nobody asks about it when the turn ends.</summary>
+    private void Stay()
+    {
+        if (_isWatching || Selected is not { } army)
+        {
+            return;
+        }
+
+        _goals[army.Id] = army.Position;
+        _world.Plan = null;
+        Say("This army stays here until you send it somewhere.");
+        RefreshStatus();
     }
 
     private void Select(Army army)
@@ -1246,6 +1281,7 @@ public partial class Main : Node
             Above(_fighters.Select(side => side.Show())),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
+        KeepInView(battle.Target);
     }
 
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
@@ -1365,6 +1401,7 @@ public partial class Main : Node
             .. FollowerNews.Describe(_session, result.Events),
         ];
         _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
+        KeepInView(battle.Target);
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
@@ -1486,13 +1523,14 @@ public partial class Main : Node
             return;
         }
 
+        // The one that the player looks at already, if it is one of them.
+        Army shown = idle.Find(army => army.Id == Selected?.Id) ?? idle[0];
         _dialog.Ask(
             "End the turn?",
-            (idle.Count == 1 ? "One of your armies can still move." : $"{idle.Count} of your armies can still move.")
-                + " Space ends the turn. An army that you right-click while it is selected stays where it is, and nobody asks about it again.",
+            idle.Count == 1 ? "One army can still move." : $"{idle.Count} armies can still move.",
             Nothing,
-            ("End the turn", FinishTurn),
-            ("Show me", () => ShowArmy(idle[0])),
+            ("End the turn (Space)", FinishTurn),
+            ("Show me", () => ShowArmy(shown)),
             ("End it, and never ask again", () =>
             {
                 Settings.AsksBeforeEndTurn = false;
@@ -1500,6 +1538,7 @@ public partial class Main : Node
             }),
             ("Back", Nothing));
         _dialog.AgreeByRepeating(FinishTurn);
+        KeepInView(shown.Position);
     }
 
     /// <summary>
@@ -1540,7 +1579,7 @@ public partial class Main : Node
 
         if (_session.View.HungerOf(_session.HumanPlayer) is { Missing: > 0 } hunger)
         {
-            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn", BeginNextTurn), ("Back", Nothing));
+            _dialog.Ask("End the turn?", Describe(hunger), Nothing, ("End the turn (Space)", BeginNextTurn), ("Back", Nothing));
             _dialog.AgreeByRepeating(BeginNextTurn);
             return;
         }
@@ -1655,7 +1694,7 @@ public partial class Main : Node
     private void ShowArmy(Army army)
     {
         Select(army);
-        _world.Focus(army.Position);
+        _world.Show(army.Position);
         RefreshStatus();
     }
 
@@ -1955,6 +1994,10 @@ public partial class Main : Node
         RefreshFame();
         _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
         _nextArmy.Visible = _session.HumanArmies.Count() > 1;
+        _stay.Visible = Selected is not null;
+        _stay.Disabled = Selected is { } waiting && _goals.TryGetValue(waiting.Id, out GridPoint goal) && goal == waiting.Position;
+        _stay.TooltipText = _stay.Disabled ? "This army stays here until you send it somewhere."
+            : "The army stays here until you send it somewhere, even if it was on its way. Nobody asks about it when you end the turn.";
         _nextPlace.Visible = _session.HumanPlaces.Any();
         RefreshPlace();
         _townScreen.Refresh();
@@ -2214,16 +2257,23 @@ public partial class Main : Node
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
         sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);
-        HBoxContainer buttons = new();
         _nextArmy = Widgets.Button("Next army (Tab)", SelectNextArmy);
+        _stay = Widgets.Button("Stay here (S)", Stay);
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
-        foreach (Button button in (Button[])[Widgets.Button("End turn (Space)", EndTurn), _nextArmy, _nextPlace])
+
+        // Whatever is about armies stands right below the army.
+        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [Widgets.Button("End turn (Space)", EndTurn), _nextPlace]])
         {
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            buttons.AddChild(button);
+            HBoxContainer buttons = new();
+            foreach (Button button in row)
+            {
+                button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                buttons.AddChild(button);
+            }
+
+            sideColumn.AddChild(buttons);
         }
 
-        sideColumn.AddChild(buttons);
         sideRow.AddChild(_movement);
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);

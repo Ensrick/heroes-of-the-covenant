@@ -7,6 +7,11 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
+  has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
+  a turn ends, the window stands at one side and leaves in sight what it is about.
+- The question before a turn ends is shorter. S, or the new button below the army, tells an army to stay where it is, so
+  that nobody asks about it.
 - F1 shows what every key and mouse button does, on the world map and in battle. The menu has it too.
 - Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is

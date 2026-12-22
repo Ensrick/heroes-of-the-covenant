@@ -29,7 +29,12 @@
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
-- A right-click on the selected army lets it stay where it is, and then nobody asks about it.
+- S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
+  of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
+  is darker behind them.
+- The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
+  row of a window.
 - Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
