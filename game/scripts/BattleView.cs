@@ -41,6 +41,9 @@ public partial class BattleView : Node2D
     private const float ClickDistance = 18;
 
     private static readonly Color Rock = new("857d74");
+
+    /// <summary>Lighter than on the map, because a dark ring is lost on dark ground.</summary>
+    private static readonly Color ColorOfNobody = new("b0a99c");
     private static readonly Color Dark = new(0.08f, 0.08f, 0.1f, 0.88f);
 
     private readonly HashSet<int> _selected = [];
@@ -309,6 +312,64 @@ public partial class BattleView : Node2D
         _isClosing = false;
         _edge?.Ignore();
     }
+
+    /// <summary>The squad whose card is under the mouse. It counts as if the mouse were on the squad itself.</summary>
+    public BattleSquad? OnCard { get; set; }
+
+    /// <summary>The colour in which a squad lights up now, because somebody goes for it or is about to. Null if nobody does.</summary>
+    public Color? LightOn(BattleSquad squad) => _lit.TryGetValue(squad, out Color light) ? light : null;
+
+    /// <summary>Selects a squad of the player, alone or with those who are selected already.</summary>
+    public void Select(BattleSquad squad, bool isAdding)
+    {
+        if (!isAdding)
+        {
+            _selected.Clear();
+        }
+
+        _selected.Add(squad.Index);
+        BeHeard();
+    }
+
+    /// <summary>Moves the view to a squad.</summary>
+    public void LookAt(BattleSquad squad)
+    {
+        if (squad.IsActive)
+        {
+            _shown = null;
+            Vector2 at = BattleActor.TileOf(squad.Centre);
+            _camera = Ground.ToView(at.X, at.Y);
+        }
+    }
+
+    /// <summary>Sends the selected squads against another one.</summary>
+    public void Attack(BattleSquad target)
+    {
+        if (!HasNobody())
+        {
+            Order(SquadOrder.AttackSquad(target.Index));
+            _orders.Answer(default, target, OrderKind.Attack);
+        }
+    }
+
+    /// <summary>Casts the aimed spell on a squad, if it is meant for that side.</summary>
+    public void CastOn(BattleSquad target)
+    {
+        if (AimedSpell is not { } spell || !IsFor(spell, target))
+        {
+            return;
+        }
+
+        if (Battle.Give(new BattleCommand(Side, Caster!.Index, SquadOrder.Cast(spell, target.Index))))
+        {
+            _orders.Answer(default, target, OrderKind.Cast);
+            Sound(SoundCue.March, target);
+        }
+
+        Aim(null);
+    }
+
+    private bool IsFor(int spell, BattleSquad target) => target.IsActive && (Caster!.Spells[spell].Target == SpellTarget.Friend) == (target.Side == Side);
 
     /// <summary>The next click on a squad casts this spell on it. Null stops that.</summary>
     /// <returns>The spell, if the caster can cast it now.</returns>
@@ -621,7 +682,7 @@ public partial class BattleView : Node2D
         }
 
         _effects.DrawAbove();
-        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        foreach (BattleActor actor in _actors.Where(actor => actor.Squad == Pointed && IsInTheBattle(actor)))
         {
             DrawHealth(actor);
         }
@@ -664,7 +725,7 @@ public partial class BattleView : Node2D
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
 
-    private Color ColorOf(int side) => Session.ColorOf(OwnerOf(side));
+    private Color ColorOf(int side) => OwnerOf(side) < 0 ? ColorOfNobody : Session.ColorOf(OwnerOf(side));
 
     private int OwnerOf(int side) => side == Battle.Attacker ? Owners.Attacker : Owners.Defender;
 
@@ -689,7 +750,7 @@ public partial class BattleView : Node2D
             return;
         }
 
-        _brush.Ring(actor.At, radius - 0.05f, radius, new Color(color, Fading));
+        _brush.Ring(actor.At, radius - 0.09f, radius, new Color(color, Fading));
         bool isSelected = _selected.Contains(squad.Index);
         if (isSelected)
         {
@@ -729,7 +790,7 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>A bar above the head of whoever is hurt.</summary>
+    /// <summary>A bar above the head of whoever is hurt in the squad under the mouse. On everybody they would cover the faces.</summary>
     private void DrawHealth(BattleActor actor)
     {
         float health = (float)actor.Figure.Health / actor.Squad.MaximumHealth;
@@ -761,6 +822,7 @@ public partial class BattleView : Node2D
 
         foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
         {
+            DrawHealth(squad);
             List<(string Text, Color Color)> notes = NotesOf(squad);
             foreach ((int line, (string text, Color color)) in notes.Index())
             {
@@ -785,7 +847,7 @@ public partial class BattleView : Node2D
             DrawTelling(telling);
         }
 
-        if (IsTooFar)
+        if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
         }
@@ -806,7 +868,9 @@ public partial class BattleView : Node2D
     private void LightUp()
     {
         _lit.Clear();
-        Pointed = Battle.IsOver || _dragStart is not null || GetViewport().GuiGetHoveredControl() is not null ? null
+        Pointed = Battle.IsOver || _dragStart is not null ? null
+            : OnCard is { IsActive: true } card && (AimedSpell is not { } wanted || IsFor(wanted, card)) ? card
+            : GetViewport().GuiGetHoveredControl() is not null ? null
             : AimedSpell is { } spell ? TargetAt(_mouse, spell)
             : SquadAt(_mouse, isOurs: null) is { } index ? Battle.Squads[index]
             : null;
@@ -833,6 +897,12 @@ public partial class BattleView : Node2D
             {
                 _lit[affected] = BattleEffects.ColorOf(cast);
             }
+        }
+
+        if (OnCard is not null && Pointed is { } found)
+        {
+            // Whoever looks at a card wants to know where on the field that squad is.
+            _lit.TryAdd(found, Colors.White);
         }
 
         Pointer.Shape = canAttack || AimedSpell is not null ? Input.CursorShape.Cross : Input.CursorShape.Arrow;
@@ -942,6 +1012,21 @@ public partial class BattleView : Node2D
         _marks.DrawString(Widgets.HeadingFont, new Vector2(middle - half, baseline), notice, HorizontalAlignment.Center, 2 * half, size, Widgets.Gilt);
     }
 
+    /// <summary>One bar for a squad that has lost health or figures, above its heads and below everything that is written there.</summary>
+    private void DrawHealth(BattleSquad squad)
+    {
+        const float Wide = 36;
+        float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Figures.Count);
+        if (health >= 1 || squad == Pointed)
+        {
+            return;
+        }
+
+        Rect2 bar = new(PlaceAbove(squad, 0, Wide / 2) + new Vector2(-Wide / 2, 5), new Vector2(Wide, 4));
+        _marks.DrawRect(bar.Grow(1), Colors.Black);
+        _marks.DrawRect(new Rect2(bar.Position, new Vector2(Wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
+    }
+
     /// <summary>Who that is, for whoever the mouse rests on.</summary>
     private void DrawName(BattleSquad squad)
     {
@@ -1040,13 +1125,7 @@ public partial class BattleView : Node2D
     {
         if (AimedSpell is { } spell && TargetAt(screen, spell) is { } target)
         {
-            if (Battle.Give(new BattleCommand(Side, Caster!.Index, SquadOrder.Cast(spell, target.Index))))
-            {
-                _orders.Answer(default, target, OrderKind.Cast);
-                Sound(SoundCue.March, target);
-            }
-
-            Aim(null);
+            CastOn(target);
         }
     }
 
@@ -1281,8 +1360,7 @@ public partial class BattleView : Node2D
 
         if (SquadAt(screen, isOurs: false) is { } target)
         {
-            Order(SquadOrder.AttackSquad(target));
-            _orders.Answer(default, Battle.Squads[target], OrderKind.Attack);
+            Attack(Battle.Squads[target]);
             return;
         }
 

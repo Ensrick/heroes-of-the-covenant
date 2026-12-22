@@ -87,6 +87,10 @@ public partial class Main : Node
     /// <summary>Right above the battle bar: what the selected squads can do besides moving and attacking.</summary>
     private ActionBar _actions = null!;
 
+    /// <summary>Beside them: how the squads of both sides are.</summary>
+    private BattleCards _ourCards = null!;
+    private BattleCards _theirCards = null!;
+
     /// <summary>Whether a spell was aimed a frame ago, while the top bar said how to cast it.</summary>
     private bool _wasAiming;
     private CheckButton _automatic = null!;
@@ -174,6 +178,7 @@ public partial class Main : Node
             _wasAiming = _battleView.AimedSpell is not null;
             _actions.Refresh(_battleView);
             _actions.Place(_battleBar);
+            PlaceCards(_battleView);
             return;
         }
 
@@ -316,6 +321,9 @@ public partial class Main : Node
 
     internal ActionBar Actions => _actions;
 
+    /// <summary>The cards of both sides in a battle.</summary>
+    internal (BattleCards Ours, BattleCards Theirs) Cards => (_ourCards, _theirCards);
+
     internal TownScreen TownScreen => _townScreen;
 
     internal OverviewMap Overview => _overview;
@@ -343,7 +351,7 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
+        new[] { _topBar, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _dialog.Panel }.Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && _battleView is null && !_dialog.Visible;
 
@@ -1314,6 +1322,8 @@ public partial class Main : Node
         _battleView.Told = words => Say(words ?? BattleHint);
         AddChild(_battleView);
         HideWorld();
+        ShowStores(false);
+        _chooseLord.Hide();
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
@@ -1327,6 +1337,31 @@ public partial class Main : Node
         {
             TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
             return new Land(new Color(terrain.Color), terrain.Shape, 0, IsUnknown: terrain == PlayerView.Unexplored);
+        }
+    }
+
+    /// <summary>What there was of a squad before the battle, and what its card shows.</summary>
+    private Fighter FighterOf(SquadLeft left) => _fighters.SelectMany(side => side.Squads).First(fighter => fighter.Before.Squad == left.Squad);
+
+    /// <summary>The cards of both sides stand in the row above the orders, with the actions of the selected squads between them.</summary>
+    private void PlaceCards(BattleView view)
+    {
+        _ourCards.Refresh(view);
+        _theirCards.Refresh(view);
+        view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
+        float top = _battleBar.Position.Y - _actions.Height;
+        float middle = _battleBar.Size.X / 2;
+        (float left, float right) = _actions.Visible ? (_actions.Position.X, _actions.Position.X + _actions.Size.X) : (middle, middle);
+        _ourCards.Place(new Rect2(0, top, left, _actions.Height));
+        _theirCards.Place(new Rect2(right, top, _battleBar.Size.X - right, _actions.Height));
+    }
+
+    /// <summary>Nobody buys anything in a battle, so what the top line says about it gets all of the room.</summary>
+    private void ShowStores(bool isVisible)
+    {
+        foreach (Control store in (Control[])[.. Stores, _fame])
+        {
+            store.Visible = isVisible;
         }
     }
 
@@ -1953,6 +1988,9 @@ public partial class Main : Node
         _worldBar.Show();
         _battleBar.Hide();
         _actions.Hide();
+        _ourCards.Hide();
+        _theirCards.Hide();
+        ShowStores(true);
     }
 
     /// <summary>
@@ -2313,6 +2351,8 @@ public partial class Main : Node
         _actions = new ActionBar(SwapWeapons, AimSpell);
         _interface.AddChild(_actions);
         _actions.Hide();
+        _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });
+        _interface.AddChild(_theirCards = new BattleCards(isOurs: false) { Describe = left => FighterOf(left).Show(left) });
 
         _townScreen = new TownScreen
         {
