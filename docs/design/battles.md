@@ -263,7 +263,9 @@ automatic battles, and the prices that they measure, stay as they were.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour stays between -50 and 100.
-- [Artifacts](world.md#artifacts) can change the same numbers for a whole battle. They add up with spells.
+- [Artifacts](world.md#artifacts), [cultures](factions.md#culture) and [races](factions.md#race) can change the same
+  numbers for a whole battle, and also the time between two attacks and how far a shot goes. All of it adds up with
+  spells.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
   libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
   spell.
