@@ -164,8 +164,10 @@ pressed pictures already and give them another size, write the names with `.png`
 
 Cards and buttons show the first frame of the second view of `idle`.
 
-The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
-`base:dwarf-light-infantry`.
+**Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
+Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A second record
+for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
+everybody else.
 
 ### What land, places and districts look like
 
