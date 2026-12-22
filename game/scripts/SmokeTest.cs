@@ -269,7 +269,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SaveAndLoad();
     }
 
-    /// <summary>The temple is free by now. Places can be used wherever the armies are.</summary>
+    /// <summary>The temple is free by now. Soldiers join at the capital, and creatures at the temple too. Places can be used wherever the armies are.</summary>
     private async Task RecruitAndJoin()
     {
         GameSession session = main.Session!;
@@ -279,7 +279,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
-        UnitDef cheapest = campaign.RecruitableTroops(temple)[0];
+        UnitDef cheapest = campaign.RecruitableTroops(capital)[0];
         await LookAt(temple);
         Check(!ButtonsNamed("Enter town").Any(), "nothing can be built at a temple");
         Check(main.PlaceText.Contains($"room for {campaign.RoomAt(temple)}.", StringComparison.Ordinal)
@@ -287,14 +287,24 @@ internal sealed class SmokeTest(Main main, string? pictures)
             $"the panel of a place tells who guards it and how much room it has, not \"{main.PlaceText}\"");
         await Photograph("place");
         await Choose("Recruit");
+        await Photograph("temple-recruit");
+        IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
+        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
+            && button.Text.EndsWith($"needs {session.Content.Buildings[unit.Building!].Name}", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild");
+        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor heroes join at a temple");
+        await Choose("Back");
+
+        Arrange(session, () => army.Position = capital.Position);
+        await LookAt(capital);
+        await Choose("Recruit");
         await Photograph("recruit");
         Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
             && ButtonNamed("Mage").Text.EndsWith("needs the Mages' guild", StringComparison.Ordinal), "the capital's barracks and range let two heroes join");
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);
-        Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the temple");
-        Check(ButtonNamed("Recruit").Disabled, "the temple recruits only once per turn");
+        Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the capital");
+        Check(ButtonNamed("Recruit").Disabled, "the capital recruits only once per turn");
 
         player.Gold += 1000;
         gold = player.Gold;
@@ -327,24 +337,41 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(campaign.GuardsComingTo(temple).Count > 0 ? main.PlaceText.Contains("On their way to stand guard: ", StringComparison.Ordinal)
             : temple.Guards.Count > 0 && main.PlaceText.Contains("Guards: ", StringComparison.Ordinal),
             $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlaceText}\"");
+        await LookAt(capital);
         await Choose("Recruit");
         await Choose(cheapest.Name);
         Army second = session.HumanArmies.Single(other => other != army);
-        Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty temple forms an army, ready for orders");
+        Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty capital forms an army, ready for orders");
         await Press(Key.Tab);
         Check(main.World.Selected == army, "Tab selects the next army");
+
+        // Both go to the temple, where a creature joins the new army once the capital has a circle.
+        Arrange(session, () =>
+        {
+            second.Position = temple.Position;
+            army.Position = StepsFrom(campaign, temple.Position).First(point => !campaign.State.Armies.Exists(other => other.Position == point));
+            capital.Buildings.Add("base:summoning-circle");
+        });
+        (UnitDef creature, int followers) = (campaign.RecruitableTroops(temple).Single(), temple.Followers);
+        gold = player.Gold;
+        await LookAt(temple);
+        await Choose("Recruit");
+        await Choose(creature.Name);
+        Check(second.Squads.Count == 2 && second.Squads[^1].Unit == creature.Id && player.Gold == gold - creature.Price && temple.Followers == followers,
+            "a creature joins the army at the temple, and takes no follower");
+        await ClickOn(army.Position, above: 30);
         await ClickOn(second.Position, above: 30);
         Check(main.World.Selected == second, "a click on another army selects it");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
         Check(main.World.Plan is not null, "a right-click on another army shows the way there");
         await ClickOn(army.Position, above: 30);
-        Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 1, "a left click only selects, even at the end of the path on show");
+        Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
         await ClickOn(second.Position, above: 45);
         Check(main.World.Selected == second, "a click on the roof of the temple means the temple, not the ground behind it");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
         await Photograph("join");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
-        Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 2, "two right-clicks on another army join it");
+        Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 3, "two right-clicks on another army join it");
         await SaveAndLoad();
     }
 
@@ -994,6 +1021,17 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("recruit-elves");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
+
+        Site temple = session.Truth.State.Sites.First(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Temple);
+        Arrange(session, () =>
+        {
+            temple.Owner = session.HumanPlayer;
+            temple.Guards.Clear();
+        });
+        await LookAt(temple);
+        await Choose("Recruit");
+        Check(ButtonNamed("Wolf").Disabled && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        await Choose("Back");
         await SaveAndLoad();
     }
 

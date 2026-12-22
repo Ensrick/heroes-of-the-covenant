@@ -126,8 +126,15 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public Attitude AttitudeAt(Site site, int player) =>
         site.People is { } people ? Content.AttitudeOf(people.Faith, State.Players[player].Faction.Faith) : Attitude.Loyal;
 
-    /// <summary>Everyone whom the owner of a place can recruit there one day. See <see cref="GameContent.RecruitsOf"/> for the order.</summary>
-    public IReadOnlyList<UnitDef> RecruitsAt(Site site) => AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
+    /// <summary>
+    /// Everyone whom the owner of a place can recruit there one day. Only the creatures among their people come to a temple, no
+    /// soldiers and no heroes. See <see cref="GameContent.RecruitsOf"/> for the order.
+    /// </summary>
+    public IReadOnlyList<UnitDef> RecruitsAt(Site site)
+    {
+        IReadOnlyList<UnitDef> people = AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
+        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => !unit.TakesFollower)] : people;
+    }
 
     /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>
     public IReadOnlyList<UnitDef> RecruitableTroops(Site site)

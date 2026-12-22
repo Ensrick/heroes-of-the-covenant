@@ -10,6 +10,8 @@ and maps carry their own format versions.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
+- A Great Temple recruits only magical creatures, no soldiers and no heroes. They come once a town of its owner has a
+  circle for them. The computer recruits there only after its towns and villages.
 - On the world map a left click only selects, and a right-click shows the path and goes. Before, a left click did both.
 - Space ends the turn, and Enter still does. The game asks first while an army can still move, which can be turned off in
   the new options of the menu.
@@ -55,8 +57,8 @@ and maps carry their own format versions.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
 - Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit
-  troops, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army that stands
-  there. Every game starts close to an occupied temple.
+  troops or creatures, heal them faster and gather a garrison for whoever owns them. The garrison fights beside an army
+  that stands there. Every game starts close to an occupied temple.
 - Captured towns keep their own people. The faiths of both decide if recruits cost more, now and every turn, or if nobody
   joins.
 - Recruiting, and an economy of gold and three goods. Squads need drink, armaments and crystal every turn. What is left
@@ -64,7 +66,8 @@ and maps carry their own format versions.
 - Districts and guilds in towns: 37 buildings in eight districts, from tier 1 to 5. Guilds unlock the troops that a town
   recruits, and every branch of them can come first. The treasury, brewing, smithing and the temple pay gold and goods,
   the garrison holds more guards, and two buildings in each guild train recruits. Whoever takes the town gets them. A
-  smaller town has no room for tiers 4 and 5. Villages and temples recruit what the towns of their owner unlock.
+  smaller town has no room for tiers 4 and 5. Villages recruit what the towns of their owner unlock, and temples the
+  creatures among them.
 - Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.

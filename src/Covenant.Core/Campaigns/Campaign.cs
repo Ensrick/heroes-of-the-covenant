@@ -350,8 +350,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.hostile";
         }
 
-        FactionDef people = PeopleOf(site);
-        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || !unit.IsFor(people))
+        if (!Content.Units.TryGetValue(order.Unit, out UnitDef? unit) || !RecruitsAt(site).Contains(unit))
         {
             return "refusal.not-for-hire";
         }
@@ -387,6 +386,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         player.Gold -= price;
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
+        FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
         Army army = Gather(site, host, position, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
