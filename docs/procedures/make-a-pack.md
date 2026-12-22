@@ -246,6 +246,10 @@ town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`
 `houses` in the record of a culture says how its people build their villages and towns: `gabled`, `longhouse` or
 `roundhouse`. Without it their houses are `gabled`.
 
+`look` in the record of an element says how its spells look in battle: `light`, `flashes`, `storm`, `flames`, `stones`,
+`ice`, `shadows` or `thorns`. Without it they are `light`. They have the `color` of the element, only brighter, so that
+they can be seen in the sun.
+
 `shape` in the record of a district says what is built there: `barracks`, `range`, `tower`, `vault`, `brewery`,
 `smithy`, `temple`, `guardhouse` or `market`. Without it, or with `houses`, they are plain houses. In the first three a
 building shows what it is for: riders come from a barn, `training` happens in a yard, and spells are taught under a

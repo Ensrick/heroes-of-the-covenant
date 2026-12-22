@@ -3,48 +3,56 @@
     "id": "base:life",
     "name": "Life",
     "opposes": "base:death",
-    "color": "8fd18a"
+    "color": "8fd18a",
+    "look": "thorns"
   },
   {
     "id": "base:death",
     "name": "Death",
     "opposes": "base:life",
-    "color": "7a6a8f"
+    "color": "7a6a8f",
+    "look": "shadows"
   },
   {
     "id": "base:order",
     "name": "Order",
     "opposes": "base:chaos",
-    "color": "e3c35b"
+    "color": "e3c35b",
+    "look": "light"
   },
   {
     "id": "base:chaos",
     "name": "Chaos",
     "opposes": "base:order",
-    "color": "c8503c"
+    "color": "c8503c",
+    "look": "flashes"
   },
   {
     "id": "base:air",
     "name": "Air",
     "opposes": "base:earth",
-    "color": "a9d6ee"
+    "color": "a9d6ee",
+    "look": "storm"
   },
   {
     "id": "base:earth",
     "name": "Earth",
     "opposes": "base:air",
-    "color": "9a7448"
+    "color": "9a7448",
+    "look": "stones"
   },
   {
     "id": "base:fire",
     "name": "Fire",
     "opposes": "base:water",
-    "color": "ee8434"
+    "color": "ee8434",
+    "look": "flames"
   },
   {
     "id": "base:water",
     "name": "Water",
     "opposes": "base:fire",
-    "color": "4179c4"
+    "color": "4179c4",
+    "look": "ice"
   }
 ]
