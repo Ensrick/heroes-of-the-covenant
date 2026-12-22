@@ -1038,16 +1038,16 @@ public partial class BattleView : Node2D
     /// <summary>One bar for a squad that has lost health or figures, right below its banner.</summary>
     private void DrawHealth(BattleSquad squad)
     {
-        const float Wide = 36;
         float health = squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
         if (health >= 1 || squad == Pointed || _banners.Of(squad.Index) is not { } banner)
         {
             return;
         }
 
-        Rect2 bar = new(banner.Cloth.GetCenter().X - (Wide / 2), banner.Cloth.End.Y + 3, Wide, 4);
+        float wide = 1.5f * banner.Cloth.Size.X;
+        Rect2 bar = new(banner.Cloth.GetCenter().X - (wide / 2), banner.Cloth.End.Y + 3, wide, 4);
         _marks.DrawRect(bar.Grow(1), Colors.Black);
-        _marks.DrawRect(new Rect2(bar.Position, new Vector2(Wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
+        _marks.DrawRect(new Rect2(bar.Position, new Vector2(wide * health, bar.Size.Y)), SquadCard.ColorOf(health));
     }
 
     /// <summary>Who that is, for whoever the mouse rests on.</summary>
@@ -1124,14 +1124,24 @@ public partial class BattleView : Node2D
         _marks.DrawString(font, at, text, fontSize: size, modulate: color);
     }
 
+    /// <summary>Where something stands that belongs to a squad: above its banner, or beside it at the upper edge.</summary>
     /// <param name="line">How many lines of text are below it.</param>
     /// <param name="half">Half of how wide it is, whatever stands there.</param>
-    private Vector2 PlaceAbove(BattleSquad squad, int line, float half)
+    internal Vector2 PlaceAbove(BattleSquad squad, int line, float half)
     {
         const int LineHeight = 16;
         Vector2 top = _banners.Of(squad.Index) is { } banner ? banner.Top - new Vector2(0, 6)
             : ToScreen(BattleActor.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14);
-        return KeepInside(top - new Vector2(0, line * LineHeight), half);
+        Vector2 place = KeepInside(top - new Vector2(0, line * LineHeight), half);
+        if (_banners.Of(squad.Index) is not { } shown || place.Y <= shown.Top.Y)
+        {
+            return place;
+        }
+
+        // At the upper edge there is no room above the banner. So it stands beside that instead of on it.
+        float aside = (shown.Cloth.Size.X / 2) + half + 6;
+        float middle = shown.Cloth.GetCenter().X;
+        return KeepInside(new Vector2(middle + aside + half + 4 < Stage().End.X ? middle + aside : middle - aside, shown.Cloth.End.Y - 5 - (line * LineHeight)), half);
     }
 
     /// <summary>Every squad has a banner above it. They fade away after the last blow, like everything else that helps to lead.</summary>
@@ -1148,8 +1158,8 @@ public partial class BattleView : Node2D
             Stage(), BannerSize, seconds);
     }
 
-    /// <summary>They grow with the people, but never so small that one cannot tell the colours.</summary>
-    private float BannerSize => Math.Clamp(_zoom * 1.25f, 1, 1.6f);
+    /// <summary>They grow with the people, but are never so small that one cannot tell the colours. With large text they grow less than that, or they would hide the field.</summary>
+    private float BannerSize => Math.Clamp(_zoom * 1.25f, 1 / Mathf.Sqrt(Math.Max(1, GetWindow().ContentScaleFactor)), 1.6f);
 
     private void DrawBanners()
     {

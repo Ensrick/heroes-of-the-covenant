@@ -39,6 +39,15 @@ internal sealed partial class SmokeTest
             Check(ground.Mark != FieldOf(place, land, seed: 6).Paint(new Color("4179c4")).Mark, $"two battlefields of the kind {name} are not the same");
         }
 
+        // Where the last picture has room, it shows that two places of a kind look different.
+        foreach (PlaceShape place in (PlaceShape[])[PlaceShape.Temple, PlaceShape.Village, PlaceShape.Castle, PlaceShape.Cave, PlaceShape.Fort])
+        {
+            if (grounds.Count % FieldSheet.OnOne != 0)
+            {
+                grounds.Add(($"{place}, another one", FieldOf(place, meadow, seed: 7).Paint(new Color("4179c4"))));
+            }
+        }
+
         Check(covered.Count == 0, $"nothing beside a field covers any of its tiles, as in {string.Join("; ", covered)}");
         Check(grounds[0].Ground.Mark == FieldOf(kinds[0].Place, kinds[0].Land, seed: 5).Paint(new Color("4179c4")).Mark, "but the same battlefield always is");
         foreach ((int number, (string Name, Brush Ground)[] some) in grounds.Chunk(FieldSheet.OnOne).Index())
@@ -132,6 +141,11 @@ internal sealed partial class SmokeTest
         foreach (BattleSquad squad in view.Battle.Squads)
         {
             Check(view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Cloth), $"the banner of {squad.Unit.Name} can be seen");
+            foreach (float half in (float[])[9, 60])
+            {
+                Vector2 mark = view.PlaceAbove(squad, line: 0, half);
+                Check(!new Rect2(mark - new Vector2(half, 12), 2 * half, 12).Intersects(view.BannerOf(squad)!.Value.Cloth), $"what is said about {squad.Unit.Name} does not hide its banner");
+            }
         }
 
         BattleSquad lord = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.SquadId == session.View.State.Players[session.HumanPlayer].Lord);

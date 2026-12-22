@@ -44,12 +44,14 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   where followers work says what it brings right now and what every new worker adds, like "+8 gold per turn now, +2 for
   every new worker", and one that stands what its workers make. Others say how many levels, guards, spells or how much
   mana come with them, and one that does nothing by itself what it is needed for.
+- A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. Where
+  another town has the same library or mages' tower, it says that you have its spells and its mana already.
 - What stands is green with a check mark, and what can be built now has a gilt frame. Whatever waits for gold or for the
   next turn is duller, with a price in red if there is too little gold. What needs another building is dark and says
   which, but it can be read as well as the others, so that the player can plan.
 - The first time that you look into a town it shows the district whose next building brings the most gold right now, with
   goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
-  the price. After that the town shows the district that it showed last.
+  the price. After that the town shows the district that it showed last, until you begin or load another game.
 - The explanation of a card opens beside the list, and that of a recruit or a guard above the strip, so that the cards
   next to it stay in sight.
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it

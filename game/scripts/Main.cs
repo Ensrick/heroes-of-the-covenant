@@ -981,8 +981,9 @@ public partial class Main : Node
         UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
         if (offered.Length == 0)
         {
-            string why = FollowerText.WhyNobodyJoins(_session.Content, people, campaign.State.Players[_session.HumanPlayer].Faction) ?? Text("refusal.hostile");
-            return new RecruitChoices($"{why} {FollowerText.StillGoodFor}", why, [], [], []);
+            // Without a reason these are people of the player's own who only have nobody to offer, as a pack can have it.
+            string? why = FollowerText.WhyNobodyJoins(_session.Content, people, campaign.State.Players[_session.HumanPlayer].Faction);
+            return why is null ? new RecruitChoices(Text("refusal.hostile"), string.Empty, [], [], []) : new RecruitChoices($"{why} {FollowerText.StillGoodFor}", why, [], [], []);
         }
 
         return new RecruitChoices(
@@ -1585,6 +1586,10 @@ public partial class Main : Node
         float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view.Battle, view.Side)) / 2) - (3 * CardLayout.Gap);
         CardLayout ours = CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside);
         CardLayout theirs = CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside);
+
+        // Where one side needs more height, the other one can use it too.
+        least = Math.Max(least, Math.Max(ours.Height, theirs.Height));
+        (ours, theirs) = (CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside), CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside));
         float high = Math.Max(least, Math.Max(ours.Height, theirs.Height)) + (2 * (isBeside ? CardLayout.Margin : CardLayout.Gap));
         if (isBeside)
         {

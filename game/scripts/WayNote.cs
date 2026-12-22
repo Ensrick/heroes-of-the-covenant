@@ -54,33 +54,54 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
         (int steps, int asides) = ((int)(past / Step), (int)(MostAside / Step));
         Rect2 around = new Rect2(arrow.From, Vector2.Zero).Expand(arrow.To).Grow(MostAside + past + reach);
         Rect2[] near = [.. taken.Where(other => around.Intersects(other))];
-        WayNote[] choices =
-        [
-            .. from aside in Enumerable.Range(0, asides + 1)
-               from side in (int[])[1, -1]
-               from step in Enumerable.Range(-steps, (2 * steps) + 1)
-               let note = At(step * Step, side * (reach + (aside * Step)))
-               where !Array.Exists(near, other => other.Intersects(note.Box))
-               orderby note.Gap + (Math.Abs(step) * Step * Slant) + (side < 0 ? Left : 0)
-               select note,
-            At(0, reach),
-        ];
-        int best = Array.FindIndex(choices, note => !others.Any(other => Crosses(other, note.Box)) && !Crosses(arrow, note.Box));
-        return choices[Math.Max(0, best)];
+        (WayNote? Note, float Cost) clear = (null, float.MaxValue);
+        (WayNote? Note, float Cost) crossed = (null, float.MaxValue);
+        (WayNote Note, float Cost) closest = (default, float.MaxValue);
+
+        // From the middle to both ends, and no further than anything could still be better. The map draws this again and again
+        // while it moves, and a way can be as long as the world.
+        for (int step = 0; step <= steps && step * Step * Slant < clear.Cost; step++)
+        {
+            foreach ((int ahead, int side) in ((int, int)[])[(-step, 1), (step, 1), (-step, -1), (step, -1)])
+            {
+                for (int aside = 0; aside <= asides; aside++)
+                {
+                    WayNote note = At(ahead * Step, side * (reach + (aside * Step)));
+                    float cost = note.Gap + (step * Step * Slant) + (side < 0 ? Left : 0);
+                    closest = cost < closest.Cost ? (note, cost) : closest;
+                    if (cost >= clear.Cost || Array.Exists(near, other => other.Intersects(note.Box)))
+                    {
+                        continue;
+                    }
+
+                    if (!Crosses(arrow, note.Box) && !others.Any(other => Crosses(other, note.Box)))
+                    {
+                        clear = (note, cost);
+                    }
+                    else if (cost < crossed.Cost)
+                    {
+                        crossed = (note, cost);
+                    }
+                }
+            }
+        }
+
+        return clear.Note ?? crossed.Note ?? closest.Note;
 
         WayNote At(float ahead, float aside)
         {
             Vector2 centre = middle + (along * ahead) + (right * aside);
             Rect2 box = new(centre - (size / 2), size);
 
-            // The closest points of a line and a box: from one to the other until neither moves much.
-            Vector2 way = Closest(centre);
-            for (int turn = 0; turn < 3; turn++)
+            // A line and a box that do not cross are closest at an end of the line or at a corner of the box.
+            WayNote note = new(lines, box, Closest(centre));
+            foreach (Vector2 way in (ReadOnlySpan<Vector2>)
+                [arrow.From, arrow.To, Closest(box.Position), Closest(box.End), Closest(new Vector2(box.Position.X, box.End.Y)), Closest(new Vector2(box.End.X, box.Position.Y))])
             {
-                way = Closest(way.Clamp(box.Position, box.End));
+                note = note with { Way = note.Gap <= new WayNote(lines, box, way).Gap ? note.Way : way };
             }
 
-            return new WayNote(lines, box, way);
+            return note;
         }
 
         Vector2 Closest(Vector2 point) => arrow.From + (along * Mathf.Clamp((point - arrow.From).Dot(along), 0, arrow.From.DistanceTo(arrow.To)));

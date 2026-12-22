@@ -14,54 +14,61 @@ internal static class BuildingText
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         string fresh = isBuilt ? string.Empty : "New ";
-        string[] troops = NamesOf(TroopsOf(campaign, town, building).Where(unit => unit.District is null));
-        string[] heroes = NamesOf(TroopsOf(campaign, town, building).Where(unit => unit.District is not null));
+        bool isForVillages = campaign.IsForVillages(town);
+        string where = isForVillages ? " in your villages" : string.Empty;
+        IReadOnlyList<UnitDef> unlocked = campaign.UnlockedBy(town, building);
+        string[] troops = NamesOf(unlocked.Where(unit => unit.District is null));
+        string[] heroes = NamesOf(unlocked.Where(unit => unit.District is not null));
         string[] spells = SpellsOf(campaign, town, building);
+        string known = KnownOf(campaign, town, building);
+        bool isNews = known.Length == 0;
         (bool IsPresent, string Text)[] effects =
         [
-            (troops.Length > 0, Capital($"{fresh}recruits: {Few(troops)}")),
-            (heroes.Length > 0, Capital($"{fresh}hero: {Few(heroes)}")),
-            (spells.Length > 0, Capital($"{fresh}spells: {Few(spells)}")),
+            (troops.Length > 0 && (isNews || !isForVillages), Capital($"{fresh}recruits{where}: {Few(troops)}")),
+            (heroes.Length > 0, Capital($"{fresh}hero{where}: {Few(heroes)}")),
+            (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
-            (building.Training > 0, $"+{Levels(building.Training)} for these recruits"),
+            (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
-            (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
+            (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
+            (!isNews, $"You have its {known} already"),
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
-        return lines.Length > 0 ? lines
-            : [$"Needed for {Few([.. campaign.BuildingsFor(town).Where(other => other.After == building.Id).Select(other => other.Name)])}"];
+        if (lines.Length > 0)
+        {
+            return lines;
+        }
+
+        string[] here = [.. campaign.BuildingsFor(town).Where(other => other.After == building.Id).Select(other => other.Name)];
+        return [here.Length > 0 ? $"Needed for {Few(here)}"
+            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(other => other.After == building.Id).Select(other => other.Name).Order(StringComparer.Ordinal)])}"];
     }
 
     /// <summary>The same with all details, for its explanation. One line each.</summary>
     public static string Explain(PlayerView campaign, Site town, BuildingDef building)
     {
-        // What stands already is part of the income, so a second one would not bring the same.
-        int change = town.Buildings.Contains(building.Id) ? 0 : campaign.GainOf(town, building).Net;
-        string now = change == 0 ? string.Empty : $"\nYou would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn right now";
-        string[] troops = NamesOf(TroopsOf(campaign, town, building));
+        // What stands already is part of the income, and what waits for another building would bring something else once that stands.
+        int change = campaign.OffersAt(town).Contains(building) ? campaign.GainOf(town, building).Net : 0;
+        bool isForVillages = campaign.IsForVillages(town);
+        string where = isForVillages ? " in your villages" : string.Empty;
+        string[] troops = NamesOf(campaign.UnlockedBy(town, building));
         string[] spells = SpellsOf(campaign, town, building);
+        string known = KnownOf(campaign, town, building);
         (bool IsPresent, string Text)[] effects =
         [
-            (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
+            (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
             (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
-            (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district{now}"),
+            (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
-            (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher"),
+            (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
-            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn{now}"),
+            (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
+            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
+            (change != 0, $"You would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn right now"),
         ];
         return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
-    }
-
-    /// <summary>Whom a building brings to a town. The first one of a guild also brings its hero.</summary>
-    public static IEnumerable<UnitDef> TroopsOf(PlayerView campaign, Site town, BuildingDef building)
-    {
-        string leading = campaign.PeopleOf(town).LeadingRace;
-        bool isFirst = IsFirst(campaign, town, building);
-        return campaign.TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District)) && (unit.Race is null || unit.Race == leading))
-            .OrderBy(unit => unit.District is not null);
     }
 
     /// <summary>The sign for whatever a building does that is nobody to recruit. Null for one that only others need.</summary>
@@ -112,6 +119,25 @@ internal static class BuildingText
             Drink: Only(all.Drink, these.Drink), Armaments: Only(all.Armaments, these.Armaments), Crystal: Only(all.Crystal, these.Crystal), Food: Only(all.Food, these.Food));
 
         static int Only(int more, int made) => made > 0 ? Math.Max(0, more) : 0;
+    }
+
+    /// <summary>What another building of the same kind does already for the whole realm, like "spells and mana". Empty when all of it would be new.</summary>
+    private static string KnownOf(PlayerView campaign, Site town, BuildingDef building)
+    {
+        if (town.Buildings.Contains(building.Id) || !campaign.StandsElsewhere(town, building))
+        {
+            return string.Empty;
+        }
+
+        bool isForVillages = campaign.IsForVillages(town);
+        (bool IsPresent, string Name)[] all =
+        [
+            (isForVillages && campaign.UnlockedBy(town, building).Count > 0, "recruits"),
+            (isForVillages && building.Training > 0, "training"),
+            (SpellsOf(campaign, town, building).Length > 0, "spells"),
+            (building.Mana > 0, "mana"),
+        ];
+        return EffectText.Listed([.. all.Where(entry => entry.IsPresent).Select(entry => entry.Name)]);
     }
 
     private static bool IsFirst(PlayerView campaign, Site town, BuildingDef building) =>

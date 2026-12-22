@@ -120,6 +120,65 @@ public class CapturedTownTests
         IEnumerable<string> CreaturesAt(Site site) => campaign.RecruitableTroops(site).Where(unit => !unit.TakesFollower).Select(unit => unit.Id);
     }
 
+    /// <summary>What a building unlocks, for the player to read before they pay for it: troops of the town, or none that ever joins there.</summary>
+    [Fact]
+    public void A_building_unlocks_the_troops_of_whoever_joins_in_its_town()
+    {
+        FactionDef elves = Content.Factions["base:order"] with { Id = "test:elves", Faith = "base:order-chaos", Races = ["base:elf", "base:elf", "base:elf"] };
+        Campaign campaign = OrderRules(elves);
+        Site town = campaign.State.Sites[0];
+        Assert.False(campaign.IsForVillages(town));
+        Assert.Equal(["base:elf-light-infantry"], Unlocked(campaign, town, "base:barracks"));
+
+        // The first building of a guild brings its hero as well, and one that needs another is never the first.
+        Assert.Equal(["base:mage"], Unlocked(campaign, town, "base:mages-tower"));
+        Assert.Equal(["base:elf-archer"], Unlocked(campaign, town, "base:range"));
+        Assert.Equal(["base:elf-armoured-archer"], Unlocked(campaign, town, "base:archers-armoury"));
+    }
+
+    /// <summary>
+    /// Where nobody joins, whatever race lives there, a building still unlocks troops for the villages of the ruler, who are
+    /// of their own people. Another town that has it already did so before.
+    /// </summary>
+    [Fact]
+    public void In_a_hostile_town_a_building_unlocks_troops_for_the_villages_of_its_ruler()
+    {
+        Campaign campaign = OrderRules(Of("chaos-fire") with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] });
+        (Site town, Site home) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        Site village = new() { Id = "village", Place = "base:village", Name = "Village", Position = new GridPoint(16, 28), Owner = 0, Guards = [], Followers = 5 };
+        campaign.State.Sites.Add(village);
+        Assert.True(campaign.IsForVillages(town));
+        Assert.False(campaign.IsForVillages(home) || campaign.IsForVillages(village));
+
+        // Troops of their own race, although nobody of it lives here.
+        Assert.Equal(["base:archer"], Unlocked(campaign, town, "base:range"));
+        Assert.True(campaign.StandsElsewhere(town, Content.Buildings["base:range"]));
+
+        BuildingDef tower = Content.Buildings["base:mages-tower"];
+        string[] before = [.. campaign.RecruitableTroops(village).Select(unit => unit.Id)];
+        Assert.Equal(["base:mage"], Unlocked(campaign, town, tower.Id));
+        Assert.False(campaign.StandsElsewhere(town, tower) || campaign.StandsElsewhere(home, tower));
+        Assert.True(campaign.Execute(new ConstructBuilding(town.Id, tower.Id)).IsDone);
+        Assert.Equal(["base:mage"], campaign.RecruitableTroops(village).Select(unit => unit.Id).Except(before));
+        Assert.Empty(campaign.RecruitableTroops(town));
+
+        // One in the other town would bring nothing more to the villages, but the hero to its own people.
+        Assert.True(campaign.StandsElsewhere(home, tower) && !campaign.StandsElsewhere(town, tower));
+        Assert.Equal(["base:mage"], Unlocked(campaign, home, tower.Id));
+    }
+
+    /// <summary>The hero of a guild is there for the villages as soon as any town has the guild, so another one does not bring them again.</summary>
+    [Fact]
+    public void A_hostile_town_brings_no_hero_that_is_there_already()
+    {
+        Campaign campaign = OrderRules("chaos-fire");
+        (Site town, Site home) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        home.Buildings.Add("base:mages-tower");
+        Assert.Empty(Unlocked(campaign, town, "base:mages-tower"));
+    }
+
+    private static IEnumerable<string> Unlocked(Campaign campaign, Site town, string building) => campaign.UnlockedBy(town, Content.Buildings[building]).Select(unit => unit.Id);
+
     [Fact]
     public void A_town_belongs_to_the_people_of_the_closest_start()
     {

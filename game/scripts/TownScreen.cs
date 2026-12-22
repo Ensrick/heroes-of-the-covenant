@@ -90,7 +90,7 @@ public partial class TownScreen : Control
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
     private string? _place;
 
-    /// <summary>The district that each town showed last, by the ids of both.</summary>
+    /// <summary>The district that each town showed last, by the ids of both. No save keeps it, because it is only for convenience.</summary>
     private readonly Dictionary<string, string> _districts = [];
     private GameSession _session = null!;
     private int _chosen = -1;
@@ -594,7 +594,7 @@ public partial class TownScreen : Control
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
-        UnitDef? recruit = BuildingText.TroopsOf(Session.View, town, building).FirstOrDefault();
+        UnitDef? recruit = Session.View.UnlockedBy(town, building) is [var first, ..] ? first : null;
         Action? build = !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building);
         BuildingCard button = new(
             new Choice(

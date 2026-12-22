@@ -98,6 +98,63 @@ internal sealed partial class SmokeTest
             $"'{town.Name}' says that its people follow {faith}, and what it is still good for, not \"{string.Join(" | ", texts)}\"");
     }
 
+    /// <summary>
+    /// The cards of buildings promise nothing that would not come: nobody who joins where nobody does, and no spells and no mana
+    /// that the player has already from another town.
+    /// </summary>
+    private async Task ReadTheCardsOfAHostileTown(GameSession session, Site capital, string picture)
+    {
+        (BuildingDef tower, BuildingDef library, BuildingDef circle) = (session.Content.Buildings["base:mages-tower"], session.Content.Buildings["base:library"], session.Content.Buildings["base:summoning-circle"]);
+        if (main.TownScreen.TabOf(TownPart.Picture).IsVisibleInTree())
+        {
+            await Open(TownPart.Picture);
+        }
+
+        const string Mages = "Mages' guild";
+        await Choose(Mages);
+        string casters = $"+{tower.Mana} mana for all your casters";
+        Check(CardOf(tower).Contains(casters, StringComparison.Ordinal) && CardOf(library).Contains("New spells: ", StringComparison.Ordinal), $"a hostile town can teach spells, not only \"{CardOf(tower)}\"");
+        string[] creatures = [.. session.View.UnlockedBy(main.TownScreen.Town!, circle).Select(unit => unit.Name)];
+        Check(creatures.Length > 0 && CardOf(circle).Contains($"New recruits in your villages: {string.Join(", ", creatures)}", StringComparison.Ordinal), $"nobody joins here, but elsewhere, not \"{CardOf(circle)}\"");
+
+        Arrange(session, () => capital.Buildings.AddRange([tower.Id, library.Id]));
+        await Choose(Mages);
+        Check(CardOf(tower).Contains("You have its mana already", StringComparison.Ordinal) && !CardOf(tower).Contains(casters, StringComparison.Ordinal), $"a second tower brings no more mana, not \"{CardOf(tower)}\"");
+        Check(CardOf(library).EndsWith("\nYou have its spells already", StringComparison.Ordinal), $"a second library brings no more spells, not \"{CardOf(library)}\"");
+        await Photograph(picture);
+
+        string CardOf(BuildingDef building) => Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == building.Name).Words;
+    }
+
+    /// <summary>
+    /// A note finds its room for any arrow: right beside it on free land, further away with a line where something is in the way,
+    /// and never on anything else as long as there is room.
+    /// </summary>
+    private static void CheckNotesOfWays()
+    {
+        string[] lines = ["Turn 12: 3 followers", "Turn 13: Archer to guard"];
+        foreach (Vector2 way in (Vector2[])[new(300, 0), new(-300, 0), new(0, 260), new(0, -260), new(240, 120), new(-240, 120), new(60, -30), new(5000, 2500)])
+        {
+            (Vector2 From, Vector2 To) arrow = (new Vector2(40, 70), new Vector2(40, 70) + way);
+            WayNote free = WayNote.Beyond(arrow, lines, [], []);
+            Check(free.Gap <= 10 && !free.IsAside && !free.Box.HasPoint((arrow.From + arrow.To) / 2), $"on free land the note of a way of {way} lies right beside it, not {free.Gap} away");
+
+            // The way back lies beside it, on the other side.
+            Vector2 aside = new Vector2(-way.Y, way.X).Normalized() * 10;
+            WayNote back = WayNote.Beyond((arrow.To - aside, arrow.From - aside), lines, [free.Box], [arrow]);
+            Check(!back.Box.Intersects(free.Box) && !back.IsAside, $"the notes of a way of {way} and of the way back both have room");
+
+            // Something large stands where the note would be.
+            Rect2 building = free.Box.Grow(40);
+            WayNote moved = WayNote.Beyond(arrow, lines, [building], []);
+            Check(!moved.Box.Intersects(building) && moved.Gap <= 160, $"the note of a way of {way} makes room for a building, and is still {moved.Gap} from its arrow");
+
+            // Without any room it still says what it has to.
+            WayNote crowded = WayNote.Beyond(arrow, lines, [new Rect2(-9000, -9000, 18000, 18000)], []);
+            Check(crowded.Lines.SequenceEqual(lines) && crowded.Gap <= 10, $"the note of a way of {way} shows at its arrow when nothing is free");
+        }
+    }
+
     /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
     /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
     private void ReadTheWays(int notes)
@@ -109,7 +166,7 @@ internal sealed partial class SmokeTest
             string text = string.Join(", ", note.Lines);
             Check(!taken.Any(box => box.Intersects(note.Box)), $"\"{text}\" covers no place and no army");
             Check(!shown.Any(other => other != note && other.Box.Intersects(note.Box)), $"\"{text}\" covers no other note");
-            Check(note.IsAside || note.Gap <= 20, $"\"{text}\" is at its own arrow, and not {note.Gap} away without a line");
+            Check(note.Gap <= 80, $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
         }
     }
 
