@@ -496,7 +496,7 @@ public static class CampaignAi
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > PatienceOf(campaign, army.Owner);
-        ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice, target => target.Position);
+        ILookup<bool, Target> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice);
         IEnumerable<GridPoint> others = Closest(targets[false]);
 
         // Only a town and an army keep a rival in the game, so its villages and hamlets can wait.
@@ -520,7 +520,7 @@ public static class CampaignAi
             yield return goal;
         }
 
-        IEnumerable<GridPoint> Closest(IEnumerable<GridPoint> tiles) => costs.Closest(tiles, tile => tile).Select(tile => tile.Item);
+        IEnumerable<GridPoint> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position).Select(target => target.Item.Position);
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
