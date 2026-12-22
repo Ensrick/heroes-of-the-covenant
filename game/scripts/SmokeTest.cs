@@ -1909,6 +1909,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
         Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
         await RestMouseOn(swap);
+        CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         await Photograph("large-hand-to-hand");
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
@@ -2421,6 +2422,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         before = view.ToScreen(seen);
         await MoveMouse(new Vector2(0, free.GetCenter().Y), Vector2.One, 0);
         await WaitUntil(() => view.ToScreen(seen).X > before.X + 5);
+        CheckBannersCloseBy(view);
         await Press(Key.Home);
         await NextFrames();
         Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
