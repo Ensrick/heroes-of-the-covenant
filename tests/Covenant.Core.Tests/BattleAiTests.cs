@@ -63,7 +63,7 @@ public class BattleAiTests
                 return false;
             }
 
-            Assert.All(new[] { 0, 2 }, riders => Assert.InRange(battle.Squads[riders].Centre.X - battle.Squads[1].Centre.X, -4000, 4000));
+            Assert.All(battle.Squads.Take(3), squad => Assert.InRange(squad.Centre.X - battle.Squads[1].Centre.X, -4000, 4000));
             return true;
         });
         Assert.False(battle.IsOver);
