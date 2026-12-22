@@ -359,11 +359,12 @@ automatic battles, and the prices that they measure, stay as they were.
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
-- A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what a
-  change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let it. It
-  keeps its mana when nothing is worth it.
-- A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are worth.
-  So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or fight.
+- A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
+  a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
+  it. It keeps its mana when nothing is worth it.
+- A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
+  worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
+  fight.
 - Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
   when there is no room, or when riders as fast as they are come after them.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

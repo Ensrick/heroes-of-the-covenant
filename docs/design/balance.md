@@ -157,8 +157,9 @@ goes on like that. So all the mana of a champion is worth less than the spells t
 any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
 12 to 17% below the one that gets the most.
 
-Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60 more
-from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
+Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
+more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
+others.
 
 Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
 before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
