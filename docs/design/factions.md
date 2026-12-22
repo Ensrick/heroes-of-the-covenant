@@ -121,7 +121,7 @@ working titles.
 |---|---|---|
 | Celtic | Boars, who charge and then hold their own | Giants, whose rare blows throw people through the air |
 | Norse | Wolves, many and quick | Cave Trolls, slow and tough |
-| Medieval European | Lions, few and strong | Unicorns, the fastest charge |
+| Medieval European | Lions, few and strong | Unicorns, fast, with a hard charge |
 
 | Larger circle | Faiths | Why them | In a fight |
 |---|---|---|---|
