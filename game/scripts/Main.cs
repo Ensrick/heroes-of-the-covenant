@@ -125,8 +125,6 @@ public partial class Main : Node
     /// <summary>What the player gets to see once the army has been seen to arrive, like the offer of a battle.</summary>
     private Action? _arrival;
     private double _untilArrival;
-=======
->>>>>>> origin/feat/what-to-do
 
     /// <summary>
     /// Where armies of the player are going, by their ids. An army with a goal marches on by itself when the turn ends, until it
@@ -486,8 +484,6 @@ public partial class Main : Node
         _isNewTurn = session.LastSaved is null;
         _isTrial = _editor is not null;
         _arrival = null;
-=======
->>>>>>> origin/feat/what-to-do
         if (_editor is not null)
         {
             _editor.IsOpen = false;
