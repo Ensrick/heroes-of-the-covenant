@@ -21,7 +21,8 @@ in a turn, and two players have enough room on a map that is 96 to 128 tiles wid
 
 A right click on a place, a start or an event changes it or takes it away. A place has a name, gold and guards, and a
 start has an army. Where someone starts in a town, the click means the start, and a button leads on to the town. Hold
-the right button to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y forward again.
+the right button to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y forward again. An event
+shows its name while the mouse points at it.
 
 There is no button to save, because every change goes into a file at once. "Show the files" opens their folder. Send
 such a file to a friend, who puts it into the same folder, or delete it there. A map keeps its own copy of all factions
