@@ -32,6 +32,7 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
 
     /// <summary>What one player finds on one turn.</summary>
     /// <param name="Turn">Which one of <see cref="Turns"/>.</param>
+    /// <param name="IsAhead">Whether nobody else in that game has a stronger army.</param>
     /// <param name="Army">Strength of the strongest army.</param>
     /// <param name="Weaker">Places in reach that are no match for it.</param>
     /// <param name="Matches">Places in reach that are.</param>
@@ -39,7 +40,7 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
     /// <param name="Strongest">Strength of the strongest guards in reach.</param>
     /// <param name="Beaten">Places of nobody that the player has taken by force in the ten turns before.</param>
     /// <param name="Gold">What the player has.</param>
-    private readonly record struct Sight(int Turn, int Army, int Weaker, int Matches, int Stronger, int Strongest, int Beaten, int Gold);
+    private readonly record struct Sight(int Turn, bool IsAhead, int Army, int Weaker, int Matches, int Stronger, int Strongest, int Beaten, int Gold);
 
     /// <param name="changes">For every row more numbers in "wild" of the rules that differ, like "turnsPerLevel=5". The first rows change nothing.</param>
     public void Print(IReadOnlyList<string> changes)
@@ -47,6 +48,7 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} games between computer players on every world. How many places of nobody lie within {Days} turns of marching from the strongest army of a player,");
         Console.WriteLine($"and are worth less than {LeastMatch}% of it / {LeastMatch} to {MostMatch}% / more. All of it is on average for one player at the beginning of that turn, in the games that still go on.");
+        Console.WriteLine("The second line of a world counts only the player with the strongest army of all, because whoever has just lost one finds everything dangerous.");
         Console.WriteLine("\"Army\" is the strength of that army and \"guards\" that of the strongest guards in reach. \"Beaten\" are places of nobody that were taken by force in the ten turns before.");
         foreach (string change in changes.Prepend(string.Empty))
         {
@@ -86,15 +88,17 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
         Sight[][] played = new Sight[games][];
         int[] ends = new int[games];
         Parallel.For(0, games, Threads, game => (played[game], ends[game]) = Play(content, worldOf(game), (ulong)game));
-        ILookup<int, Sight> sights = played.SelectMany(sight => sight).ToLookup(sight => sight.Turn);
-        string line = string.Join(" | ", Turns.Where(sights.Contains).Select(turn =>
-        {
-            Sight[] seen = [.. sights[turn]];
-            return $"turn {turn}: {seen.Average(sight => sight.Weaker):F1} / {seen.Average(sight => sight.Matches):F1} / {seen.Average(sight => sight.Stronger):F1}"
-                + $", army {seen.Average(sight => sight.Army):F0}, guards {seen.Average(sight => sight.Strongest):F0}, beaten {seen.Average(sight => sight.Beaten):F1}, gold {seen.Average(sight => sight.Gold):F0}";
-        }));
-        Console.WriteLine($"{name,-12} {line} | still going on after turn {Turns[^1]}: {ends.Count(end => end > Turns[^1])}");
+        Sight[] sights = [.. played.SelectMany(sight => sight)];
+        Console.WriteLine($"{name,-12} {Sum(sights)} | still going on after turn {Turns[^1]}: {ends.Count(end => end > Turns[^1])}");
+        Console.WriteLine($"{"  strongest",-12} {Sum([.. sights.Where(sight => sight.IsAhead)])}");
     }
+
+    private static string Sum(Sight[] sights) => string.Join(" | ", sights.GroupBy(sight => sight.Turn).OrderBy(turn => turn.Key).Select(turn =>
+    {
+        Sight[] seen = [.. turn];
+        return $"turn {turn.Key}: {seen.Average(sight => sight.Weaker):F1} / {seen.Average(sight => sight.Matches):F1} / {seen.Average(sight => sight.Stronger):F1}"
+            + $", army {seen.Average(sight => sight.Army):F0}, guards {seen.Average(sight => sight.Strongest):F0}, beaten {seen.Average(sight => sight.Beaten):F1}, gold {seen.Average(sight => sight.Gold):F0}";
+    }));
 
     private static (Sight[] Seen, int End) Play(GameContent content, MapFile map, ulong seed)
     {
@@ -111,7 +115,8 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
                 looked = state.Turn;
                 if (Turns.Contains(looked))
                 {
-                    seen.AddRange(state.Players.Index().Where(player => !player.Item.IsDefeated).SelectMany(player => LookAround(campaign, player.Index, beaten[player.Index])));
+                    Sight[] now = [.. state.Players.Index().Where(player => !player.Item.IsDefeated).SelectMany(player => LookAround(campaign, player.Index, beaten[player.Index]))];
+                    seen.AddRange(now.Select(sight => sight with { IsAhead = sight.Army == now.Max(other => other.Army) }));
                     Array.Clear(beaten);
                 }
             }
@@ -143,6 +148,6 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
         int[] guards = [.. state.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && costs.IsWithin(site.Position, farthest)).Select(site => campaign.StrengthOf(site.Guards))];
         int weaker = guards.Count(theirs => theirs * 100L < ours * (long)LeastMatch);
         int stronger = guards.Count(theirs => theirs * 100L > ours * (long)MostMatch);
-        yield return new Sight(state.Turn, ours, weaker, guards.Length - weaker - stronger, stronger, guards.DefaultIfEmpty().Max(), beaten, state.Players[player].Gold);
+        yield return new Sight(state.Turn, IsAhead: false, ours, weaker, guards.Length - weaker - stronger, stronger, guards.DefaultIfEmpty().Max(), beaten, state.Players[player].Gold);
     }
 }
