@@ -129,11 +129,32 @@ internal sealed partial class EditorView : TileView
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Appearance : null;
 
+    /// <summary>The part of the screen that no bar covers.</summary>
+    public required Func<Rect2> FreeArea { get; init; }
+
     /// <summary>
-    /// The name of the event that the mouse points at. If the names of all of them showed at once, they would cover places, armies
-    /// and each other.
+    /// The name of the event that the mouse points at, and where it is on the screen. If the names of all of them showed at once,
+    /// they would cover places, armies and each other.
     /// </summary>
-    internal string? EventUnderMouse => _pointed is { } tile && _events.TryGetValue(tile, out MapEvent? planned) ? planned.Name : null;
+    internal (MapNote Note, Rect2 Box, Rect2 About)? EventUnderMouse
+    {
+        get
+        {
+            if (_pointed is not { } tile || !_events.TryGetValue(tile, out MapEvent? planned))
+            {
+                return null;
+            }
+
+            // Above the event, or below it where the bar at the top is too close.
+            const float Gap = 8;
+            MapNote note = new(planned.Name, Colors.White);
+            Rect2 about = ExtentOf(tile);
+            Rect2 free = FreeArea().Grow(-Gap);
+            float left = Math.Clamp(about.GetCenter().X - (note.Size.X / 2), free.Position.X, Math.Max(free.Position.X, free.End.X - note.Size.X));
+            float above = about.Position.Y - Gap - note.Size.Y;
+            return (note, new Rect2(new Vector2(left, above >= free.Position.Y ? above : about.End.Y + Gap), note.Size), about);
+        }
+    }
 
     /// <summary>What a click would change, in front of everything.</summary>
     protected override void DrawOnTop()
@@ -151,21 +172,11 @@ internal sealed partial class EditorView : TileView
             }
         }
 
-        if (EventUnderMouse is { } name)
+        if (EventUnderMouse is { } planned)
         {
-            DrawPlate(new MapNote(name, Colors.White), ExtentOf(_pointed!.Value));
+            Pen.DrawSetTransform(Vector2.Zero);
+            planned.Note.DrawOn(Pen, planned.Box, planned.About);
         }
-    }
-
-    /// <summary>Above or below what it is about, whichever is closer to the middle of the screen, because there are bars at its edges.</summary>
-    private void DrawPlate(MapNote note, Rect2 about)
-    {
-        const float Gap = 8;
-        Vector2 screen = GetViewportRect().Size;
-        float left = Math.Clamp(about.GetCenter().X - (note.Size.X / 2), Gap, Math.Max(Gap, screen.X - note.Size.X - Gap));
-        float top = about.GetCenter().Y > screen.Y / 2 ? about.Position.Y - Gap - note.Size.Y : about.End.Y + Gap;
-        Pen.DrawSetTransform(Vector2.Zero);
-        note.DrawOn(Pen, new Rect2(new Vector2(left, top), note.Size), about);
     }
 
     protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(PointedAt(at), true);
