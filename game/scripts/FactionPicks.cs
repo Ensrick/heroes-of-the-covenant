@@ -156,19 +156,22 @@ internal sealed partial class FactionSummary : HBoxContainer
     public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army)
     {
         _text.Text = EffectText.Describe(_content, faction);
-        if (Lords.Of(_content, faction, army, _stills) is not { } lord)
+        Person? first = Lords.Of(_content, faction, army, _stills);
+        if (first is { } lord)
         {
-            _lord?.QueueFree();
-            _lord = null;
-            return;
+            if (_lord is null)
+            {
+                AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
+                MoveChild(_lord, 0);
+            }
+
+            _lord.Portray(lord);
         }
 
-        if (_lord is null)
+        // A people without a champion must not show the lord of those chosen before. The room for one stays, so that nothing jumps.
+        if (_lord is not null)
         {
-            AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
-            MoveChild(_lord, 0);
+            _lord.Modulate = first is null ? Colors.Transparent : Colors.White;
         }
-
-        _lord.Portray(lord);
     }
 }
