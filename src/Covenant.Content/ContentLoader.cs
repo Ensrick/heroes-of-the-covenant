@@ -8,8 +8,9 @@ namespace Covenant.Content;
 public sealed record PackInfo(string Id, string Name, string Version);
 
 /// <summary>Thrown with every problem found, so that an author can fix them in one go.</summary>
-public sealed class ContentException(IReadOnlyList<string> problems)
-    : Exception(string.Join(Environment.NewLine, problems))
+/// <param name="cause">What went wrong underneath, for the log.</param>
+public sealed class ContentException(IReadOnlyList<string> problems, Exception? cause = null)
+    : Exception(string.Join(Environment.NewLine, problems), cause)
 {
     public IReadOnlyList<string> Problems { get; } = problems;
 }
@@ -134,22 +135,31 @@ public static partial class ContentLoader
     {
         try
         {
-            string json = File.ReadAllText(file);
-            using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
-            if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
-            {
-                throw new JsonException($"This comes from another version of the game. It has format {found}, this one reads {version}.");
-            }
-
-            T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
-            string[] empty = [.. NullEntries(document.RootElement, "$")];
-            return empty.Length == 0 ? record : throw new JsonException($"{string.Join(", ", empty)} must not be null.");
+            return Parse<T>(file, version);
         }
-        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             problems.Add($"{Path.GetFileName(file)}: {error.Message}");
             return null;
         }
+    }
+
+    /// <summary>The same for whoever has to know what is wrong with a file.</summary>
+    /// <exception cref="JsonException">It is damaged, or does not fit the record.</exception>
+    /// <exception cref="InvalidDataException">It has another format version.</exception>
+    internal static T Parse<T>(string file, int? version)
+        where T : class
+    {
+        string json = File.ReadAllText(file);
+        using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
+        if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
+        {
+            throw new InvalidDataException($"This comes from another version of the game. It has format {found}, this one reads {version}.");
+        }
+
+        T record = JsonSerializer.Deserialize<T>(json, ContentJson.Options) ?? throw new JsonException("The file is empty.");
+        string[] empty = [.. NullEntries(document.RootElement, "$")];
+        return empty.Length == 0 ? record : throw new JsonException($"{string.Join(", ", empty)} must not be null.");
     }
 
     internal static int? FormatVersion(JsonElement root) =>

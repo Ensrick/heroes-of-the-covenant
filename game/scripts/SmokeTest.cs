@@ -138,7 +138,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.F9);
         await Photograph("broken-save");
         await Choose("Back");
-        await FailToContinue("JSON");
+        await FailToContinue("This saved game is damaged and cannot be loaded.");
         File.Delete(GameSession.QuickSave);
         await Press(Key.F9);
         await Photograph("no-save");
