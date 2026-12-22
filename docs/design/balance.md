@@ -190,7 +190,7 @@ The strength of an army is the price of its squads, raised by their level as in 
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
 nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
 also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
-10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
+10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is 1.6 times as strong.
 
 ## How often captains are right
 
