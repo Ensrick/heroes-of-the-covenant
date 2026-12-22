@@ -70,7 +70,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     public void PrintPeoples()
     {
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{games} random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture and no mix of races should win or lose most games.");
+        Console.WriteLine($"{games} games in random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture and no mix of races should win or lose most games.");
         string[] cultures = [.. _content.Cultures.Keys.Order(StringComparer.Ordinal)];
         foreach ((string one, string other) in cultures.SelectMany((one, number) => cultures.Skip(number + 1).Select(other => (one, other))))
         {
