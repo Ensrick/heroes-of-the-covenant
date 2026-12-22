@@ -5,19 +5,14 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// The squads of one side of a battle as small cards, in the row right above the orders. They say at any time how the battle
-/// stands, and whoever is hard to click in a crowd can be selected, attacked or aimed at here.
+/// The squads of one side of a battle as cards, at one end of the orders or right above them. They say at any time how the
+/// battle stands, and whoever is hard to click in a crowd can be selected, attacked or aimed at here.
 /// </summary>
 internal sealed partial class BattleCards : Control
 {
-    /// <summary>Between two cards, and around all of them. With little room the cards lie on each other like those in a hand.</summary>
-    private const float Gap = 3;
-
-    /// <summary>What a side needs at least, however many buttons stand between the two.</summary>
-    public const float LeastWidth = 110;
-
-    private static readonly Vector2 CardSize = new(40, 54);
     private readonly bool _isOurs;
+    private readonly PanelFrame _frame = new(0);
+    private bool _hasFrame;
     private readonly List<Card> _cards = [];
     private BattleView? _view;
 
@@ -38,6 +33,9 @@ internal sealed partial class BattleCards : Control
     /// <summary>For the test.</summary>
     internal IEnumerable<(BattleSquad Squad, Rect2 Box, bool IsMarked)> Cards => _cards.Select(card => (card.Squad, card.GetGlobalRect(), card.IsMarked));
 
+    /// <summary>How many squads that side has brought.</summary>
+    public int Count => _cards.Count;
+
     /// <summary>Shows how the squads are now.</summary>
     public void Refresh(BattleView view)
     {
@@ -53,7 +51,7 @@ internal sealed partial class BattleCards : Control
             _cards.Clear();
             foreach (BattleSquad squad in view.Battle.Squads.Where(squad => (squad.Side == view.Side) == _isOurs))
             {
-                Card card = new(view, squad, Describe) { Size = CardSize };
+                Card card = new(view, squad, Describe);
                 _cards.Add(card);
                 AddChild(card);
             }
@@ -75,17 +73,41 @@ internal sealed partial class BattleCards : Control
         }
     }
 
-    /// <summary>Puts the cards at the outer end of the room that they have, one after the other.</summary>
-    /// <param name="room">Above the orders, and beside the actions of the selected squads.</param>
-    public void Place(Rect2 room)
+    /// <summary>Puts the cards at the outer end of the room that they have, one after the other, in one row or several.</summary>
+    /// <param name="room">Beside the orders, or above them and beside the actions of the selected squads.</param>
+    /// <param name="hasFrame">Whether they stand in a frame that fills the height of the room.</param>
+    public void Place(CardLayout layout, Rect2 room, bool hasFrame)
     {
-        float step = _cards.Count < 2 ? 0 : Math.Min(CardSize.X + Gap, (room.Size.X - (2 * Gap) - CardSize.X) / (_cards.Count - 1));
-        float width = CardSize.X + (step * Math.Max(0, _cards.Count - 1));
-        Size = new Vector2(width, CardSize.Y);
-        Position = new Vector2(_isOurs ? room.Position.X + Gap : room.End.X - Gap - width, room.End.Y - Gap - CardSize.Y);
+        float margin = hasFrame ? CardLayout.Margin : CardLayout.Gap;
+        float step = layout.Columns < 2 ? 0 : Math.Min(layout.Card.X + CardLayout.Gap, (room.Size.X - (2 * margin) - layout.Card.X) / (layout.Columns - 1));
+        float width = layout.Card.X + (step * (layout.Columns - 1));
+        Vector2 size = hasFrame ? new Vector2(width + (2 * margin), room.Size.Y) : new Vector2(width, layout.Height);
+        float outer = hasFrame ? 0 : margin;
+        if (_hasFrame != hasFrame || size != Size)
+        {
+            _hasFrame = hasFrame;
+
+            // A click between the cards would otherwise reach the battlefield and select nobody.
+            MouseFilter = hasFrame ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+            QueueRedraw();
+        }
+
+        Size = size;
+        Position = new Vector2(_isOurs ? room.Position.X + outer : room.End.X - outer - size.X, room.End.Y - outer - size.Y);
+        Vector2 first = hasFrame ? new Vector2(margin, size.Y - margin - layout.Height) : Vector2.Zero;
         for (int number = 0; number < _cards.Count; number++)
         {
-            _cards[number].Position = new Vector2(_isOurs ? number * step : width - CardSize.X - (number * step), 0);
+            (int column, int row) = (number % layout.Columns, number / layout.Columns);
+            _cards[number].Size = layout.Card;
+            _cards[number].Position = first + new Vector2(_isOurs ? column * step : width - layout.Card.X - (column * step), row * (layout.Card.Y + CardLayout.Gap));
+        }
+    }
+
+    public override void _Draw()
+    {
+        if (_hasFrame)
+        {
+            DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
         }
     }
 
@@ -95,7 +117,7 @@ internal sealed partial class BattleCards : Control
         private static readonly Color Dark = new("14151a");
         private readonly BattleView _view;
         private readonly Func<SquadLeft, (SquadState State, string Hint)> _describe;
-        private readonly SquadCard _card = new(isChoice: false, isLarge: false) { MouseFilter = MouseFilterEnum.Ignore };
+        private readonly SquadCard _card = new(isChoice: false, isLarge: false) { IsGrowing = true, MouseFilter = MouseFilterEnum.Ignore };
         private readonly Control _over = new() { MouseFilter = MouseFilterEnum.Ignore };
         private (SquadLeft Left, bool HasEscaped)? _shown;
         private (Color? Frame, OrderKind Order) _marks;
@@ -108,6 +130,7 @@ internal sealed partial class BattleCards : Control
             _card.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _over.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             _over.Draw += DrawMarks;
+            _over.Resized += _over.QueueRedraw;
         }
 
         public BattleSquad Squad { get; }
@@ -195,9 +218,11 @@ internal sealed partial class BattleCards : Control
 
             if (_marks.Order != OrderKind.Guard)
             {
-                Vector2 middle = Size - new Vector2(11, 19);
-                _over.DrawCircle(middle, 8, Dark, antialiased: true);
-                DrawOrder(middle, BattleOrders.ColorOf(_marks.Order));
+                float scale = _card.Scaling;
+                _over.DrawSetTransform(Size - (new Vector2(11, 19) * scale), 0, new Vector2(scale, scale));
+                _over.DrawCircle(Vector2.Zero, 8, Dark, antialiased: true);
+                DrawOrder(Vector2.Zero, BattleOrders.ColorOf(_marks.Order));
+                _over.DrawSetTransform(Vector2.Zero);
             }
         }
 

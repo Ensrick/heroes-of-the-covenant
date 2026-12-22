@@ -48,6 +48,12 @@ internal sealed partial class SquadCard : Button
         }
     }
 
+    /// <summary>Whether letters and signs become larger together with the card.</summary>
+    public bool IsGrowing { get; init; }
+
+    /// <summary>How much larger everything on it is than on a card of the usual size.</summary>
+    public float Scaling => IsGrowing ? Math.Max(0.8f, Math.Min(Size.X / CustomMinimumSize.X, Size.Y / CustomMinimumSize.Y)) : 1;
+
     /// <summary>Whether it has a picture that a content pack brought.</summary>
     public bool HasStill => _squad.Person.Still is not null;
 
@@ -64,8 +70,9 @@ internal sealed partial class SquadCard : Button
     public override void _Draw()
     {
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
-        float bars = _squad.Mana is null ? 5 : 9;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isLarge ? 0.54f : 0.4f);
+        float scale = Scaling;
+        float bars = (_squad.Mana is null ? 5 : 9) * scale;
+        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isLarge || scale > 1.25f ? 0.54f : 0.4f);
         _painter.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
@@ -77,34 +84,34 @@ internal sealed partial class SquadCard : Button
         {
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.45f));
             Vector2 middle = inside.GetCenter() - new Vector2(0, bars / 2);
-            foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6), (new Color("d8523f"), 3)])
+            foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6 * scale), (new Color("d8523f"), 3 * scale)])
             {
-                DrawLine(middle - new Vector2(10, 10), middle + new Vector2(10, 10), color, width, antialiased: true);
-                DrawLine(middle - new Vector2(10, -10), middle + new Vector2(10, -10), color, width, antialiased: true);
+                DrawLine(middle - (new Vector2(10, 10) * scale), middle + (new Vector2(10, 10) * scale), color, width, antialiased: true);
+                DrawLine(middle - (new Vector2(10, -10) * scale), middle + (new Vector2(10, -10) * scale), color, width, antialiased: true);
             }
         }
 
-        DrawBar(new Rect2(inside.Position.X, inside.End.Y - bars, inside.Size.X, 5), _squad.Health, ColorOf(_squad.Health));
+        DrawBar(new Rect2(inside.Position.X, inside.End.Y - bars, inside.Size.X, 5 * scale), _squad.Health, ColorOf(_squad.Health));
         if (_squad.Mana is { } mana)
         {
-            DrawBar(new Rect2(inside.Position.X, inside.End.Y - 3, inside.Size.X, 3), mana, ManaColor);
+            DrawBar(new Rect2(inside.Position.X, inside.End.Y - (3 * scale), inside.Size.X, 3 * scale), mana, ManaColor);
         }
 
         if (_squad.Figures > 0)
         {
-            Write($"{_squad.Figures}", new Vector2(inside.Position.X, inside.End.Y - bars - 4), HorizontalAlignment.Left, Colors.White);
+            Write($"{_squad.Figures}", new Vector2(inside.Position.X, inside.End.Y - bars - (4 * scale)), HorizontalAlignment.Left, Colors.White, scale);
         }
 
         if (_squad.Level > 1)
         {
-            Write($"{_squad.Level}", new Vector2(inside.Position.X, inside.Position.Y + 10), HorizontalAlignment.Right, Gold);
+            Write($"{_squad.Level}", new Vector2(inside.Position.X, inside.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
         }
 
         if (_squad.IsLord)
         {
-            Vector2 foot = inside.Position + new Vector2(9, 11);
-            DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f))], Colors.Black);
-            DrawColoredPolygon([.. Crown.Select(point => foot + new Vector2(0, -1) + point)], Gold);
+            Vector2 foot = inside.Position + (new Vector2(9, 11) * scale);
+            DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f * scale))], Colors.Black);
+            DrawColoredPolygon([.. Crown.Select(point => foot + ((new Vector2(0, -1) + point) * scale))], Gold);
         }
     }
 
@@ -117,11 +124,12 @@ internal sealed partial class SquadCard : Button
         DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(box.Size.X * Math.Clamp(part, 0, 1), box.Size.Y - 1)), color);
     }
 
-    private void Write(string text, Vector2 at, HorizontalAlignment side, Color color)
+    private void Write(string text, Vector2 at, HorizontalAlignment side, Color color, float scale)
     {
         Font font = GetThemeDefaultFont();
         float width = Size.X - (2 * Inset);
-        DrawStringOutline(font, at, text, side, width, FontSize, 5, Colors.Black);
-        DrawString(font, at, text, side, width, FontSize, color);
+        int size = Mathf.RoundToInt(FontSize * scale);
+        DrawStringOutline(font, at, text, side, width, size, 5, Colors.Black);
+        DrawString(font, at, text, side, width, size, color);
     }
 }
