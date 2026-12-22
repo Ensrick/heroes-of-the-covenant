@@ -89,6 +89,7 @@ public partial class Main
         [
             (PlaceKind.Temple, "Free a temple", "Look for a temple", "Magical creatures join you at a temple of your own."),
             (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
+            (PlaceKind.Hamlet, "Take a hamlet", "Look for a hamlet", "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
         ])
         {
             if (_session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == kind))

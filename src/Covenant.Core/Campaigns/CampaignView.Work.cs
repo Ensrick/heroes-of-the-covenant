@@ -36,6 +36,15 @@ public partial class CampaignView
         int share = State.Players[player].Income;
         int income = places.Sum(site => PlaceOf(site).Income);
         Goods yields = Goods.Sum(places.Select(site => PlaceOf(site).Yields));
+        foreach (Site hamlet in places.Where(site => PlaceOf(site).Raw is not null))
+        {
+            if (MarketOf(hamlet, places) is { } market)
+            {
+                (int gold, Goods goods) = WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market), .. added is not null && market == place ? [added] : Array.Empty<BuildingDef>()]);
+                income += gold;
+                yields += goods;
+            }
+        }
 
         // Whatever the player has decided stays as it is.
         foreach (Industry industry in industries.Where(industry => industry.Wanted is not null))

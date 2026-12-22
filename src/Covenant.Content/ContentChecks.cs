@@ -381,7 +381,16 @@ internal static class ContentChecks
         .. CheckSquads(place.Id, place.Guards, content),
         .. CheckSquads(place.Id, place.Garrison, content),
         .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
-        .. (place.Terrains ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
+        .. InRange(place.Id, "pull", place.Pull, 1, 100),
+        .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
+        .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
+    ];
+
+    private static IEnumerable<string> CheckHamlet(PlaceDef place) =>
+    [
+        .. place is { Ceiling: 0, Recruits: 0, Followers: 0, Fame: 0 } ? (string[])[] : [$"{place.Id}: nobody builds, recruits or lives in a hamlet, so it cannot have 'ceiling', 'recruits', 'followers' or 'fame'."],
+        .. place.Raw is null ? [] : InRange(place.Id, "raw.income", place.Raw.Income, 0, 10_000).Concat(CheckGoods(place.Id, "raw.yields", place.Raw.Yields)),
+        .. place.Raw is { Income: 0 } raw && raw.Yields == default ? (string[])[$"{place.Id}: something has to come of its 'raw' goods."] : [],
     ];
 
     /// <summary>A step has to lead to something larger that can keep everything that stands there, and it always takes more followers than the one before.</summary>

@@ -63,6 +63,9 @@ internal sealed partial class Scenery(Brush brush)
             case PlaceShape.Fort:
                 Fort(at, size, owner);
                 break;
+            case PlaceShape.Fields or PlaceShape.Pasture or PlaceShape.Fishery or PlaceShape.Vineyard or PlaceShape.Mine:
+                Hamlet(shape, at, size, owner);
+                break;
             default:
                 Cave(at, size, owner);
                 break;
@@ -81,6 +84,9 @@ internal sealed partial class Scenery(Brush brush)
             PlaceShape.Camp => (0.5f, 0.42f),
             PlaceShape.Mound => (0.5f, 0.4f),
             PlaceShape.Fort => (0.55f, 0.6f),
+            PlaceShape.Fields => (0.6f, 0.7f),
+            PlaceShape.Pasture or PlaceShape.Fishery or PlaceShape.Vineyard => (0.6f, 0.42f),
+            PlaceShape.Mine => (0.6f, 0.66f),
             _ => (0.5f, 0.6f),
         };
         float size = SizeOf(shape);

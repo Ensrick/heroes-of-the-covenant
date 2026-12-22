@@ -293,6 +293,9 @@ internal static class EffectText
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
     }
 
+    /// <summary>"One, two and three."</summary>
+    public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
     private static string Tenths(int thousandths) => Number(thousandths / 1000f);
 
