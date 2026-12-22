@@ -395,14 +395,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         int squads = army.Squads.Count;
         int? lord = session.Truth.State.Players[session.HumanPlayer].Lord;
         await ClickOn(next, with: MouseButton.Right);
-        await Click(SquadRow(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
+        await Click(main.Squads.ElementAt(army.Squads.FindIndex(squad => squad.Id == lord)).GetGlobalRect().GetCenter());
         await Photograph("split");
         await ClickOn(next, with: MouseButton.Right);
         Army marching = main.World.Selected!;
-        Check(army.Position == home && army.Squads.Single().Id == lord, "the squad without a tick stays");
+        Check(army.Position == home && army.Squads.Single().Id == lord, "the squad that was left behind stays");
         Check(marching.Position == next && marching.Squads.Count == squads - 1, "the others march, and stay selected");
         await SendTo(home, above: 30);
-        Check(session.HumanArmies.Single().Squads.Count == squads && SquadRow(squads - 1).ButtonPressed, "they can come back, and then everyone has a tick");
+        Check(session.HumanArmies.Single().Squads.Count == squads && main.Squads.Count() == squads && main.Squads.All(card => card.ButtonPressed), "they can come back, and then everyone marches again");
         await SaveAndLoad();
     }
 
@@ -1646,10 +1646,6 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ScrollTo(ButtonsNamed(button).ElementAt(nth));
         await Click(ButtonsNamed(button).ElementAt(nth).GetGlobalRect().GetCenter());
     }
-
-    /// <summary>The box in front of a squad of the selected army.</summary>
-    private CheckBox SquadRow(int row) =>
-        main.FindChildren("*", nameof(CheckBox), recursive: true, owned: false).OfType<CheckBox>().Where(box => box.IsVisibleInTree()).ElementAt(row);
 
     private async Task Choose(string button)
     {

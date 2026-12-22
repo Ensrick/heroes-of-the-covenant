@@ -1,0 +1,100 @@
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What a card shows of a squad.</summary>
+/// <param name="Figures">How many are left, or 0 for somebody who is always alone.</param>
+/// <param name="Health">From 0 to 1.</param>
+/// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
+internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
+
+/// <summary>
+/// A squad of an army: what it looks like, how many figures it has left and how well they are. It stays down while the squad
+/// marches with the others, and a click leaves it behind or takes it along.
+/// </summary>
+internal sealed partial class SquadCard : Button
+{
+    private const int FontSize = 13;
+    private const float Inset = 4;
+    private static readonly Color Gold = new("f2c94c");
+    private static readonly Color ManaColor = new("5b8def");
+    private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
+    private readonly PortraitPainter _painter = new();
+    private SquadState _squad;
+
+    public SquadCard()
+    {
+        ToggleMode = true;
+        FocusMode = FocusModeEnum.None;
+        CustomMinimumSize = new Vector2(52, 72);
+        foreach ((string state, string fill, string frame) in ((string, string, string)[])
+            [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3")])
+        {
+            StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(3);
+            AddThemeStyleboxOverride(state, box);
+        }
+    }
+
+    public void Show(SquadState squad)
+    {
+        Show();
+        if (squad != _squad)
+        {
+            _squad = squad;
+            QueueRedraw();
+        }
+    }
+
+    public override void _Draw()
+    {
+        Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
+        float bars = _squad.Mana is null ? 5 : 9;
+        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), 0.54f);
+        _painter.Brush.DrawOn(this);
+        if (!ButtonPressed)
+        {
+            // Whoever stays behind stands in the dark.
+            DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
+        }
+
+        Color health = _squad.Health > 0.66f ? new Color("6cc24a") : _squad.Health > 0.33f ? new Color("e0b13a") : new Color("d8523f");
+        DrawBar(new Rect2(inside.Position.X, inside.End.Y - bars, inside.Size.X, 5), _squad.Health, health);
+        if (_squad.Mana is { } mana)
+        {
+            DrawBar(new Rect2(inside.Position.X, inside.End.Y - 3, inside.Size.X, 3), mana, ManaColor);
+        }
+
+        if (_squad.Figures > 0)
+        {
+            Write($"{_squad.Figures}", new Vector2(inside.Position.X, inside.End.Y - bars - 4), HorizontalAlignment.Left, Colors.White);
+        }
+
+        if (_squad.Level > 1)
+        {
+            Write($"{_squad.Level}", new Vector2(inside.Position.X, inside.Position.Y + 10), HorizontalAlignment.Right, Gold);
+        }
+
+        if (_squad.IsLord)
+        {
+            Vector2 foot = inside.Position + new Vector2(9, 11);
+            DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f))], Colors.Black);
+            DrawColoredPolygon([.. Crown.Select(point => foot + new Vector2(0, -1) + point)], Gold);
+        }
+    }
+
+    private void DrawBar(Rect2 box, float part, Color color)
+    {
+        DrawRect(box, Colors.Black);
+        DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(box.Size.X * Math.Clamp(part, 0, 1), box.Size.Y - 1)), color);
+    }
+
+    private void Write(string text, Vector2 at, HorizontalAlignment side, Color color)
+    {
+        Font font = GetThemeDefaultFont();
+        float width = Size.X - (2 * Inset);
+        DrawStringOutline(font, at, text, side, width, FontSize, 5, Colors.Black);
+        DrawString(font, at, text, side, width, FontSize, color);
+    }
+}

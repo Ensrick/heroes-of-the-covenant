@@ -24,6 +24,9 @@ public partial class Main : Node
     /// <summary>Why an order is refused when an army has too little movement left.</summary>
     private const string TooFar = "refusal.no-movement";
 
+    /// <summary>A full army takes two rows.</summary>
+    private const int SquadsInARow = 6;
+
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
 
@@ -56,7 +59,7 @@ public partial class Main : Node
     private Button _chooseLord = null!;
     private Label _details = null!;
     private Label _artifacts = null!;
-    private VBoxContainer _squads = null!;
+    private GridContainer _squads = null!;
     private Label _message = null!;
     private ProgressBar _movement = null!;
     private Control _worldBar = null!;
@@ -266,6 +269,9 @@ public partial class Main : Node
     internal ActionBar Actions => _actions;
 
     internal TownScreen TownScreen => _townScreen;
+
+    /// <summary>The squads of the selected army.</summary>
+    internal IEnumerable<SquadCard> Squads => _squads.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
 
     internal EditorScreen? Editor => _editor;
 
@@ -521,7 +527,7 @@ public partial class Main : Node
         Selected = army;
         string[] hints =
         [
-            army.Squads.Count > 1 ? "Untick squads that should stay behind." : string.Empty,
+            army.Squads.Count > 1 ? "Click on squads below that should stay behind." : string.Empty,
             _session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty,
         ];
         Say(string.Join(' ', hints).Trim());
@@ -545,15 +551,15 @@ public partial class Main : Node
         Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
     }
 
-    /// <summary>One tick more or less in the list of squads. A path on show may look different for those who are left.</summary>
-    private void Tick(int row, bool isMarching)
+    /// <summary>One squad more or less marches. A path on show may look different for those who are left.</summary>
+    private void Take(int number, bool isMarching)
     {
         if (Selected is not { } army)
         {
             return;
         }
 
-        int squad = army.Squads[row].Id;
+        int squad = army.Squads[number].Id;
         if (isMarching)
         {
             _staying.Remove(squad);
@@ -1789,21 +1795,33 @@ public partial class Main : Node
         _artifacts.TooltipText = string.Join('\n', artifacts.Select(EffectText.Describe));
         while (_squads.GetChildCount() < squads.Count)
         {
-            AddSquadRow();
+            AddSquadCard();
         }
 
-        for (int row = 0; row < _squads.GetChildCount(); row++)
+        for (int number = 0; number < _squads.GetChildCount(); number++)
         {
-            CheckBox box = _squads.GetChild<CheckBox>(row);
-            box.Visible = row < squads.Count;
-            if (box.Visible)
+            SquadCard card = _squads.GetChild<SquadCard>(number);
+            card.Visible = number < squads.Count;
+            if (card.Visible)
             {
-                box.Text = Describe(squads[row], isLord: squads[row].Id == human.Lord);
-                box.TooltipText = EffectText.Describe(
-                    _session.Content.Rules, _session.Content.Units[squads[row].Unit], squads[row].Level, _session.View.NeedsOf(_session.HumanPlayer, squads[row]));
-                box.SetPressedNoSignal(!_staying.Contains(squads[row].Id));
+                Squad squad = squads[number];
+                UnitDef unit = _session.Content.Units[squad.Unit];
+                bool isMarching = !_staying.Contains(squad.Id);
+                card.SetPressedNoSignal(isMarching);
+                card.Show(StateOf(squad, unit, isLord: squad.Id == human.Lord));
+                card.TooltipText = Describe(squad, isLord: squad.Id == human.Lord) + "\n"
+                    + EffectText.Describe(_session.Content.Rules, unit, squad.Level, _session.View.NeedsOf(_session.HumanPlayer, squad))
+                    + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
+    }
+
+    private SquadState StateOf(Squad squad, UnitDef unit, bool isLord)
+    {
+        int full = Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
+        int mana = _session.View.FullMana(_session.HumanPlayer, squad);
+        return new SquadState(
+            PersonOf(unit), squad.Level, unit.Figures > 1 ? squad.FigureHealth.Count : 0, squad.FigureHealth.Sum() / (float)full, mana > 0 ? squad.Mana / (float)mana : null, isLord);
     }
 
     /// <summary>Every balance with its worth in gold, and how the gold changes every turn with all of that in it.</summary>
@@ -1859,10 +1877,12 @@ public partial class Main : Node
             + (unit.Mana > 0 ? $", {squad.Mana} mana" : string.Empty);
     }
 
-    private void AddSquadRow()
+    private void AddSquadCard()
     {
-        int row = _squads.GetChildCount();
-        _squads.AddChild(Widgets.CheckBox(isMarching => Tick(row, isMarching)));
+        int number = _squads.GetChildCount();
+        SquadCard card = new();
+        card.Toggled += isMarching => Take(number, isMarching);
+        _squads.AddChild(card);
     }
 
     private void RefreshPlace()
@@ -1971,7 +1991,7 @@ public partial class Main : Node
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
         "refusal.army-full" => "There is not enough room for everyone there.",
-        "refusal.nobody-marches" => "Tick the squads that should march.",
+        "refusal.nobody-marches" => "All squads stay behind. Click on those that should march.",
         "refusal.not-your-place" => "You can only do this at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
         "refusal.hostile" => "Nobody in this town joins you.",
@@ -2045,8 +2065,7 @@ public partial class Main : Node
             MouseFilter = Control.MouseFilterEnum.Stop,
             TooltipText = "The more squads an army has, the farther away others see it.\nNobody sees it from beyond their own sight.",
         };
-        _squads = new VBoxContainer();
-        _squads.AddThemeConstantOverride("separation", 0);
+        _squads = new GridContainer { Columns = SquadsInARow };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
