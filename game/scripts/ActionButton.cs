@@ -85,7 +85,7 @@ internal sealed partial class ActionButton : Button
             BbcodeEnabled = true,
             FitContent = true,
             AutowrapMode = TextServer.AutowrapMode.Off,
-            Text = string.Join('\n', [key + Escaped(Title), .. _lines.SelectMany(Wrapped).Select(Escaped)]),
+            Text = string.Join('\n', [key + Escaped(Title), .. _lines.Select(line => Widgets.Wrapped(line, LineLength)).Select(Escaped)]),
         };
     }
 
@@ -115,22 +115,4 @@ internal sealed partial class ActionButton : Button
 
     /// <summary>Text that shows as it is, even with brackets in it.</summary>
     private static string Escaped(string text) => text.Replace("[", "[lb]", StringComparison.Ordinal);
-
-    private static IEnumerable<string> Wrapped(string line)
-    {
-        string rest = line;
-        while (rest.Length > LineLength)
-        {
-            int space = rest.LastIndexOf(' ', LineLength);
-            if (space <= 0)
-            {
-                break;
-            }
-
-            yield return rest[..space];
-            rest = rest[(space + 1)..];
-        }
-
-        yield return rest;
-    }
 }

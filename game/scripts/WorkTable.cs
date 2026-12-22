@@ -5,13 +5,20 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// The industries of a town, one line each: what is made there, how many followers work there, and whether they go by
+/// The industries of a town, a card for each: what is made there, how many followers work there, and whether they go by
 /// themselves. The player writes a number or changes it with the arrows, and every digit counts at once. So whatever they
 /// press next, no number is lost or meant for another town.
 /// </summary>
 public sealed partial class WorkTable : GridContainer
 {
     private const string ByThemselves = "By themselves";
+
+    /// <summary>Enough for most industries. With longer words all cards get more room for them, so that the bars begin at the same place.</summary>
+    private const int LeastWords = 130;
+
+    /// <summary>With more than this, a card would be wider than the strip is with the largest text.</summary>
+    private const int MostWords = 190;
+    private static readonly StyleBoxFlat CardGround = Ground();
 
     private readonly List<Row> _rows = [];
 
@@ -24,12 +31,14 @@ public sealed partial class WorkTable : GridContainer
     public WorkTable(Action<LineEdit> prepare)
     {
         _prepare = prepare;
-        Columns = 3;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
     }
 
     /// <summary>Sends so many followers to work in a district, or lets them go by themselves without a number.</summary>
     public Action<string, int?> Assign { get; set; } = null!;
+
+    /// <summary>How wide the widest card has to be at least.</summary>
+    public float LeastWidth => GetChildren().OfType<Control>().Select(card => card.GetCombinedMinimumSize().X).DefaultIfEmpty().Max();
 
     /// <summary>The numbers of the player, in the order of the lines.</summary>
     public IEnumerable<SpinBox> Fields => _rows.Select(row => row.Count);
@@ -45,27 +54,33 @@ public sealed partial class WorkTable : GridContainer
         }
 
         _isFilling = true;
+        float words = LeastWords;
         foreach ((Row row, Industry industry) in _rows.Zip(lines))
         {
             row.Wanted = industry.Wanted;
             string made = EffectText.Amounts(industry.Workers * industry.Income, industry.Yields.Each(amount => industry.Workers * amount));
             string each = EffectText.Amounts(industry.Income, industry.Yields);
-            row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(industry.Wanted > industry.Workers ? $", you want {industry.Wanted} here" : string.Empty)}";
-            row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}.";
+            bool isShort = industry.Wanted > industry.Workers;
+            row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(isShort ? $", {industry.Wanted} wanted" : string.Empty)}";
+            row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}."
+                + (isShort ? $"\nYou want {industry.Wanted} here, but there are not enough followers for that." : string.Empty);
+            words = Math.Max(words, row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size")).X);
 
             // Whom the player has sent to work elsewhere in the town cannot work here too.
             int elsewhere = lines.Where(other => other != industry && other.Wanted is not null).Sum(other => other.Workers);
             row.Count.MaxValue = Math.Clamp(followers - elsewhere, 0, industry.Places);
             row.Count.Suffix = $"of {industry.Places}";
             row.Count.Value = industry.Workers;
+            row.Places.Show(industry.Workers, industry.Places);
             row.Free.SetPressedNoSignal(industry.Wanted is null && !isByHand);
             row.Free.Disabled = isByHand;
-            row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button below at the followers lets all of them go by themselves again."
+            row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button under Guards lets all of them go by themselves again."
                 : industry.Wanted is null
                 ? "Followers go to work here by themselves:\nfirst where something is short, then where they bring the most gold."
                 : "You have decided how many work here.\nPress this to let them go to work by themselves again.";
         }
 
+        _rows.ForEach(row => row.About.CustomMinimumSize = new Vector2(Math.Min(MathF.Ceiling(words), MostWords), 0));
         _isFilling = false;
     }
 
@@ -80,7 +95,8 @@ public sealed partial class WorkTable : GridContainer
         _rows.Clear();
         foreach (string district in lines.Select(industry => industry.District))
         {
-            Label about = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Stop };
+            Label about = new() { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Stop };
+            PlacesBar places = new();
             SpinBox count = Widgets.NumberField(0, 0, 1);
             count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             count.UpdateOnTextChanged = true;
@@ -90,10 +106,18 @@ public sealed partial class WorkTable : GridContainer
             Button free = Widgets.Toggle(ByThemselves, Nothing);
             free.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             free.Toggled += isFree => Decide(district, isFree ? null : (int)count.Value);
-            AddChild(about);
-            AddChild(count);
-            AddChild(free);
-            Row row = new(district, about, count, free);
+            HBoxContainer line = new();
+            line.AddThemeConstantOverride("separation", 8);
+            foreach (Control part in (Control[])[new Sign(SignOf(lines.Single(industry => industry.District == district))), about, places, count, free])
+            {
+                line.AddChild(part);
+            }
+
+            PanelContainer card = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            card.AddThemeStyleboxOverride("panel", CardGround);
+            card.AddChild(line);
+            AddChild(card);
+            Row row = new(district, about, places, count, free);
             _rows.Add(row);
 
             // Enter keeps the number that is there already, so that it no longer changes by itself.
@@ -115,11 +139,74 @@ public sealed partial class WorkTable : GridContainer
         }
     }
 
+    /// <summary>What an industry makes most of.</summary>
+    private static SignShape SignOf(Industry industry)
+    {
+        (SignShape Shape, int Amount)[] made =
+        [
+            (SignShape.Gold, industry.Income), (SignShape.Food, industry.Yields.Food), (SignShape.Drink, industry.Yields.Drink),
+            (SignShape.Armaments, industry.Yields.Armaments), (SignShape.Crystal, industry.Yields.Crystal),
+        ];
+        return made.MaxBy(entry => entry.Amount).Shape;
+    }
+
     private static void Nothing()
     {
     }
 
-    private sealed record Row(string District, Label About, SpinBox Count, Button Free)
+    private static StyleBoxFlat Ground()
+    {
+        StyleBoxFlat ground = new() { BgColor = new Color("23262e"), BorderColor = new Color("4a443a") };
+        ground.SetBorderWidthAll(1);
+        ground.SetCornerRadiusAll(3);
+        ground.ContentMarginLeft = ground.ContentMarginRight = 8;
+        ground.ContentMarginTop = ground.ContentMarginBottom = 2;
+        return ground;
+    }
+
+    /// <summary>
+    /// A mark for every place in an industry, bright where a follower works. It takes what the numbers leave over, and shows
+    /// nothing where that is too little to tell the marks apart.
+    /// </summary>
+    private sealed partial class PlacesBar : Control
+    {
+        private static readonly Color Empty = new("3b404d");
+
+        private int _workers;
+        private int _places;
+
+        public PlacesBar()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            CustomMinimumSize = new Vector2(0, 14);
+        }
+
+        public void Show(int workers, int places)
+        {
+            (_workers, _places) = (workers, places);
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            const float Widest = 10;
+            const float Narrowest = 1.6f;
+            float each = Math.Min(Widest, Size.X / Math.Max(1, _places));
+            if (each < Narrowest)
+            {
+                return;
+            }
+
+            for (int place = 0; place < _places; place++)
+            {
+                DrawRect(new Rect2(place * each, 0, each - (each < 5 ? 1 : 2), Size.Y), place < _workers ? Widgets.Gilt : Empty);
+            }
+        }
+    }
+
+    private sealed record Row(string District, Label About, PlacesBar Places, SpinBox Count, Button Free)
     {
         /// <summary>What the player has decided, which may be more than there are followers for.</summary>
         public int? Wanted { get; set; }

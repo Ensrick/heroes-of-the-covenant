@@ -12,7 +12,7 @@ namespace Covenant.Content;
 /// </summary>
 public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState State)
 {
-    public const int CurrentVersion = 25;
+    public const int CurrentVersion = 26;
 
     /// <summary>Far more followers than any game has in one place. Beyond this, sums of them would no longer fit into a number.</summary>
     private const int MostFollowers = 1_000_000;

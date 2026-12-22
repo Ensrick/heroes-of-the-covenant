@@ -4,53 +4,95 @@ using Godot;
 
 namespace Covenant.Game;
 
+/// <summary>What the strip of a town can show.</summary>
+internal enum TownPart
+{
+    /// <summary>Only on a low screen, where the picture and the other parts have to take turns.</summary>
+    Picture,
+    Recruit,
+    Work,
+    Guards,
+}
+
 /// <summary>
-/// The inside of a town. A picture shows what stands in its districts. The panel at the side buys what the chosen one offers.
-/// Below the picture the player recruits, and decides who works and what the other followers and the guards of the town do.
+/// The inside of a town. A picture shows what stands in its districts, and the player builds in it or in the list beside it.
+/// The strip below recruits, decides who works, or what the other followers and the guards do, one of them at a time. So
+/// everything is in sight at once, and only a strip with more than it has room for can be scrolled.
 /// </summary>
 public partial class TownScreen : Control
 {
     private const int SideWidth = 250;
-
-    /// <summary>Between the picture and the parts below it, and between those.</summary>
-    private const int Gap = 8;
-    private const int GroundMargin = 12;
+    private const int Gap = 4;
     private const int PanelMargin = 10;
 
-    /// <summary>The two parts below the picture stand side by side when each of them can be this wide.</summary>
-    private const int LeastWidth = 380;
+    /// <summary>With less room than this, the picture and the strip would both be too low, so they take turns.</summary>
+    private const float LowScreen = 540;
+    private const float LeastStrip = 236;
+    private const float MostStrip = 360;
 
+    /// <summary>Of the height of the screen.</summary>
+    private const float ShareOfStrip = 0.35f;
+
+    /// <summary>More buttons in a row would be hard to find one's way in.</summary>
+    private const int MostColumns = 5;
+
+    /// <summary>Two halves of the strip stand side by side when each of them can be this wide.</summary>
+    private const int LeastHalf = 400;
+
+    // Beside the picture: what the town is, and what the chosen district offers.
     private readonly TownPicture _picture = new();
     private readonly Label _name = Widgets.Heading(28);
     private readonly Label _about = LongLabel();
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
 
+    /// <summary>The buildings of the chosen district, each with its button in the list, in the order of the plots.</summary>
+    private readonly List<ChoiceButton> _offered = [];
+
+    // Below the offers: what a village still needs to become a town.
+    private readonly VBoxContainer _growing = new();
+    private readonly Label _aboutGrowth = LongLabel();
+    private Button _keep = null!;
+    private Button _grow = null!;
+
     // Below the picture: whom the town recruits, who works, and what its other followers and its guards do.
-    private readonly GridContainer _people = new();
-    private readonly VBoxContainer _followers = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    private readonly Label _aboutWork = LongLabel();
+    private readonly Dictionary<TownPart, Button> _tabs = [];
+    private readonly HFlowContainer _tabRow = new();
+    private readonly HBoxContainer _races = new();
+    private readonly SignLabel _living = new(SignShape.Followers);
+    private readonly VBoxContainer _recruiting = new();
     private readonly Label _aboutRecruits = LongLabel();
-    private readonly HFlowContainer _races = new();
-    private readonly VBoxContainer _recruits = new();
+    private readonly HFlowContainer _recruits = new();
+    private readonly VBoxContainer _working = new();
+    private readonly Label _aboutWork = LongLabel();
+    private readonly GridContainer _guarding = new();
     private readonly Label _aboutFollowers = LongLabel();
     private readonly HFlowContainer _guards = new();
     private readonly HFlowContainer _sending = new();
     private readonly SpinBox _howMany = Widgets.NumberField(1, 1, 1);
     private readonly HFlowContainer _waysToGuard = new();
-    private readonly HFlowContainer _switch = new();
 
     /// <summary>The choices of each part. Those of one part are all as wide as each other.</summary>
-    private readonly List<List<Button>> _choices = [];
+    private readonly List<(List<ChoiceButton> Buttons, bool IsHalf)> _choices = [];
 
     private WorkTable _work = null!;
-    private PanelContainer _ground = null!;
+    private Control _ground = null!;
+    private PanelContainer _strip = null!;
     private PanelContainer _side = null!;
     private ScrollContainer _scroll = null!;
+    private Button _switch = null!;
     private Button _travellers = null!;
     private Site? _town;
+
+    /// <summary>What kind of place it was when the picture was drawn last.</summary>
+    private string? _place;
     private string? _district;
-    private float _width;
+    private int _chosen = -1;
+    private TownPart _part = TownPart.Recruit;
+
+    /// <summary>On a low screen: whether the picture has its turn.</summary>
+    private bool _showsPicture = true;
+    private Vector2 _room;
 
     public GameSession Session { get; set; } = null!;
 
@@ -61,6 +103,12 @@ public partial class TownScreen : Control
     public Func<Site, BuildingDef, string> EffectsOf { get; set; } = null!;
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
+
+    /// <summary>Makes a town of a village.</summary>
+    public Action<Site> Grow { get; set; } = null!;
+
+    /// <summary>Decides if all followers of a village stay there.</summary>
+    public Action<Site, bool> KeepEveryone { get; set; } = null!;
 
     /// <summary>Whom the player can recruit in a town.</summary>
     public Func<Site, RecruitChoices> RecruitsOf { get; set; } = null!;
@@ -96,37 +144,42 @@ public partial class TownScreen : Control
     /// <summary>How many followers go on guard or elsewhere.</summary>
     internal SpinBox HowMany => _howMany;
 
-    /// <summary>The ground with everything on it that can be scrolled, and the panel beside it. Both have to fit on the screen.</summary>
-    public IEnumerable<Control> Panels => [_ground, _side];
+    /// <summary>The buttons above it, with the number of followers who have nothing to do.</summary>
+    internal Control TabRow => _tabRow;
+
+    /// <summary>The part of the strip that scrolls when there is not enough room.</summary>
+    internal ScrollContainer Strip => _scroll;
+
+    /// <summary>The picture, the strip below it, and the panel beside them. On a low screen the picture lies on the strip.</summary>
+    public IEnumerable<Control> Panels => _room.Y < LowScreen ? [_strip, _side] : [_picture, _strip, _side];
 
     public override void _Ready()
     {
-        HBoxContainer row = new();
-        AddChild(row);
-        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-
-        VBoxContainer town = new();
-        town.AddThemeConstantOverride("separation", Gap);
-        town.AddChild(_picture);
-        town.AddChild(_people);
+        _strip = Widgets.Panel();
+        VBoxContainer lines = new();
+        FillTabRow();
+        lines.AddChild(_tabRow);
+        VBoxContainer parts = new();
         AddRecruits();
         AddWork();
         AddFollowers();
-        _followers.AddThemeConstantOverride("separation", Gap);
-        _people.AddChild(_followers);
-        _people.AddThemeConstantOverride("h_separation", Gap);
-        _people.AddThemeConstantOverride("v_separation", Gap);
+        foreach (Control part in (Control[])[_recruiting, _working, _guarding])
+        {
+            parts.AddChild(part);
+        }
 
-        _scroll = Widgets.Scroll(town);
-        _ground = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        StyleBoxFlat earth = new() { BgColor = new Color("4a5a3a") };
-        earth.SetContentMarginAll(GroundMargin);
-        _ground.AddThemeStyleboxOverride("panel", earth);
-        _ground.AddChild(_scroll);
-        row.AddChild(_ground);
+        _scroll = Widgets.Scroll(parts);
+        _scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
+        lines.AddChild(_scroll);
+        _strip.AddChild(lines);
+
+        // The picture lies in front, because on a low screen the strip goes on behind it.
+        _ground = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _ground.AddChild(_strip);
+        _ground.AddChild(_picture);
+        AddChild(_ground);
 
         _side = Widgets.Panel();
-        _side.CustomMinimumSize = new Vector2(SideWidth, 0);
         VBoxContainer column = new();
         column.AddChild(_name);
         column.AddChild(_about);
@@ -137,6 +190,15 @@ public partial class TownScreen : Control
         ScrollContainer offers = Widgets.Scroll(_offers);
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(offers);
+        _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
+        _keep.TooltipText = "Usually followers with nothing to do leave a village for the closest town.\nWhile this is on all of them stay, so that the village grows.";
+        _grow = Widgets.Button(string.Empty, () => Grow(_town!));
+        foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
+        {
+            _growing.AddChild(part);
+        }
+
+        column.AddChild(_growing);
         _travellers = Widgets.Button("Travellers", () => Travellers());
         column.AddChild(_travellers);
         HBoxContainer buttons = new();
@@ -147,29 +209,34 @@ public partial class TownScreen : Control
         }
 
         column.AddChild(buttons);
-
         _side.AddChild(column);
-        row.AddChild(_side);
+        AddChild(_side);
     }
 
     public override void _Process(double delta)
     {
         Rect2 area = FreeArea();
         (Position, Size) = (area.Position, area.Size);
-        if (Visible && area.Size.X != _width)
+        if (Visible && area.Size != _room)
         {
-            FitTo(area.Size.X);
+            Fit();
         }
     }
 
-    /// <summary>Opens the screen on a town of the player, with the district that was chosen last if it has one.</summary>
+    /// <summary>
+    /// Opens the screen on a town of the player, with the district that was chosen last if it has one. What the strip shows
+    /// stays the same from town to town.
+    /// </summary>
     public void Show(Site town)
     {
-        if (!Visible)
+        if (!Visible || _town?.Id != town.Id)
         {
+            _picture.Forget();
             _scroll.ScrollVertical = 0;
         }
 
+        // Whoever comes in wants to see the town first.
+        _showsPicture |= !Visible;
         _town = town;
         Show();
         Refresh();
@@ -186,6 +253,13 @@ public partial class TownScreen : Control
             return;
         }
 
+        if (_place != town.Place)
+        {
+            // It has grown, and what stands where is new.
+            _place = town.Place;
+            _picture.Forget();
+        }
+
         PlayerView campaign = Session.View;
         int gold = campaign.State.Players[Session.HumanPlayer].Gold;
         List<(DistrictDef District, List<BuildingDef> Buildings)> districts =
@@ -200,13 +274,22 @@ public partial class TownScreen : Control
         }
 
         IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
+        _chosen = districts.FindIndex(district => district.District.Id == _district);
         _picture.Choose = number => Choose(districts[number].District.Id);
         _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
+        _picture.Describe = (number, plot) =>
+        {
+            BuildingDef building = districts[number].Buildings[plot];
+            return (building.Name, StateOf(town, building, offers), NextFor(town, building, offers, gold));
+        };
+        _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
+        _picture.Points = LightUp;
         _picture.Show(
-            [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers)))],
-            districts.FindIndex(district => district.District.Id == _district),
+            [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
+            _chosen,
+            town.Houses,
             Session.ColorOf(town.Owner),
-            campaign.PlaceOf(town).Appearance == PlaceShape.Castle,
+            campaign.PlaceOf(town).Appearance,
             town.Followers,
             [.. town.Guards.Select(guard => BattleActor.LookOf(Session.Content.Units[guard.Unit]))]);
 
@@ -214,41 +297,107 @@ public partial class TownScreen : Control
         PlaceDef place = campaign.PlaceOf(town);
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
-        _about.Text = $"You have {EffectText.Gold(gold)} gold. Followers here: {town.Followers}. "
-            + (town.HasBuilt ? "The town can build again next turn." : "The town can build one thing this turn, and it stands at once.")
+        ShowGrowth(town, place, gold);
+        _about.Text = (town.HasBuilt ? "Nothing more can be built here this turn." : "One thing can be built here this turn, and it stands at once.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
-        _about.TooltipText = $"Room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
+        _about.TooltipText = $"Every place builds once per turn. This one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
+        _offered.Clear();
         _districtName.Text = "Nothing can be built here.";
         foreach ((DistrictDef district, List<BuildingDef> buildings) in districts.Where(district => district.District.Id == _district))
         {
             _districtName.Text = $"{district.Name}: {buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built";
             foreach (BuildingDef building in buildings)
             {
-                _offers.AddChild(Offer(town, building, offers, gold));
+                ChoiceButton offer = Offer(town, building, offers, gold);
+                _offers.AddChild(offer);
+                _offered.Add(offer);
             }
         }
 
         _choices.Clear();
-        ShowRecruits(RecruitsOf(town));
+        _living.TooltipText = $"Followers here: {town.Followers}, and {campaign.IdleAt(town)} of them have nothing to do.\nEvery squad that you recruit and every guard is one of them, except magical creatures.";
+        ShowRecruits(town, RecruitsOf(town));
         ShowWork(town);
         ShowFollowers(town, FollowersOf(town));
-        FitTo(FreeArea().Size.X);
+        Fit();
     }
 
-    /// <summary>The part where the player recruits. Every group of troops begins a new line, and the heroes come last.</summary>
+    /// <summary>What the place can become, and what is still missing for it.</summary>
+    private void ShowGrowth(Site place, PlaceDef now, int gold)
+    {
+        _growing.Visible = now.Grows is not null;
+        if (now.Grows is not { } growth)
+        {
+            return;
+        }
+
+        PlaceDef next = Session.Content.Places[growth.Into];
+        _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
+        _keep.ButtonPressed = place.KeepsEveryone;
+        _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
+        string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
+            : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+        _grow.Disabled = missing.Length > 0;
+        _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry instead of {now.Workplaces}, and for buildings up to tier {next.Ceiling}.\n"
+            + "All buildings and followers stay. It has no guilds yet, so it recruits nobody until you build one.\nNew followers only come to villages.\n"
+            + $"By itself it makes {EffectText.Amounts(next.Income, next.Yields)} per turn then, instead of {EffectText.Amounts(now.Income, now.Yields)}." + missing;
+    }
+
+    /// <summary>The button that opens a part of the strip.</summary>
+    internal Button TabOf(TownPart part) => _tabs[part];
+
+    /// <summary>What the strip can show, and on the right who lives here.</summary>
+    private void FillTabRow()
+    {
+        foreach (TownPart part in Enum.GetValues<TownPart>())
+        {
+            Button tab = Widgets.Toggle(part == TownPart.Picture ? "Town" : string.Empty, () => Open(part));
+            _tabs[part] = tab;
+            _tabRow.AddChild(tab);
+        }
+
+        // With several races the second row of buttons belongs to the recruits.
+        _tabRow.AddChild(_races);
+        _tabRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _tabRow.AddChild(_living);
+
+        // Large numbers can need a second line, and on a low screen the picture has to leave room for it.
+        _tabRow.Resized += () =>
+        {
+            if (Town is not null)
+            {
+                Fit();
+            }
+        };
+    }
+
+    private void Open(TownPart part)
+    {
+        _showsPicture = part == TownPart.Picture;
+        if (!_showsPicture)
+        {
+            _part = part;
+            _scroll.ScrollVertical = 0;
+        }
+
+        Fit();
+    }
+
+    /// <summary>The part where the player recruits. Whoever can join right now comes first, and whoever waits for a building last.</summary>
     private void AddRecruits()
     {
-        _recruits.AddThemeConstantOverride("separation", Gap);
-        AddPart(_people, "Recruit", _aboutRecruits, _races, _recruits);
+        _recruiting.AddChild(_aboutRecruits);
+        _recruiting.AddChild(_recruits);
     }
 
     /// <summary>The part where the player decides how many followers work in each industry.</summary>
     private void AddWork()
     {
         _work = new WorkTable(KeepKeysOf) { Assign = (district, workers) => Assign(_town!, district, workers) };
-        AddPart(_followers, "Work", _aboutWork, _work);
+        _working.AddChild(_aboutWork);
+        _working.AddChild(_work);
     }
 
     /// <summary>The part where guards join the army, and where followers go on guard or elsewhere.</summary>
@@ -258,7 +407,20 @@ public partial class TownScreen : Control
         _sending.AddChild(new Label { Text = "How many followers" });
         _sending.AddChild(_howMany);
         _sending.AddChild(Widgets.Button("Send elsewhere", () => SendElsewhere(_town!, Widgets.NumberIn(_howMany))));
-        AddPart(_followers, "Followers and guards", _aboutFollowers, _guards, new HSeparator(), _sending, _waysToGuard, _switch);
+        _switch = Widgets.Button(string.Empty, () => FollowersOf(_town!).Switch.Pressed!());
+        _switch.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
+        _guarding.AddThemeConstantOverride("h_separation", 3 * Gap);
+        foreach (Control[] rows in (Control[][])[[_aboutFollowers, _guards], [_sending, _waysToGuard, _switch]])
+        {
+            VBoxContainer half = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            foreach (Control row in rows)
+            {
+                half.AddChild(row);
+            }
+
+            _guarding.AddChild(half);
+        }
     }
 
     /// <summary>A field gets every key while the player writes in it. These two mean the same as everywhere in the town.</summary>
@@ -273,80 +435,75 @@ public partial class TownScreen : Control
         }
     };
 
-    private static void AddPart(Container into, string title, params Control[] rows)
+    private void ShowRecruits(Site town, RecruitChoices recruits)
     {
-        VBoxContainer column = new();
-        column.AddChild(Widgets.Heading(24, title));
-        foreach (Control row in rows)
-        {
-            column.AddChild(row);
-        }
-
-        PanelContainer part = Widgets.Panel();
-        part.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        part.AddChild(column);
-        into.AddChild(part);
-    }
-
-    private void ShowRecruits(RecruitChoices recruits)
-    {
+        Button tab = _tabs[TownPart.Recruit];
+        tab.Text = $"Recruit: {Session.View.RecruitsLeftAt(town)} left";
+        tab.TooltipText = recruits.Rules;
+        Choice[] all = [.. recruits.Troops.Append(recruits.Heroes).SelectMany(group => group).OrderBy(choice => choice.State).Select(InThreeLines)];
         _aboutRecruits.Text = recruits.Text;
+        _aboutRecruits.Visible = all.Length == 0;
         Clear(_races);
-        _races.Visible = recruits.Races.Count > 1;
-        foreach ((string name, bool isShown, Action show) in recruits.Races)
+        foreach ((string name, bool isShown, Action show) in recruits.Races.Where(_ => recruits.Races.Count > 1))
         {
             Button race = Widgets.Toggle(name, show);
             race.ButtonPressed = isShown;
             _races.AddChild(race);
         }
 
-        Clear(_recruits);
-        List<Button> all = [];
-        foreach (IReadOnlyList<Choice> group in recruits.Troops.Append(recruits.Heroes).Where(group => group.Count > 0))
-        {
-            HFlowContainer line = new();
-            _recruits.AddChild(line);
-            all.AddRange(Fill(line, group));
-        }
-
-        _choices.Add(all);
+        _choices.Add((Fill(_recruits, all), false));
     }
 
     private void ShowWork(Site town)
     {
         PlayerView campaign = Session.View;
         IReadOnlyList<Industry> industries = campaign.WorkAt(town);
-        int working = industries.Sum(industry => industry.Workers);
         string[] kinds = [.. campaign.BuildingsFor(town).Where(building => building.Pays).Select(building => Session.Content.Districts[building.District].Name).Distinct()];
         bool isByHand = campaign.State.Players[Session.HumanPlayer].DirectsFollowers;
-        _aboutWork.Text = industries.Count > 0
-            ? $"{working} of {town.Followers} followers work. "
-                + (isByHand ? "You send all followers yourself, so nobody else begins to work until you say so." : "Recruits take those who have nothing to do first.")
-            : $"There is no work here yet. Followers find it once something stands in one of these districts: {string.Join(", ", kinds)}.";
+        Button tab = _tabs[TownPart.Work];
+        tab.Text = $"Work: {industries.Sum(industry => industry.Workers)} of {town.Followers}";
+        tab.TooltipText = "Followers with nothing to do go to work by themselves: first where something is short, then where they bring the most gold. "
+            + "You can decide yourself how many work in a district. Recruits take those who have nothing to do first.";
+        _aboutWork.Text = industries.Count == 0 ? $"There is no work here yet. Followers find it once something stands in one of these districts: {string.Join(", ", kinds)}."
+            : isByHand ? "You send all followers yourself, so nobody else begins to work until you say so." : string.Empty;
+        _aboutWork.Visible = _aboutWork.Text.Length > 0;
         _work.Fill(Session.Content, industries, town.Followers, isByHand);
     }
 
     private void ShowFollowers(Site town, FollowerChoices followers)
     {
+        Button tab = _tabs[TownPart.Guards];
+        tab.Text = $"Guards: {town.Guards.Count} of {Session.View.RoomAt(town)}";
+        tab.TooltipText = followers.Rules;
         _aboutFollowers.Text = followers.Text;
-        _choices.Add(Fill(_guards, followers.Guards));
+        _choices.Add((Fill(_guards, followers.Guards), true));
 
         // What the player has written counts, even when something else changes before they use it.
         int wanted = Widgets.NumberIn(_howMany);
         _howMany.MaxValue = Math.Max(1, town.Followers);
         _howMany.Value = wanted;
         _sending.Visible = followers.CanSend;
-        _choices.Add(Fill(_waysToGuard, WaysToGuard(town, () => Widgets.NumberIn(_howMany))));
-        Fill(_switch, [followers.Switch]);
+        _choices.Add((Fill(_waysToGuard, WaysToGuard(town, () => Widgets.NumberIn(_howMany))), true));
+        _switch.Text = followers.Switch.Text;
+        _switch.TooltipText = followers.Switch.Hint;
+    }
+
+    /// <summary>What a squad needs has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>
+    private static Choice InThreeLines(Choice choice)
+    {
+        string[] lines = choice.Text.Split('\n');
+        return lines.Length <= 3 ? choice : choice with { Text = string.Join('\n', [lines[0], lines[1], string.Join(' ', lines[2..])]) };
     }
 
     /// <summary>Puts a button for each choice into a row, in place of those that were there.</summary>
-    private static List<Button> Fill(HFlowContainer row, IEnumerable<Choice> choices)
+    private static List<ChoiceButton> Fill(HFlowContainer row, IEnumerable<Choice> choices)
     {
         Clear(row);
-        List<Button> buttons = [.. choices.Select(choice => Widgets.Button(choice, pressed => pressed()))];
-        foreach (Button button in buttons)
+        List<ChoiceButton> buttons = [.. choices.Select(choice => Widgets.Button(choice, pressed => pressed()))];
+        foreach (ChoiceButton button in buttons)
         {
+            // They get their width from here, see Fit.
+            button.ClipText = true;
             row.AddChild(button);
         }
 
@@ -354,49 +511,100 @@ public partial class TownScreen : Control
         return buttons;
     }
 
-    /// <summary>Puts as much side by side as the width of the town allows.</summary>
-    private void FitTo(float width)
+    /// <summary>
+    /// Gives everything its place. The strip gets about a third of the height, which is enough for three rows of recruits on a
+    /// usual screen, and the picture gets the rest. On a low screen each of them gets the whole room in turn.
+    /// </summary>
+    private void Fit()
     {
-        _width = width;
-
-        // The margins of the ground and room for its scroll bar come off.
-        float ground = width - SideWidth - (2 * GroundMargin) - 16;
-        _picture.Fit(ground);
-        _people.Columns = ground >= (2 * LeastWidth) + Gap ? 2 : 1;
-        float part = ((ground + Gap) / _people.Columns) - Gap - (2 * PanelMargin);
-        foreach (List<Button> choices in _choices.Where(choices => choices.Count > 0))
+        _room = FreeArea().Size;
+        bool isLow = _room.Y < LowScreen;
+        (_side.Position, _side.Size) = (new Vector2(_room.X - SideWidth, 0), new Vector2(SideWidth, _room.Y));
+        _ground.Size = new Vector2(_room.X - SideWidth, _room.Y);
+        _tabs[TownPart.Picture].Visible = isLow;
+        _picture.Visible = !isLow || _showsPicture;
+        _scroll.Visible = !isLow || !_showsPicture;
+        foreach ((TownPart part, Button tab) in _tabs)
         {
-            const int Between = 4;
-            float widest = choices.Max(choice => choice.GetMinimumSize().X);
-            int columns = Math.Max(1, (int)((part + Between) / (widest + Between)));
-            float each = MathF.Floor((part + Between) / columns) - Between;
+            tab.SetPressedNoSignal(part == (isLow && _showsPicture ? TownPart.Picture : _part));
+        }
+
+        (_recruiting.Visible, _working.Visible, _guarding.Visible) = (_part == TownPart.Recruit, _part == TownPart.Work, _part == TownPart.Guards);
+        _races.Visible = _scroll.Visible && _part == TownPart.Recruit && _races.GetChildCount() > 0;
+
+        // On a low screen this should fit in one line with everything else, and the explanation has the rest.
+        int idle = Session.View.IdleAt(_town!);
+        _living.Text = isLow ? $"{idle} idle" : $"{idle} of {_town!.Followers} idle";
+
+        float strip = isLow ? _room.Y : Mathf.Clamp(_room.Y * ShareOfStrip, LeastStrip, MostStrip);
+        (_strip.Position, _strip.Size) = (new Vector2(0, _room.Y - strip), new Vector2(_ground.Size.X, strip));
+        float above = isLow ? PanelMargin + Math.Max(_tabRow.Size.Y, _tabs[TownPart.Recruit].GetCombinedMinimumSize().Y) + Gap : 0;
+        Vector2 margin = isLow ? new Vector2(PanelMargin, above) : Vector2.Zero;
+        (_picture.Position, _picture.Size) = (margin, isLow ? _ground.Size - margin - new Vector2(PanelMargin, PanelMargin) : new Vector2(_ground.Size.X, _room.Y - strip));
+
+        // The margins of the strip and room for its scroll bar come off.
+        float inside = _ground.Size.X - (2 * PanelMargin) - 12;
+        bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
+        _guarding.Columns = hasHalves ? 2 : 1;
+        _work.Columns = inside >= (2 * _work.LeastWidth) + Gap ? 2 : 1;
+        foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
+        {
+            float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;
+            float widest = choices.Max(choice => choice.LeastWidth);
+            int columns = Math.Clamp((int)((room + Gap) / (widest + Gap)), 1, MostColumns);
+            float each = MathF.Floor((room + Gap) / columns) - Gap;
             choices.ForEach(choice => choice.CustomMinimumSize = new Vector2(each, 0));
         }
     }
 
     /// <summary>What each plot of a district looks like.</summary>
     /// <param name="buildings">Everything that can stand there, in the order of the plots.</param>
-    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers) =>
+    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers, int gold) =>
         [.. buildings.Select(building => new Plot(
-            town.Buildings.Contains(building.Id) ? PlotState.Built : offers.Contains(building) ? PlotState.Offered : PlotState.Waiting,
+            town.Buildings.Contains(building.Id) ? PlotState.Built
+                : !offers.Contains(building) ? PlotState.Waiting
+                : town.HasBuilt || building.Price > gold ? PlotState.Later : PlotState.Offered,
             building.Tier, Session.Content.UseOf(building), building.After is not null))];
 
     private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        $"{building.Name}: {StateOf(building, town.Buildings.Contains(building.Id), offers.Contains(building))}\n{EffectsOf(town, building)}".TrimEnd();
+        $"{building.Name}: {StateOf(town, building, offers)}\n{EffectsOf(town, building)}".TrimEnd();
 
-    private Button Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
+    /// <summary>A building in the list: what stands already is bright, and what waits for another one is dark.</summary>
+    private ChoiceButton Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
-        Button button = Widgets.Button($"{building.Name}\n{StateOf(building, isBuilt, isOffered)}", () => Build(town, building));
-        button.Disabled = !isOffered || building.Price > gold || town.HasBuilt;
-        button.TooltipText = EffectsOf(town, building);
+        ChoiceButton button = Widgets.Button(
+            new Choice(
+                $"{building.Name}\n{StateOf(town, building, offers)}",
+                !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building),
+                EffectsOf(town, building),
+                Look: isBuilt ? ChoiceState.Done : isOffered ? ChoiceState.NotNow : ChoiceState.Locked,
+                IsTooDear: isOffered && building.Price > gold),
+            pressed => pressed());
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.Alignment = HorizontalAlignment.Left;
+        int plot = _offered.Count;
+        button.MouseEntered += () => _picture.PointAt((_chosen, plot));
+        button.MouseExited += () => _picture.PointAt(null);
         return button;
     }
 
-    private string StateOf(BuildingDef building, bool isBuilt, bool isOffered) =>
-        isBuilt ? "built" : isOffered ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+    private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
+        town.Buildings.Contains(building.Id) ? "built" : offers.Contains(building) ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+
+    /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
+    private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
+        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "Not this turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
+
+    /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
+    private void LightUp((int Lot, int Plot)? at)
+    {
+        for (int plot = 0; plot < _offered.Count; plot++)
+        {
+            _offered[plot].IsLit = at == (_chosen, plot);
+        }
+    }
 
     private void Choose(string district)
     {
