@@ -310,6 +310,76 @@ public class WorkTests
         Assert.Equal(20, campaign.WorkAt(capital)[0].Workers);
     }
 
+    /// <summary>
+    /// Whoever has nothing to do at home goes to work elsewhere before anyone stands guard, and no more go than find work there.
+    /// The capital has room for guards all the time.
+    /// </summary>
+    [Fact]
+    public void Followers_with_nothing_to_do_go_to_work_at_the_closest_place_that_has_some()
+    {
+        (Campaign campaign, Site capital, Site near, Site far) = WithVillages(followers: 16);
+        near.Buildings.Add("base:counting-house");
+        far.Buildings.Add("base:counting-house");
+        capital.Guards.Clear();
+        NobodyComes(campaign);
+        Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        Assert.Equal((10, 6), (campaign.ArrivingAt(near), campaign.ArrivingAt(far)));
+        Assert.Equal((0, 0), (capital.Followers, campaign.GuardsComingTo(capital).Count));
+
+        // They stay for as long as there is work, but nobody has sent them, so they go on by themselves afterwards.
+        while (campaign.State.Journeys.Count > 0)
+        {
+            NobodyComes(campaign);
+            Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        }
+
+        Assert.Equal((10, 6, 0), (near.Followers, far.Followers, near.Settled + far.Settled));
+        Assert.Equal((10, 6), (campaign.WorkAt(near)[0].Workers, campaign.WorkAt(far)[0].Workers));
+        near.Buildings.Clear();
+        NobodyComes(campaign);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal((Content.Rules.Followers.VillageKeeps, 4), (near.Followers, campaign.ArrivingAt(far)));
+    }
+
+    /// <summary>A shortage comes before anything that lies closer.</summary>
+    [Fact]
+    public void Followers_go_where_they_end_a_shortage_before_they_go_where_it_is_closest()
+    {
+        (Campaign campaign, Site capital, Site near, Site far) = WithVillages(followers: 3);
+        near.Buildings.Add("base:counting-house");
+        far.Buildings.Add("base:smithy");
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        Assert.True(campaign.YieldsOf(0).Armaments + 6 <= campaign.NeedsOf(0).Armaments);
+        Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        Assert.Equal((0, 3), (campaign.ArrivingAt(near), campaign.ArrivingAt(far)));
+    }
+
+    /// <summary>Whoever has been sent somewhere stays, and nobody goes anywhere while the player sends all followers on their own.</summary>
+    [Theory]
+    [InlineData(4, false, 6)]
+    [InlineData(10, false, 0)]
+    [InlineData(0, true, 0)]
+    public void Nobody_goes_to_work_elsewhere_against_the_will_of_the_player(int settled, bool byHand, int leaving)
+    {
+        (Campaign campaign, Site capital, Site near, _) = WithVillages(followers: 10);
+        near.Buildings.Add("base:counting-house");
+        capital.Settled = settled;
+        Assert.True(campaign.Execute(new DirectFollowers(byHand)).IsDone);
+        Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        Assert.Equal((leaving, 10 - leaving), (campaign.ArrivingAt(near), capital.Followers));
+    }
+
+    /// <summary>The computer builds in a village as soon as others would come to work there.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(10, true)]
+    public void The_computer_builds_where_followers_would_come_to_work(int followers, bool builds)
+    {
+        (Campaign campaign, Site capital, _, _) = WithVillages(followers);
+        capital.HasBuilt = true;
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Pays).OfType<BuildingFinished>().Any());
+    }
+
     /// <summary>Work comes before the defence, so the computer sends somebody itself where nobody stands guard.</summary>
     [Fact]
     public void The_computer_wants_a_guard_at_each_of_its_places()
@@ -373,6 +443,21 @@ public class WorkTests
 
     private static MapFile MapWithCapital() =>
         CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with { Sites = [new MapSite("capital", "base:capital", "Capital", 8, 16, 0, [])] };
+
+    /// <summary>Fame brings nobody new to the first player at the beginning of their next turn.</summary>
+    private static void NobodyComes(Campaign campaign) => campaign.State.Players[0].FameLeftOver = -campaign.FameOf(0);
+
+    /// <summary>The first player has a capital and two empty villages, one close to it and one further away.</summary>
+    private static (Campaign Campaign, Site Capital, Site Near, Site Far) WithVillages(int followers)
+    {
+        MapFile map = MapWithCapital();
+        MapSite[] villages = [new("near", "base:village", "Near", 14, 16, 0, []), new("far", "base:village", "Far", 8, 28, 0, [])];
+        Campaign campaign = (map with { Sites = [map.Sites[0], .. villages] }).StartCampaign(Content, seed: 1, humanStart: 0);
+        (Site capital, Site near, Site far) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        (capital.Owner, near.Owner, far.Owner, campaign.State.Players[0].Gold) = (0, 0, 0, 100_000);
+        (capital.Followers, near.Followers, far.Followers) = (followers, 0, 0);
+        return (campaign, capital, near, far);
+    }
 
     /// <summary>The first player has a capital with these buildings on top of its own, and gold for everything. Its guards need nothing here.</summary>
     private static (Campaign Campaign, Site Capital) WithCapital(string[] buildings, int followers)

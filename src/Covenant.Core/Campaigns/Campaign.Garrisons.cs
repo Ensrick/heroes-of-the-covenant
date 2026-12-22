@@ -12,7 +12,8 @@ public sealed partial class Campaign
 {
     /// <summary>
     /// At the end of a player's turn, guards rise to the level that their guilds give, and followers who have nothing to do go
-    /// where guards are wanted: those of a town first to its own free room, then what the towns have left to the defence of
+    /// where they are needed: first to work at other places. Then guards are wanted: those of a town go first to its own free
+    /// room, then what the towns have left to the defence of
     /// other towns, and last to that of other places, from the closest town. Everyone takes a turn at least to stand guard.
     /// Whoever the player has sent somewhere stays there, and a player who sends all followers on their own has them go nowhere.
     /// </summary>
@@ -31,6 +32,8 @@ public sealed partial class Campaign
         {
             return;
         }
+
+        SendToWork(player, places);
 
         // Whoever leaves had nothing to do, so nobody else begins or stops to work because of it.
         IReadOnlyList<UnitDef>[] guilds = [.. places.Select(GuardsFrom)];
