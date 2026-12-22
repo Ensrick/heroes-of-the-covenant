@@ -631,9 +631,10 @@ public partial class Main : Node
         }
 
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
+        string followers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower) ? $" Followers here: {place.Followers}." : string.Empty;
         _dialog.Ask(
             $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold. Followers here: {place.Followers}. {recruits.Text}",
+            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold.{followers} {recruits.Text}",
             Nothing,
             recruits.Troops,
             recruits.Heroes,
@@ -652,7 +653,8 @@ public partial class Main : Node
         int left = campaign.RecruitsLeftAt(place);
         FactionDef people = campaign.PeopleOf(place);
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
-        UnitDef[] offered = [.. campaign.RecruitsAt(place).Where(unit => unit.Race is null || unit.Race == shown)];
+        IReadOnlyList<UnitDef> everyone = campaign.RecruitsAt(place);
+        UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
         if (offered.Length == 0)
         {
             return new RecruitChoices(Text("refusal.hostile"), [], [], []);
@@ -660,11 +662,13 @@ public partial class Main : Node
 
         return new RecruitChoices(
             (left > 0 ? $"Left to recruit this turn: {left}. " : "More recruits come next turn. ")
-                + "Every new squad takes a follower, except magical creatures, and joins the army at this place if there is room, or forms a new one. "
-                + "Heroes are in the last row. Rest the mouse on someone to see what they can do.",
+                + (everyone.Any(unit => unit.TakesFollower)
+                    ? "Every new squad takes a follower, except magical creatures, and joins the army at this place if there is room, or forms a new one. Heroes are in the last row. "
+                    : "Only magical creatures come here, once one of your towns has the building for them. A new squad joins the army at this place if there is room, or forms a new one. ")
+                + "Rest the mouse on someone to see what they can do.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
-            [.. people.Races.Distinct().Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
+            [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
 
         void Show(string race)
         {
@@ -1910,8 +1914,9 @@ public partial class Main : Node
             int arriving = campaign.ArrivingAt(site);
             string sent = site.Settled > 0 ? $", {site.Settled} of them sent here by you" : string.Empty;
             string coming = arriving > 0 ? $", and {arriving} on their way here" : string.Empty;
-            lines.Add(site.Followers > 0 || !_recruit.Visible ? $"Followers: {site.Followers}{sent}{coming}."
-                : $"No followers{coming}. Nobody joins without one, except magical creatures.");
+            bool isMissed = site.Followers == 0 && _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower);
+            lines.Add(isMissed ? $"No followers{coming}. Nobody joins without one, except magical creatures."
+                : $"Followers: {site.Followers}{sent}{coming}.");
         }
 
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;

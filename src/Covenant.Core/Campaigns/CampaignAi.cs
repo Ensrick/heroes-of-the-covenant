@@ -141,8 +141,10 @@ public static class CampaignAi
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
-        // Wherever it costs the least, and there as close to the leading army as possible.
-        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0).MinBy(site => campaign.AttitudeAt(site, player));
+        // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
+        // one of those comes after all other places that cost as much. Otherwise a temple nearby would keep it from any soldiers.
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0)
+            .MinBy(site => (campaign.AttitudeAt(site, player), campaign.PlaceOf(site).Kind == PlaceKind.Temple));
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);

@@ -14,7 +14,7 @@ public class RealmTests
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly PlaceDef Temple = Content.Places["base:temple"];
-    private static readonly GridPoint TemplePosition = new(4, 2);
+    private static readonly GridPoint PlacePosition = new(4, 2);
 
     /// <summary>The level changes what the same places pay to computer players, and nothing for a human.</summary>
     [Fact]
@@ -88,7 +88,7 @@ public class RealmTests
     [Fact]
     public void A_recruit_joins_the_army_at_the_place_or_forms_a_new_one()
     {
-        Campaign campaign = WithTemple("base:captain");
+        Campaign campaign = WithVillage("base:captain");
         Army army = campaign.State.Armies[0];
         SquadRecruited first = Recruit(campaign);
         Assert.Equal((army.Id, 2), (first.Army, army.Squads.Count));
@@ -98,7 +98,7 @@ public class RealmTests
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 2)));
         Army second = campaign.FindArmy(Recruit(campaign).Army)!;
         Assert.NotSame(army, second);
-        Assert.Equal((0, TemplePosition), (second.Owner, second.Position));
+        Assert.Equal((0, PlacePosition), (second.Owner, second.Position));
 
         // It can march at once, here to the others.
         Assert.True(campaign.Execute(new MoveArmy(second.Id, army.Position)).IsDone);
@@ -108,7 +108,7 @@ public class RealmTests
     [Fact]
     public void Recruiting_is_refused_with_a_reason()
     {
-        Campaign campaign = WithTemple("base:captain");
+        Campaign campaign = WithVillage("base:captain");
         Player player = campaign.State.Players[0];
         Refuse("refusal.not-for-hire", "base:ogre");
         Refuse("refusal.not-for-hire", "base:nobody");
@@ -126,16 +126,44 @@ public class RealmTests
         void Refuse(string reason, string unit = Cheapest)
         {
             ulong before = campaign.State.Hash();
-            Assert.Equal(reason, campaign.Execute(new RecruitSquad("temple", unit)).Refusal);
+            Assert.Equal(reason, campaign.Execute(new RecruitSquad("village", unit)).Refusal);
             Assert.Equal(before, campaign.State.Hash());
         }
     }
 
-    /// <summary>Nobody is locked out of a temple because an army has no movement left.</summary>
+    /// <summary>Soldiers and heroes join in towns and villages. Creatures come as soon as a town of the owner has the building for them.</summary>
+    [Fact]
+    public void Only_creatures_join_at_a_temple()
+    {
+        Campaign campaign = WithTemple("base:captain");
+        (Site temple, Site capital) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        campaign.State.Players[0].Gold = 10_000;
+        UnitDef[] people = [.. campaign.RecruitsAt(capital).Where(unit => unit.TakesFollower)];
+        Assert.Contains(people, unit => unit.Conventional);
+        Assert.Contains(people, unit => unit.Role == UnitRole.Champion);
+        Assert.All(people, unit => Assert.Equal("refusal.not-for-hire", campaign.Execute(new RecruitSquad(temple.Id, unit.Id)).Refusal));
+
+        const string Lion = "base:lion";
+        capital.Buildings.Add("base:mages-tower");
+        Assert.Empty(campaign.RecruitableTroops(temple));
+        Assert.Equal("refusal.no-building", campaign.Execute(new RecruitSquad(temple.Id, Lion)).Refusal);
+
+        capital.Buildings.Add("base:summoning-circle");
+        Assert.Equal([Lion], campaign.RecruitableTroops(temple).Select(unit => unit.Id));
+        int followers = temple.Followers;
+        Assert.True(campaign.Execute(new RecruitSquad(temple.Id, Lion)).IsDone);
+        Assert.Equal(["base:captain", Lion], campaign.State.Armies[0].Squads.Select(squad => squad.Unit));
+        Assert.Equal(followers, temple.Followers);
+
+        // Soldiers still come to guard it.
+        Assert.Contains(campaign.GuardsOffered(capital, temple), unit => unit.Id == Cheapest);
+    }
+
+    /// <summary>Nobody is locked out of a place because an army has no movement left.</summary>
     [Fact]
     public void Recruits_gather_next_to_a_full_army()
     {
-        Campaign campaign = WithTemple("base:captain");
+        Campaign campaign = WithVillage("base:captain");
         campaign.State.Players[0].Gold = 10_000;
         Army army = campaign.State.Armies[0];
         while (army.Squads.Count < Content.Rules.ArmyMaximumSquads)
@@ -146,16 +174,16 @@ public class RealmTests
         army.Squads.ForEach(squad => squad.Movement = 0);
 
         Army recruits = campaign.FindArmy(Recruit(campaign).Army)!;
-        Assert.True(campaign.Map.Grid.AreAdjacent(TemplePosition, recruits.Position));
+        Assert.True(campaign.Map.Grid.AreAdjacent(PlacePosition, recruits.Position));
         Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(8, 8))).IsDone);
 
         CampaignTests.PlayRound(campaign);
         foreach (GridPoint direction in Torus.Directions)
         {
-            CampaignTests.Reinforcement(campaign, campaign.Map.Grid.Offset(TemplePosition, direction), squads: 1);
+            CampaignTests.Reinforcement(campaign, campaign.Map.Grid.Offset(PlacePosition, direction), squads: 1);
         }
 
-        Assert.Equal("refusal.army-full", campaign.Execute(new RecruitSquad("temple", Cheapest)).Refusal);
+        Assert.Equal("refusal.army-full", campaign.Execute(new RecruitSquad("village", Cheapest)).Refusal);
     }
 
     /// <summary>So an army never stands at a place of somebody else, not even while a battle waits.</summary>
@@ -297,6 +325,37 @@ public class RealmTests
         Assert.InRange(recruited, 5, 19);
     }
 
+    /// <summary>The temple is much closer to its army than the capital, and a creature waits there too.</summary>
+    [Fact]
+    public void The_computer_recruits_at_a_temple_only_after_its_towns()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14) with
+        {
+            Sites = [new MapSite("temple", "base:temple", "Temple", 17, 2, 0, []), Capital(20, 20)],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        campaign.State.Sites.ForEach(site =>
+        {
+            site.Owner = 1;
+            site.Followers = 100;
+        });
+        campaign.State.Sites[1].Buildings.AddRange(["base:mages-tower", "base:summoning-circle"]);
+        campaign.State.Players[1].Gold = 100_000;
+
+        List<UnitDef> recruits = [];
+        for (int turn = 0; turn < 3; turn++)
+        {
+            campaign.Execute(new EndTurn());
+            SquadRecruited[] recruited = [.. CampaignAi.PlayTurn(campaign, _ => false).OfType<SquadRecruited>()];
+            Assert.Equal(["capital", "temple"], recruited.Select(recruit => recruit.Site));
+            recruits.AddRange(recruited.Select(recruit => Content.Units[recruit.Unit]));
+            CampaignTests.PlayOthers(campaign);
+        }
+
+        Assert.Contains(recruits, unit => unit.TakesFollower);
+        Assert.Contains(recruits, unit => !unit.TakesFollower);
+    }
+
     /// <summary>The army of the first player is far too strong for it, but also too far away to disturb anyone.</summary>
     [Fact]
     public void The_computer_recruits_and_brings_its_troops_to_the_lord()
@@ -326,22 +385,26 @@ public class RealmTests
         Assert.InRange(campaign.State.Armies.Count(army => army.Owner == 1), 1, 2);
     }
 
-    private static MapSite TempleWith(params SquadSpec[] guards) => new("temple", "base:temple", "Temple", TemplePosition.X, TemplePosition.Y, 0, guards);
+    private static MapSite TempleWith(params SquadSpec[] guards) => new("temple", "base:temple", "Temple", PlacePosition.X, PlacePosition.Y, 0, guards);
 
     /// <summary>A town with the guilds that every capital begins with.</summary>
     private static MapSite Capital(int x, int y) => new("capital", "base:capital", "Capital", x, y, 0, []);
 
-    /// <summary>A game in which the first player already stands at a temple of their own, and owns a capital far away.</summary>
-    private static Campaign WithTemple(params string[] squads)
+    private static Campaign WithTemple(params string[] squads) => With(TempleWith(), squads);
+
+    private static Campaign WithVillage(params string[] squads) => With(new MapSite("village", "base:village", "Village", PlacePosition.X, PlacePosition.Y, 0, []), squads);
+
+    /// <summary>A game in which the first player already stands at a place of their own, and owns a capital far away.</summary>
+    private static Campaign With(MapSite place, string[] squads)
     {
         MapFile map = CampaignTests.Duel([.. squads.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(), Capital(4, 20)] });
+        Campaign campaign = CampaignTests.Start(map with { Sites = [place, Capital(4, 20)] });
         campaign.State.Sites[1].Owner = 0;
-        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, TemplePosition)).IsDone);
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, PlacePosition)).IsDone);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
         return campaign;
     }
 
     private static SquadRecruited Recruit(Campaign campaign) =>
-        Assert.IsType<SquadRecruited>(Assert.Single(campaign.Execute(new RecruitSquad("temple", Cheapest)).Events));
+        Assert.IsType<SquadRecruited>(Assert.Single(campaign.Execute(new RecruitSquad("village", Cheapest)).Events));
 }
