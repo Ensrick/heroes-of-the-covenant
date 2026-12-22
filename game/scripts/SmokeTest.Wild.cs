@@ -1,0 +1,49 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What the player sees of those who hold places that belong to nobody.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// Creatures whom nobody beats grow stronger. The panel of their place says so before it happens, no news tell that it did,
+    /// and whoever cannot see the place reads that those who hold it should be stronger by now.
+    /// </summary>
+    private async Task SeeALairGrow()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        int days = session.Content.Rules.Wild.TurnsPerLevel;
+        Army army = session.HumanArmies.Single();
+        Site[] lairs = [.. campaign.State.Sites.Where(campaign.AreJoinedByOthers).OrderBy(site => campaign.Map.Grid.Distance(session.HumanStart, site.Position))];
+        Site near = lairs[0];
+        Arrange(session, () => (campaign.State.Turn, army.Position) = (days, campaign.Map.Grid.TilesWithin(near.Position, 5 * Torus.StraightStep)
+            .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, near.Position) > 3 * Torus.StraightStep)));
+        Site far = lairs.First(site => session.View.State.Sites.Exists(known => known.Id == site.Id) && !session.View.IsInSight(site.Position));
+        await ClickOn(near.Position);
+        Check(main.PlacePanel.Words.Contains("Its guards grow stronger with time.", StringComparison.Ordinal), $"the panel of a lair says that its creatures grow stronger, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Guards.Contains($"Every {days} turns each squad here gains a level, and another one joins them.", StringComparison.Ordinal), $"and the explanation says how fast, not \"{main.PlacePanel.Guards}\"");
+        await Photograph("lair-before");
+        int squads = main.PlacePanel.Cards.Count();
+        int strength = session.View.StrengthOf(near.Guards);
+        await EndTurn();
+        await ClickOn(near.Position);
+        await Photograph("lair-grown");
+        Check(main.PlacePanel.Cards.Count() == squads + 1 && main.PlacePanel.Guards.Contains($"Strength {session.View.StrengthOf(near.Guards)}.", StringComparison.Ordinal) && session.View.StrengthOf(near.Guards) > strength,
+            $"after turn {days} more creatures live in the lair, not \"{main.PlacePanel.Guards}\"");
+        Check(!main.Dialog.Visible && !main.TurnList.Rows.Any(row => row.Text.Contains(near.Name, StringComparison.Ordinal) && row.Kind == TurnRowKind.News), "nobody tells the player that it happened");
+
+        // What the player knows of the other one is from before that.
+        await ClickOn(far.Position);
+        Check(session.View.StrengthOf(main.Place!.Guards) < campaign.StrengthOf(far.Guards)
+            && main.PlacePanel.Words.Contains($"That is how it was on turn {days}. By now its guards are probably stronger.", StringComparison.Ordinal), $"a place out of sight stays as it was seen, and its panel warns of that, not \"{main.PlacePanel.Words}\"");
+        await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        await Photograph("lair-out-of-sight");
+        Check(main.World.HoverNote!.Detail.EndsWith($"Seen on turn {days}, probably stronger now", StringComparison.Ordinal), $"the plate at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
+    }
+}

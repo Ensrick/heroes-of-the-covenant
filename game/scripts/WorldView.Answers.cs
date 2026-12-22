@@ -181,7 +181,8 @@ public partial class WorldView
             $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)),
             StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));
 
-        string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty : $"Seen on turn {view.SeenOn(place)}";
+        string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty
+            : $"Seen on turn {view.SeenOn(place)}" + (view.HaveGrownSince(place, view.SeenOn(place)) ? ", probably stronger now" : string.Empty);
     }
 
     /// <summary>The path lies in front of buildings, and behind figures and names.</summary>

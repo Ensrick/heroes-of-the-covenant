@@ -35,7 +35,7 @@ internal static class Wild
             return;
         }
 
-        foreach (Site site in state.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0))
+        foreach (Site site in state.Sites.Where(CampaignView.AreGrowing))
         {
             PlaceDef place = campaign.PlaceOf(site);
             int before = site.Guards.Sum(campaign.WorthOf);
@@ -44,7 +44,7 @@ internal static class Wild
                 site.Guards.ForEach(squad => campaign.Strengthen(squad, Math.Min(squad.Level + 1, Combat.MaximumLevel)));
             }
 
-            if (isJoined && place.Kind == PlaceKind.Lair && site.Guards.Count < rules.SquadsPerTier * (place.Tier - 1))
+            if (isJoined && campaign.AreJoinedByOthers(site))
             {
                 Rng dice = Rng.ForPurpose(state.Seed, $"growth-{place.Id}", state.Turn);
                 IReadOnlyList<SquadSpec> kin = place.DrawGuards(dice);
