@@ -562,6 +562,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         Check(main.CurrentBattle is null && main.Dialog.Visible, "Enter does");
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
+        Site won = state.Sites.Single(site => site.Position == target);
+        Check(won.Owner == session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"Yours now: {won.Name}. It brings ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
         await Press(Key.Space);

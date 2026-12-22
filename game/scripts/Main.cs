@@ -1674,6 +1674,8 @@ public partial class Main : Node
         int risen = _fighters[0].RisenWith(left);
         string[] lines =
         [
+            .. DescribePlaces(result),
+            DescribeEscape(result, battle),
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
             risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
@@ -1694,6 +1696,42 @@ public partial class Main : Node
         }
 
         _resultHeard = null;
+    }
+
+    /// <summary>The places that a battle has brought or cost the player, and what a new one brings every turn.</summary>
+    private IEnumerable<string> DescribePlaces(CommandResult result)
+    {
+        foreach (SiteTaken taken in result.Events.OfType<SiteTaken>())
+        {
+            Site site = _session.View.State.Sites.Single(site => site.Id == taken.Site);
+            if (_session.View.PlaceOf(site).Kind == PlaceKind.Lair)
+            {
+                // Nobody stays there, so it is about what they found.
+                continue;
+            }
+
+            if (taken.From == _session.HumanPlayer)
+            {
+                yield return $"Lost: {site.Name}.";
+            }
+            else if (taken.To == _session.HumanPlayer)
+            {
+                string brings = EffectText.Amounts(_session.View.IncomeOf(site), _session.View.YieldsOf(site));
+                yield return brings.Length > 0 ? $"Yours now: {site.Name}. It brings {brings} per turn." : $"Yours now: {site.Name}.";
+            }
+        }
+    }
+
+    /// <summary>Whether an army of this battle has got away beaten. Empty if nobody has.</summary>
+    private string DescribeEscape(CommandResult result, BattleResolved battle)
+    {
+        // The winner moves onto the tile where the others have been.
+        if (!result.Events.OfType<ArmyMoved>().Any(moved => moved.From == battle.Target))
+        {
+            return string.Empty;
+        }
+
+        return battle.Attacker == _session.HumanPlayer ? "The beaten army has got away. Yours can go on in the next turn." : "Your army has got away. Whoever has beaten it rests until their next turn.";
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>

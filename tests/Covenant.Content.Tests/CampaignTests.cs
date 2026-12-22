@@ -181,24 +181,30 @@ public class CampaignTests
         Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(army.Id, new GridPoint(14, 4))).Refusal);
     }
 
-    /// <summary>Leaving a battle at once costs nothing, so otherwise a lord could run for ever.</summary>
+    /// <summary>
+    /// Leaving a battle at once costs nothing, so otherwise a lord could run for ever. Whoever drove them away has to wait for the
+    /// next turn, so only another army can catch them before.
+    /// </summary>
     [Fact]
     public void An_army_gets_away_only_once_between_two_turns_of_its_own()
     {
         MapFile map = Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:warlord"), new SquadSpec("base:goblin")], distance: 4);
         Campaign campaign = Start(map);
         (Army hunter, Army lord) = (campaign.State.Armies[0], campaign.State.Armies[1]);
-        Hunt(canFlee: true);
+        Hunt(hunter, canFlee: true);
         Assert.True(lord.HasFled);
+        Assert.Equal("refusal.no-movement", campaign.Execute(new MoveArmy(hunter.Id, lord.Position)).Refusal);
         PlayRound(campaign);
-        Hunt(canFlee: true);
+        Hunt(hunter, canFlee: true);
         Assert.Null(campaign.State.Winner);
-        Hunt(canFlee: false);
+        Army other = Reinforcement(campaign, campaign.Map.Grid.TilesWithin(lord.Position, 1).First(tile => campaign.ArmyAt(tile) is null), squads: 1);
+        other.Squads.ForEach(squad => squad.Movement = Content.Units[squad.Unit].March);
+        Hunt(other, canFlee: false);
         Assert.Equal(0, campaign.State.Winner);
 
-        void Hunt(bool canFlee)
+        void Hunt(Army army, bool canFlee)
         {
-            Assert.True(campaign.Execute(new MoveArmy(hunter.Id, lord.Position)).IsDone);
+            Assert.True(campaign.Execute(new MoveArmy(army.Id, lord.Position)).IsDone);
             Assert.Equal((true, canFlee), (campaign.CanFlee(Battle.Attacker), campaign.CanFlee(Battle.Defender)));
             FightWithRetreat(campaign, Battle.Defender);
         }
