@@ -93,8 +93,8 @@ What a [culture](factions.md#culture) and a second and third pick of a [race](fa
 all cultures have to be worth the same, and so do all races at the same number of picks. The balance report lets armies
 worth 1,350 gold fight, drawn at random from the nine types: one side has the people in question, and the other the same
 squads as they are in the unit files. The margin says how much better their army is, compared with the margin of an army
-whose figures are all 10% better. CI fails when two cultures, or two peoples with three picks of one race, differ by more
-than 2%.
+whose figures are all 10% better. CI fails when two cultures, or two peoples with three picks of one race, differ by
+more than 2%.
 
 These numbers come from 2,400 battles each, half of them with the sides swapped, and are right to about 0.1%:
 
@@ -106,18 +106,18 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 
 - **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
   brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
-  Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does not
-  outmanoeuvre anybody: 10% more of it changes nothing for a whole army, and makes riders alone 1.8% worse. A player may
-  get more out of it.
+  Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does
+  not outmanoeuvre anybody: 10% more of it changes nothing for a whole army, and makes riders alone 1.8% worse. A player
+  may get more out of it.
 - **Races before further picks.** Three picks of elves used to be worth 1.6% less than humans, and three of dwarves 3.1%
-  more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and both
-  are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4% worse,
-  and with riders alone elves are 4.6% worse and dwarves 2.1% better.
+  more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and
+  both are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4%
+  worse, and with riders alone elves are 4.6% worse and dwarves 2.1% better.
 - **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
   0.2%.
-- **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has, gets
-  3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three races
-  keep only 80% of their experience.
+- **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has,
+  gets 3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three
+  races keep only 80% of their experience.
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- peoples
@@ -139,9 +139,10 @@ makes a difference of 15:
 | three picks of humans | one of each race | 164 | 100 | 36 |
 
 - No culture is better than the others. Each of them beats one and loses to one, by no more than chance allows.
-- Three picks of one race win 479 of these 900 games against one of each, and lose 304. Without what further picks change
-  it is 475 and 306. So a mixed people is behind because it learns more slowly, and not because of the further picks. The
-  computer also never picks the best that each race has. If mixing should cost less, the 80% are the number to change.
+- Three picks of one race win 479 of these 900 games against one of each, and lose 304. Without what further picks
+  change it is 475 and 306. So a mixed people is behind because it learns more slowly, and not because of the further
+  picks. The computer also never picks the best that each race has. If mixing should cost less, the 80% are the number
+  to change.
 
 ## Spells
 
@@ -180,10 +181,10 @@ between them a spell that hurts does a fifth more than the report counts.
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
-about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It also
-leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse 10%,
-while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
+computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
+nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
+also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
+10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
 
 ## Whole campaigns
 
