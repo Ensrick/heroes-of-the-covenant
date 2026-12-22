@@ -55,7 +55,7 @@ internal static class EffectText
         string[] lines =
         [
             $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            $"The first race leads: your first army and all garrisons are {races[0]}.",
+            .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
             .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => $"Your culture: {(custom.Role is { } role ? Name(role) : "troops")} {Does(custom.Change)}."),
             .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1 && content.Races[picks.Key].Deeper is not null)
                 .Select(picks => $"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops {Does(content.Races[picks.Key].Deeper![picks.Count() - 2])}."),
