@@ -106,9 +106,9 @@ and maps carry their own format versions.
   button that ends the turn has a bright frame.
 - The panel of an army says whose it is, and shows its strength, how many tiles it can still march, and from how far away
   others notice it.
-- The game saves itself when a turn begins, and when the player quits or closes the window, in a file of its own beside
-  the one that F5 writes. "Save and quit" in the menu says so if that does not work. In a battle the menu says from when
-  the last save is.
+- The game saves itself when a turn begins and ends, and when the player quits, closes the window or begins another
+  game, in a file of its own beside the one that F5 writes. "Save and quit" in the menu says so if that does not work.
+  In a battle the menu says from when the last save is.
 - Villages have work for followers too: they can build the first building of every industry, with room for 10 in each, and
   whoever works there stays. Tell a village to grow and nobody leaves it. With 100 followers and 1,000 gold it becomes a
   town. Saves of earlier versions do not open any more.

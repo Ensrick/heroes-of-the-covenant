@@ -15,6 +15,9 @@ public sealed class GameSession
     /// <summary>How many entries of their journal the player has been told.</summary>
     private int _told;
 
+    /// <summary>The turn in which the player began or loaded this game.</summary>
+    private readonly int _firstTurn;
+
     /// <summary>Whether <see cref="AutoSave"/> holds this game, and not one that was played before it.</summary>
     private bool _savesItself;
 
@@ -26,6 +29,7 @@ public sealed class GameSession
         HumanPlayer = campaign.State.Players.FindIndex(player => player.IsHuman);
         HumanStart = campaign.State.Starts.ElementAtOrDefault(HumanPlayer);
         View = campaign.ViewOf(HumanPlayer);
+        _firstTurn = campaign.State.Turn;
     }
 
     /// <summary>The folder with the content packs.</summary>
@@ -148,10 +152,12 @@ public sealed class GameSession
     }
 
     /// <summary>
-    /// Whether the game may save itself. A new one leaves the save of the game before it alone until its second turn, so that a
-    /// look at another world costs nobody a long game.
+    /// The game that would be lost if this one saved itself now, or null. Whoever only looks at a new world or at an old save does
+    /// not lose a long game by that, because this one waits for its next turn. It neither waits for an earlier state of the same
+    /// game, nor for a save that nobody can play.
     /// </summary>
-    public bool MaySaveItself => _savesItself || View.State.Turn > 1 || !File.Exists(AutoSave);
+    public SaveSummary? WouldReplace => _savesItself || View.State.Turn > _firstTurn || SaveFile.Describe(AutoSave) is not { } saved
+        || (saved.Seed == Truth.State.Seed && saved.Turn <= View.State.Turn) ? null : saved;
 
     /// <summary>Saves the game. It goes on even if the disk is full or does not let anybody write.</summary>
     /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>

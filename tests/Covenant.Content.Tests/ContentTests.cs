@@ -696,7 +696,7 @@ public sealed class ContentTests : IDisposable
         (string file, MapFile map, Campaign campaign) = NewGame();
         campaign.State.Turn = 12;
         SaveFile.Write(file, map, campaign.State);
-        Assert.Equal(new SaveSummary(campaign.State.Players[0].Faction.Name, 12), SaveFile.Describe(file));
+        Assert.Equal(new SaveSummary(campaign.State.Players[0].Faction.Name, 12, campaign.State.Seed), SaveFile.Describe(file));
 
         string json = File.ReadAllText(file);
         string older = json.Replace($"\"formatVersion\": {SaveFile.CurrentVersion},", "\"formatVersion\": 1,", StringComparison.Ordinal);
