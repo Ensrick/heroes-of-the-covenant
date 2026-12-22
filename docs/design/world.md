@@ -31,7 +31,21 @@
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
-- A right-click on the selected army lets it stay where it is, and then nobody asks about it.
+- S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
+  of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
+  is darker behind them.
+- The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
+  row of a window.
+- The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
+  of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
+  the newest save. Until then the first map says that it is the place to start.
+- The game saves itself when a turn of the player begins, and when they leave in the middle of one. It has a file of its
+  own for that and never touches the one that F5 writes and F9 reads. A new game takes the place of the one before in
+  that file only from its second turn on, or when the player says so, and a game that only tries a map from the editor
+  never does. When a game is over, its file goes away.
+- Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
+  the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.

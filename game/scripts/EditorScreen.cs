@@ -22,6 +22,7 @@ internal sealed partial class EditorScreen : Node
     private readonly GameContent _content;
     private readonly MapFolder _folder;
     private readonly Dialog _dialog;
+    private readonly Stills _stills;
     private readonly MapEditor _editor;
     private readonly EditorView _view;
     private readonly CanvasLayer _interface = new();
@@ -51,11 +52,12 @@ internal sealed partial class EditorScreen : Node
     private MapFile _written;
     private double _sinceFile;
 
+    /// <param name="stills">Pictures of units.</param>
     /// <param name="play">What to do when the player wants to try the map.</param>
     /// <param name="openMenu">What to do when they want something else.</param>
-    public EditorScreen(GameContent content, MapFolder folder, MapFile map, string? file, Dialog dialog, Action<MapFile> play, Action openMenu)
+    public EditorScreen(GameContent content, MapFolder folder, MapFile map, string? file, Dialog dialog, Stills stills, Action<MapFile> play, Action openMenu)
     {
-        (_content, _folder, _file, _dialog, _written) = (content, folder, file, dialog, map);
+        (_content, _folder, _file, _dialog, _stills, _written) = (content, folder, file, dialog, stills, map);
         _editor = new MapEditor(content, map);
         _view = new EditorView(content, map);
         _view.Touched += Use;
@@ -398,7 +400,7 @@ internal sealed partial class EditorScreen : Node
 
     private void AskWhoStarts(Tool tool)
     {
-        FactionForm form = new(_content, Settings.Faction, asksForRival: false);
+        FactionForm form = new(_content, Settings.Faction, asksForRival: false, _stills);
         _dialog.Ask("Another faction", "Choose who starts here, and then click on the map.", Nothing, form, ("Choose", () =>
         {
             Settings.Faction = form.Remember();

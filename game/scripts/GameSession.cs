@@ -15,6 +15,9 @@ public sealed class GameSession
     /// <summary>How many entries of their journal the player has been told.</summary>
     private int _told;
 
+    /// <summary>Whether <see cref="AutoSave"/> holds this game, and not one that was played before it.</summary>
+    private bool _savesItself;
+
     private GameSession(GameContent content, MapFile map, Campaign campaign)
     {
         Content = content;
@@ -29,6 +32,9 @@ public sealed class GameSession
     public static string ContentFolder { get; set; } = FindContentFolder();
 
     public static string QuickSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/quick.save.json");
+
+    /// <summary>What the game saves by itself. It has a file of its own, so that it never takes the place of what the player has saved.</summary>
+    public static string AutoSave { get; set; } = ProjectSettings.GlobalizePath("user://saves/auto.save.json");
 
     /// <summary>The folder with the maps that the player made.</summary>
     public static string OwnMaps { get; set; } = ProjectSettings.GlobalizePath("user://maps");
@@ -53,6 +59,9 @@ public sealed class GameSession
     /// <summary>All places of the human but lairs. An empty one is not worth a look.</summary>
     public IEnumerable<Site> HumanPlaces =>
         View.State.Sites.Where(site => site.Owner == HumanPlayer && View.PlaceOf(site).Kind != PlaceKind.Lair);
+
+    /// <summary>The turn that the player can go back to, and whether it had just begun. Null as long as nobody has saved this game.</summary>
+    public (int Turn, bool HadJustBegun)? LastSaved { get; private set; }
 
     /// <summary>Over for the human, even if several rivals are still fighting each other.</summary>
     public bool IsOver => View.State.Winner is not null || View.State.Players[HumanPlayer].IsDefeated;
@@ -100,30 +109,86 @@ public sealed class GameSession
     {
         GameContent content = LoadContent();
         (MapFile map, Campaign campaign) = SaveFile.Load(file, content);
-        GameSession session = new(content, map, campaign);
+        GameSession session = new(content, map, campaign) { _savesItself = file == AutoSave, LastSaved = (campaign.State.Turn, false) };
         session._told = session.Journal.Count;
         return session;
+    }
+
+    /// <summary>
+    /// The save to go on with: the newer one of both. One that this version cannot read only counts if there is no other, and
+    /// comes without a summary. Null if nothing is saved.
+    /// </summary>
+    public static (string File, SaveSummary? About)? Newest()
+    {
+        (string File, SaveSummary? About)[] saves = [.. ((string[])[AutoSave, QuickSave]).Where(File.Exists).Select(file => (file, SaveFile.Describe(file)))];
+        return saves.Length == 0 ? null : saves.OrderByDescending(save => save.About is not null).ThenByDescending(save => File.GetLastWriteTimeUtc(save.File)).First();
     }
 
     /// <summary>The player gave an order. It may have been refused.</summary>
     public event Action<CampaignCommand, CommandResult>? Executed;
 
     /// <summary>The next thing in the journal that the player has not been told. Null when they know everything.</summary>
-    public (string Name, string Text)? NextNews()
+    /// <returns>Where it happened as well, if the player sees that place or has just been shown the land there.</returns>
+    public (string Name, string Text, GridPoint? Place)? NextNews()
     {
         while (_told < Journal.Count)
         {
-            (_, string name, string text) = Journal[_told++];
+            (_, string name, string text) = Journal[_told];
+            string id = View.State.Players[HumanPlayer].Journal[_told++].Event;
             if (text.Length > 0)
             {
-                return (name, text);
+                MapEvent happened = View.State.Events.Find(planned => planned.Id == id)!;
+                return (name, text, View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null);
             }
         }
 
         return null;
     }
 
-    public void Save(string file) => SaveFile.Write(file, Map, Truth.State);
+    /// <summary>
+    /// Whether the game may save itself. A new one leaves the save of the game before it alone until its second turn, so that a
+    /// look at another world costs nobody a long game.
+    /// </summary>
+    public bool MaySaveItself => _savesItself || View.State.Turn > 1 || !File.Exists(AutoSave);
+
+    /// <summary>Saves the game. It goes on even if the disk is full or does not let anybody write.</summary>
+    /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
+    /// <returns>What went wrong, or null. All of it is in the log.</returns>
+    public string? Save(string file, bool hasJustBegun = false)
+    {
+        try
+        {
+            SaveFile.Write(file, Map, Truth.State);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning(error.ToString());
+            return error.Message;
+        }
+
+        _savesItself |= file == AutoSave;
+        LastSaved = (View.State.Turn, hasJustBegun);
+        return null;
+    }
+
+    /// <summary>Nobody goes on with a game that is over. What it has not saved by itself stays.</summary>
+    public void DeleteAutoSave()
+    {
+        if (!_savesItself)
+        {
+            return;
+        }
+
+        _savesItself = false;
+        try
+        {
+            File.Delete(AutoSave);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning(error.ToString());
+        }
+    }
 
     public CommandResult Execute(CampaignCommand command)
     {
