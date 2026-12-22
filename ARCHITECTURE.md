@@ -43,13 +43,13 @@ bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to ke
 ## How the world is drawn
 
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
-like any other place. The furthest zoom is limited so that every tile on the screen is nearer to its middle than any copy of
-it. So no tile appears twice, and what stands on a tile is always drawn where its land is.
+like any other place. The furthest zoom is limited so that every tile on the screen is nearer to its middle than any
+copy of it. So no tile appears twice, and what stands on a tile is always drawn where its land is.
 
-`LandLayer` holds the land in square patches. `LandPainter` paints each of them once, and after that the graphics card only
-moves them. A patch is painted again when something in it looks different, like land that comes in sight. `TileView` draws
-places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like, also
-those that `TownPainter` puts into the picture of a town.
+`LandLayer` holds the land in square patches. `LandPainter` paints each of them once, and after that the graphics card
+only moves them. A patch is painted again when something in it looks different, like land that comes in sight.
+`TileView` draws places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like,
+also those that `TownPainter` puts into the picture of a town.
 
 `BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
 would hide a part of the field, and the rules know nothing about it.
@@ -76,18 +76,19 @@ draws the skin around them, so every direction and movement works without a pict
 it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
 `Brush` draws all of them at once.
 
-A content pack can bring pictures for a unit instead, in `sprites.json`. The loader checks every sheet, so the game can show
-it without asking. `SpritePlayer` picks the frame: the battle says when a blow strikes or how long somebody lies on the
-ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops those that
-nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. Until a sheet is there, the last
-frame stays, or the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. On the
-world map, on cards and in towns everybody is still a figure.
+A content pack can bring pictures for a unit instead, in `sprites.json`. The loader checks every sheet, so the game can
+show it without asking. `SpritePlayer` picks the frame: the battle says when a blow strikes or how long somebody lies on
+the ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops
+those that nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes
+them a quarter as large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or
+the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. On the world map,
+on cards and in towns everybody is still a figure.
 
 ## How it sounds
 
-`SoundCue` lists everything that can be heard, and `sounds.json` in a content pack says which files belong to each. Only the
-interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from where it
-happens on the screen. A pack without sounds makes a silent game, not a broken one.
+`SoundCue` lists everything that can be heard, and `sounds.json` in a content pack says which files belong to each. Only
+the interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from
+where it happens on the screen. A pack without sounds makes a silent game, not a broken one.
 
 ## Known limits
 

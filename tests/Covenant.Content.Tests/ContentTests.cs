@@ -295,11 +295,48 @@ public sealed class ContentTests : IDisposable
                 "sprites.json: base:nobody: attack: 'sheets/text.png' is not a .png file.",
                 "sprites.json: base:nobody: block: stride is 3, outside 0 to 0.",
                 "sprites.json: base:nobody: block needs 8 views, not 7.",
-                "sprites.json: base:nobody: block: '../any.png' is not a .png file in this pack.",
-                "sprites.json: base:nobody: idle: 'Sheets/any.png' is not a .png file in this pack.",
+                "sprites.json: base:nobody: block: '../any.png' is not a .png or .dds file in this pack.",
+                "sprites.json: base:nobody: idle: 'Sheets/any.png' is not a .png or .dds file in this pack.",
                 "sprites.json: unknown unit 'base:nobody'.",
             ],
             error.Problems.Distinct());
+    }
+
+    /// <summary>A pressed sheet goes to the graphics card as it is. Its frames of 40 x 30 pixels need 10 x 8 whole blocks.</summary>
+    [Fact]
+    public void A_pressed_sheet_has_to_be_complete()
+    {
+        WritePack();
+        byte[] sheet = Dds(width: 40, height: 32, blocks: 80 + 20 + 6 + 2 + 1 + 1);
+        Assert.Equal([], Problems(sheet));
+        Assert.Equal(["'sheets/any.dds' is 40 x 28 pixels. Its frames need 40 x 32, and no more than 8192 each way."], Problems(Dds(width: 40, height: 28, blocks: 70 + 20 + 6 + 2 + 1 + 1)));
+        string[] refused = ["'sheets/any.dds' is not a .dds file as the game makes them."];
+        Assert.Equal(refused, Problems(sheet[..^1]));
+        Assert.Equal(refused, Problems([.. sheet, 0]));
+        Assert.Equal(refused, Problems(sheet[..100]));
+        Assert.Equal(refused, Problems(With(at: 0, value: (byte)'d')));
+        Assert.Equal(refused, Problems(With(at: 128, value: 77)));
+        Assert.Equal(refused, Problems(With(at: 28, value: 1)));
+        Assert.Equal(refused, Problems(With(at: 19, value: 0xFF)));
+
+        byte[] With(int at, byte value) => [.. sheet[..at], value, .. sheet[(at + 1)..]];
+
+        string[] Problems(byte[] file)
+        {
+            const string Name = "sprites.json: base:light-infantry: idle: ";
+            Write("sheets/any.dds", string.Empty);
+            File.WriteAllBytes(Path.Combine(_folder, "sheets/any.dds"), file);
+            Write("sprites.json", Sprites("base:light-infantry", [.. FourMotions().Select(motion => motion.Replace(".png", ".dds"))]));
+            try
+            {
+                ContentLoader.Load(Folders.BaseContent, _folder);
+                return [];
+            }
+            catch (ContentException error)
+            {
+                return [.. error.Problems.Where(problem => problem.StartsWith(Name, StringComparison.Ordinal)).Select(problem => problem[Name.Length..]).Distinct()];
+            }
+        }
     }
 
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
@@ -770,6 +807,16 @@ public sealed class ContentTests : IDisposable
     {
         Write(file, string.Empty);
         File.WriteAllBytes(Path.Combine(_folder, file), [0x89, .. "PNG\r\n"u8, 0x1A, (byte)'\n', 0, 0, 0, 13, .. "IHDR"u8, 0, 0, 0, width, 0, 0, 0, height]);
+    }
+
+    /// <summary>An empty pressed sheet with all its smaller copies.</summary>
+    private static byte[] Dds(byte width, byte height, int blocks)
+    {
+        byte[] file = new byte[148 + (16 * blocks)];
+        "DDS "u8.CopyTo(file);
+        "DX10"u8.CopyTo(file.AsSpan(84));
+        (file[12], file[16], file[28], file[128]) = (height, width, 6, 98);
+        return file;
     }
 
     private void WritePack() => Write("pack.json", """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");

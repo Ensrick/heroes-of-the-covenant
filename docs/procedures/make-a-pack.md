@@ -94,10 +94,10 @@ a `beard`, for all of its troops.
 }]
 ```
 
-- **Sheets.** Every motion has eight views, and each of them is a `.png` file with all frames in rows, `columns` in a row.
-  Write its name exactly like the file, with the same capitals and with `/` after a folder.
-  `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a sheet have
-  the same size, and a sheet can be up to 8192 pixels wide and high.
+- **Sheets.** Every motion has eight views, and each of them is a `.png` file, or a `.dds` file made of one, with all
+  frames in rows, `columns` in a row. Write its name exactly like the file, with the same capitals and with `/` after a
+  folder. `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a
+  sheet have the same size, and a sheet can be up to 8192 pixels wide and high.
 - **Views.** The first one looks down to the right on the screen, and the others follow clockwise: down, down to the left,
   left, up to the left, up, up to the right, right.
 - **Camera.** It looks from 30 degrees above the ground, turned by 45 degrees, without perspective. A tile of the
@@ -120,8 +120,20 @@ a `beard`, for all of its troops.
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
 
-Sheets need much memory, four bytes for every pixel. Leave three or four empty pixels at every edge of a frame, or its
-neighbours shine through when the game shows it smaller, but no more than that. Leave out frames that nobody would miss.
+Sheets need much memory, more than five bytes for every pixel with their smaller copies. Leave three or four empty
+pixels at every edge of a frame, or its neighbours shine through when the game shows it smaller, but no more than that.
+Leave out frames that nobody would miss. When your pictures are done, press them into a quarter of the memory:
+
+```sh
+godot --headless --path game -- --press-sheets=/whole/path/of/your/pack
+```
+
+This needs the project and the editor of Godot, see [how to run the game from source](../../README.md#run-it). It writes
+a `.dds` file beside every `.png` and changes the names in `sprites.json`, and takes about a second for a large sheet.
+After that the game needs only the `.dds` files, so leave the others out of the pack that you give away. Keep them
+yourself: change those, and press again. Only sheets that are newer than their `.dds` file take time then. If you have
+pressed pictures already and give them another size, write the names with `.png` again before that.
+
 The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
 `base:dwarf-light-infantry`.
 
