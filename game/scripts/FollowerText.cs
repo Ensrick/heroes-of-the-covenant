@@ -22,7 +22,7 @@ internal static class FollowerText
         [
             place.Followers == 0 ? "No followers live here." : $"Followers here: {place.Followers}{sent}. {(idle == place.Followers ? "None of them work." : idle == 0 ? "All of them work." : $"{idle} of them have nothing to do.")}",
             arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
-            $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
+            $"Guards: {place.Guards.Count} of {campaign.RoomAt(place)}.",
             NewGuards(campaign, place),
             place.Followers == 0 ? string.Empty : WhereTheyGo(campaign, place),
         ];
@@ -65,12 +65,12 @@ internal static class FollowerText
             : kind switch
             {
                 PlaceKind.Village when place.KeepsEveryone => "Nobody leaves this village.",
-                PlaceKind.Village when isByHand => hasTown ? $"{stay} The others go to your closest town." : "They stay here, because you have no town.",
+                PlaceKind.Village when isByHand => hasTown ? $"{stay} The others go to your closest town." : "The followers stay here, because you have no town.",
                 PlaceKind.Village => $"{stay} The others go where there is work{(hasTown ? ", or to your closest town" : string.Empty)}.",
-                _ when isByHand => "They wait until you send them.",
+                _ when isByHand => "The followers wait until you send them.",
                 PlaceKind.Town => "Those with nothing to do leave when your turn ends: first for work elsewhere"
                     + (campaign.GuardsFrom(place).Count > 0 ? ", then to stand guard where it is wanted." : ". Nobody here has learned to stand guard."),
-                _ => "They stay here until you send them on.",
+                _ => "The followers stay here until you send them on.",
             };
     }
 }

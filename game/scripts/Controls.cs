@@ -17,7 +17,7 @@ internal static class Controls
     [
         ("Left click", "Select an army or a place"),
         ("Double click", "Enter a town or a village of your own"),
-        ("Right-click", "Show the way of the selected army. On the same tile again: go, or attack"),
+        ("Right-click", "Show the path of the selected army. On the same tile again: go, or attack"),
         ("S, or right-click on the selected army", "It stays where it is, even if it was on its way"),
         ("Click on a squad below", "Leave it behind when the army marches, or take it along"),
         ("Right-drag or middle-drag", "Move the view"),
