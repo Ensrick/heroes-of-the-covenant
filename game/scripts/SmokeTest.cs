@@ -2117,7 +2117,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Watch(() => view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]));
         Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
             $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
-        await WaitUntil(() => !GodotObject.IsInstanceValid(view) || !view.IsInsideTree() || view.HasSprites);
+        await WaitUntil(() => view.Battle.IsOver || view.HasSprites);
+        await RunUntil(view, () => view.Battle.IsOver);
+        await WaitUntil(() => main.CurrentBattle is null);
+        Check(!players.Any(player => player.IsDown), "whoever lay on the ground at the last blow has got up again");
+        await Choose("Continue");
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone) => RunUntil(view, () =>

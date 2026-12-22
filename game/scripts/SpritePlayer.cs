@@ -74,6 +74,10 @@ internal sealed class SpritePlayer : ISpriteState
     private float _sincePush = float.MaxValue;
     private float _sinceBusy = float.MaxValue;
     private int _blowsStruck;
+
+    /// <summary>As long as the battle says, and once it is over, until the time has passed.</summary>
+    private int _downMs;
+    private int _reelingMs;
     private int _longestDown;
     private int _longestReeling;
     private bool _wardsOff;
@@ -119,6 +123,9 @@ internal sealed class SpritePlayer : ISpriteState
 
     public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 
+    /// <summary>Whether it is alive and has been thrown down.</summary>
+    public bool IsDown => _downMs > 0;
+
     /// <summary>Whether a dead body has reached the ground.</summary>
     public bool HasFallen => Motion.Action == SpriteAction.Die && Frame >= Motion.Contact;
 
@@ -159,7 +166,8 @@ internal sealed class SpritePlayer : ISpriteState
     /// <param name="seconds">Time that has passed in the battle.</param>
     /// <param name="isInReach">Whether it can strike the enemy it fights.</param>
     /// <param name="isShooting">Whether it has an enemy to shoot at, and does.</param>
-    public void Move(float facing, float distance, float seconds, bool isInReach, bool isShooting)
+    /// <param name="isOver">Whether the last blow has fallen. No time passes in the battle then, but nobody stays on the ground.</param>
+    public void Move(float facing, float distance, float seconds, bool isInReach, bool isShooting, bool isOver)
     {
         // Whoever looks between two views does not flicker.
         if (Math.Abs(Mathf.AngleDifference(View * EighthOfATurn, facing)) > EighthOfATurn * 0.6f)
@@ -189,11 +197,14 @@ internal sealed class SpritePlayer : ISpriteState
 
         if (!_figure.IsAlive)
         {
+            (_downMs, _reelingMs) = (0, 0);
             Die(seconds);
             return;
         }
 
-        if (_figure.DownMs > 0)
+        int passed = Mathf.CeilToInt(seconds * 1000);
+        (_downMs, _reelingMs) = isOver ? (Math.Max(0, _downMs - passed), Math.Max(0, _reelingMs - passed)) : (_figure.DownMs, _figure.ReelingMs);
+        if (_downMs > 0)
         {
             LieOnTheGround();
             Forget();
@@ -201,7 +212,7 @@ internal sealed class SpritePlayer : ISpriteState
         }
 
         _longestDown = 0;
-        if (_figure.ReelingMs > 0)
+        if (_reelingMs > 0)
         {
             Reel();
             Forget();
@@ -228,7 +239,7 @@ internal sealed class SpritePlayer : ISpriteState
         else if (Flinch()
             || (isInReach && Blow(_blows[(_figure.Id + _blowsStruck + 1) % _blows.Length], -cooldown, halfABlow))
             || (isShooting && Blow(shot, -cooldown, halfAShot))
-            || Cast())
+            || (!isOver && Cast()))
         {
             _sinceBusy = 0;
         }
@@ -312,7 +323,7 @@ internal sealed class SpritePlayer : ISpriteState
 
     private void Reel()
     {
-        _longestReeling = Math.Max(_longestReeling, _figure.ReelingMs);
+        _longestReeling = Math.Max(_longestReeling, _reelingMs);
         SpriteMotion? motion = (_wardsOff ? Find(SpriteAction.Block) : null) ?? Find(SpriteAction.Stagger) ?? Find(SpriteAction.Flinch);
         if (motion is null)
         {
@@ -320,20 +331,20 @@ internal sealed class SpritePlayer : ISpriteState
             return;
         }
 
-        Show(motion, motion.Frames * (1 - ((float)_figure.ReelingMs / _longestReeling)));
+        Show(motion, motion.Frames * (1 - ((float)_reelingMs / _longestReeling)));
     }
 
     /// <summary>Falls, lies there and gets up again. Without pictures for that, a death shows how somebody falls, and backwards how they rise.</summary>
     private void LieOnTheGround()
     {
-        _longestDown = Math.Max(_longestDown, _figure.DownMs);
+        _longestDown = Math.Max(_longestDown, _downMs);
         SpriteMotion die = Always(SpriteAction.Die);
         SpriteMotion rise = Find(SpriteAction.Rise) ?? die;
         float most = MostOfAFall * _longestDown / 1000;
         int frames = _fall.Sum(part => part.Frames);
         float falling = Math.Min((float)frames / _sprites.FramesPerSecond, most);
         float rising = Math.Min(LengthOf(rise), most);
-        float left = _figure.DownMs / 1000f;
+        float left = _downMs / 1000f;
         float passed = (_longestDown / 1000f) - left;
         if (passed < falling)
         {
