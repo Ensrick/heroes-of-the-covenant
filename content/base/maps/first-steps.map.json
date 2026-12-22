@@ -282,15 +282,15 @@
       "loot": 0,
       "guards": [
         {
-          "unit": "base:bandit",
+          "unit": "base:restless-dead",
           "level": 1
         },
         {
-          "unit": "base:bandit",
+          "unit": "base:restless-dead",
           "level": 1
         },
         {
-          "unit": "base:outlaw-archer",
+          "unit": "base:restless-dead",
           "level": 1
         }
       ]
@@ -304,15 +304,15 @@
       "loot": 0,
       "guards": [
         {
-          "unit": "base:bandit",
+          "unit": "base:restless-dead",
           "level": 1
         },
         {
-          "unit": "base:bandit",
+          "unit": "base:restless-dead",
           "level": 1
         },
         {
-          "unit": "base:outlaw-archer",
+          "unit": "base:restless-dead",
           "level": 1
         }
       ]
@@ -394,7 +394,7 @@
       "loot": 0,
       "guards": [
         {
-          "unit": "base:bandit",
+          "unit": "base:goblin",
           "level": 1
         },
         {
@@ -412,7 +412,7 @@
       "loot": 0,
       "guards": [
         {
-          "unit": "base:bandit",
+          "unit": "base:goblin",
           "level": 1
         },
         {
