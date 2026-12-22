@@ -196,15 +196,17 @@ public sealed record OpponentRules(
 /// <param name="BandOdds">Chance per turn that a band sets out from one of the guarded lairs around a start, in basis points.</param>
 /// <param name="BandsPerStart">No more bands set out around a start while there are this many, nor anywhere while there are as many for every start.</param>
 /// <param name="TurnsPerTier">A lair sends out bands only after this many turns for each tier of danger it has.</param>
-/// <param name="TurnsPerLevel">After each of these, new creatures have one more level.</param>
+/// <param name="TurnsPerLevel">After each of these, new creatures have one more level, and so do those who hold a place that belongs to nobody.</param>
 /// <param name="Levels">What levels new creatures have at first, by how far their lair is from the closest start. The closest come first.</param>
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn to each side, in movement points over open ground.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
+/// <param name="TurnsPerSquad">After each of these, one more squad joins the creatures in every lair that has room for it.</param>
+/// <param name="SquadsPerTier">How many squads come together like that, for each tier of danger above the first. So nobody ever joins those closest to a start.</param>
 public sealed record WildRules(
     int RefillTurns, int BandOdds, int BandsPerStart, int TurnsPerTier, int TurnsPerLevel, IReadOnlyList<LevelRange> Levels, int FightOdds, int Range, int Roam,
-    int ArtifactTier);
+    int ArtifactTier, int TurnsPerSquad, int SquadsPerTier);
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>
 public sealed record LevelRange(int Distance, int Lowest, int Highest);

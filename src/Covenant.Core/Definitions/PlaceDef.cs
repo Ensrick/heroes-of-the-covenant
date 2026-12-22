@@ -33,7 +33,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price);
 
 /// <summary>A kind of place on the world map: what it gives to its owner, and who holds it at first.</summary>
 /// <param name="Tier">Danger, from 1 near a start to 4 far away. In random worlds everyone starts in a town of tier 1.</param>
-/// <param name="Guards">Who holds it in a random world until a player takes it. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>.</param>
+/// <param name="Guards">Who holds it in a random world until a player takes it. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>. Later they grow stronger, see <see cref="WildRules.TurnsPerLevel"/>.</param>
 /// <param name="Ceiling">The highest tier of buildings that it has room for. Nothing can be built where it is 0.</param>
 /// <param name="Income">Gold for its owner every turn.</param>
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>

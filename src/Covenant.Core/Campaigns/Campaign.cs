@@ -698,12 +698,21 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return each;
     }
 
-    /// <summary>A squad gains the experience of a higher level if it lacks it, and the level itself.</summary>
     private void RaiseTo(Squad squad, int level)
+    {
+        if (Strengthen(squad, level))
+        {
+            _events.Add(new SquadLevelled(squad.Id, level));
+        }
+    }
+
+    /// <summary>A squad gains the experience of a higher level if it lacks it, and the level itself.</summary>
+    /// <returns>Whether it had not reached that level yet.</returns>
+    internal bool Strengthen(Squad squad, int level)
     {
         if (level <= squad.Level)
         {
-            return;
+            return false;
         }
 
         // New health is added to each figure, so a level never makes a wounded squad worse off.
@@ -716,7 +725,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         squad.Experience = Math.Max(squad.Experience, Combat.ExperienceFor(Content.Rules, level));
         squad.Level = level;
-        _events.Add(new SquadLevelled(squad.Id, level));
+        return true;
     }
 
     private void RemoveIfEmpty(Army? army)
@@ -831,7 +840,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>Guards and bands rest, then the lairs stir. Nobody heals who is about to go hungry.</summary>
+    /// <summary>Guards and bands rest, those who belong to nobody grow stronger, and then the lairs stir. Nobody heals who is about to go hungry.</summary>
     private void BeginWildTurn()
     {
         Refresh(Player.Nobody);
@@ -841,6 +850,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Heal(squad, Content.Rules.HealingPerTurn);
         }
 
+        Wild.GrowStronger(this);
         Wild.StirLairs(this, _events);
     }
 
