@@ -10,6 +10,9 @@ public partial class WorldView : TileView
 {
     private const float TravellerHeight = 58;
 
+    /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
+    private const float HintHeight = TravellerHeight + 20;
+
     /// <summary>Up to which part of the strength of an army guards count as weaker, and up to which as about as strong.</summary>
     private const float WeakerUpTo = 0.66f;
     private const float EvenUpTo = 1.1f;
@@ -255,7 +258,7 @@ public partial class WorldView : TileView
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             DrawArmy(
                 foot, LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
-                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered);
+                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered, GoalColorOf(tile));
         }
 
         DrawTravellers(tile, centre);
@@ -318,11 +321,16 @@ public partial class WorldView : TileView
 
         // The map may have moved under a mouse that rests. What is new there shows in the next picture.
         PointAt(_mouse is { } at ? TileAt(at) : null);
-        if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
+        if (_hovered is { } tile)
         {
-            // Just above their signs.
-            Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
-            DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+            // Somebody else may be there now, or another army may be selected.
+            Point(CursorOn(tile));
+            if (Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
+            {
+                // Just above their signs.
+                Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
+                DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+            }
         }
 
         DrawNotes();

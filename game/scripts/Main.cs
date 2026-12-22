@@ -185,7 +185,7 @@ public partial class Main : Node
             return;
         }
 
-        if (IsArriving && !_dialog.Visible && !_world.IsMoving)
+        if (IsArriving && !_dialog.Visible && !IsSeenMoving)
         {
             _untilArrival -= delta;
             if (_untilArrival <= 0)
@@ -212,8 +212,10 @@ public partial class Main : Node
             ToggleFullScreen();
             GetViewport().SetInputAsHandled();
         }
-        else if (IsOrder(@event) && _world?.IsVisibleInTree() == true && !_dialog.Visible && SkipMarches())
+        else if (IsOrder(@event) && _world?.IsVisibleInTree() == true && !_dialog.Visible && SkipMarches()
+            && !@event.IsActionPressed("quick_save") && !@event.IsActionPressed("quick_load"))
         {
+            // Saving and loading work in front of an open window too.
             GetViewport().SetInputAsHandled();
         }
     }
@@ -237,11 +239,14 @@ public partial class Main : Node
     private void WhenArrived(Action then)
     {
         (_arrival, _untilArrival) = (then, ArrivalSeconds);
-        if (!_world.IsMoving)
+        if (!IsSeenMoving)
         {
             Arrive();
         }
     }
+
+    /// <summary>Behind the picture of a town the map stands still, so nobody would ever arrive there.</summary>
+    private bool IsSeenMoving => _world is { Visible: true, IsMoving: true };
 
     private void Arrive()
     {
@@ -650,12 +655,12 @@ public partial class Main : Node
         ShowGoal();
     }
 
-    /// <summary>The way that the selected army still has to go, if it has a goal.</summary>
+    /// <summary>The way that the selected army still has to go, if it has a goal and anybody marches there.</summary>
     private void ShowGoal()
     {
-        if (Selected is { } army && _goals.TryGetValue(army.Id, out GridPoint goal) && goal != army.Position)
+        if (Selected is { } army && _goals.TryGetValue(army.Id, out GridPoint goal) && goal != army.Position && Marching is { Count: > 0 } marching)
         {
-            _world.Plan = _session.View.PlanTravel(army, goal);
+            _world.Plan = _session.View.PlanTravel(army, goal, marching);
             _world.IsUnderWay = true;
         }
     }
@@ -668,6 +673,9 @@ public partial class Main : Node
         {
             _world.Refuse(tile, marching.Count > 0 ? "No way there" : "Everyone stays behind");
         }
+
+        // Whoever is left of an army with this goal still marches on by themselves.
+        _world.IsUnderWay = _goals.TryGetValue(army.Id, out GridPoint goal) && goal == tile;
 
         string plan = marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches");
         Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
@@ -695,6 +703,11 @@ public partial class Main : Node
         if (_world.Plan is { } plan)
         {
             ShowPath(army, plan.Path.Destination);
+        }
+        else
+        {
+            // The first to march again have the goal that the army had before everybody stayed.
+            ShowGoal();
         }
 
         // The swords at the places compare their guards with those who march.

@@ -46,10 +46,12 @@
 - Nobody has to wait for that picture. A click or a key first shows every army where it is already, and then does what
   it always does. While others move, it goes on to their next move. Whoever only moves the view or zooms lets them walk.
 - When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
-  to arrive. A click or a key opens it at once, and does nothing else.
+  to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
+  army, so the window opens there at once.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
-  battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
+  battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
+  something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - A right-click on the selected army lets it stay where it is, and then nobody asks about it.
 - Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
