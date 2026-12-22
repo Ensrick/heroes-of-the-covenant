@@ -210,7 +210,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         Check(state.Turn == 4 && army.Position == goal, "nobody asks about an army that was told to stay");
 
-        await SendTo(OpenStepsFrom(session.Truth, army.Position).First());
+        await SendTo((await OpenStepsFrom(session.Truth, army.Position)).First());
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
         await Press(Key.Space);
@@ -332,7 +332,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
 
-        GridPoint outside = OpenStepsFrom(campaign, army.Position).First();
+        GridPoint outside = (await OpenStepsFrom(campaign, army.Position)).First();
         await SendTo(outside);
         await EndTurn();
         await LookAt(temple);
@@ -368,8 +368,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.World.Plan is not null, "a right-click on another army shows the way there");
         await ClickOn(army.Position, above: 30);
         Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
-        await ClickOn(second.Position, above: 45);
-        Check(main.World.Selected == second, "a click on the roof of the temple means the temple, not the ground behind it");
+        Vector2 roof = main.World.ToScreen(second.Position, above: 30);
+        await Click(roof + new Vector2((main.World.ToScreen(second.Position).Y - roof.Y) * 0.9f, 0));
+        Check(main.World.Selected == second, "a click on the roof of the temple, beside the army before it, means the temple and not the ground behind it");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
         await Photograph("join");
         await ClickOn(army.Position, above: 30, MouseButton.Right);
@@ -382,7 +383,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Army army = session.HumanArmies.Single();
         GridPoint home = army.Position;
-        GridPoint next = OpenStepsFrom(session.Truth, home).First();
+        GridPoint next = (await OpenStepsFrom(session.Truth, home)).First();
         int squads = army.Squads.Count;
         int? lord = session.Truth.State.Players[session.HumanPlayer].Lord;
         await ClickOn(next, with: MouseButton.Right);
@@ -1584,10 +1585,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         session.RenewView();
     }
 
-    /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
     /// <summary>The same, but only tiles that the player can click on, because no place is drawn over them.</summary>
-    private IEnumerable<GridPoint> OpenStepsFrom(Campaign campaign, GridPoint point) => StepsFrom(campaign, point).Where(main.World.IsOpen);
+    private async Task<List<GridPoint>> OpenStepsFrom(Campaign campaign, GridPoint point)
+    {
+        await LookAt(point);
+        return [.. StepsFrom(campaign, point).Where(main.World.IsOpen)];
+    }
 
+    /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
     private static IEnumerable<GridPoint> StepsFrom(Campaign campaign, GridPoint point) =>
         Torus.Directions.Where(direction => campaign.Map.CanStep(point, direction))
             .Select(direction => campaign.Map.Grid.Offset(point, direction))
@@ -1674,9 +1679,17 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left, bool release = true)
     {
+        await LookAt(tile);
+        await Click(Shown.ToScreen(tile, above), with, release);
+    }
+
+    /// <summary>Nobody can click on what the picture does not show yet.</summary>
+    private async Task LookAt(GridPoint tile)
+    {
         await NextFrames();
         Shown.Focus(tile);
-        await Click(Shown.ToScreen(tile, above), with, release);
+        await NextFrames();
+        await WaitUntil(() => !Shown.IsMoving);
     }
 
     /// <summary>The first right-click shows the way, the second goes.</summary>

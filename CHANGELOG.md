@@ -17,7 +17,7 @@ and maps carry their own format versions.
   the new options of the menu.
 - The map shows land, buildings and figures instead of coloured tiles, boxes and round signs: woods, hills, mountains,
   shores and roads, towns with walls, and armies as their leader beside a flag with the number of squads. Armies walk to
-  their goal, and the view follows them.
+  their goal, and the view follows those that you send.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
   round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
@@ -116,9 +116,9 @@ and maps carry their own format versions.
 - Merchants carry at most half of the artifacts when they set out, so that the lairs keep the others in worlds for many
   players.
 - Mercenaries and merchants walk the map, along the cheapest way to the place that they visit next, and arrive in the
-  time that chance gave them. Whoever sees their tile sees them, as a pennant for a band and a sack for a merchant, and
-  learns which they are from a click or the mouse. Only the owner of the place where they stay knows more. Saves have
-  format 23.
+  time that chance gave them. Whoever sees their tile sees them, as a soldier for a band and somebody with a sack for a
+  merchant, and learns which they are from a click or the mouse. Only the owner of the place where they stay knows more.
+  Saves have format 23.
 - F11 or Alt+Enter switches between window and full screen, and the game remembers it.
 - Creatures to recruit. The circles of the mages' guild call them, and faith and culture decide who comes. Goblins and
   wolf riders serve Chaos with the barracks and the stables.

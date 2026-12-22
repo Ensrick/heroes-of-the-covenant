@@ -43,7 +43,8 @@ bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to ke
 ## How the world is drawn
 
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
-like any other place. The furthest zoom is limited so that no tile can appear twice on screen.
+like any other place. The furthest zoom is limited so that every tile on the screen is nearer to its middle than any copy of
+it. So no tile appears twice, and what stands on a tile is always drawn where its land is.
 
 `LandLayer` holds the land in square patches. `LandPainter` paints each of them once, and after that the graphics card only
 moves them. A patch is painted again when something in it looks different, like land that comes in sight. `TileView` draws

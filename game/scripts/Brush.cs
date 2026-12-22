@@ -37,6 +37,27 @@ internal sealed class Brush
         _corners.Clear();
     }
 
+    /// <summary>How much has been painted so far.</summary>
+    public int Mark => _corners.Count;
+
+    /// <summary>Whether something that was painted between two marks covers a point of the view.</summary>
+    public bool Covers(Vector2 point, (int From, int To) part)
+    {
+        for (int corner = part.From; corner < part.To; corner += 3)
+        {
+            (Vector2 first, Vector2 second, Vector2 third) = (_points[_corners[corner]], _points[_corners[corner + 1]], _points[_corners[corner + 2]]);
+            float one = (second - first).Cross(point - first);
+            float two = (third - second).Cross(point - second);
+            float three = (first - third).Cross(point - third);
+            if ((one >= 0 && two >= 0 && three >= 0) || (one <= 0 && two <= 0 && three <= 0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void DrawOn(CanvasItem item) => DrawOn(item.GetCanvasItem());
 
     public void DrawOn(Rid item)

@@ -50,11 +50,11 @@ a `beard`, for all of its troops.
 ### What land and places look like
 
 The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
-`peaks`, `reeds`, `road` or `water`. Its `color` is that of the ground, and of the trees and rocks on it. A road becomes a
-line to the roads beside it, and water gets a shore.
+`peaks`, `reeds`, `road` or `water`. Without it the ground is `plain`, also that of a sea. Its `color` is that of the ground,
+and of the trees and rocks on it. A road becomes a line to the roads beside it, and water gets a shore.
 
 `shape` in the record of a place is `castle`, `town`, `village`, `temple`, `cave`, `camp`, `mound` or `fort`. Without it a
-place looks like others of its `kind`.
+town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with.

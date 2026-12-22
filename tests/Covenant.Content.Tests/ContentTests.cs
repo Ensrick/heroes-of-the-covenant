@@ -200,7 +200,8 @@ public sealed class ContentTests : IDisposable
         GameContent content = ContentLoader.Load(Folders.BaseContent);
         Assert.DoesNotContain(content.Terrains.Values, terrain => terrain.Shape == LandShape.Plain);
         Assert.All(content.Terrains.Values.Where(terrain => !terrain.IsPassable), terrain => Assert.Equal(LandShape.Water, terrain.Shape));
-        Assert.Equal(Enum.GetValues<PlaceShape>().Order(), content.Places.Values.Select(place => place.Look).Distinct().Order());
+        Assert.Equal(Enum.GetValues<PlaceShape>().Order(), content.Places.Values.Select(place => place.Appearance).Distinct().Order());
+        Assert.Equal((PlaceShape.Village, PlaceShape.Temple), (content.Places["base:village"].Appearance, content.Places["base:temple"].Appearance));
 
         WritePack();
         Write("places.json", """
@@ -208,7 +209,7 @@ public sealed class ContentTests : IDisposable
              { "id": "mod:tower", "name": "Tower", "kind": "lair", "shape": "fort", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
             """);
         GameContent changed = ContentLoader.Load(Folders.BaseContent, _folder);
-        Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Look, changed.Places["mod:tower"].Look));
+        Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
     }
 
     /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>

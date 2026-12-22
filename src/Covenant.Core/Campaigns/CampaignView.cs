@@ -399,8 +399,11 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
         Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, point) <= watcher.Sight);
 
     /// <summary>Whether a player can see an army where it stands.</summary>
-    public bool Sees(int player, Army army) => army.Owner == player
-        || Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, army.Position) <= Math.Min(watcher.Sight, VisibilityOf(army.Squads)));
+    public bool Sees(int player, Army army) => Sees(player, army, army.Position);
+
+    /// <summary>Whether a player could see an army if it stood on this tile.</summary>
+    public bool Sees(int player, Army army, GridPoint at) => army.Owner == player
+        || Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, at) <= Math.Min(watcher.Sight, VisibilityOf(army.Squads)));
 
     /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from the next tile.</summary>
     public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed

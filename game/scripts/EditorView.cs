@@ -11,8 +11,6 @@ internal sealed partial class EditorView : TileView
     private readonly GameContent _content;
     private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands = [];
 
-    /// <summary>Tiles that lie under a place.</summary>
-    private readonly HashSet<GridPoint> _bare = [];
     private readonly Dictionary<GridPoint, MapSite> _sites = [];
     private readonly Dictionary<GridPoint, MapStart> _starts = [];
     private readonly Dictionary<GridPoint, MapEvent> _events = [];
@@ -42,7 +40,6 @@ internal sealed partial class EditorView : TileView
             _map = value;
             _grid = new Torus(value.Rows[0].Length, value.Rows.Count);
             _lands.Clear();
-            _bare.Clear();
             _sites.Clear();
             _starts.Clear();
             _events.Clear();
@@ -55,10 +52,10 @@ internal sealed partial class EditorView : TileView
             foreach (MapSite site in value.Sites)
             {
                 GridPoint at = new(site.X, site.Y);
-                PlaceShape shape = _content.Places[site.Place].Look;
                 _sites[at] = site;
-                _bare.UnionWith(_grid.TilesWithin(at, 4 * Torus.DiagonalStep).Where(tile => IsUnder(shape, _grid.Delta(at, tile))));
             }
+
+            Cover([.. _sites.Select(site => (site.Key, _content.Places[site.Value.Place].Appearance))]);
 
             foreach (MapStart start in value.Starts)
             {
@@ -85,6 +82,9 @@ internal sealed partial class EditorView : TileView
         }
     }
 
+    /// <summary>Whether a click changes the ground, and not what stands on it.</summary>
+    public bool PaintsLand { get; set; } = true;
+
     protected override Torus Grid => _grid;
 
     protected override IEnumerable<GridPoint> Occupied => _brush.Concat(_sites.Keys).Concat(_starts.Keys).Concat(_events.Keys);
@@ -94,16 +94,11 @@ internal sealed partial class EditorView : TileView
     private protected override Land LandOf(GridPoint tile)
     {
         (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
-        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: _bare.Contains(tile));
+        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
-        if (_brush.Contains(tile))
-        {
-            DrawFrame(centre, Colors.White);
-        }
-
         if (PlaceOn(tile) is { } shape)
         {
             MapSite site = _sites[tile];
@@ -114,7 +109,7 @@ internal sealed partial class EditorView : TileView
         {
             (UnitDef Unit, int Level)[] squads = [.. start.Squads.Select(squad => (_content.Units[squad.Unit], squad.Level))];
             bool hasLord = squads.Any(squad => squad.Unit.Role == UnitRole.Champion);
-            Vector2 foot = FootOf(tile, centre);
+            Vector2 foot = FootOfArmy(tile, centre);
             UnitDef? leader = squads.Length > 0 ? LeaderOf(squads) : null;
             DrawArmy(foot, leader?.Look ?? LookDef.Of(leader?.Role ?? UnitRole.Infantry), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
             Sign(() => DrawLabel(foot + new Vector2(0, 26), start.Faction.Name, 14, Colors.White));
@@ -127,14 +122,26 @@ internal sealed partial class EditorView : TileView
         }
     }
 
-    protected override bool IsOnFigure(GridPoint tile, Vector2 centre, Vector2 point) =>
-        (_events.ContainsKey(tile) && IsOnSign(centre, point)) || (_starts.ContainsKey(tile) && IsOnArmy(FootOf(tile, centre), point));
+    protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Appearance : null;
 
-    protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Look : null;
+    /// <summary>What a click would change, in front of everything.</summary>
+    protected override void DrawOnTop()
+    {
+        foreach (GridPoint tile in _brush)
+        {
+            Vector2 centre = NearestCentreOf(tile);
+            if (!PaintsLand && PlaceOn(tile) is { } shape)
+            {
+                DrawFrame(centre, Colors.White, FrameAround(shape));
+            }
+            else
+            {
+                DrawFrame(centre, Colors.White);
+            }
+        }
+    }
 
-    private Vector2 FootOf(GridPoint tile, Vector2 centre) => FootOfArmy(tile, centre, PlaceOn(tile) is { } shape ? (tile, shape) : null);
-
-    protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);
+    protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(PointedAt(at), true);
 
     protected override void OnRightClick(Vector2 at) => Opened?.Invoke(TileAt(at));
 
@@ -148,8 +155,11 @@ internal sealed partial class EditorView : TileView
             }
         }
 
-        MoveBrush(GroundAt(now));
+        MoveBrush(PointedAt(now));
     }
+
+    /// <summary>Land lies under everything. Whatever else is put on the map is put where the mouse points, also at the roof of a place.</summary>
+    private GridPoint PointedAt(Vector2 at) => PaintsLand ? GroundAt(at) : TileAt(at);
 
     private void MoveBrush(GridPoint tile)
     {

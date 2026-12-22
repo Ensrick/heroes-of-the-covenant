@@ -51,7 +51,8 @@ public sealed record PlaceDef(
 {
     public const int HighestTier = 4;
 
-    public PlaceShape Look => Shape ?? Kind switch
+    /// <summary>Its shape, or what its kind usually looks like.</summary>
+    public PlaceShape Appearance => Shape ?? Kind switch
     {
         PlaceKind.Town => PlaceShape.Town,
         PlaceKind.Village => PlaceShape.Village,
