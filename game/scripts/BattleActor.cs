@@ -113,7 +113,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         {
             // Nobody stays pale for as long as the battle is paused.
             (_pose.Flash, _isStruck) = (0, false);
-            Sprite?.Move(_pose.Facing, 0, 0, isClose, isShooting: false);
+            Sprite?.Move(_pose.Facing, 0, 0, isClose, isShooting: false, battle.IsOver);
             return;
         }
 
@@ -168,7 +168,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
         Approach(ref _pose.Shade, figure.IsAlive ? 0 : 1, 1);
 
-        Sprite?.Move(_pose.Facing, step.Length(), seconds, isClose, _pose.Shoots && victim is not null);
+        Sprite?.Move(_pose.Facing, step.Length(), seconds, isClose, _pose.Shoots && victim is not null, battle.IsOver);
         bool isLying = IsDead ? LiesDead : _fall >= 1;
         (HasJustLanded, _wasLying) = (isLying && !_wasLying, isLying);
 
