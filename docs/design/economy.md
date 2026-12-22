@@ -71,8 +71,9 @@ more raw good into goods instead, like a row of bakers for flour, see [Local eco
 
 **Provisional**
 
-- What a squad needs every turn, not counting food, adds up to about a twentieth of its price. Many figures need more drink, and heavy
-  armour needs more armaments. Creatures that only come with magic live on crystal, and most of them drink as well.
+- What a squad needs every turn, not counting food, adds up to about a twentieth of its price. Many figures need more
+  drink, and heavy armour needs more armaments. Creatures that only come with magic live on crystal, and most of them
+  drink as well.
 - Levels change nothing, so veterans pay off. [Guards](settlements.md#garrisons) need a tenth of what they would need
   in an army.
 - A [lord](world.md#lords) needs nothing either, and the other squads in their army need 15% less.
@@ -114,9 +115,10 @@ numbers are in the files of the units.
 
 - Food trades at half the price of the other goods, both ways: two units of it are worth as much as one of drink, however
   many there are. So 20 left over bring 10 gold, and 20 missing cost 12.
-- Ten followers eat one food per turn, at home and on their way, rounded up for the whole realm. A squad eats at least as
-  much as it drinks: 3 to 5 on foot, 8 or 9 for riders, and 4 to 10 for beasts and giants. Champions, the undead and creatures of stone eat nothing. Guards
-  and armies at a place of their side need less food, as they need less of everything.
+- Ten followers eat one food per turn, at home and on their way, rounded up for the whole realm. A squad eats at least
+  as much as it drinks: 3 to 5 on foot, 8 or 9 for riders, and 4 to 10 for beasts and giants. Champions, the undead and
+  creatures of stone eat nothing. Guards and armies at a place of their side need less food, as they need less of
+  everything.
 - Hunger strikes in proportion to the part of all food that is missing. If there is none at all, each follower, at home or
   on their way, leaves with a chance of 20% and starves with a chance of 10%, and every soldier who eats loses 20% of
   their full health. If half of it is missing, all of that is half as much. Guards suffer like armies, and do not heal
@@ -124,11 +126,11 @@ numbers are in the files of the units.
 - Whoever leaves for hunger is gone. They do not turn up in the settlements of others yet.
 - The warning comes whenever a turn is about to end without enough food and gold for the next one, after all armies with a
   goal have marched on, and also for those who have turned off the other question.
-- The computer buys no building that would leave too little gold for food. Whoever is short of gold looks for places that pay
-  first, see [the computer player](world.md#the-computer-player).
+- The computer buys no building that would leave too little gold for food. Whoever is short of gold looks for places
+  that pay first, see [the computer player](world.md#the-computer-player).
 
-The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` and `yields` of units,
-places and buildings.
+The numbers are `foodPrice` in `trade` and `food` in `content/base/rules.json`, and `food` in `needs` and `yields` of
+units, places and buildings.
 
 ## Local economies
 
@@ -240,8 +242,8 @@ crystal out of nothing. **Nothing of what follows is built yet.**
 **Decided.** Fame, or renown, is a rating that attracts followers. They work, join armies and guard places, and all of
 them eat and drink. What else holds for them is told under [Settlements](settlements.md#followers).
 
-**Built**: fame, the followers that it brings, the follower that every recruit takes, and the food that they eat. Work, and
-drink for followers, are **not built yet**.
+**Built**: fame, the followers that it brings, the follower that every recruit takes, and the food that they eat. Work,
+and drink for followers, are **not built yet**.
 
 **Provisional**
 

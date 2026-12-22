@@ -33,13 +33,14 @@ Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for th
 guild, so there is no separate research. Of step 10, you can put together any faction and choose a rival. Blends have no
 spells, creatures or troops of their own yet, because the designer decides about them. Steps 12 and 13 are built, the
 towns of step 14 have pictures that do not differ by culture, faith and land yet, and step 15 with three heroes that all
-factions share. Step 16 is built. Of step 17, fame brings followers to the villages, they travel to the towns, every recruit takes one, and they
-guard the places of their side, also where the player sends them. The player hears what happens to them on the way and
-can show their ways. Everybody eats, and goes hungry without food and gold. Work and villages that grow come next. Of step 20, mercenaries and merchants visit every player
-in turn, and the campaigns report counts the visits of each. Patrols and legendary creatures come later. What is
-decided about steps 14 to 23 is told under
-[Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
+factions share. Step 16 is built. Of step 17, fame brings followers to the villages, they travel to the towns, every
+recruit takes one, and they guard the places of their side, also where the player sends them. The player hears what
+happens to them on the way and can show their ways. Everybody eats, and goes hungry without food and gold. Work and
+villages that grow come next. Of step 20, mercenaries and merchants visit every player in turn, and the campaigns report
+counts the visits of each. Patrols and legendary creatures come later. What is decided about steps 14 to 23 is told
+under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 
-Later: more factions, sieges with walls to fight on, diplomacy, music, final art and final sounds. The sounds of now are free ones that stand in for them.
+Later: more factions, sieges with walls to fight on, diplomacy, music, final art and final sounds. The sounds of now are
+free ones that stand in for them.

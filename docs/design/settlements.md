@@ -43,8 +43,8 @@ Below the picture the same screen shows two parts side by side, or below each ot
 
 - **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
   Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
-  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one of them at a
-  time.
+  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one
+  of them at a time.
 - **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
   A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
   that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
@@ -129,8 +129,8 @@ screen.
 - Everyone should be able to do without one of the districts, but not without noticing. [Balance](balance.md) says how
   that is measured.
 
-**Not built yet**: architects and the castle. They wait for wood and stone, and for sieges. Provisions have no butcher and no
-fishmonger yet, because they wait for the places that raise cattle and catch fish.
+**Not built yet**: architects and the castle. They wait for wood and stone, and for sieges. Provisions have no butcher
+and no fishmonger yet, because they wait for the places that raise cattle and catch fish.
 
 **Open**: if a town has to grow before it has room for the higher tiers, and which of them a smaller town can reach in the
 end. How sieges work, with walls to fight on.
@@ -278,14 +278,14 @@ When a place is conquered, whatever kind of place it is:
 - They stay with their side. Only those whom you send away leave it.
 
 **Built**: followers in every settlement, fame that brings new ones to the villages, their journeys to the towns, the
-follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food that all of them eat. At the end
-of each turn followers with nothing to do go to the defence of towns, and last to that of other places, see
-[Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live at or guard a place
-of their own, or away to a place of others. What the player has decided stays as it is, and the player can turn off
-where followers go at the end of the turn. Only the owner knows how many followers a place has and who is on the way.
-The owner hears when their followers arrive, go on, are lost or flee, and can show their ways on the map. Squads that
-fall in a battle are the ones who fell in the siege, so nobody else is lost then. [Mercenaries](#travellers) take no
-follower.
+follower that every squad and hero takes, the guards that they become, the flight from a conquered place, and the food
+that all of them eat. At the end of each turn followers with nothing to do go to the defence of towns, and last to that
+of other places, see [Garrisons](#garrisons). The player can also send followers with nothing to do themselves: to live
+at or guard a place of their own, or away to a place of others. What the player has decided stays as it is, and the
+player can turn off where followers go at the end of the turn. Only the owner knows how many followers a place has and
+who is on the way. The owner hears when their followers arrive, go on, are lost or flee, and can show their ways on the
+map. Squads that fall in a battle are the ones who fell in the siege, so nobody else is lost then.
+[Mercenaries](#travellers) take no follower.
 
 **Decided, not built yet**: work, deciding yourself who works where, and mines. A Great Temple has no creatures of
 its own yet, so those of the mages' guild come there. Villages do not grow into towns yet either, see
@@ -387,11 +387,11 @@ less than in an army. A squad that falls takes its follower along, and only a fo
 The guilds of a town decide whom its followers guard as, at the level of its recruits, and the guards rise with it. A
 place without a guild gets its guards from a town. At the end of every turn followers with nothing to do set out to
 stand guard, and they need a turn at least to arrive. The panel of a place tells who guards there, how much room it has,
-and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves,
-turn off where followers go at the end of the turn, and let a guard join the army at its place for the price of a
-recruit, all of it on the [screen of a town](#towns) too. The computer goes by the same rules, but does not send followers itself yet. Armies that stay at a place of
-their own need less, and the panel of the place says so. The view of the ways of followers shows those who are on the
-way to stand guard, see [Followers](#followers).
+and, for its owner, who is on the way to guard it. The player can also send followers to guard a place themselves, turn
+off where followers go at the end of the turn, and let a guard join the army at its place for the price of a recruit,
+all of it on the [screen of a town](#towns) too. The computer goes by the same rules, but does not send followers itself
+yet. Armies that stay at a place of their own need less, and the panel of the place says so. The view of the ways of
+followers shows those who are on the way to stand guard, see [Followers](#followers).
 
 **Decided, not built yet**: heroes and creatures as guards. Workers.
 
