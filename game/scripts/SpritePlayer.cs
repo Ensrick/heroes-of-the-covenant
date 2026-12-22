@@ -8,20 +8,20 @@ namespace Covenant.Game;
 /// <summary>Which picture shows somebody at the moment.</summary>
 internal interface ISpriteState
 {
-    SpriteDef Sprites { get; }
+    public SpriteDef Sprites { get; }
 
     /// <summary>How much wider and higher somebody is than in the pictures.</summary>
-    Vector2 Size { get; }
+    public Vector2 Size { get; }
 
-    SpriteMotion Motion { get; }
+    public SpriteMotion Motion { get; }
 
-    int Frame { get; }
+    public int Frame { get; }
 
     /// <summary>Number of the direction from which it is seen.</summary>
-    int View { get; }
+    public int View { get; }
 
     /// <summary>The last frame whose sheet was there. It shows until the next one has been loaded.</summary>
-    (SpriteSheet Sheet, int Frame)? Shown { get; set; }
+    public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 }
 
 /// <summary>
