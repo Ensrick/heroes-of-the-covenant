@@ -163,11 +163,14 @@ internal sealed class TownPlan
         }
     }
 
-    /// <summary>The names of the front row stand below it.</summary>
+    /// <summary>Whether a point lies on one of the lots.</summary>
+    public bool IsOnLot(Vector2 at) => Array.Exists(_lots, lot => Between(at, lot.Centre) < lot.Reach);
+
+    /// <summary>The names of the front row stand at its front corners or below them.</summary>
     private bool IsUnderName(Vector2 at, int lot)
     {
         Vector2 corner = _lots[lot].Centre + new Vector2(0, _lots[lot].Reach * Ground.TileHeight);
-        return Math.Abs(at.X - corner.X) < 110 && at.Y > corner.Y && at.Y < corner.Y + 50;
+        return Math.Abs(at.X - corner.X) < 110 && at.Y > corner.Y - 30 && at.Y < corner.Y + 50;
     }
 
     /// <summary>How far down the middle of something can be at most that stands behind everything else.</summary>

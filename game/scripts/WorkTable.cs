@@ -15,8 +15,10 @@ public sealed partial class WorkTable : GridContainer
 
     /// <summary>Enough for most industries, so that whatever stands behind the words begins at the same place in each line.</summary>
     private const int LeastWords = 130;
-    private static readonly StyleBoxFlat CardGround = Ground();
 
+    /// <summary>With more than this, a card would be wider than the strip is with the largest text.</summary>
+    private const int MostWords = 190;
+    private static readonly StyleBoxFlat CardGround = Ground();
 
     private readonly List<Row> _rows = [];
 
@@ -38,7 +40,6 @@ public sealed partial class WorkTable : GridContainer
     /// <summary>The numbers of the player, in the order of the lines.</summary>
     public IEnumerable<SpinBox> Fields => _rows.Select(row => row.Count);
 
-
     /// <param name="followers">How many live in the town.</param>
     /// <param name="isByHand">Whether the player sends all followers, so that nobody goes anywhere by themselves.</param>
     public void Fill(GameContent content, IReadOnlyList<Industry> industries, int followers, bool isByHand)
@@ -55,8 +56,12 @@ public sealed partial class WorkTable : GridContainer
             row.Wanted = industry.Wanted;
             string made = EffectText.Amounts(industry.Workers * industry.Income, industry.Yields.Each(amount => industry.Workers * amount));
             string each = EffectText.Amounts(industry.Income, industry.Yields);
-            row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(industry.Wanted > industry.Workers ? $", you want {industry.Wanted} here" : string.Empty)}";
-            row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}.";
+            bool isShort = industry.Wanted > industry.Workers;
+            row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(isShort ? $", {industry.Wanted} wanted" : string.Empty)}";
+            row.About.TooltipText = $"Every follower who works here makes {each} each turn. There is room for {industry.Places}."
+                + (isShort ? $"\nYou want {industry.Wanted} here, but there are not enough followers for that." : string.Empty);
+            Vector2 words = row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size"));
+            row.About.CustomMinimumSize = new Vector2(Math.Clamp(MathF.Ceiling(words.X), LeastWords, MostWords), 0);
 
             // Whom the player has sent to work elsewhere in the town cannot work here too.
             int elsewhere = lines.Where(other => other != industry && other.Wanted is not null).Sum(other => other.Workers);
@@ -86,7 +91,7 @@ public sealed partial class WorkTable : GridContainer
         _rows.Clear();
         foreach (string district in lines.Select(industry => industry.District))
         {
-            Label about = new() { CustomMinimumSize = new Vector2(LeastWords, 0), MouseFilter = MouseFilterEnum.Stop };
+            Label about = new() { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Stop };
             PlacesBar places = new();
             SpinBox count = Widgets.NumberField(0, 0, 1);
             count.SizeFlagsVertical = SizeFlags.ShrinkCenter;

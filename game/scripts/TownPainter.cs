@@ -29,6 +29,10 @@ internal sealed class TownPainter
 {
     private const float WallHeight = 34;
     private const float PersonSize = 0.3f;
+    private const float TreeSize = 0.62f;
+
+    /// <summary>How far the crown of a tree reaches up, in tiles for every tile that it is large.</summary>
+    private const float Crown = 0.85f;
 
     /// <summary>The houses of a town in which nobody lives any more.</summary>
     private const int FewestHouses = 9;
@@ -52,6 +56,7 @@ internal sealed class TownPainter
 
     /// <summary>The bare earth of plots where nothing stands yet, which is on the ground.</summary>
     private readonly List<(int Lot, int Plot, int From, int To)> _squares = [];
+    private readonly List<(int Lot, int Plot, Rect2 Place)> _buildings = [];
     private Vector2 _origin;
     private float _scale = 1;
 
@@ -66,6 +71,9 @@ internal sealed class TownPainter
 
     /// <summary>What stands on it.</summary>
     public Brush Over => _things;
+
+    /// <summary>Every building on the lots, and what it covers of the screen.</summary>
+    public IReadOnlyList<(int Lot, int Plot, Rect2 Place)> Buildings => _buildings;
 
     /// <param name="origin">Where zero of the plan is on the screen.</param>
     /// <param name="scale">Points of the screen for one of the view.</param>
@@ -83,6 +91,7 @@ internal sealed class TownPainter
         _things.Clear();
         _parts.Clear();
         _squares.Clear();
+        _buildings.Clear();
         (_origin, _scale) = (origin, scale);
         _ground.Move(origin, scale);
         _things.Move(origin, scale);
@@ -324,6 +333,7 @@ internal sealed class TownPainter
                 if (plot.State == PlotState.Built)
                 {
                     _scenery.Building(shape, at, size, plot.Tier, plot.Use, plot.Extends, owner);
+                    _buildings.Add((lot, own, _things.BoundsOf((from, _things.Mark))));
                 }
                 else if (plot.State != PlotState.Waiting)
                 {
@@ -362,9 +372,14 @@ internal sealed class TownPainter
             }
             else if (hash / 97 % 5 < 3)
             {
-                // Houses stand in rows. Trees do not.
-                Vector2 grows = Ground.FromView(spot + new Vector2((hash / 7 % 29) - 14, (hash / 211 % 13) - 6));
-                things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, 0.62f + (hash % 7 * 0.03f), new Color("4d7a3c"), (int)(hash % 4 * 4)))));
+                // Houses stand in rows. Trees do not, and none of them hides what lies on a lot behind it.
+                Vector2 foot = spot + new Vector2((hash / 7 % 29) - 14, (hash / 211 % 13) - 6);
+                float size = TreeSize + (hash % 7 * 0.03f);
+                if (!plan.IsOnLot(foot + Ground.ToView(0, 0, Crown * size)))
+                {
+                    Vector2 grows = Ground.FromView(foot);
+                    things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, size, new Color("4d7a3c"), (int)(hash % 4 * 4)))));
+                }
             }
         }
 

@@ -65,6 +65,12 @@ internal sealed partial class TownPicture : Control
     /// <summary>What the plate says about the plot that the player has clicked on, or nothing while it does not show.</summary>
     internal string Plate => _plate.Visible ? _plate.Words : string.Empty;
 
+    /// <summary>Where the plate is on the screen.</summary>
+    internal Rect2 PlaceOfPlate => _plate.GetGlobalRect();
+
+    /// <summary>What each building covers of the screen.</summary>
+    internal IEnumerable<Rect2> Buildings => _painter.Buildings.Select(building => new Rect2(GlobalPosition + building.Place.Position, building.Place.Size));
+
     /// <summary>The names of all districts, in the order of their numbers.</summary>
     internal IReadOnlyList<Button> Names => _names;
 
@@ -205,6 +211,11 @@ internal sealed partial class TownPicture : Control
             PlaceName(number);
         }
 
+        foreach (Button name in _names)
+        {
+            MoveAside(name);
+        }
+
         ShowPlate();
         QueueRedraw();
     }
@@ -227,6 +238,33 @@ internal sealed partial class TownPicture : Control
         name.Position = new Vector2(middle.X - (name.Size.X / 2), Math.Max(free + 1, ((free + corner) / 2) - (name.Size.Y / 2))).Round();
     }
 
+    /// <summary>
+    /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name stands
+    /// beside it, unless something else is in the way there.
+    /// </summary>
+    private void MoveAside(Button name)
+    {
+        Rect2 usual = name.GetRect();
+        Rect2[] behind = [.. _painter.Buildings.Select(building => building.Place).Where(place => place.Intersection(usual).Area > usual.Area / 4)];
+        if (behind.Length == 0)
+        {
+            return;
+        }
+
+        const float Gap = 3;
+        Rect2 shown = new(Vector2.Zero, Size);
+        Rect2[] others = [.. _names.Where(other => other != name).Select(other => other.GetRect())];
+        foreach (float x in (float[])[behind.Min(place => place.Position.X) - Gap - usual.Size.X, behind.Max(place => place.End.X) + Gap])
+        {
+            Rect2 aside = new(new Vector2(x, usual.Position.Y).Round(), usual.Size);
+            if (shown.Encloses(aside) && !Array.Exists(others, other => aside.Intersects(other)) && _painter.Buildings.All(building => building.Place.Intersection(aside).Area < aside.Area / 4))
+            {
+                name.Position = aside.Position;
+                return;
+            }
+        }
+    }
+
     private void Press(InputEventMouseButton click)
     {
         if (_painter.PlotAt(click.Position) is not { } plot)
@@ -239,20 +277,20 @@ internal sealed partial class TownPicture : Control
             return;
         }
 
-        // Whoever clicks twice without a pause has not read yet what it costs.
-        if (_asked == plot && _lots[plot.Lot].Plots[plot.Plot].State == PlotState.Offered)
+        if (_asked != plot || _lots[plot.Lot].Plots[plot.Plot].State != PlotState.Offered)
         {
-            if (!click.DoubleClick)
-            {
-                _asked = null;
-                Build(plot.Lot, plot.Plot);
-            }
-
-            return;
+            _asked = plot;
+            Choose(plot.Lot);
+        }
+        else if (!click.DoubleClick)
+        {
+            // Whoever clicks twice without a pause has not read yet what it costs.
+            _asked = null;
+            Build(plot.Lot, plot.Plot);
         }
 
-        _asked = plot;
-        Choose(plot.Lot);
+        // The list has new buttons now, and the mouse has not moved.
+        Points(_pointedPlot);
     }
 
     private void ChooseLot(int lot)
@@ -261,7 +299,10 @@ internal sealed partial class TownPicture : Control
         Choose(lot);
     }
 
-    /// <summary>Beside the plot that the player has clicked on, above what stands there.</summary>
+    /// <summary>
+    /// Beside the plot that the player has clicked on, where it hides no name and as little as possible of what stands around.
+    /// The explanation of the plot opens below the mouse and to its right, so these sides come last.
+    /// </summary>
     private void ShowPlate()
     {
         _plate.Visible = _asked is not null;
@@ -271,18 +312,33 @@ internal sealed partial class TownPicture : Control
         }
 
         (string name, string state, string next) = Describe(asked.Lot, asked.Plot);
-        PlotState now = _lots[asked.Lot].Plots[asked.Plot].State;
         _plate.Say(name, state, next);
-        _plate.Size = _plate.GetCombinedMinimumSize();
+        Vector2 size = _plate.GetCombinedMinimumSize();
+        _plate.Size = size;
         Vector2[] corners = [.. _plan.CornersOf(asked.Lot, asked.Plot).Select(OnScreen)];
-        float above = now == PlotState.Built ? 1.1f * _plan.SizeOn(asked.Lot) * Ground.Unit * _scale : 14;
-        Vector2 at = new(corners[0].X - (_plate.Size.X / 2), corners[0].Y - above - _plate.Size.Y);
-        if (at.Y < 2)
+
+        // The ground with its stakes and what stands on it.
+        Rect2 plot = new(corners[3].X, corners[0].Y - 14, corners[1].X - corners[3].X, corners[2].Y - corners[0].Y + 14);
+        foreach ((int _, int _, Rect2 place) in _painter.Buildings.Where(building => (building.Lot, building.Plot) == asked))
         {
-            at.Y = corners[2].Y + 4;
+            plot = plot.Merge(place);
         }
 
-        _plate.Position = at.Clamp(new Vector2(2, 2), (Size - _plate.Size - new Vector2(2, 2)).Max(new Vector2(2, 2))).Round();
+        const float Gap = 4;
+        Vector2 middle = plot.GetCenter() - (size / 2);
+        (Vector2 At, float Last)[] sides =
+        [
+            (new Vector2(middle.X, plot.Position.Y - size.Y - Gap), 0),
+            (new Vector2(plot.Position.X - size.X - Gap, middle.Y), 0),
+            (new Vector2(plot.End.X + Gap, middle.Y), 0.25f),
+            (new Vector2(middle.X, plot.End.Y + Gap), 0.5f),
+        ];
+        Vector2 edge = new(2, 2);
+        _plate.Position = sides.Select(side => (At: side.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), side.Last))
+            .MinBy(side => Hidden(new Rect2(side.At, size)) + (side.Last * size.X * size.Y)).At;
+
+        float Hidden(Rect2 plate) => (3 * plate.Intersection(plot).Area) + _names.Sum(label => 3 * plate.Intersection(label.GetRect()).Area)
+            + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
     }
 
     /// <summary>What stands on a lot can reach over the one behind it.</summary>
