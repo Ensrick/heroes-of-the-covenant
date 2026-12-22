@@ -47,6 +47,7 @@ public abstract partial class TileView : Node2D
     private static readonly Vector2[] Crown = [new(-10, 0), new(-12, -13), new(-5, -6), new(0, -15), new(5, -6), new(12, -13), new(10, 0)];
 
     private readonly LandLayer _land = new(Step);
+    private LandWaves? _waves;
     private readonly Brush _places = new();
     private readonly Scenery _scenery;
 
@@ -193,7 +194,12 @@ public abstract partial class TileView : Node2D
         Vector2 origin = (size / 2) - (_camera * _zoom);
         Rect2 seen = new(_camera - (size / 2 / _zoom), size / _zoom);
         (_land.Position, _land.Scale) = (origin, Vector2.One * _zoom);
-        _land.Show(PatchesIn(seen.Grow(Outside)), (x, y) => LandOf(Grid.Wrap(x, y)), Version);
+        if (_waves?.Fits(Grid) != true)
+        {
+            _waves = new LandWaves(Grid);
+        }
+
+        _land.Show(PatchesIn(seen.Grow(Outside)), LandAt, Version);
 
         DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
@@ -218,6 +224,12 @@ public abstract partial class TileView : Node2D
         }
 
         DrawOnTop();
+
+        Land LandAt(int x, int y)
+        {
+            GridPoint tile = Grid.Wrap(x, y);
+            return LandOf(tile) with { Wave = _waves.At(tile) };
+        }
     }
 
     /// <summary>Another object whenever land may look different than before.</summary>
@@ -395,7 +407,7 @@ public abstract partial class TileView : Node2D
             DrawFrame(centre, Colors.Crimson.Darkened(fog), FrameAround(shape));
         }
 
-        _scenery.Fog = fog;
+        (_scenery.Fog, _scenery.Haze) = fog > 0 ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Place(shape, Ground.FromView(centre), owner, kind);
         float wide = Widgets.HeadingFont.GetStringSize(name, fontSize: NameSize).X;
         _boxes.Add((Depth.Place, new Rect2(centre + new Vector2(-wide / 2, NameLine(shape) - 13), new Vector2(wide, 17))));
