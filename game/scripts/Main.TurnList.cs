@@ -85,11 +85,13 @@ public partial class Main
         Site[] others = [.. view.State.Sites.Where(site => site.Owner != _session.HumanPlayer).OrderBy(site => view.Map.Grid.Distance(home, site.Position))];
         HashSet<string> named = [];
         bool isBeginning = false;
-        foreach ((PlaceKind kind, string take, string find, string hint) in ((PlaceKind, string, string, string)[])
+        foreach ((PlaceKind kind, string take, string? find, string hint) in ((PlaceKind, string, string?, string)[])
         [
             (PlaceKind.Temple, "Free a temple", "Look for a temple", "Magical creatures join you at a temple of your own."),
             (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
-            (PlaceKind.Hamlet, "Take a hamlet", "Look for a hamlet", "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
+
+            // Not every world has them, so nobody has to look for one.
+            (PlaceKind.Hamlet, "Take a hamlet", null, "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
         ])
         {
             if (_session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == kind))
@@ -97,15 +99,21 @@ public partial class Main
                 continue;
             }
 
-            isBeginning = true;
-            Site? closest = Array.Find(others, site => view.PlaceOf(site).Kind == kind);
-            if (closest is not null)
+            if (Array.Find(others, site => view.PlaceOf(site).Kind == kind) is { } closest)
             {
                 named.Add(closest.Id);
+                yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint} This is the closest one that you know.", () => ShowPlace(closest));
+            }
+            else if (find is not null)
+            {
+                yield return new TurnRow(TurnRowKind.Goal, find, $"{hint} You have not seen one that you could take.", null);
+            }
+            else
+            {
+                continue;
             }
 
-            yield return closest is null ? new TurnRow(TurnRowKind.Goal, find, $"{hint} You have not seen one that you could take.", null)
-                : new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint} This is the closest one that you know.", () => ShowPlace(closest));
+            isBeginning = true;
         }
 
         foreach (Site prey in others.Where(site => !named.Contains(site.Id) && _world.DangerAt(site.Position) == Danger.Weaker).Take(MostPrey))

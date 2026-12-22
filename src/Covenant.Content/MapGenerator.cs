@@ -426,7 +426,7 @@ public static class MapGenerator
     private static GridPoint? FindPlace(WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
         List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken))];
-        List<int> liked = place.Terrains is null ? [] : candidates.FindAll(tile => Suits(world, tile, place));
+        List<int> liked = candidates.FindAll(tile => Suits(world, tile, place));
         List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates;
         return choices.Count == 0 ? null : world.Grid.PointAt(choices[rng.Next(choices.Count)]);
     }
