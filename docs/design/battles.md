@@ -80,7 +80,8 @@
   its figures back, can move it.
 - A move or an advance ends when every living figure has reached its place. Then the squad waits.
 - On an advance squads go for enemies within 6 tiles, and archers also shoot at everybody in range. Spearmen stop for a
-  charge.
+  charge. Where the ground is open, everybody walks beside the others of their squad all the way. Whoever only walks goes
+  one behind the other and lines up at the end.
 - Nobody runs past somebody who fights them. A squad that was told to attack somebody first fights whoever strikes at it
   on the way, and whoever stands within one and a half tiles of it while its target is still more than three tiles away.
   Then it goes on. Riders in the middle of a charge do not stop.

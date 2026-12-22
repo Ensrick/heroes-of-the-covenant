@@ -17,6 +17,8 @@ internal sealed partial class SmokeTest
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
         Arrange(session, () =>
         {
+            // Nobody on this side shoots, so nobody comes to meet them.
+            army.RemoveRange(1, army.Count - 1);
             Add(army, level: 3, "base:captain", "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
             guards.Clear();
             Add(guards, level: 1, "base:light-infantry", "base:archer", "base:light-infantry", "base:light-infantry", "base:archer");
@@ -91,7 +93,8 @@ internal sealed partial class SmokeTest
         await Press(Key.H);
         BattlePoint[] places = [.. theirs.Select(squad => squad.Centre)];
         await RunUntil(view, () => view.Battle.Tick >= 4 * Battle.TicksPerSecond);
-        Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold) && theirs.Select(squad => squad.Centre).SequenceEqual(places), "defenders stay together where they are while nobody comes");
+        Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), $"nobody leaves their place for a spell, not {string.Join(", ", ours.Select(squad => squad.Order.Kind))}");
+        Check(theirs.Select(squad => squad.Centre).SequenceEqual(places), $"defenders stay together where they are while nobody comes, not {string.Join(", ", theirs.Select(squad => squad.Order.Kind))}");
         await Photograph("defenders-wait");
     }
 
