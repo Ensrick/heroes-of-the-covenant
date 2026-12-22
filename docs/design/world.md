@@ -37,10 +37,11 @@
   are who hold it, and when the player saw them last. The pointer is a hand over armies and places, a cross over those
   whom the selected army would have to fight, and a barred circle where nobody can walk.
 - A small map in the corner shows the whole world with places, armies and what is on the screen. What the player owns is
-  larger there and has a white edge, and places that belong to nobody are only a frame. A click goes there. The
-  place where the player began is in its middle, because a world without edges has no middle of its own.
+  larger there and has a white edge, and places that belong to nobody are only a frame. With large text the map is
+  smaller, and so are its marks and lines. A click goes there. The place where the player began is in its middle, because
+  a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
-  in front of buildings. A click on any part of something that shows means it: armies first, and of several
+  in front of buildings. A click on any part of something that shows means it: names first, then armies, and of several
   things the one in front.
 - An army is seen walking its way, about eight tiles in a second, and a long way takes little more than two seconds. The
   view goes with it when the player sends it, and stays where it is when the army marches on by itself at the end of the
