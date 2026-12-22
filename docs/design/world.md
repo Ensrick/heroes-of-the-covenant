@@ -79,6 +79,8 @@
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
   the newest save. Until then the first map says that it is the place to start.
+- F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
+  how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
   another game as well. It has a file of its own for that and never touches the one that F5 writes and F9 reads. A new
   game, or an old one that was loaded with F9, takes the place of another one in that file only from its next turn on, or

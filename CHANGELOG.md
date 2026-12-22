@@ -298,3 +298,4 @@ and maps carry their own format versions.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
 - Events that only explain the game: the computer never gets them, no army stops for them, and players can turn them off.
   Every event can also wait until any place of a kind belongs to the player, like any village.
+- One page "How to play", which F1 leads to.

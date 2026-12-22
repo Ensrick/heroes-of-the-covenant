@@ -1,0 +1,37 @@
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What a new player has to know, on one page. The keys and mouse buttons are explained by <see cref="Controls"/>.</summary>
+internal static class HowToPlay
+{
+    /// <summary>What the page is called, and the button that opens it.</summary>
+    public const string Title = "How to play";
+
+    private static readonly (string About, string Text)[] Paragraphs =
+    [
+        ("How to win", "You win when no rival is left. A rival is out of the game without an army and without a town whose people join them. The line with the red flag at the left says what comes next."),
+        ("Your turn", "Send your armies, build in your towns and recruit. Every town builds once and raises one squad per turn. The list at the left says what is left to do, and Space ends the turn."),
+        ("Take places", "Right-click a place to see the way of the selected army, and right-click it again to go. One sword beside its name stands for guards who are weaker than your army, three for stronger ones."),
+        ("Towns", "Double-click a town of yours with the left button to enter it. Some buildings bring gold and goods, others new kinds of troops, spells or room for guards. Esc leads back to the map."),
+        ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
+        ("Followers", "New followers come to your villages, more of them the more places you own. They work, stand guard and become recruits."),
+        ("Magical creatures", "They join you at a temple of your own once the building that calls them stands in one of your towns. The window for recruits there says which one it is."),
+        ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click the ground or an enemy to send them. Space stops the time while you think."),
+    ];
+
+    /// <summary>All of it below each other, which can be scrolled if the screen is too small.</summary>
+    public static Control Show()
+    {
+        VBoxContainer column = new();
+        column.AddThemeConstantOverride("separation", 2);
+        foreach ((string about, string text) in Paragraphs)
+        {
+            column.AddChild(Widgets.Heading(20, about));
+            column.AddChild(new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(540, 0) });
+            column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        }
+
+        return Widgets.Scroll(column);
+    }
+}
