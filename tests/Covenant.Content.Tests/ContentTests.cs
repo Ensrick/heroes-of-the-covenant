@@ -265,11 +265,12 @@ public sealed class ContentTests : IDisposable
         Write("sheets/text.png", "This is not a picture, but it is long enough to be one.");
         Write("sprites.json", Sprites(
             "base:nobody",
-            [Motion("idle", file: "sheets/small.png"), Motion("walk"), Motion("attack", contact: 5, file: "sheets/text.png"), Motion("block", stride: 3, views: 7, file: "../any.png")]));
+            [Motion("idle", file: "sheets/small.png"), Motion("walk"), Motion("attack", contact: 5, file: "sheets/text.png"), Motion("block", stride: 3, views: 7, file: "../any.png"), Motion("idle", file: "Sheets/any.png")]));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Equal(
             [
                 "sprites.json: base:nobody needs 'die'.",
+                "sprites.json: base:nobody has 'idle' twice. Only 'attack' can have several.",
                 "sprites.json: base:nobody: idle: 'sheets/small.png' is 40 x 20 pixels. Its frames need 40 x 30, and no more than 8192 each way.",
                 "sprites.json: base:nobody: walk: stride is 0, outside 1 to 100000.",
                 "sprites.json: base:nobody: attack: contact is 5, outside 0 to 4.",
@@ -277,6 +278,7 @@ public sealed class ContentTests : IDisposable
                 "sprites.json: base:nobody: block: stride is 3, outside 0 to 0.",
                 "sprites.json: base:nobody: block needs 8 views, not 7.",
                 "sprites.json: base:nobody: block: '../any.png' is not a .png file in this pack.",
+                "sprites.json: base:nobody: idle: 'Sheets/any.png' is not a .png file in this pack.",
                 "sprites.json: unknown unit 'base:nobody'.",
             ],
             error.Problems.Distinct());

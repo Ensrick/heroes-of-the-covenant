@@ -1576,19 +1576,21 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("pictures");
         await Choose("Automatic");
         HashSet<SpriteAction> seen = [];
+        IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
         await RunUntil(view, () =>
         {
-            seen.UnionWith(players.Where(player => player.Shown is not null).Select(player => player.Motion.Action));
+            seen.UnionWith(onTheScreen);
             return view.Battle.Tick > 8 * Battle.TicksPerSecond;
         });
         await Photograph("pictures-fight");
         await RunUntil(view, () =>
         {
-            seen.UnionWith(players.Select(player => player.Motion.Action));
+            seen.UnionWith(onTheScreen);
             return view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]);
         });
         Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
             $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
+        await WaitUntil(() => !GodotObject.IsInstanceValid(view) || !view.IsInsideTree() || view.HasSprites);
         Directory.Delete(folder, recursive: true);
     }
 

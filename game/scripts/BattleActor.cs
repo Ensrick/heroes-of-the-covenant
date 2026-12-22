@@ -60,6 +60,8 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         Sprite?.Shoot();
     }
 
+    public void Release() => Sprite?.Release();
+
     public void Suffer() => _isStruck = true;
 
     /// <summary>Somebody pushed it, or it only just warded that off.</summary>

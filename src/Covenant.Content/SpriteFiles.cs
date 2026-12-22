@@ -37,6 +37,8 @@ internal static class SpriteFiles
                 .. ContentChecks.InRange(name, "framesPerSecond", sprites.FramesPerSecond, 1, 120),
                 .. ContentChecks.InRange(name, "scale", sprites.Scale, 1, 8),
                 .. Needed.Where(needed => !sprites.Motions.Any(motion => motion.Action == needed)).Select(needed => $"{name} needs '{NameOf(needed)}'."),
+                .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
+                    .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);
             into[sprites.Unit] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, pack, problems))] };
         }

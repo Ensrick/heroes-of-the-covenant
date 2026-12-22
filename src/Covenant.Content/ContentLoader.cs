@@ -202,13 +202,23 @@ public static partial class ContentLoader
 
     /// <summary>
     /// The whole path of a file that a pack names, or null if it has no such file. A pack comes from anybody, so it cannot make
-    /// the game read files outside of its own folder.
+    /// the game read files outside of its own folder. The name has to be written exactly like the file, with '/' between folders,
+    /// or a pack would work on one system and not on another.
     /// </summary>
     internal static string? FileIn(string pack, string file, string extension)
     {
-        string home = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack)) + Path.DirectorySeparatorChar;
-        string path = Path.GetFullPath(Path.Combine(home, file));
-        return path.StartsWith(home, StringComparison.Ordinal) && path.EndsWith(extension, StringComparison.Ordinal) && File.Exists(path) ? path : null;
+        string path = Path.GetFullPath(pack);
+        foreach (string part in file.Split('/'))
+        {
+            if (!Directory.Exists(path) || !Directory.EnumerateFileSystemEntries(path).Any(entry => Path.GetFileName(entry) == part))
+            {
+                return null;
+            }
+
+            path = Path.Combine(path, part);
+        }
+
+        return path.EndsWith(extension, StringComparison.Ordinal) && File.Exists(path) ? path : null;
     }
 
     /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>

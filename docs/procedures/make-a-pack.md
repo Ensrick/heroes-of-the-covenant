@@ -84,6 +84,7 @@ a `beard`, for all of its troops.
 ```
 
 - **Sheets.** Every motion has eight views, and each of them is a `.png` file with all frames in rows, `columns` in a row.
+  Write its name exactly like the file, with the same capitals and with `/` after a folder.
   `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a sheet have
   the same size, and a sheet can be up to 8192 pixels wide and high.
 - **Views.** The first one looks down to the right on the screen, and the others follow clockwise: down, down to the left,
@@ -91,10 +92,13 @@ a `beard`, for all of its troops.
 - **Camera.** It looks from 30 degrees above the ground, turned by 45 degrees, without perspective. A tile of the
   battlefield is 96 points wide and 48 high, and a grown human 88 points high. `scale` is the number of pixels to a point.
   With 2 the picture stays sharp when the player zooms in.
-- **Colours.** Clear blue takes the colour of the side, as light or dark as it is in the picture. Steel, sky blue and dark
-  trousers stay as they are. With `"dyed": false` everything does.
+- **Colours.** Clear blue takes the colour of the side, as light or dark as it is in the picture. What counts is
+  how far the blue of a pixel is above both its red and its green, as a part of the brightest of the three: up to 20%
+  nothing changes, and from 40% on all of it does. Steel and sky blue stay as they are, but navy does not, so paint dark
+  cloth nearly grey. With `"dyed": false` nothing changes.
 - **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game plays
-  a motion so that this frame comes in time.
+  a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws back their
+  arm before a blow.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |
@@ -105,8 +109,8 @@ a `beard`, for all of its troops.
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
 
-Sheets need much memory, four bytes for every pixel. Leave no empty room around the frames, and leave out frames that nobody
-would miss. The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
+Sheets need much memory, four bytes for every pixel. Leave three or four empty pixels at every edge of a frame, or
+its neighbours shine through when the game shows it smaller, but no more than that. Leave out frames that nobody would miss. The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
 `base:dwarf-light-infantry`.
 
 ### What land, places and districts look like
@@ -130,7 +134,8 @@ is for: riders come from a barn, `training` happens in a yard, and spells are ta
 [{ "cue": "shot", "volume": 40, "files": ["files/bow-1.ogg", "files/bow-2.ogg"] }]
 ```
 
-The files are Ogg Vorbis (`.ogg`) and lie in the folder of the pack. `volume` goes from 1 to 100, and is 100 without it.
+The files are Ogg Vorbis (`.ogg`) and lie in the folder of the pack. Write their names exactly like the files, with the same
+capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 100 without it.
 
 | `cue` | When it is heard |
 |---|---|

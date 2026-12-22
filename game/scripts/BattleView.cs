@@ -656,6 +656,11 @@ public partial class BattleView : Node2D
                     Sound(SoundCue.Shot, shot.ByFigure);
                     break;
                 case SpellCast cast:
+                    foreach (BattleActor caster in _actors.Where(actor => actor.Squad.Index == cast.BySquad))
+                    {
+                        caster.Release();
+                    }
+
                     Color color = cast.Spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple;
                     float radius = (float)cast.Spell.Radius / BattlePoint.Tile;
                     if (centres[cast.AtSquad] is { } middle)

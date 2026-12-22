@@ -9,6 +9,9 @@ namespace Covenant.Game;
 internal sealed class SpriteStore : IDisposable
 {
     private const long Room = 768L << 20;
+
+    /// <summary>What somebody only might need does not fill all of the room, or it would push out what they need first.</summary>
+    private const long RoomToPrepare = Room / 4 * 3;
     private const int AtOnce = 3;
 
     /// <summary>Whatever was on the screen this recently stays, even if there is no room for it. In milliseconds.</summary>
@@ -16,14 +19,16 @@ internal sealed class SpriteStore : IDisposable
 
     private readonly Dictionary<string, Sheet> _sheets = [];
 
-    /// <summary>What to load next. The lowest number comes first.</summary>
+    /// <summary>What to load next. The lowest number comes first, and is below zero for what somebody needs now.</summary>
     private readonly PriorityQueue<string, int> _waiting = new();
     private readonly List<(string File, Task<Image?> Reading)> _reading = [];
     private int _asked;
     private long _size;
 
     /// <summary>Whether there is nothing left to load.</summary>
-    public bool IsIdle => _reading.Count == 0 && _waiting.Count == 0;
+    public bool IsIdle => _reading.Count == 0 && !HasNext;
+
+    private bool HasNext => _waiting.TryPeek(out _, out int order) && (order < 0 || _size < RoomToPrepare);
 
     /// <summary>The sheet, or null while it is not there. Then it is loaded before all those that somebody only might need.</summary>
     public Texture2D? Find(string file)
@@ -70,9 +75,11 @@ internal sealed class SpriteStore : IDisposable
             }
         }
 
-        while (_reading.Count < AtOnce && _waiting.TryDequeue(out string? next, out _))
+        while (_reading.Count < AtOnce && HasNext)
         {
-            if (_sheets[next] is { IsRead: false } sheet)
+            string next = _waiting.Dequeue();
+            // Some wait here twice, and may have come and gone since.
+            if (_sheets.TryGetValue(next, out Sheet? sheet) && !sheet.IsRead)
             {
                 sheet.IsRead = true;
                 _reading.Add((next, Task.Run(() => Read(next))));
@@ -90,9 +97,10 @@ internal sealed class SpriteStore : IDisposable
 
     public void Dispose()
     {
+        // This takes a few hundredths of a second. The game may be about to end, and nobody may read a picture after that.
         foreach ((_, Task<Image?> reading) in _reading)
         {
-            reading.ContinueWith(done => done.Result?.Dispose(), TaskScheduler.Default);
+            reading.Result?.Dispose();
         }
 
         foreach (Sheet sheet in _sheets.Values)
