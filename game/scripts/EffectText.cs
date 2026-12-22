@@ -11,11 +11,12 @@ internal static class EffectText
 {
     /// <summary>What a whole squad of this level can do, a line for every way to fight.</summary>
     /// <param name="needs">Goods that it needs every turn.</param>
-    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs)
+    /// <param name="now">What there is of it now, for the end of the first line.</param>
+    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs, string now = "")
     {
         (bool IsPresent, string Text)[] lines =
         [
-            (true, $"{unit.Name}, level {level}"),
+            (true, $"{unit.Name}, level {level}{now}"),
             (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : $" and {unit.Armour} armour")),
             (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"

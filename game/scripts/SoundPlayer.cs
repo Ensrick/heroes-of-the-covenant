@@ -88,7 +88,7 @@ internal sealed partial class SoundPlayer : Node
         if (_landVolume > 0 && !_land.Playing)
         {
             // It begins again when it ends.
-            _land.Stream = land.Streams[0];
+            _land.Stream = land.Streams[_chance.RandiRange(0, land.Streams.Length - 1)];
             _land.Play();
         }
         else if (_landVolume <= 0 && _land.Playing)

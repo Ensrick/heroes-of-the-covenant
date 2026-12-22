@@ -32,6 +32,9 @@ internal sealed partial class OverviewMap : Control
     private ulong _painted;
     private Rect2 _seen;
 
+    /// <summary>Whether the left button went down here and has not been released since.</summary>
+    private bool _isDragged;
+
     public OverviewMap()
     {
         TooltipText = "The whole world, with the place where you began in the middle.\nA click shows that part of it. The frame is what you see now.";
@@ -63,7 +66,20 @@ internal sealed partial class OverviewMap : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } or InputEventMouseMotion { ButtonMask: MouseButtonMask.Left })
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
+        {
+            _isDragged = button.Pressed;
+        }
+        else if (@event is InputEventMouseMotion motion)
+        {
+            _isDragged &= motion.ButtonMask.HasFlag(MouseButtonMask.Left);
+        }
+        else
+        {
+            return;
+        }
+
+        if (_isDragged)
         {
             Vector2 cell = TileView.CellOf((((InputEventMouse)@event).Position - (Size / 2)) / _scale);
             _view!.Focus(_grid.Wrap(_middle.X + Mathf.RoundToInt(cell.X), _middle.Y + Mathf.RoundToInt(cell.Y)));
@@ -82,6 +98,7 @@ internal sealed partial class OverviewMap : Control
         Color[] unchanged = [Colors.White];
         Vector2[] picture = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
         DrawPolygon(corners, unchanged, picture, _land);
+        DrawPolyline([.. corners, corners[0]], Edge, 2, antialiased: true);
         foreach ((GridPoint tile, Color color, bool isArmy) in _view.Marks.OrderBy(mark => mark.IsArmy))
         {
             Vector2 at = PointOf(tile);
@@ -110,8 +127,6 @@ internal sealed partial class OverviewMap : Control
                 DrawPolyline(line, Colors.White, 1.5f);
             }
         }
-
-        DrawPolyline([.. corners, corners[0]], Edge, 2, antialiased: true);
     }
 
     /// <summary>Where a tile is on the screen.</summary>
@@ -120,9 +135,11 @@ internal sealed partial class OverviewMap : Control
     private void Refresh()
     {
         Rect2 free = FreeArea();
-        float width = Mathf.Clamp(free.Size.X * Share, Narrowest, Widest);
+
+        // Whole numbers, because the engine gives back others a little changed, and then it would be drawn again in every frame.
+        float width = 2 * Mathf.Round(Mathf.Clamp(free.Size.X * Share, Narrowest, Widest) / 2);
         Vector2 size = new(width, width / 2);
-        Vector2 at = new(free.End.X - width - Margin, free.Position.Y + Margin);
+        Vector2 at = new Vector2(free.End.X - width - Margin, free.Position.Y + Margin).Round();
         if (Size != size || Position != at)
         {
             (Position, Size) = (at, size);

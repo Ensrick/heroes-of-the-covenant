@@ -211,7 +211,9 @@ public sealed class ContentTests : IDisposable
         Write("bell.ogg", string.Empty);
         Write("sounds.json", """[{ "cue": "turn", "files": ["bell.ogg"] }]""");
         GameContent before = ContentLoader.Load(Folders.BaseContent, Folders.Sounds);
-        GameContent after = ContentLoader.Load(Folders.BaseContent, Folders.Sounds, _folder);
+
+        // A folder may be given with a separator at its end.
+        GameContent after = ContentLoader.Load(Folders.BaseContent, Folders.Sounds, _folder + Path.DirectorySeparatorChar);
         Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "bell.ogg")), Assert.Single(after.Sounds[SoundCue.Turn].Files));
         Assert.Equal(100, after.Sounds[SoundCue.Turn].Volume);
         Assert.Equal(before.Sounds[SoundCue.Blow].Files, after.Sounds[SoundCue.Blow].Files);
