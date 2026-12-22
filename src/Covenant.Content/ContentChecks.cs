@@ -41,7 +41,9 @@ internal static class ContentChecks
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
-            .Concat(content.Sprites.Keys.Where(unit => !content.Units.ContainsKey(unit)).Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
+            .Concat(content.Sprites.Keys.Select(key => key.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
+            .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
+                .Select(culture => $"sprites.json: unknown culture '{culture}'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
                 ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
             .Concat(MapGenerator.WantedPlaces

@@ -765,7 +765,7 @@ public partial class Main : Node
     private Person PersonOf(UnitDef unit, int owner)
     {
         Color side = _session.ColorOf(owner);
-        return new Person(BattleActor.LookOf(unit), side, _stills.Of(_session.Content.Sprites.GetValueOrDefault(unit.Id), side));
+        return new Person(BattleActor.LookOf(unit), side, _stills.Of(_session.Content.PicturesOf(unit, _session.CultureOf(owner)), side));
     }
 
     private void Recruit(Site place, UnitDef unit)
