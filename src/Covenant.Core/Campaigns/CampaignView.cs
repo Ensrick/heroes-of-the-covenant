@@ -548,7 +548,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
 
     /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
-    private HashSet<GridPoint> HostileTo(int owner)
+    private protected HashSet<GridPoint> HostileTo(int owner)
     {
         HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
         HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.Guards.Count > 0 && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];

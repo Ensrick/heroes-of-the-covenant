@@ -4,11 +4,17 @@ namespace Covenant.Game;
 
 internal enum TurnRowKind
 {
+    /// <summary>Somebody who could attack. It always stays in sight.</summary>
+    Danger,
+
     /// <summary>Something that has happened since the last turn of the player.</summary>
     News,
 
     /// <summary>Something that can still be done in this turn.</summary>
     Order,
+
+    /// <summary>How the game is won. It always stays in sight.</summary>
+    Victory,
 
     /// <summary>Something that is worth doing in the next turns.</summary>
     Goal,
@@ -17,7 +23,14 @@ internal enum TurnRowKind
 /// <param name="Hint">Why it matters, or the whole text if it is too long for the row.</param>
 /// <param name="Pressed">Shows what the row is about. Null if there is nothing to show.</param>
 /// <param name="Hide">Takes the row away. Null if only doing it does that.</param>
-internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Action? Pressed, Action? Hide = null);
+internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Action? Pressed, Action? Hide = null)
+{
+    /// <summary>A second line in small letters. Empty without one.</summary>
+    public string Detail { get; init; } = string.Empty;
+
+    /// <summary>Whether it stays in sight, however long the list is, and also while the list is folded away.</summary>
+    public bool IsPinned => Kind is TurnRowKind.Danger or TurnRowKind.Victory;
+}
 
 /// <summary>
 /// What has happened, what is left to do in this turn, and what to do next, one row each. A click shows what a row is about. In a
@@ -26,9 +39,12 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
 internal sealed partial class TurnList : PanelContainer
 {
     /// <summary>More of them at once would be a wall of text.</summary>
-    private const int MostRows = 5;
+    private const int MostRows = 6;
     private const int RowWidth = 268;
     private const int RowHeight = 24;
+
+    /// <summary>How much higher a row is with a second line.</summary>
+    private const int DetailHeight = 17;
 
     /// <summary>Whoever has less room than this beside the other panels sees the list only when they ask for it.</summary>
     private static readonly Vector2 Roomy = new(560, 160);
@@ -37,6 +53,8 @@ internal sealed partial class TurnList : PanelContainer
 
     /// <summary>All rows can be more than there is room for.</summary>
     private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+
+    /// <summary>What there is to do. In a small window it is only shown when the player asks for it, below what always stays in sight.</summary>
     private readonly Button _title;
     private IReadOnlyList<TurnRow> _rows = [];
     private bool _isOpen;
@@ -97,7 +115,7 @@ internal sealed partial class TurnList : PanelContainer
         _area = FreeArea();
         Fill();
 
-        static (TurnRowKind Kind, string Text, string Hint, bool IsButton) Words(TurnRow row) => (row.Kind, row.Text, row.Hint, row.Pressed is not null);
+        static (TurnRowKind Kind, string Text, string Detail, string Hint, bool IsButton) Words(TurnRow row) => (row.Kind, row.Text, row.Detail, row.Hint, row.Pressed is not null);
     }
 
     private void Fill()
@@ -115,31 +133,51 @@ internal sealed partial class TurnList : PanelContainer
 
         // Around the rows are the frame, and the title above them if there is one.
         float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
-        int most = (int)(room / RowHeight);
-        _scroll.Visible = (!isFolded || _isOpen) && most > 0;
-        if (_scroll.Visible)
+        List<int> shown = [.. !isFolded || _isOpen ? RowsWithin(room) : PinnedWithin(room)];
+        foreach (int row in shown)
         {
-            int shown = _showsAll || _rows.Count <= Math.Min(most, MostRows) ? _rows.Count : Math.Min(most, MostRows) - 1;
-            for (int number = 0; number < shown; number++)
-            {
-                int row = number;
-                _lines.AddChild(new RowButton(_rows[row], () => _rows[row].Pressed?.Invoke(), () => _rows[row].Hide?.Invoke()));
-            }
-
-            if (shown < _rows.Count)
-            {
-                TurnRow more = new(TurnRowKind.Goal, $"and {_rows.Count - shown} more", string.Join('\n', _rows.Skip(shown).Select(row => row.Text)), ShowAll);
-                _lines.AddChild(new RowButton(more, ShowAll, () => { }));
-            }
-
-            _scroll.CustomMinimumSize = new Vector2(0, Math.Min(_lines.GetChildCount(), most) * RowHeight);
+            _lines.AddChild(new RowButton(_rows[row], () => _rows[row].Pressed?.Invoke(), () => _rows[row].Hide?.Invoke()));
         }
+
+        float height = shown.Sum(row => HeightOf(_rows[row]));
+        if (shown.Count < _rows.Count && (!isFolded || _isOpen))
+        {
+            TurnRow more = new(TurnRowKind.Goal, $"and {_rows.Count - shown.Count} more", string.Join('\n', _rows.Where((_, row) => !shown.Contains(row)).Select(row => row.Text)), ShowAll);
+            _lines.AddChild(new RowButton(more, ShowAll, () => { }));
+            height += RowHeight;
+        }
+
+        _scroll.Visible = height > 0 && room >= RowHeight;
+        _scroll.CustomMinimumSize = new Vector2(0, Math.Min(height, room));
 
         // It shrinks again when there is less to show, and stays away where it would cover something else.
         ResetSize();
         Position = _area.Position;
         Vector2 size = GetCombinedMinimumSize();
         Visible = size.X <= _area.Size.X && size.Y <= _area.Size.Y;
+    }
+
+    private static int HeightOf(TurnRow row) => RowHeight + (row.Detail.Length > 0 ? DetailHeight : 0);
+
+    /// <summary>The numbers of the rows to show, the first ones and what is pinned. The last line then says how many more there are.</summary>
+    private IEnumerable<int> RowsWithin(float room)
+    {
+        if (_showsAll || (_rows.Count <= MostRows && _rows.Sum(HeightOf) <= room))
+        {
+            return Enumerable.Range(0, _rows.Count);
+        }
+
+        float left = room - RowHeight - _rows.Where(row => row.IsPinned).Sum(HeightOf);
+        int most = MostRows - 1 - _rows.Count(row => row.IsPinned);
+        int[] others = [.. Enumerable.Range(0, _rows.Count).Where(row => !_rows[row].IsPinned).Take(Math.Max(0, most)).TakeWhile(row => (left -= HeightOf(_rows[row])) >= 0)];
+        return Enumerable.Range(0, _rows.Count).Where(row => _rows[row].IsPinned || others.Contains(row));
+    }
+
+    /// <summary>What stays in sight while the list is folded away. If there is no room for all of it, how to win is worth the most.</summary>
+    private IEnumerable<int> PinnedWithin(float room)
+    {
+        int[] pinned = [.. Enumerable.Range(0, _rows.Count).Where(row => _rows[row].IsPinned)];
+        return pinned.Where((_, number) => pinned[number..].Sum(row => HeightOf(_rows[row])) <= room);
     }
 
     private void ShowAll()
@@ -151,7 +189,10 @@ internal sealed partial class TurnList : PanelContainer
     /// <summary>One row with a sign for its kind.</summary>
     private sealed partial class RowButton : Button
     {
+        private const int LettersPerLine = 60;
         private static readonly Color Dark = new("14151a");
+        private static readonly Color Pale = new("b4b9c4");
+        private static readonly Color Alarm = new("d9573f");
         private readonly TurnRowKind _kind;
 
         /// <param name="press">What the row does by now, because the same button can stand for a newer one.</param>
@@ -159,21 +200,29 @@ internal sealed partial class TurnList : PanelContainer
         {
             _kind = row.Kind;
             Text = row.Text;
-            TooltipText = (row.Hint.Length > 0 ? row.Hint : row.Text) + (row.Hide is null ? string.Empty : "\nA right-click hides this.");
+
+            // The row may be too narrow for the names of people and places.
+            string[] all = [.. ((string[])[row.Hint.Length == 0 || row.Detail.Length > 0 ? row.Text : string.Empty, row.Detail, row.Hint, row.Hide is null ? string.Empty : "A right-click hides this."]).Where(part => part.Length > 0)];
+            TooltipText = Widgets.Wrapped(string.Join('\n', all), LettersPerLine);
             FocusMode = FocusModeEnum.None;
             Alignment = HorizontalAlignment.Left;
             ClipText = true;
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            CustomMinimumSize = new Vector2(RowWidth, RowHeight);
+            CustomMinimumSize = new Vector2(RowWidth, HeightOf(row));
             foreach ((string state, Color fill) in ((string, Color)[])[("normal", Colors.Transparent), ("hover", new Color("4b5a73")), ("pressed", new Color("2f6299")), ("disabled", Colors.Transparent)])
             {
-                StyleBoxFlat box = new() { BgColor = fill, ContentMarginLeft = RowHeight, ContentMarginRight = 4 };
+                StyleBoxFlat box = new() { BgColor = fill, ContentMarginLeft = RowHeight, ContentMarginRight = 4, ContentMarginBottom = HeightOf(row) - RowHeight };
                 box.SetCornerRadiusAll(3);
                 AddThemeStyleboxOverride(state, box);
             }
 
             AddThemeFontSizeOverride("font_size", 15);
-            AddThemeColorOverride("font_color", _kind switch { TurnRowKind.News => Widgets.Gilt, TurnRowKind.Order => Colors.White, _ => new Color("b4b9c4") });
+            AddThemeColorOverride("font_color", _kind switch { TurnRowKind.Danger => new Color("ff9d85"), TurnRowKind.News or TurnRowKind.Victory => Widgets.Gilt, TurnRowKind.Order => Colors.White, _ => Pale });
+            if (row.Detail.Length > 0)
+            {
+                AddDetail(row.Detail);
+            }
+
             if (row.Pressed is not null)
             {
                 Pressed += press;
@@ -192,11 +241,32 @@ internal sealed partial class TurnList : PanelContainer
             }
         }
 
+        /// <summary>The second line, below the text of the button.</summary>
+        private void AddDetail(string text)
+        {
+            Label detail = new() { Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+            detail.AddThemeFontSizeOverride("font_size", 13);
+            detail.AddThemeColorOverride("font_color", Pale);
+            AddChild(detail);
+            detail.SetAnchorsPreset(LayoutPreset.FullRect);
+            (detail.OffsetLeft, detail.OffsetTop, detail.OffsetRight, detail.OffsetBottom) = (RowHeight, RowHeight - 3, -4, -2);
+        }
+
         public override void _Draw()
         {
-            Vector2 at = new(RowHeight / 2f, Size.Y / 2);
+            Vector2 at = new(RowHeight / 2f, RowHeight / 2f);
             switch (_kind)
             {
+                case TurnRowKind.Danger:
+                    DrawColoredPolygon([at + new Vector2(0, -6), at + new Vector2(7, 6), at + new Vector2(-7, 6)], Alarm);
+                    DrawLine(at + new Vector2(0, -2), at + new Vector2(0, 2), Colors.White, 1.8f);
+                    DrawCircle(at + new Vector2(0, 4.2f), 1, Colors.White, antialiased: true);
+                    break;
+                case TurnRowKind.Victory:
+                    // A small flag, like the ones above armies.
+                    DrawLine(at + new Vector2(-4, -7), at + new Vector2(-4, 7), Widgets.Gilt, 1.6f, antialiased: true);
+                    DrawColoredPolygon([at + new Vector2(-3, -6.5f), at + new Vector2(7, -3), at + new Vector2(-3, 0.5f)], Alarm);
+                    break;
                 case TurnRowKind.News:
                     // A horn would be too small to see, so it is a seal.
                     DrawCircle(at, 5.5f, Dark, antialiased: true);

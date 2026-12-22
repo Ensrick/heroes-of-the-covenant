@@ -363,6 +363,29 @@ public class SightTests
         Assert.InRange(known, campaign.Map.Grid.Count / 3, campaign.Map.Grid.Count);
     }
 
+    /// <summary>The player is only led to what they do not know yet. Nothing tells them that somebody waits there.</summary>
+    [Fact]
+    public void Players_can_ask_where_there_is_new_land_to_see()
+    {
+        Campaign campaign = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content).StartCampaign(Content, 1, humanStart: 0);
+        Army army = campaign.State.Armies.Single(army => army.Owner == 0);
+        campaign.State.Armies.RemoveAll(other => other != army);
+        for (int march = 0; march < 400 && campaign.ViewOf(0).WhereToLook(army.Position) is { } lookout; march++)
+        {
+            PlayerView view = campaign.ViewOf(0);
+            Assert.Contains(view.Map.Grid.TilesWithin(lookout, Content.Rules.Sight.Army), tile => !view.IsExplored(tile));
+
+            // Nobody can hold the army up on this tour.
+            army.Position = lookout;
+            Assert.True(campaign.Execute(new EndTurn()).IsDone && campaign.Execute(new EndTurn()).IsDone);
+        }
+
+        // All that is left is what nobody can see from anywhere. The rival is among what the player has found.
+        PlayerView all = campaign.ViewOf(0);
+        Assert.Null(all.WhereToLook(army.Position));
+        Assert.Contains(all.State.Sites, site => site.Owner == 1);
+    }
+
     /// <summary>So many that everyone sees them who sees the land where they stand.</summary>
     private static string[] Crowd => [.. Enumerable.Repeat("base:light-cavalry", 8)];
 

@@ -8,9 +8,6 @@ namespace Covenant.Game;
 // What the list at the left of the world tells: what has happened, what is left to do, and what comes next.
 public partial class Main
 {
-    /// <summary>How many places the list names that the army is strong enough to take. The closest ones come first.</summary>
-    private const int MostPrey = 2;
-
     /// <summary>What the player has heard since the last turn and has not put away yet.</summary>
     private readonly List<News> _told = [];
 
@@ -25,7 +22,7 @@ public partial class Main
     {
         bool isOpen = _worldBar.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Told(), .. orders, .. Goals()] : []);
+        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. orders, .. Goals()] : []);
 
         // Nothing is left to do but this.
         _endTurn.ThemeTypeVariation = isOpen && orders.Count == 0 ? Widgets.UsualButton : string.Empty;
@@ -71,59 +68,6 @@ public partial class Main
                     AskWhomToRecruit();
                 });
             }
-        }
-    }
-
-    /// <summary>
-    /// What is worth doing in the next turns, as far as the player can know. The first steps go away once they are done, and so
-    /// does the word on how to win.
-    /// </summary>
-    private IEnumerable<TurnRow> Goals()
-    {
-        PlayerView view = _session.View;
-        GridPoint home = Selected?.Position ?? _session.HumanStart;
-        Site[] others = [.. view.State.Sites.Where(site => site.Owner != _session.HumanPlayer).OrderBy(site => view.Map.Grid.Distance(home, site.Position))];
-        HashSet<string> named = [];
-        bool isBeginning = false;
-        foreach ((PlaceKind kind, string take, string? find, string hint) in ((PlaceKind, string, string?, string)[])
-        [
-            (PlaceKind.Temple, "Free a temple", "Look for a temple", "Magical creatures join you at a temple of your own."),
-            (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
-
-            // Not every world has them, so nobody has to look for one.
-            (PlaceKind.Hamlet, "Take a hamlet", null, "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
-        ])
-        {
-            if (_session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == kind))
-            {
-                continue;
-            }
-
-            if (Array.Find(others, site => view.PlaceOf(site).Kind == kind) is { } closest)
-            {
-                named.Add(closest.Id);
-                yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint} This is the closest one that you know.", () => ShowPlace(closest));
-            }
-            else if (find is not null)
-            {
-                yield return new TurnRow(TurnRowKind.Goal, find, $"{hint} You have not seen one that you could take.", null);
-            }
-            else
-            {
-                continue;
-            }
-
-            isBeginning = true;
-        }
-
-        foreach (Site prey in others.Where(site => !named.Contains(site.Id) && _world.DangerAt(site.Position) == Danger.Weaker).Take(MostPrey))
-        {
-            yield return new TurnRow(TurnRowKind.Goal, $"Weaker than you: {prey.Name}", "As far as you know, your army is stronger than whoever is there.", () => ShowPlace(prey));
-        }
-
-        if (isBeginning)
-        {
-            yield return new TurnRow(TurnRowKind.Goal, "Defeat your rivals to win", "Whoever has neither an army nor a town whose people join them is out of the game.", null);
         }
     }
 

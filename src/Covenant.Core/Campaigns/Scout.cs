@@ -2,7 +2,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>Finds out where an army of the computer should go to discover something.</summary>
+/// <summary>Finds out where an army should go to discover something.</summary>
 internal static class Scout
 {
     /// <summary>Land that nobody has seen yet is worth as much as land where nobody has looked for this many turns.</summary>
@@ -13,14 +13,15 @@ internal static class Scout
     /// has looked there. Null when everything is in sight already.
     /// </summary>
     /// <param name="costs">What it costs the army to get anywhere.</param>
-    public static GridPoint? FindLookout(CampaignView campaign, TravelField costs)
+    /// <param name="isOnlyForNewLand">Whether land that somebody has seen before is worth nothing any more, however long ago that was.</param>
+    public static GridPoint? FindLookout(CampaignView campaign, TravelField costs, bool isOnlyForNewLand = false)
     {
         Torus grid = campaign.Map.Grid;
         int[] ages = new int[grid.Count];
         for (int tile = 0; tile < ages.Length; tile++)
         {
             int seen = campaign.SeenOn(tile);
-            ages[tile] = seen > 0 ? campaign.State.Turn - seen : NeverSeen;
+            ages[tile] = seen == 0 ? NeverSeen : isOnlyForNewLand ? 0 : campaign.State.Turn - seen;
         }
 
         // A square that lies within the sight of an army. Whatever counts here is really seen from there, so the army never
