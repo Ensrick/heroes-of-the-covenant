@@ -158,6 +158,8 @@ internal sealed partial class FactionSummary : HBoxContainer
         _text.Text = EffectText.Describe(_content, faction);
         if (Lords.Of(_content, faction, army, _stills) is not { } lord)
         {
+            _lord?.QueueFree();
+            _lord = null;
             return;
         }
 

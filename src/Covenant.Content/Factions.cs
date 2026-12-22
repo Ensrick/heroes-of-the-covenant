@@ -48,8 +48,9 @@ public static class Factions
         FactionDef[] peoples = [.. PeoplesOf(content)];
         Rng rng = Rng.ForPurpose(seed, "factions");
 
-        // Whoever has the fewest choices goes first. Even so, the luck of one can leave nobody for another.
-        int[] order = [.. Enumerable.Range(0, wishes.Count).OrderBy(number => peoples.Count(people => wishes[number].IsFulfilledBy(content, people)))];
+        // Whoever has the fewest choices goes first, above all of a faith. Even so, the luck of one can leave nobody for another.
+        FactionDef[][] fitting = [.. wishes.Select(wish => Array.FindAll(peoples, people => wish.IsFulfilledBy(content, people)))];
+        int[] order = [.. Enumerable.Range(0, wishes.Count).OrderBy(number => fitting[number].DistinctBy(people => people.Faith).Count()).ThenBy(number => fitting[number].Length)];
         for (int attempt = 0; attempt < MostAttempts; attempt++)
         {
             if (Choose(content, wishes, order, peoples, rng) is { } chosen)

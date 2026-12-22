@@ -70,10 +70,11 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>Who takes part, also after the window has closed.</summary>
     public Choices Chosen => new(_start, _wishes);
 
-    private DifficultyDef Difficulty => _content.Rules.Difficulties[_difficulty.Selected];
+    /// <summary>As the list says. It is gone when somebody tries again to start a game that could not begin.</summary>
+    private DifficultyDef Difficulty { get; set; } = null!;
 
     /// <summary>How many take part, with the player.</summary>
-    private int Count => _map is null ? _rivals.Selected + 2 : _wishes.Length;
+    private int Count { get; set; }
 
     /// <summary>Begins the game, and remembers all choices for the next one.</summary>
     public GameSession Start()
@@ -174,6 +175,8 @@ internal sealed partial class NewGameForm : VBoxContainer
 
     private void Refresh()
     {
+        Difficulty = _content.Rules.Difficulties[_difficulty.Selected];
+        Count = _map is null ? _rivals.Selected + 2 : _wishes.Length;
         foreach ((int row, (_, IReadOnlyList<Control> parts)) in _rows.Index())
         {
             foreach (Control part in parts)
