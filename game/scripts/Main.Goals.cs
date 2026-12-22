@@ -55,7 +55,7 @@ public partial class Main
 
         foreach ((PlaceKind kind, string take, string? find, string hint) in ((PlaceKind, string, string?, string)[])
         [
-            (PlaceKind.Temple, "Free a temple", "Look for a temple", "Magical creatures join you at a temple of your own."),
+            (PlaceKind.Temple, "Free a temple", "Look for a temple", WhoJoinsAtTemples()),
             (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
 
             // Not every world has them, so nobody has to look for one.
@@ -64,13 +64,19 @@ public partial class Main
         {
             if (_session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == kind))
             {
+                // A temple alone calls nobody.
+                if (kind == PlaceKind.Temple && CallCreatures() is { } next)
+                {
+                    yield return next;
+                }
+
                 continue;
             }
 
             if (Array.Find(others, site => view.PlaceOf(site).Kind == kind) is { } closest)
             {
                 named.Add(closest.Id);
-                yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\nThis is the closest one that you know. {StrengthsAt(closest)}", () => ShowPlace(closest));
+                yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {StrengthsAt(closest)}", () => ShowPlace(closest));
             }
             else if (find is not null)
             {
@@ -95,6 +101,90 @@ public partial class Main
                 Detail = Against(view.StrengthOf(view.DefendersAt(strong.Position))),
             };
         }
+    }
+
+    /// <summary>What a place gives to its owner by itself, and what a hamlet gives to a settlement on top of that.</summary>
+    private string Pays(Site site)
+    {
+        PlaceDef place = _session.View.PlaceOf(site);
+        return $"It pays {EffectText.Amounts(place.Income, place.Yields)} per turn."
+            + (place.Raw is { } raw ? $" One of your settlements makes up to {EffectText.Amounts(raw.Income, raw.Yields)} of its {raw.Name}." : string.Empty);
+    }
+
+    /// <summary>The magical creatures among the people of the player, those who need the lowest building first. They are the only ones who join at a temple.</summary>
+    private UnitDef[] Creatures() =>
+        [.. _session.Content.RecruitsOf(_session.View.State.Players[_session.HumanPlayer].Faction).Where(unit => !unit.TakesFollower && unit.Building is not null)];
+
+    private string WhoJoinsAtTemples()
+    {
+        UnitDef[] creatures = Creatures();
+        return creatures.Length == 0 ? "Nobody joins you at a temple, because your people have no magical creatures."
+            : Array.Exists(creatures, unit => StillToBuild(unit).Count == 0) ? "Magical creatures join you at a temple of your own."
+            : $"Magical creatures join you at a temple of your own once the {_session.Content.Buildings[creatures[0].Building!].Name} stands in a town of yours.";
+    }
+
+    /// <summary>What a creature waits for in the towns of the player: its building and everything that has to stand before it, the first one first.</summary>
+    /// <param name="town">Null when it does not matter in which town something stands.</param>
+    private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
+    [
+        .. _session.Content.WayTo(_session.Content.Buildings[unit.Building!])
+            .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
+    ];
+
+    /// <summary>The next building on the way to the first magical creatures. Null when some can join already, or when nobody ever will.</summary>
+    private TurnRow? CallCreatures()
+    {
+        PlayerView view = _session.View;
+        UnitDef[] creatures = Creatures();
+        if (creatures.Length == 0 || Array.Exists(creatures, unit => StillToBuild(unit).Count == 0))
+        {
+            return null;
+        }
+
+        UnitDef first = creatures[0];
+        BuildingDef goal = _session.Content.Buildings[first.Building!];
+        if (_session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(goal)).MinBy(site => StillToBuild(first, site).Count) is not { } town)
+        {
+            return null;
+        }
+
+        BuildingDef next = StillToBuild(first, town)[0];
+        string district = _session.Content.Districts[goal.District].Name;
+        return new TurnRow(
+            TurnRowKind.Goal,
+            $"Creatures need: {goal.Name}",
+            $"A temple alone calls nobody. The {first.Name} joins you there once the {goal.Name} stands in a town of yours."
+                + (next == goal ? string.Empty : $" The {next.Name} has to stand first.")
+                + $"\nA click opens {district} of {town.Name}.",
+            () =>
+            {
+                OpenPlace(town);
+                EnterTown();
+                _townScreen.Choose(goal.District);
+            })
+        {
+            Detail = $"{(next == goal ? "Build it" : $"First {next.Name}")} in {town.Name}, {EffectText.Gold(next.Price)} gold",
+        };
+    }
+
+    /// <summary>What a recruit waits for at a place of the player. Only towns have guilds, so all others count on what stands in any town.</summary>
+    private string MissingFor(Site place, UnitDef unit)
+    {
+        BuildingDef? building = unit.Building is { } id ? _session.Content.Buildings[id] : null;
+        string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
+        return _session.View.PlaceOf(place).HasGuilds ? $"needs {building?.Name ?? $"the {district}"}"
+            : building is null ? $"needs the {district}\nin a town of yours"
+            : $"needs {building.Name}\nin a town of yours ({district})";
+    }
+
+    /// <summary>Who comes to a temple, and what the first of them waits for.</summary>
+    private string WhoComesHere(Site temple)
+    {
+        IReadOnlyList<UnitDef> creatures = _session.View.RecruitsAt(temple);
+        string[] missing = creatures.Count == 0 || _session.View.RecruitableTroops(temple).Count > 0 || creatures[0].Building is null ? []
+            : [.. StillToBuild(creatures[0]).Select(building => $"the {building.Name}")];
+        return "Only magical creatures come here." + (missing.Length == 0 ? string.Empty
+            : $" The {creatures[0].Name} comes once {EffectText.Listed(missing)} {(missing.Length == 1 ? "stands" : "stand")} in a town of yours.");
     }
 
     /// <summary>
@@ -129,7 +219,7 @@ public partial class Main
             return new TurnRow(
                 TurnRowKind.Victory,
                 $"Win: take {(capital.Name == view.PlaceOf(capital).Name ? "the " : string.Empty)}{where}",
-                $"{HowToWin}\n{(view.SeenOn(capital) is var turn && turn < view.State.Turn ? $"You have seen who guards it on turn {turn}. Others may have come since then." : "You see who guards it right now.")}",
+                $"{HowToWin}\n{(view.IsInSight(capital.Position) ? "You see who guards it right now." : $"You saw who guards it on turn {view.SeenOn(capital)}. Others may have come since then.")}",
                 () => ShowPlace(capital))
             {
                 Detail = all.Length == 1 ? Against(theirs) : $"{theirs}, {(_world.StrengthOfAttack is { } ours ? $"yours {ours}" : "you have no army")}. {howMany}",

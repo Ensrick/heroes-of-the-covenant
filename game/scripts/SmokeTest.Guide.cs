@@ -57,11 +57,11 @@ internal sealed partial class SmokeTest
             army.Position = home;
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads[0].FigureHealth[0] = 1;
-            state.Turn += 3;
         });
         await LookAt(home);
         await ClickOnArmy(home);
-        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Hint.Contains("on turn 1", StringComparison.Ordinal) && !Dangers().Any(), "the player remembers what they have seen, and when");
+        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Hint.Contains("on turn 1", StringComparison.Ordinal) && !Dangers().Any(),
+            $"the player remembers what they have seen, and when, not \"{Victory().Text}: {Victory().Hint}\" with {Dangers().Count()} armies in sight");
         TurnRow strong = main.TurnList.Rows.Single(row => row.Text.StartsWith("Grow strong for: ", StringComparison.Ordinal));
         Check(strong.Detail.StartsWith("Strength ", StringComparison.Ordinal) && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Weaker than you", StringComparison.Ordinal)), $"the closest place with guards is something to grow strong for, not \"{strong.Detail}\"");
         await Photograph("goal-weak");
@@ -90,6 +90,60 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(session.HumanArmies.First().Position);
         Check(Victory().Text.StartsWith("Win: take ", StringComparison.Ordinal) && Victory().Detail.EndsWith("2 of 3 rivals left", StringComparison.Ordinal), $"one of them is out of the game: \"{Victory().Text}: {Victory().Detail}\"");
         await Photograph("goal-rivals");
+    }
+
+    /// <summary>A temple alone calls nobody. The list leads to the buildings that do, one after the other, until somebody can join.</summary>
+    private async Task CallTheFirstCreatures()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        const string Creatures = "Creatures need: Summoning circle";
+        Site capital = session.HumanPlaces.Single();
+        Site temple = TempleOf(session);
+        PlaceDef place = session.Truth.PlaceOf(temple);
+        TurnRow free = main.TurnList.Rows.Single(row => row.Text.StartsWith("Free a temple: ", StringComparison.Ordinal));
+        Check(free.Hint.Contains($"It pays {EffectText.Amounts(place.Income, place.Yields)} per turn.", StringComparison.Ordinal) && free.Hint.Contains("Summoning circle", StringComparison.Ordinal),
+            $"the list says what the temple pays and what creatures need, not \"{free.Hint}\"");
+
+        Arrange(session, () => (temple.Owner, session.Truth.State.Players[session.HumanPlayer].Gold) = (session.HumanPlayer, 1000));
+        await LookAt(capital);
+        TurnRow call = main.TurnList.Rows.Single(row => row.Text == Creatures);
+        Check(call.Detail == $"First Mages' tower in {capital.Name}, 75 gold" && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");
+        await Photograph("goal-creatures");
+        foreach (string building in (string[])["Mages' tower", "Summoning circle"])
+        {
+            await PickGoal(Creatures);
+            Check(main.TownScreen.Town == capital && ButtonNamed(building) is { Disabled: false }, $"a click opens the town where {building} can be built");
+            if (building == "Mages' tower")
+            {
+                await Photograph("goal-creatures-town");
+            }
+
+            await Choose(building);
+            await Press(Key.Escape);
+            Arrange(session, () => capital.HasBuilt = false);
+            await LookAt(capital);
+        }
+
+        Check(!main.TurnList.Rows.Any(row => row.Text == Creatures) && session.View.RecruitableTroops(temple).Count > 0, "once somebody can join, the list has done its work");
+        await LookAt(temple);
+        await Choose("Recruit");
+        Check(WordsInDialog().Any(text => text.EndsWith("Only magical creatures come here.", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
+        await Photograph("temple-creature");
+        await Choose("Back");
+    }
+
+    /// <summary>Clicks a line of the list, and opens the rest of the list first if the line is not in sight.</summary>
+    private async Task PickGoal(string text)
+    {
+        await NextFrames();
+        if (!ButtonsNamed(text).Any())
+        {
+            await Click(Find<Button>(main.TurnList).Single(row => row.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
+        }
+
+        await Pick(text);
     }
 
     private TurnRow Victory() => main.TurnList.Rows.Single(row => row.Kind == TurnRowKind.Victory);

@@ -77,6 +77,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await AskTheMap();
         await FollowTheList();
         await ReadHowToWin();
+        await CallTheFirstCreatures();
         await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();
@@ -597,7 +598,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("temple-recruit");
         IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
         Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
-            && button.Text.EndsWith($"needs {session.Content.Buildings[unit.Building!].Name}", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild");
+            && button.Text.EndsWith($"needs {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
+        Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
         Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor heroes join at a temple");
         await Choose("Back");
 

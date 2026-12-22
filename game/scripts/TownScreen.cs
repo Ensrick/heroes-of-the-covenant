@@ -609,7 +609,8 @@ public partial class TownScreen : Control
         }
     }
 
-    private void Choose(string district)
+    /// <summary>Opens a district, by its id.</summary>
+    public void Choose(string district)
     {
         _district = district;
         Refresh();
