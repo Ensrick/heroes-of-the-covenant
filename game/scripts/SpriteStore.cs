@@ -119,8 +119,8 @@ internal sealed class SpriteStore : IDisposable
         _waiting.Enqueue(file, order);
     }
 
-    /// <summary>Null for a file that is broken. The engine says so in the log.</summary>
-    private static Image? Read(string file)
+    /// <summary>Null for a file that is broken. The engine says so in the log. The colours are those times their opacity.</summary>
+    public static Image? Read(string file)
     {
         Image image = new();
         bool isPressed = file.EndsWith(".dds", StringComparison.Ordinal);

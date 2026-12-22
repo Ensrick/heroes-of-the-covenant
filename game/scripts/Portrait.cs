@@ -5,7 +5,8 @@ namespace Covenant.Game;
 
 /// <summary>Who somebody is, for a picture of them.</summary>
 /// <param name="Cloth">Colour of their side.</param>
-public readonly record struct Person(LookDef Look, Color Cloth);
+/// <param name="Still">What a content pack shows instead of the figure that the game draws, if it has pictures of them.</param>
+public readonly record struct Person(LookDef Look, Color Cloth, Still? Still = null);
 
 /// <summary>A small picture of a unit, as large as it is told to be, and never larger than others beside it would look.</summary>
 internal sealed partial class Portrait : Control
@@ -25,12 +26,13 @@ internal sealed partial class Portrait : Control
 
         // Spears are longer than whoever holds them.
         ClipContents = true;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
     public override void _Draw()
     {
         _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), UsualScale);
-        _painter.Brush.DrawOn(this);
+        _painter.DrawOn(this);
     }
 }
 
@@ -45,11 +47,21 @@ internal sealed class PortraitPainter
 
     /// <summary>How long a horse is, or any other animal of the usual size, in tiles.</summary>
     private const float Length = 1.3f;
+    private readonly Brush _brush = new();
     private readonly FigureModel _figures;
+    private (Texture2D Texture, Rect2 Place)? _still;
 
-    public PortraitPainter() => _figures = new FigureModel(Brush) { Outline = 1.6f };
+    public PortraitPainter() => _figures = new FigureModel(_brush) { Outline = 1.6f };
 
-    public Brush Brush { get; } = new();
+    /// <summary>Whatever draws a still picture should use its smaller copies, because it is much larger than a card.</summary>
+    public void DrawOn(CanvasItem item)
+    {
+        _brush.DrawOn(item);
+        if (_still is { } still)
+        {
+            item.DrawTextureRect(still.Texture, still.Place, tile: false);
+        }
+    }
 
     /// <param name="usual">Points of the screen for one of the view. Whoever does not fit into the box is drawn smaller.</param>
     public void Paint(Person person, Rect2 box, float usual)
@@ -59,9 +71,14 @@ internal sealed class PortraitPainter
         float high = -Ground.ToView(0, 0, FigureModel.HeightOf(look)).Y;
         float wide = Ground.Unit * (isLong ? Length * (look.Mount is null ? look.Size / 10000f : 1) : 0.9f);
         float scale = Math.Min(usual, Math.Min(box.Size.Y / (high + 8), box.Size.X / wide));
-        Brush.Clear();
-        Brush.Move(new Vector2(box.GetCenter().X, box.End.Y - (8 * scale)), scale);
-        Brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
-        _figures.Draw(look, new FigurePose { Facing = isLong ? LongFacing : Facing, Shoots = look.Shot != WeaponShape.None }, Vector2.Zero, person.Cloth);
+        Vector2 feet = new(box.GetCenter().X, box.End.Y - (8 * scale));
+        _still = person.Still is { } still ? (still.Texture, new Rect2(feet - (still.Feet * scale), still.Size * scale)) : null;
+        _brush.Clear();
+        _brush.Move(feet, scale);
+        _brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
+        if (_still is null)
+        {
+            _figures.Draw(look, new FigurePose { Facing = isLong ? LongFacing : Facing, Shoots = look.Shot != WeaponShape.None }, Vector2.Zero, person.Cloth);
+        }
     }
 }
