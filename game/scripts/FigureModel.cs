@@ -124,27 +124,38 @@ internal sealed class FigureModel(Brush brush)
         }
     }
 
-    /// <summary>Pale light where the weapon has just gone, from where it was drawn back to where it landed.</summary>
+    /// <summary>Pale light where the weapon has just gone: a crescent behind a blade, and a streak along a thrust.</summary>
     private void Trail(WeaponShape weapon, bool isRiding)
     {
-        const int Steps = 9;
-        bool thrusts = weapon is WeaponShape.Spear or WeaponShape.Lance;
+        ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isRiding);
+        if (IsThrust(weapon))
+        {
+            Vector3 tip = landed.Hand + (landed.Along * (weapon == WeaponShape.Lance ? 1.4f : 0.95f));
+            Vector3 half = new(0, 0, 0.045f);
+            Vector2 tail = View(tip - (landed.Along * 0.95f));
+            brush.Quad(tail, tail, View(tip + half), View(tip - half), Pale(0), Pale(1));
+            return;
+        }
+
+        const int Steps = 10;
         (float inner, float outer) = weapon switch
         {
-            WeaponShape.Spear => (0.9f, 1.05f),
-            WeaponShape.Lance => (1.35f, 1.5f),
-            WeaponShape.Dagger => (0.12f, 0.36f),
-            WeaponShape.Axe => (0.25f, 0.6f),
-            _ => (0.22f, 0.66f),
+            WeaponShape.Dagger => (0.1f, 0.38f),
+            WeaponShape.Axe => (0.28f, 0.62f),
+            _ => (0.2f, 0.68f),
         };
-        (float strike, Vector2 low, Vector2 high) = (_pose.Strike, default, default);
+
+        // The blade turns evenly, from above the head to where it has landed.
+        float first = MathF.Atan2(drawn.Along.Z, drawn.Along.X);
+        float last = MathF.Atan2(landed.Along.Z, landed.Along.X);
+        (Vector2 low, Vector2 high) = (default, default);
         for (int step = 0; step <= Steps; step++)
         {
             float part = (float)step / Steps;
-            _pose.Strike = Mathf.Lerp(-0.8f, 1, part);
-            (Vector3 hand, Vector3 along) = Grip(weapon, isRiding);
-            Vector3 across = thrusts ? new Vector3(0, 0, 0.05f) : Vector3.Zero;
-            (Vector2 nextLow, Vector2 nextHigh) = (Ground.ToView(Place(hand + (along * inner) - across)), Ground.ToView(Place(hand + (along * outer) + across)));
+            (float up, float ahead) = MathF.SinCos(Mathf.Lerp(first, last, part));
+            Vector3 along = new Vector3(ahead, landed.Along.Y * part, up).Normalized();
+            Vector3 hand = drawn.Hand.Lerp(landed.Hand, part);
+            (Vector2 nextLow, Vector2 nextHigh) = (View(hand + (along * Mathf.Lerp(outer, inner, part))), View(hand + (along * outer)));
             if (step > 0)
             {
                 brush.Quad(low, high, nextHigh, nextLow, Pale(part - (1f / Steps)), Pale(part));
@@ -153,9 +164,9 @@ internal sealed class FigureModel(Brush brush)
             (low, high) = (nextLow, nextHigh);
         }
 
-        _pose.Strike = strike;
+        Color Pale(float part) => new(1, 0.98f, 0.9f, 0.85f * _pose.Swing * part);
 
-        Color Pale(float part) => new(1, 0.98f, 0.9f, 0.75f * _pose.Swing * part * part);
+        Vector2 View(Vector3 at) => Ground.ToView(Place(at));
     }
 
     /// <summary>Where the parts of a body are, so that a click on what is drawn finds it, also when it lies on the ground.</summary>
@@ -360,6 +371,13 @@ internal sealed class FigureModel(Brush brush)
     }
 
     /// <summary>Where the right hand is, and where the weapon in it points.</summary>
+    private static bool IsThrust(WeaponShape weapon) => weapon is WeaponShape.Spear or WeaponShape.Lance;
+
+    /// <summary>How a weapon is held when it is drawn back for a blow, and when the blow lands.</summary>
+    private static ((Vector3 Hand, Vector3 Along) Drawn, (Vector3 Hand, Vector3 Along) Landed) Blow(WeaponShape weapon, bool isRiding) => IsThrust(weapon)
+        ? ((new Vector3(-0.12f, 0.25f, 0.98f), new Vector3(1, -0.05f, 0.05f)), (new Vector3(0.42f, 0.18f, 0.98f), new Vector3(1, -0.08f, -0.05f)))
+        : ((new Vector3(-0.08f, 0.24f, 1.32f), new Vector3(-0.45f, 0, 0.89f)), (new Vector3(0.4f, 0.05f, isRiding ? 0.7f : 0.86f), new Vector3(0.9f, -0.3f, -0.3f)));
+
     private (Vector3 Hand, Vector3 Along) Grip(WeaponShape weapon, bool isRiding)
     {
         float back = Math.Max(0, -_pose.Strike);
@@ -372,11 +390,8 @@ internal sealed class FigureModel(Brush brush)
             WeaponShape.Javelin => (new Vector3(0.1f, 0.25f, 0.9f), new Vector3(0.5f, 0, 0.87f)),
             _ => (new Vector3(0.18f, 0.24f, 0.78f), new Vector3(0.55f, 0.05f, 0.83f)),
         };
-        bool thrusts = weapon is WeaponShape.Spear or WeaponShape.Lance;
-        (Vector3 Hand, Vector3 Along) drawn = thrusts ? (new Vector3(-0.12f, 0.25f, 0.98f), new Vector3(1, -0.05f, 0.05f))
-            : (new Vector3(-0.08f, 0.24f, 1.32f), new Vector3(-0.45f, 0, 0.89f));
-        (Vector3 Hand, Vector3 Along) landed = thrusts ? (new Vector3(0.42f, 0.18f, 0.98f), new Vector3(1, -0.08f, -0.05f))
-            : (new Vector3(0.4f, 0.05f, isRiding ? 0.7f : 0.86f), new Vector3(0.9f, -0.3f, -0.3f));
+        bool thrusts = IsThrust(weapon);
+        ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isRiding);
         (Vector3 hand, Vector3 along) = rest;
         hand = hand.Lerp(thrusts ? new Vector3(0.12f, 0.24f, 0.86f) : hand, _pose.Lowered);
         along = along.Lerp(thrusts ? new Vector3(1, -0.04f, isRiding ? -0.06f : 0.28f) : along, _pose.Lowered);

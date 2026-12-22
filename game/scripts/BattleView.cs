@@ -171,6 +171,9 @@ public partial class BattleView : Node2D
     /// <summary>What stands over the field after the last blow, or null before it. It takes a moment to appear.</summary>
     internal string? Result => Battle.IsOver && _sinceEnd > FadeSeconds ? ResultOf(Battle.Outcome, Side) : null;
 
+    /// <summary>From 0 to 1, how clearly the result can be read.</summary>
+    internal float ResultStrength => Math.Clamp((_sinceEnd - FadeSeconds) / 0.3f, 0, 1);
+
     /// <summary>What is seen for a moment of blows, shots and spells.</summary>
     internal BattleEffects Effects => _effects;
 
@@ -361,7 +364,9 @@ public partial class BattleView : Node2D
             // Whoever falls and whatever flies still gets to the ground, at a speed at which everybody sees it.
             passed = delta;
             _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), 1);
-            _sinceEnd += (float)delta;
+
+            // On a slow computer too, there are enough pictures to see how it ends.
+            _sinceEnd += Math.Min((float)delta, 0.1f);
         }
         else if (!IsPaused)
         {
@@ -938,7 +943,7 @@ public partial class BattleView : Node2D
         Rect2 area = Stage();
         Font font = Widgets.HeadingFont;
         int size = (int)Math.Min(64, area.Size.Y / 6);
-        float strength = Math.Clamp((_sinceEnd - FadeSeconds) / 0.3f, 0, 1);
+        float strength = ResultStrength;
         Vector2 middle = new(area.GetCenter().X, area.Position.Y + (area.Size.Y * 0.24f));
 
         // A dark band that fades out to both sides, so that the word can be read on any ground.
@@ -948,6 +953,11 @@ public partial class BattleView : Node2D
         {
             Vector2 end = new(side * wide, 0);
             _marks.DrawPolygon([middle + new Vector2(0, -high), middle + end + new Vector2(0, -high), middle + end + new Vector2(0, high), middle + new Vector2(0, high)], [dark, clear, clear, dark]);
+            foreach (float edge in (float[])[-high, high - 2])
+            {
+                (Color line, Color gone) = (new(Widgets.Gilt, 0.8f * strength), new(Widgets.Gilt, 0));
+                _marks.DrawPolygon([middle + new Vector2(0, edge), middle + end + new Vector2(0, edge), middle + end + new Vector2(0, edge + 2), middle + new Vector2(0, edge + 2)], [line, gone, gone, line]);
+            }
         }
 
         Color color = result switch { "Victory" => Widgets.Gilt, "Defeat" => new Color("ee8f7c"), _ => new Color("d5d8de") };
@@ -1038,7 +1048,7 @@ public partial class BattleView : Node2D
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
-                        _effects.Hurt(PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At, _actors[hit.Figure].Look.Armoured);
+                        _effects.Hurt(hit.Figure, PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At, _actors[hit.Figure].Look.Armoured);
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
@@ -1073,7 +1083,7 @@ public partial class BattleView : Node2D
                     if (avoided.IsSeen)
                     {
                         _actors[avoided.Figure].Shake(stagger: null);
-                        _effects.Parry(PlaceOfBlow(avoided.Figure, avoided.ByFigure));
+                        _effects.Parry(avoided.Figure, PlaceOfBlow(avoided.Figure, avoided.ByFigure));
                     }
 
                     break;

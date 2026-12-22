@@ -19,7 +19,10 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <summary>In seconds. On a slow computer an effect is still seen in several pictures.</summary>
     private const float LongestStep = 0.05f;
-    private const float SpellSeconds = 0.7f;
+    private const float SpellSeconds = 0.8f;
+
+    /// <summary>Many blows on one victim at the same time are seen as one, or nobody could see the victim.</summary>
+    private const float NextBlowSeconds = 0.12f;
     private const float TellingSeconds = 2;
 
     /// <summary>How long arrows and javelins are, in tiles.</summary>
@@ -68,17 +71,21 @@ internal sealed class BattleEffects(Brush brush)
 
     public int ShotsInTheGround => _inTheGround.Count;
 
+    /// <summary>From 0 to 1, how much of the last spell has been seen. 0 if there is none now.</summary>
+    public float SpellSeen => _spells.Count > 0 ? _spells[^1].Age / SpellSeconds : 0;
+
     /// <summary>What the last spells have done, in words.</summary>
     public IEnumerable<Telling> Tellings => _tellings;
 
     /// <summary>Gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
     public static Color ColorOf(SpellDef spell) => spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple.Lightened(0.15f);
 
+    /// <param name="victim">Number of the figure.</param>
     /// <param name="at">Where the blow has landed, in tiles.</param>
     /// <param name="way">Where it went, on the ground.</param>
-    public void Hurt(Vector3 at, Vector2 way, bool isOnArmour) => Add(isOnArmour ? BurstKind.Sparks : BurstKind.Wound, at, way);
+    public void Hurt(int victim, Vector3 at, Vector2 way, bool isOnArmour) => Add(isOnArmour ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
 
-    public void Parry(Vector3 at) => Add(BurstKind.Parry, at, default);
+    public void Parry(int victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
 
     /// <summary>Somebody is thrown back or off their feet.</summary>
     public void Throw(Vector2 at) => Add(BurstKind.Throw, new Vector3(at.X, at.Y, 0), default);
@@ -165,11 +172,9 @@ internal sealed class BattleEffects(Brush brush)
             Arrow(View(back, isJavelin ? 0.62f : 0.42f), View(tip, 0), isJavelin, isInTheGround: true);
         }
 
-        foreach (Burst burst in _bursts.Where(burst => burst.Kind == BurstKind.Throw))
+        foreach (Burst burst in _bursts.Where(burst => burst.Kind is BurstKind.Throw or BurstKind.Fall))
         {
-            float done = burst.Age / LifeOf(burst.Kind);
-            float radius = Mathf.Lerp(0.35f, 1.35f, 1 - ((1 - done) * (1 - done)));
-            brush.Ring(new Vector2(burst.At.X, burst.At.Y), radius - 0.22f, radius, new Color(Dust, 0.65f * (1 - done)));
+            Cloud(burst, burst.Age / LifeOf(burst.Kind));
         }
 
         foreach (Miracle spell in _spells)
@@ -215,9 +220,6 @@ internal sealed class BattleEffects(Brush brush)
                     Puff(at, 15, new Color(1, 0.95f, 0.75f, 0.5f * (1 - done)));
                     Star(at, 17 * (0.6f + (0.4f * done)), Mathf.Pi / 4, new Color(1, 1, 1, 1 - (done * done)));
                     break;
-                default:
-                    Cloud(burst, done);
-                    break;
             }
         }
 
@@ -243,14 +245,19 @@ internal sealed class BattleEffects(Brush brush)
         _ => 0.24f,
     };
 
-    private void Add(BurstKind kind, Vector3 at, Vector2 way)
+    private void Add(BurstKind kind, Vector3 at, Vector2 way, int? victim = null)
     {
+        if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
+        {
+            return;
+        }
+
         if (_bursts.Count >= MostBursts)
         {
             _bursts.RemoveAt(0);
         }
 
-        _bursts.Add(new Burst(kind, at, way, _seed++, 0));
+        _bursts.Add(new Burst(kind, at, way, victim, _seed++, 0));
     }
 
     /// <summary>A bright point where the blow lands, and drops or sparks that fly from there.</summary>
@@ -278,8 +285,8 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>Dust that rolls away from somebody who falls or is thrown back.</summary>
     private void Cloud(Burst burst, float done)
     {
-        const int Puffs = 8;
-        float far = Mathf.Lerp(0.25f, burst.Kind == BurstKind.Throw ? 1.2f : 0.85f, 1 - ((1 - done) * (1 - done)));
+        const int Puffs = 9;
+        float far = Mathf.Lerp(0.25f, burst.Kind == BurstKind.Throw ? 1.15f : 0.9f, 1 - ((1 - done) * (1 - done)));
         for (int puff = 0; puff < Puffs; puff++)
         {
             Vector2 at = new Vector2(burst.At.X, burst.At.Y) + (Vector2.FromAngle((puff + Part(burst.Seed, puff)) * Mathf.Tau / Puffs) * far);
@@ -362,8 +369,8 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>Jagged light from above strikes a few of those whom the spell reaches.</summary>
     private void Bolts(Miracle spell)
     {
-        const float High = 330;
-        const float Longest = 0.34f;
+        const float High = 260;
+        const float Longest = 0.42f;
         const int Turns = 9;
         Color glow = ColorOf(spell.Spell);
         for (int bolt = 0; bolt < 3 * spell.Middles.Length; bolt++)
@@ -375,28 +382,39 @@ internal sealed class BattleEffects(Brush brush)
             }
 
             // It flickers: every moment it takes another way to the same victim.
-            float strength = 1 - (age / Longest);
+            float strength = 1 - (age / Longest * (age / Longest));
             int shape = spell.Seed + (100 * bolt) + (1000 * (int)(age / 0.07f));
             Vector2 foot = spell.Feet.Length == 0 ? spell.Middles[bolt / 3] : spell.Feet[(int)(Part(spell.Seed, bolt) * spell.Feet.Length)];
             Vector2 below = View(foot, 0.1f);
-            Vector2 lean = new((Part(shape, 50) - 0.5f) * 120, -High);
+            Vector2 lean = new((Part(spell.Seed, bolt + 50) - 0.5f) * 150, -High);
             Vector2 before = below;
             for (int turn = 1; turn <= Turns; turn++)
             {
                 float up = (float)turn / Turns;
-                Vector2 next = below + (lean * up) + new Vector2((Part(shape, turn) - 0.5f) * 34, 0);
-                Color top = new(glow, strength * (1 - (0.75f * up)));
-                Ray(before, next, 6.5f, new Color(top, 0.45f * top.A));
-                Ray(before, next, 2.6f, new Color(glow.Lightened(0.75f), top.A));
-                if (turn == Turns / 2)
+                Vector2 next = below + (lean * up) + new Vector2((Part(shape, turn) - 0.5f) * 44, 0);
+
+                // Only its upper end fades into the sky.
+                float clear = strength * Math.Min(1, 2.2f * (1.05f - up));
+                Glow(before, next, 15, new Color(glow, 0.55f * clear));
+                Ray(before, next, 3.4f, new Color(glow, clear));
+                Ray(before, next, 1.9f, new Color(1, 1, 1, clear));
+                if (turn % 3 == 1)
                 {
-                    Ray(before, before + new Vector2((Part(shape, 60) - 0.5f) * 110, 46), 1.5f, new Color(glow.Lightened(0.5f), top.A * 0.8f));
+                    Vector2 end = before + new Vector2((Part(shape, turn + 60) - 0.5f) * 120, 30);
+                    Ray(before, end, 1.3f, new Color(glow.Lightened(0.6f), 0.9f * clear));
                 }
 
                 before = next;
             }
 
             Puff(View(foot, 0.5f), 30 * strength, new Color(glow.Lightened(0.6f), 0.8f * strength));
+        }
+
+        void Glow(Vector2 from, Vector2 to, float half, Color paint)
+        {
+            Vector2 aside = (to - from).Normalized().Orthogonal() * half;
+            brush.Quad(from, to, to + aside, from + aside, paint, new Color(paint, 0));
+            brush.Quad(from, to, to - aside, from - aside, paint, new Color(paint, 0));
         }
 
         void Ray(Vector2 from, Vector2 to, float half, Color paint)
@@ -462,7 +480,7 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="Age">Seconds since it was said.</param>
     internal readonly record struct Telling(BattleSquad Squad, Vector2 At, string Text, Color Color, float Age);
 
-    private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, int Seed, float Age);
+    private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, int? Victim, int Seed, float Age);
 
     private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, bool IsJavelin);
 

@@ -390,6 +390,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => view.Result is not null);
         Check(view.Zoom > zoom, $"the view has closed in on the fight, from {zoom} to {view.Zoom}");
         Check(!main.Dialog.Visible && main.CurrentBattle == view && view.IsEnding, "the field stays for a moment after the last blow");
+        await WaitUntil(() => view.ResultStrength == 1);
         await Photograph("victory");
         await Press(Key.Space);
         Check(view.IsEnding && !view.IsPaused, "Space, which pauses a battle, does not cut its end short");
@@ -1684,7 +1685,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
             GameSession.LoadContent();
         }
 
-        await WalkIntoBattle("pictures-world");
+        GameSession session = await WalkIntoBattle("pictures-world");
+        CampaignState state = session.Truth.State;
+        Arrange(session, () =>
+        {
+            // The leader knows more spells than the first one, and does not run out of mana.
+            state.Sites.First(site => site.Owner == session.HumanPlayer).Buildings.AddRange(["base:library", "base:larger-library"]);
+            session.HumanArmies.First().Squads.Where(squad => squad.Mana > 0).ToList().ForEach(squad => squad.Mana = 400);
+        });
         SquadCard[] cards = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>()];
         Check(cards.Any(card => card.HasStill) && !cards.All(card => card.HasStill), "cards show the same pictures");
         GameSession.ContentFolder = own;
@@ -1695,24 +1703,37 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => view.HasSprites);
         await WaitUntil(() => players.All(player => player.Shown is not null));
         await Photograph("pictures");
-        await Choose("Automatic");
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
-        await RunUntil(view, () =>
-        {
-            seen.UnionWith(onTheScreen);
-            return view.Battle.Tick > 8 * Battle.TicksPerSecond;
-        });
+        BattleSquad caster = view.Caster!;
+        await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
+        await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
+        await Choose("Automatic");
+        await Watch(() => view.Effects.Bursts >= 2);
         await Photograph("pictures-fight");
-        await RunUntil(view, () =>
-        {
-            seen.UnionWith(onTheScreen);
-            return view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]);
-        });
+        await Watch(() => view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]));
         Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
             $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
         await WaitUntil(() => !GodotObject.IsInstanceValid(view) || !view.IsInsideTree() || view.HasSprites);
         Directory.Delete(folder, recursive: true);
+
+        Task Watch(Func<bool> isDone) => RunUntil(view, () =>
+        {
+            seen.UnionWith(onTheScreen);
+            return isDone();
+        });
+
+        async Task SeeSpell(string name, BattleSquad target, string picture)
+        {
+            int number = caster.Spells.Index().First(spell => spell.Item.Name == name).Index;
+            await Press(Key.Key1 + number);
+            await Click(SpotOn(view, target));
+            Check(caster.Order == SquadOrder.Cast(number, target.Index), $"the caster can cast {name}");
+            int mana = caster.Mana;
+            await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
+            Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
+            await Photograph(picture);
+        }
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
@@ -1756,7 +1777,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         double before = Settings.BattleSpeed;
         Settings.BattleSpeed = 1;
-        await RunUntil(view, () => view.Effects.Bursts >= 3);
+        await RunUntil(view, () => view.Effects.Bursts >= 2);
         await Photograph("blows");
         await RunUntil(view, () => view.Effects.ShotsInTheAir >= 2);
         await Photograph("arrows");
