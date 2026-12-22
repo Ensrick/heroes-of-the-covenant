@@ -81,9 +81,6 @@ public partial class WorldView
     /// <summary>Where the plates with these answers are on the screen.</summary>
     internal IReadOnlyList<Rect2> Plates => _plates;
 
-    /// <summary>What an order to go to the tile under the mouse would mean.</summary>
-    internal Input.CursorShape Cursor { get; private set; } = Input.CursorShape.Arrow;
-
     /// <summary>Says for a moment at a tile why nobody goes there.</summary>
     public void Refuse(GridPoint tile, string why)
     {
@@ -106,7 +103,7 @@ public partial class WorldView
         {
             _mouse = null;
             PointAt(null);
-            Point(Input.CursorShape.Arrow);
+            Pointer.Shape = Input.CursorShape.Arrow;
         }
     }
 
@@ -152,23 +149,14 @@ public partial class WorldView
         (_hovered, _rested) = (tile, 0);
         if (tile is { } there)
         {
-            Point(CursorOn(there));
-        }
-    }
-
-    /// <summary>Panels have cursors of their own, so this one can stay as it is while the mouse is over them.</summary>
-    private void Point(Input.CursorShape shape)
-    {
-        if (Cursor != shape)
-        {
-            Cursor = shape;
-            Input.SetDefaultCursorShape(shape);
+            Pointer.Shape = CursorOn(there);
         }
     }
 
     private bool HoldsSomething(GridPoint? tile) =>
         tile is { } at && (Session.View.SiteAt(at) is not null || Session.View.ArmyAt(at) is not null || Session.View.TravellersOn(at).Count > 0);
 
+    /// <summary>What an order to go to a tile would mean. Panels have pointers of their own, so this one can stay while the mouse is over them.</summary>
     private Input.CursorShape CursorOn(GridPoint tile)
     {
         PlayerView view = Session.View;

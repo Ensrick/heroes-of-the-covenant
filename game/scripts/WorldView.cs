@@ -324,7 +324,7 @@ public partial class WorldView : TileView
         if (_hovered is { } tile)
         {
             // Somebody else may be there now, or another army may be selected.
-            Point(CursorOn(tile));
+            Pointer.Shape = CursorOn(tile);
             if (Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
             {
                 // Just above their signs.

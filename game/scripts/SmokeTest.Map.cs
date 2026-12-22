@@ -66,7 +66,7 @@ internal sealed partial class SmokeTest
         (int ours, int theirs) = (view.StrengthOf(army.Squads), view.StrengthOf(temple.Guards));
         await LookAt(temple.Position);
         await MoveMouse(main.World.ToScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
-        Check(main.World.Cursor == Input.CursorShape.Cross && main.World.HoverNote is null, "the mouse over a guarded place means a fight, and has to rest there for more");
+        Check(Pointer.Shape == Input.CursorShape.Cross && main.World.HoverNote is null, "the mouse over a guarded place means a fight, and has to rest there for more");
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote is { } note && note.Title == $"Guards: strength {theirs}" && note.Detail == $"Your strength {ours}", $"the map compares both sides, not \"{main.World.HoverNote}\"");
         await Photograph("under-the-mouse");
@@ -77,7 +77,7 @@ internal sealed partial class SmokeTest
         GridPoint lake = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland).First(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile) && view.SiteAt(tile) is null);
         await LookAt(lake);
         await MoveMouse(main.World.ToScreen(lake), by: Vector2.One, held: 0);
-        Check(main.World.Cursor == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
+        Check(Pointer.Shape == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
         await ClickOn(lake, with: MouseButton.Right);
         Check(main.World.Plan is null && main.World.Refusal?.Title == "No way there", "an order that nobody can follow is answered where it was given");
         await Photograph("no-way");
@@ -145,14 +145,14 @@ internal sealed partial class SmokeTest
         await LookAt(temple.Position);
         await MoveMouse(main.World.ToScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
-        Check(main.World.Cursor == Input.CursorShape.Cross, "whoever attacks the temple has to fight");
+        Check(Pointer.Shape == Input.CursorShape.Cross, "whoever attacks the temple has to fight");
         Arrange(session, temple.Guards.Clear);
         main.World.QueueRedraw();
         await NextFrames();
-        Check(main.World.Cursor == Input.CursorShape.PointingHand, "once the guards are gone, the mouse that still rests there does not promise a fight any more");
+        Check(Pointer.Shape == Input.CursorShape.PointingHand, "once the guards are gone, the mouse that still rests there does not promise a fight any more");
         main.World.Notification((int)Node.NotificationWMMouseExit);
         await NextFrames();
-        Check(main.World.HoverNote is null && main.World.Cursor == Input.CursorShape.Arrow, "nothing lights up once the mouse has left the window");
+        Check(main.World.HoverNote is null && Pointer.Shape == Input.CursorShape.Arrow, "nothing lights up once the mouse has left the window");
     }
 
     /// <summary>An army is seen to walk, but nobody has to wait for that. The window with a battle opens once it has arrived.</summary>
