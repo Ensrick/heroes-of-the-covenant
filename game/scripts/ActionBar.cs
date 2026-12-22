@@ -19,6 +19,9 @@ internal sealed partial class ActionBar : PanelContainer
     /// <summary>The digits 1 to 9 aim the first nine spells.</summary>
     private const int SpellKeys = 9;
     private const int LargestName = 13;
+
+    /// <summary>Names of two words leave less room for the picture above them.</summary>
+    private const int LargestLongName = 11;
     private const int SmallestName = 10;
 
     private static readonly Color Weapons = new("3d4a5c");
@@ -152,10 +155,13 @@ internal sealed partial class ActionBar : PanelContainer
         ElementDef element = view.Session.Content.Elements[spell.Element];
         button.Picture = (canvas, square) =>
         {
+            float free = DrawName(canvas, square, spell.Name);
+
+            // Beside the key and above the name, so that nothing lies across anything else.
+            const float KeyWidth = 12;
             Brush brush = new();
-            new SpellPainter(brush).DrawSign(element, square.GetCenter() + new Vector2(0, 2), square.Size.Y * 0.4f);
+            new SpellPainter(brush).DrawSign(element, square.Position + new Vector2((square.Size.X + KeyWidth) / 2, (free / 2) + 1), free * 0.42f);
             brush.DrawOn(canvas);
-            DrawName(canvas, square, spell.Name);
         };
         button.Explain(
             number < SpellKeys ? $"{number + 1}" : null,
@@ -205,28 +211,31 @@ internal sealed partial class ActionBar : PanelContainer
         Vector2 At(float x, float y) => centre + (new Vector2(x, y) * size / 2);
     }
 
-    /// <summary>The name of a spell, a word on each line, as large as it fits.</summary>
-    private static void DrawName(CanvasItem canvas, Rect2 square, string name)
+    /// <summary>The name of a spell at the lower edge of its button, a word on each line, as large as it fits.</summary>
+    /// <returns>How much of the height is free above it.</returns>
+    private static float DrawName(CanvasItem canvas, Rect2 square, string name)
     {
         Font font = ThemeDB.FallbackFont;
         float room = square.Size.X - 4;
         string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        int size = LargestName;
+        int size = words.Length > 1 ? LargestLongName : LargestName;
         while (size > SmallestName && Array.Exists(words, word => font.GetStringSize(word, fontSize: size).X > room))
         {
             size--;
         }
 
-        // A little low, clear of the key in the corner.
-        float line = font.GetHeight(size);
-        float top = square.GetCenter().Y - (words.Length * line / 2) + 4;
+        // The lines are as close as their letters allow.
+        float last = square.End.Y - (size / 3f);
         for (int index = 0; index < words.Length; index++)
         {
             string word = Fitted(font, words[index], size, room);
-            Vector2 at = new(square.Position.X, top + (index * line) + font.GetAscent(size));
+            Vector2 at = new(square.Position.X, last - ((words.Length - 1 - index) * size));
             canvas.DrawStringOutline(font, at, word, HorizontalAlignment.Center, square.Size.X, size, 3, Colors.Black);
             canvas.DrawString(font, at, word, HorizontalAlignment.Center, square.Size.X, size, Colors.White);
         }
+
+        // Capital letters are not as high as a line.
+        return last - ((words.Length - 0.2f) * size) - square.Position.Y;
     }
 
     /// <summary>Cuts a word that is too long even in the smallest letters, and marks the cut with a dot.</summary>

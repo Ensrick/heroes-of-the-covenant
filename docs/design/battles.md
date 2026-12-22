@@ -306,7 +306,8 @@ automatic battles, and the prices that they measure, stay as they were.
   Death, and flames, rocks, ice and a thunderstorm come for Fire, Earth, Water and Air. Small signs of the element rise
   from those whom a spell helps, and sink onto those whom it weakens. Healing shows crosses. **Provisional**, like
   everything that is drawn.
-- The button of a spell shows the sign of its element on gold if it helps, and on violet if it hurts or weakens.
+- The button of a spell shows the sign of its element on gold if it helps, and on violet if it hurts or weakens. The key
+  stands beside the sign and the name below it, so that nothing lies across the letters.
 - For two seconds a line above the target says what a spell has done, like "Smite: 1 fallen, 2 hurt". What others do to
   them at the same moment does not count.
 - A spell is an order to one squad: walk until the target is in range, stand still for a while, and it is done. Only then
