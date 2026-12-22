@@ -10,7 +10,7 @@ public partial class CampaignView
 
     /// <summary>Whether more creatures join them, too. That happens in dangerous lairs, as long as there is room.</summary>
     public bool AreJoinedByOthers(Site site) =>
-        AreGrowing(site) && PlaceOf(site) is { Kind: PlaceKind.Lair } lair && site.Guards.Count < Content.Rules.Wild.SquadsPerTier * (lair.Tier - 1);
+        AreGrowing(site) && PlaceOf(site) is { Kind: PlaceKind.Lair } lair && site.Guards.Count < Content.Rules.Wild.RoomIn(lair);
 
     /// <summary>
     /// Whether those who hold a place have grown stronger since a turn. Whoever has not seen them since then can expect it, but
@@ -18,10 +18,8 @@ public partial class CampaignView
     /// </summary>
     public bool HaveGrownSince(Site site, int turn)
     {
-        WildRules rules = Content.Rules.Wild;
-        return AreGrowing(site) && (IsBetween(rules.TurnsPerLevel) || (IsBetween(rules.TurnsPerSquad) && AreJoinedByOthers(site)));
-
-        // They grow at the end of a turn.
-        bool IsBetween(int turns) => (State.Turn - 1) / turns > (turn - 1) / turns;
+        // It happens at the end of a turn.
+        int every = Content.Rules.Wild.TurnsPerLevel;
+        return AreGrowing(site) && (State.Turn - 1) / every > (turn - 1) / every;
     }
 }

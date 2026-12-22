@@ -169,13 +169,8 @@ internal sealed partial class PlacePanel : VBoxContainer
     }
 
     /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>
-    private static string HowTheyGrow(PlayerView campaign, Site site)
-    {
-        (int perLevel, int perSquad) = (campaign.Content.Rules.Wild.TurnsPerLevel, campaign.Content.Rules.Wild.TurnsPerSquad);
-        return !CampaignView.AreGrowing(site) ? string.Empty
-            : $" Every {perLevel} turns each squad here gains a level"
-                + (campaign.AreJoinedByOthers(site) ? $", and {(perSquad == perLevel ? string.Empty : $"every {perSquad} turns ")}another one joins them." : ".");
-    }
+    private static string HowTheyGrow(PlayerView campaign, Site site) => !CampaignView.AreGrowing(site) ? string.Empty
+        : $" Every {campaign.Content.Rules.Wild.TurnsPerLevel} turns each squad here gains a level{(campaign.AreJoinedByOthers(site) ? ", and another one joins them" : string.Empty)}.";
 
     private void ShowFollowers(PlayerView campaign, Site site, bool isShown, bool recruits, List<string> lines)
     {

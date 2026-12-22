@@ -39,7 +39,7 @@ public class WildGrowthTests
         Campaign campaign = WithPlaces("base:troll-cave");
         Site cave = campaign.State.Sites[0];
         int most = Rules.SquadsPerTier * (Content.Places["base:troll-cave"].Tier - 1);
-        PlayUntil(campaign, (Rules.TurnsPerSquad * (most + 2)) + 1);
+        PlayUntil(campaign, (Rules.TurnsPerLevel * (most + 2)) + 1);
         Assert.Equal(most, cave.Guards.Count);
         Assert.InRange(most, 1, Content.Rules.ArmyMaximumSquads);
         Assert.Equal(1 + ((campaign.State.Turn - 1) / Rules.TurnsPerLevel), cave.Guards[0].Level);
@@ -71,18 +71,45 @@ public class WildGrowthTests
         Assert.All(village.Guards, squad => Assert.Equal(1, squad.Level));
     }
 
-    /// <summary>Those who move in late are as experienced as they would be if they had always been there, but they are fewer.</summary>
+    /// <summary>Whoever moves in late is as experienced as those who were never beaten, and as many others have joined them.</summary>
     [Fact]
-    public void Newcomers_are_as_experienced_as_those_who_were_never_beaten()
+    public void Newcomers_are_as_strong_as_if_they_had_always_been_there()
     {
-        Campaign campaign = WithPlaces("base:wolf-den", "base:wolf-den");
-        Site[] dens = [.. campaign.State.Sites];
-        dens[1].Guards.Clear();
-        dens[1].EmptyUntil = (2 * Rules.TurnsPerLevel) + 1;
+        Campaign campaign = WithPlaces("base:wolf-den", "base:wolf-den", "base:troll-cave", "base:troll-cave");
+        (Site[] old, Site[] refilled) = ([campaign.State.Sites[0], campaign.State.Sites[2]], [campaign.State.Sites[1], campaign.State.Sites[3]]);
+        foreach (Site lair in refilled)
+        {
+            lair.Guards.Clear();
+            (lair.Loot, lair.EmptyUntil) = (0, (2 * Rules.TurnsPerLevel) + 1);
+        }
+
         PlayUntil(campaign, (2 * Rules.TurnsPerLevel) + 2);
-        Assert.Equal(dens[0].Guards.Select(squad => (squad.Unit, squad.Level)), dens[1].Guards.Select(squad => (squad.Unit, squad.Level)));
+        Compare();
         PlayUntil(campaign, (3 * Rules.TurnsPerLevel) + 1);
-        Assert.Equal(dens[0].Guards.Select(squad => (squad.Unit, squad.Level)), dens[1].Guards.Select(squad => (squad.Unit, squad.Level)));
+        Compare();
+
+        void Compare()
+        {
+            foreach ((Site always, Site late) in old.Zip(refilled))
+            {
+                int joined = always.Guards.Count - campaign.PlaceOf(always).Guards.Count;
+                Assert.Equal(always.Guards.TakeLast(joined).Select(squad => (squad.Unit, squad.Level)), late.Guards.TakeLast(joined).Select(squad => (squad.Unit, squad.Level)));
+                Assert.Contains(KinOf(campaign.PlaceOf(late)), kin => kin.Select(squad => squad.Unit).SequenceEqual(late.Guards.SkipLast(joined).Select(squad => squad.Unit)));
+                Assert.InRange(late.Loot, always.Loot / 2, always.Loot * 2);
+            }
+        }
+    }
+
+    /// <summary>What sets out from a lair leaves most of it at home, however many live there by then.</summary>
+    [Fact]
+    public void Bands_do_not_grow_like_their_lair()
+    {
+        Campaign campaign = WithPlaces("base:troll-cave");
+        PlayUntil(campaign, 10 * Rules.TurnsPerLevel);
+        Army[] bands = [.. campaign.State.Armies.Where(army => army.Owner == Player.Nobody)];
+        Assert.NotEmpty(bands);
+        Assert.All(bands, band => Assert.Contains(KinOf(Content.Places["base:troll-cave"]), kin => kin.Count == band.Squads.Count));
+        Assert.True(campaign.State.Sites[0].Guards.Count > KinOf(Content.Places["base:troll-cave"]).Max(kin => kin.Count));
     }
 
     /// <summary>A random world gives every start the same places. They stay equally hard for everybody.</summary>
@@ -95,7 +122,7 @@ public class WildGrowthTests
             site.EmptyUntil = null;
         }
 
-        PlayUntil(campaign, (3 * Rules.TurnsPerSquad) + 1);
+        PlayUntil(campaign, (3 * Rules.TurnsPerLevel) + 1);
         Site[][] twins = [.. campaign.State.Sites.Where(site => site.Owner == Player.Nobody).Chunk(campaign.State.Players.Count)];
         Assert.All(twins, pair => Assert.Single(pair.Select(site => $"{site.Place} {site.Loot}: {string.Join(", ", site.Guards.Select(squad => $"{squad.Unit} {squad.Level}"))}").Distinct()));
         Assert.Contains(twins, pair => pair[0].Guards.Count > campaign.PlaceOf(pair[0]).Guards.Count);
@@ -120,9 +147,9 @@ public class WildGrowthTests
         Campaign campaign = WithPlaces("base:troll-cave", "base:wolf-den", "base:troll-cave");
         (Site near, Site far) = (campaign.State.Sites[0], campaign.State.Sites[2]);
         campaign.State.Armies[0].Position = campaign.Map.Grid.Offset(near.Position, new GridPoint(-2, 0));
-        PlayUntil(campaign, Rules.TurnsPerSquad);
+        PlayUntil(campaign, Rules.TurnsPerLevel);
         List<CampaignEvent> events = CampaignTests.PlayRound(campaign);
-        Assert.DoesNotContain(events, news => news is not TurnBegan);
+        Assert.All(events, news => Assert.True(news is TurnBegan or BandSetOut, $"{news}"));
 
         PlayerView view = campaign.ViewOf(0);
         Assert.True(view.IsInSight(near.Position) && !view.IsInSight(far.Position));
