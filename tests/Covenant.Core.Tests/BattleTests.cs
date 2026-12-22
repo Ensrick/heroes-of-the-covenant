@@ -106,12 +106,18 @@ public class BattleTests
         Assert.Equal(7522868074442494759UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Neither_side_has_an_advantage(bool isMounted)
+    [InlineData("on foot")]
+    [InlineData("mounted")]
+    [InlineData("mixed")]
+    public void Neither_side_has_an_advantage(string kind)
     {
         const int Battles = 400;
-        UnitDef[] army = isMounted ? [Riders, Spears] : [Troopers, Goblins];
+        UnitDef[] army = kind switch
+        {
+            "on foot" => [Troopers, Goblins],
+            "mounted" => [Riders, Spears],
+            _ => [Troopers, Riders, Archers, Spears],
+        };
         int attackerWins = Enumerable.Range(0, Battles)
             .Count(seed => Fight(Open(), army, army, seed).Outcome == BattleOutcome.AttackerWins);
 

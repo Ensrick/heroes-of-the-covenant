@@ -16,7 +16,7 @@ internal sealed class BattleLine
     /// Defenders go to meet an attacker who has come this close. That is before anybody charges, so that their riders do not
     /// stand still when it happens.
     /// </summary>
-    private const int Welcome = 12 * BattlePoint.Tile;
+    private const int Welcome = 14 * BattlePoint.Tile;
 
     private readonly Battle _battle;
     private readonly bool _hasMet;

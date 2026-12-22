@@ -78,7 +78,7 @@ public class BattleAiTests
         BattlePoint[] places = [.. battle.Squads.Skip(2).Select(squad => squad.Centre)];
         PlayWhile(battle, () =>
         {
-            if (battle.Squads.Take(2).Any(attacker => battle.Squads.Skip(2).Any(squad => squad.Centre.SquaredDistanceTo(attacker.Centre) < 169L * BattlePoint.Tile * BattlePoint.Tile)))
+            if (battle.Squads.Take(2).Any(attacker => battle.Squads.Skip(2).Any(squad => squad.Centre.SquaredDistanceTo(attacker.Centre) < 225L * BattlePoint.Tile * BattlePoint.Tile)))
             {
                 return false;
             }

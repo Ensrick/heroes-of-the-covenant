@@ -445,7 +445,7 @@ one of the player. Captains give this order too, in automatic battles and agains
   fight hand to hand, and whoever is more than one and a half tiles closer to the enemy waits for that squad. Then
   everybody fights.
 - Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
-  is within 12 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
+  is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
   farther or do more damage in the same time.
 - Mounted archers do not wait for anybody. They get away from whoever comes.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
