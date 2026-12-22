@@ -20,6 +20,7 @@ public sealed class GameSession
         Map = map;
         Truth = campaign;
         HumanPlayer = campaign.State.Players.FindIndex(player => player.IsHuman);
+        HumanStart = campaign.State.Starts.ElementAtOrDefault(HumanPlayer);
         View = campaign.ViewOf(HumanPlayer);
     }
 
@@ -37,6 +38,9 @@ public sealed class GameSession
 
     public int HumanPlayer { get; }
 
+    /// <summary>Where the player began.</summary>
+    public GridPoint HumanStart { get; }
+
     /// <summary>The campaign as the player knows it. Everything on the screen comes from here, so that it never gives away a secret.</summary>
     public PlayerView View { get; private set; }
 
@@ -46,9 +50,6 @@ public sealed class GameSession
     public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Owner == HumanPlayer);
 
     /// <summary>All places of the human but lairs. An empty one is not worth a look.</summary>
-    /// <summary>Where the player began.</summary>
-    public GridPoint HumanStart => Truth.State.Starts.ElementAtOrDefault(HumanPlayer);
-
     public IEnumerable<Site> HumanPlaces =>
         View.State.Sites.Where(site => site.Owner == HumanPlayer && View.PlaceOf(site).Kind != PlaceKind.Lair);
 
