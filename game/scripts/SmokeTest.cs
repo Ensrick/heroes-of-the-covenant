@@ -125,6 +125,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose(HowToPlay.Title);
         Check(WordsInDialog().Any(text => text.StartsWith("You win when no rival is left.", StringComparison.Ordinal)), "one page explains how to play");
         await Photograph("how-to-play");
+        Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || Find<ScrollContainer>(main.Dialog).All(page => !page.GetVScrollBar().Visible), "on a large screen all of it is in sight at once");
         await Press(Key.Enter);
         Check(WordsInDialog().Contains("Next army"), "that page leads back to the controls");
         await Press(Key.Escape);
