@@ -21,6 +21,8 @@ and maps carry their own format versions.
 - Behind the first menu a random world drifts by.
 - Battles are seen from the same angle as the world map. Figures stand, walk, strike, shoot, reel and fall instead of being
   round signs with letters. The view can be moved and zoomed, and shows everybody until it is.
+- Around a battlefield lies what the map shows there: woods, hills, mountains, lakes and roads. The place that is attacked
+  stands behind those who defend it.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
 - Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a

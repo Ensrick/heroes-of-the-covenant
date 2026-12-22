@@ -1181,7 +1181,15 @@ public partial class Main : Node
     private void BeginBattle(int side, (int Attacker, int Defender) owners)
     {
         GridPoint place = _session.View.State.Pending!.Target;
-        _battleView = new BattleView { Session = _session, Owners = owners, FreeArea = AreaBetweenBars, Land = new Color(_session.View.Map.TerrainAt(place).Color) };
+        PlayerView view = _session.View;
+        _battleView = new BattleView
+        {
+            Session = _session,
+            Owners = owners,
+            FreeArea = AreaBetweenBars,
+            LandAround = LandAround,
+            Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
+        };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
@@ -1195,6 +1203,13 @@ public partial class Main : Node
             : string.Empty;
         RefreshBattleBar();
         Say(BattleHint);
+
+        // What nobody has seen yet looks like the land of the battle.
+        Land LandAround(int x, int y)
+        {
+            TerrainDef terrain = view.Map.TerrainAt(view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y)));
+            return terrain == PlayerView.Unexplored ? new Land(new Color(view.Map.TerrainAt(place).Color), LandShape.Plain, 0) : new Land(new Color(terrain.Color), terrain.Shape, 0);
+        }
     }
 
     /// <summary>Between the top bar and the actions above the battle bar, so that nothing covers the battlefield.</summary>

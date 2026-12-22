@@ -49,18 +49,25 @@ internal sealed class LandPainter(Brush ground, Brush growth, float step)
             }
         }
 
-        for (int sum = 0; sum <= 2 * (size - 1); sum++)
+        // A road that crosses a corner lies on four tiles, so all of the ground comes first.
+        ForEach((index, middle) => PaintGround(lands, dry, wet, side, index, middle));
+        ForEach((index, middle) =>
         {
-            for (int x = Math.Max(0, sum - size + 1); x <= Math.Min(sum, size - 1); x++)
+            PaintFlat(lands, side, index, middle);
+            PaintDark(lands, side, index, middle);
+            if (lands[index] is { IsBare: false, IsUnknown: false })
             {
-                int index = ((sum - x + 2) * side) + x + 2;
-                Vector2 middle = new Vector2(first.X + x, first.Y + sum - x) * step;
-                PaintGround(lands, dry, wet, side, index, middle);
-                PaintFlat(lands, side, index, middle);
-                PaintDark(lands, side, index, middle);
-                if (lands[index] is { IsBare: false, IsUnknown: false })
+                PaintGrowth(lands, side, index, middle);
+            }
+        });
+
+        void ForEach(Action<int, Vector2> paint)
+        {
+            for (int sum = 0; sum <= 2 * (size - 1); sum++)
+            {
+                for (int x = Math.Max(0, sum - size + 1); x <= Math.Min(sum, size - 1); x++)
                 {
-                    PaintGrowth(lands, side, index, middle);
+                    paint(((sum - x + 2) * side) + x + 2, new Vector2(first.X + x, first.Y + sum - x) * step);
                 }
             }
         }
