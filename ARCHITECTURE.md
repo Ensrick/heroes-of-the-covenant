@@ -74,7 +74,14 @@ What a player has explored is a part of the state. `Knowledge` also lists it in 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
 draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
 it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
-`Brush` draws all of them at once. Final art takes the place of `FigureModel` and keeps the rest.
+`Brush` draws all of them at once.
+
+A content pack can bring pictures for a unit instead, in `sprites.json`. The loader checks every sheet, so the game can show
+it without asking. `SpritePlayer` picks the frame: the battle says when a blow strikes or how long somebody lies on the
+ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops those that
+nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. Until a sheet is there, the last
+frame stays, or the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. On the
+world map, on cards and in towns everybody is still a figure.
 
 ## How it sounds
 
