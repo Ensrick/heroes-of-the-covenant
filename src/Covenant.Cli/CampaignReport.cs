@@ -137,15 +137,20 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
     }
 
-    /// <summary>Random worlds for two peoples who are the same ready-made one but for these changes.</summary>
+    /// <summary>
+    /// Random worlds for two peoples who are the same ready-made one but for these changes. They meet twice in every world and
+    /// swap places, so that each of them has the better place once.
+    /// </summary>
     private Func<int, MapFile> WorldsFor(Func<FactionDef, FactionDef> one, Func<FactionDef, FactionDef> other)
     {
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         return game =>
         {
-            FactionDef people = factions[game % factions.Count];
+            bool areSwapped = game / 2 % 2 == 1;
+            int world = areSwapped ? game - 2 : game;
+            FactionDef people = factions[world % factions.Count];
             FactionDef[] both = [one(people), other(people)];
-            return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game / 2 % 2 == 0 ? both : [.. both.Reverse()]), (ulong)game);
+            return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), areSwapped ? [.. both.Reverse()] : both), (ulong)world);
         };
     }
 

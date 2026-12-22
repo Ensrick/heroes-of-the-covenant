@@ -160,8 +160,8 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
 /// <summary>All cultures have to be worth about the same, and so do all races that somebody picks three times.</summary>
 static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
 {
-    const int Battles = 400;
-    const int Tolerance = 300;
+    const int Battles = 800;
+    const int Tolerance = 200;
     FactionDef anyone = content.ReadyMadeFactions()[0];
     RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
     string standard = races.Single(race => race.Traits is null).Id;

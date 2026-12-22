@@ -31,10 +31,10 @@
     "name": "Dwarf",
     "traits": {
       "adjective": "Dwarven",
-      "health": 11000,
+      "health": 10600,
       "blow": 11000,
       "interval": 12500,
-      "shot": 10200,
+      "shot": 11000,
       "range": 8800,
       "accuracy": 9000,
       "size": 7800,

@@ -77,9 +77,9 @@ needs.
 
 | Compared with humans | Elves | Dwarves |
 |---|---|---|
-| Health | 10% less | 10% more |
+| Health | 10% less | 6% more |
 | Blows | 10% lighter, in three quarters of the time | 10% harder, in five quarters of the time |
-| Shots | 4% lighter, 20% farther, 10% more accurate | 2% harder, 12% shorter, 10% less accurate |
+| Shots | 4% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
 
 - A second pick of a race improves its own versions of the nine types in what the race is good at, and a third one
   improves them more. It holds for the same squads as the customs of a culture, and comes on top of them.
