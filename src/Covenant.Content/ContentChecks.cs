@@ -243,7 +243,6 @@ internal static class ContentChecks
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
-        .. InRange("rules", "wild.turnsPerSquad", rules.Wild.TurnsPerSquad, 1, 1000),
         .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, rules.ArmyMaximumSquads / (PlaceDef.HighestTier - 1)),
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
