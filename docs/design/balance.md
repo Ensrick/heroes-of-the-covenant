@@ -120,34 +120,34 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
   keep only 80% of their experience, which this comparison leaves out.
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- peoples
+dotnet run --project src/Covenant.Cli -c Release -- peoples 200
 ```
 
 lets the computer play whole campaigns in random worlds, in which the two players are the same people but for their
-culture or their races. They meet twice in every world and swap places. In 300 games for each row, chance alone often
-makes a difference of 15:
+culture or their races. They meet twice in every world and swap places. In 200 games for each row, chance alone often
+makes a difference of 12:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 138 | 136 | 26 |
-| Celtic | Norse | 139 | 125 | 36 |
-| medieval European | Norse | 142 | 118 | 40 |
-| three picks of dwarves | three of humans | 128 | 133 | 39 |
-| three picks of elves | three of humans | 142 | 125 | 33 |
-| three picks of dwarves | one of each race | 146 | 119 | 35 |
-| three picks of elves | one of each race | 146 | 113 | 41 |
-| three picks of humans | one of each race | 137 | 134 | 29 |
+| Celtic | medieval European | 89 | 75 | 36 |
+| Celtic | Norse | 66 | 83 | 51 |
+| medieval European | Norse | 84 | 73 | 43 |
+| three picks of dwarves | three of humans | 81 | 82 | 37 |
+| three picks of elves | three of humans | 82 | 65 | 53 |
+| three picks of dwarves | one of each race | 83 | 62 | 55 |
+| three picks of elves | one of each race | 92 | 64 | 44 |
+| three picks of humans | one of each race | 84 | 69 | 47 |
 
 - No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
-  creatures that follow only some of them, too.
-- Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
-  because the computer drew one of all versions of its troops at once. A people of three races has three versions of
-  every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
-- What is left of the lead does not come from the further picks: without what they change it is 445 and 349. Experience
-  did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race won 487
-  games and lost 305, with the computer as it was before.
-- All of this was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
-  have the same spells.
+  creatures that follow only some of them, and the branches of troops that some of them prefer, too.
+- Three picks of one race win 259 of these 600 games against one of each, and lose 195. In 900 games before the guards
+  of nobody [grew stronger](#how-dangerous-the-wilderness-stays) it was 429 and 366, and 485 and 295 while the computer
+  drew one of all versions of its troops at once. A people of three races has three versions of every conventional type,
+  so fewer creatures and heroes joined it. Now it draws the race first.
+- What is left of the lead does not come from the further picks: without what they change it was 445 and 349 of 900.
+  Experience did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race
+  won 487 games and lost 305, with the computer as it was before.
+- Both sides of a game have the same faith, so they also have the same spells.
 
 ## Spells
 
@@ -407,6 +407,9 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
 - When they only grew after every 10 turns, there were 1.9 matches on turn 20 in random worlds instead of 2.7.
 - Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
   ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule.
+- Games do not take longer. In the report of [whole campaigns](#whole-campaigns), nobody had won by turn 60 in 604 of
+  the 2,000 games in which both sides play, and now in 547 of them. Each computer player recruits one or two squads more
+  in a game than before.
 
 ## The computer player
 
