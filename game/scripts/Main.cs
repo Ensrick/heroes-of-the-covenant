@@ -1628,6 +1628,10 @@ public partial class Main : Node
         float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view.Battle, view.Side)) / 2) - (3 * CardLayout.Gap);
         CardLayout ours = CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside);
         CardLayout theirs = CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside);
+
+        // Where one side needs more height, the other one can use it too.
+        least = Math.Max(least, Math.Max(ours.Height, theirs.Height));
+        (ours, theirs) = (CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside), CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside));
         float high = Math.Max(least, Math.Max(ours.Height, theirs.Height)) + (2 * (isBeside ? CardLayout.Margin : CardLayout.Gap));
         if (isBeside)
         {
