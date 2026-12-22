@@ -75,7 +75,7 @@ internal static class EffectText
 
     /// <summary>What a unit can do for a faction, and what has to stand in a town before it comes.</summary>
     public static string Explain(GameContent content, FactionDef faction, UnitDef unit) =>
-        $"{Describe(content.Rules, unit, level: 1, default, changes: content.ChangesOf(faction, unit))}\n{Needs(content, unit.Building, unit.District)}";
+        $"{Describe(content, unit, level: 1, default, changes: content.ChangesOf(faction, unit))}\n{Needs(content, unit.Building, unit.District)}";
 
     /// <summary>What a spell does at the first level, and what has to stand in a town before anybody knows it.</summary>
     public static string Explain(GameContent content, SpellDef spell) =>
