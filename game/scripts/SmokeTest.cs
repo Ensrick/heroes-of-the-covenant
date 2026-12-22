@@ -72,6 +72,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOnWhatOverlaps();
         await ZoomAllTheWayOut();
         await WatchTheRival();
+        await LeaveAtBadMoments();
         await MarchOnByItself();
         await FightWithPictures();
         await AttackAndWin();
@@ -191,11 +192,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(state.Turn == 12 && main.IsPlayersTurn, "Enter goes on with the last game");
         await Press(Key.Enter);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Order", 13) && session.LastSaved == (13, true), "the game saves itself when a turn begins");
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 13 } && session.LastSaved == (13, true), "the game saves itself when a turn begins");
 
         Army army = session.HumanArmies.Single();
         await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
-        main.Notification((int)Node.NotificationWMCloseRequest);
+        CloseTheWindow();
         Check(GameSession.Load(GameSession.AutoSave).Truth.State.Hash() == state.Hash() && session.LastSaved == (13, false), "whoever closes the window can go on in the middle of the turn");
 
         // Nobody can write into a file as if it were a folder.
@@ -206,7 +207,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Save and quit");
         await Photograph("saving-failed");
-        Check(WordsInDialog().Any(text => text.EndsWith("The last save is from turn 13.", StringComparison.Ordinal)), "whoever wants to save and quit reads what is wrong, and what they would lose");
+        Check(WordsInDialog().Any(text => text.Contains("You can go on playing. The last save is from turn 13.", StringComparison.Ordinal)), "whoever wants to save and quit reads what is wrong, and what they would lose");
         await Choose("Back");
         Check(ButtonNamed("Save and quit").IsVisibleInTree(), "and can stay");
         GameSession.AutoSave = file;
@@ -331,7 +332,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             },
             "the rival has finished its first turn");
         Check(state.Turn == 2, "the first round is over");
-        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Order", 2), "from its second turn on, a new game takes the place of the one before");
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 2 }, "from its second turn on, a new game takes the place of the one before");
 
         // A scout who is too strong to be attacked. The rival is half a world away, where the shortest way flips over.
         Torus grid = session.Truth.Map.Grid;
@@ -354,6 +355,46 @@ internal sealed class SmokeTest(Main main, string? pictures)
             },
             "the rival has finished its turn");
         Check(steps > 1 && place == RivalOf(session).Position, "the rival walks to its goal step by step");
+    }
+
+    /// <summary>Whoever leaves can go on where they were, but a look at an old save costs nobody the game that saved itself.</summary>
+    private async Task LeaveAtBadMoments()
+    {
+        File.Delete(GameSession.AutoSave);
+        GameSession session = NewGame("Order");
+        CampaignState state = session.Truth.State;
+        GridPoint start = session.HumanArmies.Single().Position;
+        Arrange(session, () => state.Events.Add(new MapEvent("own:omen", "An omen", start.X, start.Y, new EventCause(Turn: 2), new EventEffect("A star falls."))));
+        main.StartSession(session);
+        await SendTo((await OpenTilesNear(session.Truth, start)).First());
+        ulong done = state.Hash();
+        await Press(Key.Enter);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(state.Turn == 2 && WordsInDialog().Contains("An omen") && Saved() == done, "whoever leaves while the others move can go on at the end of their own turn");
+        CloseTheWindow();
+        Check(Saved() == state.Hash(), "whoever leaves while they read the news has the new turn already");
+        await Choose("Continue");
+
+        foreach ((string leader, int turn, string file) in ((string, int, string)[])[("Chaos", 12, GameSession.AutoSave), ("Order", 5, GameSession.QuickSave)])
+        {
+            GameSession game = NewGame(leader);
+            game.Truth.State.Turn = turn;
+            game.RenewView();
+            Check(game.Save(file) is null, "the game can be saved");
+        }
+
+        await Press(Key.F9);
+        CloseTheWindow();
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Chaos", Turn: 12 }, "a look at an old save does not take the place of the last game");
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 6 }, "whoever plays on from it does");
+        await SaveAndLoad();
+        await SendTo((await OpenTilesNear(main.Session!.Truth, main.Session.HumanArmies.Single().Position)).First());
+        CloseTheWindow();
+        Check(Saved() == main.Session.Truth.State.Hash(), "whoever tries a turn once more can go on in the middle of it, too");
+
+        static ulong Saved() => GameSession.Load(GameSession.AutoSave).Truth.State.Hash();
     }
 
     /// <summary>
@@ -1203,7 +1244,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         File.Delete(GameSession.AutoSave);
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Chaos", 1), "a new game saves itself at once if there is none that it could cost");
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Chaos", Turn: 1 }, "a new game saves itself at once if there is none that it could cost");
         Army ours = session.HumanArmies.Single();
         Meet(session, strong: RivalOf(session), weak: ours);
         await Press(Key.Enter);
@@ -1309,7 +1350,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("own-map-played");
         await SeeAnEvent();
         await Press(Key.Escape);
-        Check(ButtonNamed("Quit").IsVisibleInTree() && SaveFile.Describe(GameSession.AutoSave)!.Turn == 13, "a game that only tries a map does not take the place of a real one");
+        Check(ButtonNamed("Quit").IsVisibleInTree() && SaveFile.Describe(GameSession.AutoSave)!.Turn == 14, "a game that only tries a map does not take the place of a real one, which was saved when the player left it");
         await Choose("Back to the editor");
         Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
         await Press(Key.Escape);
@@ -1318,21 +1359,25 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Editor is null && main.IsPlayersTurn, "behind the editor waits the game");
 
         await Press(Key.Escape);
+        Check(ButtonNamed("Quit").IsVisibleInTree(), "it still only tries a map when the editor is gone");
         await Choose("New game");
         await Choose("Your own maps");
         await Photograph("own-maps");
         await Choose("Change");
         Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows) && main.Editor.Map.Events.Count == 2, "the map is as it was left");
         await ReachTheGoal();
-        await Press(Key.Escape);
-        await Choose("Leave the editor");
         main.StartSession(NewGame("Order"));
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(SaveFile.Describe(GameSession.AutoSave)!.Turn == 13, "a look at a new game costs nobody the one before");
+        await Press(Key.Escape);
+        Check(ButtonNamed("Save and quit").IsVisibleInTree(), "a game on another map is a real one, even while the editor waits");
+        await Choose("Back to the editor");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+        Check(SaveFile.Describe(GameSession.AutoSave)!.Turn == 14, "a look at a new game costs nobody the one before");
         await Press(Key.Escape);
         await Choose("Save and quit");
         await Photograph("save-over");
-        Check(WordsInDialog().Any(text => text.Contains("Order, turn 13", StringComparison.Ordinal)), "nobody saves over another game without knowing which one");
+        Check(WordsInDialog().Any(text => text.Contains("Order, turn 14", StringComparison.Ordinal)), "nobody saves over another game without knowing which one");
         await Choose("Back");
         await Choose("New game");
 
@@ -2063,6 +2108,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.F9);
         Check(main.Session != saved && main.Session!.Truth.State.Hash() == saved.Truth.State.Hash(), "a loaded game equals the saved one");
     }
+
+    /// <summary>Only tells the game about it. The window stays open.</summary>
+    private void CloseTheWindow() => main.Notification((int)Node.NotificationWMCloseRequest);
 
     private async Task EndTurn()
     {

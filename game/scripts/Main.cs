@@ -15,6 +15,7 @@ public partial class Main : Node
 {
     private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
+    private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
     internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
@@ -126,7 +127,7 @@ public partial class Main : Node
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
 
-    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit, _stills);
+    public Main() => _menu = new GameMenu(_dialog, ChangeTo, Edit, _stills);
 
     public override void _Ready()
     {
@@ -367,6 +368,13 @@ public partial class Main : Node
     /// <summary>Those of the selected army who follow the next order.</summary>
     private List<Squad> Marching => [.. Selected?.Squads.Where(squad => !_staying.Contains(squad.Id)) ?? []];
 
+    /// <summary>The player begins another game. The one that they leave for it can go on where it is.</summary>
+    private void ChangeTo(GameSession session)
+    {
+        SaveQuietly();
+        StartSession(session);
+    }
+
     internal void StartSession(GameSession session)
     {
         _session = session;
@@ -389,7 +397,9 @@ public partial class Main : Node
         _heard.Clear();
         _isWatching = false;
         _isNewTurn = session.LastSaved is null;
-        _isTrial = _editor is not null;
+
+        // While the editor waits, the player can also load a real game or begin one on another map.
+        _isTrial = _editor is { } editor && editor.Map.Id == session.Map.Id;
         if (_editor is not null)
         {
             _editor.IsOpen = false;
@@ -446,7 +456,7 @@ public partial class Main : Node
         bool canLoad = File.Exists(GameSession.QuickSave);
         _menu.Begin(
             resume,
-            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : "You have not saved anything yet."),
+            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : NothingToLoad),
             new Choice("Options", () => ShowOptions(GoOn)),
             new Choice("Controls (F1)", () => ShowControls(GoOn)),
             new Choice(Dialog.Quit, Quit));
@@ -1517,7 +1527,6 @@ public partial class Main : Node
     private void LeaveEditor()
     {
         CloseEditor();
-        _isTrial = false;
         if (_session is not null)
         {
             ShowWorld();
@@ -1545,7 +1554,7 @@ public partial class Main : Node
         }
         else
         {
-            _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
+            _dialog.Ask("No saved game", NothingToLoad, GoOn, ("Back", GoOn));
         }
     }
 
@@ -1644,6 +1653,8 @@ public partial class Main : Node
 
     private void BeginNextTurn()
     {
+        // Nobody can save while the others move, so whoever leaves then can go on here.
+        SaveQuietly();
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
@@ -1821,7 +1832,8 @@ public partial class Main : Node
         }
     }
 
-    private bool CanSave => _session is { IsOver: false } && !_isWatching && _battleView is null;
+    /// <summary>Not in the middle of a battle or of what the others do. The news at the beginning of a turn belong to the turn.</summary>
+    private bool CanSave => _session is { IsOver: false, IsWaiting: false } && _battleView is null;
 
     private void Save() => Say(!CanSave ? "You can save on your own turn and before a battle."
         : _session.Save(GameSession.QuickSave) is { } problem ? $"Saving failed: {problem}"
@@ -1831,7 +1843,7 @@ public partial class Main : Node
     /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
     private void SaveQuietly(bool hasJustBegun = false)
     {
-        if (CanSave && !_isTrial && _session.MaySaveItself)
+        if (CanSave && !_isTrial && _session.WouldReplace is null)
         {
             _session.Save(GameSession.AutoSave, hasJustBegun);
         }
@@ -1840,7 +1852,7 @@ public partial class Main : Node
     /// <summary>Whoever asked for a save does not leave without one, unless they say so. Nor does a look at a new world cost them a long game.</summary>
     private void SaveAndQuit()
     {
-        if (!_session.MaySaveItself && SaveFile.Describe(GameSession.AutoSave) is { } before)
+        if (_session.WouldReplace is { } before)
         {
             _dialog.Ask(
                 "Save over another game?",
@@ -1862,7 +1874,7 @@ public partial class Main : Node
                 return;
             }
 
-            _dialog.Ask("Saving failed", $"{problem}\n{LastSave}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
+            _dialog.Ask("Saving failed", $"You can go on playing. {LastSave}\n{problem}", OpenMenu, ("Try again", SaveOrAsk), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
         }
     }
 

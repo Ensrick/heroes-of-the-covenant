@@ -40,7 +40,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
             JsonElement state = document.RootElement.GetProperty("state");
             JsonElement human = state.GetProperty("players").EnumerateArray().First(player => player.GetProperty("isHuman").GetBoolean());
-            return new SaveSummary(human.GetProperty("faction").GetProperty("name").GetString() ?? string.Empty, state.GetProperty("turn").GetInt32());
+            return new SaveSummary(human.GetProperty("faction").GetProperty("name").GetString() ?? string.Empty, state.GetProperty("turn").GetInt32(), state.GetProperty("seed").GetUInt64());
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
@@ -271,4 +271,5 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
 /// <summary>Enough to recognize a saved game.</summary>
 /// <param name="Leader">Name of the faction that the player leads.</param>
-public sealed record SaveSummary(string Leader, int Turn);
+/// <param name="Seed">Every game has one of its own, so two saves with the same one come from the same game.</param>
+public sealed record SaveSummary(string Leader, int Turn, ulong Seed);
