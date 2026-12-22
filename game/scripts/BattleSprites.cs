@@ -8,8 +8,9 @@ internal sealed class BattleSprites : IDisposable
 {
     /// <summary>
     /// Gives clear blue the colour of the side, as light or dark as it was. Red, green and blue of a sprite are that colour, or
-    /// black to leave it as it is, and its opacity is half of how bright it is. The sheets hold colours times opacity. Whatever the brush draws has only the tiny white
-    /// picture of the engine, and stays as it is.
+    /// black to leave it as it is, and its opacity is half of how bright it is. The sheets hold colours times opacity. Whatever
+    /// the brush draws has only the tiny white picture of the engine, and stays as it is. <see cref="Stills"/> does the same
+    /// without a shader.
     /// </summary>
     private const string Dye = """
         shader_type canvas_item;

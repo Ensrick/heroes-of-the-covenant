@@ -1634,6 +1634,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         await WalkIntoBattle("pictures-world");
+        SquadCard[] cards = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>()];
+        Check(cards.Any(card => card.HasStill) && !cards.All(card => card.HasStill), "cards show the same pictures");
         GameSession.ContentFolder = own;
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;

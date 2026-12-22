@@ -111,6 +111,8 @@ public partial class Main : Node
     private string? _place;
     private bool _isPaid = true;
 
+    private readonly Stills _stills = new();
+
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<string> _news = [];
 
@@ -150,6 +152,8 @@ public partial class Main : Node
             SmokeTest.Run(this);
         }
     }
+
+    public override void _ExitTree() => _stills.Dispose();
 
     public override void _Process(double delta)
     {
@@ -346,6 +350,7 @@ public partial class Main : Node
     {
         _session = session;
         _sounds.Load(session.Content);
+        _stills.Prepare(session.Content.Sprites.Values);
         session.Executed += (command, result) =>
         {
             if (SoundPlayer.CueOf(command, result, session.HumanPlayer) is { } cue)
@@ -755,7 +760,13 @@ public partial class Main : Node
     }
 
     /// <summary>What someone looks like in the colour of the player.</summary>
-    private Person PersonOf(UnitDef unit) => new(BattleActor.LookOf(unit), _session.ColorOf(_session.HumanPlayer));
+    private Person PersonOf(UnitDef unit) => PersonOf(unit, _session.HumanPlayer);
+
+    private Person PersonOf(UnitDef unit, int owner)
+    {
+        Color side = _session.ColorOf(owner);
+        return new Person(BattleActor.LookOf(unit), side, _stills.Of(_session.Content.Sprites.GetValueOrDefault(unit.Id), side));
+    }
 
     private void Recruit(Site place, UnitDef unit)
     {
@@ -1992,7 +2003,7 @@ public partial class Main : Node
         StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner));
 
     private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord) => new(
-        new Person(BattleActor.LookOf(unit), _session.ColorOf(owner)),
+        PersonOf(unit, owner),
         now.Level,
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),

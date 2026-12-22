@@ -145,6 +145,8 @@ After that the game needs only the `.dds` files, so leave the others out of the 
 yourself: change those, and press again. Only sheets that are newer than their `.dds` file take time then. If you have
 pressed pictures already and give them another size, write the names with `.png` again before that.
 
+Cards and buttons show the first frame of the second view of `idle`.
+
 The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
 `base:dwarf-light-infantry`.
 
