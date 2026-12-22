@@ -96,7 +96,7 @@ public class CampaignTests
     {
         Campaign campaign = Start(Duel([new SquadSpec("base:light-infantry")], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)], distance: 6));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
-        BattleResolved result = Assert.Single(campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>());
+        BattleResolved result = Assert.Single(FightToTheEnd(campaign, Battle.Attacker).Events.OfType<BattleResolved>());
         Assert.Equal((0, 1, BattleOutcome.DefenderWins), (result.Attacker, result.Defender, result.Outcome));
         Assert.True(result.DefenderExperience > 0);
         Assert.All(Assert.Single(campaign.State.Armies).Squads, squad => Assert.Equal(result.DefenderExperience, squad.Experience));
@@ -215,7 +215,7 @@ public class CampaignTests
     {
         Campaign campaign = Start(Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:goblin")], distance: 6));
         campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(10, 4)));
-        CommandResult result = campaign.Execute(new FightAutomatically());
+        CommandResult result = FightToTheEnd(campaign, Battle.Defender);
         Assert.Contains(new CampaignEnded(0), result.Events);
         Assert.Equal("refusal.game-over", campaign.Execute(new EndTurn()).Refusal);
     }
@@ -408,6 +408,20 @@ public class CampaignTests
         };
         campaign.State.Armies.Add(army);
         return army;
+    }
+
+    /// <summary>Nobody on this side gets an order, so they stand and fight until they are all dead. Captains would retreat before that.</summary>
+    internal static CommandResult FightToTheEnd(Campaign campaign, int side)
+    {
+        Battle battle = campaign.CreatePendingBattle();
+        BattleAi others = new(1 - side);
+        while (!battle.IsOver)
+        {
+            others.Act(battle);
+            battle.Step();
+        }
+
+        return campaign.FinishPendingBattle(battle);
     }
 
     internal static CommandResult FightWithRetreat(Campaign campaign, int retreating)

@@ -1,4 +1,3 @@
-using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
@@ -81,7 +80,7 @@ public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attacke
         bool hasLost = battle.HasLost(side);
         BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
         BattleSquad[] left = [.. squads.Where(IsLeft)];
-        int before = (side == Battle.Attacker ? Attackers : Defenders).Sum(squad => Combat.StrengthOf(rules, squad.Unit, squad.Level, squad.FigureHealth.Sum()));
+        int before = squads.Sum(squad => squad.StrengthAtStart);
         return new Ending(
             hasLost ? -1 : battle.HasLost(1 - side) ? 1 : 0,
             squads.Length,

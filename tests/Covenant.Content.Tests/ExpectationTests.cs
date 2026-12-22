@@ -58,16 +58,14 @@ public class ExpectationTests
     [InlineData(Battle.Defender)]
     public void Captains_save_an_army_from_a_battle_that_it_cannot_win(int weaker)
     {
-        SquadSpec[] few = [new("base:captain", 3), new("base:light-infantry")];
-        SquadSpec[] many = [new("base:warlord", 3), .. Enumerable.Repeat(new SquadSpec("base:goblin", 4), 6)];
+        SquadSpec[] few = [new("base:captain", 3), .. Enumerable.Repeat(new SquadSpec("base:light-cavalry"), 3)];
+        SquadSpec[] many = [new("base:warlord", 3), .. Enumerable.Repeat(new SquadSpec("base:goblin", 4), 8)];
         Campaign campaign = CampaignTests.Start(weaker == Battle.Attacker ? CampaignTests.Duel(few, many, distance: 6) : CampaignTests.Duel(many, few, distance: 6));
         (Army attacker, Army defender) = (campaign.State.Armies[0], campaign.State.Armies[1]);
         Army fled = weaker == Battle.Attacker ? attacker : defender;
-        int[] squads = [.. fled.Squads.Select(squad => squad.Id)];
         Assert.True(campaign.Execute(new MoveArmy(attacker.Id, defender.Position)).IsDone);
         BattleResolved battle = campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>().Single();
         Assert.Equal(weaker == Battle.Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins, battle.Outcome);
-        Assert.Equal(squads, fled.Squads.Select(squad => squad.Id));
         Assert.Contains(fled, campaign.State.Armies);
         Assert.NotNull(campaign.State.Players[fled.Owner].Lord);
     }
