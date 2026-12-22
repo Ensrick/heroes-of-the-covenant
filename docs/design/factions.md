@@ -40,10 +40,28 @@ picks of races.
 
 **Provisional**
 
-- A culture changes a few stats by 10% at most, and the price of a unit follows from its stats.
+- A culture changes a few stats of the nine conventional types by 10% at most. All cultures are worth about the same, see
+  [Balance](balance.md#cultures-and-races), so prices stay as they are.
+
+| Culture | Its customs |
+|---|---|
+| Celtic | All troops are 8% faster and do 6% more damage, but have 4 less armour |
+| Norse | Infantry does 10% more damage |
+| Medieval European | Riders have 6 more armour |
+
+- A point of armour counts as 1% here, because it changes the damage that somebody takes by about that or less. So 6 more
+  spare a rider 4 to 5% of it.
+- Customs hold in every battle, for all squads of the faction: those of its armies, its guards, and the recruits from
+  [captured towns](settlements.md#captured-towns), who fight like the people of their ruler. That is the simplest rule,
+  because a squad does not remember its people yet. It has to change when recruits keep their culture, as it is decided
+  under [Equipment](equipment.md).
+- Creatures, outsiders, heroes and mercenaries have no customs, and neither has anybody who belongs to no faction, like
+  the guards of a lair and roaming bands.
 - Sharing a culture never forces peace or war.
 
-**Open**: which other little things a culture changes.
+**Open**: more of it. A culture will change many more little things, and which of them has not been decided. The numbers
+above are a beginning. They are in `customs` in `content/base/cultures.json`, where every culture can have as many as it
+needs.
 
 ## Race
 
@@ -67,17 +85,27 @@ picks of races.
 
 | Compared with humans | Elves | Dwarves |
 |---|---|---|
-| Health | 10% less | 10% more |
+| Health | 10% less | 6% more |
 | Blows | 10% lighter, in three quarters of the time | 10% harder, in five quarters of the time |
-| Shots | 8% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
+| Shots | 4% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
+
+- A second pick of a race improves its own versions of the nine types in what the race is good at, and a third one
+  improves them more. It holds for the same squads as the customs of a culture, and comes on top of them.
+
+| Picks | Elves | Dwarves | Humans |
+|---|---|---|---|
+| two | strike and shoot 2% faster, shoot 3% farther | 2% more damage | 1% better at all of it: move, strike and shoot faster, shoot farther, more damage |
+| three | strike and shoot 4% faster, shoot 6% farther | 4% more damage | 2% better at all of it |
+
+- These numbers stand in for the improved versions and the special abilities, until those are decided. They are small,
+  so that one race is no better choice than a mixed people that picks the best from each. None of them is armour, which is
+  the same for all races.
 
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
-  [Balance](balance.md).
+  [Balance](balance.md#cultures-and-races).
 
-**Not built yet**: what a second and a third pick of the same race improve.
-
-**Open**: the upgrades and abilities of each race.
+**Open**: the improved versions and special abilities that a second and a third pick bring.
 
 ## Troops
 

@@ -170,11 +170,12 @@ public sealed class BattleAi(int side)
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
-            // A stronger squad makes others lose more, a tougher one loses less itself, and a faster one is there sooner.
+            // A stronger squad makes others lose more, and so does one that strikes faster. A tougher one loses less itself, and one
+            // that moves faster is there sooner.
             SquadChange effect = squad.EffectOf(change);
             int duration = Battle.DurationOf(spell, squad);
             long lasting = Math.Min(duration, TypicalFightMs);
-            long more = dealt * effect.Attack / FixedMath.Whole * lasting / 1_000_000;
+            long more = dealt * (effect.Attack - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
             long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
             long most = left * squad.Unit.Price / FullHealth(squad);
             long sooner = dealt > 0 || effect.Speed == 0 ? 0 : most * TimeSaved(battle, squad, effect.Speed, duration) / TypicalFightMs / WorthOfTime;
@@ -198,7 +199,7 @@ public sealed class BattleAi(int side)
 
         BattlePoint centre = squad.Centre;
         long nearest = FixedMath.Sqrt(battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive).Min(enemy => centre.SquaredDistanceTo(enemy.Centre)));
-        int reach = squad.HasShotsLeft && !squad.FightsHandToHand ? squad.Unit.Ranged!.Range : squad.Unit.Melee.Reach;
+        int reach = squad.HasShotsLeft && !squad.FightsHandToHand ? squad.Range : squad.Unit.Melee.Reach;
         long way = Math.Max(0, nearest - reach - (2 * squad.Unit.Radius));
 
         // For as long as the change lasts, or until the squad is there, it covers more ground or less.

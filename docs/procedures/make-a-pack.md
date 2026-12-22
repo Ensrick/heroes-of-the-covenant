@@ -106,6 +106,41 @@ Every faction has the nine types with `"conventional": true`. Anybody else joins
   great circle follow a culture, and those of the larger circle a faith. If your pack has a faith or a culture of its
   own, give it creatures, or it has none. A town leaves out what its owner has no use for, so that is no mistake.
 
+### What cultures and races change
+
+A culture can have `customs` in `cultures.json`. Each of them changes the nine conventional types of everybody who has
+the culture, or only those of one `role`: `infantry`, `cavalry` or `missile`.
+
+```json
+[{
+  "id": "marsh:reed-folk", "name": "Reed Folk", "races": ["base:human"],
+  "customs": [
+    { "change": { "speed": -500 } },
+    { "role": "missile", "change": { "attack": 700, "range": 300 } }
+  ]
+}]
+```
+
+A race can have `deeper` in `races.json`: what two picks of it change for its own versions of the nine types, and what
+three picks change instead. So it always has two entries. One that is empty, `{}`, changes nothing.
+
+```json
+"deeper": [
+  { "interval": -200, "range": 300 },
+  { "interval": -400, "range": 600 }
+]
+```
+
+| Number | What it adds to |
+|---|---|
+| `speed`, `attack` | how fast somebody is, and the damage of blows, shots and charges |
+| `armour` | armour, in points |
+| `interval` | the time between two blows and between two shots. Below 0 they strike and shoot faster |
+| `range` | how far they shoot |
+
+All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
+`customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record

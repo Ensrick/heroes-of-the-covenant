@@ -112,7 +112,8 @@ internal sealed partial class PlacePanel : VBoxContainer
                 Squad guard = site.Guards[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
-                card.TooltipText = EffectText.Describe(campaign.Content.Rules, unit, guard.Level, default);
+                card.TooltipText = EffectText.Describe(
+                    campaign.Content.Rules, unit, guard.Level, default, changes: site.Owner == Player.Nobody ? null : campaign.Content.ChangesOf(campaign.State.Players[site.Owner].Faction, unit));
             }
         }
 
