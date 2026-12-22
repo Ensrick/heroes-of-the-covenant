@@ -48,6 +48,25 @@ internal sealed partial class SmokeTest
         await Photograph("lair-out-of-sight");
         Check(main.World.HoverNote!.Detail.EndsWith($"Seen on turn {days}, probably stronger now", StringComparison.Ordinal), $"the plate at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
 
+        // Even as many creatures as fit into a lair, and all that can be said about them, fit beside the largest text.
+        Arrange(session, () =>
+        {
+            army.Position = TileBeside(far);
+            far.Guards.AddRange(Enumerable.Range(0, session.Content.Rules.ArmyMaximumSquads - far.Guards.Count)
+                .Select(_ => Squad.Fresh(session.Content, campaign.State.TakeId(), far.Guards[0].Unit, level: 10)).ToArray());
+        });
+        Arrange(session, () => (campaign.State.Turn, army.Position) = (10 * days, TileBeside(near)));
+        Window window = main.GetTree().Root;
+        Settings.InterfaceScale = 2;
+        window.EmitSignal(Viewport.SignalName.SizeChanged);
+        await ClickOn(far.Position);
+        await Photograph("large-lair");
+        Check(main.PlacePanel.Cards.Count() == session.Content.Rules.ArmyMaximumSquads && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
+            && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, at {main.PlacePanel.GetGlobalRect()}");
+        Settings.InterfaceScale = 1;
+        window.EmitSignal(Viewport.SignalName.SizeChanged);
+        await NextFrames();
+
         GridPoint TileBeside(Site site) => campaign.Map.Grid.TilesWithin(site.Position, 5 * Torus.StraightStep)
             .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, site.Position) > 3 * Torus.StraightStep);
     }
