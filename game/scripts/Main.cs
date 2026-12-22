@@ -981,8 +981,9 @@ public partial class Main : Node
         UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
         if (offered.Length == 0)
         {
-            string why = FollowerText.WhyNobodyJoins(_session.Content, people, campaign.State.Players[_session.HumanPlayer].Faction) ?? Text("refusal.hostile");
-            return new RecruitChoices($"{why} {FollowerText.StillGoodFor}", why, [], [], []);
+            // Without a reason these are people of the player's own who only have nobody to offer, as a pack can have it.
+            string? why = FollowerText.WhyNobodyJoins(_session.Content, people, campaign.State.Players[_session.HumanPlayer].Faction);
+            return why is null ? new RecruitChoices(Text("refusal.hostile"), string.Empty, [], [], []) : new RecruitChoices($"{why} {FollowerText.StillGoodFor}", why, [], [], []);
         }
 
         return new RecruitChoices(

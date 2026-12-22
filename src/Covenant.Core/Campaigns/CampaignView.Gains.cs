@@ -23,6 +23,30 @@ public partial class CampaignView
     public string? BestDistrictAt(Site town) =>
         OffersAt(town).OrderByDescending(building => RealmWith(town, building).Net).ThenByDescending(building => RealmWith(town, building, coming: 1).Net)
             .ThenBy(building => building.Price).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault()?.District;
+
+    /// <summary>
+    /// Whom a building lets join, in the version of the leading race. The first one of a guild also brings its hero, who comes
+    /// last. See <see cref="IsForVillages"/> for where they join.
+    /// </summary>
+    public IReadOnlyList<UnitDef> UnlockedBy(Site town, BuildingDef building)
+    {
+        bool isForVillages = IsForVillages(town);
+        string race = (isForVillages ? State.Players[town.Owner].Faction : PeopleOf(town)).LeadingRace;
+        IReadOnlyCollection<string> standing = isForVillages ? BuildingsOf(town.Owner) : town.Buildings;
+        bool isFirst = building.After is null && !standing.Any(id => Content.Buildings[id].District == building.District);
+        return [.. TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District)) && (unit.Race is null || unit.Race == race))
+            .OrderBy(unit => unit.District is not null)];
+    }
+
+    /// <summary>
+    /// Whether nobody joins in a town itself. What its guilds unlock and train is still there for the villages of its owner, whose
+    /// recruits are the people of the owner.
+    /// </summary>
+    public bool IsForVillages(Site town) => RecruitsAt(town).Count == 0;
+
+    /// <summary>Whether another town of the same owner has a building. Then whatever it does for the whole realm is there already, and does not count twice.</summary>
+    public bool StandsElsewhere(Site town, BuildingDef building) =>
+        State.Sites.Exists(site => site != town && site.Owner == town.Owner && site.Buildings.Contains(building.Id));
 }
 
 /// <summary>What one more building would change for the owner of its town.</summary>

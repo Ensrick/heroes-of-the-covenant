@@ -98,6 +98,34 @@ internal sealed partial class SmokeTest
             $"'{town.Name}' says that its people follow {faith}, and what it is still good for, not \"{string.Join(" | ", texts)}\"");
     }
 
+    /// <summary>
+    /// The cards of buildings promise nothing that would not come: nobody who joins where nobody does, and no spells and no mana
+    /// that the player has already from another town.
+    /// </summary>
+    private async Task ReadTheCardsOfAHostileTown(GameSession session, Site capital, string picture)
+    {
+        (BuildingDef tower, BuildingDef library, BuildingDef circle) = (session.Content.Buildings["base:mages-tower"], session.Content.Buildings["base:library"], session.Content.Buildings["base:summoning-circle"]);
+        if (main.TownScreen.TabOf(TownPart.Picture).IsVisibleInTree())
+        {
+            await Open(TownPart.Picture);
+        }
+
+        const string Mages = "Mages' guild";
+        await Choose(Mages);
+        string casters = $"+{tower.Mana} mana for all your casters";
+        Check(CardOf(tower).Contains(casters, StringComparison.Ordinal) && CardOf(library).Contains("New spells: ", StringComparison.Ordinal), $"a hostile town can teach spells, not only \"{CardOf(tower)}\"");
+        string[] creatures = [.. session.View.UnlockedBy(main.TownScreen.Town!, circle).Select(unit => unit.Name)];
+        Check(creatures.Length > 0 && CardOf(circle).Contains($"New recruits in your villages: {string.Join(", ", creatures)}", StringComparison.Ordinal), $"nobody joins here, but elsewhere, not \"{CardOf(circle)}\"");
+
+        Arrange(session, () => capital.Buildings.AddRange([tower.Id, library.Id]));
+        await Choose(Mages);
+        Check(CardOf(tower).Contains("You have its mana already", StringComparison.Ordinal) && !CardOf(tower).Contains(casters, StringComparison.Ordinal), $"a second tower brings no more mana, not \"{CardOf(tower)}\"");
+        Check(CardOf(library).EndsWith("\nYou have its spells already", StringComparison.Ordinal), $"a second library brings no more spells, not \"{CardOf(library)}\"");
+        await Photograph(picture);
+
+        string CardOf(BuildingDef building) => Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == building.Name).Words;
+    }
+
     /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
     /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
     private void ReadTheWays(int notes)
