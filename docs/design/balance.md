@@ -116,8 +116,8 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 - **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
   0.2%.
 - **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has,
-  gets 3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three
-  races keep only 80% of their experience.
+  gets 3.1% without any further pick, as much as three picks give. The computer does not do that. Squads of three races
+  keep only 80% of their experience, which this comparison leaves out.
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- peoples
@@ -129,20 +129,22 @@ makes a difference of 15:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 138 | 117 | 45 |
-| Celtic | Norse | 120 | 137 | 43 |
-| medieval European | Norse | 135 | 127 | 38 |
-| three picks of dwarves | three of humans | 139 | 113 | 48 |
-| three picks of elves | three of humans | 149 | 116 | 35 |
-| three picks of dwarves | one of each race | 156 | 103 | 41 |
-| three picks of elves | one of each race | 159 | 101 | 40 |
-| three picks of humans | one of each race | 164 | 100 | 36 |
+| Celtic | medieval European | 138 | 136 | 26 |
+| Celtic | Norse | 139 | 125 | 36 |
+| medieval European | Norse | 142 | 118 | 40 |
+| three picks of dwarves | three of humans | 128 | 133 | 39 |
+| three picks of elves | three of humans | 142 | 125 | 33 |
+| three picks of dwarves | one of each race | 146 | 119 | 35 |
+| three picks of elves | one of each race | 146 | 113 | 41 |
+| three picks of humans | one of each race | 137 | 134 | 29 |
 
-- No culture is better than the others. Each of them beats one and loses to one, by no more than chance allows.
-- Three picks of one race win 479 of these 900 games against one of each, and lose 304. Without what further picks
-  change it is 475 and 306. So a mixed people is behind because it learns more slowly, and not because of the further
-  picks. The computer also never picks the best that each race has. If mixing should cost less, the 80% are the number
-  to change.
+- No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
+  creatures that follow only some of them, too.
+- Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
+  because the computer drew one of all versions of its troops at once. A people of three races has three versions of
+  every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
+- Experience does not decide it. When squads of three races kept all of theirs instead of 80%, one race still won 487
+  games and lost 305, with the computer as it was before.
 
 ## Spells
 
@@ -153,9 +155,27 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
-any library, and 135, 155 and 175 gold with the library, the larger and the great one. Both faiths are within 9% of each
-other.
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
+any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
+12 to 17% below the one that gets the most.
+
+Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
+more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
+others.
+
+Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
+before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
+costs 60 instead of 65 and takes 55 armour instead of 60.
+
+To stay within a few minutes, the report leaves out some things:
+
+- Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a
+  unit. That is wrong by 2 or 3 gold.
+- One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
+  levels, and two in one army are not measured.
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Gust,
+  Mend, Shield, Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is
+  worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so

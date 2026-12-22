@@ -192,8 +192,31 @@ public sealed class BattleSquad
         }
     }
 
-    private int WithChanges(int value, Func<SquadChange, int> part) => SumOfChanges(part) is not 0 and int sum
-        ? FixedMath.ApplyBasisPoints(value, Math.Max(LeastShare, FixedMath.Whole + sum)) : value;
+    /// <summary>
+    /// What one more change would do to the squad as it is now, with all limits: armour in points, and everything else in basis
+    /// points of what it is at the moment.
+    /// </summary>
+    public SquadChange EffectOf(SquadChange change)
+    {
+        int armour = Math.Clamp(Unit.Armour + SumOfChanges(other => other.Armour) + change.Armour, LeastArmour, Combat.MostArmour);
+        return new SquadChange(
+            Relative(other => other.Speed),
+            Relative(other => other.Attack),
+            armour - Armour,
+            Relative(other => other.Interval),
+            Relative(other => other.Range));
+
+        int Relative(Func<SquadChange, int> part)
+        {
+            int sum = SumOfChanges(part);
+            return ((ShareLeft(sum + part(change)) - ShareLeft(sum)) * FixedMath.Whole) / ShareLeft(sum);
+        }
+    }
+
+    private static int ShareLeft(int sum) => Math.Max(LeastShare, FixedMath.Whole + sum);
+
+    private int WithChanges(int value, Func<SquadChange, int> part) =>
+        SumOfChanges(part) is not 0 and int sum ? FixedMath.ApplyBasisPoints(value, ShareLeft(sum)) : value;
 
     private int SumOfChanges(Func<SquadChange, int> part)
     {

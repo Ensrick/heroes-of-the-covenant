@@ -345,7 +345,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// Everything that can stand in a town or a village one day, district by district. What it has no room for is left out, and so is
-    /// what nobody would have any use for: some faiths have no spells yet, and some peoples no creatures.
+    /// what nobody would have any use for: a pack can have faiths without spells, and peoples without creatures.
     /// </summary>
     public IReadOnlyList<BuildingDef> BuildingsFor(Site town)
     {

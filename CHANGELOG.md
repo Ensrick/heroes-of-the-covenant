@@ -12,7 +12,7 @@ and maps carry their own format versions.
   first to a village that you let grow, and a village that was only called after its kind is no longer called a village
   once it has become a town.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
-  hardly anybody else than conventional troops joined a mixed people.
+  far more of those who joined a mixed people were conventional troops.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.
 - Orders in battle show on the ground: where squads go, whom they attack or cast a spell on, and who holds their place.
   Each new one is answered where it was given. H tells the selected squads to hold.
@@ -174,7 +174,13 @@ and maps carry their own format versions.
 - Factions made of two elements, a culture and three race picks. Squads of mixed factions learn more slowly, heroes do
   not.
 - Factions of your own: any two elements, a culture and three races, against a ready-made rival in a random world. The
-  game remembers the last one. Only Order and Chaos have spells so far.
+  game remembers the last one.
+- Spells for all 36 faiths, six for each: one from the start, two with the library, two with the larger library and one
+  with the great library. Life heals and holds enemies in roots, Death withers and frightens, Earth is slow and hard,
+  Air fast and far, Fire hurts most, and Water heals, slows and chills. A faith of two elements has spells of both.
+  Before a game, rest the mouse on what your choice brings to read what its spells do. All of them stand in until the
+  designer decides. A content pack with spells of its own needs [a small
+  change](docs/procedures/make-a-pack.md#who-knows-a-spell).
 - Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
 - Cultures change a little of how troops fight: those of the Celts are fast and fierce with less armour, the infantry of

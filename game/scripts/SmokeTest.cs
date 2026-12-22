@@ -1688,6 +1688,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
+        Label brings = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Single(label => label.Text.Contains("Spells of your faith: Flame, ", StringComparison.Ordinal));
+        await RestMouseOn(brings);
+        Check(brings.TooltipText.StartsWith("Flame. One enemy squad: ", StringComparison.Ordinal) && brings.TooltipText.Split('\n').Length == 6, $"the text explains all spells, not \"{brings.TooltipText}\"");
+        await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
         Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
@@ -1718,13 +1722,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
-        string brings = EffectText.Describe(session.Content, player.Faction);
-        Check(brings.Contains("Your culture: ", StringComparison.Ordinal) && brings.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{brings}\"");
+        string described = EffectText.Describe(session.Content, player.Faction);
+        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("With 2 picks, Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
         await Choose("Elven troops");
         await Photograph("recruit-elves");
+        Check(ButtonNamed("Elven Archer").TooltipText.Contains("Culture and races: ", StringComparison.Ordinal), "a recruit says what the people of the player change about them");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
         await Choose("Enter town");
