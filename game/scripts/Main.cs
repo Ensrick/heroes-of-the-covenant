@@ -24,7 +24,7 @@ public partial class Main : Node
     private const double BattleReportSeconds = 1.5;
 
     /// <summary>Why an order is refused when an army has too little movement left.</summary>
-    private const string TooFar = "refusal.no-movement";
+    internal const string TooFar = "refusal.no-movement";
 
     /// <summary>A full army takes two rows.</summary>
     private const int SquadsInARow = 6;
@@ -44,6 +44,7 @@ public partial class Main : Node
 
     /// <summary>What lies behind the first menu, until a game begins.</summary>
     private StartPicture? _picture;
+    private readonly SoundPlayer _sounds = new();
     private BattleView? _battleView;
     private TownScreen _townScreen = null!;
 
@@ -123,6 +124,8 @@ public partial class Main : Node
 
         Widgets.MakeExplanationsReadable();
         Widgets.MakeButtonsStandOut();
+        AddChild(_sounds);
+        GetTree().NodeAdded += LetHear;
         BuildInterface();
         ShowWindowMode();
         FitToWindow();
@@ -137,6 +140,7 @@ public partial class Main : Node
     public override void _Process(double delta)
     {
         KeepMouse();
+        _sounds.HasLand = _battleView is not null || _picture is { Visible: true } || _world is { Visible: true };
         if (_battleView is not null)
         {
             // A spell is put away once it is given, at a right-click or Esc, and when its caster falls, runs out of mana
@@ -320,6 +324,14 @@ public partial class Main : Node
     internal void StartSession(GameSession session)
     {
         _session = session;
+        _sounds.Load(session.Content);
+        session.Executed += (command, result) =>
+        {
+            if (SoundPlayer.CueOf(command, result, session.HumanPlayer) is { } cue)
+            {
+                _sounds.Play(cue);
+            }
+        };
         _race = null;
 
         // Everything begins in the capital, so that is what the player sees first.
@@ -369,6 +381,7 @@ public partial class Main : Node
         if (_picture is null && StartPicture.TryMake() is { } picture)
         {
             AddChild(_picture = picture);
+            _sounds.Load(picture.Content);
         }
 
         _picture?.Show();
@@ -422,6 +435,7 @@ public partial class Main : Node
             return;
         }
 
+        _sounds.Play(SoundCue.Message);
         _dialog.Ask(news.Name, string.Empty, Next, Widgets.LongText(news.Text), ("Continue", Next));
 
         void Next() => TellNews(goOn);
@@ -1173,6 +1187,7 @@ public partial class Main : Node
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
         List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
+        _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
             (isOurAttack ? CompareStrength(attacker.Squads, defenders) : CompareStrength(defenders, attacker.Squads))
@@ -1198,6 +1213,7 @@ public partial class Main : Node
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
         _battleView.PauseChanged += RefreshBattleBar;
+        _battleView.Heard = (cue, at) => _sounds.Play(cue, at);
         AddChild(_battleView);
         HideWorld();
         _battleBar.Show();
@@ -1254,6 +1270,11 @@ public partial class Main : Node
         string title = battle.Outcome == BattleOutcome.Stalemate ? "No decision"
             : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
             : "Defeat";
+        if (battle.Outcome != BattleOutcome.Stalemate)
+        {
+            _sounds.Play(title == "Victory" ? SoundCue.Victory : SoundCue.Defeat);
+        }
+
         int levels = result.Events.OfType<SquadLevelled>()
             .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
         string[] lines =
@@ -1300,6 +1321,7 @@ public partial class Main : Node
             { } winner when state.Players[_session.HumanPlayer].IsDefeated => ("You have lost", $"{fate} {_session.NameOf(winner)} rules."),
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
+        _sounds.Play(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
         _dialog.Ask(
             title,
             $"{text} The game ended on turn {state.Turn}.",
@@ -1695,6 +1717,8 @@ public partial class Main : Node
             OpenMenu,
             ("Larger text", () => ScaleInterface(0.25)),
             ("Smaller text", () => ScaleInterface(-0.25)),
+            ($"Louder, now {Settings.Volume}%", () => Change(() => Settings.Volume += 10)),
+            ("Quieter", () => Change(() => Settings.Volume -= 10)),
             ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
             ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
             ("Back", OpenMenu));
@@ -1707,6 +1731,18 @@ public partial class Main : Node
             ShowOptions();
         }
     }
+
+    /// <summary>Whatever can be pressed sounds like it. Nodes can enter the tree more than once.</summary>
+    private void LetHear(Node node)
+    {
+        Callable click = new(this, MethodName.Click);
+        if (node is BaseButton button && !button.IsConnected(BaseButton.SignalName.Pressed, click))
+        {
+            button.Connect(BaseButton.SignalName.Pressed, click);
+        }
+    }
+
+    private void Click() => _sounds.Play(SoundCue.Button);
 
     private static void ToggleFullScreen()
     {
@@ -2149,6 +2185,9 @@ public partial class Main : Node
     }
 
     private void Quit() => GetTree().Quit();
+
+    /// <summary>For the test.</summary>
+    internal SoundPlayer Sounds => _sounds;
 
     private static void Nothing()
     {

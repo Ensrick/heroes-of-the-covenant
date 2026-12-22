@@ -3,7 +3,7 @@
 # Set GODOT to a Godot 4.7.2 .NET program that has its export templates.
 param(
     [Parameter(Mandatory)][string]$Output,
-    # Folders with more content packs. The open set is always there.
+    # Folders with more content packs. The open set and the free sounds are always there.
     [string[]]$Packs = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -28,10 +28,12 @@ try {
         New-Item -ItemType Directory "$folder/content", "$folder/licences" -Force | Out-Null
         & $env:GODOT --headless --path game --export-release $target.Preset $program | Out-Host
         if (-not (Test-Path $program)) { throw "Godot did not export the game for $($target.Preset)." }
-        Copy-Item (@('content/base') + $Packs) "$folder/content" -Recurse
+        Copy-Item (@('content/base', 'content/sounds') + $Packs) "$folder/content" -Recurse
 
         # They have to stay with the game wherever it goes.
         Copy-Item LICENSE "$folder/licences/Covenant.txt"
+        Copy-Item content/sounds/SOURCES.toml "$folder/licences/Sounds.txt"
+        Copy-Item LICENSES/CC-BY-4.0.txt "$folder/licences/CC-BY-4.0.txt"
         Invoke-WebRequest "https://raw.githubusercontent.com/godotengine/godot/$godot/COPYRIGHT.txt" -OutFile "$folder/licences/Godot.txt"
         $runtime = Get-ChildItem "$packages/microsoft.netcore.app.runtime.$($target.Runtime)" | Sort-Object LastWriteTime | Select-Object -Last 1
         Copy-Item "$runtime/LICENSE.TXT" "$folder/licences/DotNet.txt"
