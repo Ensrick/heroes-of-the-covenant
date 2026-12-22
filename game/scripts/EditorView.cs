@@ -9,7 +9,8 @@ namespace Covenant.Game;
 internal sealed partial class EditorView : TileView
 {
     private readonly GameContent _content;
-    private readonly Dictionary<char, Color> _colors = [];
+    private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands = [];
+
     private readonly Dictionary<GridPoint, MapSite> _sites = [];
     private readonly Dictionary<GridPoint, MapStart> _starts = [];
     private readonly Dictionary<GridPoint, MapEvent> _events = [];
@@ -38,19 +39,23 @@ internal sealed partial class EditorView : TileView
         {
             _map = value;
             _grid = new Torus(value.Rows[0].Length, value.Rows.Count);
-            _colors.Clear();
+            _lands.Clear();
             _sites.Clear();
             _starts.Clear();
             _events.Clear();
             foreach ((string sign, string terrain) in value.Legend)
             {
-                _colors[sign[0]] = new Color(_content.Terrains[terrain].Color);
+                TerrainDef land = _content.Terrains[terrain];
+                _lands[sign[0]] = (new Color(land.Color), land.Shape);
             }
 
             foreach (MapSite site in value.Sites)
             {
-                _sites[new GridPoint(site.X, site.Y)] = site;
+                GridPoint at = new(site.X, site.Y);
+                _sites[at] = site;
             }
+
+            Cover([.. _sites.Select(site => (site.Key, _content.Places[site.Value.Place].Appearance))]);
 
             foreach (MapStart start in value.Starts)
             {
@@ -77,40 +82,66 @@ internal sealed partial class EditorView : TileView
         }
     }
 
+    /// <summary>Whether a click changes the ground, and not what stands on it.</summary>
+    public bool PaintsLand { get; set; } = true;
+
     protected override Torus Grid => _grid;
 
-    protected override Color ColorOf(GridPoint tile) => _colors[_map.Rows[tile.Y][tile.X]];
+    protected override IEnumerable<GridPoint> Occupied => _brush.Concat(_sites.Keys).Concat(_starts.Keys).Concat(_events.Keys);
+
+    protected override object Version => _map;
+
+    private protected override Land LandOf(GridPoint tile)
+    {
+        (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
+        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));
+    }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
-        if (_brush.Contains(tile))
+        if (PlaceOn(tile) is { } shape)
         {
-            DrawFrame(centre, Colors.White);
-        }
-
-        if (_sites.TryGetValue(tile, out MapSite? site))
-        {
-            DrawPlace(centre, _content.Places[site.Place].Kind, site.Name, new Color(Factions.ColorOfNobody), site.Guards.Count > 0 ? Colors.Crimson : Colors.Black);
+            MapSite site = _sites[tile];
+            DrawPlace(centre, shape, site.Name, new Color(Factions.ColorOfNobody), isDangerous: site.Guards.Count > 0, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))
         {
-            DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, hasLord: start.Squads.Any(squad => _content.Units[squad.Unit].Role == UnitRole.Champion));
-            DrawLabel(centre + new Vector2(0, 18), start.Faction.Name, 13, Colors.White);
+            (UnitDef Unit, int Level)[] squads = [.. start.Squads.Select(squad => (_content.Units[squad.Unit], squad.Level))];
+            bool hasLord = squads.Any(squad => squad.Unit.Role == UnitRole.Champion);
+            Vector2 foot = FootOfArmy(tile, centre);
+            UnitDef? leader = squads.Length > 0 ? LeaderOf(squads) : null;
+            DrawArmy(foot, leader?.Look ?? LookDef.Of(leader?.Role ?? UnitRole.Infantry), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
+            Sign(() => DrawLabel(foot + new Vector2(0, 26), start.Faction.Name, 14, Colors.White));
         }
 
         if (_events.TryGetValue(tile, out MapEvent? planned))
         {
             DrawSign(centre, "!", Colors.RebeccaPurple, Colors.White);
-            DrawLabel(centre + new Vector2(0, 18), planned.Name, 13, Colors.White);
+            Sign(() => DrawLabel(centre + new Vector2(0, 18), planned.Name, 14, Colors.White));
         }
     }
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        ((_starts.ContainsKey(tile) || _events.ContainsKey(tile)) && IsOnArmy(centre, point))
-            || (_sites.TryGetValue(tile, out MapSite? site) && IsOnPlace(centre, _content.Places[site.Place].Kind, point));
+    protected override PlaceShape? PlaceOn(GridPoint tile) => _sites.TryGetValue(tile, out MapSite? site) ? _content.Places[site.Place].Appearance : null;
 
-    protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);
+    /// <summary>What a click would change, in front of everything.</summary>
+    protected override void DrawOnTop()
+    {
+        foreach (GridPoint tile in _brush)
+        {
+            Vector2 centre = NearestCentreOf(tile);
+            if (!PaintsLand && PlaceOn(tile) is { } shape)
+            {
+                DrawFrame(centre, Colors.White, FrameAround(shape));
+            }
+            else
+            {
+                DrawFrame(centre, Colors.White);
+            }
+        }
+    }
+
+    protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(PointedAt(at), true);
 
     protected override void OnRightClick(Vector2 at) => Opened?.Invoke(TileAt(at));
 
@@ -124,8 +155,11 @@ internal sealed partial class EditorView : TileView
             }
         }
 
-        MoveBrush(GroundAt(now));
+        MoveBrush(PointedAt(now));
     }
+
+    /// <summary>Land lies under everything. Whatever else is put on the map is put where the mouse points, also at the roof of a place.</summary>
+    private GridPoint PointedAt(Vector2 at) => PaintsLand ? GroundAt(at) : TileAt(at);
 
     private void MoveBrush(GridPoint tile)
     {

@@ -1080,7 +1080,8 @@ public partial class Main : Node
         }
 
         FollowSelected(result);
-        _world.Focus(Selected!.Position);
+        _world.ShowMarch(result.Events);
+        _world.Follow(Selected!.Position);
         _place = _session.View.SiteAt(Selected.Position)?.Id ?? _place;
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
@@ -1431,6 +1432,7 @@ public partial class Main : Node
         }
 
         FollowSelected(result);
+        _world.ShowMarch(result.Events);
         if (_session.View.FindArmy(id) is not { } there || there.Position == goal)
         {
             _goals.Remove(id);
@@ -1498,7 +1500,8 @@ public partial class Main : Node
                 _isPaid = began.IsPaid;
                 break;
             case ArmyMoved moved when _session.View.FindArmy(moved.Army) is not null:
-                _world.Focus(moved.To);
+                _world.ShowMarch([moved], ComputerMoveSeconds);
+                _world.Follow(moved.To);
                 return ComputerMoveSeconds;
             case BattleResolved battle when battle.Defender == _session.HumanPlayer || _session.View.IsInSight(battle.Target):
                 _world.Focus(battle.Target);

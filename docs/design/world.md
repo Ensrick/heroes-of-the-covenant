@@ -13,6 +13,15 @@
 
 **Provisional**
 
+- Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
+  leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
+  squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
+  in front of buildings. A click on any part of something that shows means it: armies first, and of several
+  things the one in front.
+- An army is seen walking its way. The view follows it when the player sends it, and stays where it is when the army
+  marches on by itself at the end of the turn. That is only a picture. In the game it is there at once, so the player can
+  give the next order while it still walks, and an army that joins another one is there without a walk.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.

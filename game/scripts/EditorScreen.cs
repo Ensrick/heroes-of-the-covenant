@@ -291,6 +291,7 @@ internal sealed partial class EditorScreen : Node
             _brushes[index].SetPressedNoSignal(BrushSizes[index] == size);
         }
 
+        _view.PaintsLand = _tool.IsBrush;
         _view.Reach = _tool.IsBrush ? Reach : 0;
     }
 

@@ -496,8 +496,8 @@ way to stand guard, see [Followers](#followers).
   so whoever takes it can deal with them.
 - Nobody can attack, stop or deal with them on the way. Armies and travellers may share a tile, and armies do not
   block them.
-- The world map shows a pennant on a pole for a band of mercenaries and a sack for a merchant, placeholders drawn by the
-  game. Resting the mouse on them or clicking them says which they are.
+- The world map shows a soldier without a ring for a band of mercenaries and somebody with a sack for a merchant,
+  placeholders drawn by the game. Resting the mouse on them or clicking them says which they are.
 - A band brings 3 squads, drawn by lot from the mercenary troops whenever it arrives somewhere. They have the level of
   creatures that move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever
   is not hired goes on with the band and leaves it. The next band is drawn anew.

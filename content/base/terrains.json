@@ -3,48 +3,56 @@
     "id": "base:road",
     "name": "Road",
     "moveCost": 60,
-    "color": "b09a72"
+    "color": "b09a72",
+    "shape": "road"
   },
   {
     "id": "base:grass",
     "name": "Grass",
     "moveCost": 100,
-    "color": "6f9a4d"
+    "color": "6f9a4d",
+    "shape": "meadow"
   },
   {
     "id": "base:forest",
     "name": "Forest",
     "moveCost": 150,
-    "color": "3e6b3a"
+    "color": "3e6b3a",
+    "shape": "trees"
   },
   {
     "id": "base:hills",
     "name": "Hills",
     "moveCost": 180,
-    "color": "8d8552"
+    "color": "8d8552",
+    "shape": "hills"
   },
   {
     "id": "base:marsh",
     "name": "Marsh",
     "moveCost": 200,
-    "color": "5d7057"
+    "color": "5d7057",
+    "shape": "reeds"
   },
   {
     "id": "base:shallows",
     "name": "Shallows",
     "moveCost": 300,
-    "color": "6fa5bd"
+    "color": "6fa5bd",
+    "shape": "water"
   },
   {
     "id": "base:mountain",
     "name": "Mountain",
     "moveCost": 400,
-    "color": "857d78"
+    "color": "857d78",
+    "shape": "peaks"
   },
   {
     "id": "base:sea",
     "name": "Sea",
     "moveCost": 0,
-    "color": "2d567d"
+    "color": "2d567d",
+    "shape": "water"
   }
 ]
