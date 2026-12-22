@@ -2153,9 +2153,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
         BattleSquad caster = view.Caster!;
+
+        // Spells last as long as they do for a player. At full speed a slow computer would fight on for a minute until the last of
+        // them has been seen, and nothing would be left to watch.
+        Settings.BattleSpeed = 1;
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
         await SeeEveryElement(view);
+        Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");
         await Watch(() => view.Effects.Bursts >= 2);
         await Photograph("pictures-fight");
@@ -2169,11 +2174,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Continue");
         Directory.Delete(folder, recursive: true);
 
-        Task Watch(Func<bool> isDone) => RunUntil(view, () =>
-        {
-            seen.UnionWith(onTheScreen);
-            return isDone();
-        });
+        Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(
+            view,
+            () =>
+            {
+                seen.UnionWith(onTheScreen);
+                return isDone();
+            },
+            condition);
 
         async Task SeeSpell(string name, BattleSquad target, string picture)
         {
@@ -2482,7 +2490,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point))));
     }
 
-    /// <summary>Lets the battle run until something comes true, also past the pause where the armies meet, and pauses it.</summary>
+    /// <summary>
+    /// Lets the battle run until something comes true, also past the pause where the armies meet, and pauses it. However long that
+    /// takes on a slow computer, the time only runs out while the battle stands still, and every battle ends.
+    /// </summary>
     private async Task RunUntil(BattleView view, Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "")
     {
         while (!isDone())
@@ -2492,7 +2503,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 await Press(Key.Space);
             }
 
-            await WaitUntil(() => view.IsPaused || isDone(), condition);
+            int next = view.Battle.Tick + Battle.TicksPerSecond;
+            string when = view.Battle.IsOver ? "after the end of the battle" : "in battle";
+            await WaitUntil(() => view.IsPaused || view.Battle.Tick >= next || isDone(), $"{condition}, {when} on tick {view.Battle.Tick}");
         }
 
         if (!view.IsPaused)
