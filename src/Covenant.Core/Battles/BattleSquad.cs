@@ -87,6 +87,8 @@ public sealed class BattleSquad
     private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
+    private BattlePoint? _centre;
+    private long? _spread;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
@@ -216,25 +218,30 @@ public sealed class BattleSquad
     internal bool HasArrived => FigureList.TrueForAll(figure => !figure.IsAlive || figure.HasArrived);
 
     /// <summary>Middle of the living figures.</summary>
-    public BattlePoint Centre
-    {
-        get
-        {
-            long x = 0;
-            long y = 0;
-            int count = 0;
-            foreach (BattleFigure figure in FigureList)
-            {
-                if (figure.IsAlive)
-                {
-                    x += figure.Position.X;
-                    y += figure.Position.Y;
-                    count++;
-                }
-            }
+    public BattlePoint Centre => _centre ??= FindCentre();
 
-            return count == 0 ? default : new BattlePoint((int)(x / count), (int)(y / count));
+    /// <summary>No living figure is farther from the middle than this.</summary>
+    internal long Spread => _spread ??= FigureList.Where(figure => figure.IsAlive).Select(figure => FixedMath.Sqrt(figure.Position.SquaredDistanceTo(Centre)) + 1).DefaultIfEmpty().Max();
+
+    /// <summary>Has to be called whenever a figure has moved or fallen. Everybody asks for the middle of everybody all the time.</summary>
+    internal void ForgetCentre() => (_centre, _spread) = (null, null);
+
+    private BattlePoint FindCentre()
+    {
+        long x = 0;
+        long y = 0;
+        int count = 0;
+        foreach (BattleFigure figure in FigureList)
+        {
+            if (figure.IsAlive)
+            {
+                x += figure.Position.X;
+                y += figure.Position.Y;
+                count++;
+            }
         }
+
+        return count == 0 ? default : new BattlePoint((int)(x / count), (int)(y / count));
     }
 
     /// <summary>

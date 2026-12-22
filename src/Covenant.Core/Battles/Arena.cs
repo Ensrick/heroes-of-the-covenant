@@ -28,6 +28,9 @@ public sealed class Arena
 
     private readonly bool[] _blocked;
 
+    /// <summary>For every cell where each of the <see cref="Torus.Directions"/> leads, or -1.</summary>
+    private readonly int[] _ways;
+
     public Arena(int width, int height, IEnumerable<GridPoint>? blocked = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 16);
@@ -39,6 +42,11 @@ public sealed class Arena
         {
             _blocked[IndexOf(cell)] = true;
         }
+
+        _ways = [.. Enumerable.Range(0, _blocked.Length).SelectMany(_ => Torus.Directions, (index, direction) => WayFrom(CellAt(index), direction))];
+
+        int WayFrom(GridPoint cell, GridPoint direction) =>
+            CanStep(cell, direction) ? IndexOf(new GridPoint(cell.X + direction.X, cell.Y + direction.Y)) : -1;
     }
 
     public int Width { get; }
@@ -66,38 +74,37 @@ public sealed class Arena
     {
         int[] distance = new int[_blocked.Length];
         Array.Fill(distance, int.MaxValue);
-        PriorityQueue<int, (int Distance, int Index)> open = new();
+
+        // Steps of the same kind are all equally long, so the cells that they reach come up in the right order by themselves.
+        Queue<(int Index, int Distance)> straight = new();
+        Queue<(int Index, int Distance)> diagonal = new();
         foreach (GridPoint goal in goals)
         {
             if (IsOpen(goal) && distance[IndexOf(goal)] != 0)
             {
                 distance[IndexOf(goal)] = 0;
-                open.Enqueue(IndexOf(goal), (0, IndexOf(goal)));
+                straight.Enqueue((IndexOf(goal), 0));
             }
         }
 
-        while (open.TryDequeue(out int index, out (int Distance, int Index) entry))
+        while (straight.Count + diagonal.Count > 0)
         {
-            if (entry.Distance > distance[index])
+            bool isStraightCloser = diagonal.Count == 0 || (straight.Count > 0 && straight.Peek().Distance <= diagonal.Peek().Distance);
+            (int index, int walked) = (isStraightCloser ? straight : diagonal).Dequeue();
+            if (walked > distance[index])
             {
                 continue;
             }
 
-            GridPoint cell = CellAt(index);
-            foreach (GridPoint direction in Torus.Directions)
+            for (int direction = 0; direction < Torus.Directions.Length; direction++)
             {
-                if (!CanStep(cell, direction))
-                {
-                    continue;
-                }
-
-                int next = IndexOf(new GridPoint(cell.X + direction.X, cell.Y + direction.Y));
-                bool isDiagonal = direction.X != 0 && direction.Y != 0;
-                int total = entry.Distance + (isDiagonal ? DiagonalStep : StraightStep);
-                if (total < distance[next])
+                bool isStraight = direction < Torus.StraightDirections;
+                int next = _ways[(index * Torus.Directions.Length) + direction];
+                int total = walked + (isStraight ? StraightStep : DiagonalStep);
+                if (next >= 0 && total < distance[next])
                 {
                     distance[next] = total;
-                    open.Enqueue(next, (total, next));
+                    (isStraight ? straight : diagonal).Enqueue((next, total));
                 }
             }
         }
@@ -108,27 +115,25 @@ public sealed class Arena
     /// <summary>The neighbouring cell closest to the goal, or null when the goal is reached or unreachable.</summary>
     public GridPoint? Downhill(int[] distances, GridPoint from)
     {
-        int best = distances[IndexOf(from)];
+        int start = IndexOf(from);
+        int best = distances[start];
         if (best == int.MaxValue)
         {
             return null;
         }
 
-        GridPoint? found = null;
-        foreach (GridPoint direction in Torus.Directions)
+        int found = -1;
+        for (int direction = 0; direction < Torus.Directions.Length; direction++)
         {
-            if (CanStep(from, direction))
+            int next = _ways[(start * Torus.Directions.Length) + direction];
+            if (next >= 0 && distances[next] < best)
             {
-                GridPoint next = new(from.X + direction.X, from.Y + direction.Y);
-                if (distances[IndexOf(next)] < best)
-                {
-                    best = distances[IndexOf(next)];
-                    found = next;
-                }
+                best = distances[next];
+                found = next;
             }
         }
 
-        return found;
+        return found < 0 ? null : CellAt(found);
     }
 
     /// <summary>The open cell nearest to a wish that can actually be walked to from a start.</summary>

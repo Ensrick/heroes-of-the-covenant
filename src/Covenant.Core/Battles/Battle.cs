@@ -113,9 +113,15 @@ public sealed partial class Battle
         {
             BattlePoint destination = Arena.Clamp(order.Destination);
             GridPoint start = squad.FigureList.Find(figure => figure.IsAlive)!.Position.Cell;
-            GridPoint goal = Arena.NearestReachable(start, destination.Cell);
-            order = order with { Destination = goal == destination.Cell ? destination : BattlePoint.CentreOf(goal) };
-            _fieldsToPoints[squad.Index] = Arena.DistancesTo([goal]);
+            int[] field = Arena.DistancesTo([destination.Cell]);
+            if (field[Arena.IndexOf(start)] == int.MaxValue)
+            {
+                destination = BattlePoint.CentreOf(Arena.NearestReachable(start, destination.Cell));
+                field = Arena.DistancesTo([destination.Cell]);
+            }
+
+            order = order with { Destination = destination };
+            _fieldsToPoints[squad.Index] = field;
         }
 
         // After a spell a squad goes on with what it was told before that, and not with another spell.
@@ -205,6 +211,8 @@ public sealed partial class Battle
         {
             _figures[id].Position = after[id];
         }
+
+        _squads.ForEach(squad => squad.ForgetCentre());
 
         LetSquadsEscape();
         Tick++;
@@ -473,7 +481,7 @@ public sealed partial class Battle
     private int AttackQuarry(BattleSquad squad)
     {
         BattleSquad target = _squads[squad.Order.TargetSquad];
-        long way = GapBetween(squad, target);
+        long way = LeastGap(squad, target) > FarGap ? long.MaxValue : GapBetween(squad, target);
         if (way <= BesideGap || squad.FigureList.Exists(figure => figure.IsAlive && IsCharging(figure)))
         {
             return target.Index;
@@ -483,9 +491,8 @@ public sealed partial class Battle
         BattlePoint centre = squad.Centre;
         foreach (BattleSquad other in _squads)
         {
-            // Measuring everybody against everybody takes time, and nobody whose squad is that far away stands beside this one.
             if (other.Side != squad.Side && other != target && other.IsActive && centre.SquaredDistanceTo(other.Centre) <= (long)GuardRadius * GuardRadius
-                && GapBetween(squad, other) is var gap && gap < closest && (way > FarGap || Strikes(other, squad)))
+                && LeastGap(squad, other) < closest && GapBetween(squad, other) is var gap && gap < closest && (way > FarGap || Strikes(other, squad)))
             {
                 (found, closest) = (other.Index, gap);
             }
@@ -493,6 +500,10 @@ public sealed partial class Battle
 
         return found;
     }
+
+    /// <summary>The gap between two squads is at least this. Measuring everybody against everybody takes much longer.</summary>
+    private static long LeastGap(BattleSquad squad, BattleSquad other) =>
+        FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(other.Centre)) - squad.Spread - other.Spread - squad.Unit.Radius - other.Unit.Radius - 1;
 
     /// <summary>Between the closest two figures of two squads, from edge to edge.</summary>
     private static long GapBetween(BattleSquad squad, BattleSquad other)
