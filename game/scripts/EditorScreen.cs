@@ -45,6 +45,9 @@ internal sealed partial class EditorScreen : Node
     private Tool _tool;
     private int _brush = BrushSizes[2];
 
+    /// <summary>Whom the maker of the map has put together last.</summary>
+    private FactionWish _lastFaction = FactionWish.Any;
+
     /// <summary>Where the map is kept. Null for a new one, until its first change.</summary>
     private string? _file;
 
@@ -400,10 +403,10 @@ internal sealed partial class EditorScreen : Node
 
     private void AskWhoStarts(Tool tool)
     {
-        FactionForm form = new(_content, Settings.Faction, asksForRival: false, _stills);
+        FactionForm form = new(_content, _lastFaction, _stills);
         _dialog.Ask("Another faction", "Choose who starts here, and then click on the map.", Nothing, form, ("Choose", () =>
         {
-            Settings.Faction = form.Remember();
+            _lastFaction = form.Wish;
             FactionDef faction = Factions.Distinguish(_content, form.Faction, _editor.Map.Starts.Select(start => start.Faction));
             Choose(tool with { Use = tile => _editor.PutStart(tile, faction) });
         }));

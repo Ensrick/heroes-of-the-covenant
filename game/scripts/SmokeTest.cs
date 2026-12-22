@@ -286,9 +286,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         MapFile map = session.Map;
         IReadOnlyList<MapStart> starts = [map.Starts[0] with { X = 4, Y = 4 }, map.Starts[1] with { X = 20, Y = 20 }];
         MapFile small = MapEditor.Blank("Small", MapFile.SmallestSize) with { Starts = starts };
-        GameOffer offer = GameSession.OnMap(session.Content, small, start: 0);
         main.GetTree().Root.Size = new Vector2I(1920, 1080);
-        main.StartSession(offer.Start(1, offer.Difficulties.First(level => level.IsFair)));
+        main.StartSession(GameSession.OnMap(session.Content, small, start: 0, seed: 1, session.Content.Rules.Difficulties.First(level => level.IsFair)));
         await NextFrames();
         screen = main.GetViewport().GetVisibleRect();
         await Click(screen.GetCenter(), MouseButton.WheelUp);
@@ -1362,9 +1361,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(Directory.GetFiles(GameSession.OwnMaps).Select(Path.GetFileName).SequenceEqual(["own-my-own-map.map.json"]), "its file has the same name, and the old one is gone");
 
         await Choose("Play");
+        Select(Lists.First(), "Order");
         await Photograph("leader-on-own-map");
-        await Pick("Order");
-        await Choose("Normal");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         Check(!editor.IsOpen && main.Session!.Map.Name == "My own map", "the map can be tried at once");
         await Photograph("own-map-played");
@@ -1489,8 +1488,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Choose("Play");
-        await Pick("Order");
-        await Choose("Normal");
+        Select(Lists.First(), "Order");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         for (int order = 0; order < 2; order++)
         {
@@ -1509,46 +1508,40 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task LeadAFactionOfTheirOwn()
     {
         await Choose("Random world");
-        await Choose("Your own faction");
-        await Photograph("own-faction-start");
-        await Pick("Fire");
-        await Pick("Life", nth: 1);
-        await Pick("Norse");
-        await Pick("Dwarf");
-        await Pick("Elf", nth: 1);
-        await Pick("Elf", nth: 2);
-        await Pick("Chaos", nth: 2);
+        await Photograph("new-game-window");
+        Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
+        Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        await Choose("Next");
-        await Choose("Back");
-        Check(ButtonsNamed("Fire").First().ButtonPressed && ButtonsNamed("Elf").Last().ButtonPressed, "the faction is still there after a look at the next question");
 
-        // The ready-made people of Order cannot fight themselves.
-        await Pick("Order");
-        await Pick("Order", nth: 1);
-        await Pick("Medieval European");
-        await Pick("Order", nth: 2);
-        Check(ButtonsNamed("Order").Last().ButtonPressed, "two peoples can share a faith");
-        for (int race = 0; race < FactionDef.RacePicks; race++)
-        {
-            await Pick("Human", race);
-        }
-
-        Check(ButtonsNamed("Order").Last().Disabled && ButtonsNamed("Chaos").Last().ButtonPressed, "nobody fights their own people");
+        // Everybody can be anybody, but nobody meets their own people.
+        Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
+        await Choose("Start");
+        Check(ButtonsNamed("Try again").Any(), "such a game does not start");
+        await Choose("Try again");
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
-        await Choose("Your own faction");
-        Check(ButtonsNamed("Dwarf").First().ButtonPressed, "only a faction that was chosen is remembered");
-        await Choose("Next");
+        Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse"]), "all choices are still there after a mistake");
+        Set(row: 1, "Chaos", "Chaos", "Human", "Human", "Human", "Norse");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
+        await NextFrames();
+        Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
+        Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
         await Photograph("rivals");
-        await Choose("3 rivals");
-        await Choose("Back");
-        await Choose("3 rivals");
-        await Choose("Normal");
+        await Choose("Surprise me");
+        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
         GameSession session = main.Session!;
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
         Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
+        Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
@@ -1592,20 +1585,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
             await Choose("New game");
             await Photograph("new-game");
             await Choose(world);
-            await Photograph("leader");
             await Choose("Back");
             await Choose(world);
-            await Choose(leader);
-            bool isRandom = world == "Random world";
-            if (isRandom)
+            if (world == "Random world")
             {
-                await Choose("One rival");
+                Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
+                Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse");
+                Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any");
+            }
+            else
+            {
+                Select(Lists.First(), leader);
             }
 
-            await Photograph("difficulty");
-            await Choose("Back");
-            await Choose(isRandom ? "One rival" : leader);
-            await Choose("Hard");
+            Select(Lists.First(list => list.GetItemText(list.Selected) is "Normal" or "Hard"), "Hard");
+            await Photograph("prepared");
+            await Choose("Start");
             await WaitUntil(() => main.IsPlayersTurn);
             Check(main.Session!.Truth.State.Turn == 1 && main.Session.NameOf(main.Session.HumanPlayer) == leader, $"{leader} gets a first turn in the world '{world}'");
             Check(main.Session.IncomeOfRivals > 100 && main.Session.Truth.State.Players[main.Session.HumanPlayer].Income == 10_000, "only the rivals earn more on a hard level");
@@ -1642,13 +1637,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("New game");
         await Photograph("large-new-game");
         await Choose("Random world");
-        await Photograph("large-leader");
-        await Choose("Your own faction");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "7");
         await Photograph("large-own-faction");
-        await Choose("Next");
+        await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
-        await Choose("Back");
-        await Choose("Back");
         await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)
@@ -2208,8 +2200,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameContent content = GameSession.LoadContent();
         MapFile map = GameSession.LoadMaps(content)[0];
-        GameOffer chosen = map.Starts.Select((_, start) => GameSession.OnMap(content, map, start)).Single(offer => offer.Leader == leader);
-        return chosen.Start(1, chosen.Difficulties.First(level => level.IsFair));
+        int start = map.Starts.ToList().FindIndex(start => start.Faction.Name == leader);
+        return GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
     }
 
     /// <summary>The army of the other lord, in a game for two.</summary>
@@ -2378,6 +2370,23 @@ internal sealed class SmokeTest(Main main, string? pictures)
     /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
     private static IEnumerable<T> Find<T>(Node within)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
+
+    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+
+    /// <summary>All lists of a faction in the window before a random world. Between the player and the first rival are two others.</summary>
+    /// <param name="row">0 is the player.</param>
+    private IEnumerable<OptionButton> ListsOf(int row) => Lists.Skip((row * FactionPicks.Names.Count) + (row > 0 ? 2 : 0)).Take(FactionPicks.Names.Count);
+
+    private string[] Chosen(int row) => [.. ListsOf(row).Select(list => list.GetItemText(list.Selected))];
+
+    /// <summary>Puts together a faction in the window before a random world.</summary>
+    private void Set(int row, params string[] entries)
+    {
+        foreach ((OptionButton list, string entry) in ListsOf(row).Zip(entries).ToArray())
+        {
+            Select(list, entry);
+        }
+    }
 
     /// <summary>Takes an entry of a list that opens. The list itself is a window of its own, which does not exist here.</summary>
     private static void Select(OptionButton list, string entry)
