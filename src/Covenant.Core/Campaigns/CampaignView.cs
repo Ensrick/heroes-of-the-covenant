@@ -88,6 +88,14 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>The same for the owner of a town when one more building stands there. It pays only as far as there are followers to work in it.</summary>
     public int NetIncomeOf(Site town, BuildingDef building) => RealmWith(town, building).Net;
 
+    /// <summary>The same once those have come to work there who have nothing to do at other places of the owner, as far as there is room.</summary>
+    public int NetIncomeWhenManned(Site town, BuildingDef building)
+    {
+        int coming = AttitudeAt(town, town.Owner) == Attitude.Hostile ? 0
+            : Math.Min(PlaceOf(town).Workplaces, State.Sites.Where(site => site.Owner == town.Owner && site != town).Sum(FreeToGoFrom));
+        return RealmWith(town, building, coming).Net;
+    }
+
     /// <summary>What goods are worth to a player right now: more while they trade with a merchant.</summary>
     public TradeRules TradeRulesOf(int player) => State.Players[player].TradeDeal > 0 ? Content.Rules.Travellers.Trade : Content.Rules.Trade;
 
@@ -122,7 +130,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             .Where(squad => NeedsOf(player, squad).Food > 0);
 
     /// <summary>What the owner of a town gets and needs every turn when one more building stands there.</summary>
-    private Realm RealmWith(Site town, BuildingDef building) => RealmOf(town.Owner, TradeRulesOf(town.Owner), NeedsOf(town.Owner) + building.Needs, town, building);
+    private Realm RealmWith(Site town, BuildingDef building, int coming = 0) =>
+        RealmOf(town.Owner, TradeRulesOf(town.Owner), NeedsOf(town.Owner) + building.Needs, town, building, leaving: -coming);
 
     /// <param name="gold">What the player has before their places pay.</param>
     private static Hunger HungerOf(Realm realm, int gold)
@@ -223,9 +232,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
                 way.Where(journey => journey.Guard is null).Sum(journey => journey.Followers),
                 [.. way.Select(journey => journey.Guard).OfType<string>()]))
             .OrderBy(way => way.Arrives)];
-
-    /// <summary>The followers of a place whom the end of the turn may send on: all with nothing to do but those whom the owner has sent there.</summary>
-    public int FreeToGoFrom(Site site) => Math.Min(site.Followers - site.Settled, IdleAt(site));
 
     /// <summary>How many turns followers take on a way that costs this much: as long as the way is, and at least one.</summary>
     public int JourneyTurns(int cost)

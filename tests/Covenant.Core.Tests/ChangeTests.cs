@@ -10,8 +10,10 @@ public class ChangeTests
     private static readonly GameRules Rules = BattleTests.Rules;
     private static readonly UnitDef Archers = BattleTests.Archers with { Ranged = new RangedDef(10, 2000, 8000, 200, 14000, 8000) };
 
-    /// <summary>A target that stands still and lasts.</summary>
-    private static readonly UnitDef Wall = BattleTests.Unit("wall", 1, 100_000, 0, 10, 1000) with { Speed = 0 };
+    private static readonly UnitDef Fighters = BattleTests.Unit("fighters", 4, 1000, 0, 10, 1200);
+
+    /// <summary>A target that stands still, hardly ever strikes, and lasts.</summary>
+    private static readonly UnitDef Wall = BattleTests.Unit("wall", 1, 100_000, 0, 10, 60_000) with { Speed = 0 };
 
     [Fact]
     public void Several_changes_add_up()
@@ -28,18 +30,21 @@ public class ChangeTests
         BattleSquad quick = Start(new SquadChange(Interval: -1000)).Squads[0];
         Assert.Equal((1250, 2000), (normal.MeleeInterval, normal.RangedInterval));
         Assert.Equal((1125, 1800), (quick.MeleeInterval, quick.RangedInterval));
-        Assert.InRange(Shots(new SquadChange(Interval: -5000)), Shots() * 19 / 10, Shots() * 21 / 10);
 
-        static int Shots(params SquadChange[] changes)
+        SquadChange twice = new(Interval: -5000);
+        Assert.InRange(Attacks(Archers, twice), Attacks(Archers) * 19 / 10, Attacks(Archers) * 21 / 10);
+        Assert.InRange(Attacks(Fighters, twice), Attacks(Fighters) * 19 / 10, Attacks(Fighters) * 21 / 10);
+
+        static int Attacks(UnitDef unit, params SquadChange[] changes)
         {
-            Battle battle = Start(changes);
-            int shots = 0;
+            Battle battle = Start(unit, changes);
+            int attacks = 0;
             for (int tick = 0; tick < 60_000 / Battle.TickMs; tick++)
             {
-                shots += battle.Step().OfType<ShotFired>().Count();
+                attacks += battle.Step().Count(one => one is ShotFired or FigureHit { Kind: HitKind.Blow });
             }
 
-            return shots;
+            return attacks;
         }
     }
 
@@ -79,10 +84,12 @@ public class ChangeTests
         }
     }
 
-    private static Battle Start(params SquadChange[] changes)
+    private static Battle Start(params SquadChange[] changes) => Start(Archers, changes);
+
+    private static Battle Start(UnitDef unit, SquadChange[] changes)
     {
-        List<SquadSetup> archers = [.. BattleTests.Setups([Archers]).Select(setup => setup with { Changes = changes })];
-        Battle battle = new(Rules, BattleTests.Open(), archers, BattleTests.Setups([Wall]), new Rng(1));
+        List<SquadSetup> attackers = [.. BattleTests.Setups([unit]).Select(setup => setup with { Changes = changes })];
+        Battle battle = new(Rules, BattleTests.Open(), attackers, BattleTests.Setups([Wall]), new Rng(1));
         Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1))));
         return battle;
     }

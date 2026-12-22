@@ -408,6 +408,7 @@ internal static class ContentChecks
     [
         .. InRange(place.Id, "grows.followers", growth.Followers, 1, 10_000),
         .. InRange(place.Id, "grows.price", growth.Price, 0, 1_000_000),
+        .. place.Ceiling > 0 ? (string[])[] : [$"{place.Id}: a place that grows needs room for buildings, so 'ceiling' must be at least 1."],
         .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Town && place.Kind is PlaceKind.Village or PlaceKind.Town
             && larger.Ceiling >= place.Ceiling && larger.Room >= place.Room && (larger.Grows is not { } next || next.Followers > growth.Followers)
             ? (string[])[] : [$"{place.Id}: cannot grow into '{growth.Into}'. It takes a town with as much room for buildings and guards, which needs more followers for its own next step."],

@@ -194,7 +194,7 @@ public partial class TownScreen : Control
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(offers);
         _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
-        _keep.TooltipText = "Usually followers with nothing to do leave a village for the closest town.\nWhile this is on all of them stay, so that the village grows.";
+        _keep.TooltipText = "Usually followers with nothing to do leave a village for work elsewhere or for the closest town.\nWhile this is on all of them stay, and new ones come here first, so that the village grows.";
         _grow = Widgets.Button(string.Empty, () => Grow(_town!));
         foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
         {
@@ -330,7 +330,8 @@ public partial class TownScreen : Control
     /// <summary>What the place can become, and what is still missing for it.</summary>
     private void ShowGrowth(Site place, PlaceDef now, int gold)
     {
-        _growing.Visible = now.Grows is not null;
+        (_growing.Visible, _keep.Visible) = (now.Grows is not null || now.Kind == PlaceKind.Village, now.Kind == PlaceKind.Village);
+        (_aboutGrowth.Visible, _grow.Visible, _keep.ButtonPressed) = (now.Grows is not null, now.Grows is not null, place.KeepsEveryone);
         if (now.Grows is not { } growth)
         {
             return;
@@ -338,7 +339,6 @@ public partial class TownScreen : Control
 
         PlaceDef next = Session.Content.Places[growth.Into];
         _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
-        _keep.ButtonPressed = place.KeepsEveryone;
         _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
             : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
