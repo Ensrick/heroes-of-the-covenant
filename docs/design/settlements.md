@@ -59,8 +59,9 @@ screen.
 
 - If you can build and recruit from afar, as you can today, or only during a visit.
 - How far smaller towns grow in the end, and what can be built in a village.
-- Which creatures a Great Temple has, and what else it is good for, now that the buildings have moved to the town. Until
-  that is decided, those of the mages' guild come there, see [Guilds](#guilds).
+- The legendary creature that each faction gets at its Great Temple, and the special things that the temple does, now that
+  the buildings have moved to the town. Until that is decided, the creatures of the mages' guild come there, see
+  [Guilds](#guilds).
 
 ## Villages, towns and cities
 

@@ -9,7 +9,10 @@ and maps carry their own format versions.
 
 - The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
   "Continue" goes on with the game that was saved last. The options and the controls are there, too.
-- Whoever leads a faction is shown where the player chooses one, and beside a faction of their own.
+- One window asks for everything before a game, instead of up to five questions one after the other. Faith, races and
+  culture are lists, for you and for each of your rivals, so that each of the 108 factions can meet any other, on maps
+  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The lord of your faction stands beside what it
+  brings. The game remembers what you chose the last time.
 - Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
   has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
   a turn ends, the window stands at one side and leaves in sight what it is about.

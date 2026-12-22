@@ -64,13 +64,27 @@ public sealed record MapFile(
     /// <summary>Numbers of the starts that a player can choose.</summary>
     public IReadOnlyList<int> StartsForPlayers() => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
 
-    /// <summary>Numbers of the starts that a player could take over with this faction. Nobody meets their own people there.</summary>
-    public IReadOnlyList<int> StartsFor(FactionDef faction) =>
-        [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind == StartKind.Open
-            && !Starts.Where((_, other) => other != start).Any(other => other.Faction.IsSamePeopleAs(faction)))];
+    /// <summary>
+    /// The same map with other people on its open starts. Whoever stays keeps the army that the map gives them, and everybody else
+    /// brings their own.
+    /// </summary>
+    /// <param name="wishes">One for every start. Those that keep their people do not listen to it.</param>
+    /// <param name="seed">Decides about whatever the wishes leave open.</param>
+    public MapFile WithFactions(GameContent content, IReadOnlyList<FactionWish> wishes, ulong seed)
+    {
+        FactionDef[] before = [.. Starts.Select(start => start.Faction)];
+        FactionWish[] all = [.. Starts.Zip(wishes, (start, wish) => start.Kind == StartKind.Open ? wish : FactionWish.For(content, start.Faction))];
+        MapFile map = this;
+        foreach ((int start, FactionDef faction) in Factions.ForGame(content, all, before, seed).Index())
+        {
+            map = faction == before[start] ? map : map.WithFaction(content, start, faction);
+        }
+
+        return map;
+    }
 
     /// <summary>The same map, but with another faction in one of its starts. It brings its own army.</summary>
-    public MapFile WithFaction(GameContent content, int start, FactionDef faction) => this with
+    private MapFile WithFaction(GameContent content, int start, FactionDef faction) => this with
     {
         Starts = [.. Starts.Select((other, number) => number == start ? other with { Faction = faction, Squads = content.StartingArmyOf(faction) } : other)],
     };
