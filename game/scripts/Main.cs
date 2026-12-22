@@ -1114,9 +1114,10 @@ public partial class Main : Node
         (Site Site, int Cost)[] places = [.. campaign.State.Sites.Where(site => campaign.PlaceOf(site) is var place && (place.IsSettled || (place.Kind == PlaceKind.Hamlet && site.Owner == player)))
             .Select(site => (site, costs[campaign.Map.Grid.IndexOf(site.Position)])).Where(place => place.Item2 != Pathfinder.Unreachable).OrderBy(place => place.Item2)];
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
+        int idle = campaign.IdleAt(from);
         _dialog.Ask(
             $"Send followers: {from.Name}",
-            $"Followers here: {from.Followers}. {campaign.IdleAt(from)} of them have nothing to do and go first. "
+            $"Followers here: {from.Followers}. {(idle == 0 ? "Whoever goes leaves their work. " : idle < from.Followers ? $"The {idle} with nothing to do go first. " : string.Empty)}"
                 + "At your own places they can live or stand guard. "
                 + "At any other place they are lost to you, and help whoever holds it.",
             back,
@@ -1131,10 +1132,9 @@ public partial class Main : Node
         Choice Offer((Site Site, int Cost) place)
         {
             Site to = place.Site;
-            string whose = to == from ? "here" : WhoseIs(to);
             int turns = campaign.JourneyTurns(place.Cost);
             return new Choice(
-                $"{to.Name}, {whose}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
+                to == from ? $"{to.Name}, as guards\nready in {turns} {(turns == 1 ? "turn" : "turns")}" : $"{to.Name}, {WhoseIs(to)}\n{turns} {(turns == 1 ? "turn" : "turns")} away",
                 () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
                 to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
         }
