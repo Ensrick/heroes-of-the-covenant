@@ -27,6 +27,10 @@ const string Usage = """
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+    covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
+                                                 level, or against ones like income=7000,rivalOdds=14000.
+    covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
+                                                 changes like mana=9000.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
                                                  times, and how long that takes.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
@@ -49,6 +53,8 @@ try
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
+        ["beginner", .. string[] rest] => PlayBeginner(rest),
+        ["strength", .. string[] rest] => CompareStrengths(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
@@ -304,6 +310,18 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    return 0;
+}
+
+static int PlayBeginner(string[] options)
+{
+    new BeginnerReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareStrengths(string[] options)
+{
+    new StrengthReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 40, [.. options.Skip(1)]);
     return 0;
 }
 

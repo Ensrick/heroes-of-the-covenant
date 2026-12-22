@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
@@ -47,8 +45,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Visits">How often travellers came to each player, in the order in which they move.</param>
     /// <param name="Called">Squads that each player called by magic.</param>
     /// <param name="Own">Recruits of each player who need a building that nobody has from the beginning.</param>
+    /// <param name="Clashes">All battles between two players.</param>
+    /// <param name="Defeats">See <see cref="Chronicle.Defeats"/>.</param>
     private readonly record struct Result(
-        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own);
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own,
+        IReadOnlyList<Chronicle.Clash> Clashes, Chronicle.Defeat[] Defeats);
 
     public void Print()
     {
@@ -108,7 +109,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
         foreach (string change in changes)
         {
-            Handicap other = new(Content: _content with { Rules = _content.Rules with { Opponent = Changed(_content.Rules.Opponent, change) } });
+            Handicap other = new(Content: Changes.Apply(_content, change));
             foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
@@ -116,18 +117,6 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
             PrintDuels($"{change}, random", RandomWorld, other);
         }
-    }
-
-    private static OpponentRules Changed(OpponentRules rules, string change)
-    {
-        JsonObject numbers = JsonSerializer.SerializeToNode(rules, JsonSerializerOptions.Web)!.AsObject();
-        foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
-        {
-            numbers[pair[0]] = numbers.ContainsKey(pair[0]) ? int.Parse(pair[1])
-                : throw new ContentException([$"The computer has no number \"{pair[0]}\", only {string.Join(", ", numbers.Select(number => number.Key))}."]);
-        }
-
-        return numbers.Deserialize<OpponentRules>(JsonSerializerOptions.Web)!;
     }
 
     /// <summary>The same map with another player first in every second game.</summary>
@@ -201,6 +190,18 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         double theirOwn = results.Index().Average(result => result.Item.Own[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, creatures called {ours:F1} and {theirs:F1}, "
             + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}");
+
+        // Who attacks alone, or loses most of a great army, plays badly, whoever wins in the end.
+        double clashes = results.Average(result => result.Clashes.Count);
+        double uneven = results.Average(result => result.Clashes.Count(clash => clash.Attacking == 1 || clash.Defending == 1));
+        double alone = results.Average(result => result.Clashes.Count(clash => clash.IsAlone));
+        (Chronicle.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
+        Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true):F1} and {AttacksAlone(isOurs: false):F1}, "
+            + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
+
+        double AttacksAlone(bool isOurs) => results.Index().Average(result => result.Item.Clashes.Count(clash => clash.Attacking == 1 && (clash.Attacker == result.Index / 2 % 2) == isOurs));
+
+        string Returned(bool isOurs) => $"{defeats.Count(defeat => defeat.IsOurs == isOurs && defeat.Defeat.HasReturned)} of {defeats.Count(defeat => defeat.IsOurs == isOurs)}";
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -273,6 +274,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count] };
+        Chronicle chronicle = new(_content, state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -294,7 +296,13 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             int turn = state.Turn;
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
-            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds) : CampaignAi.PlayTurn(campaign);
+            List<CampaignEvent> events = [];
+            while (state.Winner is null && state.ActivePlayer == mover)
+            {
+                chronicle.Watch(campaign);
+                events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds) : CampaignAi.Step(campaign));
+            }
+
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),
@@ -324,7 +332,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = chronicle.Clashes, Defeats = [.. chronicle.Defeats()] };
     }
 
     /// <summary>

@@ -211,11 +211,14 @@ public static class CampaignAi
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
+        // Whoever has lost most of the leading army needs another one before anything else, if somebody can join.
+        bool isBroken = state.Turn > rules.RearmAfter && leading?.Squads.Count < rules.Rearm && (place is not null || mercenaries.Length > 0);
+
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
+        if (projects.Length > 0 && !isBroken && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
@@ -452,16 +455,29 @@ public static class CampaignAi
             }
         }
 
-        if (LeaderOf(campaign, army) is { } leader)
+        // A few squads alone would only die one by one. So they start no fights: they go to the leading army, or wait for others
+        // at home when it has no room, or when the way is long. A broken leading army waits there too.
+        Army? leading = LeadingArmyOf(campaign, army.Owner);
+        Army? leader = LeaderOf(campaign, army);
+        bool isLeading = army == leading;
+        bool isFar = leader is not null && army.Squads.Count < Math.Min(rules.Opponent.Escort, rules.ArmyMaximumSquads - leader.Squads.Count)
+            && !costs.IsWithin(leader.Position, 2 * campaign.FullMovement(army.Squads));
+        bool isFew = isLeading ? campaign.State.Turn > rules.Opponent.RearmAfter && army.Squads.Count < rules.Opponent.Rally : army.Squads.Count < rules.Opponent.Reserve;
+        if (leader is not null && !isFar)
         {
             yield return leader.Position;
         }
-        else if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+
+        if ((isFar || isFew)
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
-            // Alone they would only die one by one, so they wait for others at home.
             yield return home.Position;
             yield break;
+        }
+
+        if (isFar)
+        {
+            yield return leader!.Position;
         }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
