@@ -31,6 +31,17 @@ internal static class ContentChecks
                 .Concat(IsColor(terrain.Id, terrain.Color));
         }
 
+        foreach (LandscapeDef landscape in content.Landscapes.Values.OrderBy(landscape => landscape.Id, StringComparer.Ordinal))
+        {
+            // Everybody needs open ground to begin on, and a way to the others.
+            problems = problems
+                .Concat(InRange(landscape.Id, "sea", landscape.Sea, 0, 40))
+                .Concat(InRange(landscape.Id, "hills", landscape.Hills, 0, 40))
+                .Concat(InRange(landscape.Id, "mountains", landscape.Mountains, 0, 20))
+                .Concat(InRange(landscape.Id, "woods", landscape.Woods, 0, 100))
+                .Concat(InRange(landscape.Id, "marshes", landscape.Marshes, 0, 100));
+        }
+
         foreach (UnitDef unit in content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
             problems = problems.Concat(CheckUnit(unit, content));
@@ -46,6 +57,7 @@ internal static class ContentChecks
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
                 ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
+            .Concat(content.Landscapes.Count == 0 ? (string[])["Random worlds need a landscape."] : [])
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));

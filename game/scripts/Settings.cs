@@ -76,6 +76,13 @@ public static class Settings
         set => Set("game", "rivals", value);
     }
 
+    /// <summary>Id of the land of the last random world, or nothing if luck decided.</summary>
+    public static string Landscape
+    {
+        get => File.GetValue("game", "landscape", string.Empty).AsString();
+        set => Set("game", "landscape", value);
+    }
+
     /// <summary>Id of the last difficulty, or nothing at first.</summary>
     public static string Difficulty
     {

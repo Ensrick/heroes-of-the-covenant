@@ -337,3 +337,6 @@ and maps carry their own format versions.
 - The window after a battle says first what was won or lost: a place and what it brings per turn, and who got away with
   how much. After a defeat it says what to do now. A place that is taken without a fight is told in the same words.
 - The window before a battle says if you can order a retreat during the fight, and where your army goes then.
+- Random worlds have one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts or wetlands. You
+  choose it or leave it to luck, and the first line of a game names it. In a duel the way to your rival is not always
+  equally long any more.

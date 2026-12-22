@@ -13,7 +13,7 @@ internal sealed class FactionPicks
     /// <summary>What the lists are called, in the order in which they stand side by side.</summary>
     public static IReadOnlyList<string> Names { get; } = ["Faith 1", "Faith 2", "Primary race", "Secondary race", "Tertiary race", "Culture"];
 
-    private const string Open = "Any";
+    internal const string Open = "Any";
     private const int Culture = 5;
 
     /// <summary>The numbers of the lists in the order in which they depend on each other: a culture has only some races.</summary>

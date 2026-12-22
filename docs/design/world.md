@@ -434,6 +434,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
   everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself joins
   by chance: first the ready-made factions, then others, each of another faith.
+- **Provisional.** Every random world has one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts
+  or wetlands. You choose it, or leave it to luck. It says how much of the world is sea, hills, mountains, forest and
+  marsh, so it changes how fast armies are, which creatures live there and which hamlets there are. The first line of the
+  game names it. The numbers are in `content/base/landscapes.json`, and a pack can add others.
+- **Provisional.** In a duel the two of you begin between two thirds and all of the longest distance apart that the
+  world allows, so in some worlds rivals meet much sooner. With more players everyone begins as far from all others as
+  possible, because nothing else would be fair.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
@@ -446,7 +453,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
-`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, and
-`mapcheck 100 8` a hundred worlds for eight players.
+`dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, `mapcheck 100 8` a hundred
+worlds for eight players, and `mapcheck 100 2 base:coasts` a hundred with that kind of land.
 
 **Wanted, not built yet** (decided): legendary creatures that can join an army.

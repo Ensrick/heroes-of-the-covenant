@@ -99,10 +99,11 @@ public sealed class GameSession
 
     /// <summary>In a random world that is large enough for everyone.</summary>
     /// <param name="wishes">Who takes part, the player first.</param>
-    public static GameSession InRandomWorld(GameContent content, IReadOnlyList<FactionWish> wishes, ulong seed, DifficultyDef difficulty)
+    /// <param name="landscape">What most of it looks like. Null leaves that to luck.</param>
+    public static GameSession InRandomWorld(GameContent content, IReadOnlyList<FactionWish> wishes, LandscapeDef? landscape, ulong seed, DifficultyDef difficulty)
     {
         IReadOnlyList<FactionDef> factions = Factions.ForGame(content, wishes, content.ReadyMadeFactions(), seed);
-        return OnMap(content, MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), seed), 0, seed, difficulty);
+        return OnMap(content, MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions, landscape), seed), 0, seed, difficulty);
     }
 
     /// <summary>Short enough to tell a friend.</summary>
