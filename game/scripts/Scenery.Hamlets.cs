@@ -85,7 +85,7 @@ internal sealed partial class Scenery
             for (int pole = 0; pole <= 4; pole++)
             {
                 Vector2 foot = at + from.Lerp(to, pole / 4f);
-                Hull(Timber, 5, Up(foot, 0, 0.022f * size), Up(foot, 0.2f * size, 0.02f * size));
+                Hull(Timber, 5, Up(foot, 0, 0.016f * size), Up(foot, 0.18f * size, 0.014f * size));
             }
         }
 
@@ -93,15 +93,15 @@ internal sealed partial class Scenery
         void Cow(Vector2 where, Color hide, int way)
         {
             Vector2 middle = at + (where * size);
-            Vector2 along = new Vector2(0.09f, -0.09f) * way * size;
-            Shadow(middle, 0.13f * size);
-            foreach (float leg in (float[])[-0.8f, 0.8f])
+            Vector2 along = new Vector2(0.06f, -0.06f) * way * size;
+            Shadow(middle, 0.12f * size);
+            foreach (Vector2 leg in (Vector2[])[along * -1.1f, along * 0.9f])
             {
-                Hull(hide.Darkened(0.3f), 5, Up(middle + (along * leg), 0, 0.02f * size), Up(middle + (along * leg), 0.1f * size, 0.025f * size));
+                Hull(hide.Darkened(0.35f), 5, Up(middle + leg, 0, 0.018f * size), Up(middle + leg, 0.12f * size, 0.022f * size));
             }
 
-            Hull(hide, 9, Up(middle - along, 0.15f * size, 0.065f * size), Up(middle + along, 0.15f * size, 0.06f * size));
-            Hull(hide.Lightened(0.08f), 7, Up(middle + (along * 1.7f), 0.19f * size, 0.04f * size), Up(middle + (along * 2.1f), 0.14f * size, 0.025f * size));
+            Hull(hide, 9, Up(middle - along, 0.17f * size, 0.062f * size), Up(middle + along, 0.18f * size, 0.055f * size));
+            Hull(hide.Lightened(0.1f), 7, Up(middle + (along * 2.1f), 0.24f * size, 0.035f * size), Up(middle + (along * 2.6f), 0.19f * size, 0.022f * size));
         }
     }
 
@@ -168,7 +168,6 @@ internal sealed partial class Scenery
             }
         }
 
-        Barrel(at + (new Vector2(-0.06f, -0.14f) * size), 0.8f * size);
     }
 
     /// <summary>A way into the rock between beams, with a heap of ore and a cart in front of it.</summary>
@@ -206,8 +205,14 @@ internal sealed partial class Scenery
         Heap(cart, 0.16f, 0.075f);
         Vector2 heap = at + (new Vector2(0.36f, 0.16f) * size);
         Shadow(heap, 0.24f * size);
-        Hull(Ore.Darkened(0.25f), 9, Up(heap, 0.03f * size, 0.17f * size), Up(heap, 0.15f * size, 0.06f * size));
-        Heap(heap + (new Vector2(0.04f, 0.08f) * size), 0.09f, 0.08f);
+        foreach ((Vector2 lump, float high, float shine) in ((Vector2, float, float)[])
+        [
+            (new(-0.02f, -0.15f), 0.05f, -0.12f), (new(-0.14f, -0.02f), 0.05f, 0), (new(0.12f, -0.1f), 0.05f, -0.05f), (new(-0.01f, -0.02f), 0.14f, 0.12f),
+            (new(-0.08f, 0.11f), 0.04f, 0.08f), (new(0.13f, 0.05f), 0.04f, -0.1f), (new(0.05f, 0.14f), 0.04f, 0.16f),
+        ])
+        {
+            Hull(shine < 0 ? Ore.Darkened(-shine) : Ore.Lightened(shine), 7, Up(heap + (lump * size), high * size, 0.075f * size));
+        }
 
         // Lumps that shine a little.
         void Heap(Vector2 middle, float high, float wide)
