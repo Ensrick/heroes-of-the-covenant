@@ -53,7 +53,7 @@ Seconds from the first blow to the end, on average of 24 battles that the comput
 | Twelve against twelve | 31 | 74 |
 
 Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
-still loses nearly everybody, unless they flee in time.
+still loses nearly everybody, unless they [flee in time](#what-a-retreat-saves).
 
 ## Measured prices
 
@@ -198,27 +198,94 @@ also leaves out cultures and races. They make a usual army 2 to 5% better, and o
 dotnet run --project src/Covenant.Cli -c Release -- forecasts
 ```
 
-lets the computer play campaigns, asks its captains again and again [what they expect](battles.md#what-captains-expect) of
-a battle against somebody whom that player knows of, and then really fights that battle eight times. In 40 games on First
-Steps and random worlds, up to turn 40, that made 3,329 battles:
+lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
+two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
+really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
+9,051 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 3,179 | 100% | 0% | 92%, 91% | 8.1, 8.1 |
-| probably a victory | 18 | 81% | 19% | 27%, 26% | 4.4, 3.7 |
-| it can go either way | 22 | 35% | 65% | 11%, 8% | 1.6, 1.1 |
-| probably a defeat | 12 | 20% | 80% | 0%, 5% | 0, 1.0 |
-| a defeat | 98 | 1% | 99% | 0%, 0% | 0, 0 |
+| a victory | 8,243 | 99.7% | 0.3% | 88%, 87% | 8.2, 8.2 |
+| probably a victory | 127 | 79% | 21% | 37%, 33% | 5.3, 4.5 |
+| it can go either way | 107 | 40% | 60% | 22%, 22% | 3.3, 3.1 |
+| probably a defeat | 94 | 18% | 82% | 15%, 20% | 2.6, 3.2 |
+| a defeat | 480 | 1.4% | 98.6% | 31%, 30% | 3.5, 3.3 |
+
+- They are least sure of armies of rivals, whose spells the player does not know: 3.8% of the victories that they expect
+  there are lost.
+- The lord falls in 0.2% of the battles that they expect to win.
+- More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
+
+The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
+strength of the army:
+
+| Strength of the defenders | won | strength left |
+|---|---|---|
+| up to 66% | 100% | 79 to 96% |
+| 66 to 80% | 98% | 65% |
+| 80 to 95% | 83% | 50% |
+| 95 to 110% | 50% | 41% |
+| 110 to 150% | 22% | 37% |
+| more | 7% | 40% |
+
+It takes about a tenth of a second for each place. In a world of 16 players an army on turn 40 knows of 59 places with
+somebody to fight, and all of them take 6.7 seconds on one thread. The game uses up to four in the background and begins
+with what the mouse points at, and asking takes the game itself 2 to 4 thousandths of a second. On the first turn there
+are 8 places, and 0.3 seconds.
+
+## What a retreat saves
+
+Captains [give up a battle](battles.md#when-captains-give-up) that is as good as lost. Before, nobody who was led by them
+ever left the field.
+
+- A side that is worth less than half of its enemy still wins one even battle in a hundred. Below 70% it is three.
+- Of a side that loses an even battle nobody came back. Now it keeps a quarter of its strength, and half of its champions
+  live. A third of them fall before anybody tells them to leave, and one in seven on the way out.
+- Nobody wins by it. Of 5,142 battles of armies against their own mirror image, a side that may flee won 48.6%, and one
+  that fights to the end 51.3%. When champions left as soon as their side was the weaker one, it won only 22%.
+- It favours no culture and no race. The edge that each of them gives moves by less than half a percent if everybody may
+  flee.
+
+In whole campaigns it only counts since the winner of such a battle rests for the turn. Before, they marched on and
+caught the same army again, which could not flee a second time, and beginners lost their lord as often as without any
+retreat. With that rest, an army that is far too weak could run away every turn without a blow, and nobody could catch
+it. So nobody leaves before a third of their strength is lost. 100 games between equals for each row:
+
+| Captains retreat | world | no winner by turn 60 | end, on average | battles between players | lords who fell | armies lost |
+|---|---|---|---|---|---|---|
+| never | First Steps | 4 | turn 36 | 10 | 2.1 | 11.3 |
+| as soon as it is lost | First Steps | 17 | turn 47 | 23 | 1.5 | 10.8 |
+| after a third is lost | First Steps | 12 | turn 41 | 16 | 2.0 | 10.7 |
+| never | random | 8 | turn 40 | 14 | 2.3 | 13.7 |
+| after a third is lost | random | 14 | turn 44 | 20 | 2.2 | 11.4 |
+
+So games last four or five turns longer, and six to eight more of 100 have no winner by turn 60. A side that gives up
+later, below 35% of the enemy instead of half, changes nothing about that: 11 games without a winner, and turn 41. If
+only wounded champions leave and nobody else, it is 5 on First Steps and 12 on random worlds, but armies are lost as
+often as before.
+
+A beginner on First Steps at normal difficulty, played by a simple rule that recruits what stands first in the list or
+what costs the most and lets captains lead every battle, 100 games up to turn 21 for each row:
+
+| Beginner | lord lost before | now | no army left before | now |
+|---|---|---|---|---|
+| takes the first of the list, attacks what is at least a third weaker | 53 | 43 | 12 | 2 |
+| takes the dearest, attacks what is at least a third weaker | 44 | 28 | 5 | 0 |
+| takes the first of the list, attacks even what is a tenth stronger | 54 | 43 | 16 | 1 |
+
+Hardly anybody is left without an army any more. A lord still falls in three or four of ten games, because they stand in
+front and everybody goes for them.
 
 ## Whole campaigns
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- campaigns
+dotnet run --project src/Covenant.Cli -c Release -- handicaps
 ```
 
-lets the computer play a hundred games on every world and sums up how often the players meet, when, at what odds, and
-who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly every game,
-but not in the first turns. It does in 95 to 100 of 100, around turn 32.
+The first lets the computer play a hundred games on every world and sums up how often the players meet, when, at what
+odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
+every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
@@ -240,10 +307,10 @@ human size. Between equals, about a fifth of the games have no winner by turn 60
 41, and Order and Chaos win about as often, 77 and 84 of the 200 games. With 200 games per row it was 165 and 153 of
 400.
 
-Then it plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts from
-the start. Both should decide most of the games between equals, but not all of them. A player with the income of the
-easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A player
-whose villages pay nothing wins about 26 of 100 and loses about 52.
+The second plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts
+from the start. Both should decide most of the games between equals, but not all of them. A player with the income of
+the easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A
+player whose villages pay nothing wins about 26 of 100 and loses about 52.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
 followers. That player wins about 20 of 100 and loses about 59, clearly worse than one whose villages pay nothing.
@@ -300,7 +367,7 @@ dotnet run --project src/Covenant.Cli -c Release -- opponents 400 patience=10 bu
 
 lets a computer player with another number in `opponent` of `content/base/rules.json` play against the usual one, on
 every map and in random worlds. This is how the numbers were found, one after the other, with 400 games for each row.
-The last row shows what luck alone can do:
+Back then everybody hunted for rivals after turn 25. The last row shows what luck alone can do:
 
 | Whoever does this instead | wins of 100 games, First Steps | in random worlds |
 |---|---|---|
@@ -331,6 +398,30 @@ wants them in half of its purchases:
 Two equal players came out as far apart as 79 and 93, so only the first row is more than luck. Every computer player
 wants them in half of its purchases, so none has an advantage, and rivals bring about four creatures. A rival who called
 none would be somewhat harder to beat, but all of them would look alike.
+
+Rivals should also differ in their troops and in when they come. That costs strength, too. 300 games for each row,
+against somebody who does all three and prefers its own troops in two of three purchases:
+
+| Whoever does this instead | won and lost, First Steps | in random worlds | own troops in a game |
+|---|---|---|---|
+| never prefers the troops of its own branch | 147 and 94 | 136 and 114 | 2.2, not 4.9 |
+| hunts for rivals after turn 25, not after 20 to 35 | 121 and 135 | 127 and 122 | the same |
+| attacks rich lairs only when it is twice as strong, not 1.6 times | 119 and 132 | 136 and 119 | the same |
+| all of it | 153 and 101 | 146 and 105 | 2.1, not 4.9 |
+
+Own troops are those that nobody has at first. They are worth their price in a battle, but the buildings for them come
+first, so an army of cheap troops is larger early on. Patience and rich lairs make no difference that is more than luck.
+
+With 800 games for each number, half of them in random worlds, whoever prefers its own troops in half of its purchases
+won 345 and lost 319 against the same rival, and in a third of them 356 and 303. So it is half of them now: that costs
+hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
+whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
+
+Squads that find no room in the largest army used to wander the world one by one, until somebody met them. Now they
+gather at home first and only take what nobody defends. That costs strength as well, because meanwhile they beat nobody.
+Again in 800 games for each number, whoever let them set out alone won 366 and lost 285 against a rival whose squads
+waited until they were five, and with three it was 332 and 301. So they wait until they are three. Before they were
+allowed to take empty places on the way, five of them lost 257 and 382.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,

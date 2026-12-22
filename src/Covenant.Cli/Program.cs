@@ -21,8 +21,9 @@ const string Usage = """
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
-    covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
-                                                 buildings are worth.
+    covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
+    covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
+                                                 or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
@@ -45,6 +46,7 @@ try
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
+        ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["forecasts", .. string[] rest] => Foresee(rest),

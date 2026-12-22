@@ -141,15 +141,27 @@ public static class CampaignAi
         bool hasBranch = focus is null
             || home?.Buildings.Count(building => campaign.Content.WayTo(campaign.Content.Buildings[building])[0].Id == focus) >= rules.CreaturesAfter;
         bool wantsCreatures = hasTroops && hasBranch && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
-        Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false
-                && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus || (wantsCreatures && LeadsToCreatures(project))))];
-        Project[] guilds = hasTroops ? [] : [.. projects.Where(BringsTroops)];
-        if (!hasTroops && guilds.Length == 0 && focus is not null)
+
+        // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
+        bool wantsOwn = focus is not null && Rng.ForPurpose(state.Seed, $"own-{player}", owned).Chance(rules.OwnOdds);
+
+        // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
+        Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
+        Project[] offers = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
+            .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
+                || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
+        Project[] projects = [.. offers.Where(project => !BringsTroops(project) || IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project)))];
+        Project[] guilds = [];
+        if (!hasTroops)
         {
-            // The branch may begin with a building that brings nobody yet.
-            guilds = [.. projects.Where(project => campaign.Content.WayTo(project.Building)[0].Id == focus)];
+            // The own branch comes first, even if it begins with a building that brings nobody yet. If nobody would come of it, any other does.
+            Predicate<Project>[] wishes =
+            [
+                project => BringsTroops(project) && IsOfOwnBranch(project), project => LeadsToTroops(project) && IsOfOwnBranch(project), BringsTroops, LeadsToTroops,
+            ];
+            guilds = wishes.Select(wish => Array.FindAll(offers, wish)).FirstOrDefault(found => found.Length > 0) ?? [];
         }
+
         if (leading is null || guilds.Length > 0)
         {
             projects = guilds;
@@ -173,18 +185,26 @@ public static class CampaignAi
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
             }
+            else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && Array.Exists(projects, BringsTroops))
+            {
+                projects = Array.FindAll(projects, BringsTroops);
+            }
         }
 
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
+        // Whoever fetches an artifact needs room where it lies. New squads would block the way of a full army.
+        bool isFull = leading?.Squads.Count >= campaign.Content.Rules.ArmyMaximumSquads;
+        bool KeepsRoom(Site site) => isFull && state.Artifacts.Exists(artifact => artifact.Site == site.Id);
+
         // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
         // one of those comes after all other places that cost as much. Otherwise a temple nearby would keep it from any soldiers.
-        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0)
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site) && campaign.TroopsReadyAt(site).Count > 0)
             .MinBy(site => (campaign.AttitudeAt(site, player), campaign.PlaceOf(site).Kind == PlaceKind.Temple));
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
-        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(campaign.CanGatherAt).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
+        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
@@ -215,6 +235,11 @@ public static class CampaignAi
             IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes
                 : creatures.Length > 0 ? creatures
                 : OfOneRace(ready, campaign.PeopleOf(place));
+            if (wantsOwn && troops.Any(IsOwn))
+            {
+                troops = [.. troops.Where(IsOwn)];
+            }
+
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
@@ -236,12 +261,22 @@ public static class CampaignAi
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
         }
 
+        bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last])[0].Id == focus
+            && !campaign.Content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
+
         static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
 
         bool LeadsToCreatures(Project project) => campaign.TroopsOf(project.Town)
             .Any(unit => IsCreature(unit) && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
 
-        bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
+        IReadOnlyList<UnitDef> TroopsFor(Site town) => campaign.AttitudeAt(town, player) == Attitude.Hostile ? elsewhere.Value : campaign.RecruitsAt(town);
+
+        bool BringsTroops(Project project) => TroopsFor(project.Town).Any(unit => unit.Building == project.Building.Id);
+
+        bool LeadsToTroops(Project project) => TroopsFor(project.Town)
+            .Any(unit => unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
+
+        bool IsOfOwnBranch(Project project) => focus is null || campaign.Content.WayTo(project.Building)[0].Id == focus;
 
         // Nobody needs training for troops that do not come yet.
         bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
@@ -261,9 +296,15 @@ public static class CampaignAi
         }
 
         GameContent content = campaign.Content;
-        string[] roots = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
+        UnitDef[] recruits = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)];
+        string[] roots = [.. recruits
             .Select(unit => content.WayTo(content.Buildings[unit.Building!])[0].Id).Distinct().Order(StringComparer.Ordinal)];
-        return roots.Length == 0 ? null : roots[dice.Next(roots.Length)];
+        string[] lots = [.. roots.SelectMany(root => Enumerable.Repeat(root, IsFavoured(root) ? campaign.Content.Rules.Opponent.FavouredLots : 1))];
+        return lots.Length == 0 ? null : lots[dice.Next(lots.Length)];
+
+        // Customs for all troops favour no branch.
+        bool IsFavoured(string root) => recruits.Any(unit => unit.Conventional && content.WayTo(content.Buildings[unit.Building!])[0].Id == root
+            && content.Cultures[campaign.State.Players[player].Faction.Culture].Customs?.Any(custom => custom.Role == unit.Role) == true);
     }
 
     /// <summary>
@@ -415,6 +456,18 @@ public static class CampaignAi
         {
             yield return leader.Position;
         }
+        else if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+            && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
+        {
+            // Alone they would only die one by one, so they wait for others at home. On the way they take what nobody defends.
+            foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
+            {
+                yield return free.Position;
+            }
+
+            yield return home.Position;
+            yield break;
+        }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.NetIncomeOf(army.Owner);
@@ -423,7 +476,7 @@ public static class CampaignAi
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
-        bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > rules.Opponent.Patience;
+        bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, GridPoint> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice, target => target.Position);
         IEnumerable<GridPoint> others = Closest(targets[false]);
         foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
@@ -457,22 +510,31 @@ public static class CampaignAi
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position));
+            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), loot: 0);
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(site.Position, site.Owner, site.Guards);
+            yield return TargetAt(site.Position, site.Owner, site.Guards, site.Loot);
         }
 
-        // Fights with creatures bring gold, so they must not cost more than that. A rival has to be beaten in any case.
-        Target TargetAt(GridPoint position, int other, List<Squad> defenders)
+        // Fights with creatures bring gold, so they must not cost more than that, and may cost more where there is much of it. A
+        // rival has to be beaten in any case.
+        Target TargetAt(GridPoint position, int other, List<Squad> defenders, int loot)
         {
             OpponentRules rules = campaign.Content.Rules.Opponent;
-            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : rules.RivalOdds));
+            int siteOdds = loot * 2 > defenders.Sum(campaign.WorthOf) ? rules.RichOdds : rules.SiteOdds;
+            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? siteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
         }
+    }
+
+    /// <summary>After so many turns this player goes for its rivals first. Some do so much earlier than others.</summary>
+    private static int PatienceOf(CampaignView campaign, int player)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        return Rng.ForPurpose(campaign.State.Seed, $"patience-{player}", 0).Between(rules.Patience, Math.Max(rules.Patience, rules.LatestPatience));
     }
 
     private readonly record struct Project(Site Town, BuildingDef Building);

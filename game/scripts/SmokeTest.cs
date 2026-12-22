@@ -1852,7 +1852,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 Select(Lists.First(), leader);
             }
 
-            Select(Lists.First(list => list.GetItemText(list.Selected) is "Normal" or "Hard"), "Hard");
+            OptionButton level = Lists.First(list => list.GetItemText(list.Selected) is "Normal" or "Hard");
+            Select(level, "Easy");
+            await Photograph("easy");
+            Select(level, "Hard");
             await Photograph("prepared");
             await Choose("Start");
             await WaitUntil(() => main.IsPlayersTurn);

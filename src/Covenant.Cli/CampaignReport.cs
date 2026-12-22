@@ -23,13 +23,14 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="IsIdle">The player only ends the turn.</param>
     /// <param name="HasPoorVillages">The player's villages pay nothing.</param>
     /// <param name="Income">What the player's places pay, in basis points.</param>
+    /// <param name="RivalOdds">How strong the player wants to be against others, or null for the usual.</param>
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
     /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
     private sealed record Handicap(
-        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
+        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
@@ -44,8 +45,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Bought">Artifacts that all players bought.</param>
     /// <param name="Hungry">Turns on which one of the players had neither food nor gold for it.</param>
     /// <param name="Visits">How often travellers came to each player, in the order in which they move.</param>
+    /// <param name="Called">Squads that each player called by magic.</param>
+    /// <param name="Own">Recruits of each player who need a building that nobody has from the beginning.</param>
     private readonly record struct Result(
-        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called);
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own);
 
     public void Print()
     {
@@ -62,7 +65,6 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         PrintWorld("Random", factions, RandomWorld);
-        PrintHandicaps();
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -154,13 +156,15 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         };
     }
 
-    private void PrintHandicaps()
+    /// <summary>What it is worth to have or to lack something, in games between two who are equal but for that.</summary>
+    public void PrintHandicaps()
     {
+        Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
-        Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
+        Console.WriteLine("The first rows show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
-            PrintDuels($"income of {level.Name}", RandomWorld, new Handicap(Income: level.Income));
+            PrintDuels($"level {level.Name}", RandomWorld, new Handicap(Income: level.Income, RivalOdds: level.RivalOdds));
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
@@ -180,6 +184,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                     Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
             }
         }
+
+        Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
@@ -191,7 +197,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         int open = results.Count(result => result.Winner is null);
         double ours = results.Index().Average(result => result.Item.Called[result.Index / 2 % 2]);
         double theirs = results.Index().Average(result => result.Item.Called[1 - (result.Index / 2 % 2)]);
-        Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, creatures called {ours:F1} and {theirs:F1}");
+        double ourOwn = results.Index().Average(result => result.Item.Own[result.Index / 2 % 2]);
+        double theirOwn = results.Index().Average(result => result.Item.Own[1 - (result.Index / 2 % 2)]);
+        Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, creatures called {ours:F1} and {theirs:F1}, "
+            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -241,6 +250,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         if (handicapped >= 0)
         {
             state.Players[handicapped].Income = handicap.Income;
+            state.Players[handicapped].RivalOdds = handicap.RivalOdds;
             if (handicap.HasArtifacts)
             {
                 foreach (Traveller merchant in state.Travellers.Where(traveller => traveller.Artifact is not null))
@@ -262,7 +272,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
-        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count] };
+        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count] };
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -297,6 +307,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             if (mover != Player.Nobody)
             {
                 result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
+                result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
+                    && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
             }
 
             foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())

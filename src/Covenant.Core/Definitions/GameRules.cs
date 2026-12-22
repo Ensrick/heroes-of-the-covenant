@@ -161,9 +161,10 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
-public sealed record DifficultyDef(string Id, string Name, int Income)
+/// <param name="RivalOdds">How strong it wants to be against others, instead of <see cref="OpponentRules.RivalOdds"/>. Null for the usual.</param>
+public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null)
 {
-    public bool IsFair => Income == FixedMath.Whole;
+    public bool IsFair => Income == FixedMath.Whole && RivalOdds is null;
 }
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
@@ -172,15 +173,23 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
 /// <param name="Payback">A building that pays comes first when it earns its price within this many turns. Otherwise it is never built.</param>
 /// <param name="BuildingOdds">Chance that the next thing it draws is another building instead of a squad, in basis points.</param>
-/// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow.</param>
+/// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow. Each player draws a number from here to <paramref name="LatestPatience"/> for the whole campaign.</param>
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
 /// <param name="FocusOdds">Chance that a player buys buildings for troops in only one branch, chosen at random, for the whole campaign.</param>
 /// <param name="Guards">It sends followers from their work until each of its places has this many squads of guards.</param>
 /// <param name="CreatureOdds">Chance that the next thing it draws has to do with the creatures of its people, if it can: a building on the way to them, or one of them.</param>
 /// <param name="CreaturesAfter">How many buildings of its own branch have to stand before that, because a second branch too early makes it much weaker.</param>
+/// <param name="OwnOdds">Chance that the next thing it draws has to do with the troops of its own branch that nobody has from the beginning, if it can: a building that brings the first of them, or one of them.</param>
+/// <param name="FavouredLots">How often a branch is in the draw for which the customs of its culture are made. Every other one is in it once.</param>
+/// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
+/// <param name="RichOdds">What <paramref name="SiteOdds"/> is for a lair that holds more gold than half of what its guards are worth.</param>
+/// <param name="Reserve">
+/// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
+/// defends. Then they are an army of their own. With one of them, everybody sets out alone.
+/// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int RichOdds = 20_000, int Reserve = 1);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

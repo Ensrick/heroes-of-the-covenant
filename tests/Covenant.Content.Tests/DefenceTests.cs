@@ -51,6 +51,81 @@ public class DefenceTests
         Assert.Equal(isClose ? enemy : den, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
     }
 
+    /// <summary>Two armies of the same strength. On an easy level the computer waits until it is clearly stronger.</summary>
+    [Fact]
+    public void A_rival_on_an_easy_level_only_attacks_who_is_clearly_weaker()
+    {
+        GridPoint enemy = new(14, 8);
+        foreach (DifficultyDef level in Content.Rules.Difficulties)
+        {
+            Campaign campaign = Start(Weak, new GridPoint(8, 8), Weak, enemy, Temple(8, 8));
+            campaign.State.Players[0].RivalOdds = level.RivalOdds;
+            Assert.Equal(level.RivalOdds is null, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == enemy));
+        }
+
+        Assert.Contains(Content.Rules.Difficulties, level => level.RivalOdds > Content.Rules.Opponent.RivalOdds);
+    }
+
+    /// <summary>The lair is easy prey for a single squad, but there is no room for it beside the lord, and alone it would soon be lost.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void Squads_without_room_in_the_leading_army_gather_at_home_first(int squads, bool isEnough)
+    {
+        (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));
+        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(home), Den(den));
+        campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
+        Army others = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = new GridPoint(18, 8),
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
+        };
+        campaign.State.Armies.Add(others);
+        Assert.Equal(isEnough, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+        if (!isEnough)
+        {
+            Assert.Equal(home, others.Position);
+        }
+    }
+
+    /// <summary>It costs nothing to walk into a village without guards.</summary>
+    [Fact]
+    public void A_single_squad_still_takes_what_nobody_defends()
+    {
+        GridPoint village = new(24, 8);
+        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
+            new MapSite("village", "base:village", "Village", village.X, village.Y, 0, []));
+        campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
+        campaign.State.Armies.Add(new Army
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = new GridPoint(18, 8),
+            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)],
+        });
+        Assert.Contains(CampaignAi.PlayTurn(campaign).OfType<SiteTaken>(), taken => taken is { Site: "village", To: 0 });
+    }
+
+    /// <summary>New squads would stand where the lord has to go, and a full army has no room for them.</summary>
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public void Nobody_joins_where_a_full_army_comes_for_an_artifact(int more, bool joins)
+    {
+        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads + more), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)));
+        campaign.State.Players[0].Gold = 100_000;
+        campaign.State.Artifacts.Add(new Artifact { Id = Content.Artifacts.Keys.Order(StringComparer.Ordinal).First(), Site = campaign.State.Sites[0].Id });
+        campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
+        Assert.Equal(joins, CampaignAi.PlayTurn(campaign, _ => false).OfType<SquadRecruited>().Any());
+    }
+
+    private static SquadSpec[] Full(int squads) => [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), squads - 1)];
+
+    private static MapSite Capital(GridPoint position) => new("capital", "base:capital", "Capital", position.X, position.Y, 0, []);
+
     private static MapSite Temple(int x, int y) => new("temple", "base:temple", "Temple", x, y, 0, []);
 
     private static MapSite Den(GridPoint position) => new("den", "base:wolf-den", "Den", position.X, position.Y, 100, [new SquadSpec("base:wolf")]);

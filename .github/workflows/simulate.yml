@@ -7,7 +7,7 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, peoples, balance, spells, opponents, forecasts, scale, mapcheck]
+        options: [campaigns, handicaps, peoples, balance, spells, opponents, forecasts, scale, mapcheck]
         default: campaigns
       games:
         description: Games or battles for every row, turns for scale, or maps for mapcheck
@@ -47,6 +47,6 @@ jobs:
           set -o pipefail
           arguments=("$REPORT")
           if [ "$REPORT" != balance ]; then arguments+=("$GAMES"); fi
-          if [ "$REPORT" != campaigns ] && [ "$REPORT" != peoples ]; then read -ra changes <<< "$CHANGES"; arguments+=("${changes[@]}"); fi
+          if [ "$REPORT" != campaigns ] && [ "$REPORT" != handicaps ] && [ "$REPORT" != peoples ]; then read -ra changes <<< "$CHANGES"; arguments+=("${changes[@]}"); fi
           dotnet run --project src/Covenant.Cli -c Release -- "${arguments[@]}" | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

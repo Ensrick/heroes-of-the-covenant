@@ -157,6 +157,16 @@ and maps carry their own format versions.
 - The names of places lie in front of armies, whose flags rise above them. With large text the marks on the small map no
   longer hide the land. The top line shows a single number for each good, the buttons of spells show their sign above
   their name, large creatures keep their arms, and many short texts say more plainly what they mean.
+- Rivals bring troops that fit their people. A computer player mostly buys the troops of its own branch, and Norse people
+  go for infantry and medieval Europeans for riders more often than others. Some hunt for you much sooner than others, and
+  they dare to attack the richest lairs.
+- A computer player whose towns all hate it builds what calls creatures to its temple, and no guilds for troops who would
+  never join it.
+- The list of what to do also warns when a rival could attack one of your armies, not only your places. News says who
+  took a place from you.
+- Rivals on the easy level only attack who is clearly weaker than they are.
+- Squads of a rival that find no room in its largest army gather at home before they set out, instead of wandering the
+  world one by one. Nobody joins it any more where its full army comes to fetch an artifact.
 
 ### Added
 

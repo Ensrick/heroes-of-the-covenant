@@ -377,21 +377,27 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 70%
-  of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
-  the menu both say so.
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 70% of what they pay
+  you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
+  attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others, unless there would be no gold left for food. It
   leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
   Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
-  for ten more turns. New squads march to the army of their lord when the way is safe.
+  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it take
+  whatever nobody defends, gather in its town with the most fame, and set out as an army of their own once they are
+  three. While its leading army is full, nobody joins at a place where an artifact lies, because they would stand in its
+  way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
-  the archery range or the mages' tower, and what extends them. It still recruits whoever else it can. Once three
+  the archery range or the mages' tower, and what extends them. A branch that the customs of its culture are made for is
+  three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
+  of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
+  them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
   buildings of that branch stand, it wants nothing but the creatures of its people in half of its purchases, and
   builds what calls them. Then they come before mercenaries, too.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
@@ -405,15 +411,16 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   champion first fetches any artifact that waits at a place of its own.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
-  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody.
+  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,
+  that is whatever calls creatures to a temple or troops to a village, even if it belongs to another branch.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
-  armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
-  with creatures cost more squads than they bring.
+  or 1.6 times if they hold more gold than half of what they are worth, armies and places of rivals when it has at least
+  90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
-  first, and after turn 25 every army does.
+  first, and some time every army does. Each player has a patience of their own for that, from 20 to 35 turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
   it withdraws to a town, village or temple of its own, and without one it goes on.

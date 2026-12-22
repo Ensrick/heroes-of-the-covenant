@@ -136,6 +136,43 @@ public class CreatureTests
     }
 
     /// <summary>The first player has a capital and a temple, and nobody ever comes to disturb them.</summary>
+    /// <summary>
+    /// Whoever rules nothing but a town that hates them and a temple can only call creatures. So they build what calls those, whatever
+    /// their own branch is, and never a guild for troops who would not come.
+    /// </summary>
+    [Fact]
+    public void The_computer_calls_creatures_when_nobody_else_would_join_it()
+    {
+        FactionDef leader = Peoples.First(people => people.Faith == "base:life");
+        FactionDef enemies = Peoples.First(people => people.Faith == "base:death");
+        for (ulong seed = 1; seed <= 6; seed++)
+        {
+            Campaign campaign = AtPeace(leader, Content.Rules.Opponent, seed);
+            Site town = campaign.State.Sites[0];
+            town.People = enemies;
+            town.Buildings.Clear();
+            Assert.Equal(Attitude.Hostile, campaign.AttitudeAt(town, 0));
+            List<string> built = [];
+            bool hasCalled = false;
+            while (!hasCalled)
+            {
+                Assert.True(campaign.State.Turn < 20, $"seed {seed}: only {string.Join(", ", built)} until turn {campaign.State.Turn}");
+                if (campaign.State.ActivePlayer == 1)
+                {
+                    campaign.Execute(new EndTurn());
+                    continue;
+                }
+
+                campaign.State.Players[0].Gold = 1000;
+                IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+                built.AddRange(events.OfType<BuildingFinished>().Select(finished => finished.Building));
+                hasCalled = events.OfType<SquadRecruited>().Any();
+            }
+
+            Assert.All(built, building => Assert.DoesNotContain(Content.Units.Values, unit => unit is { Conventional: true } && unit.Building == building));
+        }
+    }
+
     private static Campaign AtPeace(FactionDef leader, OpponentRules opponent, ulong seed)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord", 60)], distance: 28) with

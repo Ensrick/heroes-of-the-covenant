@@ -19,17 +19,26 @@ public partial class Main
     private IEnumerable<TurnRow> Dangers()
     {
         PlayerView view = _session.View;
+        Site[] places = [.. _session.HumanPlaces];
+
+        // Whoever stands in a place is attacked together with it.
+        Army[] outside = [.. _session.HumanArmies.Where(army => !Array.Exists(places, site => site.Position == army.Position))];
         GridPoint[] own = [.. _session.HumanArmies.Select(army => army.Position), .. _session.HumanPlaces.Select(site => site.Position)];
         foreach (Army army in view.State.Armies.Where(army => army.Owner != _session.HumanPlayer && army.Owner != Player.Nobody)
             .OrderBy(army => own.Select(position => view.Map.Grid.Distance(position, army.Position)).DefaultIfEmpty().Min()).Take(MostDangers))
         {
             // Nobody in its way is known to the player, so this is the most that it could do.
             TravelField costs = view.TravelCosts(army, view.FullMovement(army.Squads));
-            string[] targets = [.. _session.HumanPlaces.Where(site => view.Map.Grid.AreAdjacent(army.Position, site.Position) || costs.CostOf(site.Position) < Pathfinder.Unreachable).Select(site => site.Name)];
+            bool IsInReach(GridPoint at) => view.Map.Grid.AreAdjacent(army.Position, at) || costs.CostOf(at) < Pathfinder.Unreachable;
+            string[] targets =
+            [
+                .. outside.Where(ours => IsInReach(ours.Position)).OrderByDescending(IsOfLord).Select(ours => IsOfLord(ours) ? NameOf(ours) : $"your army ({NameOf(ours)})"),
+                .. places.Where(site => IsInReach(site.Position)).Select(site => site.Name),
+            ];
             yield return new TurnRow(
                 TurnRowKind.Danger,
                 $"Army of {_session.NameOf(army.Owner)} in sight",
-                targets.Length > 0 ? $"It could attack {EffectText.Listed(targets)} in its next turn." : "It is too far away to attack a place of yours in its next turn.",
+                targets.Length > 0 ? $"It could attack {EffectText.Listed(targets)} in its next turn." : "It is too far away to attack you in its next turn.",
                 () => _world.Show(army.Position))
             {
                 Detail = Against(view.StrengthOf(army.Squads)),
@@ -125,8 +134,8 @@ public partial class Main
     {
         UnitDef[] creatures = Creatures();
         return creatures.Length == 0 ? "Nobody joins you at a temple, because your people have no magical creatures."
-            : Array.Exists(creatures, unit => StillToBuild(unit).Count == 0) ? "Magical creatures join you at a temple of your own."
-            : $"Magical creatures join you at a temple of your own once the {_session.Content.Buildings[creatures[0].Building!].Name} stands in a town of yours.";
+            : Array.Exists(creatures, unit => StillToBuild(unit).Count == 0) ? "Magical creatures join you at a Great Temple that you hold."
+            : $"Magical creatures join you at a Great Temple that you hold once the {_session.Content.Buildings[creatures[0].Building!].Name} stands in one of your towns.";
     }
 
     /// <summary>What a creature waits for in the towns of the player: its building and everything that has to stand before it, the first one first.</summary>

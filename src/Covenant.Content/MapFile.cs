@@ -206,6 +206,7 @@ public sealed record MapFile(
                 IsHuman = owner == humanStart,
                 Lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion)?.Id,
                 Income = owner == humanStart ? FixedMath.Whole : difficulty?.Income ?? FixedMath.Whole,
+                RivalOdds = owner == humanStart ? null : difficulty?.RivalOdds,
                 Gold = content.Rules.StartingGold,
                 Knowledge = Knowledge.None(world.Grid.Count),
             });
