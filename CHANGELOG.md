@@ -11,6 +11,8 @@ and maps carry their own format versions.
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
 - On the world map a left click only selects, and a right-click shows the path and goes. Before, a left click did both.
+- Space ends the turn, and Enter still does. The game asks first while an army can still move, which can be turned off in
+  the new options of the menu.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
 - Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
@@ -22,6 +24,8 @@ and maps carry their own format versions.
 ### Added
 
 - A world map that wraps around in both directions, with a path preview and a second click to go.
+- Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never begin
+  a battle that way, and stop when they meet something.
 - The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
   message opens or the player switches to another program.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited

@@ -39,6 +39,13 @@ public static class Settings
         set => Set("video", "full_screen", value);
     }
 
+    /// <summary>Whether the game asks before the player ends a turn in which armies of theirs could still move.</summary>
+    public static bool AsksBeforeEndTurn
+    {
+        get => File.GetValue("game", "ask_before_end_turn", true).AsBool();
+        set => Set("game", "ask_before_end_turn", value);
+    }
+
     /// <summary>The faction that the player put together last, as <see cref="FactionForm.Remember"/> wrote it.</summary>
     public static string Faction
     {
@@ -53,6 +60,9 @@ public static class Settings
         File.Clear();
         InterfaceScale = 1;
         IsFullScreen = false;
+
+        // The tests end many turns, and turn this on where they look at it.
+        AsksBeforeEndTurn = false;
     }
 
     private static double UsualInterfaceScale => Math.Max(1, Math.Max(DisplayServer.ScreenGetDpi() / 96.0, DisplayServer.ScreenGetSize().Y / 1080.0));

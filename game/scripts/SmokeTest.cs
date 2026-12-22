@@ -63,6 +63,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await WatchTheRival();
+        await MarchOnByItself();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -168,6 +169,66 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(steps > 1 && place == RivalOf(session).Position, "the rival walks to its goal step by step");
     }
 
+    /// <summary>
+    /// The game asks before a turn ends in which an army waits for an order. It does not wait for one that has a goal, because that
+    /// marches on by itself, or for one that was told to stay.
+    /// </summary>
+    private async Task MarchOnByItself()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        CampaignState state = session.Truth.State;
+        Army army = session.HumanArmies.Single();
+        Settings.AsksBeforeEndTurn = true;
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
+        await Photograph("end-turn");
+        await Choose("Show me");
+        Check(main.IsPlayersTurn && main.World.Selected == army, "it shows who can still move");
+
+        PlayerView view = session.View;
+        int reach = view.FullMovement(army.Squads);
+        GridPoint goal = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
+            .First(tile => view.PlanTravel(army, tile) is { EndsInBattle: false } way && way.Path.TotalCost > reach * 5 / 4 && way.Path.TotalCost < reach * 7 / 4
+                && way.Path.Steps.All(step => view.SiteAt(step.Point) is null && view.IsExplored(step.Point)));
+        await SendTo(goal);
+        GridPoint halfway = army.Position;
+        Check(halfway != goal && main.World.Plan?.Path.Destination == goal, "the goal of an army stays marked when it cannot get there in one turn");
+        await Photograph("marked");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 2 && army.Position == halfway && main.World.Plan?.Path.Destination == goal, "nobody asks about an army that has a goal and cannot get any closer");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 3 && army.Position == goal && main.World.Plan is null, $"it marches on by itself to {goal} when the turn ends, and is at {army.Position} on turn {state.Turn}");
+
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 3, "an army that has arrived waits for an order again");
+        await Press(Key.Escape);
+        await ClickOn(army.Position, above: 30, MouseButton.Right);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 4 && army.Position == goal, "nobody asks about an army that was told to stay");
+
+        await SendTo(StepsFrom(session.Truth, army.Position).First());
+        await Press(Key.Space);
+        Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 5, "Space once more ends the turn");
+
+        await Press(Key.Escape);
+        await Choose("Options");
+        await Photograph("options");
+        await Choose("Ask before a turn ends while armies can move: on");
+        Check(!Settings.AsksBeforeEndTurn && main.Dialog.Visible, "the question can be turned off");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 6, "then the turn ends at once");
+    }
+
     private async Task AttackAndWin()
     {
         GameSession session = await WalkIntoBattle("world");
@@ -198,7 +259,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Space);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("result");
-        await Choose("End turn (Enter)");
+        await Press(Key.Space);
+        Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
+        await Choose("End turn (Space)");
         state = main.Session!.Truth.State;
         Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
         await Press(Key.Enter);
@@ -767,7 +830,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         while (!session.IsOver)
         {
             await WaitUntil(() => main.Dialog.Visible || main.IsPlayersTurn);
-            await Choose(!main.Dialog.Visible ? "End turn (Enter)" : session.Truth.State.Pending is null ? "Continue" : "Automatic");
+            await Choose(!main.Dialog.Visible ? "End turn (Space)" : session.Truth.State.Pending is null ? "Continue" : "Automatic");
         }
 
         await Photograph("lost");
@@ -1088,6 +1151,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Window window = main.GetTree().Root;
         float before;
         await Press(Key.Escape);
+        await Choose("Options");
         do
         {
             before = window.ContentScaleFactor;
@@ -1096,6 +1160,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         while (window.ContentScaleFactor > before);
 
         Check(before > 1.5f, "the text can grow");
+        await Photograph("large-options");
+        await Choose("Back");
         await Photograph("large-menu");
         await Choose("New game");
         await Photograph("large-new-game");
@@ -1192,9 +1258,11 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MoveMouse(view.ToScreen(new BattlePoint(arena.Width * BattlePoint.Tile / 2, arena.Height * BattlePoint.Tile / 2)), Vector2.One, 0);
         await Press(Key.Escape);
         before = window.ContentScaleFactor;
+        await Choose("Options");
         await Choose("Smaller text");
-        await Photograph("battle-menu");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
+        await Choose("Back");
+        await Photograph("battle-menu");
         await Choose("Back to the battle");
     }
 
