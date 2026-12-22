@@ -1522,13 +1522,14 @@ public partial class Main : Node
 
         Fighter FighterOf(Squad squad)
         {
-            // Whoever leads and whatever gives mana can be another one after the battle.
+            // Whoever leads, whatever gives mana and whoever carries an artifact can be another one after the battle.
             UnitDef unit = _session.Content.Units[squad.Unit];
             int fullMana = _session.View.FullMana(owner, squad);
             bool isLord = IsLord(squad, owner);
+            string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))));
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord)) + (artifacts.Length == 0 ? string.Empty : $"\nCarries: {string.Join(", ", artifacts)}")));
         }
     }
 

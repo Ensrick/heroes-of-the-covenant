@@ -139,6 +139,8 @@
   until you have seen it. From then on it stays on your map.
 - You remember places as you last saw them, and the game tells you when that was. Armies, mercenaries and merchants are
   only on your map while you see them.
+- Whoever sees an army knows who is in it, how hurt they are, how much mana they have left and what artifacts they
+  carry. All of that counts for the strength that the map shows.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
 - The smaller an army, the closer others have to be to see it: six tiles for a single squad, and two more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
