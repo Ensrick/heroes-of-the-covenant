@@ -36,14 +36,28 @@
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
   lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
   Only the rocks change the fight.
-- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. A
-  squad that has lost health has one bar above its heads, and everybody in the squad under the mouse a bar of their own.
-  The dead stay where they fell. Rest the mouse on somebody to read who it is.
-- Every squad has a card above the orders, those of the player at the left and the others at the right. It shows how many
-  are left, their health and mana, and for squads of the player a sign for what they have been told. Whoever has fallen
-  lies under a cross, and whoever has left the field is pale. A click on a card selects, with Shift in addition to the
-  others, a right-click on the card of an enemy attacks, and an aimed spell can be cast there. Two clicks move the view to
-  the squad. The mouse on a card lights up the squad on the field, and the other way round.
+- The ground of the field shows where it is. Tilled land lies before a village, paving with gaps before a temple, a road
+  and cobbles before a town, bare earth and bones before a lair, and rails before a mine. Leaves, puddles, stones and
+  sand lie where the map shows woods, marshes, hills and water. All of it is flat, hides nobody and stops nobody. Behind
+  the two far edges, where nobody stands, there are houses, tents, fences, columns or trees, whatever belongs there. Two
+  places of the same kind look a little different, and each of them always the same.
+- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. The
+  rings of creatures and bandits that belong to nobody are broken. The dead stay where they fell. Rest the mouse on
+  somebody to read who it is.
+- Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
+  whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
+  The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
+  squad has lost health. Everybody in the squad under the mouse has a bar of their own.
+- People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
+  hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
+  stands still never slides, and no rule knows about it.
+- Every squad has a card, those of the player at the left of the orders and the others at the right. The cards are as
+  large as there is room, and many squads stand in two rows. With large text, when there is no room beside the orders,
+  they stand above them. A card shows how many are left, their health and mana, and for squads of the player a sign for
+  what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is pale. A click on a
+  card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks, and an aimed spell
+  can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the
+  other way round.
 - What the selected squads have been told shows on the ground: a white line of dashes to where they go, a red one to those
   whom they attack, a golden one to the target of a spell, and a grey one to the edge where they leave. The rings of those
   whom they go for are red or golden. A shield stands above a squad that holds its place. While the battle is paused, the

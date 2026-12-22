@@ -102,6 +102,13 @@ and maps carry their own format versions.
 - Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
+- The ground of a battlefield shows where it is: tilled strips and a fence at a village, paving and broken columns at a
+  temple, a road and cobbles before a town, bones and bare earth at a lair, rails at a mine, and leaves, puddles, stones
+  or sand where the map shows woods, marshes, hills or water. Two places of the same kind look a little different.
+- People who fight each other are drawn a little farther apart than they stand, so that one does not hide the other. The
+  rings of bandits and creatures are broken, so that they are not taken for those of a player.
+- The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
+  text is large.
 
 ### Added
 
@@ -271,3 +278,5 @@ and maps carry their own format versions.
   or replaces them, without any code.
 - What a squad can do, in words, when the mouse rests on it in an army or among the recruits.
 - Clear messages for content, maps and saves that are damaged or do not fit together.
+- A small banner above every squad in a battle, in the colour of its side and cut as its culture likes it. A crown marks a
+  lord and a star every other champion. A click on a banner means its squad.
