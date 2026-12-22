@@ -102,7 +102,7 @@ public sealed record GameContent
 
     /// <summary>All spells of a faith, in the same order.</summary>
     public IReadOnlyList<SpellDef> SpellsOf(string faith) =>
-        [.. Spells.Values.Where(spell => spell.Faith == faith)
+        [.. Spells.Values.Where(spell => spell.Faiths.Contains(faith))
             .OrderBy(spell => TierOf(spell.Building)).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
 
     /// <summary>A building and everything that has to stand before it, the first one first.</summary>
