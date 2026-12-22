@@ -27,7 +27,7 @@ public abstract partial class TileView : Node2D
     private const float FigureSize = 0.62f;
     private const float FigureOutline = 1.9f;
     private const float ArmyHalfWidth = 18;
-    private const float RiderHalfWidth = 28;
+    private const float LongHalfWidth = 28;
 
     /// <summary>The flag with the number of squads, from the foot of the army to its upper left corner.</summary>
     private static readonly Rect2 Flag = new(-44, -64, 26, 19);
@@ -552,7 +552,7 @@ public abstract partial class TileView : Node2D
         (int Id, UnitPictures Pictures)? pictures = null)
     {
         float height = -Ground.ToView(0, 0, FigureModel.HeightOf(leader)).Y * FigureSize;
-        float half = pictures is null || leader.Mount is null ? ArmyHalfWidth : RiderHalfWidth;
+        float half = pictures is null || leader is { Mount: null, Body: BodyShape.Person } ? ArmyHalfWidth : LongHalfWidth;
         _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(half, height + 5), new Vector2(half * 2, height + 15))));
         _front.Move(foot, FigureSize);
         float radius = leader.Mount is null ? 0.48f : 0.62f;
