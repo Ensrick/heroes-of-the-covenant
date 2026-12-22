@@ -191,6 +191,28 @@ public partial class Dialog : Control
         MarkWhatEnterDoes();
     }
 
+    /// <summary>For the open question: its answers stand in one row, because what is above them needs the height. The last one stands apart.</summary>
+    public void AnswerSideBySide()
+    {
+        HBoxContainer row = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        foreach ((Button button, _) in _choices)
+        {
+            if (button == _choices[^1].Button)
+            {
+                row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+            }
+
+            button.CustomMinimumSize = Vector2.Zero;
+            button.Reparent(row, keepGlobalTransform: false);
+        }
+
+        Node column = _answers!.GetChild(0);
+        _answers.RemoveChild(column);
+        column.QueueFree();
+        _answers.AddChild(row);
+        FitLater();
+    }
+
     /// <summary>For the open question: it stands at a side of the screen, so that what it is about can be seen beside it.</summary>
     /// <param name="placed">Gets the part of the screen that stays free, once the size of the window is known and whenever it changes.</param>
     public void StandAside(bool isOnTheLeft, Action<Rect2> placed)

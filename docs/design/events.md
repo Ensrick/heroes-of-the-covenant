@@ -23,7 +23,8 @@ land around it, and end the game: the player wins at once, or has lost.
 - Creatures belong to nobody. Nobody is told that they have appeared, but an army stops when it sees them.
 - One event can set off another. Nothing happens while a battle waits to be fought.
 - A player who loses by an event loses all armies and places. If only one rival is left, that rival wins.
-- The journal in the menu keeps what has happened to you.
+- The journal in the menu keeps what has happened to you, beside [what every game
+  writes](world.md#what-is-left-of-a-game).
 
 **Explanations.** An event can be there only to explain the game. Then it only tells a message, and:
 

@@ -25,6 +25,7 @@ public partial class Main
         _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. orders, .. Goals()] : []);
 
         // Nothing is left to do but this.
+        _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";
         _endTurn.ThemeTypeVariation = isOpen && orders.Count == 0 ? Widgets.UsualButton : string.Empty;
     }
 

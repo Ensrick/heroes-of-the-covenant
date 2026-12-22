@@ -15,14 +15,17 @@ public sealed class PlayerView : CampaignView
 
     private readonly Knowledge _knowledge;
     private readonly GridPoint? _start;
+    private readonly bool _isRevealed;
     private readonly Lazy<bool[]> _inSight;
 
     /// <summary>What everyone gets and needs. A view shows one moment, but its screens and the computer ask for this many times.</summary>
     private readonly Dictionary<int, Realm> _realms = [];
 
-    internal PlayerView(Campaign truth, int player)
-        : base(truth.Content, truth.MapOf(player), Recall(truth, player))
+    /// <param name="isRevealed">Whether nothing is hidden any more, because the game is over.</param>
+    internal PlayerView(Campaign truth, int player, bool isRevealed = false)
+        : base(truth.Content, isRevealed ? truth.Map : truth.MapOf(player), isRevealed ? truth.State : Recall(truth, player))
     {
+        _isRevealed = isRevealed;
         Viewer = player;
         _start = truth.StartOf(player);
         _knowledge = State.Players[player].Knowledge;
@@ -32,12 +35,12 @@ public sealed class PlayerView : CampaignView
     /// <summary>Number of the player whose view it is.</summary>
     public int Viewer { get; }
 
-    internal override int SeenOn(int tile) => _knowledge.SeenOn(tile);
+    internal override int SeenOn(int tile) => _isRevealed ? State.Turn : _knowledge.SeenOn(tile);
 
     /// <summary>Everybody only knows their own.</summary>
     public override GridPoint? StartOf(int player) => player == Viewer ? _start : null;
 
-    public override IEnumerable<Army> OutOfSight => _knowledge.Armies.Where(seen => FindArmy(seen.Id) is null);
+    public override IEnumerable<Army> OutOfSight => _isRevealed ? [] : _knowledge.Armies.Where(seen => FindArmy(seen.Id) is null);
 
     /// <summary>Whether the player sees the land here right now. A small army could still go unnoticed.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value[Map.Grid.IndexOf(point)];
@@ -69,6 +72,12 @@ public sealed class PlayerView : CampaignView
     private bool[] LookAround()
     {
         bool[] isInSight = new bool[Map.Grid.Count];
+        if (_isRevealed)
+        {
+            Array.Fill(isInSight, true);
+            return isInSight;
+        }
+
         foreach ((GridPoint position, int sight) in new Lookout(this, Viewer).Watchers)
         {
             foreach (GridPoint tile in Map.Grid.TilesWithin(position, sight))

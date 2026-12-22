@@ -358,3 +358,8 @@ and maps carry their own format versions.
 - Every game writes a chronicle: towns and temples taken and lost, lords who fell, rivals out of the game, the first hero
   and the first creatures, villages that became towns, and the largest battles with what both sides lost. It tells only
   what you knew at the time. Saves from before still open, and their chronicle begins where they go on.
+- The menu always has a journal. It tells the chronicle by turns, the last one first, beside the stories of a map, and a
+  click on a line shows on the map where it was.
+- The last window of a game says below its picture how many turns it took, how many battles you won and lost, how many
+  places you held, how strong your strongest army was, and what will be remembered. After a defeat it says what decided
+  it. From there you can read the journal, or look at the whole world without anything hidden.
