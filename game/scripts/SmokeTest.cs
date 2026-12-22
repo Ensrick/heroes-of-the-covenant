@@ -1688,6 +1688,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
+        Label brings = main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Single(label => label.Text.Contains("Spells of your faith: Flame, ", StringComparison.Ordinal));
+        await RestMouseOn(brings);
+        Check(brings.TooltipText.StartsWith("Flame. One enemy squad: ", StringComparison.Ordinal) && brings.TooltipText.Split('\n').Length == 6, $"the text explains all spells, not \"{brings.TooltipText}\"");
+        await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
         Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");

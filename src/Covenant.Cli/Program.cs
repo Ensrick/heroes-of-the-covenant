@@ -124,9 +124,16 @@ static int Spells(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 800;
+    string[] ids = [.. options.Skip(1)];
+    string[] unknown = [.. ids.Where(id => !content.Spells.ContainsKey(id) && !content.Elements.ContainsKey(id) && !content.Faiths.ContainsKey(id))];
+    if (unknown.Length > 0)
+    {
+        return Fail($"No spell, element or faith is called {string.Join(" or ", unknown)}.");
+    }
+
     List<UnitDef> troops = [.. StandardTroops(content)];
     List<string> problems = [];
-    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, [.. options.Skip(1)], problems);
+    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 

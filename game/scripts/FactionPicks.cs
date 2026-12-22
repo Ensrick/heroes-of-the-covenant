@@ -143,6 +143,9 @@ internal sealed partial class FactionSummary : HBoxContainer
         AutowrapMode = TextServer.AutowrapMode.WordSmart,
         CustomMinimumSize = new Vector2(560, 0),
         SizeFlagsHorizontal = SizeFlags.ExpandFill,
+
+        // Its explanation says what the spells do, and the wheel still scrolls the window.
+        MouseFilter = MouseFilterEnum.Pass,
     };
     private readonly GameContent _content;
     private readonly Stills _stills;
@@ -157,6 +160,7 @@ internal sealed partial class FactionSummary : HBoxContainer
     public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army)
     {
         _text.Text = EffectText.Describe(_content, faction);
+        _text.TooltipText = EffectText.DescribeSpells(_content, faction.Faith);
         Person? first = Lords.Of(_content, faction, army, _stills);
         if (first is { } lord)
         {

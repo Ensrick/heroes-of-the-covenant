@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -9000, "armour": -50 }
+    "change": { "speed": -8000, "armour": -50 }
   },
   {
     "id": "base:shelter",
@@ -36,8 +36,8 @@
     "range": 8000,
     "target": "friend",
     "radius": 5000,
-    "durationMs": 40000,
-    "change": { "armour": 30 }
+    "durationMs": 20000,
+    "change": { "armour": 36 }
   },
   {
     "id": "base:thorns",
@@ -79,9 +79,9 @@
     "range": 8000,
     "target": "friend",
     "radius": 5000,
-    "healing": 2000,
-    "durationMs": 25000,
-    "change": { "armour": 35 }
+    "healing": 1800,
+    "durationMs": 16000,
+    "change": { "armour": 55 }
   },
   {
     "id": "base:wither",
@@ -353,9 +353,9 @@
     "castMs": 300,
     "range": 12000,
     "target": "foe",
-    "radius": 3000,
-    "durationMs": 11000,
-    "change": { "attack": -5000 }
+    "radius": 3200,
+    "durationMs": 9000,
+    "change": { "attack": -6000 }
   },
   {
     "id": "base:fair-wind",
@@ -375,7 +375,7 @@
     "id": "base:squall",
     "name": "Squall",
     "element": "base:air",
-    "faiths": ["base:air", "base:death-air", "base:chaos-air", "base:air-fire", "base:air-water"],
+    "faiths": ["base:air", "base:death-air", "base:chaos-air", "base:air-water"],
     "building": "base:larger-library",
     "mana": 60,
     "castMs": 500,
@@ -390,7 +390,7 @@
     "id": "base:storm",
     "name": "Storm",
     "element": "base:air",
-    "faiths": ["base:air", "base:life-air", "base:chaos-air", "base:air-earth", "base:air-water"],
+    "faiths": ["base:air", "base:life-air", "base:chaos-air", "base:air-earth", "base:air-fire", "base:air-water"],
     "building": "base:great-library",
     "mana": 110,
     "castMs": 1500,
@@ -408,7 +408,9 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 3700
+    "damage": 3000,
+    "durationMs": 6000,
+    "change": { "speed": -7000, "attack": -7000 }
   },
   {
     "id": "base:harden",
@@ -448,8 +450,8 @@
     "range": 6000,
     "target": "friend",
     "radius": 5000,
-    "durationMs": 30000,
-    "change": { "speed": -3000, "armour": 42 }
+    "durationMs": 18000,
+    "change": { "speed": -3000, "armour": 55 }
   },
   {
     "id": "base:tremor",
@@ -522,7 +524,7 @@
     "id": "base:white-heat",
     "name": "White Heat",
     "element": "base:fire",
-    "faiths": ["base:fire", "base:death-fire", "base:order-fire", "base:earth-fire"],
+    "faiths": ["base:fire", "base:death-fire", "base:order-fire", "base:air-fire", "base:earth-fire"],
     "building": "base:larger-library",
     "mana": 90,
     "castMs": 1500,
@@ -548,7 +550,7 @@
     "id": "base:fire-rain",
     "name": "Fire Rain",
     "element": "base:fire",
-    "faiths": ["base:fire", "base:chaos-fire", "base:air-fire", "base:earth-fire"],
+    "faiths": ["base:fire", "base:chaos-fire", "base:earth-fire"],
     "building": "base:great-library",
     "mana": 120,
     "castMs": 3000,
@@ -580,7 +582,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "healing": 3200,
+    "healing": 3600,
     "durationMs": 25000,
     "change": { "speed": 4000 }
   },
@@ -595,12 +597,12 @@
     "range": 8000,
     "target": "foe",
     "radius": 3500,
-    "durationMs": 25000,
-    "change": { "speed": -6000, "attack": -2800 }
+    "durationMs": 15000,
+    "change": { "speed": -6000, "attack": -3800 }
   },
   {
-    "id": "base:healing-rain",
-    "name": "Healing Rain",
+    "id": "base:spring-rain",
+    "name": "Spring Rain",
     "element": "base:water",
     "faiths": ["base:water", "base:life-water", "base:air-water", "base:earth-water"],
     "building": "base:larger-library",
@@ -621,9 +623,9 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "radius": 2500,
-    "durationMs": 7500,
-    "change": { "speed": -10000, "attack": -10000 }
+    "radius": 2800,
+    "durationMs": 8000,
+    "change": { "speed": -8000, "attack": -8000 }
   },
   {
     "id": "base:flood",
