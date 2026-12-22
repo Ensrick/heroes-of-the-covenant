@@ -118,6 +118,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Dialog.Visible && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "nothing happens before a game is chosen");
         await Press(Key.F1);
         Check(WordsInDialog().Contains("Next army"), "F1 shows the controls before a game, too");
+        await Choose(HowToPlay.Title);
+        Check(WordsInDialog().Any(text => text.StartsWith("You win when no rival is left.", StringComparison.Ordinal)), "one page explains how to play");
+        await Photograph("how-to-play");
+        await Press(Key.Enter);
+        Check(WordsInDialog().Contains("Next army"), "that page leads back to the controls");
         await Press(Key.Escape);
         await EnlargeTheFirstScreen();
 

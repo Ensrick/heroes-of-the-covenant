@@ -2207,7 +2207,15 @@ public partial class Main : Node
         ShowOptions(back);
     }
 
-    private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
+    private void ShowControls(Action back)
+    {
+        _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), (HowToPlay.Title, ShowHowToPlay), ("Back", back));
+        _dialog.AnswerByEnter(back);
+
+        void ShowHowToPlay() => _dialog.Ask(HowToPlay.Title, string.Empty, Again, HowToPlay.Show(), ("Back", Again));
+
+        void Again() => ShowControls(back);
+    }
 
     private void ShowOptions(Action back)
     {
