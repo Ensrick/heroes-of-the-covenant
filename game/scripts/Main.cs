@@ -128,6 +128,7 @@ public partial class Main : Node
 
         Widgets.MakeExplanationsReadable();
         Widgets.MakeButtonsStandOut();
+        Widgets.MakeHeadings();
         AddChild(_sounds);
         GetTree().NodeAdded += LetHear;
         BuildInterface();

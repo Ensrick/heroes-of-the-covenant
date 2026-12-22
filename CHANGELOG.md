@@ -7,6 +7,7 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The engine and a small open set of content stay under MIT. The content of the finished game will not be open, and is
   not in this repository. See [what is open and what is not](docs/licensing.md).
 - Builds bring the licences of Godot and .NET.
@@ -38,6 +39,7 @@ and maps carry their own format versions.
 - Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - Gold, goods, fame, followers and guards have a sign each. The panel of a place shows with them what it pays and who guards
   it, with a card for every guard. Only news is told in words, and the rest explains itself under the mouse.
+- Windows and bars have a frame of bronze, and headings and the names of places a typeface of their own.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
   lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are

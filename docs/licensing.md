@@ -12,14 +12,16 @@ page explains it. What counts are the [licence](../LICENSE) and the notices in [
 | Tools, reports and tests | `src/Covenant.Cli`, `tests`, the scripts and `.github` |
 | The open set: units, factions, spells and a map with working names, enough for whole games | `content/base` |
 | Free sounds that somebody else made | `content/sounds` |
+| A free typeface that somebody else made | `game/fonts` |
 | Documentation, with the rules of the game | `docs` and the pages beside the licence |
 
 It is under MIT. You may use, change, share and sell it, alone or inside something of your own. The one condition is
-that the licence text stays with it. The sounds and the code of conduct are the only exceptions: they are under CC BY 4.0,
-which also allows all of that as long as you name who made them. See [below](#what-others-made).
+that the licence text stays with it. The only exceptions are the sounds and the code of conduct, which are under CC BY 4.0,
+and the typeface, which is under the Open Font License. CC BY also allows all of that as long as you name who made them, and
+the Open Font License as long as the typeface is not sold by itself. See [below](#what-others-made).
 
-A build of this repository only adds Godot and .NET, so you may share that too. Their licences, and who made the sounds,
-are in its folder `licences`, and have to stay there.
+A build of this repository only adds Godot and .NET, so you may share that too. Their licences, and who made the sounds
+and the typeface, are in its folder `licences`, and have to stay there.
 
 ## Not open: the official content
 
@@ -53,5 +55,6 @@ repository is under MIT, see [Contributing](../CONTRIBUTING.md#the-licence-of-yo
 | [Godot Engine](https://godotengine.org/license/) and the libraries inside it | MIT, and other open licences | Yes |
 | [.NET](https://github.com/dotnet/core/blob/main/license-information-windows.md) | MIT. For parts of it on Windows, Microsoft also names its [.NET Library License](https://dotnet.microsoft.com/dotnet_library_license.htm) | Yes |
 | Sounds: ["Oculus Audio Pack 01"](https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/) by Oculus VR, LLC. The files are unchanged | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Yes |
+| Typeface: [Almendra Bold](https://fonts.google.com/specimen/Almendra) by Ana Sanfelippo. The file is unchanged | [Open Font License 1.1](https://openfontlicense.org) | Yes |
 | xUnit.net, FsCheck and the analyzer that keeps floating point out | Apache 2.0, BSD 3-Clause and MIT | No |
 | Code of conduct: [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | CC BY 4.0 | No |

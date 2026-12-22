@@ -107,8 +107,8 @@ public partial class Dialog : Control
             child.QueueFree();
         }
 
-        Label heading = new() { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
-        heading.AddThemeFontSizeOverride("font_size", 26);
+        Label heading = Widgets.Heading(32, title);
+        heading.HorizontalAlignment = HorizontalAlignment.Center;
         _content.AddChild(heading);
         if (text.Length > 0)
         {

@@ -11,7 +11,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class PlacePanel : VBoxContainer
 {
-    private readonly Label _name = new() { MouseFilter = MouseFilterEnum.Stop };
+    private readonly Label _name = Widgets.Heading(24);
     private readonly HFlowContainer _signs = new();
     private readonly SignLabel _gold = new(SignShape.Gold);
     private readonly SignLabel _drink = new(SignShape.Drink);
@@ -26,7 +26,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     public PlacePanel()
     {
         CustomMinimumSize = new Vector2(300, 0);
-        _name.AddThemeFontSizeOverride("font_size", 18);
+        _name.MouseFilter = MouseFilterEnum.Stop;
         _signs.AddThemeConstantOverride("h_separation", 14);
         _guards.AddThemeConstantOverride("h_separation", 3);
         _guards.AddThemeConstantOverride("v_separation", 3);

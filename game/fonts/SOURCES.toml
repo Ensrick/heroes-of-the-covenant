@@ -1,0 +1,13 @@
+# Where the typefaces of the program come from. See docs/procedures/add-an-asset.md.
+
+[[source]]
+files = ["Almendra-Bold.ttf"]
+title = "Almendra Bold"
+author = "Ana Sanfelippo"
+page = "https://fonts.google.com/specimen/Almendra"
+address = "https://github.com/google/fonts/tree/cbfb186e46e3f44ae1e4f70490becbcc5386e0de/ofl/almendra"
+date = 2026-12-21
+licence = "OFL-1.1"
+credit = "Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'"
+changes = "None. Whoever changes the file has to give it another name."
+ai = "None"

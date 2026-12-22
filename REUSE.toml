@@ -30,10 +30,17 @@ path = [
     "game/*.tscn",
     "game/scripts/**.cs",
     "game/scripts/**.uid",
+    "game/fonts/*.import",
+    "game/fonts/*.toml",
     "content/base/**.json",
 ]
 SPDX-FileCopyrightText = "2026 Ensrick and contributors"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "game/fonts/Almendra-Bold.ttf"
+SPDX-FileCopyrightText = "2011-2012 Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'"
+SPDX-License-Identifier = "OFL-1.1"
 
 # Somebody else's text. Only the line about whom to contact is ours.
 [[annotations]]

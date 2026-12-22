@@ -5,13 +5,37 @@ namespace Covenant.Game;
 /// <summary>The building blocks that all parts of the interface share.</summary>
 internal static class Widgets
 {
+    private const string HeadingType = "Heading";
+
     /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
     public static void MakeExplanationsReadable()
     {
-        StyleBoxFlat background = Background();
+        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f), BorderColor = new Color("a5854c") };
+        background.SetContentMarginAll(10);
         background.SetBorderWidthAll(1);
-        background.BorderColor = Colors.DarkGray;
         ThemeDB.GetDefaultTheme().SetStylebox("panel", "TooltipPanel", background);
+    }
+
+    /// <summary>Headings, and names on the map, are in a typeface of their own. Everything longer stays in the usual one, which is easier to read.</summary>
+    public static void MakeHeadings()
+    {
+        Theme theme = ThemeDB.GetDefaultTheme();
+        theme.SetTypeVariation(HeadingType, nameof(Label));
+        Font font = GD.Load<Font>("res://fonts/Almendra-Bold.ttf");
+
+        // It has fewer letters, and players name their own places.
+        font.Fallbacks = [ThemeDB.FallbackFont];
+        theme.SetFont("font", HeadingType, font);
+        theme.SetColor("font_color", HeadingType, new Color("eed79c"));
+    }
+
+    public static Font HeadingFont => ThemeDB.GetDefaultTheme().GetFont("font", HeadingType);
+
+    public static Label Heading(int size, string text = "")
+    {
+        Label heading = new() { Text = text, ThemeTypeVariation = HeadingType };
+        heading.AddThemeFontSizeOverride("font_size", size);
+        return heading;
     }
 
     /// <summary>
@@ -25,7 +49,7 @@ internal static class Widgets
         {
             StyleBox before = theme.GetStylebox("normal", type);
             foreach ((string state, string fill, string frame) in ((string, string, string)[])
-                [("normal", "343c4b", "8793a8"), ("hover", "4b5a73", "dfe7f3"), ("pressed", "2f6299", "ffffff"), ("hover_pressed", "3b78b8", "ffffff"), ("disabled", "1b1c20", "3f434c")])
+                [("normal", "343c4b", "a5854c"), ("hover", "4b5a73", "f3dfa8"), ("pressed", "2f6299", "ffffff"), ("hover_pressed", "3b78b8", "ffffff"), ("disabled", "1b1c20", "45403a")])
             {
                 theme.SetStylebox(state, type, Framed(before, fill, frame));
             }
@@ -55,16 +79,8 @@ internal static class Widgets
     public static PanelContainer Panel()
     {
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", Background());
+        panel.AddThemeStyleboxOverride("panel", new PanelFrame());
         return panel;
-    }
-
-    /// <param name="margin">Between the edge and what is inside.</param>
-    public static StyleBoxFlat Background(int margin = 10)
-    {
-        StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f) };
-        background.SetContentMarginAll(margin);
-        return background;
     }
 
     public static Button Button(string text, Action pressed)
