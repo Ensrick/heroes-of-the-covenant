@@ -2720,6 +2720,7 @@ public partial class Main : Node
         {
             FreeArea = AreaBelowTopBar,
             EffectsOf = EffectsOf,
+            PersonOf = PersonOf,
             Build = Build,
             Grow = Grow,
             KeepEveryone = KeepEveryone,
