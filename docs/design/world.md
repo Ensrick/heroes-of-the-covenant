@@ -55,6 +55,22 @@
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
+  in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
+  into one button.
+- The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
+  - as long as nobody knows a place of a rival, to find them. A click shows the way to where an army would see the most
+    new land for its way,
+  - when only a hamlet, a village or a temple of theirs is known, to find their town. The click then leads to new land
+    around that place,
+  - after that, which town to take, with the strength of those who guard it and that of your army. It is a town that
+    keeps its owner in the game: of the closest rival, the one with the most fame,
+  - and with several rivals, how many of them are left.
+- An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
+  of your places it could attack in its next turn.
+- When you know no place whose guards are weaker than your army, the list names the closest one with guards, and both
+  strengths, as something to grow strong for.
+- All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.

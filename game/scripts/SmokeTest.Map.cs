@@ -224,7 +224,7 @@ internal sealed partial class SmokeTest
         Army army = session.HumanArmies.Single();
         const string Move = "Move: your lord's army";
         string build = $"Build: {capital.Name}";
-        Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("Defeat your rivals to win"), $"the list names what a new player can do, not \"{Listed()}\"");
+        Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("Win: "), $"the list names what a new player can do, not \"{Listed()}\"");
         Check(ButtonNamed("End turn (Space)").ThemeTypeVariation.IsEmpty, "nothing asks for the end of the turn while there is something left to do");
         await Photograph("to-do");
 
@@ -265,6 +265,8 @@ internal sealed partial class SmokeTest
     {
         await NextFrames();
         string title = $"To do: {main.TurnList.Rows.Count}";
+        await Photograph("large-goal");
+        Check(ButtonNamed(Victory().Text).IsVisibleInTree(), "how to win stays in sight while the list is folded away");
         await Choose(title);
         await Click(Find<Button>(main.TurnList).Single(row => row.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
         await NextFrames();
