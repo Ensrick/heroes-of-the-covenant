@@ -90,38 +90,52 @@ internal sealed class SquadBanners(Brush brush)
 
         // Whoever stands in front keeps the lowest place, and the poles of the others grow above it.
         Vector2 cloth = new(24 * size, 22 * size);
-        List<Banner> placed = [];
+        List<Rect2> placed = [];
         foreach (Banner banner in _banners.Values.OrderByDescending(banner => banner.Head.Y + (banner.Head.X * 0.001f)))
         {
-            float up = 0;
-            for (int tries = 0; tries <= placed.Count; tries++)
-            {
-                Rect2 wanted = RectOf(banner, up);
-                if (placed.Find(other => wanted.Intersects(RectOf(other, other.Goal))) is not { } hit)
-                {
-                    break;
-                }
-
-                up += wanted.End.Y - RectOf(hit, hit.Goal).Position.Y + 1;
-            }
-
-            banner.Goal = up;
-            banner.Up = banner.IsNew ? up : Mathf.Lerp(banner.Up, up, 1 - MathF.Exp(-9 * seconds));
-            banner.IsNew = false;
-            placed.Add(banner);
-            Rect2 room = RectOf(banner, banner.Up);
-            Vector2 inside = room.Position.Clamp(area.Position + new Vector2(3, 3), (area.End - room.Size - new Vector2(3, 3)).Max(area.Position + new Vector2(3, 3)));
-            float middle = inside.X + (room.Size.X / 2);
-            Rect2 flag = new(middle - (cloth.X / 2), inside.Y + banner.High - cloth.Y, cloth);
+            // The bar has a black edge.
             float wide = BarWidth * cloth.X;
-            banner.Place = new Shown(banner.Head, flag, new Vector2(middle, inside.Y), banner.HasBar ? new Rect2(middle - (wide / 2), flag.End.Y + 3, wide, 4) : null);
+            Vector2 needed = new(banner.HasBar ? wide + 2 : cloth.X, banner.High + (banner.HasBar ? BarRoom : 0));
+            Rect2 usual = new(banner.Head - new Vector2(needed.X / 2, Pole + needed.Y), needed);
+            Rect2 wanted = Free(usual, isLeft: banner.Shift.X < 0);
+            placed.Add(wanted);
+            banner.MoveTo(wanted.Position - usual.Position, seconds);
+
+            Rect2 room = Inside(new Rect2(usual.Position + banner.Shift, needed));
+            Vector2 top = new(room.GetCenter().X, room.Position.Y);
+            Rect2 flag = new(top.X - (cloth.X / 2), top.Y + banner.High - cloth.Y, cloth);
+            banner.Place = new Shown(banner.Head, flag, top, banner.HasBar ? new Rect2(top.X - (wide / 2), flag.End.Y + 3, wide, 4) : null);
         }
 
-        // The bar has a black edge.
-        Rect2 RectOf(Banner banner, float up)
+        // Above whatever is in the way. Where that ends at the upper edge, a banner leans aside, as little as possible, and rather
+        // to the side where it leans already.
+        Rect2 Free(Rect2 usual, bool isLeft)
         {
-            float wide = banner.HasBar ? (BarWidth * cloth.X) + 2 : cloth.X;
-            return new Rect2(banner.Head.X - (wide / 2), banner.Head.Y - Pole - up - banner.High, wide, banner.High + (banner.HasBar ? BarRoom : 0));
+            const int Most = 24;
+            for (int number = 0; number <= Most; number++)
+            {
+                // 0, then one step to each side, then two.
+                bool isFirst = number % 2 == 1;
+                float aside = (number + 1) / 2 * (cloth.X / 2) * (isFirst == isLeft ? -1 : 1);
+                Rect2 place = Inside(new Rect2(usual.Position + new Vector2(aside, 0), usual.Size));
+                while (placed.FindIndex(place.Intersects) is >= 0 and var hit)
+                {
+                    place.Position = new Vector2(place.Position.X, placed[hit].Position.Y - place.Size.Y - 1);
+                }
+
+                if (Inside(place) == place)
+                {
+                    return place;
+                }
+            }
+
+            return Inside(usual);
+        }
+
+        Rect2 Inside(Rect2 room)
+        {
+            Vector2 first = area.Position + new Vector2(3, 3);
+            return new Rect2(room.Position.Clamp(first, (area.End - room.Size - new Vector2(3, 3)).Max(first)), room.Size);
         }
     }
 
@@ -253,6 +267,7 @@ internal sealed class SquadBanners(Brush brush)
     {
         private int _bearer = -1;
         private Vector2 _lag;
+        private bool _isNew = true;
 
         public Vector2 Head { get; private set; }
 
@@ -260,14 +275,17 @@ internal sealed class SquadBanners(Brush brush)
 
         public bool HasBar { get; set; }
 
-        /// <summary>How much longer its pole should be, because another one stands in the way.</summary>
-        public float Goal { get; set; }
-
-        public float Up { get; set; }
-
-        public bool IsNew { get; set; } = true;
+        /// <summary>From right above the head to where it is now, because another one stands in the way, or the edge of the field.</summary>
+        public Vector2 Shift { get; private set; }
 
         public Shown Place { get; set; }
+
+        /// <summary>It moves there within a moment. Whoever has just come stands there at once.</summary>
+        public void MoveTo(Vector2 shift, float seconds)
+        {
+            Shift = _isNew ? shift : Shift.Lerp(shift, 1 - MathF.Exp(-9 * seconds));
+            _isNew = false;
+        }
 
         public void Follow((int Figure, Vector2 Head)[] heads, float seconds)
         {
