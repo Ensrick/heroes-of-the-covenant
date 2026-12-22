@@ -199,6 +199,11 @@ public partial class Main : Node
                 _battleView.Aim(null);
             }
         }
+        else if (!IsEditing && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F1 })
+        {
+            _battleView?.SetPaused(true);
+            ShowControls(Nothing);
+        }
         else if (IsEditing)
         {
             if (!_editor!.Press(@event))
@@ -1212,13 +1217,21 @@ public partial class Main : Node
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
     }
 
-    private Fighters FightersOf(string name, List<Squad> squads, int owner) => new(name, _session.View.StrengthOf(squads), [.. squads.Select(squad => new Fighter(
-        squad.Id,
-        squad.FigureHealth.Count,
-        squad.FigureHealth.Sum(),
-        StateOf(squad, owner),
-        Describe(squad, isLord: squad.Id == _session.View.State.Players[_session.HumanPlayer].Lord) + "\n"
-            + EffectText.Describe(_session.Content.Rules, _session.Content.Units[squad.Unit], squad.Level, default)))]);
+    private Fighters FightersOf(string name, List<Squad> squads, int owner)
+    {
+        return new(name, _session.View.StrengthOf(squads), [.. squads.Select(FighterOf)]);
+
+        Fighter FighterOf(Squad squad)
+        {
+            // Whoever leads and whatever gives mana can be another one after the battle.
+            UnitDef unit = _session.Content.Units[squad.Unit];
+            int fullMana = _session.View.FullMana(owner, squad);
+            bool isLord = IsLord(squad, owner);
+            return new Fighter(SquadLeft.Of(squad), now => (
+                StateOf(unit, now, owner, fullMana, isLord),
+                EffectText.Describe(_session.Content.Rules, unit, now.Level, default, Describe(unit, now, owner, isLord))));
+        }
+    }
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -1304,22 +1317,23 @@ public partial class Main : Node
             : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
             : "Defeat";
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
-        Dictionary<int, int> levels = result.Events.OfType<SquadLevelled>().GroupBy(level => level.Squad).ToDictionary(squad => squad.Key, squad => squad.Last().Level);
 
         if (battle.Outcome != BattleOutcome.Stalemate)
         {
             _sounds.Play(title == "Victory" ? SoundCue.Victory : SoundCue.Defeat);
         }
 
+        int risen = _fighters[0].RisenWith(left);
         string[] lines =
         [
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
+            risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
             .. DescribeFinds(result),
             .. result.Events.Select(Rumour).OfType<string>(),
             .. FollowerNews.Describe(_session, result.Events),
         ];
-        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left, levels))), ("Continue", GoOn));
+        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left))), ("Continue", GoOn));
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
@@ -1697,6 +1711,7 @@ public partial class Main : Node
                 "The battle is paused.",
                 Nothing,
                 ("Back to the battle", Nothing),
+                ("Controls (F1)", () => ShowControls(OpenMenu)),
                 ("Options", ShowOptions),
                 ("Quit", Quit));
             return;
@@ -1729,6 +1744,7 @@ public partial class Main : Node
                 ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
+                ("Controls (F1)", () => ShowControls(OpenMenu)),
                 ("Options", ShowOptions),
                 ("Quit", Quit),
             ]);
@@ -1741,6 +1757,8 @@ public partial class Main : Node
         FitToWindow();
         ShowOptions();
     }
+
+    private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
 
     private void ShowOptions()
     {
@@ -1914,26 +1932,27 @@ public partial class Main : Node
                 bool isMarching = !_staying.Contains(squad.Id);
                 card.SetPressedNoSignal(isMarching);
                 card.Show(StateOf(squad, _session.HumanPlayer));
-                card.TooltipText = Describe(squad, isLord: squad.Id == human.Lord) + "\n"
-                    + EffectText.Describe(_session.Content.Rules, unit, squad.Level, _session.View.NeedsOf(_session.HumanPlayer, squad))
+                string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
+                card.TooltipText = EffectText.Describe(_session.Content.Rules, unit, squad.Level, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
                     + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
     }
 
-    private SquadState StateOf(Squad squad, int owner)
-    {
-        UnitDef unit = _session.Content.Units[squad.Unit];
-        int full = Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-        int mana = _session.View.FullMana(owner, squad);
-        return new SquadState(
-            new Person(BattleActor.LookOf(unit), _session.ColorOf(owner)),
-            squad.Level,
-            unit.Figures > 1 ? squad.FigureHealth.Count : 0,
-            squad.FigureHealth.Sum() / (float)full,
-            mana > 0 ? squad.Mana / (float)mana : null,
-            IsLord: squad.Id == _session.View.State.Players[_session.HumanPlayer].Lord);
-    }
+    private bool IsLord(Squad squad, int owner) => owner != Player.Nobody && squad.Id == _session.View.State.Players[owner].Lord;
+
+    private SquadState StateOf(Squad squad, int owner) =>
+        StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner));
+
+    private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord) => new(
+        new Person(BattleActor.LookOf(unit), _session.ColorOf(owner)),
+        now.Level,
+        unit.Figures > 1 ? now.Figures : 0,
+        now.Health / (float)FullHealth(unit, now.Level),
+        fullMana > 0 ? Math.Min(1, now.Mana / (float)fullMana) : null,
+        isLord);
+
+    private int FullHealth(UnitDef unit, int level) => Combat.AtLevel(_session.Content.Rules, unit, unit.Health, level) * unit.Figures;
 
     /// <summary>Every balance with its worth in gold, and how the gold changes every turn with all of that in it.</summary>
     private void RefreshGoods(int gold)
@@ -1978,15 +1997,13 @@ public partial class Main : Node
                 : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. You can also send them yourself, inside a town or with the Followers button of a place.");
     }
 
-    private string Describe(Squad squad, bool isLord)
-    {
-        UnitDef unit = _session.Content.Units[squad.Unit];
-        int full = Combat.AtLevel(_session.Content.Rules, unit, unit.Health, squad.Level) * unit.Figures;
-        return $"{unit.Name}{(isLord ? ", your lord" : string.Empty)}, level {squad.Level}: "
-            + (unit.Figures > 1 ? $"{squad.FigureHealth.Count} of {unit.Figures}, " : string.Empty)
-            + $"{squad.FigureHealth.Sum() * 100L / full}% health"
-            + (unit.Mana > 0 ? $", {squad.Mana} mana" : string.Empty);
-    }
+    /// <summary>What there is of a squad, to go on after its name and level.</summary>
+    private string Describe(UnitDef unit, SquadLeft now, int owner, bool isLord) =>
+        (!isLord ? string.Empty : owner == _session.HumanPlayer ? ", your lord" : ", their lord")
+            + (now.Figures == 0 ? ": lost" : ": "
+                + (unit.Figures > 1 ? $"{now.Figures} of {unit.Figures}, " : string.Empty)
+                + $"{now.Health * 100L / FullHealth(unit, now.Level)}% health"
+                + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
     private void AddSquadCard()
     {

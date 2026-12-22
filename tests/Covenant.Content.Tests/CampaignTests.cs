@@ -56,7 +56,7 @@ public class CampaignTests
         Assert.True(result.AttackerExperience > 0);
 
         // First the attacker's squads, as they are now, and then the guards, of whom nobody is left.
-        Assert.Equal(army.Squads.Select(squad => new SquadLeft(squad.Id, squad.FigureHealth.Count, squad.FigureHealth.Sum())), result.Left.SkipLast(1).Where(squad => squad.Figures > 0));
+        Assert.Equal(army.Squads.Select(SquadLeft.Of), result.Left.SkipLast(1).Where(squad => squad.Figures > 0));
         Assert.Equal((0, 0), (result.Left[^1].Figures, result.Left[^1].Health));
     }
 
@@ -404,7 +404,7 @@ public class CampaignTests
         return army;
     }
 
-    internal static void FightWithRetreat(Campaign campaign, int retreating)
+    internal static CommandResult FightWithRetreat(Campaign campaign, int retreating)
     {
         Battle battle = campaign.CreatePendingBattle();
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == retreating))
@@ -417,6 +417,6 @@ public class CampaignTests
             battle.Step();
         }
 
-        campaign.FinishPendingBattle(battle);
+        return campaign.FinishPendingBattle(battle);
     }
 }

@@ -533,7 +533,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int defenderStrength = StrengthOf(defenders);
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
-        List<SquadLeft> left = [.. attacker.Squads.Concat(defenders).Select(squad => new SquadLeft(squad.Id, squad.FigureHealth.Count, squad.FigureHealth.Sum()))];
+        List<Squad> fought = [.. attacker.Squads, .. defenders];
         foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
@@ -563,7 +563,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             _ => null,
         });
         _events.Add(new BattleResolved(
-            attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot, left));
+            attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot,
+            [.. fought.Select(SquadLeft.Of)]));
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
         if (attacker.Squads.Count > 0 && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)
@@ -578,7 +579,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private int ClearTarget(Army attacker, Army? defendingArmy, Site? site, GridPoint target)
     {
-        site?.Guards.Clear();
+        Lose(site?.Guards);
         if (defendingArmy is { Squads.Count: > 0 })
         {
             if (RefugeOf(defendingArmy, attacker) is { } refuge)
@@ -589,7 +590,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
             else
             {
-                defendingArmy.Squads.Clear();
+                Lose(defendingArmy.Squads);
             }
         }
 
@@ -597,6 +598,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new ArmyMoved(attacker.Id, attacker.Position, target));
         attacker.Position = target;
         return Occupy(attacker);
+
+        // Whoever has nowhere to go is lost, even if they left the field alive.
+        static void Lose(List<Squad>? squads)
+        {
+            squads?.ForEach(squad => squad.FigureHealth.Clear());
+            squads?.Clear();
+        }
     }
 
     private List<SquadSetup> Setups(List<Squad> squads, int owner)

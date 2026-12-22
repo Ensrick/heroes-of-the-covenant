@@ -199,6 +199,26 @@ public class RealmTests
         Assert.Equal((temple.Position, 0), (campaign.State.Armies[0].Position, temple.Owner));
     }
 
+    /// <summary>Guards have nowhere to go, so the result must not show them as if they were still there.</summary>
+    [Fact]
+    public void An_army_that_retreats_is_left_but_the_guards_beside_it_are_lost()
+    {
+        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 6)], [new SquadSpec("base:warlord")], distance: 24);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [TempleWith(new SquadSpec("base:light-infantry"))] });
+        Site temple = campaign.State.Sites[0];
+        temple.Owner = 1;
+        Army lord = campaign.State.Armies[1];
+        lord.Position = temple.Position;
+        int guard = temple.Guards[0].Id;
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, temple.Position)).IsDone);
+
+        IReadOnlyList<SquadLeft> left = Assert.Single(CampaignTests.FightWithRetreat(campaign, Battle.Defender).Events.OfType<BattleResolved>()).Left;
+        Assert.Empty(temple.Guards);
+        Assert.Contains(lord, campaign.State.Armies);
+        Assert.Contains(SquadLeft.Of(lord.Squads[0]), left);
+        Assert.Contains(left, squad => squad.Squad == guard && (squad.Figures, squad.Health) == (0, 0));
+    }
+
     /// <summary>Afterwards everyone is back where they belong, in the army or among the guards.</summary>
     [Theory]
     [InlineData(1, BattleOutcome.DefenderWins)]

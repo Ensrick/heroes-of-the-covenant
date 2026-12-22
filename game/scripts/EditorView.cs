@@ -112,7 +112,10 @@ internal sealed partial class EditorView : TileView
             Vector2 foot = FootOfArmy(tile, centre);
             UnitDef? leader = squads.Length > 0 ? LeaderOf(squads) : null;
             DrawArmy(foot, leader?.Look ?? LookDef.Of(leader?.Role ?? UnitRole.Infantry), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
-            Sign(() => DrawLabel(foot + new Vector2(0, 26), start.Faction.Name, 14, Colors.White));
+
+            // Below the name of the place, if there is one.
+            Vector2 name = PlaceOn(tile) is { } under ? centre + new Vector2(0, NameLine(under) + 17) : foot + new Vector2(0, 26);
+            Sign(() => DrawLabel(name, start.Faction.Name, 14, Colors.White));
         }
 
         if (_events.TryGetValue(tile, out MapEvent? planned))

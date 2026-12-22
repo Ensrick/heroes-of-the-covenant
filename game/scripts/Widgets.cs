@@ -26,8 +26,11 @@ internal static class Widgets
         // It has fewer letters, and players name their own places.
         font.Fallbacks = [ThemeDB.FallbackFont];
         theme.SetFont("font", HeadingType, font);
-        theme.SetColor("font_color", HeadingType, new Color("eed79c"));
+        theme.SetColor("font_color", HeadingType, Gilt);
     }
+
+    /// <summary>The colour of headings, and of whatever else should catch the eye in a text.</summary>
+    public static Color Gilt { get; } = new("eed79c");
 
     public static Font HeadingFont => ThemeDB.GetDefaultTheme().GetFont("font", HeadingType);
 

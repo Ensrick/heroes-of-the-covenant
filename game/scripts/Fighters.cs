@@ -3,11 +3,9 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <param name="Squad">Its id.</param>
-/// <param name="Figures">How many were alive.</param>
-/// <param name="Health">All of theirs together.</param>
-/// <param name="Hint">Shown while the mouse rests on the card.</param>
-internal sealed record Fighter(int Squad, int Figures, int Health, SquadState State, string Hint);
+/// <param name="Before">What there was of it before the battle.</param>
+/// <param name="Show">What its card shows for so many of them, and what it says while the mouse rests on it.</param>
+internal sealed record Fighter(SquadLeft Before, Func<SquadLeft, (SquadState State, string Hint)> Show);
 
 /// <summary>One side of a battle as it was before the first blow, to compare with what is left at the end.</summary>
 /// <param name="Name">How the player calls this side.</param>
@@ -16,33 +14,29 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
     /// <summary>The most cards beside each other.</summary>
     private const int Columns = 7;
 
-    private int Figures => Squads.Sum(fighter => fighter.Figures);
-
     /// <summary>Who fights, before it begins.</summary>
-    public Control Show() => Show($"{Name}, strength {Strength}", Squads.Select(fighter => (fighter.State, fighter.Hint)));
+    public Control Show() => Show($"{Name}: strength {Strength}", Squads.Select(fighter => fighter.Show(fighter.Before)));
 
-    /// <summary>What has become of them. Whoever has fallen lies in the dark, under a cross.</summary>
+    /// <summary>What has become of them. Whoever is lost lies in the dark, under a cross.</summary>
     /// <param name="left">What is left of the squads of both sides.</param>
-    /// <param name="levels">The new levels of those who gained one.</param>
-    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left, IReadOnlyDictionary<int, int> levels)
+    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left)
     {
-        int lost = Figures - Squads.Sum(fighter => left[fighter.Squad].Figures);
-        string losses = lost == 0 ? "nobody fell" : lost < Figures ? $"{lost} of {Figures} fell" : lost == 1 ? "fallen" : $"all {Figures} fell";
-        return Show($"{Name}, {losses}", Squads.Select(fighter =>
+        // Not all of the lost have fallen. Guards who leave the field are gone as well.
+        int all = Squads.Sum(fighter => fighter.Before.Figures);
+        int lost = all - Squads.Sum(fighter => left[fighter.Before.Squad].Figures);
+        string losses = lost == 0 ? "no losses" : lost < all ? $"{lost} of {all} lost" : all == 1 ? "lost" : $"all {all} lost";
+        return Show($"{Name}: {losses}", Squads.Select(fighter =>
         {
-            SquadLeft now = left[fighter.Squad];
-            SquadState state = fighter.State with
-            {
-                Level = levels.GetValueOrDefault(now.Squad, fighter.State.Level),
-                Figures = fighter.State.Figures > 0 ? now.Figures : 0,
-                Health = fighter.State.Health * now.Health / fighter.Health,
-            };
-            string fate = now.Figures == 0 ? "\nHas fallen."
-                : now.Figures < fighter.Figures ? $"\n{now.Figures} of {fighter.Figures} are left."
-                : string.Empty;
-            return (state, fighter.Hint + fate + (state.Level > fighter.State.Level ? $"\nHas reached level {state.Level}." : string.Empty));
+            SquadLeft now = left[fighter.Before.Squad];
+            (SquadState state, string hint) = fighter.Show(now.Figures == 0 ? fighter.Before with { Figures = 0, Health = 0, Mana = 0 } : now);
+            return (state, hint + (HasRisen(fighter, now) ? $"\nHas reached level {now.Level}." : string.Empty));
         }));
     }
+
+    /// <summary>How many of the squads that are left have gained a level.</summary>
+    public int RisenWith(IReadOnlyDictionary<int, SquadLeft> left) => Squads.Count(fighter => HasRisen(fighter, left[fighter.Before.Squad]));
+
+    private static bool HasRisen(Fighter fighter, SquadLeft now) => now.Figures > 0 && now.Level > fighter.Before.Level;
 
     private static VBoxContainer Show(string heading, IEnumerable<(SquadState State, string Hint)> squads)
     {

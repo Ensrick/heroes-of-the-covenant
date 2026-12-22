@@ -192,7 +192,7 @@ public static partial class ContentLoader
                 problems.Add($"{name}: volume must be from 1 to 100, not {sound.Volume}.");
             }
 
-            string home = Path.GetFullPath(pack) + Path.DirectorySeparatorChar;
+            string home = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack)) + Path.DirectorySeparatorChar;
             string[] files = [.. sound.Files.Select(file => Path.GetFullPath(Path.Combine(home, file)))];
             problems.AddRange(files.Zip(sound.Files)
                 .Where(file => !file.First.StartsWith(home, StringComparison.Ordinal) || !file.First.EndsWith(".ogg", StringComparison.Ordinal) || !File.Exists(file.First))

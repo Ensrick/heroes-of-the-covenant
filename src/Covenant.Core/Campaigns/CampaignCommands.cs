@@ -91,14 +91,18 @@ public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : Cam
 /// Experience for each surviving squad of the attacker. Ordinary squads keep <see cref="Campaign.ExperienceShareOf"/> of it.
 /// </param>
 /// <param name="Loot">Gold found by the attacker.</param>
-/// <param name="Left">What is left of every squad that fought, first of the attacker's. Whoever fled is left too.</param>
+/// <param name="Left">What is left of every squad that fought, first of the attacker's. An army that got away is left too, but not guards who did.</param>
 public sealed record BattleResolved(
     int Attacker, int Defender, GridPoint Target, BattleOutcome Outcome, int AttackerExperience, int DefenderExperience, int Loot,
     IReadOnlyList<SquadLeft> Left) : CampaignEvent;
 
-/// <param name="Figures">How many of them are alive, or 0 when the squad has fallen.</param>
+/// <summary>What there is of a squad at one moment.</summary>
+/// <param name="Figures">How many of them are alive, or 0 when the squad is lost.</param>
 /// <param name="Health">All of theirs together.</param>
-public sealed record SquadLeft(int Squad, int Figures, int Health);
+public sealed record SquadLeft(int Squad, int Level, int Figures, int Health, int Mana)
+{
+    public static SquadLeft Of(Squad squad) => new(squad.Id, squad.Level, squad.FigureHealth.Count, squad.FigureHealth.Sum(), squad.Mana);
+}
 
 public sealed record SquadLevelled(int Squad, int Level) : CampaignEvent;
 
