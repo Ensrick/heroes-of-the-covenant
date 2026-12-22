@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Covenant.Core.Campaigns;
@@ -809,7 +810,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("same id", Problem(state => state.NextId = 1), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(18, 18))), StringComparison.Ordinal);
-        Assert.Contains("$.state.armies[2] must not be null", Problem(state => state.Armies.Add(null!)), StringComparison.Ordinal);
+        AssertDamaged("$.state.armies[2] must not be null", Refusal(state => state.Armies.Add(null!)));
         Assert.Contains("remembers something that cannot be", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, "ruin")))), StringComparison.Ordinal);
         Assert.Contains("no loaded pack provides the place 'mod:ruin'", Problem(state => state.Players[1].Knowledge.Sites.Add(new SeenSite(1, Ruin(state, state.Sites[0].Id)))), StringComparison.Ordinal);
 
@@ -842,18 +843,43 @@ public sealed class ContentTests : IDisposable
 
         static Site Ruin(CampaignState state, string id) => new() { Id = id, Place = "mod:ruin", Name = "Ruin", Position = state.Sites[0].Position, Guards = [] };
 
-        string Problem(Action<CampaignState> spoil)
+        string Problem(Action<CampaignState> spoil) => Refusal(spoil).Message;
+
+        ContentException Refusal(Action<CampaignState> spoil)
         {
             (string file, MapFile map, Campaign campaign) = NewGame();
             spoil(campaign.State);
             SaveFile.Write(file, map, campaign.State);
-            return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message;
+            return Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content));
         }
 
         // Beside the other, where nobody stands.
         static Site Twin(Site site) => new() { Id = site.Id, Place = site.Place, Name = site.Name, Position = site.Position with { X = site.Position.X + 1 }, Guards = [] };
 
         static Player OfTheComputer(Player player) => new() { Faction = player.Faction, IsHuman = false, Knowledge = player.Knowledge, Income = player.Income };
+    }
+
+    /// <summary>The player reads that the file is damaged, and nothing about its format. The log says where it breaks off.</summary>
+    [Fact]
+    public void A_save_that_nobody_can_read_says_so_in_plain_words()
+    {
+        (string file, MapFile map, Campaign campaign) = NewGame();
+        SaveFile.Write(file, map, campaign.State);
+        string json = File.ReadAllText(file);
+        foreach (string broken in (string[])[string.Empty, "{", "[]", json[..(json.Length / 2)]])
+        {
+            File.WriteAllText(file, broken);
+            AssertDamaged(string.Empty, Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)));
+        }
+
+        File.Delete(file);
+        Assert.StartsWith("game.save.json: ", Assert.Throws<ContentException>(() => SaveFile.Load(file, campaign.Content)).Message, StringComparison.Ordinal);
+    }
+
+    private static void AssertDamaged(string where, ContentException refusal)
+    {
+        Assert.Equal("This saved game is damaged and cannot be loaded.", refusal.Message);
+        Assert.Contains(where, Assert.IsType<JsonException>(refusal.InnerException, exactMatch: false).Message, StringComparison.Ordinal);
     }
 
     /// <summary>Whatever is changed in a save, it is either refused with a reason or can be played.</summary>
