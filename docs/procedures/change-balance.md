@@ -4,9 +4,9 @@
    thousandths of a tile.
 2. Check the files: `dotnet run --project src/Covenant.Cli -c Release -- validate`
 3. Compare the table before and after: `dotnet run --project src/Covenant.Cli -c Release -- balance`
-   For whole campaigns use `campaigns`, with a number of games behind it. Both can run on GitHub instead of your own
-   computer: start the workflow "Simulate" on your branch.
-   Numbers of the computer player are compared with `opponents`, in the same way. For spells use `spells`, with a number
-   of battles behind it and the names of spells, elements or faiths if you want only those.
+   For whole campaigns use `campaigns`, with a number of games behind it, and `peoples` if you changed a culture or a
+   race. For spells use `spells`, with a number of battles behind it and the names of spells, elements or faiths if you
+   want only those. All of them can run on GitHub instead of your own computer: start the workflow "Simulate" on your
+   branch. Numbers of the computer player are compared with `opponents`, in the same way.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
 5. Say in the pull request what felt wrong and what the table showed.

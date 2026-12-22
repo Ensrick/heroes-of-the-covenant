@@ -86,8 +86,60 @@ Large margins between two types are intended. They are the reason to mix an army
 The nine conventional types have no defence, so the defence of creatures counts in their worth, but offence counts in no
 worth at all. It only pays against creatures, and heavy infantry and heavy cavalry got it without a higher price.
 
-Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
-each, three picks of dwarves win 53 of 100 games against three of humans, three of elves 50, and one of each race 49.
+## Cultures and races
+
+What a [culture](factions.md#culture) and a second and third pick of a [race](factions.md#race) change has no price. So
+all cultures have to be worth the same, and so do all races at the same number of picks. The balance report lets armies
+worth 1,350 gold fight, drawn at random from the nine types: one side has the people in question, and the other the same
+squads as they are in the unit files. The margin says how much better their army is, compared with the margin of an army
+whose figures are all 10% better. CI fails when two cultures, or two peoples with three picks of one race, differ by more
+than 2%.
+
+These numbers come from 2,400 battles each, half of them with the sides swapped, and are right to about 0.1%:
+
+| Three picks of | without a culture | Celtic | Norse | Medieval European |
+|---|---|---|---|---|
+| humans | 2.9% | 4.4% | 4.5% | 4.6% |
+| elves | 3.2% | 4.6% | 4.5% | 4.9% |
+| dwarves | 2.9% | 4.7% | 4.5% | 4.7% |
+
+- **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
+  brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
+  Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does not
+  outmanoeuvre anybody: 10% more of it changes an army by less than 1.5% in either direction. A player may get more out of
+  it.
+- **Races before further picks.** Three picks of elves used to be worth 1.6% less than humans, and three of dwarves 3.1%
+  more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and both
+  are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4% worse,
+  and with riders alone elves are 4.7% worse and dwarves 2.2% better.
+- **Further picks.** Two picks and a third race are worth 0.9 to 1.5%, three picks 2.9 to 3.2%, and one of each race
+  0.2%.
+- **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has, gets
+  3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three races
+  keep only 80% of their experience.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- peoples
+```
+
+lets the computer play whole campaigns in random worlds, in which the two players are the same people but for their
+culture or their races. They meet twice in every world and swap places. In 300 games for each row, chance alone often
+makes a difference of 15:
+
+| One of them | The other | won | lost | open |
+|---|---|---|---|---|
+| Celtic | medieval European | 138 | 117 | 45 |
+| Celtic | Norse | 120 | 137 | 43 |
+| medieval European | Norse | 135 | 127 | 38 |
+| three picks of dwarves | three of humans | 139 | 113 | 48 |
+| three picks of elves | three of humans | 149 | 116 | 35 |
+| three picks of dwarves | one of each race | 156 | 103 | 41 |
+| three picks of elves | one of each race | 159 | 101 | 40 |
+| three picks of humans | one of each race | 164 | 100 | 36 |
+
+- No culture is better than the others. Each of them beats one and loses to one, by no more than chance allows.
+- Three picks of one race win about 53 of 100 games against one of each and lose 34. So nobody has to choose one race, but
+  a mixed people is behind as long as it recruits at random, like the computer does.
 
 ## Spells
 
@@ -127,7 +179,9 @@ between them a spell that hurts does a fifth more than the report counts.
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
-about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry.
+about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It also
+leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse 10%,
+while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
 
 ## Whole campaigns
 
@@ -194,9 +248,6 @@ wins 59. The stables won 68 before mercenaries came. With 200 games per row they
 to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
 troops in one branch only.
 
-Last, one of the two has other races than its rival. No mix should win or lose most of the games. None does, but one of
-each comes close: three picks of dwarves win 46 and lose 47, three of elves 47 and 39, and one of each 35 and 48.
-
 Mercenaries and merchants visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and
 8.9 times on random worlds, and with 200 games per row no row differs by more than 0.4. In a game between equals each
 computer player hires 3 or 4 squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade
@@ -211,8 +262,8 @@ Steps and 8.8 and 8.5 on random worlds. In the rows with a handicap the two play
 Chaos has no villages on First Steps: 8.3 and 8.9. Whoever moves second won 45 of the 80 decided games there, and chance
 alone often makes such a difference in a hundred games.
 
-CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
-"Simulate" plays more: with 400 it is 2 or 3 of 100.
+CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
+games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
 ## The computer player
 

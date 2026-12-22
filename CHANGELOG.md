@@ -178,6 +178,10 @@ and maps carry their own format versions.
   change](docs/procedures/make-a-pack.md#who-knows-a-spell).
 - Three races that fight differently: elves strike fast and shoot far, dwarves are slow, hard and tough, and humans are in
   between. A faction recruits the troops of all its races. The first one leads its army and guards its places.
+- Cultures change a little of how troops fight: those of the Celts are fast and fierce with less armour, the infantry of
+  the Norse hits harder, and medieval European riders have better armour. A second pick of the same race makes its
+  troops better at what they are good at, and a third one even more. The window in which you put together a faction says
+  how much. Content packs can give [customs](docs/procedures/make-a-pack.md#what-cultures-and-races-change) to theirs.
 - Nine troop types for every faction: light infantry, skirmishers and heavy infantry, light cavalry, mounted archers and
   heavy cavalry, archers, armoured archers and rangers. Simulated battles set their prices.
 - Capitals, in which everyone starts, smaller towns to conquer, temples and villages. They pay gold and goods, recruit
