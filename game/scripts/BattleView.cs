@@ -943,17 +943,9 @@ public partial class BattleView : Node2D
             : null;
         foreach (BattleSquad squad in Battle.Squads)
         {
-            if (StrengthOf(squad) is > 0 and var strength && squad.Order.Kind is OrderKind.Attack or OrderKind.Cast && Battle.Squads[squad.Order.TargetSquad] is { IsActive: true } target
-                && !(_lit.TryGetValue(target, out Color before) && before.A >= strength))
-            {
-                _lit[target] = new Color(BattleOrders.ColorOf(squad.Order.Kind), strength);
-            }
-
             // Whoever advances, or has to deal with somebody else first, fights another one than the order says.
-            if (StrengthOf(squad) is > 0 and var seen && squad.Order.Kind is OrderKind.Attack or OrderKind.Advance && squad.Quarry >= 0 && Battle.Squads[squad.Quarry] is { IsActive: true } quarry)
-            {
-                _lit.TryAdd(quarry, new Color(BattleOrders.ColorOf(squad.Order.Kind), seen));
-            }
+            LightTarget(squad, squad.Order.Kind is OrderKind.Attack or OrderKind.Cast ? squad.Order.TargetSquad : -1);
+            LightTarget(squad, squad.Order.Kind is OrderKind.Attack or OrderKind.Advance ? squad.Quarry : -1);
         }
 
         bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && _selected.Count > 0;
@@ -985,6 +977,17 @@ public partial class BattleView : Node2D
         }
 
         Pointer.Shape = canAttack || AimedSpell is not null ? Input.CursorShape.Cross : Input.CursorShape.Arrow;
+    }
+
+    /// <summary>Marks a squad in the colour of the order that somebody has about it, unless that of another one marks it more.</summary>
+    /// <param name="target">Its number, or -1 for nobody.</param>
+    private void LightTarget(BattleSquad squad, int target)
+    {
+        float strength = target >= 0 && Battle.Squads[target].IsActive ? StrengthOf(squad) : 0;
+        if (strength > 0 && !(_lit.TryGetValue(Battle.Squads[target], out Color before) && before.A >= strength))
+        {
+            _lit[Battle.Squads[target]] = new Color(BattleOrders.ColorOf(squad.Order.Kind), strength);
+        }
     }
 
     /// <summary>How well one sees what a squad has been told: that of the selected ones always, and while the battle is paused also that of the others.</summary>
