@@ -57,6 +57,12 @@ internal sealed partial class OverviewMap : Control
     /// <summary>The part of the screen that no bar covers.</summary>
     public required Func<Rect2> FreeArea { get; init; }
 
+    /// <summary>Marks and lines shrink with the map. On a small one they would hide the land and each other.</summary>
+    private float SizeOfMarks => Math.Min(1, Size.X / Widest);
+
+    /// <summary>How wide the largest mark is.</summary>
+    internal float WidestMark => 10 * SizeOfMarks;
+
     /// <param name="middle">Stays in the middle.</param>
     public void Begin(TileView view, GridPoint middle)
     {
@@ -108,7 +114,7 @@ internal sealed partial class OverviewMap : Control
         Color[] unchanged = [Colors.White];
         Vector2[] picture = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
         DrawPolygon(corners, unchanged, picture, _land);
-        DrawPolyline([.. corners, corners[0]], Edge, 2, antialiased: true);
+        DrawPolyline([.. corners, corners[0]], Edge, 2 * SizeOfMarks, antialiased: true);
         foreach (Mark mark in _view.Marks.OrderBy(mark => mark.IsArmy).ThenBy(mark => mark.Whose))
         {
             DrawMark(mark, PointOf(mark.Tile));
@@ -123,7 +129,7 @@ internal sealed partial class OverviewMap : Control
             Vector2[] frame = [centre - half, centre + new Vector2(half.X, -half.Y), centre + half, centre + new Vector2(-half.X, half.Y), centre - half];
             foreach (Vector2[] line in Geometry2D.IntersectPolylineWithPolygon(frame, corners))
             {
-                DrawPolyline(line, Colors.White, 1.5f);
+                DrawPolyline(line, Colors.White, 1.5f * SizeOfMarks);
             }
         }
     }
@@ -132,29 +138,39 @@ internal sealed partial class OverviewMap : Control
     private void DrawMark(Mark mark, Vector2 at)
     {
         bool isOwn = mark.Whose == MarkKind.Own;
+        float size = SizeOfMarks;
         if (mark.IsArmy)
         {
-            DrawCircle(at, isOwn ? 5 : 4, Colors.Black, antialiased: true);
+            DrawCircle(at, (isOwn ? 5 : 4) * size, Colors.Black, antialiased: true);
             if (isOwn)
             {
-                DrawCircle(at, 4, Colors.White, antialiased: true);
+                DrawCircle(at, 4 * size, Colors.White, antialiased: true);
             }
 
-            DrawCircle(at, 2.8f, mark.Color, antialiased: true);
-        }
-        else if (mark.Whose == MarkKind.Nobody)
-        {
-            DrawRect(Square(6), Colors.Black, filled: false, width: 3);
-            DrawRect(Square(6), new Color("c3c7ce"), filled: false, width: 1);
-        }
-        else
-        {
-            DrawRect(Square(isOwn ? 10 : 8), Colors.Black);
-            DrawRect(Square(isOwn ? 8 : 6), isOwn ? Colors.White : mark.Color);
-            DrawRect(Square(6), mark.Color);
+            DrawCircle(at, 2.8f * size, mark.Color, antialiased: true);
+            return;
         }
 
-        Rect2 Square(float side) => new((at - (Vector2.One * side / 2)).Round(), new Vector2(side, side));
+        // In whole pixels of the screen, or the edges of a small square would not be equally wide on all sides.
+        float pixel = 1 / GetViewport().GetFinalTransform().Scale.X;
+        float inside = Math.Max(2, Mathf.Round(6 * size / pixel)) * pixel;
+        float edge = Math.Max(1, Mathf.Round(size / pixel)) * pixel;
+        Vector2 origin = GetGlobalTransformWithCanvas().Origin;
+        Rect2 square = new((((origin + at - (Vector2.One * inside / 2)) / pixel).Round() * pixel) - origin, new Vector2(inside, inside));
+        if (mark.Whose == MarkKind.Nobody)
+        {
+            DrawRect(square, Colors.Black, filled: false, width: 3 * edge);
+            DrawRect(square, new Color("c3c7ce"), filled: false, width: edge);
+            return;
+        }
+
+        DrawRect(square.Grow(isOwn ? 2 * edge : edge), Colors.Black);
+        if (isOwn)
+        {
+            DrawRect(square.Grow(edge), Colors.White);
+        }
+
+        DrawRect(square, mark.Color);
     }
 
     /// <summary>Where a tile is on the screen.</summary>

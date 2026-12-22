@@ -1906,6 +1906,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ReadLargeLessons();
         GameSession session = NewGame("Order");
         main.StartSession(session);
+        await NextFrames();
+        Check(main.Overview.WidestMark < main.Overview.Size.X / 25, $"marks hide no land on the small map, which is only {main.Overview.Size.X} points wide with large text");
         await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
