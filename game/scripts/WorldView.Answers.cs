@@ -1,0 +1,312 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>How the map answers the mouse: what lies under it, the way that an army would go, and what waits at its end.</summary>
+public partial class WorldView
+{
+    /// <summary>The mouse has to rest this long before the map tells who holds a place, so that nothing flickers on the way there.</summary>
+    private const float HoverSeconds = 0.3f;
+    private const float RefusalSeconds = 2;
+
+    /// <summary>Between a plate and what it is about, and between a plate and the edge of the screen.</summary>
+    private const float NoteGap = 12;
+    private const float NoteMargin = 6;
+
+    private static readonly Color ThisTurn = Colors.White;
+    private static readonly Color LaterTurn = new("f2b13c");
+    private static readonly Color Attack = new("f0364f");
+    private static readonly Color Night = new("14151a");
+
+    private readonly Brush _way = new();
+    private TravelPlan? _plan;
+
+    /// <summary>How many steps of the plan are done at the end of each turn, this one first.</summary>
+    private IReadOnlyList<int> _stages = [];
+
+    /// <summary>The tile under the mouse, and where the mouse is while no panel lies between.</summary>
+    private GridPoint? _hovered;
+    private Vector2? _mouse;
+    private float _rested;
+
+    /// <summary>Whether something else is under the mouse than the picture shows.</summary>
+    private bool _isStale;
+
+    /// <summary>Whether the last move of the mouse went over the map and not over a panel.</summary>
+    private bool _isOnMap;
+    private (GridPoint Tile, MapNote Note, float Seconds)? _refusal;
+
+    /// <summary>The part of the screen that no bar covers, and what else lies in front of the map.</summary>
+    public required Func<Rect2> FreeArea { get; init; }
+
+    public required Func<IEnumerable<Rect2>> Panels { get; init; }
+
+    /// <summary>The path on show, waiting for a second click.</summary>
+    public TravelPlan? Plan
+    {
+        get => _plan;
+        set
+        {
+            _plan = value;
+            _stages = value is null ? [] : Session.View.StagesOf(value, Marching());
+            _refusal = null;
+            IsUnderWay = false;
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>Whether the army goes on to the end of the path by itself.</summary>
+    public bool IsUnderWay { get; set; }
+
+    /// <summary>
+    /// What the map says about the tile under the mouse: who travels there, like "Mercenaries and a merchant". Empty where the
+    /// player sees nobody travel.
+    /// </summary>
+    public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
+
+    /// <summary>What the plate at the end of the path says.</summary>
+    internal MapNote? GoalNote => _plan is { } plan ? MapNote.Of(Session.View, plan, _stages, Marching(), DangerAt(plan.Path.Destination), IsUnderWay) : null;
+
+    /// <summary>What the plate says about whoever holds the tile under the mouse, once it has rested there.</summary>
+    internal MapNote? HoverNote => _hovered is { } tile && _rested >= HoverSeconds && _plan?.Path.Destination != tile ? NoteOn(tile) : null;
+
+    /// <summary>Why nobody goes where the player has just sent them.</summary>
+    internal MapNote? Refusal => _refusal?.Note;
+
+    /// <summary>What an order to go to the tile under the mouse would mean.</summary>
+    internal Input.CursorShape Cursor { get; private set; } = Input.CursorShape.Arrow;
+
+    /// <summary>Says for a moment at a tile why nobody goes there.</summary>
+    public void Refuse(GridPoint tile, string why)
+    {
+        _refusal = (tile, new MapNote(why, Banner.ColorOf(Danger.Stronger)), RefusalSeconds);
+        QueueRedraw();
+    }
+
+    /// <summary>Panels keep their moves of the mouse for themselves, so the map only learns here that it lies below one now.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouseMotion)
+        {
+            _isOnMap = false;
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if ((long)what is NotificationVisibilityChanged or NotificationExitTree && !IsVisibleInTree())
+        {
+            (_hovered, _mouse) = (null, null);
+            Point(Input.CursorShape.Arrow);
+        }
+    }
+
+    /// <summary>A full picture of the map takes a while from far away, so only something new under the mouse draws it again.</summary>
+    protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
+    {
+        (_mouse, _isOnMap) = (now, true);
+        PointAt(TileAt(now));
+    }
+
+    private void WatchTheMouse(float seconds)
+    {
+        if (!_isOnMap && _mouse is not null)
+        {
+            _mouse = null;
+            PointAt(null);
+        }
+
+        float before = _rested;
+        _rested += seconds;
+        _isStale |= before < HoverSeconds && HoverNote is not null;
+        if (_refusal is { } refusal)
+        {
+            _refusal = refusal.Seconds > seconds ? refusal with { Seconds = refusal.Seconds - seconds } : null;
+            _isStale |= _refusal is null;
+        }
+
+        if (_isStale)
+        {
+            _isStale = false;
+            QueueRedraw();
+        }
+    }
+
+    private void PointAt(GridPoint? tile)
+    {
+        if (tile == _hovered)
+        {
+            return;
+        }
+
+        _isStale |= HoldsSomething(_hovered) || HoldsSomething(tile);
+        (_hovered, _rested) = (tile, 0);
+        if (tile is { } there)
+        {
+            Point(CursorOn(there));
+        }
+    }
+
+    /// <summary>Panels have cursors of their own, so this one can stay as it is while the mouse is over them.</summary>
+    private void Point(Input.CursorShape shape)
+    {
+        if (Cursor != shape)
+        {
+            Cursor = shape;
+            Input.SetDefaultCursorShape(shape);
+        }
+    }
+
+    private bool HoldsSomething(GridPoint? tile) =>
+        tile is { } at && (Session.View.SiteAt(at) is not null || Session.View.ArmyAt(at) is not null || Session.View.TravellersOn(at).Count > 0);
+
+    private Input.CursorShape CursorOn(GridPoint tile)
+    {
+        PlayerView view = Session.View;
+        return DangerAt(tile) != Danger.None ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
+            : view.ArmyAt(tile) is not null || view.SiteAt(tile) is not null ? Input.CursorShape.PointingHand
+            : Selected is not null && !view.Map.TerrainAt(tile).IsPassable ? Input.CursorShape.Forbidden
+            : Input.CursorShape.Arrow;
+    }
+
+    /// <summary>Who holds a tile against the player, and how strong they are. Null where there is nobody.</summary>
+    private MapNote? NoteOn(GridPoint tile)
+    {
+        PlayerView view = Session.View;
+        if (DangerAt(tile) == Danger.None)
+        {
+            return view.SiteAt(tile) is { } site && site.Owner != view.Viewer ? new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen()) : null;
+        }
+
+        string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
+        string[] detail = [StrengthOfAttack is { } ours ? $"Your strength {ours}" : string.Empty, WhenSeen()];
+        return new MapNote($"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)));
+
+        string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty : $"Seen on turn {view.SeenOn(place)}";
+    }
+
+    /// <summary>The path lies in front of buildings and names, and behind figures.</summary>
+    protected override void DrawBetween()
+    {
+        if (_plan is not { } plan)
+        {
+            return;
+        }
+
+        float size = SizeFromAfar;
+        List<(Vector2 At, int Turn)> stops = [];
+        _way.Clear();
+        int turn = 0;
+        for (int step = 0; step < plan.Path.Steps.Count; step++)
+        {
+            while (step >= _stages[turn])
+            {
+                turn++;
+            }
+
+            GridPoint tile = plan.Path.Steps[step].Point;
+            Vector2 centre = NearestCentreOf(tile);
+            Color color = turn == 0 ? ThisTurn : LaterTurn;
+            _way.Move(centre, size);
+            if (step == plan.Path.Steps.Count - 1)
+            {
+                // Around a place or an army, the ground below them shows it.
+                if (PlaceOn(tile) is null && Session.View.ArmyAt(tile) is null)
+                {
+                    _way.Ring(Vector2.Zero, 0.14f, 0.29f, Night);
+                    _way.Ring(Vector2.Zero, 0.17f, 0.26f, color);
+                    _way.Disc(Vector2.Zero, 0.09f, Night);
+                    _way.Disc(Vector2.Zero, 0.06f, color);
+                }
+            }
+            else if (step + 1 == _stages[turn])
+            {
+                stops.Add((centre, turn + 1));
+            }
+            else
+            {
+                _way.Disc(Vector2.Zero, 0.145f, Night);
+                _way.Disc(Vector2.Zero, 0.11f, color);
+            }
+        }
+
+        _way.Move(Vector2.Zero, 1);
+        _way.DrawOn(this);
+
+        // Where the army spends a night, with the turn in which it gets there.
+        foreach ((Vector2 at, int number) in stops)
+        {
+            DrawCircle(at, 11 * size, Night, antialiased: true);
+            DrawCircle(at, 9 * size, number == 1 ? ThisTurn : LaterTurn, antialiased: true);
+            string text = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            int letters = Mathf.RoundToInt(14 * size);
+            Vector2 foot = at + new Vector2(-ThemeDB.FallbackFont.GetStringSize(text, fontSize: letters).X / 2, 5 * size);
+            DrawString(ThemeDB.FallbackFont, foot, text, fontSize: letters, modulate: Night);
+        }
+    }
+
+    /// <summary>A light on the ground below whatever the mouse points at, or where the path on show ends.</summary>
+    private void DrawGround(GridPoint tile, Vector2 centre)
+    {
+        bool isGoal = _plan?.Path.Destination == tile;
+        if (!isGoal && _hovered != tile)
+        {
+            return;
+        }
+
+        Color color = !isGoal ? Colors.White : _plan!.EndsInBattle ? Attack : _stages.Count == 1 ? ThisTurn : LaterTurn;
+        if (PlaceOn(tile) is { } shape)
+        {
+            DrawRing(centre, Scenery.MeasuresOf(shape).Reach * 1.45f, color);
+        }
+        else if (isGoal && Session.View.ArmyAt(tile) is not null)
+        {
+            DrawRing(FootOfArmy(tile, centre), 0.62f, color);
+        }
+    }
+
+    /// <summary>In the size of the interface, wherever the camera is.</summary>
+    private void DrawNotes()
+    {
+        DrawSetTransform(Vector2.Zero);
+        if (GoalNote is { } goal)
+        {
+            DrawNoteOn(_plan!.Path.Destination, goal);
+        }
+
+        if (_refusal is { } refusal)
+        {
+            DrawNoteOn(refusal.Tile, refusal.Note);
+        }
+        else if (HoverNote is { } note)
+        {
+            DrawNoteOn(_hovered!.Value, note);
+        }
+    }
+
+    /// <summary>Above whatever stands on a tile, or beside it where that does not fit. Nothing if the tile does not show.</summary>
+    private void DrawNoteOn(GridPoint tile, MapNote note)
+    {
+        Rect2 free = FreeArea().Grow(-NoteMargin);
+        Rect2[] panels = [.. Panels()];
+        Vector2 middle = ToScreen(tile);
+        if (!free.HasPoint(middle) || Array.Exists(panels, panel => panel.HasPoint(middle)))
+        {
+            return;
+        }
+
+        (Rect2 about, Vector2 size) = (ExtentOf(tile), note.Size);
+        float left = Math.Clamp(about.GetCenter().X - (size.X / 2), free.Position.X, Math.Max(free.Position.X, free.End.X - size.X));
+        Rect2[] choices =
+        [
+            new(left, about.Position.Y - NoteGap - size.Y, size),
+            new(left, about.End.Y + NoteGap, size),
+            new(about.End.X + NoteGap, middle.Y - (size.Y / 2), size),
+            new(about.Position.X - NoteGap - size.X, middle.Y - (size.Y / 2), size),
+        ];
+        int best = Array.FindIndex(choices, choice => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice)));
+        note.DrawOn(this, best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best], about);
+    }
+}

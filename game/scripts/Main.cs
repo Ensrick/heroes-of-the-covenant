@@ -379,7 +379,14 @@ public partial class Main : Node
         _battleView = null;
         _townScreen.Session = session;
         _townScreen.Hide();
-        _world = new WorldView { Session = session, Marching = () => Marching, ShowsWays = _ways.ButtonPressed };
+        _world = new WorldView
+        {
+            Session = session,
+            Marching = () => Marching,
+            FreeArea = AreaBelowTopBar,
+            Panels = () => new Control[] { _worldBar, _placeBar, _overview }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
+            ShowsWays = _ways.ButtonPressed,
+        };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
         AddChild(_world);
         _overview.Begin(_world, session.HumanStart);
@@ -583,6 +590,7 @@ public partial class Main : Node
         if (Selected is { } army && _goals.TryGetValue(army.Id, out GridPoint goal) && goal != army.Position)
         {
             _world.Plan = _session.View.PlanTravel(army, goal);
+            _world.IsUnderWay = true;
         }
     }
 
@@ -590,6 +598,11 @@ public partial class Main : Node
     {
         List<Squad> marching = Marching;
         _world.Plan = marching.Count > 0 ? _session.View.PlanTravel(army, tile, marching) : null;
+        if (_world.Plan is null)
+        {
+            _world.Refuse(tile, marching.Count > 0 ? "No way there" : "Everyone stays behind");
+        }
+
         string plan = marching.Count > 0 ? DescribePlan(marching, tile) : Text("refusal.nobody-marches");
         Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
     }

@@ -49,6 +49,11 @@ and maps carry their own format versions.
 - On the world map the name of a place stands on a banner in the colour of its owner, instead of in a red frame wherever
   somebody guards it. One to three swords beside the name say how strong the guards are for your army. The panel of the
   place says it in numbers, and "guarded" or "unguarded" instead of "free to take".
+- The path of an army is a line of dots in front of the buildings, with the number of the turn wherever a turn ends. At
+  the goal stands how long it takes, whom the army joins, or how strong both sides are. A right-click where nobody can
+  go is answered there too.
+- Whatever the mouse points at on the world map lights up and says how strong those are who hold it, and the pointer
+  shows whether a right-click there means a fight, a walk or nothing.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 

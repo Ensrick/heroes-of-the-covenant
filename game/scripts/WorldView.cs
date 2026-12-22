@@ -41,13 +41,8 @@ public partial class WorldView : TileView
     /// <summary>Which way each army went last. It goes on looking there.</summary>
     private readonly Dictionary<int, float> _facings = [];
 
-    /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
-    private readonly Dictionary<GridPoint, bool> _steps = [];
     private Army? _selected;
-    private TravelPlan? _plan;
     private bool _showsWays;
-    private GridPoint? _hovered;
-    private Vector2? _mouse;
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
@@ -69,23 +64,6 @@ public partial class WorldView : TileView
         {
             _selected = value;
             Plan = null;
-        }
-    }
-
-    /// <summary>The path on show, waiting for a second click.</summary>
-    public TravelPlan? Plan
-    {
-        get => _plan;
-        set
-        {
-            _plan = value;
-            _steps.Clear();
-            for (int index = 0; index < value?.Path.Steps.Count; index++)
-            {
-                _steps[value.Path.Steps[index].Point] = index < value.ReachableSteps;
-            }
-
-            QueueRedraw();
         }
     }
 
@@ -152,6 +130,7 @@ public partial class WorldView : TileView
     public override void _Process(double delta)
     {
         base._Process(delta);
+        WatchTheMouse((float)delta);
         if (_marches.Count == 0)
         {
             return;
@@ -172,16 +151,10 @@ public partial class WorldView : TileView
         QueueRedraw();
     }
 
-    /// <summary>
-    /// What the map says about the tile under the mouse: who travels there, like "Mercenaries and a merchant". Empty where the
-    /// player sees nobody travel.
-    /// </summary>
-    public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
-
     protected internal override Torus Grid => Session.View.Map.Grid;
 
     protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
-        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position)).Concat(_steps.Keys);
+        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position));
 
     protected internal override object Version => Session.View;
 
@@ -230,16 +203,7 @@ public partial class WorldView : TileView
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
         PlayerView view = Session.View;
-        if (_steps.TryGetValue(tile, out bool isThisTurn))
-        {
-            bool isLast = tile == Plan!.Path.Destination;
-            Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
-
-            // The goal has to show around what stands there.
-            float size = !isLast ? 0.45f : PlaceOn(tile) is { } goal ? FrameAround(goal) * 1.25f : view.ArmyAt(tile) is null ? 0.95f : 1.1f / Step;
-            DrawDiamond(centre, size, color with { A = 0.85f });
-        }
-
+        DrawGround(tile, centre);
         if (view.SiteAt(tile) is { } site)
         {
             PlaceShape shape = view.PlaceOf(site).Appearance;
@@ -250,8 +214,8 @@ public partial class WorldView : TileView
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerOf(site), (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
-                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
+                centre, shape, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile), (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
+                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog, isLit: tile == _hovered);
         }
 
         if (view.ArmyAt(tile) is { } army)
@@ -263,20 +227,20 @@ public partial class WorldView : TileView
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             DrawArmy(
                 foot, LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
-                isSelected: army.Id == Selected?.Id, pose);
+                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered);
         }
 
         DrawTravellers(tile, centre);
     }
 
     /// <summary>
-    /// How those whom the player would have to fight at a place compare with the army that would attack them, as far as the
+    /// How those whom the player would have to fight on a tile compare with the army that would attack them, as far as the
     /// player knows. Strengths say who should win, so close to each other nobody can be sure.
     /// </summary>
-    internal Danger DangerOf(Site site)
+    internal Danger DangerAt(GridPoint tile)
     {
         PlayerView view = Session.View;
-        List<Squad> defenders = site.Owner == view.Viewer ? [] : view.DefendersAt(site.Position);
+        List<Squad> defenders = view.OwnerAt(tile) == view.Viewer ? [] : view.DefendersAt(tile);
         return defenders.Count == 0 ? Danger.None
             : StrengthOfAttack is not { } ours ? Danger.Unknown
             : (view.StrengthOf(defenders) / (float)Math.Max(1, ours)) switch { <= WeakerUpTo => Danger.Weaker, <= EvenUpTo => Danger.Even, _ => Danger.Stronger };
@@ -324,14 +288,16 @@ public partial class WorldView : TileView
             DrawWays();
         }
 
-        // The map may have moved under a mouse that rests.
-        _hovered = _mouse is { } at ? TileAt(at) : null;
+        // The map may have moved under a mouse that rests. What is new there shows in the next picture.
+        PointAt(_mouse is { } at ? TileAt(at) : null);
         if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
         {
             // Just above their signs.
             Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
             DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
         }
+
+        DrawNotes();
     }
 
     /// <summary>
@@ -358,22 +324,6 @@ public partial class WorldView : TileView
             else
             {
                 DrawWay(from.Position, to.Position, lines, color);
-            }
-        }
-    }
-
-    /// <summary>Only a change of who is under the mouse changes the map.</summary>
-    protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
-    {
-        _mouse = now;
-        GridPoint tile = TileAt(now);
-        if (tile != _hovered)
-        {
-            string hint = Hint;
-            _hovered = tile;
-            if (hint.Length > 0 || Hint.Length > 0)
-            {
-                QueueRedraw();
             }
         }
     }

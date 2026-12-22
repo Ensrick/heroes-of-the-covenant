@@ -225,6 +225,7 @@ public abstract partial class TileView : Node2D
             banner.WriteOn(this);
         }
 
+        DrawBetween();
         _front.DrawOn(this);
         foreach (Action sign in _signs)
         {
@@ -248,6 +249,11 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
+
+    /// <summary>Draws what lies in front of buildings and names, and behind figures.</summary>
+    protected virtual void DrawBetween()
+    {
+    }
 
     /// <summary>Draws what lies in front of everything that stands on the tiles.</summary>
     protected virtual void DrawOnTop()
@@ -385,7 +391,39 @@ public abstract partial class TileView : Node2D
         return centre + Ground.ToView(aside.X, aside.Y);
     }
 
-    protected void DrawDiamond(Vector2 centre, float scale, Color color) => DrawColoredPolygon(Diamond(centre, scale), color);
+    /// <summary>A ring on the ground with some light inside. It goes under what stands there if it is drawn before that.</summary>
+    /// <param name="radius">In the tiles of <see cref="Ground"/>.</param>
+    protected void DrawRing(Vector2 centre, float radius, Color color)
+    {
+        const int Corners = 48;
+        Vector2[] circle = [.. Enumerable.Range(0, Corners).Select(corner => Vector2.FromAngle(corner * Mathf.Tau / Corners) * radius).Select(way => centre + Ground.ToView(way.X, way.Y))];
+        Vector2[] line = [.. circle, circle[0]];
+        DrawColoredPolygon(circle, color with { A = 0.22f });
+        DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(2.5f) + 2.5f, antialiased: true);
+        DrawPolyline(line, color, WidthOf(2.5f), antialiased: true);
+    }
+
+    /// <summary>What stands on a tile, or the tile itself, on the screen.</summary>
+    protected Rect2 ExtentOf(GridPoint tile)
+    {
+        Vector2 centre = NearestCentreOf(tile);
+        Rect2 extent = new(centre - (new Vector2(TileWidth, TileHeight) / 2), new Vector2(TileWidth, TileHeight));
+        if (PlaceOn(tile) is { } shape)
+        {
+            Rect2 place = BoxOfPlace(shape);
+            extent = extent.Merge(place with { Position = centre + place.Position });
+        }
+
+        foreach (Thing thing in _things.Where(thing => thing.Tile == tile))
+        {
+            foreach ((_, Rect2 box) in _boxes[thing.Boxes.From..thing.Boxes.To])
+            {
+                extent = extent.Merge(box);
+            }
+        }
+
+        return new Rect2(((extent.Position - _camera) * _zoom) + (GetViewportRect().Size / 2), extent.Size * _zoom);
+    }
 
     /// <param name="scale">How large it is, in tiles.</param>
     protected void DrawFrame(Vector2 centre, Color color, float scale = 0.95f)
@@ -397,6 +435,9 @@ public abstract partial class TileView : Node2D
     /// <summary>How wide to draw a line. Nothing smooths them, so one that is thinner than a pixel from far away would have gaps.</summary>
     private float WidthOf(float line) => Math.Max(line, 1.5f / _zoom);
 
+    /// <summary>How much larger names and paths are drawn than usual, so that they can still be read from far away.</summary>
+    protected float SizeFromAfar => Math.Clamp(SmallestName / _zoom, 1, LargestName);
+
     /// <summary>How large a frame around a place is, in tiles of the map.</summary>
     protected static float FrameAround(PlaceShape shape) => ((Scenery.MeasuresOf(shape).Reach * 2) + 0.2f) / Step;
 
@@ -407,9 +448,10 @@ public abstract partial class TileView : Node2D
     /// <param name="owner">Colour of its owner, or null if it belongs to nobody.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
     /// <param name="fog">How much darker it is drawn, if nobody sees it at the moment.</param>
-    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, float fog = 0)
+    /// <param name="isLit">Whether the mouse points at it.</param>
+    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, float fog = 0, bool isLit = false)
     {
-        _scenery.Fog = fog;
+        _scenery.Fog = isLit ? fog - 0.12f : fog;
         _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind);
         if (name.Length == 0)
         {
@@ -417,8 +459,7 @@ public abstract partial class TileView : Node2D
         }
 
         Vector2 top = centre + new Vector2(0, NameLine(shape));
-        float size = Math.Clamp(SmallestName / _zoom, 1, LargestName);
-        Banner banner = new(name, danger, top, size) { Owner = owner ?? Banner.OfNobody, IsRemembered = fog > 0 };
+        Banner banner = new(name, danger, top, SizeFromAfar) { Owner = owner ?? Banner.OfNobody, IsRemembered = fog > 0, IsLit = isLit };
         banner.KeepClearOf(_banners);
         banner.PaintOn(_cloth);
         _banners.Add(banner);
@@ -431,8 +472,9 @@ public abstract partial class TileView : Node2D
     /// <param name="hasLord">Gives it a crown.</param>
     /// <param name="isSelected">Gives it a second, white ring.</param>
     /// <param name="walk">Where it looks, and how it moves.</param>
+    /// <param name="isLit">Whether the mouse points at it. That gives it a thinner ring.</param>
     private protected void DrawArmy(
-        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null)
+        Vector2 foot, LookDef leader, int squads, Color fill, Color edge, bool hasLord, bool isSelected = false, FigurePose? walk = null, bool isLit = false)
     {
         float height = -Ground.ToView(0, 0, FigureModel.HeightOf(leader)).Y * FigureSize;
         _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, height + 5), new Vector2(ArmyHalfWidth * 2, height + 15))));
@@ -443,6 +485,10 @@ public abstract partial class TileView : Node2D
         if (isSelected)
         {
             _front.Ring(Vector2.Zero, radius + 0.1f, radius + 0.22f, Colors.White);
+        }
+        else if (isLit)
+        {
+            _front.Ring(Vector2.Zero, radius + 0.1f, radius + 0.17f, new Color(1, 1, 1, 0.8f));
         }
 
         _front.Move(foot, 1);

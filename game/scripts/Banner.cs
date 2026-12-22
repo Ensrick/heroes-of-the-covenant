@@ -33,8 +33,8 @@ internal sealed class Banner
     private const float Notch = 5;
 
     /// <summary>Width of a sword, with the gap to the next one.</summary>
-    private const float SwordWidth = 7.5f;
-    private const float PlateMargin = 4.5f;
+    private const float SwordWidth = 9;
+    private const float PlateMargin = 4;
 
     private static readonly Color Night = new("14151a");
     private static readonly Color Mist = new("7d8694");
@@ -69,6 +69,9 @@ internal sealed class Banner
     /// <summary>Nobody sees the place at the moment, so it is paler.</summary>
     public bool IsRemembered { get; init; }
 
+    /// <summary>The mouse points at the place, so it is brighter.</summary>
+    public bool IsLit { get; init; }
+
     /// <summary>All of it, with the swords.</summary>
     public Rect2 Box { get; private set; }
 
@@ -95,8 +98,9 @@ internal sealed class Banner
 
     public void PaintOn(Brush brush)
     {
-        Color edge = IsRemembered ? Owner.Lerp(Mist, 0.55f) : Owner;
+        Color edge = IsLit ? Colors.White : IsRemembered ? Owner.Lerp(Mist, 0.55f) : Owner;
         Color cloth = IsRemembered ? Owner.Darkened(0.5f).Lerp(Mist.Darkened(0.45f), 0.6f) : Owner.Darkened(0.5f);
+        cloth = IsLit ? cloth.Lightened(0.12f) : cloth;
         Rect2 ribbon = new(Box.Position + new Vector2(_plate, 0), Box.Size - new Vector2(_plate, 0));
 
         // The dark line around it keeps it apart from any land.
@@ -130,11 +134,16 @@ internal sealed class Banner
 
         void Sword(Vector2 at, Color color)
         {
-            Vector2 tip = At(0, -8.4f);
-            brush.Quad(tip, tip, At(0, 3), At(-1.9f, 3), color.Lightened(0.35f), color.Lightened(0.35f));
-            brush.Quad(tip, tip, At(1.9f, 3), At(0, 3), color, color);
-            brush.Bar(new Rect2(At(-3.1f, 2.6f), new Vector2(6.2f, 1.9f) * _size), color);
-            brush.Bar(new Rect2(At(-0.95f, 4.5f), new Vector2(1.9f, 3.9f) * _size), color.Darkened(0.2f));
+            // The sides of the blade are straight until just below the tip. Otherwise it looks like a fir tree.
+            Color light = color.Lightened(0.35f);
+            brush.Quad(At(0, -9), At(0, -9), At(1.5f, -6), At(-1.5f, -6), light, light);
+            Part(-1.5f, -6, 1.5f, 2.6f, light);
+            Part(0, -6, 1.5f, 2.6f, color);
+            Part(-3.7f, 2.6f, 3.7f, 4.3f, color);
+            Part(-0.8f, 4.3f, 0.8f, 7.2f, color.Darkened(0.3f));
+            Part(-1.5f, 7, 1.5f, 9, color);
+
+            void Part(float left, float top, float right, float bottom, Color shade) => brush.Bar(new Rect2(At(left, top), new Vector2(right - left, bottom - top) * _size), shade);
 
             Vector2 At(float x, float y) => at + (new Vector2(x, y) * _size);
         }
@@ -145,6 +154,6 @@ internal sealed class Banner
     {
         Vector2 at = Box.Position + new Vector2(_plate + (Margin * _size), Foot * _size);
         item.DrawStringOutline(Widgets.HeadingFont, at, Name, fontSize: _letterSize, size: 3, modulate: new Color(0, 0, 0, 0.75f));
-        item.DrawString(Widgets.HeadingFont, at, Name, fontSize: _letterSize, modulate: IsRemembered ? Letters.Lerp(Mist, 0.25f) : Letters);
+        item.DrawString(Widgets.HeadingFont, at, Name, fontSize: _letterSize, modulate: IsLit ? Colors.White : IsRemembered ? Letters.Lerp(Mist, 0.25f) : Letters);
     }
 }
