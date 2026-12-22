@@ -391,7 +391,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
-  the archery range or the mages' tower, and what extends them. It still recruits whoever else it can. Once three
+  the archery range or the mages' tower, and what extends them. A branch that the customs of its culture are made for is
+  three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In two of
+  three purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
+  them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
   buildings of that branch stand, it wants nothing but the creatures of its people in half of its purchases, and
   builds what calls them. Then they come before mercenaries, too.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
@@ -410,10 +413,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is twice as strong,
-  armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer fights
-  with creatures cost more squads than they bring.
+  or 1.6 times if they hold more gold than half of what they are worth, armies and places of rivals when it has at least
+  90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
-  first, and after turn 25 every army does.
+  first, and some time every army does. Each player has a patience of their own for that, from 20 to 35 turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
   it withdraws to a town, village or temple of its own, and without one it goes on.

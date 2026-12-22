@@ -44,8 +44,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Bought">Artifacts that all players bought.</param>
     /// <param name="Hungry">Turns on which one of the players had neither food nor gold for it.</param>
     /// <param name="Visits">How often travellers came to each player, in the order in which they move.</param>
+    /// <param name="Called">Squads that each player called by magic.</param>
+    /// <param name="Own">Recruits of each player who need a building that nobody has from the beginning.</param>
     private readonly record struct Result(
-        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called);
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own);
 
     public void Print()
     {
@@ -191,7 +193,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         int open = results.Count(result => result.Winner is null);
         double ours = results.Index().Average(result => result.Item.Called[result.Index / 2 % 2]);
         double theirs = results.Index().Average(result => result.Item.Called[1 - (result.Index / 2 % 2)]);
-        Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, creatures called {ours:F1} and {theirs:F1}");
+        double ourOwn = results.Index().Average(result => result.Item.Own[result.Index / 2 % 2]);
+        double theirOwn = results.Index().Average(result => result.Item.Own[1 - (result.Index / 2 % 2)]);
+        Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, creatures called {ours:F1} and {theirs:F1}, "
+            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -262,7 +267,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
-        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count] };
+        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count] };
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -297,6 +302,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             if (mover != Player.Nobody)
             {
                 result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
+                result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
+                    && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
             }
 
             foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())

@@ -157,6 +157,9 @@ and maps carry their own format versions.
 - The names of places lie in front of armies, whose flags rise above them. With large text the marks on the small map no
   longer hide the land. The top line shows a single number for each good, the buttons of spells show their sign above
   their name, large creatures keep their arms, and many short texts say more plainly what they mean.
+- Rivals bring troops that fit their people. A computer player mostly buys the troops of its own branch, and Norse people
+  go for infantry and medieval Europeans for riders more often than others. Some hunt for you much sooner than others, and
+  they dare to attack the richest lairs.
 
 ### Added
 

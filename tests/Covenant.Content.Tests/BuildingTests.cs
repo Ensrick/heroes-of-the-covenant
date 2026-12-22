@@ -224,6 +224,54 @@ public class BuildingTests
     }
 
     /// <summary>
+    /// Rivals bring the troops of their own branch, and not only those whom everybody has from the beginning. Norse people mostly go
+    /// for the barracks and medieval Europeans for the stables, but not always.
+    /// </summary>
+    [Fact]
+    public void The_computer_brings_troops_that_fit_its_people()
+    {
+        OpponentRules opponent = Content.Rules.Opponent with { CreatureOdds = 0 };
+        Dictionary<string, int> branches = [];
+        int own = 0;
+        int all = 0;
+        foreach ((string culture, string favourite) in new[] { ("base:norse", "base:barracks"), ("base:medieval-european", "base:stables") })
+        {
+            branches.Clear();
+            for (ulong seed = 0; seed < 12; seed++)
+            {
+                FactionDef people = Map("base:capital").Starts[0].Faction with { Culture = culture };
+                Campaign campaign = WithTowns(people: people, content: Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: seed);
+                campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
+                for (int step = 0; step < 60 && campaign.State.Turn <= 14 && campaign.State.Winner is null; step++)
+                {
+                    if (campaign.State.ActivePlayer == 1)
+                    {
+                        campaign.Execute(new EndTurn());
+                        continue;
+                    }
+
+                    campaign.State.Players[0].Gold = 5000;
+                    foreach (string building in CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Select(recruited => Content.Units[recruited.Unit])
+                        .Where(unit => unit is { Conventional: true, Building: not null }).Select(unit => unit.Building!))
+                    {
+                        all++;
+                        if (!Content.Places.Values.Any(start => start.Buildings?.Contains(building) == true))
+                        {
+                            own++;
+                            string branch = Content.WayTo(Content.Buildings[building])[0].Id;
+                            branches[branch] = branches.GetValueOrDefault(branch) + 1;
+                        }
+                    }
+                }
+            }
+
+            Assert.True(branches.GetValueOrDefault(favourite) == branches.Values.Max() && branches.Count > 1, $"{culture}: {string.Join(", ", branches)}");
+        }
+
+        Assert.True(own * 10 > all * 4, $"{own} of {all} recruits are troops that not everybody has");
+    }
+
+    /// <summary>
     /// For a whole campaign the computer buys buildings for troops in a single branch, whichever it is. Only once that is complete,
     /// one that wants creatures begins with theirs.
     /// </summary>
@@ -313,11 +361,11 @@ public class BuildingTests
     /// <summary>The first player has 1000 gold, two towns and a village. Both towns begin with what a capital has.</summary>
     /// <param name="first">The kind of the first town.</param>
     /// <param name="people">Who the first player is, or Order.</param>
-    private static Campaign WithTowns(string first = "base:capital", FactionDef? people = null, GameContent? content = null)
+    private static Campaign WithTowns(string first = "base:capital", FactionDef? people = null, GameContent? content = null, ulong seed = 1)
     {
         MapFile map = Map(first);
         map = map with { Starts = [map.Starts[0] with { Faction = people ?? map.Starts[0].Faction }, map.Starts[1]] };
-        Campaign campaign = map.StartCampaign(content ?? Content, seed: 1, humanStart: 0);
+        Campaign campaign = map.StartCampaign(content ?? Content, seed, humanStart: 0);
         campaign.State.Sites.ForEach(site => site.Owner = 0);
         campaign.State.Players[0].Gold = 1000;
         return campaign;

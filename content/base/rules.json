@@ -80,16 +80,20 @@
   },
   "opponent": {
     "siteOdds": 20000,
+    "richOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "payback": 8,
     "buildingOdds": 7000,
-    "patience": 25,
+    "patience": 20,
+    "latestPatience": 35,
     "dangerOdds": 11000,
     "focusOdds": 10000,
     "guards": 1,
     "creatureOdds": 5000,
-    "creaturesAfter": 3
+    "creaturesAfter": 3,
+    "ownOdds": 6700,
+    "favouredLots": 3
   },
   "difficulties": [
     {
