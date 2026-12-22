@@ -1492,17 +1492,6 @@ public partial class Main : Node
             : [FightersOf("Your side", defenders, defender), FightersOf(attacker.Owner == Player.Nobody ? "The others" : _session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
     }
 
-    /// <summary>First the side of the player.</summary>
-    private Fighters[] SidesOf(PendingBattle battle)
-    {
-        Army attacker = _session.View.FindArmy(battle.AttackingArmy)!;
-        List<Squad> defenders = _session.View.DefendersAt(battle.Target);
-        int defender = _session.View.OwnerAt(battle.Target);
-        return attacker.Owner == _session.HumanPlayer
-            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(defender == Player.Nobody ? "The others" : _session.NameOf(defender), defenders, defender)]
-            : [FightersOf("Your side", defenders, defender), FightersOf(attacker.Owner == Player.Nobody ? "The others" : _session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
-    }
-
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
     {
         return new(name, _session.View.StrengthOf(squads), [.. squads.Select(FighterOf)]);
