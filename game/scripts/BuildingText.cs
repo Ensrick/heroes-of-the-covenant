@@ -23,7 +23,7 @@ internal static class BuildingText
             (heroes.Length > 0, Capital($"{fresh}hero: {Few(heroes)}")),
             (spells.Length > 0, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
-            (building.Training > 0, $"Recruits from here start {Levels(building.Training)} higher"),
+            (building.Training > 0, $"These recruits start {Levels(building.Training)} higher"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),

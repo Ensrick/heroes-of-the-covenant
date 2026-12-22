@@ -4,7 +4,7 @@ namespace Covenant.Game;
 
 /// <summary>
 /// What the player reads about the followers on one way. It lies on a plate right beside the arrow of that way. Where a place, an
-/// army, another arrow or another plate is in the way it moves along its arrow first, and only then aside, and a thin line leads back.
+/// army, another arrow or another plate is in the way it takes the closest free room, and a thin line leads back if that is far.
 /// </summary>
 /// <param name="Box">Where the plate is, in points of the view.</param>
 /// <param name="Way">The point of its arrow that is closest to it.</param>
@@ -16,16 +16,21 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
 
     /// <summary>Between the arrow and its plate.</summary>
     private const float Beside = 5;
-    private const float StepAside = 6;
-    private const int MostSteps = 40;
+
+    /// <summary>How far aside it can move, and how far along the arrow at a time.</summary>
+    private const float MostAside = 160;
+    private const float Step = 14;
+
+    /// <summary>How much further from the arrow one in the middle of it may be than one at its end, for each point between them.</summary>
+    private const float Slant = 0.2f;
+
+    /// <summary>The way back keeps to the left side of an arrow, so the text goes to its right unless that is this much worse.</summary>
+    private const float Left = 12;
 
     /// <summary>From here on it is no longer clear which arrow a plate belongs to.</summary>
     private const float FarAside = 18;
     private static readonly Vector2 Margin = new(7, 3);
     private static readonly Color Ground = new(0.09f, 0.09f, 0.11f, 0.86f);
-
-    /// <summary>Parts of the way at which it can be, the best one first.</summary>
-    private static readonly float[] Along = [0.5f, 0.4f, 0.6f, 0.3f, 0.7f, 0.2f, 0.8f];
 
     /// <summary>How far it is from its arrow.</summary>
     public float Gap => Way.DistanceTo(Way.Clamp(Box.Position, Box.End));
@@ -33,7 +38,7 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
     /// <summary>Whether it is so far away that a line has to lead back to the arrow.</summary>
     public bool IsAside => Gap > FarAside;
 
-    /// <summary>Finds room for a note on the right of an arrow, because the way back keeps to the other side.</summary>
+    /// <summary>Finds the free room that is closest to an arrow.</summary>
     /// <param name="taken">What it must not cover.</param>
     /// <param name="others">The other arrows. It only lies on one of them when there is no room elsewhere.</param>
     public static WayNote Beyond((Vector2 From, Vector2 To) arrow, IReadOnlyList<string> lines, IReadOnlyCollection<Rect2> taken, IReadOnlyCollection<(Vector2 From, Vector2 To)> others)
@@ -41,22 +46,44 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
         Vector2 size = SizeOf(lines);
         Vector2 along = (arrow.To - arrow.From).Normalized();
         Vector2 right = new(-along.Y, along.X);
+        Vector2 middle = (arrow.From + arrow.To) / 2;
         float reach = Beside + (Math.Abs(right.X) * size.X / 2) + (Math.Abs(right.Y) * size.Y / 2);
+
+        // Past both ends of the arrow too, because the places there leave little room between them.
+        float past = (arrow.From.DistanceTo(arrow.To) / 2) + size.X;
+        (int steps, int asides) = ((int)(past / Step), (int)(MostAside / Step));
+        Rect2 around = new Rect2(arrow.From, Vector2.Zero).Expand(arrow.To).Grow(MostAside + past + reach);
+        Rect2[] near = [.. taken.Where(around.Intersects)];
         WayNote[] choices =
         [
-            .. Enumerable.Range(0, MostSteps).SelectMany(step => Along.Select(part => At(part, step * StepAside)))
-                .Where(note => !taken.Any(other => other.Intersects(note.Box))),
-            At(Along[0], 0),
+            .. from aside in Enumerable.Range(0, asides + 1)
+               from side in (int[])[1, -1]
+               from step in Enumerable.Range(-steps, (2 * steps) + 1)
+               let note = At(step * Step, side * (reach + (aside * Step)))
+               where !Array.Exists(near, other => other.Intersects(note.Box))
+               orderby note.Gap + (Math.Abs(step) * Step * Slant) + (side < 0 ? Left : 0)
+               select note,
+            At(0, reach),
         ];
-        int best = Array.FindIndex(choices, note => !others.Any(other => Crosses(other, note.Box)));
+        int best = Array.FindIndex(choices, note => !others.Any(other => Crosses(other, note.Box)) && !Crosses(arrow, note.Box));
         return choices[Math.Max(0, best)];
 
-        WayNote At(float part, float aside)
+        WayNote At(float ahead, float aside)
         {
-            Vector2 middle = arrow.From.Lerp(arrow.To, part) + (right * (reach + aside));
-            Vector2 corner = middle - (new Vector2(Math.Sign(right.X), Math.Sign(right.Y)) * size / 2);
-            return new WayNote(lines, new Rect2(middle - (size / 2), size), Geometry2D.GetClosestPointToSegment(corner, arrow.From, arrow.To));
+            Vector2 centre = middle + (along * ahead) + (right * aside);
+            Rect2 box = new(centre - (size / 2), size);
+
+            // The closest points of a line and a box: from one to the other until neither moves much.
+            Vector2 way = Closest(centre);
+            for (int turn = 0; turn < 3; turn++)
+            {
+                way = Closest(way.Clamp(box.Position, box.End));
+            }
+
+            return new WayNote(lines, box, way);
         }
+
+        Vector2 Closest(Vector2 point) => arrow.From + (along * Mathf.Clamp((point - arrow.From).Dot(along), 0, arrow.From.DistanceTo(arrow.To)));
     }
 
     /// <summary>Whether any part of a line lies in a box.</summary>
