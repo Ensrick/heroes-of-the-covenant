@@ -151,24 +151,27 @@ internal sealed partial class ActionBar : PanelContainer
         bool isTooDear = caster.Mana < spell.Mana;
         button.Disabled = isTooDear;
         button.IsOn = view.AimedSpell == number;
-        button.Color = spell.Target == SpellTarget.Friend ? Helpful : Harmful;
-        ElementDef element = view.Session.Content.Elements[spell.Element];
-        button.Picture = (canvas, square) =>
-        {
-            float free = DrawName(canvas, square, spell.Name);
-
-            // Beside the key and above the name, so that nothing lies across anything else.
-            const float KeyWidth = 12;
-            Brush brush = new();
-            new SpellPainter(brush).DrawSign(element, square.Position + new Vector2((square.Size.X + KeyWidth) / 2, (free / 2) + 1), free * 0.42f);
-            brush.DrawOn(canvas);
-        };
+        Picture(button, spell, view.Session.Content.Elements[spell.Element]);
         button.Explain(
             number < SpellKeys ? $"{number + 1}" : null,
             spell.Name,
             EffectText.Describe(spell, value => view.Battle.StrengthOf(caster, value)),
             isTooDear ? $"It costs {spell.Mana} mana, and only {caster.Mana} are left. Mana returns at the start of your turn."
                 : $"It costs {spell.Mana} of the {caster.Mana} mana left.");
+    }
+
+    /// <summary>Gives a button the picture of a spell: its sign beside the key and above the name, so that nothing lies across anything else.</summary>
+    internal static void Picture(ActionButton button, SpellDef spell, ElementDef element)
+    {
+        const float KeyWidth = 12;
+        button.Color = spell.Target == SpellTarget.Friend ? Helpful : Harmful;
+        button.Picture = (canvas, square) =>
+        {
+            float free = DrawName(canvas, square, spell.Name);
+            Brush brush = new();
+            new SpellPainter(brush).DrawSign(element, square.Position + new Vector2((square.Size.X + KeyWidth) / 2, (free / 2) + 1), free * 0.42f);
+            brush.DrawOn(canvas);
+        };
     }
 
     private static void Bow(CanvasItem canvas, Rect2 square) => DrawBow(canvas, square.GetCenter(), square.Size.X * 0.8f);
