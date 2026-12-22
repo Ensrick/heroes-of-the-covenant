@@ -94,7 +94,8 @@ ground costs 50 of them, and a diagonal one 71.
   - in random worlds, how much land there is for each player and each lair, how far places are apart, and how large
     woods, hills and lakes are.
 - One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees,
-  and a new army forms that far from a place where a full one stands. In reports there were about as many battles as before.
+  and a new army forms that far from a place where a full one stands. In reports there were about as many battles as
+  before.
 
 ## Victory and defeat
 

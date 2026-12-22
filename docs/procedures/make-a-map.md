@@ -43,8 +43,8 @@ Good to know:
 - `dotnet run --project src/Covenant.Cli -c Release -- campaigns` lets the computer play all maps in
   `content/base/maps` against itself and shows who wins.
 - Maps that the editor made before the grid became finer still load and can be played, and nothing in them is changed.
-  But a tile is half as wide now, so they are small worlds: everything on them is twice as close, and armies see twice as
-  much of them. To give such a map its old size, paint it again on a larger one.
+  But a tile is half as wide now, so they are small worlds: everything on them is twice as close, and armies see twice
+  as much of them. To give such a map its old size, paint it again on a larger one.
 - A map has to be at least 32 tiles wide and high. Before the grid became finer, 16 were enough for a file that somebody
   wrote by hand. The game refuses those now.
 - Every start is open: players can lead the people there, or bring a faction of their own. A map with a story can keep a

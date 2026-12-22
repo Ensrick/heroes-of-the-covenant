@@ -63,8 +63,8 @@ it shows nothing that the player does not know.
 distances are counted in these points, so that they do not depend on how fine the grid is. What does is listed under
 [The grid](docs/design/world.md#the-grid). The battlefield has constants of its own, in `Arena`.
 
-A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the ways
-to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.
+A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the
+ways to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.
 
 What a player has explored is a part of the state. `Knowledge` also lists it in the order of discovery, so that each
 `Campaign` only has to add what is new to the map that it drew before, whoever discovered it.
