@@ -53,8 +53,8 @@ internal sealed partial class TownPicture : Control
     /// <summary>What a building is and does, by the number of its district and its own.</summary>
     public Func<int, int, string> Explain { get; set; } = null!;
 
-    /// <summary>The name of a building, and in a few words what it costs or waits for.</summary>
-    public Func<int, int, (string Name, string State)> Describe { get; set; } = null!;
+    /// <summary>The name of a building, in a few words what it costs or waits for, and what one more click does or why it does nothing.</summary>
+    public Func<int, int, (string Name, string State, string Next)> Describe { get; set; } = null!;
 
     /// <summary>What happens when the player builds on a plot.</summary>
     public Action<int, int> Build { get; set; } = null!;
@@ -270,9 +270,9 @@ internal sealed partial class TownPicture : Control
             return;
         }
 
-        (string name, string state) = Describe(asked.Lot, asked.Plot);
+        (string name, string state, string next) = Describe(asked.Lot, asked.Plot);
         PlotState now = _lots[asked.Lot].Plots[asked.Plot].State;
-        _plate.Say(name, state, now == PlotState.Offered ? "Click again to build" : string.Empty);
+        _plate.Say(name, state, next);
         _plate.Size = _plate.GetCombinedMinimumSize();
         Vector2[] corners = [.. _plan.CornersOf(asked.Lot, asked.Plot).Select(OnScreen)];
         float above = now == PlotState.Built ? 1.1f * _plan.SizeOn(asked.Lot) * Ground.Unit * _scale : 14;
@@ -354,7 +354,7 @@ internal sealed partial class TownPicture : Control
 
         public string Words => string.Join('\n', ((Label[])[_name, _state, _next]).Where(line => line.Visible).Select(line => line.Text));
 
-        /// <param name="next">What one more click does, if it does anything.</param>
+        /// <param name="next">What one more click does, or why it does nothing. May be empty.</param>
         public void Say(string name, string state, string next)
         {
             (_name.Text, _state.Text, _next.Text) = (name, state, next);
