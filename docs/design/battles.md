@@ -36,8 +36,14 @@
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
   lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
   Only the rocks change the fight.
-- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected.
-  Whoever is hurt has a bar above the head. The dead stay where they fell. Rest the mouse on somebody to read who it is.
+- Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. A
+  squad that has lost health has one bar above its heads, and everybody in the squad under the mouse a bar of their own.
+  The dead stay where they fell. Rest the mouse on somebody to read who it is.
+- Every squad has a card above the orders, those of the player at the left and the others at the right. It shows how many
+  are left, their health and mana, and for squads of the player a sign for what they have been told. Whoever has fallen
+  lies under a cross, and whoever has left the field is pale. A click on a card selects, with Shift in addition to the
+  others, a right-click on the card of an enemy attacks, and an aimed spell can be cast there. Two clicks move the view to
+  the squad. The mouse on a card lights up the squad on the field, and the other way round.
 - What the selected squads have been told shows on the ground: a white line of dashes to where they go, a red one to those
   whom they attack, a golden one to the target of a spell, and a grey one to the edge where they leave. The rings of those
   whom they go for are red or golden. A shield stands above a squad that holds its place. While the battle is paused, the
