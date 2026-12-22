@@ -104,36 +104,48 @@ internal sealed class Brush
     /// <param name="corners">More of them make it rounder.</param>
     public void Hull(ReadOnlySpan<Ball> balls, Color color, float wider = 0, int corners = 12, bool isFlat = false)
     {
-        Vector2[] circle = Circles[corners];
-        int first = _points.Count;
-        Vector2 sum = Vector2.Zero;
-        foreach (Vector2 way in circle)
+        // A large battle paints ten thousand skins for each picture. So nothing here is worked out twice, and the lists grow once.
+        Span<(Vector2 At, float Radius)> discs = stackalloc (Vector2, float)[balls.Length];
+        for (int ball = 0; ball < balls.Length; ball++)
         {
-            Vector2 farthest = default;
+            discs[ball] = (Ground.ToView(balls[ball].At), (balls[ball].Radius * Ground.Unit) + wider);
+        }
+
+        ReadOnlySpan<Vector2> circle = Circles[corners];
+        (int first, int start) = (_points.Count, _corners.Count);
+        CollectionsMarshal.SetCount(_points, first + corners + 1);
+        CollectionsMarshal.SetCount(_colors, first + corners + 1);
+        CollectionsMarshal.SetCount(_corners, start + (3 * corners));
+        Span<Vector2> points = CollectionsMarshal.AsSpan(_points)[first..];
+        Span<Color> colors = CollectionsMarshal.AsSpan(_colors)[first..];
+        Span<int> triangles = CollectionsMarshal.AsSpan(_corners)[start..];
+        Vector2 sum = Vector2.Zero;
+        for (int corner = 0; corner < circle.Length; corner++)
+        {
+            Vector2 way = circle[corner];
+            int farthest = 0;
             float most = float.MinValue;
-            foreach (Ball ball in balls)
+            for (int disc = 0; disc < discs.Length; disc++)
             {
-                Vector2 point = Ground.ToView(ball.At) + (way * ((ball.Radius * Ground.Unit) + wider));
-                float far = point.Dot(way);
+                float far = (discs[disc].At.X * way.X) + (discs[disc].At.Y * way.Y) + discs[disc].Radius;
                 if (far > most)
                 {
-                    (most, farthest) = (far, point);
+                    (most, farthest) = (far, disc);
                 }
             }
 
-            _points.Add(_origin + (farthest * _size));
+            Vector2 point = discs[farthest].At + (way * discs[farthest].Radius);
             float light = isFlat ? 0 : way.Dot(Light);
-            _colors.Add(light > 0 ? color.Lightened(0.22f * light) : color.Darkened(-0.42f * light));
-            sum += farthest;
+            points[corner] = _origin + (point * _size);
+            colors[corner] = light > 0 ? color.Lightened(0.22f * light) : light < 0 ? color.Darkened(-0.42f * light) : color;
+            sum += point;
+            triangles[3 * corner] = first + corner;
+            triangles[(3 * corner) + 1] = corner + 1 < corners ? first + corner + 1 : first;
+            triangles[(3 * corner) + 2] = first + corners;
         }
 
-        int middle = _points.Count;
-        _points.Add(_origin + (sum / corners * _size));
-        _colors.Add(color);
-        for (int corner = 0; corner < corners; corner++)
-        {
-            Triangle(first + corner, first + ((corner + 1) % corners), middle);
-        }
+        points[corners] = _origin + (sum / corners * _size);
+        colors[corners] = color;
     }
 
     /// <summary>A shape around a point, whose colours flow into each other. All in points of the view, in order around it.</summary>
