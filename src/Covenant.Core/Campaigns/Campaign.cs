@@ -535,6 +535,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int defenderStrength = StrengthOf(defenders);
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
+        List<SquadLeft> left = [.. attacker.Squads.Concat(defenders).Select(squad => new SquadLeft(squad.Id, squad.FigureHealth.Count, squad.FigureHealth.Sum()))];
         foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
@@ -564,7 +565,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             _ => null,
         });
         _events.Add(new BattleResolved(
-            attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot));
+            attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot, left));
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
         if (attacker.Squads.Count > 0 && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)

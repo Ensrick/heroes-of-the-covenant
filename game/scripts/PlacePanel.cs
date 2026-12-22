@@ -94,7 +94,7 @@ internal sealed partial class PlacePanel : VBoxContainer
             + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.");
         while (_guards.GetChildCount() < site.Guards.Count)
         {
-            _guards.AddChild(new SquadCard(isChoice: false));
+            _guards.AddChild(new SquadCard(isChoice: false, isLarge: false));
         }
 
         for (int number = 0; number < _guards.GetChildCount(); number++)

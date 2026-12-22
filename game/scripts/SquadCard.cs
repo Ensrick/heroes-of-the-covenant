@@ -4,7 +4,7 @@ namespace Covenant.Game;
 
 /// <summary>What a card shows of a squad.</summary>
 /// <param name="Figures">How many are left, or 0 for somebody who is always alone.</param>
-/// <param name="Health">From 0 to 1.</param>
+/// <param name="Health">From 0 to 1. Whoever has none left has fallen.</param>
 /// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
 internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
 
@@ -12,7 +12,8 @@ internal readonly record struct SquadState(Person Person, int Level, int Figures
 /// A squad: what it looks like, how many figures it has left and how well they are. In an army it stays down while the squad
 /// marches with the others, and a click leaves it behind or takes it along.
 /// </summary>
-/// <param name="isChoice">Whether a click changes anything. Cards that only show somebody are smaller.</param>
+/// <param name="isChoice">Whether a click changes anything.</param>
+/// <param name="isLarge">Whether there is room for the larger size.</param>
 internal sealed partial class SquadCard : Button
 {
     private const int FontSize = 13;
@@ -24,17 +25,18 @@ internal sealed partial class SquadCard : Button
     private SquadState _squad;
 
     private readonly bool _isChoice;
+    private readonly bool _isLarge;
 
-    public SquadCard(bool isChoice)
+    public SquadCard(bool isChoice, bool isLarge)
     {
-        _isChoice = isChoice;
+        (_isChoice, _isLarge) = (isChoice, isLarge);
         ToggleMode = isChoice;
         Disabled = !isChoice;
         FocusMode = FocusModeEnum.None;
 
         // Spears are longer than whoever holds them.
         ClipContents = true;
-        CustomMinimumSize = isChoice ? new Vector2(52, 72) : new Vector2(40, 54);
+        CustomMinimumSize = isLarge ? new Vector2(52, 72) : new Vector2(40, 54);
         foreach ((string state, string fill, string frame) in ((string, string, string)[])
             [("normal", "17181c", "3f434c"), ("hover", "2a2f39", "8793a8"), ("pressed", "343c4b", "8793a8"), ("hover_pressed", "4b5a73", "dfe7f3"), ("disabled", "262b35", "3f434c")])
         {
@@ -59,12 +61,23 @@ internal sealed partial class SquadCard : Button
     {
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
         float bars = _squad.Mana is null ? 5 : 9;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isChoice ? 0.54f : 0.4f);
+        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), _isLarge ? 0.54f : 0.4f);
         _painter.Brush.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
             // Whoever stays behind stands in the dark.
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
+        }
+
+        if (_squad.Health <= 0)
+        {
+            DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.45f));
+            Vector2 middle = inside.GetCenter() - new Vector2(0, bars / 2);
+            foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6), (new Color("d8523f"), 3)])
+            {
+                DrawLine(middle - new Vector2(10, 10), middle + new Vector2(10, 10), color, width, antialiased: true);
+                DrawLine(middle - new Vector2(10, -10), middle + new Vector2(10, -10), color, width, antialiased: true);
+            }
         }
 
         Color health = _squad.Health > 0.66f ? new Color("6cc24a") : _squad.Health > 0.33f ? new Color("e0b13a") : new Color("d8523f");

@@ -49,6 +49,9 @@ public partial class Main : Node
     private TownScreen _townScreen = null!;
     private OverviewMap _overview = null!;
 
+    /// <summary>Both sides of the battle that waits for the player or was fought last, first the one of the player.</summary>
+    private Fighters[] _fighters = [];
+
     /// <summary>Stays here, out of sight, while the player tries the map in a game.</summary>
     private EditorScreen? _editor;
     private CanvasLayer _interface = null!;
@@ -1191,15 +1194,40 @@ public partial class Main : Node
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
         List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
+        (int ours, int theirs) = isOurAttack ? (attacker.Owner, campaign.OwnerAt(battle.Target)) : (campaign.OwnerAt(battle.Target), attacker.Owner);
+        _fighters =
+        [
+            FightersOf("Your side", isOurAttack ? attacker.Squads : defenders, ours),
+            FightersOf(theirs == Player.Nobody ? "The others" : _session.NameOf(theirs), isOurAttack ? defenders : attacker.Squads, theirs),
+        ];
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            (isOurAttack ? CompareStrength(attacker.Squads, defenders) : CompareStrength(defenders, attacker.Squads))
-                + "\nLead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
+            "Lead the fight yourself, or let your captains do it. Both follow the same rules and give the same experience."
                 + (isOurAttack || campaign.CanFlee(Battle.Defender) ? string.Empty : $"\n{NoWayOut}"),
             null,
+            Above(_fighters.Select(side => side.Show())),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
+    }
+
+    private Fighters FightersOf(string name, List<Squad> squads, int owner) => new(name, _session.View.StrengthOf(squads), [.. squads.Select(squad => new Fighter(
+        squad.Id,
+        squad.FigureHealth.Count,
+        squad.FigureHealth.Sum(),
+        StateOf(squad, owner),
+        Describe(squad, isLord: squad.Id == _session.View.State.Players[_session.HumanPlayer].Lord) + "\n"
+            + EffectText.Describe(_session.Content.Rules, _session.Content.Units[squad.Unit], squad.Level, default)))]);
+
+    private static ScrollContainer Above(IEnumerable<Control> parts)
+    {
+        VBoxContainer column = new();
+        foreach (Control part in parts)
+        {
+            column.AddChild(part);
+        }
+
+        return Widgets.Scroll(column);
     }
 
     private void BeginBattle(int side, (int Attacker, int Defender) owners)
@@ -1274,13 +1302,14 @@ public partial class Main : Node
         string title = battle.Outcome == BattleOutcome.Stalemate ? "No decision"
             : (battle.Outcome == BattleOutcome.AttackerWins) == wasOurAttack ? "Victory"
             : "Defeat";
+        Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
+        Dictionary<int, int> levels = result.Events.OfType<SquadLevelled>().GroupBy(level => level.Squad).ToDictionary(squad => squad.Key, squad => squad.Last().Level);
+
         if (battle.Outcome != BattleOutcome.Stalemate)
         {
             _sounds.Play(title == "Victory" ? SoundCue.Victory : SoundCue.Defeat);
         }
 
-        int levels = result.Events.OfType<SquadLevelled>()
-            .Count(level => _session.HumanArmies.Any(army => army.Squads.Exists(squad => squad.Id == level.Squad)));
         string[] lines =
         [
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
@@ -1288,9 +1317,8 @@ public partial class Main : Node
             .. DescribeFinds(result),
             .. result.Events.Select(Rumour).OfType<string>(),
             .. FollowerNews.Describe(_session, result.Events),
-            levels > 0 ? $"Squads that gained a level: {levels}." : string.Empty,
         ];
-        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, ("Continue", GoOn));
+        _dialog.Ask(title, string.Join('\n', lines.Where(line => line.Length > 0)), GoOn, Above(_fighters.Select(side => side.ShowWith(left, levels))), ("Continue", GoOn));
     }
 
     /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
@@ -1962,7 +1990,7 @@ public partial class Main : Node
     private void AddSquadCard()
     {
         int number = _squads.GetChildCount();
-        SquadCard card = new(isChoice: true);
+        SquadCard card = new(isChoice: true, isLarge: true);
         card.Toggled += isMarching => Take(number, isMarching);
         _squads.AddChild(card);
     }
