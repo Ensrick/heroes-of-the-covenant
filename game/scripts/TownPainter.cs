@@ -56,6 +56,9 @@ internal sealed class TownPainter
     /// <summary>The bare earth of plots where nothing stands yet, which is on the ground.</summary>
     private readonly List<(int Lot, int Plot, int From, int To)> _squares = [];
     private readonly List<(int Lot, int Plot, Rect2 Place)> _buildings = [];
+
+    /// <summary>Those whom a content pack shows in pictures, and how much was painted before each of them.</summary>
+    private readonly List<(int Mark, Still Still, Vector2 Foot)> _stills = [];
     private Vector2 _origin;
     private float _scale = 1;
     private bool _isVillage;
@@ -70,8 +73,22 @@ internal sealed class TownPainter
     /// <summary>The land, the streets and the lots.</summary>
     public Brush Under => _ground;
 
+    /// <summary>For the test.</summary>
+    internal int Stills => _stills.Count;
+
     /// <summary>What stands on it.</summary>
-    public Brush Over => _things;
+    public void DrawOver(CanvasItem item)
+    {
+        int from = 0;
+        foreach ((int mark, Still still, Vector2 foot) in _stills)
+        {
+            _things.DrawOn(item.GetCanvasItem(), (from, mark));
+            item.DrawTextureRect(still.Texture, new Rect2(foot - (still.Feet * _scale * PersonSize), still.Size * _scale * PersonSize), tile: false);
+            from = mark;
+        }
+
+        _things.DrawOn(item.GetCanvasItem(), (from, _things.Mark));
+    }
 
     /// <summary>Every building on the lots, and what it covers of the screen.</summary>
     public IReadOnlyList<(int Lot, int Plot, Rect2 Place)> Buildings => _buildings;
@@ -87,7 +104,7 @@ internal sealed class TownPainter
     /// <param name="guards">Those who stand at the keep and at the walls.</param>
     public void Paint(
         Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, HouseShape houses, Color owner,
-        PlaceShape shape, int followers, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards)
+        PlaceShape shape, int followers, IReadOnlyList<LookDef> people, IReadOnlyList<Person> guards)
     {
         bool hasKeep = shape == PlaceShape.Castle;
         _isVillage = shape == PlaceShape.Village;
@@ -96,6 +113,7 @@ internal sealed class TownPainter
         _parts.Clear();
         _squares.Clear();
         _buildings.Clear();
+        _stills.Clear();
         (_origin, _scale, _houses, _scenery.Houses) = (origin, scale, houses, houses);
         _ground.Move(origin, scale);
         _things.Move(origin, scale);
@@ -462,14 +480,14 @@ internal sealed class TownPainter
 
     /// <summary>People stand around the well. Guards stand before the keep, or where the main street leaves a town without one, and then on both sides of the gate at the front.</summary>
     private void AddPeople(
-        TownPlan plan, bool hasKeep, IReadOnlyList<LookDef> people, IReadOnlyList<LookDef> guards, Color owner, List<(float Depth, Action Draw)> things)
+        TownPlan plan, bool hasKeep, IReadOnlyList<LookDef> people, IReadOnlyList<Person> guards, Color owner, List<(float Depth, Action Draw)> things)
     {
         for (int number = 0; number < people.Count; number++)
         {
             uint hash = LandPainter.HashOf(number, 31);
             Vector2 way = Vector2.FromAngle((number * 2.4f) + (hash % 10 / 20f)) * (0.48f + (hash / 10 % 10 * 0.04f));
             Vector2 at = Ground.FromView(plan.Square + new Vector2(0, -8)) + way;
-            Add(people[number], Ground.ToView(at.X, at.Y), hash % 628 / 100f);
+            Add(new Person(people[number], owner), Ground.ToView(at.X, at.Y), hash % 628 / 100f);
         }
 
         for (int number = 0; number < guards.Count; number++)
@@ -480,13 +498,19 @@ internal sealed class TownPainter
             Add(guards[number], post, Mathf.Pi / 4);
         }
 
-        void Add(LookDef look, Vector2 view, float facing)
+        void Add(Person person, Vector2 view, float facing)
         {
             Vector2 at = Ground.FromView(view);
             things.Add((at.X + at.Y, () =>
             {
+                if (person.Still is { } still)
+                {
+                    _stills.Add((_things.Mark, still, _origin + (view * _scale)));
+                    return;
+                }
+
                 _things.Move(_origin + (view * _scale), _scale * PersonSize);
-                _figures.Draw(look, new FigurePose { Facing = facing, Breath = facing }, Vector2.Zero, owner);
+                _figures.Draw(person.Look, new FigurePose { Facing = facing, Breath = facing }, Vector2.Zero, person.Cloth);
                 _things.Move(_origin, _scale);
             }));
         }
