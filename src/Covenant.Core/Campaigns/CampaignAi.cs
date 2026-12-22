@@ -134,8 +134,10 @@ public static class CampaignAi
         string? focus = FocusOf(campaign, player);
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
 
-        // Whom a people calls shows who they are, so now and then it wants nothing else. That comes on top of its own branch.
-        bool wantsCreatures = hasTroops && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
+        // Whom a people calls shows who they are, so now and then it wants nothing else. A second branch too early makes it much
+        // weaker, so its own one has to be complete.
+        bool hasBranch = focus is null || !towns.SelectMany(town => campaign.OffersAt(town)).Any(building => campaign.Content.WayTo(building)[0].Id == focus);
+        bool wantsCreatures = hasTroops && hasBranch && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
         Project[] projects = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false
                 && (focus is null || !BringsTroops(project) || campaign.Content.WayTo(project.Building)[0].Id == focus || (wantsCreatures && LeadsToCreatures(project))))];
