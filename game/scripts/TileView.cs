@@ -603,7 +603,7 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>The foot of the name of a place, below its nearest corner.</summary>
-    private static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 14;
+    protected static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 14;
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {

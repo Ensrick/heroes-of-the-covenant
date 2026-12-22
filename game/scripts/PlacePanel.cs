@@ -107,7 +107,7 @@ internal sealed partial class PlacePanel : VBoxContainer
                 Squad guard = site.Guards[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
-                card.TooltipText = $"{unit.Name}, level {guard.Level}\n{EffectText.Describe(campaign.Content.Rules, unit, guard.Level, default)}";
+                card.TooltipText = EffectText.Describe(campaign.Content.Rules, unit, guard.Level, default);
             }
         }
 
@@ -147,9 +147,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)));
         }
 
-        if (site.Buildings.Count > 0 && !isOurs)
+        // A captured town keeps buildings that its new owner could not build, and they cost as much as before.
+        BuildingDef[] untold = [.. isOurs ? campaign.BuildingsAt(site).Except(campaign.BuildingsFor(site)) : campaign.BuildingsAt(site)];
+        if (untold.Length > 0)
         {
-            lines.Add("Built: " + string.Join(", ", campaign.BuildingsAt(site).GroupBy(building => content.Districts[building.District].Name)
+            lines.Add((isOurs ? "Also built: " : "Built: ") + string.Join(", ", untold.GroupBy(building => content.Districts[building.District].Name)
                 .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
