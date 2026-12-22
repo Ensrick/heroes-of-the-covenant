@@ -287,14 +287,14 @@ These are the blends:
 - Order and Chaos are ready-made: pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
 - One window before a game asks for everything: who you are, who each of your rivals is, how many there are in a random
   world, and how hard it shall be. Every faction has six lists: Faith 1, Faith 2, primary, secondary and tertiary race,
-  and culture. For a rival each of them can say "Any", which is different in every game. The window says what your choice
-  brings, and explains the spells while the mouse rests on it.
+  and culture. For a rival each of them can say "Any", which is different in every game. The lists for the rivals open
+  with a button, and until then one line says whom you meet.
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
 - Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
   in for those of the designer.
-- The same window shows the creatures and the spells of your faction. Each of them says what it does while the mouse
-  points at it.
+- The same window shows your lord and your first army in front of a castle of your culture, the creatures that can join
+  you, and your spells. Each of them says what it does while the mouse points at it.
 - Any other faction is named after its faith and wears the colour of it. Each faith has a colour of its own and a line
   that says what it is about, both stand-ins. If that name or that colour is taken, the faction gets the culture or the
   race before its name, and another colour. The window before a game shows that already.

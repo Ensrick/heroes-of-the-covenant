@@ -23,8 +23,9 @@ and maps carry their own format versions.
   lords who have lost lie on the ground.
 - Each of the 36 faiths has a colour of its own and says what it is about. Before, many of them wore nearly the same mix.
   The lord and the heroes of a people look like its first race: those of dwarves are short, broad and bearded.
-- The window before a game shows the creatures and the spells of your faction with a small picture each. What they do
-  stands beside the mouse, and the window says which spells hurt your troops more or less.
+- The window before a game shows your people: your lord and your first army in front of a castle of your culture, and the
+  creatures that can join you. What they and your spells do stands beside the mouse, and the window says which spells hurt
+  your troops more or less. Whom you meet is one line, with the lists for your rivals behind a button.
 - Every spell looks like its element: light, wild lightning, thorns, smoke, flames, rocks, ice or a storm. The buttons
   show a sign of it, too.
 - A frame and a line of text say that a battle is paused, and why it has stopped by itself at the first blow.
@@ -32,8 +33,7 @@ and maps carry their own format versions.
   "Continue" goes on with the game that was saved last. The options and the controls are there, too.
 - One window asks for everything before a game, instead of up to five questions one after the other. Faith, races and
   culture are lists, for you and for each of your rivals, so that each of the 108 factions can meet any other, on maps
-  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The lord of your faction stands beside what it
-  brings. The game remembers what you chose the last time.
+  too. "Any" leaves a choice to luck, and "Surprise me" chooses for you. The game remembers what you chose the last time.
 - Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
   has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
   a turn ends, the window stands at one side and leaves in sight what it is about.
