@@ -50,11 +50,8 @@ internal static class EffectText
     public static string Describe(GameContent content, FactionDef faction)
     {
         string[] races = [.. faction.Races.Distinct().Select(race => content.Races[race].Adjective)];
-        string[] creatures =
-        [
-            .. content.RecruitsOf(faction).Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).Select(unit => unit.Name),
-        ];
-        string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
+        FaithDef faith = content.Faiths[faction.Faith];
+        ILookup<int, string> resistance = content.ResistanceOf(faction).Where(entry => entry.Value != 0).ToLookup(entry => entry.Value, entry => content.Elements[entry.Key].Name);
         (string Who, SquadChange Change)[] changes =
         [
             .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"Your culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
@@ -63,14 +60,25 @@ internal static class EffectText
         ];
         string[] lines =
         [
+            .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
+            .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt your troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             $"You recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
-            creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
-            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells.",
         ];
         return string.Join('\n', lines);
     }
+
+    /// <summary>What a unit can do for a faction, and what has to stand in a town before it comes.</summary>
+    public static string Explain(GameContent content, FactionDef faction, UnitDef unit) =>
+        $"{Describe(content.Rules, unit, level: 1, default, changes: content.ChangesOf(faction, unit))}\n{Needs(content, unit.Building, unit.District)}";
+
+    /// <summary>What a spell does at the first level, and what has to stand in a town before anybody knows it.</summary>
+    public static string Explain(GameContent content, SpellDef spell) =>
+        $"{spell.Name}, {spell.Mana} mana\n{Describe(spell, strength => strength)}\n{Needs(content, spell.Building, district: null)}";
+
+    private static string Needs(GameContent content, string? building, string? district) =>
+        building is not null ? $"Needs: {content.Buildings[building].Name}" : district is not null ? $"Needs: {content.Districts[district].Name}" : "Needs no building";
 
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>
     public static string Describe(GameContent content, FactionDef people, Attitude attitude) => content.Rules.Surcharges.For(attitude) switch

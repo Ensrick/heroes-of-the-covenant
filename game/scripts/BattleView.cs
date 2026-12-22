@@ -218,7 +218,7 @@ public partial class BattleView : Node2D
         _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
-            PicturesOf(battle.SquadOf(figure.Id))))];
+            LookOf(battle.SquadOf(figure.Id)), PicturesOf(battle.SquadOf(figure.Id))))];
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites();
@@ -235,7 +235,9 @@ public partial class BattleView : Node2D
         ShowEveryone();
     }
 
-    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.CultureOf(OwnerOf(squad.Side)));
+    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
+
+    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
 
     public override void _Ready()
     {
