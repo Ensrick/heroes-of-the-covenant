@@ -105,6 +105,8 @@ internal sealed partial class SmokeTest
         await ClickOn(near, with: MouseButton.Right);
         await ClickOn(near, with: MouseButton.Right);
         Check(session.HumanArmies.First().Position == home && session.View.IsExplored(session.View.Map.Grid.PointAt(0)), "no army marches any more, and whoever tries it still sees everything");
+        await Press(Key.F5);
+        Check(main.Message == "This game is over, so there is nothing to save.", $"nobody saves a game that is over, not \"{main.Message}\"");
         await Press(Key.Space);
         CheckTitle("You have won");
         if (pictures.Length > 0)
