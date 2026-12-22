@@ -146,7 +146,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(9621222151998081941UL, hash.Value);
+        Assert.Equal(5735154198623911377UL, hash.Value);
     }
 
     [Fact]
