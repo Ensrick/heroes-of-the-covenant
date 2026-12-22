@@ -38,6 +38,9 @@ public partial class Main : Node
     // Null on the start screen, before the first game.
     private GameSession _session = null!;
     private WorldView _world = null!;
+
+    /// <summary>What lies behind the first menu, until a game begins.</summary>
+    private StartPicture? _picture;
     private BattleView? _battleView;
     private TownScreen _townScreen = null!;
 
@@ -325,6 +328,8 @@ public partial class Main : Node
             _editor.IsOpen = false;
         }
 
+        _picture?.QueueFree();
+        _picture = null;
         _world?.QueueFree();
         _battleView?.QueueFree();
         _battleView = null;
@@ -344,12 +349,23 @@ public partial class Main : Node
     {
         if (_session is null)
         {
+            ShowPicture();
             _menu.ChooseWorld("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
             return;
         }
 
         RefreshWorld();
         TellNews(LeadOn);
+    }
+
+    private void ShowPicture()
+    {
+        if (_picture is null && StartPicture.TryMake() is { } picture)
+        {
+            AddChild(_picture = picture);
+        }
+
+        _picture?.Show();
     }
 
     private void LeadOn()
@@ -1287,6 +1303,7 @@ public partial class Main : Node
             _topBar.Hide();
         }
 
+        _picture?.Hide();
         _editor!.IsOpen = true;
     }
 
