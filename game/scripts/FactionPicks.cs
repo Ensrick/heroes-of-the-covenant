@@ -112,6 +112,7 @@ internal sealed partial class FactionTable : GridContainer
     public FactionTable()
     {
         Columns = FactionPicks.Names.Count + 1;
+        AddThemeConstantOverride("h_separation", 8);
         foreach (string name in FactionPicks.Names.Prepend(string.Empty))
         {
             Label heading = new() { Text = name };
