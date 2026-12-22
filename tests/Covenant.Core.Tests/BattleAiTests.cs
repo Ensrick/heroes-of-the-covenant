@@ -51,6 +51,77 @@ public class BattleAiTests
         Assert.Contains(battle.Squads[0].Figures, figure => figure.ShotsLeft < 10);
     }
 
+    /// <summary>Whoever ran to meet the enemy one after the other also died one after the other.</summary>
+    [Fact]
+    public void Riders_wait_for_those_on_foot_until_the_enemy_is_near()
+    {
+        Battle battle = Start([BattleTests.Riders, Heavy, BattleTests.Riders], [Heavy, Heavy]);
+        PlayWhile(battle, () =>
+        {
+            if (battle.Squads.Take(3).Any(battle.IsNear))
+            {
+                return false;
+            }
+
+            Assert.All(new[] { 0, 2 }, riders => Assert.InRange(battle.Squads[riders].Centre.X - battle.Squads[1].Centre.X, -4000, 4000));
+            return true;
+        });
+        Assert.False(battle.IsOver);
+        PlayWhile(battle, () => !battle.Squads.Any(squad => squad.Figures.Any(figure => figure.Victim >= 0)));
+        Assert.All(battle.Squads.Take(3), squad => Assert.Equal((OrderKind.Attack, 0), (squad.Order.Kind, squad.Pace)));
+    }
+
+    [Fact]
+    public void Defenders_let_the_attackers_come()
+    {
+        Battle battle = Start([Heavy, Heavy], [Heavy, BattleTests.Riders]);
+        BattlePoint[] places = [.. battle.Squads.Skip(2).Select(squad => squad.Centre)];
+        PlayWhile(battle, () =>
+        {
+            if (battle.Squads.Skip(2).Any(battle.IsNear))
+            {
+                return false;
+            }
+
+            Assert.Equal(places, battle.Squads.Skip(2).Select(squad => squad.Centre));
+            return true;
+        });
+        Assert.False(battle.IsOver);
+
+        // As soon as one of them can be reached, all of them fight.
+        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind != OrderKind.Attack));
+        Assert.Contains(battle.Squads.Skip(2), battle.IsNear);
+    }
+
+    /// <summary>Whoever waited for somebody who shoots farther or more would only be shot.</summary>
+    [Fact]
+    public void Defenders_do_not_wait_under_the_arrows_of_others()
+    {
+        Assert.True(Attacks([Bows], [Heavy]));
+        Assert.True(Attacks([Bows, Bows], [Bows, Heavy]));
+        Assert.True(Attacks([Bows with { Ranged = Bows.Ranged! with { Range = 7000, Attack = 50 } }], [Bows, Heavy]));
+        Assert.False(Attacks([Bows, Heavy], [Bows, Heavy]));
+        Assert.False(Attacks([Heavy, Heavy], [Bows, Heavy]));
+
+        static bool Attacks(UnitDef[] attackers, UnitDef[] defenders)
+        {
+            Battle battle = Start(attackers, defenders);
+            new BattleAi(Battle.Defender).Act(battle);
+            return battle.Squads.Any(squad => squad.Side == Battle.Defender && squad.Order.Kind == OrderKind.Attack);
+        }
+    }
+
+    /// <summary>They get away from whoever comes too close, so they need nobody beside them.</summary>
+    [Fact]
+    public void Mounted_archers_wait_for_nobody()
+    {
+        UnitDef mounted = Bows with { Role = UnitRole.Cavalry, Speed = 3300 };
+        Battle battle = Start([mounted, Heavy], [Heavy]);
+        PlayWhile(battle, () => battle.Tick < 2 * Battle.TicksPerSecond);
+        Assert.True(battle.Squads[0].Centre.X - battle.Squads[1].Centre.X > 0);
+        Assert.Equal(0, battle.Squads[0].Pace);
+    }
+
     [Fact]
     public void Simulated_battles_tell_what_a_unit_is_worth()
     {

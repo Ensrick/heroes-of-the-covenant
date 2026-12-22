@@ -35,7 +35,8 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
         new("Automatic", side => new BattleAi(side).Act),
         new("each squad attacks the closest enemy", side => battle => LookAfter(battle, side, idle => AttackClosest(battle, idle))),
         new("all attack the same enemy", side => battle => LookAfter(battle, side, _ => AttackTogether(battle, side))),
-        new("all go in among the enemies", side => battle => LookAfter(battle, side, idle => GoIn(battle, side, idle))),
+        new("all advance among the enemies", side => battle => LookAfter(battle, side, idle => GroupOrder.Advance(battle, idle, MiddleOf([.. Enemies(battle, side)])))),
+        new("all walk in among the enemies", side => battle => LookAfter(battle, side, idle => GroupOrder.Move(battle, idle, MiddleOf([.. Enemies(battle, side)])))),
         new("wait, then Automatic", side => WaitForThem(new BattleAi(side), side)),
         new("no order at all", _ => _ => { }),
     ];
@@ -176,23 +177,9 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
     {
         BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side && squad.IsActive)];
         BattlePoint middle = MiddleOf(squads);
-        BattleSquad target = squads.Where(squad => squad.Order.Kind == OrderKind.Attack).Select(squad => battle.Squads[squad.Order.TargetSquad]).FirstOrDefault(enemy => enemy.IsActive)
+        BattleSquad target = squads.Where(squad => squad.Told.Kind == OrderKind.Attack).Select(squad => battle.Squads[squad.Told.TargetSquad]).FirstOrDefault(enemy => enemy.IsActive)
             ?? Enemies(battle, side).MinBy(enemy => enemy.Centre.SquaredDistanceTo(middle))!;
-        foreach (BattleSquad squad in squads.Where(squad => squad.Order.Kind != OrderKind.Cast && squad.Order != SquadOrder.AttackSquad(target.Index)))
-        {
-            battle.Give(new BattleCommand(side, squad.Index, SquadOrder.AttackSquad(target.Index)));
-        }
-    }
-
-    /// <summary>One right-click on the ground in the middle of the enemies.</summary>
-    private static void GoIn(Battle battle, int side, IReadOnlyList<BattleSquad> squads)
-    {
-        BattlePoint goal = MiddleOf([.. Enemies(battle, side)]);
-        BattlePoint middle = MiddleOf(squads);
-        foreach (BattleSquad squad in squads)
-        {
-            battle.Give(new BattleCommand(side, squad.Index, SquadOrder.MoveTo(new BattlePoint(goal.X + squad.Centre.X - middle.X, goal.Y + squad.Centre.Y - middle.Y))));
-        }
+        GroupOrder.Attack(battle, [.. squads.Where(squad => squad.Told != SquadOrder.AttackSquad(target.Index))], target);
     }
 
     private static Action<Battle> WaitForThem(BattleAi captains, int side)

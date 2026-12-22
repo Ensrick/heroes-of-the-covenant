@@ -44,7 +44,7 @@ public sealed partial class Battle
 
     /// <summary>
     /// Every step adds to the momentum. A turn keeps the part that points in the new direction, so a wide curve
-    /// costs little, and a sharp one almost everything. Without a step nothing is left.
+    /// costs little, and a sharp one almost everything. Without a step nothing is left. A slow ride beside others gives none.
     /// </summary>
     private void GatherMomentum(BattleSquad squad, BattleFigure rider, (int X, int Y) step)
     {
@@ -58,7 +58,7 @@ public sealed partial class Battle
         long lastSquared = ((long)last.X * last.X) + ((long)last.Y * last.Y);
         long along = ((long)step.X * last.X) + ((long)step.Y * last.Y);
         int kept = along > 0 ? FixedMath.MulDiv(rider.Momentum, along, FixedMath.Sqrt(squared * lastSquared)) : 0;
-        rider.Momentum = Math.Min(charge.RunUp, kept + (int)FixedMath.Sqrt(squared));
+        rider.Momentum = IsInStep(squad) ? 0 : Math.Min(charge.RunUp, kept + (int)FixedMath.Sqrt(squared));
         rider.Heading = step;
         if (!IsCharging(rider))
         {
