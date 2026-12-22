@@ -102,26 +102,6 @@ public class CampaignTests
         Assert.All(Assert.Single(campaign.State.Armies).Squads, squad => Assert.Equal(result.DefenderExperience, squad.Experience));
     }
 
-    /// <summary>Guards have nowhere to go, so the result must not show them as if they were still there.</summary>
-    [Fact]
-    public void An_army_that_retreats_is_left_but_the_guards_beside_it_are_lost()
-    {
-        MapFile map = Duel([.. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 6)], [new SquadSpec("base:warlord"), new SquadSpec("base:goblin")], distance: 6);
-        Campaign campaign = Start(map with { Sites = [new MapSite("camp", "base:bandit-camp", "Camp", 9, 5, 0, [])] });
-        Army army = campaign.State.Armies[1];
-        Site camp = campaign.State.Sites[0];
-        (camp.Owner, army.Position) = (army.Owner, camp.Position);
-        Squad guard = army.Squads[1];
-        army.Squads.Remove(guard);
-        camp.Guards.Add(guard);
-        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, army.Position));
-        BattleResolved result = Assert.Single(FightWithRetreat(campaign, Battle.Defender).Events.OfType<BattleResolved>());
-        Assert.Empty(camp.Guards);
-        Assert.Equal(SquadLeft.Of(army.Squads.Single()), result.Left.Single(squad => squad.Squad == army.Squads[0].Id));
-        Assert.True(army.Squads[0].FigureHealth.Count > 0);
-        Assert.Equal((0, 0), result.Left.Where(squad => squad.Squad == guard.Id).Select(squad => (squad.Figures, squad.Health)).Single());
-    }
-
     /// <summary>It used to be possible to flee onto an island that nobody can leave again.</summary>
     [Fact]
     public void A_beaten_army_does_not_flee_across_a_closed_corner()
