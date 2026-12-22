@@ -184,7 +184,7 @@ public partial class WorldView : TileView
         TerrainDef terrain = view.Map.TerrainAt(tile);
         return new Land(
             _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
-            view.IsInSight(tile) ? 0 : Fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored);
+            view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze);
     }
 
     internal override IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks =>
