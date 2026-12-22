@@ -4,60 +4,43 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// What a faction brings to a game, beside a picture of its lord, for whoever thinks about leading it: what it is about, and
-/// all its creatures and spells, each of which explains itself under the mouse.
+/// What a faction brings to a game, for whoever thinks about leading it: a picture of its people and its creatures, what it is
+/// about, and all its spells. Everything in it explains itself under the mouse.
 /// </summary>
-internal sealed partial class FactionSummary : HBoxContainer
+internal sealed partial class FactionSummary : VBoxContainer
 {
     private const int NameSize = 14;
     private readonly GameContent _content;
-    private readonly Stills _stills;
+    private readonly FactionScene _scene;
     private readonly Label _text = new()
     {
         AutowrapMode = TextServer.AutowrapMode.WordSmart,
         CustomMinimumSize = new Vector2(560, 0),
         SizeFlagsHorizontal = SizeFlags.ExpandFill,
     };
-    private readonly HFlowContainer _creatures = Row();
     private readonly HFlowContainer _spells = Row();
-    private Portrait? _lord;
 
     public FactionSummary(GameContent content, Stills stills)
     {
-        (_content, _stills) = (content, stills);
-        VBoxContainer all = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        all.AddChild(_text);
-        all.AddChild(_creatures);
-        all.AddChild(_spells);
-        AddChild(all);
+        _content = content;
+        AddChild(_scene = new FactionScene(content, stills));
+        AddChild(_text);
+        AddChild(_spells);
     }
 
     /// <summary>Whom it describes.</summary>
     public FactionDef? Faction { get; private set; }
 
+    /// <summary>Everybody and everything that explains itself: the first army, the creatures and then the spells.</summary>
+    public IReadOnlyList<Control> Explained => [.. _scene.Figures, .. _spells.GetChildren().OfType<HBoxContainer>()];
+
+    /// <param name="army">What the faction starts with.</param>
     public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army)
     {
         Faction = faction;
+        _scene.Show(faction, army);
         _text.Text = EffectText.Describe(_content, faction);
-        Fill(_creatures, "Creatures", _content.CreaturesOf(faction).Select(unit => Thing(unit.Name, EffectText.Explain(_content, faction, unit), PictureOf(faction, unit))));
         Fill(_spells, "Spells", _content.SpellsOf(faction.Faith).Select(spell => Thing(spell.Name, EffectText.Explain(_content, spell), new SpellSign(_content.Elements[spell.Element]))));
-        Person? first = Lords.Of(_content, faction, army, _stills);
-        if (first is { } lord)
-        {
-            if (_lord is null)
-            {
-                AddChild(_lord = new Portrait(lord, largest: 1) { CustomMinimumSize = new Vector2(92, 104) });
-                MoveChild(_lord, 0);
-            }
-
-            _lord.Portray(lord);
-        }
-
-        // A people without a champion must not show the lord of those chosen before. The room for one stays, so that nothing jumps.
-        if (_lord is not null)
-        {
-            _lord.Modulate = first is null ? Colors.Transparent : Colors.White;
-        }
     }
 
     private static HFlowContainer Row()
@@ -100,12 +83,6 @@ internal sealed partial class FactionSummary : HBoxContainer
         label.AddThemeFontSizeOverride("font_size", NameSize);
         label.AddThemeColorOverride("font_color", color);
         return label;
-    }
-
-    private Portrait PictureOf(FactionDef faction, UnitDef unit)
-    {
-        Color cloth = new(faction.Color);
-        return new Portrait(new Person(_content.LookOf(unit, faction), cloth, _stills.Of(_content.PicturesOf(unit, faction), cloth)), largest: 0.45f) { CustomMinimumSize = new Vector2(40, 40) };
     }
 
     /// <summary>What the spells of an element look like, in small.</summary>

@@ -1683,14 +1683,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await Choose("Random world");
         await Photograph("new-game-window");
+        Check(Lists.Count() == 2 + FactionPicks.Names.Count && WordsInDialog().Contains("You meet Chaos."), "the lists for the rivals open only for whoever wants to choose them");
+        await Choose("Choose your rivals");
         Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        HBoxContainer[] explained = [.. Find<HBoxContainer>(Summary()).Where(thing => thing.TooltipText.Length > 0)];
-        Check(explained.Length == GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows every creature and every spell of the faction");
+        IReadOnlyList<Control> explained = Summary().Explained;
+        Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
+        await RestMouseOn(explained[5]);
+        await Photograph("creature-of-a-faction");
         await RestMouseOn(explained[^6]);
         Check(explained[^6].TooltipText.StartsWith("Flame, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
         await Photograph("spells-of-a-faith");
@@ -1710,6 +1714,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
         Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
+        Check(WordsInDialog().Contains("You meet Chaos and 2 whom luck decides about."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
@@ -1773,6 +1778,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Choose(world);
             if (world == "Random world")
             {
+                await Choose("Choose your rivals");
                 Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
                 Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse");
                 Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any");
@@ -1823,6 +1829,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Random world");
         Select(Lists.ElementAt(FactionPicks.Names.Count), "7");
         await Photograph("large-own-faction");
+        await Choose("Choose your rivals");
         await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
         await Choose("Back");
@@ -2686,7 +2693,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
 
     /// <summary>What the window before a game says about the faction of the player.</summary>
-    private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(HBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();
+    private FactionSummary Summary() => main.Dialog.FindChildren("*", nameof(VBoxContainer), recursive: true, owned: false).OfType<FactionSummary>().Single();
 
     /// <summary>All lists of a faction in the window before a random world. Between the player and the first rival are two others.</summary>
     /// <param name="row">0 is the player.</param>
