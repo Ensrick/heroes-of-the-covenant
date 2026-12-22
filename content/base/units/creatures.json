@@ -239,13 +239,13 @@
     "role": "creature",
     "building": "base:summoning-circle",
     "takesFollower": false,
-    "price": 210,
+    "price": 220,
     "needs": { "food": 8, "drink": 3, "crystal": 8 },
     "figures": 3,
-    "health": 3750,
+    "health": 3300,
     "armour": 10,
     "melee": {
-      "attack": 244,
+      "attack": 233,
       "intervalMs": 1200,
       "reach": 450,
       "force": 3000,
@@ -261,7 +261,7 @@
     "mass": 240,
     "march": 800,
     "strongAgainst": ["infantry"],
-    "look": { "body": "hound", "size": 12500, "girth": 17000, "skin": "4a3226", "mane": true },
+    "look": { "body": "hound", "size": 11000, "girth": 27000, "skin": "54382a", "mane": true },
     "glyph": "Bo",
     "follows": [
       { "culture": "base:celtic" }
@@ -373,13 +373,13 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 205,
+    "price": 200,
     "needs": { "crystal": 10 },
     "figures": 8,
     "health": 1500,
     "armour": 10,
     "melee": {
-      "attack": 122,
+      "attack": 128,
       "intervalMs": 1250,
       "reach": 450,
       "accuracy": 9000
@@ -423,7 +423,7 @@
     "mass": 1200,
     "march": 450,
     "strongAgainst": [],
-    "look": { "size": 21000, "girth": 10500, "skin": "6b4f36", "cloth": "57412d", "hair": "4f8a35", "mane": true },
+    "look": { "size": 23500, "girth": 8000, "skin": "6b4f36", "cloth": "57412d", "hair": "4f8a35", "mane": true },
     "glyph": "Wt",
     "follows": [
       { "faith": "base:life" },
@@ -438,10 +438,10 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 290,
+    "price": 305,
     "needs": { "food": 6, "drink": 3, "crystal": 12 },
     "figures": 2,
-    "health": 5700,
+    "health": 5400,
     "armour": 40,
     "melee": {
       "attack": 422,
@@ -454,7 +454,7 @@
     "ranged": null,
     "charge": {
       "runUp": 5000,
-      "impact": 1200
+      "impact": 1080
     },
     "speed": 3000,
     "radius": 500,
@@ -577,7 +577,7 @@
     "mass": 70,
     "march": 900,
     "strongAgainst": ["infantry"],
-    "look": { "body": "hound", "size": 13000, "skin": "e2571c" },
+    "look": { "body": "hound", "size": 13000, "girth": 8500, "skin": "e2571c" },
     "glyph": "Fh",
     "follows": [
       { "faith": "base:fire" },
