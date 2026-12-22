@@ -34,10 +34,20 @@ public enum Attitude
 
 /// <param name="Races">Races that fit this culture.</param>
 /// <param name="Houses">What its villages and towns look like.</param>
-public sealed record CultureDef(string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled);
+/// <param name="Customs">What it changes in battle, or null. More kinds of things that a culture changes can stand beside them.</param>
+public sealed record CultureDef(
+    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null);
+
+/// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
+/// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>
+public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 
 /// <param name="Traits">What sets its troops apart from those in the unit files. Null for the one race that has exactly those.</param>
-public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null)
+/// <param name="Deeper">
+/// What a faction that has picked it twice changes in battle about its troops of this race, and then, instead of that, what one
+/// changes that has picked it three times. Null if further picks change nothing.
+/// </param>
+public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null)
 {
     public string Adjective => Traits?.Adjective ?? Name;
 

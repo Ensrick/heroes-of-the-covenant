@@ -25,6 +25,15 @@ public sealed class BattleAi(int side)
     /// <summary>For this long a fight goes on as it is, so what lasts longer is worth no more.</summary>
     private const int TypicalFightMs = 15_000;
 
+    /// <summary>
+    /// In that time a squad does about as much harm as it is worth. But whoever comes later is missed only in part, because its
+    /// enemies wait for it as well. Counted at one part in this many, the computer does best with spells that change speed.
+    /// </summary>
+    private const int WorthOfTime = 4;
+
+    /// <summary>Whoever has kept their place for this long is not on the way to anybody.</summary>
+    private const int StandingMs = 500;
+
     public void Act(Battle battle)
     {
         if (battle.Tick % ThinkTicks != 0)
@@ -48,7 +57,8 @@ public sealed class BattleAi(int side)
     }
 
     /// <summary>Plays the rest of a battle with an AI on both sides. Automatic battles are exactly this.</summary>
-    public static void PlayOut(Battle battle)
+    /// <param name="watch">Is told everything that happens. It cannot change anything.</param>
+    public static void PlayOut(Battle battle, Action<BattleEvent>? watch = null)
     {
         BattleAi attacker = new(Battle.Attacker);
         BattleAi defender = new(Battle.Defender);
@@ -56,7 +66,10 @@ public sealed class BattleAi(int side)
         {
             attacker.Act(battle);
             defender.Act(battle);
-            battle.Step();
+            foreach (BattleEvent happened in battle.Step())
+            {
+                watch?.Invoke(happened);
+            }
         }
     }
 
@@ -157,15 +170,41 @@ public sealed class BattleAi(int side)
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
-            // A stronger squad makes others lose more, and a tougher one loses less itself.
-            long lasting = Math.Min(Battle.DurationOf(spell, squad), TypicalFightMs);
-            long more = dealt * change.Attack / FixedMath.Whole * lasting / 1_000_000;
-            long less = taken * change.Armour / Math.Max(50, 100 + squad.Armour + change.Armour) * lasting / 1_000_000;
+            // A stronger squad makes others lose more, and so does one that strikes faster. A tougher one loses less itself, and one
+            // that moves faster is there sooner.
+            SquadChange effect = squad.EffectOf(change);
+            int duration = Battle.DurationOf(spell, squad);
+            long lasting = Math.Min(duration, TypicalFightMs);
+            long more = dealt * (effect.Attack - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
+            long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
             long most = left * squad.Unit.Price / FullHealth(squad);
-            worth += (spell.Target == SpellTarget.Friend ? 1 : -1) * (more + Math.Clamp(less, -most, most));
+            long sooner = dealt > 0 || effect.Speed == 0 ? 0 : most * TimeSaved(battle, squad, effect.Speed, duration) / TypicalFightMs / WorthOfTime;
+            worth += (spell.Target == SpellTarget.Friend ? 1 : -1) * (more + Math.Clamp(less, -most, most) + Math.Clamp(sooner, -most, most));
         }
 
         return worth;
+    }
+
+    /// <summary>
+    /// How much sooner another speed brings a squad to its nearest enemy, in milliseconds. Below 0 it comes later. Whoever
+    /// stands still goes nowhere, however fast.
+    /// </summary>
+    /// <param name="speed">The change, in basis points of the present speed.</param>
+    private static long TimeSaved(Battle battle, BattleSquad squad, int speed, int duration)
+    {
+        if (squad.Figures.All(figure => !figure.IsAlive || figure.StandingMs >= StandingMs))
+        {
+            return 0;
+        }
+
+        BattlePoint centre = squad.Centre;
+        long nearest = FixedMath.Sqrt(battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive).Min(enemy => centre.SquaredDistanceTo(enemy.Centre)));
+        int reach = squad.HasShotsLeft && !squad.FightsHandToHand ? squad.Range : squad.Unit.Melee.Reach;
+        long way = Math.Max(0, nearest - reach - (2 * squad.Unit.Radius));
+
+        // For as long as the change lasts, or until the squad is there, it covers more ground or less.
+        long time = Math.Min(duration, way * 1000 / Math.Max(1, squad.Speed * (long)(FixedMath.Whole + speed) / FixedMath.Whole));
+        return time * speed / FixedMath.Whole;
     }
 
     /// <summary>

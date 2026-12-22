@@ -329,6 +329,9 @@ internal static class ContentChecks
     [
         .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
         .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
+        .. (culture.Customs ?? []).SelectMany(custom => CheckChange(culture.Id, "customs", custom.Change)),
+        .. (culture.Customs ?? []).Where(custom => custom.Role is { } role && !content.Units.Values.Any(unit => unit.Conventional && unit.Role == role))
+            .Select(custom => $"{culture.Id}: customs concern conventional troops, and none of them is of the role '{custom.Role}'."),
     ];
 
     private static IEnumerable<string> CheckRaces(IReadOnlyList<RaceDef> races)
@@ -348,6 +351,13 @@ internal static class ContentChecks
                 {
                     yield return problem;
                 }
+            }
+
+            foreach (string problem in race.Deeper is not { } deeper ? []
+                : deeper.Count != FactionDef.RacePicks - 1 ? [$"{race.Id}: deeper needs {FactionDef.RacePicks - 1} entries, one for each further pick."]
+                : deeper.SelectMany(change => CheckChange(race.Id, "deeper", change)))
+            {
+                yield return problem;
             }
         }
     }
@@ -490,8 +500,11 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
     [
-        .. content.Faiths.TryGetValue(spell.Faith, out FaithDef? faith) ? (string[])[] : [$"{spell.Id}: belongs to unknown faith '{spell.Faith}'."],
-        .. faith is null || faith.Elements.Contains(spell.Element) ? (string[])[] : [$"{spell.Id}: belongs to '{spell.Element}', which is not an element of its faith."],
+        .. spell.Faiths.Count > 0 ? (string[])[] : [$"{spell.Id}: no faith knows it."],
+        .. spell.Faiths.Count == spell.Faiths.Distinct().Count() ? (string[])[] : [$"{spell.Id}: names a faith twice."],
+        .. spell.Faiths.Where(faith => !content.Faiths.ContainsKey(faith)).Select(faith => $"{spell.Id}: unknown faith '{faith}' knows it."),
+        .. spell.Faiths.Where(faith => content.Faiths.TryGetValue(faith, out FaithDef? known) && !known.Elements.Contains(spell.Element))
+            .Select(faith => $"{spell.Id}: belongs to '{spell.Element}', which is not an element of '{faith}'."),
         .. CheckSource(spell.Id, spell.Building, content),
         .. InRange(spell.Id, "mana", spell.Mana, 1, 10_000),
         .. InRange(spell.Id, "castMs", spell.CastMs, 0, 20_000),
@@ -521,6 +534,8 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.armour", change.Armour, -300, 300),
+        .. InRange(id, $"{part}.interval", change.Interval, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.range", change.Range, -FixedMath.Whole, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>

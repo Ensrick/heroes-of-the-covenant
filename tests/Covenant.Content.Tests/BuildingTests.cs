@@ -183,7 +183,7 @@ public class BuildingTests
         Assert.Equal((0, 0), (first.Followers, second.Followers));
     }
 
-    /// <summary>Order and Chaos have spells and creatures for every step of the mages' guild.</summary>
+    /// <summary>They have spells and creatures for every step of the mages' guild.</summary>
     [Fact]
     public void A_ready_made_faction_has_a_use_for_every_building()
     {

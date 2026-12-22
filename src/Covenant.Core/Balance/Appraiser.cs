@@ -1,7 +1,13 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Balance;
+
+/// <summary>What all the mana of a caster is worth, in gold.</summary>
+/// <param name="Error">With other dice the gold would be different by about this much, more in one case of three.</param>
+/// <param name="Casts">How often each spell was cast in all battles together, by its id.</param>
+public sealed record ManaWorth(int Gold, int Error, IReadOnlyDictionary<string, int> Casts);
 
 /// <summary>
 /// Measures what a unit is worth in mixed armies. Two armies of the same price fight each other. Two thirds of
@@ -51,18 +57,51 @@ public static class Appraiser
     /// and only one of the two casters knows anything.
     /// </summary>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int WorthOfMana(
+    public static ManaWorth WorthOfMana(
         GameRules rules, UnitDef caster, IReadOnlyList<SpellDef> spells, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    {
+        int pairs = battles / 2;
+        long margin = 0;
+        long squares = 0;
+        Dictionary<string, int> casts = [];
+        for (int number = 0; number < pairs; number++)
+        {
+            List<UnitDef> army = [caster, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "mana", number))];
+            DuelResult result = Duels.Play(rules, army, army, 2, seed + (ulong)number, spells);
+            margin += result.Margin;
+            squares += (long)result.Margin * result.Margin;
+            foreach ((string spell, int times) in result.Casts)
+            {
+                casts[spell] = casts.GetValueOrDefault(spell) + times;
+            }
+        }
+
+        margin /= pairs;
+        long error = FixedMath.Sqrt(Math.Max(0, (squares / pairs) - (margin * margin)) / pairs);
+        return new ManaWorth(InGold(margin), InGold(error), casts);
+
+        int InGold(long basisPoints) => (int)(((2 * Stake) + caster.Price) * basisPoints / (10L * Math.Max(1, edge)));
+    }
+
+    /// <summary>
+    /// How much better the army of a people is than one of the same types of troops as they are in the unit files. It is in
+    /// basis points: 1000 is as much as an army whose figures are all 10% better. Every squad is of one of the races that the
+    /// people have picked.
+    /// </summary>
+    /// <param name="types">The conventional types to choose from, in the version of the race without traits.</param>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed)
     {
         long margin = 0;
         for (int number = 0; number < battles / 2; number++)
         {
-            List<UnitDef> army = [caster, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "mana", number))];
-            margin += Duels.Play(rules, army, army, 2, seed + (ulong)number, spells).Margin;
+            Rng rng = Rng.ForPurpose(seed, "people", number);
+            List<UnitDef> army = Draw(types, 3 * Stake, rng);
+            IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.Units[content.Races[people.Races[rng.Next(people.Races.Count)]].VersionOf(type.Id)])];
+            margin += Duels.Play(content.Rules, Duels.Setups(versions, changesOf: unit => content.ChangesOf(people, unit)), Duels.Setups(army), 2, seed + (ulong)number).Margin;
         }
 
-        margin /= battles / 2;
-        return (int)(((2 * Stake) + caster.Price) * margin / (10L * Math.Max(1, edge)));
+        return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>

@@ -8,21 +8,25 @@ namespace Covenant.Core.Balance;
 /// Average share of health kept by the winner, in basis points: positive when the first army wins.
 /// Win rate alone hides by how much, because small edges already win almost always.
 /// </param>
-public sealed record DuelResult(int Wins, int Losses, int Draws, int Margin, int AverageTicks);
+/// <param name="Casts">How often the casters of the first army cast each spell, by its id, in all battles together.</param>
+public sealed record DuelResult(int Wins, int Losses, int Draws, int Margin, int AverageTicks, IReadOnlyDictionary<string, int> Casts);
 
 /// <summary>Plays the same match-up many times, half of them with the sides swapped.</summary>
 public static class Duels
 {
     /// <param name="spells">What the casters of the first side know, with all their mana. Those of the second side know nothing.</param>
     public static DuelResult Play(
-        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null)
+        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null) =>
+        Play(rules, Setups(first, spells), Setups(second), battles, seed);
+
+    /// <summary>The same for squads that differ in more than what they are.</summary>
+    public static DuelResult Play(GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed)
     {
-        List<SquadSetup> ours = Setups(first, spells);
-        List<SquadSetup> theirs = Setups(second, null);
         int wins = 0;
         int losses = 0;
         long margin = 0;
         long ticks = 0;
+        Dictionary<string, int> casts = [];
         for (int number = 0; number < battles; number++)
         {
             bool isSwapped = number % 2 == 1;
@@ -32,7 +36,13 @@ public static class Duels
             Arena arena = ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number / 2));
             Rng dice = Rng.ForPurpose(seed, "battle", number / 2);
             Battle battle = new(rules, arena, isSwapped ? theirs : ours, isSwapped ? ours : theirs, dice);
-            BattleAi.PlayOut(battle);
+            BattleAi.PlayOut(battle, happened =>
+            {
+                if (happened is SpellCast cast)
+                {
+                    casts[cast.Spell.Id] = casts.GetValueOrDefault(cast.Spell.Id) + 1;
+                }
+            });
             int kept = HealthShare(battle, side);
             int lost = HealthShare(battle, 1 - side);
             margin += kept - lost;
@@ -41,12 +51,15 @@ public static class Duels
             losses += battle.Outcome != BattleOutcome.Stalemate && lost > 0 && kept == 0 ? 1 : 0;
         }
 
-        return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles));
+        return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles), casts);
     }
 
-    private static List<SquadSetup> Setups(IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells) =>
+    /// <summary>Healthy squads of level 1.</summary>
+    /// <param name="changesOf">What is different about each of them, see <see cref="GameContent.ChangesOf"/>.</param>
+    public static List<SquadSetup> Setups(
+        IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells = null, Func<UnitDef, IReadOnlyList<SquadChange>>? changesOf = null) =>
         [.. units.Select((unit, index) => new SquadSetup(
-            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null))];
+            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit)))];
 
     private static int HealthShare(Battle battle, int side)
     {

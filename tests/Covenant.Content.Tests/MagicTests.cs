@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -34,18 +35,57 @@ public class MagicTests
         }
 
         Assert.Equal(all.Count, known);
-        Assert.All(campaign.SpellsOf(0), spell => Assert.Equal("base:order", spell.Faith));
+        Assert.All(campaign.SpellsOf(0), spell => Assert.Contains("base:order", spell.Faiths));
     }
 
     /// <summary>Faiths differ in what their spells do, not in how many they have or when.</summary>
     [Fact]
-    public void All_playable_faiths_have_the_same_number_of_spells_from_every_library()
+    public void All_faiths_have_the_same_number_of_spells_from_every_library()
     {
         string?[] libraries = [null, .. Content.Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct()];
-        string[] counts = [.. Content.ReadyMadeFactions().Select(faction => string.Join(
-            ' ', libraries.Select(library => Content.Spells.Values.Count(spell => spell.Faith == faction.Faith && spell.Building == library))))];
+        string[] counts = [.. Content.Faiths.Keys.Select(faith => string.Join(
+            ' ', libraries.Select(library => Content.SpellsOf(faith).Count(spell => spell.Building == library))))];
         Assert.Single(counts.Distinct());
         Assert.DoesNotContain("0", counts[0].Split(' '));
+    }
+
+    /// <summary>A blend is a faith of its own, neither a copy of another one nor only one of its elements.</summary>
+    [Fact]
+    public void No_two_faiths_know_the_same_spells_and_a_blend_has_some_of_both_elements()
+    {
+        Assert.Equal(Content.Faiths.Count, Content.Faiths.Keys.Select(faith => string.Join(' ', Content.SpellsOf(faith).Select(spell => spell.Id))).Distinct().Count());
+        Assert.All(Content.Faiths.Values, faith => Assert.Equal(
+            faith.Elements.Distinct().Order(StringComparer.Ordinal), Content.SpellsOf(faith.Id).Select(spell => spell.Element).Distinct().Order(StringComparer.Ordinal)));
+    }
+
+    /// <summary>Only the first and the last spells of Order and Chaos are alike, because nobody has decided yet what they do instead.</summary>
+    [Fact]
+    public void No_spell_is_another_one_with_a_new_name()
+    {
+        SpellDef[] spells = [.. Content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal)];
+        string[] twins = [.. spells.SelectMany((one, index) => spells.Skip(index + 1).Where(other => AreAlike(one, other)).Select(other => $"{one.Id} {other.Id}"))];
+        Assert.Equal(["base:judgement base:ruin", "base:smite base:wild-bolt"], twins);
+    }
+
+    /// <summary>Some speed and some damage is always left. A spell that takes more of it than that would do less than the player reads.</summary>
+    [Fact]
+    public void A_spell_by_itself_changes_speed_and_damage_as_much_as_it_says()
+    {
+        BattleSquad soldiers = AtTheGates().CreatePendingBattle().Squads[1];
+        Assert.All(Content.Spells.Values.Select(spell => spell.Change).OfType<SquadChange>(), change =>
+        {
+            SquadChange effect = soldiers.EffectOf(change);
+            Assert.Equal((change.Speed, change.Attack), (effect.Speed, effect.Attack));
+        });
+    }
+
+    /// <summary>What the computer never casts would be worth nothing in its hands, and in an automatic battle.</summary>
+    [Fact]
+    public void The_computer_casts_every_spell()
+    {
+        UnitDef[] troops = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.Race == "base:human").OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+        Assert.All(Content.Spells.Values, spell => Assert.NotEmpty(
+            Appraiser.WorthOfMana(Content.Rules, Content.Units["base:captain"] with { Mana = spell.Mana }, [spell], troops, battles: 4, edge: 1000, seed: 1).Casts));
     }
 
     [Fact]
@@ -78,6 +118,19 @@ public class MagicTests
         Assert.Equal(Content.Units["base:captain"].Mana + Content.Buildings[Tower].Mana, captain.Mana);
         Assert.Equal(0, soldiers.Mana);
     }
+
+    /// <summary>Whether two spells do the same things to the same side, and differ by more than a quarter in one number at most.</summary>
+    private static bool AreAlike(SpellDef one, SpellDef other)
+    {
+        (int First, int Second)[] pairs = [.. Numbers(one).Zip(Numbers(other))];
+        return one.Target == other.Target && pairs.All(pair => pair.First == 0 == (pair.Second == 0))
+            && pairs.Count(pair => Math.Abs(pair.First - pair.Second) * 4 > Math.Max(Math.Abs(pair.First), Math.Abs(pair.Second))) <= 1;
+    }
+
+    private static int[] Numbers(SpellDef spell) =>
+    [
+        spell.CastMs, spell.Range, spell.Radius, spell.Damage, spell.Healing, spell.DurationMs, spell.Change?.Speed ?? 0, spell.Change?.Attack ?? 0, spell.Change?.Armour ?? 0,
+    ];
 
     /// <summary>The first player owns a temple and two towns, and stands before the guards of a camp.</summary>
     private static Campaign AtTheGates()

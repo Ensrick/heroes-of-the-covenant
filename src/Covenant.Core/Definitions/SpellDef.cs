@@ -7,9 +7,9 @@ public enum SpellTarget
 }
 
 /// <summary>What casters ask of their god in a battle. Its numbers say all that it does.</summary>
-/// <param name="Faith">Whose casters know it.</param>
-/// <param name="Element">Id of the <see cref="ElementDef"/> that it belongs to, one of those of its faith. It decides who resists it.</param>
-/// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of the faith knows it.</param>
+/// <param name="Faiths">Ids of every <see cref="FaithDef"/> whose casters know it. Nothing follows from an element alone, so each one is named.</param>
+/// <param name="Element">Id of the <see cref="ElementDef"/> that it belongs to, one of those of each of its faiths. It decides who resists it.</param>
+/// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of its faiths knows it.</param>
 /// <param name="Mana">What it costs the caster, once it is done.</param>
 /// <param name="CastMs">For this long the caster stands and does nothing else.</param>
 /// <param name="Range">Gap to the target in milli-tiles.</param>
@@ -24,7 +24,7 @@ public enum SpellTarget
 public sealed record SpellDef(
     string Id,
     string Name,
-    string Faith,
+    IReadOnlyList<string> Faiths,
     string Element,
     int Mana,
     int CastMs,
@@ -37,8 +37,15 @@ public sealed record SpellDef(
     int DurationMs = 0,
     string? Building = null);
 
-/// <summary>What a spell or an artifact makes different about a squad in battle.</summary>
+/// <summary>What a spell, an artifact, a culture or a race makes different about a squad in battle.</summary>
 /// <param name="Speed">Added to the speed, in basis points of it.</param>
 /// <param name="Attack">Added to the damage of blows, shots and charges, in basis points of it.</param>
 /// <param name="Armour">Added to the armour.</param>
-public sealed record SquadChange(int Speed = 0, int Attack = 0, int Armour = 0);
+/// <param name="Interval">Added to the time between two blows and between two shots, in basis points of it. Below 0 the squad strikes and shoots faster.</param>
+/// <param name="Range">Added to how far the squad shoots, in basis points of it.</param>
+public sealed record SquadChange(int Speed = 0, int Attack = 0, int Armour = 0, int Interval = 0, int Range = 0)
+{
+    /// <summary>What several changes do together: they add up.</summary>
+    public static SquadChange Sum(IEnumerable<SquadChange> changes) => changes.Aggregate(new SquadChange(), (sum, change) => new SquadChange(
+        sum.Speed + change.Speed, sum.Attack + change.Attack, sum.Armour + change.Armour, sum.Interval + change.Interval, sum.Range + change.Range));
+}

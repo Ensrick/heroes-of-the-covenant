@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using Covenant.Cli;
 using Covenant.Content;
@@ -10,12 +11,15 @@ const string Usage = """
     covenant balance [packs]                     Print what each unit and each spell is worth, and which unit beats
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
-                                                 when one faith has better spells than another.
+                                                 when one faith, culture or race is better off than another.
+    covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
+                                                 spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players]          Generate many maps and report how it went.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
                                                  buildings are worth.
+    covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
@@ -30,10 +34,12 @@ try
     {
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
+        ["spells", .. string[] rest] => Spells(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
-        ["campaigns", .. string[] rest] => PlayMany(rest),
+        ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
+        ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
@@ -64,11 +70,13 @@ static int Balance(IReadOnlyList<string> packs)
 {
     const int MixedBattles = 400;
     const int PairBattles = 40;
+    const int SpellBattles = 300;
+    const int FaithBattles = 250;
     const int Tolerance = 10;
     GameContent content = ContentLoader.Load(packs);
     List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
         .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
-    List<UnitDef> troops = [.. units.Where(unit => unit.Conventional)];
+    List<UnitDef> troops = [.. StandardTroops(content)];
     Stopwatch watch = Stopwatch.StartNew();
     int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, MixedBattles, seed: 1);
     Console.WriteLine($"Worth: from {MixedBattles} battles between mixed armies of equal price. In those, 10% more army gives a margin of {edge / 100}%.");
@@ -106,10 +114,32 @@ static int Balance(IReadOnlyList<string> packs)
 
     CompareLevels(content, troops);
     CompareRaces(content, troops, edge, problems);
-    CompareSpells(content, troops, edge, problems);
+    ComparePeoples(content, troops, edge, problems);
+    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
+
+static int Spells(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    int battles = options.Length > 0 ? int.Parse(options[0]) : 800;
+    string[] ids = [.. options.Skip(1)];
+    string[] unknown = [.. ids.Where(id => !content.Spells.ContainsKey(id) && !content.Elements.ContainsKey(id) && !content.Faiths.ContainsKey(id))];
+    if (unknown.Length > 0)
+    {
+        return Fail($"No spell, element or faith is called {string.Join(" or ", unknown)}.");
+    }
+
+    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<string> problems = [];
+    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, problems);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+/// <summary>The nine conventional types as they are in the unit files, the cheapest first.</summary>
+static IEnumerable<UnitDef> StandardTroops(GameContent content) => content.Units.Values
+    .Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal);
 
 /// <summary>How far levels reach. Champions fight the cheapest infantry, and everyone else basic squads of their own kind.</summary>
 static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
@@ -152,50 +182,45 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
         .Select(version => $"{version.First.Id} costs {version.First.Price} but is worth {version.Second}."));
 }
 
-/// <summary>The mana of a spell is what one cast of it is worth. What a faith knows has to be worth as much as what the others know.</summary>
-static void CompareSpells(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
+/// <summary>All cultures have to be worth about the same, and so do all races that somebody picks three times.</summary>
+static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
 {
     const int Battles = 800;
-    const int Tolerance = 20;
-    List<(string Title, string? Library, UnitDef Caster, IReadOnlyList<SpellDef> Spells)> rows = [];
-    foreach (FactionDef faction in content.ReadyMadeFactions())
+    const int Tolerance = 200;
+    FactionDef anyone = content.ReadyMadeFactions()[0];
+    RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
+    string standard = races.Single(race => race.Traits is null).Id;
+
+    // First the cultures without what the races change, and then the races without what the cultures change.
+    GameContent cultures = content with { Races = races.Select(race => race with { Deeper = null }).ToFrozenDictionary(race => race.Id) };
+    GameContent peoples = content with { Cultures = content.Cultures.Values.Select(culture => culture with { Customs = null }).ToFrozenDictionary(culture => culture.Id) };
+    (string Title, GameContent Content, FactionDef People, string? Group)[] rows =
+    [
+        .. content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
+            .Select(culture => (culture.Name, cultures, anyone with { Culture = culture.Id, Races = [standard, standard, standard] }, (string?)"cultures")),
+        .. races.Select(race => People("three picks", race, race, race)),
+        .. races.SelectMany(race => races.Where(other => other != race).Select(other => People(null, race, race, other))),
+        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])]),
+    ];
+    int[] leads = new int[rows.Length];
+    Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
+        leads[row] = Appraiser.LeadOf(rows[row].Content, rows[row].People, troops, Battles, edge, seed: 1));
+    Console.WriteLine($"Peoples: how much better an army of theirs is than the same types of troops as they are in the unit files, from {Battles} battles.");
+    for (int row = 0; row < rows.Length; row++)
     {
-        UnitDef caster = content.StartingArmyOf(faction).Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
-        IReadOnlyList<SpellDef> spells = content.SpellsOf(faction.Faith);
-        rows.AddRange(spells.Select(spell => (spell.Id, (string?)null, caster with { Mana = spell.Mana }, (IReadOnlyList<SpellDef>)[spell])));
-        foreach (string? library in spells.Select(spell => spell.Building).Distinct())
+        Console.WriteLine($"{rows[row].Title,-26}{leads[row] / 100m,7:F1}%");
+    }
+
+    foreach (IGrouping<string, int> equals in Enumerable.Range(0, rows.Length).Where(row => rows[row].Group is not null).GroupBy(row => rows[row].Group!, row => leads[row]))
+    {
+        if (equals.Max() - equals.Min() > Tolerance)
         {
-            IReadOnlyList<BuildingDef> standing = library is null ? [] : content.WayTo(content.Buildings[library]);
-            string title = library is null ? "No library" : content.Buildings[library].Name;
-            rows.Add((
-                $"{title}, {faction.Name}",
-                title,
-                caster with { Mana = Combat.ManaOf(content.Rules, caster, 1, standing.Sum(building => building.Mana)) },
-                [.. spells.Where(spell => spell.Building is not { } building || standing.Contains(content.Buildings[building]))]));
+            problems.Add($"Not all {equals.Key} are worth the same: one gives {equals.Min() / 100m:F1}%, and another one {equals.Max() / 100m:F1}%.");
         }
     }
 
-    int[] worth = new int[rows.Count];
-    Parallel.For(0, rows.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
-        worth[row] = Appraiser.WorthOfMana(content.Rules, rows[row].Caster, rows[row].Spells, troops, Battles, edge, seed: 1));
-    Console.WriteLine($"Spells: gold that the mana is worth to a champion of level 1, from {Battles} battles. First one cast of every spell, then all that a faith knows.");
-    for (int row = 0; row < rows.Count; row++)
-    {
-        int mana = rows[row].Caster.Mana;
-        Console.WriteLine($"{rows[row].Title,-26}{mana,7} mana{worth[row],7} gold");
-        if (rows[row].Library is null && Math.Abs(worth[row] - mana) * 100 > mana * Tolerance)
-        {
-            problems.Add($"{rows[row].Title} costs {mana} mana but is worth {worth[row]} gold.");
-        }
-    }
-
-    foreach (IGrouping<string?, int> books in Enumerable.Range(0, rows.Count).Where(row => rows[row].Library is not null).GroupBy(row => rows[row].Library, row => worth[row]))
-    {
-        if ((books.Max() - books.Min()) * 100 > books.Max() * Tolerance)
-        {
-            problems.Add($"{books.Key}: one faith gets {books.Min()} gold out of its mana, and another one {books.Max()}.");
-        }
-    }
+    (string, GameContent, FactionDef, string?) People(string? group, params RaceDef[] picks) =>
+        (string.Join(", ", picks.Select(race => race.Name)), peoples, anyone with { Races = [.. picks.Select(race => race.Id)] }, group);
 }
 
 static int Generate(ulong seed, string[] options)
@@ -251,9 +276,9 @@ static int Play(string file, string[] options)
     return 0;
 }
 
-static int PlayMany(string[] options)
+static int PlayMany(string[] options, Action<CampaignReport> print)
 {
-    new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100).Print();
+    print(new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100));
     return 0;
 }
 

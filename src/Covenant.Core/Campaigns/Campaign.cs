@@ -674,7 +674,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         IReadOnlyDictionary<string, int>? resistance = owner == Player.Nobody ? null : Content.ResistanceOf(State.Players[owner].Faction);
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            [.. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>()], resistance))];
+            ChangesFor(squad), resistance))];
+
+        IReadOnlyList<SquadChange> ChangesFor(Squad squad) =>
+        [
+            .. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>(),
+            .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
+        ];
     }
 
     private static void WriteBack(Battle battle, int side, List<Squad> squads)

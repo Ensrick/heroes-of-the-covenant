@@ -87,8 +87,64 @@ Large margins between two types are intended. They are the reason to mix an army
 The nine conventional types have no defence, so the defence of creatures counts in their worth, but offence counts in no
 worth at all. It only pays against creatures, and heavy infantry and heavy cavalry got it without a higher price.
 
-Whole campaigns (below) also let peoples who differ only in their races play against each other. Measured in 400 games
-each, three picks of dwarves win 53 of 100 games against three of humans, three of elves 50, and one of each race 49.
+## Cultures and races
+
+What a [culture](factions.md#culture) and a second and third pick of a [race](factions.md#race) change has no price. So
+all cultures have to be worth the same, and so do all races at the same number of picks. The balance report lets armies
+worth 1,350 gold fight, drawn at random from the nine types: one side has the people in question, and the other the same
+squads as they are in the unit files. The margin says how much better their army is, compared with the margin of an army
+whose figures are all 10% better. CI fails when two cultures, or two peoples with three picks of one race, differ by
+more than 2%.
+
+These numbers come from 2,400 battles each, half of them with the sides swapped, and are right to about 0.1%:
+
+| Three picks of | without a culture | Celtic | Norse | Medieval European |
+|---|---|---|---|---|
+| humans | 3.1% | 4.7% | 4.6% | 5.0% |
+| elves | 3.2% | 4.6% | 4.5% | 4.9% |
+| dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
+
+- **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
+  brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
+  Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does
+  not outmanoeuvre anybody: 10% more of it changes nothing for a whole army, and makes riders alone 1.8% worse. A player
+  may get more out of it.
+- **Races before further picks.** Three picks of elves used to be worth 1.6% less than humans, and three of dwarves 3.1%
+  more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and
+  both are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4%
+  worse, and with riders alone elves are 4.6% worse and dwarves 2.1% better.
+- **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
+  0.2%.
+- **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has,
+  gets 3.1% without any further pick, as much as three picks give. The computer does not do that. Squads of three races
+  keep only 80% of their experience, which this comparison leaves out.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- peoples
+```
+
+lets the computer play whole campaigns in random worlds, in which the two players are the same people but for their
+culture or their races. They meet twice in every world and swap places. In 300 games for each row, chance alone often
+makes a difference of 15:
+
+| One of them | The other | won | lost | open |
+|---|---|---|---|---|
+| Celtic | medieval European | 138 | 136 | 26 |
+| Celtic | Norse | 139 | 125 | 36 |
+| medieval European | Norse | 142 | 118 | 40 |
+| three picks of dwarves | three of humans | 128 | 133 | 39 |
+| three picks of elves | three of humans | 142 | 125 | 33 |
+| three picks of dwarves | one of each race | 146 | 119 | 35 |
+| three picks of elves | one of each race | 146 | 113 | 41 |
+| three picks of humans | one of each race | 137 | 134 | 29 |
+
+- No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
+  creatures that follow only some of them, too.
+- Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
+  because the computer drew one of all versions of its troops at once. A people of three races has three versions of
+  every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
+- Experience does not decide it. When squads of three races kept all of theirs instead of 80%, one race still won 487
+  games and lost 305, with the computer as it was before.
 
 ## Spells
 
@@ -99,9 +155,26 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
-any library, and 135, 155 and 175 gold with the library, the larger and the great one. Both faiths are within 9% of each
-other.
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
+any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
+12 to 17% below the one that gets the most.
+
+Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60 more
+from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
+
+Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
+before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
+costs 60 instead of 65 and takes 55 armour instead of 60.
+
+To stay within a few minutes, the report leaves out some things:
+
+- Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a
+  unit. That is wrong by 2 or 3 gold.
+- One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
+  levels, and two in one army are not measured.
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Gust,
+  Mend, Shield, Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is
+  worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
@@ -110,8 +183,10 @@ between them a spell that hurts does a fifth more than the report counts.
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and nothing
-about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry.
+computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
+nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
+also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
+10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
 
 ## Whole campaigns
 
@@ -178,9 +253,6 @@ wins 59. The stables won 68 before mercenaries came. With 200 games per row they
 to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
 troops in one branch only.
 
-Last, one of the two has other races than its rival. No mix should win or lose most of the games. None does, but one of
-each comes close: three picks of dwarves win 46 and lose 47, three of elves 47 and 39, and one of each 35 and 48.
-
 Mercenaries and merchants visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and
 8.9 times on random worlds, and with 200 games per row no row differs by more than 0.4. In a game between equals each
 computer player hires 3 or 4 squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade
@@ -195,8 +267,8 @@ Steps and 8.8 and 8.5 on random worlds. In the rows with a handicap the two play
 Chaos has no villages on First Steps: 8.3 and 8.9. Whoever moves second won 45 of the 80 decided games there, and chance
 alone often makes such a difference in a hundred games.
 
-CI prints both tables for every pull request. A hundred games per row are right to about 5 of 100. The workflow
-"Simulate" plays more: with 400 it is 2 or 3 of 100.
+CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
+games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
 ## The computer player
 

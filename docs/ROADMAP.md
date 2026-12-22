@@ -31,7 +31,7 @@ Each step ends with a test that can fail. Open work is tracked in
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from the mages'
 guild, so there is no separate research. Of step 10, you can put together any faction and choose a rival. All have
-creatures, which stand in until the designer decides, and blends have no spells yet. Steps 12 and 13 are built, the
+creatures and spells, which stand in until the designer decides. Steps 12 and 13 are built, the
 towns of step 14 have pictures that do not differ by culture, faith and land yet, and step 15 with three heroes that all
 factions share. Step 16 is built. Of step 17, fame brings followers to the villages, they travel to the towns, every
 recruit takes one, and they guard the places of their side, also where the player sends them. The player hears what

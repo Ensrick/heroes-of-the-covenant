@@ -24,8 +24,8 @@ picks of races.
 **Provisional**
 
 - Heroes serve the god of their own faction. Spells come from the faith.
-- Every faith can be played, and has a [creature](#creatures) of its own. Those without spells or a starting army of
-  their own do without spells and start like most others.
+- Every faith can be played, and has [spells](#spells) and a [creature](#creatures) of its own. Those without a starting
+  army of their own start like most others.
 
 ## Culture
 
@@ -40,10 +40,28 @@ picks of races.
 
 **Provisional**
 
-- A culture changes a few stats by 10% at most, and the price of a unit follows from its stats.
+- A culture changes a few stats of the nine conventional types by 10% at most. All cultures are worth about the same,
+  see [Balance](balance.md#cultures-and-races), so prices stay as they are.
+
+| Culture | Its customs |
+|---|---|
+| Celtic | All troops are 8% faster and do 6% more damage, but have 4 less armour |
+| Norse | Infantry does 10% more damage |
+| Medieval European | Riders have 6 more armour |
+
+- A point of armour counts as 1% here, because it changes the damage that somebody takes by about that or less. So 6
+  more spare a rider 4 to 5% of it.
+- Customs hold in every battle, for all squads of the faction: those of its armies, its guards, and the recruits from
+  [captured towns](settlements.md#captured-towns), who fight like the people of their ruler. That is the simplest rule,
+  because a squad does not remember its people yet. It has to change when recruits keep their culture, as it is decided
+  under [Equipment](equipment.md).
+- Creatures, outsiders, heroes and mercenaries have no customs, and neither has anybody who belongs to no faction, like
+  the guards of a lair and roaming bands.
 - Sharing a culture never forces peace or war.
 
-**Open**: which other little things a culture changes.
+**Open**: more of it. A culture will change many more little things, and which of them has not been decided. The numbers
+above are a beginning. They are in `customs` in `content/base/cultures.json`, where every culture can have as many as it
+needs.
 
 ## Race
 
@@ -67,17 +85,26 @@ picks of races.
 
 | Compared with humans | Elves | Dwarves |
 |---|---|---|
-| Health | 10% less | 10% more |
+| Health | 10% less | 6% more |
 | Blows | 10% lighter, in three quarters of the time | 10% harder, in five quarters of the time |
-| Shots | 8% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
+| Shots | 4% lighter, 20% farther, 10% more accurate | 10% harder, 12% shorter, 10% less accurate |
 
+- A second pick of a race improves its own versions of the nine types in what the race is good at, and a third one
+  improves them more. It holds for the same squads as the customs of a culture, and comes on top of them.
+
+| Picks | Elves | Dwarves | Humans |
+|---|---|---|---|
+| two | strike and shoot 2% faster, shoot 3% farther | 2% more damage | 1% better at all of it: move, strike and shoot faster, shoot farther, more damage |
+| three | strike and shoot 4% faster, shoot 6% farther | 4% more damage | 2% better at all of it |
+
+- These numbers stand in for the improved versions and the special abilities, until those are decided. They are small,
+  so that one race is no better choice than a mixed people that picks the best from each. None of them is armour, which
+  is the same for all races.
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
-  [Balance](balance.md).
+  [Balance](balance.md#cultures-and-races).
 
-**Not built yet**: what a second and a third pick of the same race improve.
-
-**Open**: the upgrades and abilities of each race.
+**Open**: the improved versions and special abilities that a second and a third pick bring.
 
 ## Troops
 
@@ -158,19 +185,101 @@ Nothing stands in for either, see [Settlements](settlements.md).
 
 **Provisional**
 
-- Every faith has spells of its own, as many as the others from each library. Faiths differ in what their spells do.
-  How [casters](battles.md#spells) use them is the same for all.
+- Every faith has six spells, as many as the others from each library. Faiths differ in what their spells do. How
+  [casters](battles.md#spells) use them is the same for all.
 - One spell needs no library at all. Each library of the mages' guild teaches more to every caster of the realm, wherever
-  it stands.
+  it stands: two, two more, and the last one.
+- A spell names every faith that knows it. Nobody knows one just because it belongs to an element of their faith.
+- A pure faith has six spells of its own element. A blend takes three from each of its two, chosen for what both of them
+  mean together, so no two faiths know the same six.
+- What a faith knows is worth about as much as what the others know, see [Balance](balance.md#spells).
 
-**Open**: the spells of each faith. Until they are decided, these stand in:
+**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in. All
+names are working titles, and all numbers are in `content/base/spells.json`.
 
-| Library | Order protects and judges | Chaos rages and breaks |
-|---|---|---|
-| none | Smite: damage | Wild Bolt: damage |
-| library | Mend: healing. Shield: more armour | Frenzy: more damage, less armour. Rust: less armour for an enemy |
-| larger library | Bind: an enemy is slow and weak. Rally: damage and speed for everyone nearby | Panic: all enemies nearby are slow and weak. Rush: speed for everyone nearby |
-| great library | Judgement: damage to all enemies nearby | Ruin: damage to all enemies nearby |
+| Element | Library | Spell | What it does |
+|---|---|---|---|
+| **Life** heals, shelters, and holds enemies in roots | none | Soothe | heals, and gives a little armour |
+| | library | Roots | an enemy hardly moves and has less armour |
+| | library | Shelter | armour for everyone nearby |
+| | larger | Thorns | a little damage to all enemies nearby, and they are slow |
+| | larger | Vigour | heals, and gives more damage |
+| | great | Renewal | heals everyone nearby, and gives them much armour for a short time |
+| **Death** withers and frightens | none | Wither | damage, and the enemy hits less hard |
+| | library | Fear | an enemy hits far less hard and has less armour |
+| | library | Rot | a little damage, and far less armour for long |
+| | larger | Grave Hands | damage, and the enemy is slow and weak |
+| | larger | Last Stand | more damage and more armour |
+| | great | Plague | a little damage to all enemies nearby, who are weaker in every way |
+| **Order** protects and judges | none | Smite | damage |
+| | library | Mend | heals |
+| | library | Shield | much armour |
+| | larger | Bind | an enemy is slow and weak |
+| | larger | Rally | more damage and a little speed for everyone nearby |
+| | great | Judgement | damage to all enemies nearby |
+| **Chaos** rages and breaks | none | Wild Bolt | damage |
+| | library | Frenzy | nearly twice the damage, but less armour |
+| | library | Rust | an enemy has far less armour |
+| | larger | Panic | all enemies nearby are slower and weak |
+| | larger | Rush | much speed and more damage for everyone nearby |
+| | great | Ruin | damage to all enemies nearby |
+| **Air** is fast and reaches far | none | Sky Bolt | damage at once, from very far |
+| | library | Swift Wind | much speed and more damage |
+| | library | Gust | all enemies nearby are much weaker for a moment |
+| | larger | Fair Wind | speed and a little armour for everyone in a very wide circle |
+| | larger | Squall | a little damage to all enemies nearby, who are slow and weak for a moment |
+| | great | Storm | damage in a very wide circle, from very far |
+| **Earth** is slow, hard and heavy | none | Boulder | damage, and the enemy is dazed for a moment. Only from not so far, and slow to cast |
+| | library | Harden | very much armour for long, but slow |
+| | library | Mud | all enemies nearby are very slow and have less armour |
+| | larger | Stand Firm | much armour for everyone nearby, who are slower |
+| | larger | Tremor | a little damage to all enemies nearby, who are weaker for a moment |
+| | great | Quake | damage in a very wide circle, and less armour. Very slow to cast |
+| **Fire** hurts most, and drives its own on | none | Flame | the most damage of its kind, only from close by |
+| | library | Kindle | nearly twice the damage for a short time |
+| | library | Fire Burst | damage to all enemies close together |
+| | larger | White Heat | very much damage to one squad |
+| | larger | Blaze | much more damage for everyone nearby, for a short time |
+| | great | Fire Rain | the most damage of all to enemies close together, for the most mana |
+| **Water** heals, slows and chills | none | Frost | damage, and the enemy is slow |
+| | library | Fresh Water | heals, and gives speed |
+| | library | Chill | all enemies nearby are slow and weaker |
+| | larger | Spring Rain | heals everyone nearby |
+| | larger | Freeze | all enemies close together can do hardly anything for a moment |
+| | great | Flood | damage in a wide circle, and all there are very slow |
+
+These are the blends:
+
+| Faith | None | Library | Larger library | Great library | What it is about |
+|---|---|---|---|---|---|
+| Life and Death | Wither | Roots, Rot | Vigour, Last Stand | Renewal | the balance of both: what withers feeds what grows |
+| Life and Order | Soothe | Shelter, Mend | Vigour, Rally | Judgement | the healers of a gentle law, who judge last |
+| Life and Chaos | Wild Bolt | Roots, Frenzy | Thorns, Rush | Renewal | the wild that nobody tames, where all grows over |
+| Life and Air | Soothe | Shelter, Swift Wind | Vigour, Fair Wind | Storm | the breath of life and the winds of spring |
+| Life and Earth | Boulder | Roots, Harden | Thorns, Stand Firm | Renewal | the fertile land, slow and patient |
+| Life and Fire | Flame | Shelter, Kindle | Vigour, Blaze | Renewal | the holy sun, which warms its own and burns the others |
+| Life and Water | Soothe | Roots, Fresh Water | Vigour, Spring Rain | Flood | the river that all life drinks from |
+| Death and Order | Wither | Fear, Shield | Last Stand, Bind | Judgement | honours the dead and guards their rest, and leaves necromancy alone |
+| Death and Chaos | Wild Bolt | Rot, Frenzy | Grave Hands, Panic | Plague | violates the dead, and lets them rise against the living |
+| Death and Air | Sky Bolt | Fear, Gust | Grave Hands, Squall | Plague | the sick wind that carries fear and plague |
+| Death and Earth | Wither | Rot, Mud | Grave Hands, Tremor | Quake | the grave, which takes everybody back |
+| Death and Fire | Flame | Fear, Fire Burst | Last Stand, White Heat | Plague | the pyre, and those who fear no death |
+| Death and Water | Frost | Rot, Chill | Grave Hands, Freeze | Plague | the drowned, and the cold of the deep |
+| Order and Chaos | Smite | Shield, Rust | Rally, Panic | Ruin | raises its own and breaks the others, by the same measure |
+| Order and Air | Sky Bolt | Shield, Swift Wind | Rally, Fair Wind | Judgement | justice from the sky, fast and far |
+| Order and Earth | Smite | Shield, Mud | Bind, Stand Firm | Quake | the fortress, and a law carved in stone |
+| Order and Fire | Flame | Mend, Kindle | Rally, White Heat | Judgement | zeal, and the fire that cleans |
+| Order and Water | Smite | Shield, Chill | Bind, Freeze | Flood | the calm that ends every fight |
+| Chaos and Air | Wild Bolt | Frenzy, Gust | Rush, Squall | Storm | the tempest |
+| Chaos and Earth | Boulder | Rust, Mud | Panic, Tremor | Ruin | the landslide, which breaks what stands |
+| Chaos and Fire | Wild Bolt | Frenzy, Fire Burst | Panic, Blaze | Fire Rain | the natural home of demons: terror and flames |
+| Chaos and Water | Wild Bolt | Rust, Chill | Rush, Freeze | Flood | the raging sea, with salt that eats iron |
+| Air and Earth | Boulder | Gust, Harden | Fair Wind, Tremor | Storm | the high mountains, where both meet |
+| Air and Fire | Sky Bolt | Swift Wind, Fire Burst | White Heat, Blaze | Storm | the wildfire, which lightning starts and the wind drives on |
+| Air and Water | Frost | Gust, Fresh Water | Squall, Spring Rain | Storm | the weather: rain, squalls and storm |
+| Earth and Fire | Boulder | Harden, Kindle | Tremor, White Heat | Fire Rain | the forge, and the mountain that spits fire |
+| Earth and Water | Boulder | Mud, Fresh Water | Stand Firm, Spring Rain | Flood | the marsh and the river, which wear everybody down |
+| Fire and Water | Flame | Fire Burst, Chill | Blaze, Freeze | Flood | burns and freezes by turns |
 
 ## In the prototype
 
@@ -178,11 +287,11 @@ Nothing stands in for either, see [Settlements](settlements.md).
 - One window before a game asks for everything: who you are, who each of your rivals is, how many there are in a random
   world, and how hard it shall be. Every faction has six lists: Faith 1, Faith 2, primary, secondary and tertiary race,
   and culture. For a rival each of them can say "Any", which is different in every game. The window says what your choice
-  brings, and what is still missing.
+  brings, and explains the spells while the mouse rests on it.
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
-- Only Order and Chaos have spells of their own so far. Nothing is made up for the others. Every faith and every culture
-  has its [creatures](#creatures).
+- Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
+  in for those of the designer.
 - Any other faction is named after its faith and wears the mixed colours of its elements. If that name or that colour is
   taken, it gets the culture or the race before its name, and another colour.
 - Everyone starts with a champion and four squads, at the same total price.

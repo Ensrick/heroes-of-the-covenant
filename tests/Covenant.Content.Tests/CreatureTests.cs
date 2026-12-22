@@ -107,9 +107,11 @@ public class CreatureTests
                 continue;
             }
 
-            // Gold for everything, and hardly anybody left from the turn before, so that new squads are wanted all the time.
+            // Gold for everything, and hardly anybody left from the turn before, so that new squads are wanted all the time. How many
+            // are left differs, because the computer draws lots by the number of its squads and buildings, and would draw the same ones.
             campaign.State.Players[0].Gold = 5000;
-            campaign.State.Armies.Where(army => army.Owner == 0).ToList().ForEach(army => army.Squads.RemoveRange(1, army.Squads.Count - 1));
+            int left = 1 + (campaign.State.Turn % 4);
+            campaign.State.Armies.Where(army => army.Owner == 0 && army.Squads.Count > left).ToList().ForEach(army => army.Squads.RemoveRange(left, army.Squads.Count - left));
             called.UnionWith(CampaignAi.PlayTurn(campaign, building => building.District == Guild).OfType<SquadRecruited>()
                 .Select(recruited => recruited.Unit).Where(unit => !Content.Units[unit].TakesFollower));
         }
