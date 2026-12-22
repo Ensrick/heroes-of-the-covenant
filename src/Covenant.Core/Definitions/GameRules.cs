@@ -176,8 +176,9 @@ public sealed record DifficultyDef(string Id, string Name, int Income)
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
 /// <param name="FocusOdds">Chance that a player buys buildings for troops in only one branch, chosen at random, for the whole campaign.</param>
 /// <param name="Guards">It sends followers from their work until each of its places has this many squads of guards.</param>
+/// <param name="CreatureOdds">Chance that the next thing it draws has to do with the creatures of its people, if it can: a building on the way to them, or one of them.</param>
 public sealed record OpponentRules(
-    int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards);
+    int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
