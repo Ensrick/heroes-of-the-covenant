@@ -1,0 +1,182 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// What the player knows about a place: whose it is, what it pays, how many followers it has, who guards it, and in a few
+/// words whatever else matters there now.
+/// </summary>
+internal sealed partial class PlacePanel : VBoxContainer
+{
+    private readonly Label _name = new() { MouseFilter = MouseFilterEnum.Stop };
+    private readonly HFlowContainer _signs = new();
+    private readonly SignLabel _gold = new(SignShape.Gold);
+    private readonly SignLabel _drink = new(SignShape.Drink);
+    private readonly SignLabel _armaments = new(SignShape.Armaments);
+    private readonly SignLabel _crystal = new(SignShape.Crystal);
+    private readonly SignLabel _fame = new(SignShape.Fame);
+    private readonly SignLabel _followers = new(SignShape.Followers);
+    private readonly SignLabel _strength = new(SignShape.Guards);
+    private readonly HFlowContainer _guards = new();
+    private readonly Label _words = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+
+    public PlacePanel()
+    {
+        CustomMinimumSize = new Vector2(300, 0);
+        _name.AddThemeFontSizeOverride("font_size", 18);
+        _signs.AddThemeConstantOverride("h_separation", 14);
+        _guards.AddThemeConstantOverride("h_separation", 3);
+        _guards.AddThemeConstantOverride("v_separation", 3);
+        foreach (SignLabel sign in (SignLabel[])[_gold, _drink, _armaments, _crystal, _fame, _followers, _strength])
+        {
+            _signs.AddChild(sign);
+        }
+
+        foreach (Control part in (Control[])[_name, _signs, _guards, _words])
+        {
+            AddChild(part);
+        }
+    }
+
+    /// <summary>What it says about guards.</summary>
+    public string Guards => _strength.TooltipText;
+
+    /// <summary>One for each guard.</summary>
+    public IEnumerable<SquadCard> Cards => _guards.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
+
+    /// <summary>Everything that it says in words.</summary>
+    public string Words => _words.Text;
+
+    /// <param name="stateOf">What the card of a guard shows.</param>
+    /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
+    public void Show(PlayerView campaign, Site site, string owner, Func<Squad, SquadState> stateOf, bool recruits)
+    {
+        PlaceDef place = campaign.PlaceOf(site);
+        bool isOurs = site.Owner == campaign.Viewer;
+        bool isLair = place.Kind == PlaceKind.Lair;
+        _name.Text = $"{site.Name}, {owner}";
+        _name.TooltipText = isLair ? string.Empty
+            : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.";
+        Goods yields = campaign.YieldsOf(site);
+        ShowPay(_gold, campaign.IncomeOf(site), "gold");
+        ShowPay(_drink, yields.Drink, "drink");
+        ShowPay(_armaments, yields.Armaments, "armaments");
+        ShowPay(_crystal, yields.Crystal, "crystal");
+        _fame.Visible = place.Fame > 0 && !isLair;
+        _fame.Text = $"{place.Fame}";
+        _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
+        ShowGuards(campaign, site, stateOf);
+        List<string> lines = [];
+        ShowFollowers(campaign, site, isOurs && !isLair, recruits, lines);
+        AddNews(campaign, site, isOurs, lines);
+        _words.Text = string.Join('\n', lines);
+        _words.Visible = lines.Count > 0;
+        _signs.Visible = _signs.GetChildren().OfType<Control>().Any(sign => sign.Visible);
+
+        void ShowPay(SignLabel sign, int amount, string name)
+        {
+            sign.Visible = amount != 0 && !isLair;
+            sign.Text = $"{amount:+0;-0}";
+            sign.TooltipText = $"Pays {amount} {name} per turn.";
+        }
+    }
+
+    private void ShowGuards(PlayerView campaign, Site site, Func<Squad, SquadState> stateOf)
+    {
+        bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
+        int strength = campaign.StrengthOf(site.Guards);
+        _strength.Visible = site.Guards.Count > 0 || !isLair;
+        _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
+        _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
+            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {campaign.RoomAt(site)} squads of guards." : $", room for {campaign.RoomAt(site)}.");
+        while (_guards.GetChildCount() < site.Guards.Count)
+        {
+            _guards.AddChild(new SquadCard(isChoice: false));
+        }
+
+        for (int number = 0; number < _guards.GetChildCount(); number++)
+        {
+            SquadCard card = _guards.GetChild<SquadCard>(number);
+            card.Visible = number < site.Guards.Count;
+            if (card.Visible)
+            {
+                Squad guard = site.Guards[number];
+                UnitDef unit = campaign.Content.Units[guard.Unit];
+                card.Show(stateOf(guard));
+                card.TooltipText = $"{unit.Name}, level {guard.Level}\n{EffectText.Describe(campaign.Content.Rules, unit, guard.Level, default)}";
+            }
+        }
+
+        _guards.Visible = site.Guards.Count > 0;
+    }
+
+    private void ShowFollowers(PlayerView campaign, Site site, bool isShown, bool recruits, List<string> lines)
+    {
+        _followers.Visible = isShown;
+        if (!isShown)
+        {
+            return;
+        }
+
+        int arriving = campaign.ArrivingAt(site);
+        string sent = site.Settled > 0 ? $", {site.Settled} of them sent here by you" : string.Empty;
+        string coming = arriving > 0 ? $", and {arriving} on their way here" : string.Empty;
+        _followers.Text = arriving > 0 ? $"{site.Followers} (+{arriving})" : $"{site.Followers}";
+        _followers.TooltipText = $"Followers with nothing to do: {site.Followers}{sent}{coming}.";
+        if (site.Followers == 0 && recruits)
+        {
+            lines.Add($"No followers{coming}. Nobody joins without one, except magical creatures.");
+        }
+    }
+
+    /// <summary>What is not always so. In few words, because large text leaves little room.</summary>
+    private static void AddNews(PlayerView campaign, Site site, bool isOurs, List<string> lines)
+    {
+        GameContent content = campaign.Content;
+        if (site.Guards.Count == 0 && campaign.PlaceOf(site).Kind == PlaceKind.Lair)
+        {
+            lines.Add("Empty. Some day creatures move in, unless an army is here.");
+        }
+
+        if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[campaign.Viewer].Faction))
+        {
+            lines.Add(EffectText.Describe(content, people, campaign.AttitudeAt(site, campaign.Viewer)));
+        }
+
+        if (site.Buildings.Count > 0 && !isOurs)
+        {
+            lines.Add("Built: " + string.Join(", ", campaign.BuildingsAt(site).GroupBy(building => content.Districts[building.District].Name)
+                .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
+        }
+
+        if (isOurs && campaign.GuardsComingTo(site) is { Count: > 0 } newGuards)
+        {
+            lines.Add($"On their way to stand guard: {EffectText.Squads(content, newGuards)}.");
+        }
+
+        // Also one that was bought here, and waits for a champion of the player.
+        string[] waiting = [.. campaign.State.Artifacts.Where(artifact => artifact.Site == site.Id).Select(artifact => content.Artifacts[artifact.Id].Name)];
+        if (waiting.Length > 0)
+        {
+            lines.Add($"Here lies an artifact that only a champion can take: {string.Join(", ", waiting)}.");
+        }
+        else if (campaign.CanHoldArtifact(site) && site.Guards.Count > 0)
+        {
+            lines.Add("Places as dangerous as this one can hold an artifact.");
+        }
+
+        // The Travellers button tells the rest.
+        if (isOurs && EffectText.Visitors(campaign.TravellersAt(site)) is { Length: > 0 } visitors)
+        {
+            lines.Add(visitors);
+        }
+
+        if (!isOurs && !campaign.IsInSight(site.Position))
+        {
+            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}.");
+        }
+    }
+}

@@ -19,6 +19,13 @@ public static class Settings
         set => Set("game", "battle_speed", Math.Clamp(Math.Round(value / SpeedStep) * SpeedStep, SlowestSpeed, FastestSpeed));
     }
 
+    /// <summary>How loud the game is, in percent. 0 is silent.</summary>
+    public static int Volume
+    {
+        get => Math.Clamp(File.GetValue("sound", "volume", 70).AsInt32(), 0, 100);
+        set => Set("sound", "volume", Math.Clamp(value, 0, 100));
+    }
+
     /// <summary>
     /// Size of text and buttons. Until the player chooses, everything is as large as on a screen of 1080 lines, or as large as
     /// Windows shows its own text, whichever is larger.

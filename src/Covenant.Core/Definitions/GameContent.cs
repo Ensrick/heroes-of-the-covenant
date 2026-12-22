@@ -35,6 +35,9 @@ public sealed record GameContent
 
     public required FrozenDictionary<string, ArtifactDef> Artifacts { get; init; }
 
+    /// <summary>What has no sound here is silent.</summary>
+    public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
+
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 

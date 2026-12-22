@@ -23,14 +23,14 @@ public sealed class ContentTests : IDisposable
     [Fact]
     public void Packs_are_loaded_by_name_after_the_open_set()
     {
-        foreach (string pack in (string[])["zeal", "base", "alms"])
+        foreach (string pack in (string[])["zeal", "sounds", "base", "alms"])
         {
             Directory.CreateDirectory(Path.Combine(_folder, pack));
             Write(Path.Combine(pack, "pack.json"), "{}");
         }
 
         Directory.CreateDirectory(Path.Combine(_folder, "no-pack"));
-        Assert.Equal(["base", "alms", "zeal"], ContentLoader.PacksIn(_folder).Select(Path.GetFileName));
+        Assert.Equal(["base", "sounds", "alms", "zeal"], ContentLoader.PacksIn(_folder).Select(Path.GetFileName));
         Assert.Empty(ContentLoader.PacksIn(Path.Combine(_folder, "nowhere")));
     }
 
@@ -191,6 +191,53 @@ public sealed class ContentTests : IDisposable
         Write(file, json);
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_open_set_has_a_sound_for_everything_that_can_be_heard()
+    {
+        Assert.Empty(ContentLoader.Load(Folders.BaseContent).Sounds);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, Folders.Sounds);
+        Assert.Equal(Enum.GetValues<SoundCue>(), content.Sounds.Keys.Order());
+
+        string[] used = [.. content.Sounds.Values.SelectMany(sound => sound.Files).Distinct().Order(StringComparer.Ordinal)];
+        Assert.Equal(Directory.GetFiles(Path.Combine(Folders.Sounds, "files")).Order(StringComparer.Ordinal), used);
+    }
+
+    [Fact]
+    public void A_later_pack_replaces_only_the_sounds_that_it_has()
+    {
+        WritePack();
+        Write("bell.ogg", string.Empty);
+        Write("sounds.json", """[{ "cue": "turn", "files": ["bell.ogg"] }]""");
+        GameContent before = ContentLoader.Load(Folders.BaseContent, Folders.Sounds);
+        GameContent after = ContentLoader.Load(Folders.BaseContent, Folders.Sounds, _folder);
+        Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "bell.ogg")), Assert.Single(after.Sounds[SoundCue.Turn].Files));
+        Assert.Equal(100, after.Sounds[SoundCue.Turn].Volume);
+        Assert.Equal(before.Sounds[SoundCue.Blow].Files, after.Sounds[SoundCue.Blow].Files);
+    }
+
+    /// <summary>A pack comes from anybody, so it cannot make the game read files outside of its own folder.</summary>
+    [Fact]
+    public void Sounds_that_cannot_be_played_are_named()
+    {
+        WritePack();
+        Write("horn.wav", string.Empty);
+        Write("sounds.json", """
+            [{ "cue": "turn", "files": ["nowhere.ogg"] }, { "cue": "turn", "files": [] }, { "cue": "blowOnArmour", "volume": 101, "files": ["horn.wav"] },
+             { "cue": "spell", "files": ["../outside.ogg"] }]
+            """);
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(
+            [
+                "sounds.json: turn: 'nowhere.ogg' is not an .ogg file in this pack.",
+                "sounds.json: turn appears twice in this pack.",
+                "sounds.json: turn needs at least one file.",
+                "sounds.json: blowOnArmour: volume must be from 1 to 100, not 101.",
+                "sounds.json: blowOnArmour: 'horn.wav' is not an .ogg file in this pack.",
+                "sounds.json: spell: '../outside.ogg' is not an .ogg file in this pack.",
+            ],
+            error.Problems);
     }
 
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
@@ -627,6 +674,8 @@ public sealed class ContentTests : IDisposable
 internal static class Folders
 {
     public static string BaseContent { get; } = Path.Combine(FindRoot(), "content", "base");
+
+    public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
 
     private static string FindRoot()
     {

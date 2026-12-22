@@ -1,0 +1,13 @@
+# Where the files of this pack come from. See docs/procedures/add-an-asset.md.
+
+[[source]]
+files = ["files/*.ogg"]
+title = "Oculus Audio Pack 01"
+author = "Oculus VR, LLC"
+page = "https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/"
+address = "https://github.com/facebookincubator/Meta-open-sound/tree/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack"
+date = 2026-12-21
+licence = "CC-BY-4.0"
+credit = "\"Oculus Audio Pack 01\" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0. Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs."
+changes = "None. These are some of the OGG files that the publisher made, unchanged."
+ai = "None"
