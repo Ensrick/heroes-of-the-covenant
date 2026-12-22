@@ -56,6 +56,19 @@ public class FactionsTests
         Assert.True(games.Select(factions => factions[1].LeadingRace).Distinct().Count() == 3);
     }
 
+    /// <summary>Somebody with a fixed faith and many peoples to choose from still gets it for themselves.</summary>
+    [Fact]
+    public void Luck_takes_no_faith_that_somebody_else_has_wished_for()
+    {
+        FactionWish anyFaith = FactionWish.For(Content, Content.Factions["base:order"]) with { Element = null, OtherElement = null };
+        FactionWish life = FactionWish.Any with { Element = "base:life", OtherElement = "base:life" };
+        for (ulong seed = 0; seed < 200; seed++)
+        {
+            IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [anyFaith, life], ReadyMade, seed);
+            Assert.NotEqual(factions[0].Faith, factions[1].Faith);
+        }
+    }
+
     /// <summary>The second wish could take the only people that the first one can have, and so could any other order.</summary>
     [Fact]
     public void Nobody_meets_their_own_people()

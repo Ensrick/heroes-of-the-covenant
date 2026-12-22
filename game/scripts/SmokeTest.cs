@@ -1457,6 +1457,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
         await Choose("Start");
         Check(ButtonsNamed("Try again").Any(), "such a game does not start");
+        await Choose("Try again");
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
         Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse"]), "all choices are still there after a mistake");
         Set(row: 1, "Chaos", "Chaos", "Human", "Human", "Human", "Norse");
