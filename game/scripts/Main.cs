@@ -2434,22 +2434,28 @@ public partial class Main : Node
         int player = _session.HumanPlayer;
         (int net, int income, int deal) = (view.NetIncomeOf(player), view.IncomeOf(player), view.State.Players[player].TradeDeal);
         _gold.ShowStore(EffectText.Gold(gold), net);
+        (Goods away, Goods atHome) = (view.NeedsWithArmies(player, areAway: true), view.NeedsWithArmies(player, areAway: false));
         _gold.TooltipText = $"Gold: every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
+            + (away == atHome ? string.Empty
+                : $"\nArmies need goods: {100 - (_session.Content.Rules.Garrisons.ArmyNeeds / 100)}% less while they stay at a town, village, temple or hamlet of yours."
+                    + $" With all of them there you get {Signed(view.NetIncomeWithArmies(player, areAway: false))} gold per turn, and with all of them away {Signed(view.NetIncomeWithArmies(player, areAway: true))}. Now it is {Signed(net)}.")
             + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
         TradeRules rules = view.TradeRulesOf(player);
         ShowFood();
-        ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink);
-        ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments);
-        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal);
+        ShowGood(_drink, "Drink", "Drink is for your troops.", yields.Drink, needs.Drink, Compared(atHome.Drink, away.Drink));
+        ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments, Compared(atHome.Armaments, away.Armaments));
+        ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal, Compared(atHome.Crystal, away.Crystal));
 
-        void ShowGood(SignLabel label, string name, string use, int made, int needed)
+        static string Compared(int atHome, int away) => atHome == away ? string.Empty : $"\nWith all armies at places of yours you need {atHome}, with all of them away {away}.";
+
+        void ShowGood(SignLabel label, string name, string use, int made, int needed, string compared)
         {
             int worth = Trade.GoldFor(rules, made - needed);
             label.ShowBalance(made - needed, worth);
             label.TooltipText = $"{use} Every turn you make {made} and need {needed}.\n" + (made == needed ? "That is just enough."
                 : made > needed ? $"What is left over brings {worth} gold per turn. The first {rules.SurplusStep} are worth a gold piece each, all others less and less."
-                : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.");
+                : $"What is missing costs {-worth} gold per turn. The first {rules.ShortageStep} cost a gold piece each, all others more and more.") + compared;
         }
 
         void ShowFood()
@@ -2461,6 +2467,7 @@ public partial class Main : Node
             _food.TooltipText = $"Food is for your troops and for your followers: {_session.Content.Rules.Food.Followers} of them eat one each turn. Every turn you make {yields.Food} and need {needs.Food}.\n"
                 + (left == 0 ? "That is just enough."
                     : $"{(left > 0 ? "What is left over brings" : "What is missing costs")} {Math.Abs(worth)} gold per turn. Food is worth {rules.FoodPrice / 100}% of what other goods are.")
+                + Compared(atHome.Food, away.Food)
                 + (hunger.Missing > 0 ? $"\n{Describe(hunger)}" : string.Empty);
         }
     }

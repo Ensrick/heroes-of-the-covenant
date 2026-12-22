@@ -78,6 +78,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FollowTheList();
         await ReadHowToWin();
         await CallTheFirstCreatures();
+        await ReadWhereTheGoldGoes();
         await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();

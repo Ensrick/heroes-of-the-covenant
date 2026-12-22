@@ -217,6 +217,27 @@ internal sealed partial class SmokeTest
         Settings.Explains = false;
     }
 
+    /// <summary>The top line says where the gold goes: what armies cost at home, and what they cost on the march.</summary>
+    private async Task ReadWhereTheGoldGoes()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        (int player, Army army) = (session.HumanPlayer, session.HumanArmies.Single());
+        (int home, int away) = (session.View.NetIncomeWithArmies(player, areAway: false), session.View.NetIncomeWithArmies(player, areAway: true));
+        SignLabel gold = main.Stores.First();
+        Check(away < home && gold.Text.EndsWith($"({home:+0;-0;0})", StringComparison.Ordinal), "the first army stands in the capital");
+        Check(gold.TooltipText.Contains($"With all of them there you get {home:+0;-0;0} gold per turn, and with all of them away {away:+0;-0;0}. Now it is {home:+0;-0;0}.", StringComparison.Ordinal),
+            $"the gold says what armies cost at home and away, not \"{gold.TooltipText}\"");
+        await RestMouseOn(gold);
+        await Photograph("gold-explained");
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        Check(gold.Text.EndsWith($"({away:+0;-0;0})", StringComparison.Ordinal) && gold.TooltipText.Contains($"Now it is {away:+0;-0;0}.", StringComparison.Ordinal), $"one step out of the capital costs that much, not \"{gold.Text}\"");
+        Goods needs = session.View.NeedsWithArmies(player, areAway: true);
+        SignLabel drink = main.Stores.ElementAt(2);
+        Check(drink.TooltipText.Contains($"with all of them away {needs.Drink}.", StringComparison.Ordinal), $"so does the drink, not \"{drink.TooltipText}\"");
+    }
+
     /// <summary>Clicks a line of the list, and opens the rest of the list first if the line is not in sight.</summary>
     private async Task PickGoal(string text)
     {
