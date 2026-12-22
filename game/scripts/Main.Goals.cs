@@ -125,8 +125,8 @@ public partial class Main
     {
         UnitDef[] creatures = Creatures();
         return creatures.Length == 0 ? "Nobody joins you at a temple, because your people have no magical creatures."
-            : Array.Exists(creatures, unit => StillToBuild(unit).Count == 0) ? "Magical creatures join you at a temple of your own."
-            : $"Magical creatures join you at a temple of your own once the {_session.Content.Buildings[creatures[0].Building!].Name} stands in a town of yours.";
+            : Array.Exists(creatures, unit => StillToBuild(unit).Count == 0) ? "Magical creatures join you at a Great Temple that you hold."
+            : $"Magical creatures join you at a Great Temple that you hold once the {_session.Content.Buildings[creatures[0].Building!].Name} stands in one of your towns.";
     }
 
     /// <summary>What a creature waits for in the towns of the player: its building and everything that has to stand before it, the first one first.</summary>
