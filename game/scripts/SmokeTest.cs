@@ -508,7 +508,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for and stands at once");
         Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
-        Check(picture.Plate == "Library\n75 gold\nThe town can build again next turn", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
+        Check(picture.Plate == "Library\n75 gold\nNot this turn", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
         gold = player.Gold;
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
         Check(player.Gold == gold && capital.Buildings.Count(building => session.Content.Buildings[building].District == "base:mages-guild") == 1, "another click on one of them does nothing");

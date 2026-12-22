@@ -517,7 +517,7 @@ public partial class TownScreen : Control
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
     private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
-        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "The town can build again next turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
+        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "Not this turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
 
     /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
     private void LightUp((int Lot, int Plot)? at)
