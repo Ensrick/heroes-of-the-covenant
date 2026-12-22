@@ -38,11 +38,37 @@ public sealed record GameContent
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 
-    /// <summary>By the id of the unit. The game draws a figure for everyone who has none.</summary>
-    public required FrozenDictionary<string, SpriteDef> Sprites { get; init; }
+    /// <summary>By the id of the unit, and that of the culture if they are only for that one. <see cref="PicturesOf"/> finds the right ones.</summary>
+    public required FrozenDictionary<(string Unit, string? Culture), SpriteDef> Sprites { get; init; }
 
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
+
+    /// <summary>
+    /// The pictures that show a unit: those that were made for its people, or else for everybody. The version of a race that has
+    /// none borrows those of the type that it comes from, in its own size. The game draws a figure for everyone who gets none.
+    /// </summary>
+    /// <param name="culture">Id of the <see cref="CultureDef"/> of its people, or null if it belongs to nobody.</param>
+    public UnitPictures? PicturesOf(UnitDef unit, string? culture)
+    {
+        if (Find(unit.Id) is { } own)
+        {
+            return new UnitPictures(own);
+        }
+
+        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type
+            || Find(type.Id) is not { } borrowed)
+        {
+            return null;
+        }
+
+        (LookDef look, LookDef before) = (unit.Look ?? LookDef.Of(unit.Role), type.Look ?? LookDef.Of(type.Role));
+        return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
+
+        SpriteDef? Find(string id) => culture is not null && Sprites.TryGetValue((id, culture), out SpriteDef? made) ? made : Sprites.GetValueOrDefault((id, null));
+
+        static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
+    }
 
     /// <summary>The faith that joins these two elements, in any order. Null if there is none.</summary>
     public FaithDef? FaithOf(string one, string other) => Faiths.Values.FirstOrDefault(faith => faith.Joins(one, other));
