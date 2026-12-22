@@ -119,9 +119,6 @@ and maps carry their own format versions.
   Celts, and for the faiths ghosts, skeletons, demons, walking trees, sun riders, water horses, water spirits, wild
   hunters, fire hounds, fire giants, living armour and valkyries beside the marble guardians and the ogres. Some of them
   only come in the culture whose tales know them. Goblins and wolf riders also join some blends of Chaos.
-- In a battle every squad of both sides has a card above the orders, with its health, its mana, how many are left and
-  what it has been told. Squads can be selected, attacked and aimed at there. One bar for each hurt squad takes the
-  place of one above every head, and gold and goods make room for the hints.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
