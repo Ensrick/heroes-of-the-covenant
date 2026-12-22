@@ -176,8 +176,8 @@ public static class CampaignAi
         (Site Site, Squad Squad)[] mercenaries = [.. places.Where(campaign.CanGatherAt).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
         // Without a lord it wants a hero, who can become one.
-        IReadOnlyList<UnitDef> troops = place is null ? [] : campaign.TroopsReadyAt(place);
-        UnitDef[] heroes = state.Players[player].Lord is null ? [.. troops.Where(unit => unit.Role == UnitRole.Champion)] : [];
+        IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
+        UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
@@ -200,7 +200,8 @@ public static class CampaignAi
         }
         else if (place is not null)
         {
-            UnitDef unit = heroes.Length > 0 ? heroes[dice.Next(heroes.Length)] : troops[dice.Next(troops.Count)];
+            IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes : OfOneRace(ready, campaign.PeopleOf(place));
+            UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
@@ -211,6 +212,15 @@ public static class CampaignAi
         }
 
         return CanAfford(campaign, player, price, perTurn) ? purchase : null;
+
+        // Draws a race first, as often as its people have picked it. With the versions of all of them at once, those who mix
+        // races would hardly ever call a creature or a hero. Whoever belongs to no race can always be drawn.
+        IReadOnlyList<UnitDef> OfOneRace(IReadOnlyList<UnitDef> troops, FactionDef people)
+        {
+            string[] picks = [.. people.Races.Where(race => troops.Any(unit => unit.Race == race))];
+            string? drawn = picks.Length == 0 ? null : picks[Rng.ForPurpose(state.Seed, $"race-{player}", owned).Next(picks.Length)];
+            return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
+        }
 
         bool BringsTroops(Project project) => campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id);
 
