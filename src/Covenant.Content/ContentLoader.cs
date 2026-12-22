@@ -46,6 +46,7 @@ public static partial class ContentLoader
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
         Dictionary<SoundCue, SoundDef> sounds = [];
+        Dictionary<string, SpriteDef> sprites = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -63,6 +64,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
             CollectSounds(folder, sounds, problems);
+            SpriteFiles.Collect(folder, sprites, problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -120,6 +122,7 @@ public static partial class ContentLoader
             Spells = spells.ToFrozenDictionary(),
             Artifacts = artifacts.ToFrozenDictionary(),
             Sounds = sounds.ToFrozenDictionary(),
+            Sprites = sprites.ToFrozenDictionary(),
         };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
@@ -192,13 +195,20 @@ public static partial class ContentLoader
                 problems.Add($"{name}: volume must be from 1 to 100, not {sound.Volume}.");
             }
 
-            string home = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack)) + Path.DirectorySeparatorChar;
-            string[] files = [.. sound.Files.Select(file => Path.GetFullPath(Path.Combine(home, file)))];
-            problems.AddRange(files.Zip(sound.Files)
-                .Where(file => !file.First.StartsWith(home, StringComparison.Ordinal) || !file.First.EndsWith(".ogg", StringComparison.Ordinal) || !File.Exists(file.First))
-                .Select(file => $"{name}: '{file.Second}' is not an .ogg file in this pack."));
-            into[sound.Cue] = sound with { Files = files };
+            problems.AddRange(sound.Files.Where(file => FileIn(pack, file, ".ogg") is null).Select(file => $"{name}: '{file}' is not an .ogg file in this pack."));
+            into[sound.Cue] = sound with { Files = [.. sound.Files.Select(file => FileIn(pack, file, ".ogg")).OfType<string>()] };
         }
+    }
+
+    /// <summary>
+    /// The whole path of a file that a pack names, or null if it has no such file. A pack comes from anybody, so it cannot make
+    /// the game read files outside of its own folder.
+    /// </summary>
+    internal static string? FileIn(string pack, string file, string extension)
+    {
+        string home = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack)) + Path.DirectorySeparatorChar;
+        string path = Path.GetFullPath(Path.Combine(home, file));
+        return path.StartsWith(home, StringComparison.Ordinal) && path.EndsWith(extension, StringComparison.Ordinal) && File.Exists(path) ? path : null;
     }
 
     /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>

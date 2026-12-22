@@ -242,6 +242,46 @@ public sealed class ContentTests : IDisposable
             error.Problems);
     }
 
+    [Fact]
+    public void A_pack_brings_pictures_for_a_unit()
+    {
+        Assert.Empty(ContentLoader.Load(Folders.BaseContent).Sprites);
+        WritePack();
+        WritePng("sheets/any.png", width: 40, height: 30);
+        Write("sprites.json", Sprites("base:light-infantry", [.. FourMotions(), Motion("attack", contact: 2)]));
+        SpriteDef sprites = Assert.Single(ContentLoader.Load(Folders.BaseContent, _folder).Sprites).Value;
+        Assert.Equal(("base:light-infantry", 24, 2, true), (sprites.Unit, sprites.FramesPerSecond, sprites.Scale, sprites.Dyed));
+        Assert.Equal([0, 2], sprites.Motions.Where(motion => motion.Action == SpriteAction.Attack).Select(motion => motion.Contact));
+        Assert.All(sprites.Motions.SelectMany(motion => motion.Views), sheet => Assert.Equal(Path.GetFullPath(Path.Combine(_folder, "sheets", "any.png")), sheet.File));
+    }
+
+    /// <summary>The game shows a picture without asking whether it can, so every mistake has to be found before.</summary>
+    [Fact]
+    public void Pictures_that_cannot_be_shown_are_named()
+    {
+        WritePack();
+        WritePng("sheets/any.png", width: 40, height: 30);
+        WritePng("sheets/small.png", width: 40, height: 20);
+        Write("sheets/text.png", "This is not a picture, but it is long enough to be one.");
+        Write("sprites.json", Sprites(
+            "base:nobody",
+            [Motion("idle", file: "sheets/small.png"), Motion("walk"), Motion("attack", contact: 5, file: "sheets/text.png"), Motion("block", stride: 3, views: 7, file: "../any.png")]));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(
+            [
+                "sprites.json: base:nobody needs 'die'.",
+                "sprites.json: base:nobody: idle: 'sheets/small.png' is 40 x 20 pixels. Its frames need 40 x 30, and no more than 8192 each way.",
+                "sprites.json: base:nobody: walk: stride is 0, outside 1 to 100000.",
+                "sprites.json: base:nobody: attack: contact is 5, outside 0 to 4.",
+                "sprites.json: base:nobody: attack: 'sheets/text.png' is not a .png file.",
+                "sprites.json: base:nobody: block: stride is 3, outside 0 to 0.",
+                "sprites.json: base:nobody: block needs 8 views, not 7.",
+                "sprites.json: base:nobody: block: '../any.png' is not a .png file in this pack.",
+                "sprites.json: unknown unit 'base:nobody'.",
+            ],
+            error.Problems.Distinct());
+    }
+
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
     [Fact]
     public void Lands_and_places_say_what_they_look_like()
@@ -690,6 +730,26 @@ public sealed class ContentTests : IDisposable
     {
         MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:wolf")]));
         return (Path.Combine(_folder, "game.save.json"), map, CampaignTests.Start(map));
+    }
+
+    /// <summary>Those that no pictures go without.</summary>
+    private static string[] FourMotions() => [Motion("idle"), Motion("walk", stride: 900), Motion("attack"), Motion("die")];
+
+    private static string Sprites(string unit, string[] motions) =>
+        $$"""[{ "unit": "{{unit}}", "framesPerSecond": 24, "scale": 2, "motions": [{{string.Join(", ", motions)}}] }]""";
+
+    /// <summary>Five frames of 10 x 15 pixels, four of them in the first row.</summary>
+    private static string Motion(string action, int contact = 0, int stride = 0, int views = 8, string file = "sheets/any.png") =>
+        $$"""
+        { "action": "{{action}}", "frames": 5, "contact": {{contact}}, "stride": {{stride}}, "views": [
+          {{string.Join(", ", Enumerable.Repeat($$"""{ "file": "{{file}}", "width": 10, "height": 15, "columns": 4, "x": 5, "y": 14 }""", views))}}] }
+        """;
+
+    /// <summary>The beginning of a picture, which is all that the checks read.</summary>
+    private void WritePng(string file, byte width, byte height)
+    {
+        Write(file, string.Empty);
+        File.WriteAllBytes(Path.Combine(_folder, file), [0x89, .. "PNG\r\n"u8, 0x1A, (byte)'\n', 0, 0, 0, 13, .. "IHDR"u8, 0, 0, 0, width, 0, 0, 0, height]);
     }
 
     private void WritePack() => Write("pack.json", """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");

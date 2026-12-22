@@ -5,7 +5,8 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>How one figure of a battle moves on the screen: it turns, walks, draws back its weapon, strikes, reels and falls.</summary>
-internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing)
+/// <param name="sprites">Its pictures, or null if the game draws it.</param>
+internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing, SpriteDef? sprites)
 {
     private const float StrikeSeconds = 0.08f;
     private const float RecoverSeconds = 0.4f;
@@ -16,7 +17,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     private const int RiseMs = 350;
 
     /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not walk.</summary>
-    private const float SlowestWalk = 0.35f;
+    public const float SlowestWalk = 0.35f;
 
     private readonly bool _isFourLegged = LookOf(squad.Unit) is { Mount: not null } or { Body: not BodyShape.Person };
     private FigurePose _pose = new() { Facing = facing, Breath = figure.Id * 1.7f, Stride = figure.Id * 2.1f, Shoots = true };
@@ -36,22 +37,45 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public FigurePose Pose => _pose;
 
+    public SpritePlayer? Sprite { get; } = sprites is null ? null : new SpritePlayer(sprites, figure, squad, facing);
+
     public bool IsDead => !figure.IsAlive;
 
     /// <summary>Has fallen to the ground for good. Until then the dead are still seen among those who stand.</summary>
-    public bool LiesDead => IsDead && _pose.Fall >= 1;
+    public bool LiesDead => IsDead && (Sprite?.HasFallen ?? _pose.Fall >= 1);
 
     public bool IsShown => IsDead || !squad.HasEscaped;
 
     public static LookDef LookOf(UnitDef unit) => unit.Look ?? LookDef.Of(unit.Role);
 
-    public void Strike() => _sinceStrike = 0;
+    public void Strike()
+    {
+        _sinceStrike = 0;
+        Sprite?.Strike();
+    }
 
-    public void Shoot() => _sinceShot = 0;
+    public void Shoot()
+    {
+        _sinceShot = 0;
+        Sprite?.Shoot();
+    }
 
     public void Suffer() => _isStruck = true;
 
-    public void Stagger() => _staggered = 1;
+    /// <summary>Somebody pushed it, or it only just warded that off.</summary>
+    /// <param name="stagger">How hard, or null if it warded the blow off.</param>
+    public void Shake(Stagger? stagger)
+    {
+        _staggered = 1;
+        if (stagger is { } push)
+        {
+            Sprite?.Push(push);
+        }
+        else
+        {
+            Sprite?.WardOff();
+        }
+    }
 
     /// <param name="at">Where it is now.</param>
     /// <param name="seconds">Time that has passed in the battle.</param>
@@ -70,6 +94,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
         if (seconds <= 0)
         {
+            Sprite?.Move(_pose.Facing, 0, 0, isClose, isShooting: false);
             return;
         }
 
@@ -110,6 +135,8 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         }
 
         Approach(ref _pose.Shade, figure.IsAlive ? 0 : 1, 1);
+
+        Sprite?.Move(_pose.Facing, step.Length(), seconds, isClose, _pose.Shoots && victim is not null);
 
         void Approach(ref float value, float goal, float perSecond) => value = Mathf.MoveToward(value, goal, perSecond * seconds);
     }

@@ -42,7 +42,8 @@ All other distances, like `sight` and `march`, stay as they are.
 
 ### What a unit looks like
 
-There are no pictures yet. The game draws simple figures itself, and `look` in the record of a unit says how:
+The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record of a
+unit says how:
 
 ```json
 "look": { "weapon": "axe", "shield": "round", "mount": "horse", "size": 10800, "helmet": true, "hide": "4b3a2c" }
@@ -62,6 +63,51 @@ There are no pictures yet. The game draws simple figures itself, and `look` in t
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
 out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth` and
 a `beard`, for all of its troops.
+
+### Pictures for a unit
+
+`sprites.json` gives a unit pictures of its own in battles. Everywhere else the game still draws its figure, so it needs a
+`look` too. This is the beginning of one:
+
+```json
+[{
+  "unit": "marsh:frogman", "framesPerSecond": 24, "scale": 2,
+  "motions": [
+    { "action": "idle", "frames": 48, "views": [
+      { "file": "frogman/idle-0.png", "width": 120, "height": 190, "columns": 10, "x": 55, "y": 178 }
+    ] },
+    { "action": "walk", "frames": 24, "stride": 970, "views": [] },
+    { "action": "attack", "frames": 34, "contact": 16, "views": [] },
+    { "action": "die", "frames": 48, "contact": 26, "views": [] }
+  ]
+}]
+```
+
+- **Sheets.** Every motion has eight views, and each of them is a `.png` file with all frames in rows, `columns` in a row.
+  `width` and `height` are those of one frame, and `x` and `y` say where somebody stands in it. All frames of a sheet have
+  the same size, and a sheet can be up to 8192 pixels wide and high.
+- **Views.** The first one looks down to the right on the screen, and the others follow clockwise: down, down to the left,
+  left, up to the left, up, up to the right, right.
+- **Camera.** It looks from 30 degrees above the ground, turned by 45 degrees, without perspective. A tile of the
+  battlefield is 96 points wide and 48 high, and a grown human 88 points high. `scale` is the number of pixels to a point.
+  With 2 the picture stays sharp when the player zooms in.
+- **Colours.** Clear blue takes the colour of the side, as light or dark as it is in the picture. Steel, sky blue and dark
+  trousers stay as they are. With `"dyed": false` everything does.
+- **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game plays
+  a motion so that this frame comes in time.
+- **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
+
+| `action` | When it is seen |
+|---|---|
+| `idle`, `walk`, `attack`, `die` | Every unit needs these. With several motions for `attack`, they take turns |
+| `run` | Whoever is fast enough. Without it they walk faster |
+| `shoot`, `cast` | A shot, a spell. Without the first they strike, and without the second they stand |
+| `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
+| `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
+
+Sheets need much memory, four bytes for every pixel. Leave no empty room around the frames, and leave out frames that nobody
+would miss. The sheets of a pack belong to the exact unit: the version of a troop that a race has is a unit of its own, like
+`base:dwarf-light-infantry`.
 
 ### What land, places and districts look like
 

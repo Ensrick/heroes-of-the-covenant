@@ -41,6 +41,7 @@ internal static class ContentChecks
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
+            .Concat(content.Sprites.Keys.Where(unit => !content.Units.ContainsKey(unit)).Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
                 ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
             .Concat(MapGenerator.WantedPlaces
@@ -513,7 +514,7 @@ internal static class ContentChecks
         .. InRange(id, "charge.impact", charge.Impact, 10, 10_000),
     ];
 
-    private static IEnumerable<string> InRange(string id, string field, int value, int minimum, int maximum) =>
+    internal static IEnumerable<string> InRange(string id, string field, int value, int minimum, int maximum) =>
         value >= minimum && value <= maximum ? [] : [$"{id}: {field} is {value}, outside {minimum} to {maximum}."];
 
     private static IEnumerable<string> IsColor(string id, string color) =>

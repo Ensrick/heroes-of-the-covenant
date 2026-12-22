@@ -33,6 +33,9 @@ public partial class BattleView : Node2D
     private readonly BattleAi _ally = new(Battle.Attacker);
     private readonly Brush _brush = new();
     private readonly FigureModel _model;
+
+    /// <summary>Only there if a content pack has pictures of somebody.</summary>
+    private BattleSprites? _sprites;
     private readonly Node2D _ground = new();
     private readonly Node2D _field = new();
     private readonly Node2D _marks = new();
@@ -106,6 +109,12 @@ public partial class BattleView : Node2D
     /// <summary>The part of the screen that no bar covers.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
+    /// <summary>All figures for whom a content pack has pictures.</summary>
+    internal IEnumerable<SpritePlayer> SpritePlayers => _actors.Select(actor => actor.Sprite).OfType<SpritePlayer>();
+
+    /// <summary>Whether the pictures that the battle needs so far have been loaded.</summary>
+    internal bool HasSprites => _sprites is { IsReady: true };
+
     /// <summary>Whether the view still shows everybody by itself. That ends when the player moves it, until they ask for it again.</summary>
     public bool ShowsEveryone => _shown is not null;
 
@@ -120,7 +129,17 @@ public partial class BattleView : Node2D
         _autopilot = side == Battle.Attacker ? _ally : _enemy;
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
-            figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi))];
+            figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
+            Session.Content.Sprites.GetValueOrDefault(battle.SquadOf(figure.Id).Unit.Id)))];
+        if (Array.Exists(_actors, actor => actor.Sprite is not null))
+        {
+            _sprites = new BattleSprites();
+            foreach (SpritePlayer sprite in SpritePlayers)
+            {
+                _sprites.Prepare(sprite);
+            }
+        }
+
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
         _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
         SelectAll();
@@ -135,10 +154,23 @@ public partial class BattleView : Node2D
         _ground.Draw += () => _land.Paint(ColorOf(Battle.Defender)).DrawOn(_ground);
         _field.Draw += DrawField;
         _marks.Draw += DrawMarks;
+        if (_sprites is not null)
+        {
+            _field.Material = _sprites.Material;
+            _field.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        }
+
         AddChild(_ground);
         AddChild(_field);
         AddChild(_marks);
         PlaceCamera();
+    }
+
+    public override void _ExitTree()
+    {
+        _field.Material = null;
+        _sprites?.Dispose();
+        _sprites = null;
     }
 
     public void SetPaused(bool isPaused)
@@ -236,6 +268,7 @@ public partial class BattleView : Node2D
         }
 
         PlaceCamera();
+        _sprites?.Update();
         _field.QueueRedraw();
         _marks.QueueRedraw();
     }
@@ -359,7 +392,7 @@ public partial class BattleView : Node2D
         InOrder(number => _actors[number].LiesDead);
         foreach ((_, int number) in _order)
         {
-            _model.Draw(_actors[number].Look, _actors[number].Pose, _actors[number].At, ColorOf(_actors[number].Squad));
+            DrawFigure(_actors[number]);
         }
 
         InOrder(number => _actors[number].IsShown && !_actors[number].LiesDead);
@@ -377,7 +410,7 @@ public partial class BattleView : Node2D
             }
             else
             {
-                _model.Draw(_actors[number].Look, _actors[number].Pose, _actors[number].At, ColorOf(_actors[number].Squad));
+                DrawFigure(_actors[number]);
             }
         }
 
@@ -406,6 +439,23 @@ public partial class BattleView : Node2D
 
             _order.Sort();
         }
+    }
+
+    private void DrawFigure(BattleActor actor)
+    {
+        Color color = ColorOf(actor.Squad);
+        if (_sprites is not null && actor.Sprite is { } sprite)
+        {
+            // What the brush has painted so far lies behind the picture.
+            _brush.DrawOn(_field);
+            _brush.Clear();
+            if (_sprites.Draw(_field, sprite, Ground.ToView(actor.At.X, actor.At.Y), color, 1 - (0.55f * actor.Pose.Shade) + (0.35f * actor.Pose.Flash)))
+            {
+                return;
+            }
+        }
+
+        _model.Draw(actor.Look, actor.Pose, actor.At, color);
     }
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
@@ -658,12 +708,12 @@ public partial class BattleView : Node2D
 
                     if (avoided.IsSeen)
                     {
-                        _actors[avoided.Figure].Stagger();
+                        _actors[avoided.Figure].Shake(stagger: null);
                     }
 
                     break;
                 case FigureStaggered staggered:
-                    _actors[staggered.Figure].Stagger();
+                    _actors[staggered.Figure].Shake(staggered.Stagger);
                     break;
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);

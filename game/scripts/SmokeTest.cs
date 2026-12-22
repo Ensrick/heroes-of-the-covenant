@@ -67,6 +67,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ZoomAllTheWayOut();
         await WatchTheRival();
         await MarchOnByItself();
+        await FightWithPictures();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -1544,6 +1545,51 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         return session;
+    }
+
+    /// <summary>
+    /// A content pack can have pictures of its units. This one is painted here, for some on both sides, so that they fight beside
+    /// others whom the game draws. It leaves out some motions, for which others have to stand in.
+    /// </summary>
+    private async Task FightWithPictures()
+    {
+        string folder = Directory.CreateTempSubdirectory("covenant-sprites-").FullName;
+        string own = GameSession.ContentFolder;
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(own, "base"), "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(folder, Path.GetRelativePath(own, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+
+        string[] units = [.. NewGame("Order").Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Distinct()];
+        TestSheets.Paint(Path.Combine(folder, "painted"), units);
+        GameSession.ContentFolder = folder;
+        await WalkIntoBattle("pictures-world");
+        GameSession.ContentFolder = own;
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        SpritePlayer[] players = [.. view.SpritePlayers];
+        Check(players.Length > 6 && players.Length < view.Battle.Figures.Count, "some have pictures, and some do not");
+        await WaitUntil(() => view.HasSprites);
+        await WaitUntil(() => players.All(player => player.Shown is not null));
+        await Photograph("pictures");
+        await Choose("Automatic");
+        HashSet<SpriteAction> seen = [];
+        await RunUntil(view, () =>
+        {
+            seen.UnionWith(players.Where(player => player.Shown is not null).Select(player => player.Motion.Action));
+            return view.Battle.Tick > 8 * Battle.TicksPerSecond;
+        });
+        await Photograph("pictures-fight");
+        await RunUntil(view, () =>
+        {
+            seen.UnionWith(players.Select(player => player.Motion.Action));
+            return view.Battle.IsOver || seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]);
+        });
+        Check(seen.IsSupersetOf([SpriteAction.Idle, SpriteAction.Run, SpriteAction.Attack, SpriteAction.Die]),
+            $"the pictures show how they stand, run, strike and die, not only {string.Join(", ", seen)}");
+        Directory.Delete(folder, recursive: true);
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>

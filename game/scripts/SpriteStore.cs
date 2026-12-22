@@ -1,0 +1,147 @@
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>
+/// Loads the sheets of a battle in the background, because reading one takes longer than the game has for a frame. All sheets of
+/// a unit together can be larger than the memory of a graphics card, so those that nobody has needed for a while make room.
+/// </summary>
+internal sealed class SpriteStore : IDisposable
+{
+    private const long Room = 768L << 20;
+    private const int AtOnce = 3;
+
+    /// <summary>Whatever was on the screen this recently stays, even if there is no room for it. In milliseconds.</summary>
+    private const ulong Patience = 3000;
+
+    private readonly Dictionary<string, Sheet> _sheets = [];
+
+    /// <summary>What to load next. The lowest number comes first.</summary>
+    private readonly PriorityQueue<string, int> _waiting = new();
+    private readonly List<(string File, Task<Image?> Reading)> _reading = [];
+    private int _asked;
+    private long _size;
+
+    /// <summary>Whether there is nothing left to load.</summary>
+    public bool IsIdle => _reading.Count == 0 && _waiting.Count == 0;
+
+    /// <summary>The sheet, or null while it is not there. Then it is loaded before all those that somebody only might need.</summary>
+    public Texture2D? Find(string file)
+    {
+        if (!_sheets.TryGetValue(file, out Sheet? sheet))
+        {
+            Add(file, -++_asked);
+            return null;
+        }
+
+        sheet.Used = Time.GetTicksMsec();
+        if (sheet is { Texture: null, IsUrgent: false })
+        {
+            sheet.IsUrgent = true;
+            _waiting.Enqueue(file, -++_asked);
+        }
+
+        return sheet.Texture;
+    }
+
+    /// <summary>Loads a sheet that will be needed soon. Those that are asked for first come first.</summary>
+    public void Prepare(string file)
+    {
+        if (!_sheets.ContainsKey(file))
+        {
+            Add(file, ++_asked);
+        }
+    }
+
+    /// <summary>Has to be called for every frame. A new sheet takes a moment to get to the graphics card, so only one of them goes there.</summary>
+    public void Update()
+    {
+        int done = _reading.FindIndex(sheet => sheet.Reading.IsCompleted);
+        if (done >= 0)
+        {
+            (string file, Task<Image?> reading) = _reading[done];
+            _reading.RemoveAt(done);
+            using Image? image = reading.Result;
+            if (image is not null)
+            {
+                Sheet sheet = _sheets[file];
+                (sheet.Texture, sheet.Size, sheet.Used) = (ImageTexture.CreateFromImage(image), image.GetDataSize(), Time.GetTicksMsec());
+                _size += sheet.Size;
+            }
+        }
+
+        while (_reading.Count < AtOnce && _waiting.TryDequeue(out string? next, out _))
+        {
+            if (_sheets[next] is { IsRead: false } sheet)
+            {
+                sheet.IsRead = true;
+                _reading.Add((next, Task.Run(() => Read(next))));
+            }
+        }
+
+        while (_size > Room && _sheets.Where(sheet => sheet.Value.Texture is not null).MinBy(sheet => sheet.Value.Used) is { Value: { } oldest } pair
+            && Time.GetTicksMsec() - oldest.Used > Patience)
+        {
+            _size -= oldest.Size;
+            oldest.Texture!.Dispose();
+            _sheets.Remove(pair.Key);
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach ((_, Task<Image?> reading) in _reading)
+        {
+            reading.ContinueWith(done => done.Result?.Dispose(), TaskScheduler.Default);
+        }
+
+        foreach (Sheet sheet in _sheets.Values)
+        {
+            sheet.Texture?.Dispose();
+        }
+
+        _reading.Clear();
+        _waiting.Clear();
+        _sheets.Clear();
+    }
+
+    private void Add(string file, int order)
+    {
+        _sheets[file] = new Sheet { Used = Time.GetTicksMsec(), IsUrgent = order < 0 };
+        _waiting.Enqueue(file, order);
+    }
+
+    /// <summary>Null for a file that is broken. The engine says so in the log.</summary>
+    private static Image? Read(string file)
+    {
+        Image image = new();
+        if (image.Load(file) != Error.Ok)
+        {
+            image.Dispose();
+            return null;
+        }
+
+        // The smaller copies keep everything from flickering when it is far away. The colours are those times their opacity, so
+        // that empty pixels leave no dark line around everybody. Whoever draws them has to undo that.
+        image.Convert(Image.Format.Rgba8);
+        image.PremultiplyAlpha();
+        image.GenerateMipmaps();
+        return image;
+    }
+
+    private sealed class Sheet
+    {
+        public ImageTexture? Texture { get; set; }
+
+        /// <summary>In bytes.</summary>
+        public long Size { get; set; }
+
+        /// <summary>When it was last on the screen.</summary>
+        public ulong Used { get; set; }
+
+        public bool IsUrgent { get; set; }
+
+        /// <summary>Whether somebody has begun to read it. A broken file is not read again.</summary>
+        public bool IsRead { get; set; }
+    }
+}
