@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -182,7 +183,7 @@ public class BuildingTests
         Assert.Equal((0, 0), (first.Followers, second.Followers));
     }
 
-    /// <summary>Order and Chaos have spells and creatures for every step of the mages' guild.</summary>
+    /// <summary>They have spells and creatures for every step of the mages' guild.</summary>
     [Fact]
     public void A_ready_made_faction_has_a_use_for_every_building()
     {
@@ -193,15 +194,19 @@ public class BuildingTests
         }
     }
 
-    /// <summary>Some faiths have no spells yet, and some peoples no creatures. Nobody pays for a building that does nothing.</summary>
+    /// <summary>A pack can have faiths without spells, and peoples without creatures. Nobody pays for a building that does nothing.</summary>
     [Fact]
     public void A_town_offers_nothing_that_its_owner_cannot_use()
     {
-        FactionDef celts = Content.Factions["base:order"] with { Id = "test:celts", Faith = "base:life-earth", Culture = "base:celtic" };
-        Campaign campaign = WithTowns(people: celts);
+        string guild = Content.Buildings["base:mages-tower"].District;
+        Campaign campaign = WithTowns(content: Content with
+        {
+            Spells = FrozenDictionary<string, SpellDef>.Empty,
+            Units = Content.Units.Where(unit => unit.Value.Building is not { } own || Content.Buildings[own].District != guild).ToFrozenDictionary(),
+        });
         IReadOnlyList<BuildingDef> offered = campaign.BuildingsFor(campaign.State.Sites[0]);
         Assert.DoesNotContain(offered, building => building.Mana > 0 || Content.Spells.Values.Any(spell => spell.Building == building.Id));
-        Assert.All(offered, building => Assert.True(building.District != Content.Buildings["base:mages-tower"].District, building.Id));
+        Assert.All(offered, building => Assert.True(building.District != guild, building.Id));
         Assert.Contains(Content.Buildings[Vaults], offered);
     }
 

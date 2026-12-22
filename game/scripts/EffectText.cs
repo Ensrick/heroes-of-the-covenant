@@ -53,7 +53,7 @@ internal static class EffectText
             $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             $"The first race leads: your first army and all garrisons are {races[0]}.",
             creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
-            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.");
+            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells.");
     }
 
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>

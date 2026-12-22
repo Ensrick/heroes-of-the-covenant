@@ -2,7 +2,7 @@
   {
     "id": "base:smite",
     "name": "Smite",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "mana": 60,
     "castMs": 1000,
@@ -13,7 +13,7 @@
   {
     "id": "base:mend",
     "name": "Mend",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "building": "base:library",
     "mana": 65,
@@ -25,7 +25,7 @@
   {
     "id": "base:shield",
     "name": "Shield",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "building": "base:library",
     "mana": 70,
@@ -40,7 +40,7 @@
   {
     "id": "base:bind",
     "name": "Bind",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "building": "base:larger-library",
     "mana": 55,
@@ -56,7 +56,7 @@
   {
     "id": "base:rally",
     "name": "Rally",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "building": "base:larger-library",
     "mana": 70,
@@ -73,7 +73,7 @@
   {
     "id": "base:judgement",
     "name": "Judgement",
-    "faith": "base:order",
+    "faiths": ["base:order"],
     "element": "base:order",
     "building": "base:great-library",
     "mana": 95,
@@ -86,7 +86,7 @@
   {
     "id": "base:wild-bolt",
     "name": "Wild Bolt",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "mana": 60,
     "castMs": 1000,
@@ -97,7 +97,7 @@
   {
     "id": "base:frenzy",
     "name": "Frenzy",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "building": "base:library",
     "mana": 60,
@@ -113,7 +113,7 @@
   {
     "id": "base:rust",
     "name": "Rust",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "building": "base:library",
     "mana": 65,
@@ -128,7 +128,7 @@
   {
     "id": "base:panic",
     "name": "Panic",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "building": "base:larger-library",
     "mana": 70,
@@ -145,7 +145,7 @@
   {
     "id": "base:rush",
     "name": "Rush",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "building": "base:larger-library",
     "mana": 65,
@@ -162,7 +162,7 @@
   {
     "id": "base:ruin",
     "name": "Ruin",
-    "faith": "base:chaos",
+    "faiths": ["base:chaos"],
     "element": "base:chaos",
     "building": "base:great-library",
     "mana": 95,

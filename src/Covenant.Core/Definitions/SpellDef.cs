@@ -7,9 +7,9 @@ public enum SpellTarget
 }
 
 /// <summary>What casters ask of their god in a battle. Its numbers say all that it does.</summary>
-/// <param name="Faith">Whose casters know it.</param>
-/// <param name="Element">Id of the <see cref="ElementDef"/> that it belongs to, one of those of its faith. It decides who resists it.</param>
-/// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of the faith knows it.</param>
+/// <param name="Faiths">Ids of every <see cref="FaithDef"/> whose casters know it. Nothing follows from an element alone, so each one is named.</param>
+/// <param name="Element">Id of the <see cref="ElementDef"/> that it belongs to, one of those of each of its faiths. It decides who resists it.</param>
+/// <param name="Building">Id of the <see cref="BuildingDef"/> that teaches it to the whole realm. Null if everyone of its faiths knows it.</param>
 /// <param name="Mana">What it costs the caster, once it is done.</param>
 /// <param name="CastMs">For this long the caster stands and does nothing else.</param>
 /// <param name="Range">Gap to the target in milli-tiles.</param>
@@ -24,7 +24,7 @@ public enum SpellTarget
 public sealed record SpellDef(
     string Id,
     string Name,
-    string Faith,
+    IReadOnlyList<string> Faiths,
     string Element,
     int Mana,
     int CastMs,
