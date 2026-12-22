@@ -193,14 +193,18 @@ public static class CampaignAi
 
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
+        // Whoever fetches an artifact needs room where it lies. New squads would block the way of a full army.
+        bool isFull = leading?.Squads.Count >= campaign.Content.Rules.ArmyMaximumSquads;
+        bool KeepsRoom(Site site) => isFull && state.Artifacts.Exists(artifact => artifact.Site == site.Id);
+
         // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
         // one of those comes after all other places that cost as much. Otherwise a temple nearby would keep it from any soldiers.
-        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.TroopsReadyAt(site).Count > 0)
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site) && campaign.TroopsReadyAt(site).Count > 0)
             .MinBy(site => (campaign.AttitudeAt(site, player), campaign.PlaceOf(site).Kind == PlaceKind.Temple));
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
-        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(campaign.CanGatherAt).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
+        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
@@ -452,6 +456,13 @@ public static class CampaignAi
         {
             yield return leader.Position;
         }
+        else if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+            && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
+        {
+            // Alone they would only die one by one, so they wait for others at home.
+            yield return home.Position;
+            yield break;
+        }
 
         long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
         int perTurn = campaign.NetIncomeOf(army.Owner);
@@ -510,7 +521,7 @@ public static class CampaignAi
         {
             OpponentRules rules = campaign.Content.Rules.Opponent;
             int siteOdds = loot * 2 > defenders.Sum(campaign.WorthOf) ? rules.RichOdds : rules.SiteOdds;
-            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? siteOdds : rules.RivalOdds));
+            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? siteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
         }
     }
 

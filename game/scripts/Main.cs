@@ -2067,7 +2067,7 @@ public partial class Main : Node
                 Say(Report(battle));
                 return BattleReportSeconds;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
-                _news.Add(new News($"Lost: {SiteNamed(taken.Site).Name}.", SiteNamed(taken.Site).Position));
+                _news.Add(new News($"{_session.NameOf(taken.To)} took {SiteNamed(taken.Site).Name}.", SiteNamed(taken.Site).Position));
                 break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add(new News($"New creatures: {SiteNamed(filled.Site).Name}.", SiteNamed(filled.Site).Position));

@@ -27,6 +27,7 @@ public class RealmTests
             Campaign campaign = CampaignTests.Map(TempleWith(), TempleWith() with { Id = "other", X = 16 }).StartCampaign(Content, seed: 1, humanStart: 0, level);
             campaign.State.Sites[0].Owner = 0;
             campaign.State.Sites[1].Owner = 1;
+            Assert.Equal((null, level.RivalOdds), (campaign.State.Players[0].RivalOdds, campaign.State.Players[1].RivalOdds));
             Assert.Equal((Temple.Income, FixedMath.ApplyBasisPoints(Temple.Income, level.Income)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
             Assert.Equal((Temple.Yields, Temple.Yields.Each(amount => FixedMath.ApplyBasisPoints(amount, level.Income))), (campaign.YieldsOf(0), campaign.YieldsOf(1)));
 

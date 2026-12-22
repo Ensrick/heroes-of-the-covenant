@@ -162,6 +162,11 @@ and maps carry their own format versions.
   they dare to attack the richest lairs.
 - A computer player whose towns all hate it builds what calls creatures to its temple, and no guilds for troops who would
   never join it.
+- The list of what to do also warns when a rival could attack one of your armies, not only your places. News says who
+  took a place from you.
+- Rivals on the easy level only attack who is clearly weaker than they are.
+- Squads of a rival that find no room in its largest army gather at home before they set out, instead of wandering the
+  world one by one. Nobody joins it any more where its full army comes to fetch an artifact.
 
 ### Added
 

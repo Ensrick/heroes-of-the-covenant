@@ -23,13 +23,14 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="IsIdle">The player only ends the turn.</param>
     /// <param name="HasPoorVillages">The player's villages pay nothing.</param>
     /// <param name="Income">What the player's places pay, in basis points.</param>
+    /// <param name="RivalOdds">How strong the player wants to be against others, or null for the usual.</param>
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
     /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
     private sealed record Handicap(
-        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
+        bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
@@ -160,10 +161,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     {
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
-        Console.WriteLine("With another income they show how much a level of difficulty changes. It should decide most games, but not all.");
+        Console.WriteLine("The first rows show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
-            PrintDuels($"income of {level.Name}", RandomWorld, new Handicap(Income: level.Income));
+            PrintDuels($"level {level.Name}", RandomWorld, new Handicap(Income: level.Income, RivalOdds: level.RivalOdds));
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
@@ -249,6 +250,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         if (handicapped >= 0)
         {
             state.Players[handicapped].Income = handicap.Income;
+            state.Players[handicapped].RivalOdds = handicap.RivalOdds;
             if (handicap.HasArtifacts)
             {
                 foreach (Traveller merchant in state.Travellers.Where(traveller => traveller.Artifact is not null))

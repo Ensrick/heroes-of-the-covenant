@@ -79,6 +79,7 @@ public sealed class CampaignState
             AddFaction(hash, player.Faction);
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Income);
+            hash.Add(player.RivalOdds ?? -1);
             hash.Add(player.Gold);
             hash.Add(player.Lord ?? 0);
             hash.Add(player.HasLostLord ? 1 : 0);
@@ -226,6 +227,9 @@ public sealed class Player
 
     /// <summary>What the places of the player pay, in basis points. Only <see cref="DifficultyDef"/> changes it, and only for computer players.</summary>
     public required int Income { get; set; }
+
+    /// <summary>How strong a computer player wants to be against others, if its <see cref="DifficultyDef"/> says so.</summary>
+    public int? RivalOdds { get; set; }
 
     public int Gold { get; set; }
 

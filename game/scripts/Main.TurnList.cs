@@ -71,6 +71,8 @@ public partial class Main
         }
     }
 
+    private bool IsOfLord(Army army) => army.Squads.Exists(squad => IsLord(squad, army.Owner));
+
     /// <summary>An army is known by whoever leads it.</summary>
     private string NameOf(Army army)
     {

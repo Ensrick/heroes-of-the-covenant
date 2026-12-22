@@ -93,13 +93,15 @@
     "creatureOdds": 5000,
     "creaturesAfter": 3,
     "ownOdds": 6700,
-    "favouredLots": 3
+    "favouredLots": 3,
+    "reserve": 5
   },
   "difficulties": [
     {
       "id": "easy",
       "name": "Easy",
-      "income": 7000
+      "income": 7000,
+      "rivalOdds": 14000
     },
     {
       "id": "normal",

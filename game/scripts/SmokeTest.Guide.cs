@@ -47,6 +47,7 @@ internal sealed partial class SmokeTest
         string theirs = $"Strength {session.View.StrengthOf(capital.Guards)}, your army {ours}";
         Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Detail == theirs, $"the capital to take has the strength of its guards, not \"{Victory().Text}: {Victory().Detail}\"");
         Check(main.TurnList.Rows[0] is { Kind: TurnRowKind.Danger, Text: "Army of Chaos in sight" } danger && danger.Detail == $"Strength {session.View.StrengthOf(rival.Squads)}, your army {ours}", "an army of a rival comes before everything else");
+        Check(main.TurnList.Rows[0].Hint.StartsWith("It could attack your ", StringComparison.Ordinal), $"it warns of an attack on an army as well, not \"{main.TurnList.Rows[0].Hint}\"");
         await Photograph("goal-capital");
         await Pick("Win: take the Capital of Chaos");
         Check(main.Place?.Id == capital.Id, "a click shows the capital");

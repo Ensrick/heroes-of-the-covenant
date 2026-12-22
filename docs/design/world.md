@@ -377,16 +377,18 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes a single number, what the same places pay it: 70%
-  of what they pay you when it is easy, as much on the normal level, and twice as much when it is hard. The choice and
-  the menu both say so.
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 70% of what they pay
+  you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
+  attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others, unless there would be no gold left for food. It
   leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
   Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
-  for ten more turns. New squads march to the army of their lord when the way is safe.
+  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it
+  gather in its town with the most fame, and set out as an army of their own once they are five. While its leading army
+  is full, nobody joins at a place where an artifact lies, because they would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.

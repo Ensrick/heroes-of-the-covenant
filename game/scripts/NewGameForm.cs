@@ -1,6 +1,7 @@
 using System.Globalization;
 using Covenant.Content;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Godot;
 
 namespace Covenant.Game;
@@ -237,7 +238,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         FactionDef faction = all?[_start] ?? Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
         _summary.Show(faction, _map is not null && faction == _known[_start] ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
         _surprise.Disabled = !IsOpen(_start);
-        _income.Text = Difficulty.IsFair ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.";
+        _income.Text = (Difficulty.Income == FixedMath.Whole ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.")
+            + (Difficulty.RivalOdds > _content.Rules.Opponent.RivalOdds ? " They only attack you when they are clearly stronger." : string.Empty);
         _others.Text = all is null ? string.Empty : Meeting(all);
         _problem.Text = problem;
         _problem.Visible = _problem.Text.Length > 0;
