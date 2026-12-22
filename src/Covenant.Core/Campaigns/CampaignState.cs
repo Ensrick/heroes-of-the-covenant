@@ -398,7 +398,8 @@ public sealed class Site
     /// <summary>Which <see cref="PlaceDef"/> it is. It changes when a settlement grows.</summary>
     public required string Place { get; set; }
 
-    public required string Name { get; init; }
+    /// <summary>It changes when a settlement grows that was only named after its <see cref="PlaceDef"/>.</summary>
+    public required string Name { get; set; }
 
     public required GridPoint Position { get; init; }
 

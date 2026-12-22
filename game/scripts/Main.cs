@@ -1065,13 +1065,7 @@ public partial class Main : Node
             arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
             $"Guards: {place.Guards.Count}, room for {campaign.RoomAt(place)}.",
             DescribeNewGuards(place),
-            isHostile ? "Its people do not go anywhere for you."
-                : campaign.PlaceOf(place).Kind == PlaceKind.Village ? place.KeepsEveryone ? "Nobody leaves this village by themselves."
-                    : $"The village keeps {_session.Content.Rules.Followers.VillageKeeps} and all who work here. The others go to your closest town."
-                : campaign.GuardsFrom(place).Count == 0 ? "They stay here until you send them on. Nobody goes on guard from a place without a guild."
-                : isByHand ? "You send all followers yourself."
-                : sent.Length > 0 ? "At the end of your turn, those with nothing to do whom you have not sent go where guards are wanted."
-                : idle < place.Followers ? "At the end of your turn, those with nothing to do go where guards are wanted." : "At the end of your turn, they go where guards are wanted.",
+            isHostile ? "Its people do not go anywhere for you." : WhereTheyGo(),
         ];
         return new FollowerChoices(
             string.Join(' ', text.Where(part => part.Length > 0)),
@@ -1082,6 +1076,24 @@ public partial class Main : Node
             new Choice(isByHand ? "Let them go by themselves" : "Send all of them yourself", () => LeaveFollowersTo(!isByHand, show), isByHand
                 ? "At the end of your turns, all followers go to work and on guard by themselves again."
                 : "From then on nobody begins to work or goes on guard anywhere until you say so."));
+
+        // Where those go whom nobody has sent.
+        string WhereTheyGo()
+        {
+            PlaceKind kind = campaign.PlaceOf(place).Kind;
+            bool hasTown = campaign.State.Sites.Exists(site => site.Owner == player && campaign.PlaceOf(site).Kind == PlaceKind.Town);
+            string toWork = isByHand ? string.Empty : hasTown ? "to work at your closest place that has some for them, or else " : "to work at your closest place that has some for them";
+            return kind switch
+            {
+                PlaceKind.Village when place.KeepsEveryone => "Nobody leaves this village by themselves.",
+                PlaceKind.Village when toWork.Length == 0 && !hasTown => "They stay here, because you have no town.",
+                PlaceKind.Village => $"The village keeps {_session.Content.Rules.Followers.VillageKeeps}, all who work here and all whom you have sent here. The others go {toWork}{(hasTown ? "to your closest town" : string.Empty)}.",
+                _ when isByHand => "You send all followers yourself.",
+                PlaceKind.Town => $"At the end of your turn, those with nothing to do{(sent.Length > 0 ? " whom you have not sent here" : string.Empty)} go to work at your closest place that has some for them"
+                    + (campaign.GuardsFrom(place).Count > 0 ? ", and then where guards are wanted." : ". Nobody goes on guard from a place that trains no troops."),
+                _ => "They stay here until you send them on.",
+            };
+        }
 
         Choice Offer(Squad guard)
         {
@@ -2448,12 +2460,12 @@ public partial class Main : Node
         FollowerRules rules = _session.Content.Rules.Followers;
         _fame.Text = $"{view.FameOf(player)}";
         _fame.TooltipText = $"Fame: your places bring it. Each turn, every {rules.Fame} points of it bring a new follower to one of your villages. "
-            + (hasVillage ? $"A village keeps {rules.VillageKeeps} and all who work there. The others go to your closest town, unless you let nobody leave." : "You have no village, so nobody new comes.")
+            + (hasVillage ? $"A village keeps {rules.VillageKeeps} and all who work there. The others go to work elsewhere or to your closest town, unless you let nobody leave." : "You have no village, so nobody new comes.")
             + $"\nFollowers: {places.Sum(site => site.Followers)} in your places, {view.WorkOf(player).Sum(industry => industry.Workers)} of them at work, {places.Sum(site => site.Guards.Count)} on guard, {view.State.Journeys.Sum(journey => journey.Followers)} on their way."
             + " W shows where they are going."
             + " Every squad and hero that you recruit takes one, except magical creatures."
             + (view.State.Players[player].DirectsFollowers ? "\nYou send all followers yourself, inside a town or with the Followers button of a place."
-                : "\nAt the end of your turn, followers with nothing to do go where guards are wanted. You can also send them yourself, inside a town or with the Followers button of a place.");
+                : "\nAt the end of your turn, followers with nothing to do go to work elsewhere, and then where guards are wanted. You can also send them yourself, inside a town or with the Followers button of a place.");
     }
 
     /// <summary>What there is of a squad, to go on after its name and level.</summary>
