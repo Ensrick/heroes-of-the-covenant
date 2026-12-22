@@ -17,7 +17,7 @@ internal sealed class Stills : IDisposable
     /// <summary>They look at whoever looks at them, so that their weapons and shields show.</summary>
     private const int View = 1;
     private readonly Dictionary<string, Task<Image?>> _cut = [];
-    private readonly Dictionary<(string File, Color Side), Still?> _dyed = [];
+    private readonly Dictionary<(string File, Color Side), Texture2D?> _dyed = [];
 
     public void Prepare(IEnumerable<SpriteDef> units)
     {
@@ -28,30 +28,30 @@ internal sealed class Stills : IDisposable
     }
 
     /// <summary>Null for a unit without pictures, and for one whose file is broken.</summary>
-    public Still? Of(SpriteDef? unit, Color side)
+    public Still? Of(UnitPictures? pictures, Color side)
     {
-        if (unit is null)
+        if (pictures is not { } unit)
         {
             return null;
         }
 
-        SpriteSheet sheet = SheetOf(unit);
-        Color paint = unit.Dyed ? side : Colors.Black;
-        if (!_dyed.TryGetValue((sheet.File, paint), out Still? still))
+        SpriteSheet sheet = SheetOf(unit.Sprites);
+        Color paint = unit.Sprites.Dyed ? side : Colors.Black;
+        if (!_dyed.TryGetValue((sheet.File, paint), out Texture2D? texture))
         {
-            Vector2 size = new Vector2(sheet.Width, sheet.Height) / unit.Scale;
-            still = Cut(sheet).Result is { } image ? new Still(Dye(image, paint), size, new Vector2(sheet.X, sheet.Y) / unit.Scale) : null;
-            _dyed[(sheet.File, paint)] = still;
+            texture = Cut(sheet).Result is { } image ? Dye(image, paint) : null;
+            _dyed[(sheet.File, paint)] = texture;
         }
 
-        return still;
+        Vector2 scale = SpritePlayer.SizeOf(unit) / unit.Sprites.Scale;
+        return texture is null ? null : new Still(texture, new Vector2(sheet.Width, sheet.Height) * scale, new Vector2(sheet.X, sheet.Y) * scale);
     }
 
     public void Dispose()
     {
-        foreach (Still? still in _dyed.Values)
+        foreach (Texture2D? texture in _dyed.Values)
         {
-            still?.Texture.Dispose();
+            texture?.Dispose();
         }
 
         foreach (Task<Image?> cut in _cut.Values)

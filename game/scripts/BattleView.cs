@@ -209,7 +209,7 @@ public partial class BattleView : Node2D
         _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
         _actors = [.. battle.Figures.Select(figure => new BattleActor(
             figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
-            Session.Content.Sprites.GetValueOrDefault(battle.SquadOf(figure.Id).Unit.Id)))];
+            PicturesOf(battle.SquadOf(figure.Id))))];
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites();
@@ -225,6 +225,8 @@ public partial class BattleView : Node2D
         SelectAll();
         ShowEveryone();
     }
+
+    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.CultureOf(OwnerOf(squad.Side)));
 
     public override void _Ready()
     {
@@ -662,7 +664,9 @@ public partial class BattleView : Node2D
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
 
-    private Color ColorOf(int side) => Session.ColorOf(side == Battle.Attacker ? Owners.Attacker : Owners.Defender);
+    private Color ColorOf(int side) => Session.ColorOf(OwnerOf(side));
+
+    private int OwnerOf(int side) => side == Battle.Attacker ? Owners.Attacker : Owners.Defender;
 
     /// <summary>What lies on the ground around the feet: a shadow, a ring in the colour of the side, a white one if it is selected.</summary>
     private void DrawUnder(BattleActor actor)
