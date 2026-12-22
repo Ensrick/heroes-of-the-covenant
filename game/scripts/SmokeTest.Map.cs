@@ -74,7 +74,9 @@ internal sealed partial class SmokeTest
         Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
 
-        GridPoint lake = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland).First(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile) && view.SiteAt(tile) is null);
+        // Whatever stands close to the shore is larger than its tile, and a click there means the place.
+        GridPoint lake = view.Map.Grid.TilesWithin(army.Position, session.Content.Rules.Sight.Homeland)
+            .First(tile => !view.Map.TerrainAt(tile).IsPassable && view.IsExplored(tile) && view.State.Sites.TrueForAll(site => view.Map.Grid.Distance(site.Position, tile) > 4 * Torus.StraightStep));
         await LookAt(lake);
         await MoveMouse(main.World.ToScreen(lake), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
