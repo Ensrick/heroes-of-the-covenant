@@ -60,7 +60,7 @@ public sealed class BattleAi(int side)
         }
 
         long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
-        BattleLine line = new(battle, side, [.. battle.Squads.Where(squad => squad.Side == side && IsFighting(squad))]);
+        BattleLine line = new(battle, side, battle.Squads.Where(squad => squad.Side == side && IsFighting(squad)));
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -69,7 +69,7 @@ public sealed class BattleAi(int side)
             }
 
             SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad, line);
-            int pace = order.Kind == OrderKind.Attack ? line.PaceOf(squad) : 0;
+            int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
             {
                 battle.Give(new BattleCommand(side, squad.Index, order, pace));
@@ -182,9 +182,9 @@ public sealed class BattleAi(int side)
             return SquadOrder.MoveTo(refuge);
         }
 
-        if (line.Waits(squad))
+        if (line.OrderFor(squad) is { } together)
         {
-            return SquadOrder.Guard;
+            return together;
         }
 
         int target = BestTarget(battle, squad);

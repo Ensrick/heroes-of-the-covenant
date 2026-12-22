@@ -89,7 +89,7 @@ public class BattleAiTests
         Assert.False(battle.IsOver);
 
         // They go to meet them before the first blow, and not when it is too late.
-        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind != OrderKind.Attack));
+        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard));
         Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
     }
 
@@ -107,7 +107,7 @@ public class BattleAiTests
         {
             Battle battle = Start(attackers, defenders);
             new BattleAi(Battle.Defender).Act(battle);
-            return battle.Squads.Any(squad => squad.Side == Battle.Defender && squad.Order.Kind == OrderKind.Attack);
+            return battle.Squads.Any(squad => squad.Side == Battle.Defender && squad.Order.Kind != OrderKind.Guard);
         }
     }
 

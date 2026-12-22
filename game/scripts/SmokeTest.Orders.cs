@@ -17,7 +17,7 @@ internal sealed partial class SmokeTest
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
         Arrange(session, () =>
         {
-            Add(army, level: 3, "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
+            Add(army, level: 3, "base:captain", "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
             guards.Clear();
             Add(guards, level: 1, "base:light-infantry", "base:archer", "base:light-infantry", "base:light-infantry", "base:archer");
         });
@@ -26,14 +26,14 @@ internal sealed partial class SmokeTest
         BattleSquad[] ours = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side)];
         BattleSquad[] theirs = [.. view.Battle.Squads.Where(squad => squad.Side != view.Side)];
         await Press(Key.A);
-        BattleSquad caster = view.Caster!;
-        await SwitchCasting(caster);
+        BattleSquad[] casters = [.. ours.Where(squad => squad.Spells.Count > 0)];
+        await SwitchCasting(view, casters);
         await LetThemCome(view, ours, theirs);
         await ChooseTheWay(view, ours);
 
-        // On the way their champion casts without a word from the player, and goes on with them.
-        await RunUntil(view, () => caster is { IsOwnChoice: true, CastingMs: > 0 } || !caster.IsActive || view.Battle.IsOver);
-        Check(caster is { IsOwnChoice: true, IsActive: true } && caster.Told.Kind == OrderKind.Advance, "a champion chooses a spell on an advance, and has not forgotten the advance");
+        // On the way their champions cast without a word from the player, and go on with them.
+        await RunUntil(view, () => FindCasting() is not null || view.Battle.IsOver);
+        Check(FindCasting() is { Told.Kind: OrderKind.Advance }, "a champion chooses a spell on an advance, and has not forgotten the advance");
         await Photograph("casts-alone");
         await RunUntil(view, () => Array.Exists(ours, squad => squad.IsActive && squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0) || view.Battle.IsOver);
         BattleSquad first = ours.First(squad => squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0);
@@ -56,6 +56,8 @@ internal sealed partial class SmokeTest
 
         BattleSquad? FindBusy() => Array.Find(ours, squad => squad.IsActive && squad.Order == SquadOrder.AttackSquad(target.Index) && squad.Quarry >= 0 && squad.Quarry != target.Index);
 
+        BattleSquad? FindCasting() => Array.Find(casters, squad => squad is { IsActive: true, IsOwnChoice: true, CastingMs: > 0 });
+
         static long FixedDistance(BattleSquad one, BattleSquad other) => (long)Math.Sqrt(one.Centre.SquaredDistanceTo(other.Centre));
 
         void Add(List<Squad> squads, int level, params string[] units) =>
@@ -63,18 +65,24 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>The switch beside the spells works with its key and with a click, also while the battle is paused, and says what it does.</summary>
-    private async Task SwitchCasting(BattleSquad caster)
+    private async Task SwitchCasting(BattleView view, BattleSquad[] casters)
     {
-        ActionButton alone = ActionNamed(ActionBar.CastAlone) ?? throw new InvalidOperationException("Expected a switch for a champion who can cast.");
-        Check(alone.IsOn && caster.CastsAlone && alone.TooltipText.StartsWith($"(C) {ActionBar.CastAlone}\nThis champion chooses spells alone", StringComparison.Ordinal),
-            $"a champion casts alone from the start, and the switch says so, not \"{alone.TooltipText}\"");
+        ActionButton alone = ActionNamed(ActionBar.CastAlone) ?? throw new InvalidOperationException("Expected a switch for champions who can cast.");
+        Check(casters.Length == 2 && alone.IsOn && Says("The selected champions choose spells alone"), $"champions cast alone from the start, and the switch says so, not \"{alone.TooltipText}\"");
         await Press(Key.C);
-        Check(!alone.IsOn && !caster.CastsAlone && alone.TooltipText.Contains("only casts what you tell them to", StringComparison.Ordinal), $"C turns it off, not \"{alone.TooltipText}\"");
+        Check(!alone.IsOn && Says("The selected champions only cast what you tell them to.") && Array.TrueForAll(casters, squad => !squad.CastsAlone), $"C turns it off for all of them, not \"{alone.TooltipText}\"");
         await RestMouseOn(alone);
         await Photograph("cast-alone-off");
+        await Click(SpotOn(view, casters[1]));
         await Click(alone.GetGlobalRect().GetCenter());
-        Check(alone.IsOn && caster.CastsAlone, "a click turns it on again");
+        Check(alone.IsOn && Says("This champion chooses spells alone") && !casters[0].CastsAlone && casters[1].CastsAlone, $"a click turns it on for the one who is selected, not \"{alone.TooltipText}\"");
+        await Press(Key.A);
+        Check(!alone.IsOn && Says("Some of the selected champions choose spells alone"), $"some do and some do not, not \"{alone.TooltipText}\"");
+        await Press(Key.C);
+        Check(alone.IsOn && Array.TrueForAll(casters, squad => squad.CastsAlone), "and then the key turns it on for everybody");
         await Photograph("cast-alone");
+
+        bool Says(string words) => alone.TooltipText.StartsWith($"(C) {ActionBar.CastAlone}\n{words}", StringComparison.Ordinal);
     }
 
     /// <summary>Whoever defends a place and shoots more lets the others come.</summary>

@@ -441,9 +441,9 @@ one of the player. Captains give this order too, in automatic battles and agains
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
-- It keeps its squads together until one of them has an enemy within 8 tiles. They go as fast as the slowest of those who
-  fight hand to hand, and whoever is more than one and a half tiles closer to the enemy waits for that squad. Then
-  everybody fights.
+- It keeps its squads together until one of them has an enemy within 8 tiles. They go side by side as they stand, as fast
+  as the slowest of those who fight hand to hand, and whoever is more than 4 tiles closer to the enemy than that squad
+  waits for it. Then everybody fights.
 - Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
   is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
   farther or do more damage in the same time.

@@ -4,13 +4,17 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <summary>
-/// How the computer keeps the squads of one side together until they meet the enemy. Whoever arrives alone dies alone. It is
-/// drawn up anew each time that the captains think.
+/// How the computer keeps the squads of one side together until they meet the enemy: they go side by side, just as they stand.
+/// Whoever arrives alone dies alone. It is drawn up anew each time that the captains think. Mounted archers are no part of it,
+/// because they get away from whoever comes.
 /// </summary>
 internal sealed class BattleLine
 {
-    /// <summary>Whoever is this much closer to the enemy than the slowest waits for them.</summary>
-    private const int FarAhead = 3 * BattlePoint.Tile / 2;
+    /// <summary>
+    /// Whoever is this much closer to the enemy than the slowest waits for them. That is more than there is between two rows of a
+    /// formation.
+    /// </summary>
+    private const int FarAhead = 4 * BattlePoint.Tile;
 
     /// <summary>
     /// Defenders go to meet an attacker who has come this close. That is before anybody charges, so that their riders do not
@@ -18,40 +22,68 @@ internal sealed class BattleLine
     /// </summary>
     private const int Welcome = 14 * BattlePoint.Tile;
 
-    private readonly Battle _battle;
-    private readonly bool _hasMet;
+    /// <summary>A squad stays on its way as long as it ends this close to where it should.</summary>
+    private const int CloseEnough = 2 * BattlePoint.Tile;
+
+    private readonly BattleSquad[] _enemies;
+    private readonly bool _isOpen;
     private readonly bool _letsThemCome;
+
+    /// <summary>The way of the squad that is closest to an enemy. All others go beside it.</summary>
+    private readonly (int X, int Y) _way;
 
     /// <summary>The slowest squad that fights hand to hand, and its way to the closest enemy.</summary>
     private readonly BattleSquad? _slowest;
     private readonly long _wayOfSlowest;
 
     /// <param name="squads">All of the side who go on fighting.</param>
-    public BattleLine(Battle battle, int side, IReadOnlyCollection<BattleSquad> squads)
+    public BattleLine(Battle battle, int side, IEnumerable<BattleSquad> squads)
     {
-        _battle = battle;
-        _hasMet = squads.Any(battle.IsNear);
-        _letsThemCome = side == Battle.Defender && squads.All(squad => WayToEnemy(squad) > Welcome) && !IsOutshot(battle, side);
-        _slowest = squads.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
+        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
+        BattleSquad[] line = [.. squads.Where(IsPart)];
+        _isOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
+        if (_isOpen)
+        {
+            return;
+        }
+
+        BattleSquad first = line.MinBy(WayToEnemy)!;
+        BattleSquad met = ClosestTo(first);
+        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y);
+        _letsThemCome = side == Battle.Defender && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
+        _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
     }
 
-    /// <summary>
-    /// Whether a squad stays where it is for now: the defenders until somebody comes close, and everybody who is far ahead of the
-    /// slowest. Mounted archers get away from whoever comes, so they need nobody beside them.
-    /// </summary>
-    public bool Waits(BattleSquad squad) => !_battle.IsNear(squad) && !(Shoots(squad) && squad.Unit.Role == UnitRole.Cavalry)
-        && (_letsThemCome || WayToEnemy(squad) + FarAhead < _wayOfSlowest);
+    /// <summary>What a squad does to stay in line. Null once an enemy is near one of them, because then everybody fights.</summary>
+    public SquadOrder? OrderFor(BattleSquad squad)
+    {
+        if (_isOpen || !IsPart(squad))
+        {
+            return null;
+        }
 
-    /// <summary>How fast a squad goes: with the slowest until the armies meet. 0 for as fast as it can, like those who are behind.</summary>
-    public int PaceOf(BattleSquad squad) =>
-        _hasMet || _slowest is null || Shoots(squad) || squad.Speed <= _slowest.Speed || WayToEnemy(squad) > _wayOfSlowest ? 0 : _slowest.Speed;
+        if (_letsThemCome || WayToEnemy(squad) + FarAhead < _wayOfSlowest)
+        {
+            return SquadOrder.Guard;
+        }
 
-    private long WayToEnemy(BattleSquad squad)
+        BattlePoint goal = new(squad.Centre.X + _way.X, squad.Centre.Y + _way.Y);
+        return squad.Order.Kind == OrderKind.Advance && squad.Order.Destination.SquaredDistanceTo(goal) <= (long)CloseEnough * CloseEnough ? squad.Order : SquadOrder.AdvanceTo(goal);
+    }
+
+    /// <summary>How fast a squad goes in line: as fast as the slowest. 0 for as fast as it can.</summary>
+    public int PaceOf(BattleSquad squad) => _slowest is null || squad.Speed <= _slowest.Speed ? 0 : _slowest.Speed;
+
+    private BattleSquad ClosestTo(BattleSquad squad)
     {
         BattlePoint centre = squad.Centre;
-        return FixedMath.Sqrt(_battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive).Min(enemy => centre.SquaredDistanceTo(enemy.Centre)));
+        return _enemies.MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre))!;
     }
+
+    private long WayToEnemy(BattleSquad squad) => FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(ClosestTo(squad).Centre));
+
+    private static bool IsPart(BattleSquad squad) => !(Shoots(squad) && squad.Unit.Role == UnitRole.Cavalry);
 
     /// <summary>Whether the enemy shoots farther or more, so that nobody can wait for them.</summary>
     private static bool IsOutshot(Battle battle, int side)
