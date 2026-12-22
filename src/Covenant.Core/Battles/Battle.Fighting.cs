@@ -19,7 +19,7 @@ public sealed partial class Battle
         {
             if (figure.Cooldown <= 0)
             {
-                figure.Cooldown += unit.Melee.IntervalMs;
+                figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
             }
@@ -33,7 +33,7 @@ public sealed partial class Battle
         }
 
         bool quarryOnly = squad.Order.Kind == OrderKind.Attack;
-        figure.Victim = ClosestVictim(squad, figure, quarry, ranged.Range, quarryOnly, before);
+        figure.Victim = ClosestVictim(squad, figure, quarry, squad.Range, quarryOnly, before);
         if (figure.Victim >= 0 && figure.Cooldown <= 0)
         {
             Shoot(squad, figure, ranged, before);
@@ -47,7 +47,7 @@ public sealed partial class Battle
 
     private void Shoot(BattleSquad squad, BattleFigure figure, RangedDef ranged, BattlePoint[] before)
     {
-        figure.Cooldown += ranged.IntervalMs;
+        figure.Cooldown += squad.RangedInterval;
         figure.Interruptions = 0;
         figure.ShotsLeft--;
         long distance = FixedMath.Sqrt(before[figure.Id].SquaredDistanceTo(before[figure.Victim]));
@@ -116,8 +116,8 @@ public sealed partial class Battle
         long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;
         bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
         return squad.Unit.Ranged is { } ranged && !squad.FightsHandToHand && !isClose
-            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / ranged.IntervalMs
-            : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.Unit.Melee.IntervalMs;
+            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / squad.RangedInterval
+            : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
             (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;

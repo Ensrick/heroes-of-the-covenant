@@ -66,6 +66,39 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
+    /// <summary>Lets peoples who differ only in their cultures or in their races play against each other in random worlds.</summary>
+    public void PrintPeoples()
+    {
+        Stopwatch watch = Stopwatch.StartNew();
+        Console.WriteLine($"{games} random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture and no mix of races should win or lose most games.");
+        string[] cultures = [.. _content.Cultures.Keys.Order(StringComparer.Ordinal)];
+        foreach ((string one, string other) in cultures.SelectMany((one, number) => cultures.Skip(number + 1).Select(other => (one, other))))
+        {
+            PrintDuels(
+                $"{_content.Cultures[one].Name} against {_content.Cultures[other].Name}",
+                WorldsFor(people => people with { Culture = one }, people => people with { Culture = other }),
+                new Handicap());
+        }
+
+        RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
+        RaceDef standard = races.Single(race => race.Traits is null);
+        RaceDef[] mix = races[..FactionDef.RacePicks];
+        foreach ((RaceDef[] picks, RaceDef[] rivals) in ((RaceDef[], RaceDef[])[])
+            [.. races.Where(race => race != standard).Select(race => (Thrice(race), Thrice(standard))), .. races.Select(race => (Thrice(race), mix))])
+        {
+            PrintDuels(
+                $"{NamesOf(picks)} against {NamesOf(rivals)}",
+                WorldsFor(people => people with { Races = [.. picks.Select(race => race.Id)] }, people => people with { Races = [.. rivals.Select(race => race.Id)] }),
+                new Handicap());
+        }
+
+        Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+
+        static RaceDef[] Thrice(RaceDef race) => [race, race, race];
+
+        static string NamesOf(RaceDef[] picks) => string.Join(", ", picks.Select(race => race.Name));
+    }
+
     /// <summary>Lets computer players who decide by other numbers play against the usual ones.</summary>
     /// <param name="changes">For every row of the report the numbers that differ, like "patience=20,rivalOdds=8000".</param>
     public void PrintOpponents(IReadOnlyList<string> changes)
@@ -104,16 +137,20 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
     }
 
-    /// <summary>Random worlds for two peoples who differ only in their races. One is of the race without traits, the other of these.</summary>
-    private Func<int, MapFile> WorldsFor(IReadOnlyList<RaceDef> races)
+    /// <summary>
+    /// Random worlds for two peoples who are the same ready-made one but for these changes. They meet twice in every world and
+    /// swap places, so that each of them has the better place once.
+    /// </summary>
+    private Func<int, MapFile> WorldsFor(Func<FactionDef, FactionDef> one, Func<FactionDef, FactionDef> other)
     {
-        string standard = _content.Races.Values.Single(race => race.Traits is null).Id;
         IReadOnlyList<FactionDef> factions = _content.ReadyMadeFactions();
         return game =>
         {
-            FactionDef others = factions[game % factions.Count] with { Races = [.. Enumerable.Repeat(standard, FactionDef.RacePicks)] };
-            FactionDef people = others with { Races = [.. races.Select(race => race.Id)] };
-            return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), game / 2 % 2 == 0 ? [people, others] : [others, people]), (ulong)game);
+            bool areSwapped = game / 2 % 2 == 1;
+            int world = areSwapped ? game - 2 : game;
+            FactionDef people = factions[world % factions.Count];
+            FactionDef[] both = [one(people), other(people)];
+            return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), areSwapped ? [.. both.Reverse()] : both), (ulong)world);
         };
     }
 
@@ -143,13 +180,6 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                     Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
             }
         }
-
-        Console.WriteLine("Other races than the rival, who has the one without traits. Everything else is the same. No mix should win or lose most games.");
-        RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
-        foreach (RaceDef[] mix in (RaceDef[][])[.. races.Where(race => race.Traits is not null).Select(race => (RaceDef[])[race, race, race]), races[..FactionDef.RacePicks]])
-        {
-            PrintDuels(string.Join(", ", mix.Select(race => race.Name)), WorldsFor(mix), new Handicap());
-        }
     }
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
@@ -159,7 +189,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         Result[] results = Play(worldOf, handicap, (_, game) => game / 2 % 2);
         int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
         int open = results.Count(result => result.Winner is null);
-        Console.WriteLine($"{name,-26}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}");
+        Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)

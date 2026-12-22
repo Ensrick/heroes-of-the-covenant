@@ -7,14 +7,17 @@ using Covenant.Core.World;
 
 namespace Covenant.Game;
 
-/// <summary>Says in words what the numbers of units, spells and artifacts mean.</summary>
+/// <summary>Says in words what the numbers of units, spells, artifacts and factions mean.</summary>
 internal static class EffectText
 {
     /// <summary>What a whole squad of this level can do, a line for every way to fight.</summary>
     /// <param name="needs">Goods that it needs every turn.</param>
     /// <param name="now">What there is of it now, for the end of the first line.</param>
-    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs, string now = "")
+    /// <param name="changes">What the faction it fights for changes about it in battle, see <see cref="GameContent.ChangesOf"/>. The numbers above that line do not count it.</param>
+    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs, string now = "", IReadOnlyList<SquadChange>? changes = null)
     {
+        SquadChange people = SquadChange.Sum(changes ?? []);
+        people = unit.Ranged is null ? people with { Range = 0 } : people;
         (bool IsPresent, string Text)[] lines =
         [
             (true, $"{unit.Name}, level {level}{now}"),
@@ -28,6 +31,7 @@ internal static class EffectText
             (unit.Braces, "Stop a charge if they stand still"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
+            (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
@@ -49,12 +53,17 @@ internal static class EffectText
             .. content.RecruitsOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
-        return string.Join(
-            '\n',
+        string[] lines =
+        [
             $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
-            $"The first race leads: your first army and all garrisons are {races[0]}.",
+            .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
+            .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => $"Your culture: {(custom.Role is { } role ? Name(role) : "troops")} {Does(custom.Change)}."),
+            .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1 && content.Races[picks.Key].Deeper is not null)
+                .Select(picks => $"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops {Does(content.Races[picks.Key].Deeper![picks.Count() - 2])}."),
             creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
-            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.");
+            spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.",
+        ];
+        return string.Join('\n', lines);
     }
 
     /// <summary>Who lives in a town, and what they make of a ruler.</summary>
@@ -195,7 +204,7 @@ internal static class EffectText
     private static string Name(UnitRole role) => role switch
     {
         UnitRole.Infantry => "infantry",
-        UnitRole.Cavalry => "cavalry",
+        UnitRole.Cavalry => "riders",
         UnitRole.Missile => "archers",
         UnitRole.Creature => "creatures",
         _ => "champions",
@@ -287,8 +296,27 @@ internal static class EffectText
             (change?.Attack ?? 0, $"{change?.Attack / 100:+0;-0}% damage"),
             (change?.Armour ?? 0, $"{change?.Armour:+0;-0} armour"),
             (change?.Speed ?? 0, $"{change?.Speed / 100:+0;-0}% speed"),
+            (change?.Interval ?? 0, $"{change?.Interval / 100:+0;-0}% time between attacks"),
+            (change?.Range ?? 0, $"{change?.Range / 100:+0;-0}% range"),
         ];
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
+    }
+
+    /// <summary>The same as the end of a sentence about several troops, like "do 5% more damage and have 4 less armour".</summary>
+    private static string Does(SquadChange change)
+    {
+        (int Amount, string Text)[] all =
+        [
+            (change.Speed, $"are {Percent(change.Speed)}% {(change.Speed > 0 ? "faster" : "slower")}"),
+            (change.Interval, $"strike and shoot {Percent(change.Interval)}% {(change.Interval < 0 ? "faster" : "slower")}"),
+            (change.Range, $"shoot {Percent(change.Range)}% {(change.Range > 0 ? "farther" : "less far")}"),
+            (change.Attack, $"do {Percent(change.Attack)}% {(change.Attack > 0 ? "more" : "less")} damage"),
+            (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
+        ];
+        string[] texts = [.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)];
+        return texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+
+        static int Percent(int share) => Math.Abs(share) / 100;
     }
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>

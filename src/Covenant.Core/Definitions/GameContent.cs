@@ -139,6 +139,25 @@ public sealed record GameContent
         return sums.ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, Rules.Resistance.Most), StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// What the culture and the races of a faction change in battle about one of its squads. That only concerns conventional
+    /// troops, and what further picks of a race change only its own.
+    /// </summary>
+    public IReadOnlyList<SquadChange> ChangesOf(FactionDef faction, UnitDef unit)
+    {
+        if (!unit.Conventional)
+        {
+            return [];
+        }
+
+        int further = faction.Races.Count(race => race == unit.Race) - 1;
+        return
+        [
+            .. (Cultures[faction.Culture].Customs ?? []).Where(custom => custom.Role is null || custom.Role == unit.Role).Select(custom => custom.Change),
+            .. further > 0 && Races[unit.Race!].Deeper is { } deeper ? (SquadChange[])[deeper[further - 1]] : [],
+        ];
+    }
+
     /// <summary>Sorted by id.</summary>
     public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
 
