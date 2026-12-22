@@ -6,22 +6,21 @@ namespace Covenant.Game;
 /// <summary>Who somebody is, for a picture of them.</summary>
 /// <param name="Cloth">Colour of their side.</param>
 /// <param name="Still">What a content pack shows instead of the figure that the game draws, if it has pictures of them.</param>
-public readonly record struct Person(LookDef Look, Color Cloth, Still? Still = null);
+/// <param name="IsLeader">Whether the picture is larger and on the colour of their side, because it stands for all of it.</param>
+public readonly record struct Person(LookDef Look, Color Cloth, Still? Still = null, bool IsLeader = false);
 
 /// <summary>A small picture of a unit, as large as it is told to be, and never larger than others beside it would look.</summary>
-internal sealed partial class Portrait : Control
+/// <param name="largest">A grown human is this large in every picture that has the room.</param>
+internal sealed partial class Portrait(Person person, float largest = 0.5f) : Control
 {
-    /// <summary>A grown human is this large in every picture that has the room.</summary>
-    private const float UsualScale = 0.5f;
 
     /// <summary>Between the figure and the edges.</summary>
     private const float Margin = 4;
     private readonly PortraitPainter _painter = new();
-    private readonly Person _person;
+    private Person _person = person;
 
-    public Portrait(Person person)
+    public override void _Ready()
     {
-        _person = person;
         MouseFilter = MouseFilterEnum.Ignore;
 
         // Spears are longer than whoever holds them.
@@ -29,9 +28,24 @@ internal sealed partial class Portrait : Control
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
+    /// <summary>Somebody else takes the place of whoever it shows.</summary>
+    public void Portray(Person person)
+    {
+        _person = person;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
-        _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), UsualScale);
+        if (_person.IsLeader)
+        {
+            // Dark enough that somebody who wears the same colour shows on it.
+            Rect2 ground = new Rect2(Vector2.Zero, Size).Grow(-1);
+            (Color top, Color bottom) = (_person.Cloth.Darkened(0.5f), _person.Cloth.Darkened(0.8f));
+            DrawPolygon([ground.Position, new(ground.End.X, ground.Position.Y), ground.End, new(ground.Position.X, ground.End.Y)], [top, top, bottom, bottom]);
+        }
+
+        _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), largest);
         _painter.DrawOn(this);
     }
 }

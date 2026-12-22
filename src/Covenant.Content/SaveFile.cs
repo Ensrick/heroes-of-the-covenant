@@ -21,7 +21,32 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     private const int LongestDeal = 1000;
 
     public static void Write(string file, MapFile map, CampaignState state) =>
-        ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options));
+        ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options), waitsForDisk: true);
+
+    /// <summary>
+    /// What a save is about, without a look at all of it. Null if it is broken or comes from another version of the game. Only
+    /// <see cref="Load"/> knows if it can really be played, and says what is wrong with it.
+    /// </summary>
+    public static SaveSummary? Describe(string file)
+    {
+        try
+        {
+            using FileStream stream = File.OpenRead(file);
+            using JsonDocument document = JsonDocument.Parse(stream, ContentJson.DocumentOptions);
+            if (ContentLoader.FormatVersion(document.RootElement) != CurrentVersion)
+            {
+                return null;
+            }
+
+            JsonElement state = document.RootElement.GetProperty("state");
+            JsonElement human = state.GetProperty("players").EnumerateArray().First(player => player.GetProperty("isHuman").GetBoolean());
+            return new SaveSummary(human.GetProperty("faction").GetProperty("name").GetString() ?? string.Empty, state.GetProperty("turn").GetInt32(), state.GetProperty("seed").GetUInt64());
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
 
     public static (MapFile Map, Campaign Campaign) Load(string file, GameContent content)
     {
@@ -243,3 +268,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most);
     }
 }
+
+/// <summary>Enough to recognize a saved game.</summary>
+/// <param name="Leader">Name of the faction that the player leads.</param>
+/// <param name="Seed">Every game has one of its own, so two saves with the same one come from the same game.</param>
+public sealed record SaveSummary(string Leader, int Turn, ulong Seed);

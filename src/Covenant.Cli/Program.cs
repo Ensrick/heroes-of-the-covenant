@@ -190,7 +190,7 @@ static int CheckMaps(string[] options)
     {
         try
         {
-            MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, [], players, (ulong)seed)), (ulong)seed);
+            MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, players, (ulong)seed)), (ulong)seed);
         }
         catch (InvalidOperationException error)
         {

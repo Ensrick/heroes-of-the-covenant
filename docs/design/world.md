@@ -20,18 +20,55 @@
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
 - Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
   not see now, is pale. What is drawn there is what was seen last.
-- A small map in the corner shows the whole world with places, armies and what is on the screen. A click goes there. The
+- The name of a place stands on a banner in the colour of its owner. The banner is grey where nobody owns the place, and
+  paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there: one
+  if they have at most 66% of the strength of the army that would attack, two up to 110%, and three above that. Those of
+  the selected army who march are compared, or else the strongest army of the player. They count what the player knows,
+  like everything on the map. Without an army, and in the map editor, a single grey sword says that somebody is there.
+- The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
+  after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
+  long the way takes, whom the army joins there, or how strong both sides are, and that another right-click goes. An
+  army that has set out already needs none, except to begin a battle. Where nobody can go, a plate says so for two
+  seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so the turns are what it
+  takes if nobody does.
+- Whatever the mouse points at lights up. Once the mouse has rested there for a moment, a plate says how strong those
+  are who hold it, and when the player saw them last. The pointer is a hand over armies and places, a cross over those
+  whom the selected army would have to fight, and a barred circle where nobody can walk.
+- A small map in the corner shows the whole world with places, armies and what is on the screen. What the player owns is
+  larger there and has a white edge, and places that belong to nobody are only a frame. A click goes there. The
   place where the player began is in its middle, because a world without edges has no middle of its own.
 - An army at a place is seen in its yard, and one beside it outside of its walls. Armies and travellers are always drawn
   in front of buildings. A click on any part of something that shows means it: armies first, and of several
   things the one in front.
-- An army is seen walking its way. The view follows it when the player sends it, and stays where it is when the army
-  marches on by itself at the end of the turn. That is only a picture. In the game it is there at once, so the player can
-  give the next order while it still walks, and an army that joins another one is there without a walk.
+- An army is seen walking its way, about eight tiles in a second, and a long way takes little more than two seconds. The
+  view goes with it when the player sends it, and stays where it is when the army marches on by itself at the end of the
+  turn. That is only a picture. In the game it is there at once, and an army that joins another one is there without a
+  walk.
+- Nobody has to wait for that picture. A click or a key first shows every army where it is already, and then does what
+  it always does. While others move, it goes on to their next move. Whoever only moves the view or zooms lets them walk.
+- When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
+  to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
+  army, so the window opens there at once.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
-  battle. If it meets something, it stops, and the turn does not end yet. Loading a game forgets the marks.
-- A right-click on the selected army lets it stay where it is, and then nobody asks about it.
+  battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
+  something, it stops, and the turn does not end yet. Loading a game forgets the marks.
+- S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
+  of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
+  is darker behind them.
+- The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
+  row of a window.
+- The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
+  of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
+  the newest save. Until then the first map says that it is the place to start.
+- The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
+  another game as well. It has a file of its own for that and never touches the one that F5 writes and F9 reads. A new
+  game, or an old one that was loaded with F9, takes the place of another one in that file only from its next turn on, or
+  when the player says so. A game that only tries a map from the editor never does. When a game is over, its file goes
+  away.
+- Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
+  the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.

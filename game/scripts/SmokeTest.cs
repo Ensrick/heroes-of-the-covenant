@@ -14,17 +14,27 @@ namespace Covenant.Game;
 /// <c>--screenshots=folder</c>, and without <c>--headless</c>, it also saves pictures on the way. It has its
 /// own options and its own save file, so it leaves those of the player alone.
 /// </summary>
-internal sealed class SmokeTest(Main main, string? pictures)
+internal sealed partial class SmokeTest(Main main, string? pictures)
 {
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
+
+    /// <summary>Everything that the test saves lies in here, and goes away at the end.</summary>
+    private static readonly string Folder = Path.Combine(Path.GetTempPath(), $"covenant-test-{Guid.NewGuid()}");
+
+    /// <summary>Has to come before the first screen, which looks for the last game.</summary>
+    public static void KeepAwayFromSaves()
+    {
+        GameSession.QuickSave = Path.Combine(Folder, "quick.save.json");
+        GameSession.AutoSave = Path.Combine(Folder, "auto.save.json");
+        GameSession.OwnMaps = Path.Combine(Folder, "maps");
+        Directory.CreateDirectory(Folder);
+    }
 
     public static async void Run(Main main)
     {
         const string Option = "--screenshots=";
         string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
-        GameSession.QuickSave = Path.GetTempFileName();
-        GameSession.OwnMaps = Path.Combine(Path.GetTempPath(), $"covenant-maps-{Guid.NewGuid()}");
 
         // An exception in an async void method would end the program without a useful exit code.
 #pragma warning disable CA1031
@@ -41,11 +51,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
         finally
         {
-            File.Delete(GameSession.QuickSave);
-            if (Directory.Exists(GameSession.OwnMaps))
-            {
-                Directory.Delete(GameSession.OwnMaps, recursive: true);
-            }
+            Directory.Delete(Folder, recursive: true);
         }
 #pragma warning restore CA1031
     }
@@ -64,8 +70,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await ClickOnWhatOverlaps();
+        await ReadTheBanners();
+        await AskTheMap();
+        await FollowTheList();
+        await WatchAMarch();
         await ZoomAllTheWayOut();
         await WatchTheRival();
+        await LeaveAtBadMoments();
         await MarchOnByItself();
         await FightWithPictures();
         await AttackAndWin();
@@ -90,20 +101,46 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task ChooseNothingYet()
     {
         await Photograph("start");
+        Check(!ButtonsNamed("Continue").Any() && ButtonNamed("Load (F9)").Disabled && ButtonNamed("First Steps").Text == "First Steps\nStart here", "whoever plays for the first time reads where to start");
         await Press(Key.Enter);
         await Press(Key.F5);
         await Press(Key.Escape);
-        Check(main.Dialog.Visible && main.Session is null, "nothing happens before a game is chosen");
+        Check(main.Dialog.Visible && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "nothing happens before a game is chosen");
+        await Press(Key.F1);
+        Check(WordsInDialog().Contains("Next army"), "F1 shows the controls before a game, too");
+        await Press(Key.Escape);
+        await EnlargeTheFirstScreen();
 
-        // The save file is still empty, which is as broken as a file can be.
+        // An empty file is as broken as a file can be.
+        await File.WriteAllTextAsync(GameSession.QuickSave, string.Empty);
         await Press(Key.F9);
         await Photograph("broken-save");
         await Choose("Back");
+        await FailToContinue("JSON");
         File.Delete(GameSession.QuickSave);
         await Press(Key.F9);
         await Photograph("no-save");
         await Choose("Back");
-        Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        await File.WriteAllTextAsync(GameSession.AutoSave, """{ "formatVersion": 1 }""");
+        await ShowFirstScreenAgain();
+        await FailToContinue("another version of the game");
+
+        // The player saved on turn 5, and the game by itself on turn 12.
+        GameSession last = NewGame("Order");
+        foreach ((string file, int turn) in ((string, int)[])[(GameSession.QuickSave, 5), (GameSession.AutoSave, 12)])
+        {
+            last.Truth.State.Turn = turn;
+            last.RenewView();
+            Check(last.Save(file) is null, "the game can be saved");
+        }
+
+        File.SetLastWriteTimeUtc(GameSession.AutoSave, DateTime.UtcNow.AddDays(-1));
+        await ShowFirstScreenAgain();
+        Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 5", "the first screen offers the newer save, whoever made it");
+        await File.WriteAllTextAsync(GameSession.QuickSave, "{");
+        await ShowFirstScreenAgain();
+        Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 12", "and the older one if the newer one is broken");
+        await Photograph("start-again");
 
         // The same for the content, which people are invited to change.
         (string content, GameSession.ContentFolder) = (GameSession.ContentFolder, Path.Combine(Path.GetTempPath(), "covenant-no-content"));
@@ -114,6 +151,72 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession.ContentFolder = content;
         await Choose("Try again");
         Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "repaired content leads to the choice");
+
+        async Task FailToContinue(string reason)
+        {
+            await Choose("Continue");
+            Check(WordsInDialog().Contains("Loading failed") && WordsInDialog().Any(text => text.Contains(reason, StringComparison.Ordinal)), $"the player reads why the game cannot go on: {string.Join(" / ", WordsInDialog())}");
+            await Choose("Back");
+            Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        }
+
+        async Task ShowFirstScreenAgain()
+        {
+            await Press(Key.F1);
+            await Press(Key.Escape);
+        }
+    }
+
+    /// <summary>All of it has to fit, even with the largest text.</summary>
+    private async Task EnlargeTheFirstScreen()
+    {
+        Window window = main.GetTree().Root;
+        await Choose("Options");
+        for (float before = 0; window.ContentScaleFactor > before;)
+        {
+            before = window.ContentScaleFactor;
+            await Choose("Larger text");
+        }
+
+        await Choose("Back");
+        await Photograph("large-start");
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        Check(((string[])["First Steps", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
+        Settings.InterfaceScale = 1;
+        window.EmitSignal(Viewport.SignalName.SizeChanged);
+        await NextFrames();
+    }
+
+    /// <summary>The game that saved itself goes on, saves itself again, and does not mind when that fails. It never touches what the player has saved.</summary>
+    private async Task GoOnWithTheLastGame()
+    {
+        await Press(Key.Enter);
+        GameSession session = main.Session!;
+        CampaignState state = session.Truth.State;
+        Check(state.Turn == 12 && main.IsPlayersTurn, "Enter goes on with the last game");
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 13 } && session.LastSaved == (13, true), "the game saves itself when a turn begins");
+
+        Army army = session.HumanArmies.Single();
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        CloseTheWindow();
+        Check(GameSession.Load(GameSession.AutoSave).Truth.State.Hash() == state.Hash() && session.LastSaved == (13, false), "whoever closes the window can go on in the middle of the turn");
+
+        // Nobody can write into a file as if it were a folder.
+        (string file, GameSession.AutoSave) = (GameSession.AutoSave, Path.Combine(GameSession.QuickSave, "auto.save.json"));
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 14, "the game goes on when it cannot save itself");
+        await Press(Key.Escape);
+        await Choose("Save and quit");
+        await Photograph("saving-failed");
+        Check(WordsInDialog().Any(text => text.Contains("You can go on playing. The last save is from turn 13.", StringComparison.Ordinal)), "whoever wants to save and quit reads what is wrong, and what they would lose");
+        await Choose("Back");
+        Check(ButtonNamed("Save and quit").IsVisibleInTree(), "and can stay");
+        GameSession.AutoSave = file;
+        Check(SaveFile.Describe(file)!.Turn == 13 && await File.ReadAllTextAsync(GameSession.QuickSave) == "{", "what was saved before is as it was");
+        await Choose("New game");
     }
 
     /// <summary>Everything on the map is larger than its tile. A click on any part that shows means the tile it stands on.</summary>
@@ -187,9 +290,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         MapFile map = session.Map;
         IReadOnlyList<MapStart> starts = [map.Starts[0] with { X = 4, Y = 4 }, map.Starts[1] with { X = 20, Y = 20 }];
         MapFile small = MapEditor.Blank("Small", MapFile.SmallestSize) with { Starts = starts };
-        GameOffer offer = GameSession.OnMap(session.Content, small, start: 0);
         main.GetTree().Root.Size = new Vector2I(1920, 1080);
-        main.StartSession(offer.Start(1, offer.Difficulties.First(level => level.IsFair)));
+        main.StartSession(GameSession.OnMap(session.Content, small, start: 0, seed: 1, session.Content.Rules.Difficulties.First(level => level.IsFair)));
         await NextFrames();
         screen = main.GetViewport().GetVisibleRect();
         await Click(screen.GetCenter(), MouseButton.WheelUp);
@@ -233,6 +335,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             },
             "the rival has finished its first turn");
         Check(state.Turn == 2, "the first round is over");
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 2 }, "from its second turn on, a new game takes the place of the one before");
 
         // A scout who is too strong to be attacked. The rival is half a world away, where the shortest way flips over.
         Torus grid = session.Truth.Map.Grid;
@@ -257,6 +360,46 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(steps > 1 && place == RivalOf(session).Position, "the rival walks to its goal step by step");
     }
 
+    /// <summary>Whoever leaves can go on where they were, but a look at an old save costs nobody the game that saved itself.</summary>
+    private async Task LeaveAtBadMoments()
+    {
+        File.Delete(GameSession.AutoSave);
+        GameSession session = NewGame("Order");
+        CampaignState state = session.Truth.State;
+        GridPoint start = session.HumanArmies.Single().Position;
+        Arrange(session, () => state.Events.Add(new MapEvent("own:omen", "An omen", start.X, start.Y, new EventCause(Turn: 2), new EventEffect("A star falls."))));
+        main.StartSession(session);
+        await SendTo((await OpenTilesNear(session.Truth, start)).First());
+        ulong done = state.Hash();
+        await Press(Key.Enter);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(state.Turn == 2 && WordsInDialog().Contains("An omen") && Saved() == done, "whoever leaves while the others move can go on at the end of their own turn");
+        CloseTheWindow();
+        Check(Saved() == state.Hash(), "whoever leaves while they read the news has the new turn already");
+        await Choose("Continue");
+
+        foreach ((string leader, int turn, string file) in ((string, int, string)[])[("Chaos", 12, GameSession.AutoSave), ("Order", 5, GameSession.QuickSave)])
+        {
+            GameSession game = NewGame(leader);
+            game.Truth.State.Turn = turn;
+            game.RenewView();
+            Check(game.Save(file) is null, "the game can be saved");
+        }
+
+        await Press(Key.F9);
+        CloseTheWindow();
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Chaos", Turn: 12 }, "a look at an old save does not take the place of the last game");
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Order", Turn: 6 }, "whoever plays on from it does");
+        await SaveAndLoad();
+        await SendTo((await OpenTilesNear(main.Session!.Truth, main.Session.HumanArmies.Single().Position)).First());
+        CloseTheWindow();
+        Check(Saved() == main.Session.Truth.State.Hash(), "whoever tries a turn once more can go on in the middle of it, too");
+
+        static ulong Saved() => GameSession.Load(GameSession.AutoSave).Truth.State.Hash();
+    }
+
     /// <summary>
     /// The game asks before a turn ends in which an army waits for an order. It does not wait for one that has a goal, because that
     /// marches on by itself, or for one that was told to stay.
@@ -271,6 +414,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
         await Photograph("end-turn");
+        CheckIsInSight(army.Position, "the army that can still move");
+        Check(ButtonNamed("End the turn (Space)").ThemeTypeVariation == Widgets.UsualButton && ButtonNamed("Back").ThemeTypeVariation.IsEmpty, "a frame marks the answer that Enter gives");
         await Choose("Show me");
         Check(main.IsPlayersTurn && main.World.Selected == army, "it shows who can still move");
 
@@ -303,9 +448,18 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 4, "a new order ends the stay");
+        await Press(Key.Escape);
+        await Press(Key.S);
+        Check(ButtonNamed("Stay here (S)").Disabled, "S lets an army stay, and its button says so");
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(state.Turn == 5, "Space once more ends the turn");
+        Check(state.Turn == 5, "nobody asks about that army either");
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        Check(!ButtonNamed("Stay here (S)").Disabled, "after a new order it can be told to stay again");
+        await Press(Key.Space);
+        await Press(Key.Space);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 6, "Space once more ends the turn");
 
         await Press(Key.Escape);
         int played = main.Sounds.Played;
@@ -327,7 +481,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
-        Check(state.Turn == 6, "then the turn ends at once");
+        Check(state.Turn == 7, "then the turn ends at once");
 
         // Whoever is told to stay does so too when the others march on by themselves.
         int squads = army.Squads.Count;
@@ -356,6 +510,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession session = await WalkIntoBattle("world");
         CampaignState state = session.Truth.State;
         await Photograph("offer");
+        CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
 
@@ -402,6 +557,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.CurrentBattle is null && main.Dialog.Visible, "Enter does");
         Check(CardsInDialog() == fighters, "and it shows them again after the battle, with those who have fallen");
         await Photograph("result");
+        CheckIsInSight(target, "the place of the battle");
         await Press(Key.Space);
         Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
         await Choose("End turn (Space)");
@@ -931,6 +1087,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         });
         await SeeTravellersOn(near, "Mercenaries");
         await Photograph("travellers-on-the-way");
+        await SendSomebodyToTravellers(session, near);
         await EndTurn();
         Check(band.Site == capital.Id && band.Position == capital.Position
             && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
@@ -1103,8 +1260,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task BeAttackedAndLose()
     {
         GameSession session = NewGame("Chaos");
+        File.Delete(GameSession.AutoSave);
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Chaos", Turn: 1 }, "a new game saves itself at once if there is none that it could cost");
         Army ours = session.HumanArmies.Single();
         Meet(session, strong: RivalOf(session), weak: ours);
         await Press(Key.Enter);
@@ -1130,6 +1289,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         await Photograph("lost");
+        Check(!File.Exists(GameSession.AutoSave), "nobody goes on with a game that is over");
         await Press(Key.Enter);
         await Press(Key.Escape);
         File.Delete(GameSession.QuickSave);
@@ -1161,6 +1321,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Leave the editor");
         Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
+        await GoOnWithTheLastGame();
         await Choose("Your own maps");
         await Choose("New map");
         await Choose("Open grass, 64");
@@ -1205,14 +1366,15 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(Directory.GetFiles(GameSession.OwnMaps).Select(Path.GetFileName).SequenceEqual(["own-my-own-map.map.json"]), "its file has the same name, and the old one is gone");
 
         await Choose("Play");
+        Select(Lists.First(), "Order");
         await Photograph("leader-on-own-map");
-        await Pick("Order");
-        await Choose("Normal");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         Check(!editor.IsOpen && main.Session!.Map.Name == "My own map", "the map can be tried at once");
         await Photograph("own-map-played");
         await SeeAnEvent();
         await Press(Key.Escape);
+        Check(ButtonNamed("Quit").IsVisibleInTree() && SaveFile.Describe(GameSession.AutoSave)!.Turn == 14, "a game that only tries a map does not take the place of a real one, which was saved when the player left it");
         await Choose("Back to the editor");
         Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
         await Press(Key.Escape);
@@ -1221,16 +1383,26 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Editor is null && main.IsPlayersTurn, "behind the editor waits the game");
 
         await Press(Key.Escape);
+        Check(ButtonNamed("Quit").IsVisibleInTree(), "it still only tries a map when the editor is gone");
         await Choose("New game");
         await Choose("Your own maps");
         await Photograph("own-maps");
         await Choose("Change");
         Check(main.Editor!.Map.Rows.SequenceEqual(editor.Map.Rows) && main.Editor.Map.Events.Count == 2, "the map is as it was left");
         await ReachTheGoal();
+        main.StartSession(NewGame("Order"));
+        await WaitUntil(() => main.IsPlayersTurn);
+        await Press(Key.Escape);
+        Check(ButtonNamed("Save and quit").IsVisibleInTree(), "a game on another map is a real one, even while the editor waits");
+        await Choose("Back to the editor");
         await Press(Key.Escape);
         await Choose("Leave the editor");
-        main.StartSession(NewGame("Order"));
+        Check(SaveFile.Describe(GameSession.AutoSave)!.Turn == 14, "a look at a new game costs nobody the one before");
         await Press(Key.Escape);
+        await Choose("Save and quit");
+        await Photograph("save-over");
+        Check(WordsInDialog().Any(text => text.Contains("Order, turn 14", StringComparison.Ordinal)), "nobody saves over another game without knowing which one");
+        await Choose("Back");
         await Choose("New game");
 
         int SeaTiles() => editor.Map.Rows.Sum(row => row.Count(tile => tile == Sea));
@@ -1306,6 +1478,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await SendTo(new GridPoint(16, 30));
         Check(session.HumanArmies.Single().Position == new GridPoint(16, 26) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
         await Photograph("event");
+        CheckIsInSight(new GridPoint(16, 28), "the place where something happens");
         await Choose("Continue");
         Check(main.IsPlayersTurn && session.View.State.Players[session.HumanPlayer].Gold == gold + 75, "then the player can go on, and has the gold");
         await SaveAndLoad();
@@ -1320,8 +1493,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
         await Choose("Play");
-        await Pick("Order");
-        await Choose("Normal");
+        Select(Lists.First(), "Order");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         for (int order = 0; order < 2; order++)
         {
@@ -1340,46 +1513,40 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task LeadAFactionOfTheirOwn()
     {
         await Choose("Random world");
-        await Choose("Your own faction");
-        await Photograph("own-faction-start");
-        await Pick("Fire");
-        await Pick("Life", nth: 1);
-        await Pick("Norse");
-        await Pick("Dwarf");
-        await Pick("Elf", nth: 1);
-        await Pick("Elf", nth: 2);
-        await Pick("Chaos", nth: 2);
+        await Photograph("new-game-window");
+        Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
+        Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
-        await Choose("Next");
-        await Choose("Back");
-        Check(ButtonsNamed("Fire").First().ButtonPressed && ButtonsNamed("Elf").Last().ButtonPressed, "the faction is still there after a look at the next question");
 
-        // The ready-made people of Order cannot fight themselves.
-        await Pick("Order");
-        await Pick("Order", nth: 1);
-        await Pick("Medieval European");
-        await Pick("Order", nth: 2);
-        Check(ButtonsNamed("Order").Last().ButtonPressed, "two peoples can share a faith");
-        for (int race = 0; race < FactionDef.RacePicks; race++)
-        {
-            await Pick("Human", race);
-        }
-
-        Check(ButtonsNamed("Order").Last().Disabled && ButtonsNamed("Chaos").Last().ButtonPressed, "nobody fights their own people");
+        // Everybody can be anybody, but nobody meets their own people.
+        Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
+        await Choose("Start");
+        Check(ButtonsNamed("Try again").Any(), "such a game does not start");
+        await Choose("Try again");
+        Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
-        await Choose("Your own faction");
-        Check(ButtonsNamed("Dwarf").First().ButtonPressed, "only a faction that was chosen is remembered");
-        await Choose("Next");
+        Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse"]), "all choices are still there after a mistake");
+        Set(row: 1, "Chaos", "Chaos", "Human", "Human", "Human", "Norse");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
+        await NextFrames();
+        Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
+        Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
         await Photograph("rivals");
-        await Choose("3 rivals");
-        await Choose("Back");
-        await Choose("3 rivals");
-        await Choose("Normal");
+        await Choose("Surprise me");
+        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
 
         GameSession session = main.Session!;
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
         Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
+        Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
@@ -1423,20 +1590,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
             await Choose("New game");
             await Photograph("new-game");
             await Choose(world);
-            await Photograph("leader");
             await Choose("Back");
             await Choose(world);
-            await Choose(leader);
-            bool isRandom = world == "Random world";
-            if (isRandom)
+            if (world == "Random world")
             {
-                await Choose("One rival");
+                Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
+                Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse");
+                Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any");
+            }
+            else
+            {
+                Select(Lists.First(), leader);
             }
 
-            await Photograph("difficulty");
-            await Choose("Back");
-            await Choose(isRandom ? "One rival" : leader);
-            await Choose("Hard");
+            Select(Lists.First(list => list.GetItemText(list.Selected) is "Normal" or "Hard"), "Hard");
+            await Photograph("prepared");
+            await Choose("Start");
             await WaitUntil(() => main.IsPlayersTurn);
             Check(main.Session!.Truth.State.Turn == 1 && main.Session.NameOf(main.Session.HumanPlayer) == leader, $"{leader} gets a first turn in the world '{world}'");
             Check(main.Session.IncomeOfRivals > 100 && main.Session.Truth.State.Players[main.Session.HumanPlayer].Income == 10_000, "only the rivals earn more on a hard level");
@@ -1473,13 +1642,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("New game");
         await Photograph("large-new-game");
         await Choose("Random world");
-        await Photograph("large-leader");
-        await Choose("Your own faction");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "7");
         await Photograph("large-own-faction");
-        await Choose("Next");
+        await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
-        await Choose("Back");
-        await Choose("Back");
         await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)
@@ -1504,6 +1670,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ShowWaysOfEveryKind();
         GameSession session = NewGame("Order");
         main.StartSession(session);
+        await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
         while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
         {
@@ -1585,6 +1752,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Smaller text");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back");
+        Check(ButtonNamed("Quit").IsVisibleInTree() && WordsInDialog().Any(text => text.EndsWith("This game has not been saved yet.", StringComparison.Ordinal)), "whoever wants to leave a battle reads what they would lose");
         await Photograph("battle-menu");
         await Choose("Back to the battle");
     }
@@ -1657,6 +1825,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("large-result");
     }
 
+    /// <summary>A window that is about something on the map does not cover it.</summary>
+    private void CheckIsInSight(GridPoint tile, string what)
+    {
+        Vector2 at = main.World.ToScreen(tile);
+        Rect2 window = main.Dialog.Panel.GetGlobalRect();
+        Check(main.GetViewport().GetVisibleRect().HasPoint(at) && !window.Grow(20).HasPoint(at), $"{what} at {at} can be seen beside the window at {window}");
+    }
+
     private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();
 
     private IEnumerable<string> WordsInDialog() => main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Select(label => label.Text);
@@ -1682,6 +1858,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             }
 
             await ClickOn(target, above: 28, MouseButton.Right);
+            await WaitUntil(() => !main.IsArriving);
             if (state.Pending is null)
             {
                 await EndTurn();
@@ -2030,8 +2207,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameContent content = GameSession.LoadContent();
         MapFile map = GameSession.LoadMaps(content)[0];
-        GameOffer chosen = map.Starts.Select((_, start) => GameSession.OnMap(content, map, start)).Single(offer => offer.Leader == leader);
-        return chosen.Start(1, chosen.Difficulties.First(level => level.IsFair));
+        int start = map.Starts.ToList().FindIndex(start => start.Faction.Name == leader);
+        return GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
     }
 
     /// <summary>The army of the other lord, in a game for two.</summary>
@@ -2091,6 +2268,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.F9);
         Check(main.Session != saved && main.Session!.Truth.State.Hash() == saved.Truth.State.Hash(), "a loaded game equals the saved one");
     }
+
+    /// <summary>Only tells the game about it. The window stays open.</summary>
+    private void CloseTheWindow() => main.Notification((int)Node.NotificationWMCloseRequest);
 
     private async Task EndTurn()
     {
@@ -2181,22 +2361,41 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => !Shown.IsMoving);
     }
 
-    /// <summary>The first right-click shows the way, the second goes.</summary>
+    /// <summary>The first right-click shows the way, the second goes. A window that comes of it opens once the army has arrived.</summary>
     private async Task SendTo(GridPoint tile)
     {
         await ClickOn(tile, with: MouseButton.Right);
         await ClickOn(tile, with: MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving);
     }
 
     private async Task SendToArmy(GridPoint tile)
     {
         await ClickOnArmy(tile, MouseButton.Right);
         await ClickOnArmy(tile, MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving);
     }
 
     /// <summary>All controls of a kind that can be seen, from top to bottom.</summary>
     private static IEnumerable<T> Find<T>(Node within)
         where T : Control => within.FindChildren("*", typeof(T).Name, recursive: true, owned: false).OfType<T>().Where(control => control.IsVisibleInTree());
+
+    private IEnumerable<OptionButton> Lists => Find<OptionButton>(main.Dialog);
+
+    /// <summary>All lists of a faction in the window before a random world. Between the player and the first rival are two others.</summary>
+    /// <param name="row">0 is the player.</param>
+    private IEnumerable<OptionButton> ListsOf(int row) => Lists.Skip((row * FactionPicks.Names.Count) + (row > 0 ? 2 : 0)).Take(FactionPicks.Names.Count);
+
+    private string[] Chosen(int row) => [.. ListsOf(row).Select(list => list.GetItemText(list.Selected))];
+
+    /// <summary>Puts together a faction in the window before a random world.</summary>
+    private void Set(int row, params string[] entries)
+    {
+        foreach ((OptionButton list, string entry) in ListsOf(row).Zip(entries).ToArray())
+        {
+            Select(list, entry);
+        }
+    }
 
     /// <summary>Takes an entry of a list that opens. The list itself is a window of its own, which does not exist here.</summary>
     private static void Select(OptionButton list, string entry)
@@ -2273,10 +2472,12 @@ internal sealed class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>Checks that everything fits the screen, and takes a picture if there is a folder for it.</summary>
-    private async Task Photograph(string name)
+    /// <param name="whileMoving">Otherwise it waits until nobody is seen to walk any more.</param>
+    private async Task Photograph(string name, bool whileMoving = false)
     {
         await NextFrames();
-        await WaitUntil(() => main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
+        await WaitUntil(() => !main.Dialog.IsOpening);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {
