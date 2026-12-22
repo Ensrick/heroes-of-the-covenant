@@ -13,8 +13,8 @@ internal sealed partial class FactionScene : Control
     private readonly GameContent _content;
     private readonly Stills _stills;
     private readonly List<Control> _figures = [];
-    private readonly Label _people = Caption("Your lord and your first army");
-    private readonly Label _creatures = Caption("Creatures that can join you");
+    private readonly Label _people = Caption();
+    private readonly Label _creatures = Caption();
     private Color _cloth;
     private HouseShape _houses;
     private int _squads;
@@ -36,8 +36,11 @@ internal sealed partial class FactionScene : Control
     public IReadOnlyList<Control> Figures => _figures;
 
     /// <param name="army">What the faction starts with.</param>
-    public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army)
+    /// <param name="isYours">Whether the reader leads it, or somebody else.</param>
+    public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army, bool isYours = true)
     {
+        _people.Text = isYours ? "Your lord and your first army" : "Their lord and their first army";
+        _creatures.Text = $"Creatures that can join {(isYours ? "you" : "them")}";
         foreach (Control before in _figures)
         {
             RemoveChild(before);
@@ -84,9 +87,9 @@ internal sealed partial class FactionScene : Control
         QueueRedraw();
     }
 
-    private static Label Caption(string text)
+    private static Label Caption()
     {
-        Label caption = new() { Text = text, MouseFilter = MouseFilterEnum.Ignore };
+        Label caption = new() { MouseFilter = MouseFilterEnum.Ignore };
         caption.AddThemeFontSizeOverride("font_size", CaptionSize);
         caption.AddThemeColorOverride("font_color", Widgets.Gilt);
         caption.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f));

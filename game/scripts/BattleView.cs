@@ -1051,12 +1051,20 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>Who that is, for whoever the mouse rests on.</summary>
-    private void DrawName(BattleSquad squad)
+    private void DrawName(BattleSquad squad) =>
+        DrawAbove(squad, NotesOf(squad).Count, WordsAbout(squad, AimedSpell is { } aimed ? Caster!.Spells[aimed] : null), 15, Colors.White);
+
+    /// <summary>Who a squad is, and how it is.</summary>
+    /// <param name="spell">The one that would be cast on it, if there is one.</param>
+    internal string WordsAbout(BattleSquad squad, SpellDef? spell)
     {
         int alive = squad.Figures.Count(figure => figure.IsAlive);
         long health = squad.Figures.Sum(figure => (long)figure.Health) * 100 / ((long)squad.MaximumHealth * squad.Unit.Figures);
         string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Unit.Figures}, {health}% health";
-        DrawAbove(squad, NotesOf(squad).Count, text, 15, Colors.White);
+
+        // Only what harms them is ever resisted.
+        return spell is { Target: SpellTarget.Foe } && squad.ResistanceTo(spell.Element) is not 0 and int resistance
+            ? $"{text}, suffers {Math.Abs(resistance) / 100}% {(resistance > 0 ? "less" : "more")} from {Session.Content.Elements[spell.Element].Name}" : text;
     }
 
     /// <summary>What everybody can see about a squad: the spells that change it, and the order to fight hand to hand while it could shoot.</summary>

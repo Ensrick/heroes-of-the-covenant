@@ -50,6 +50,7 @@ internal sealed partial class SmokeTest
         await Photograph("goal-capital");
         await Pick("Win: take the Capital of Chaos");
         Check(main.Place?.Id == capital.Id, "a click shows the capital");
+        await ReadAboutPeople(session);
 
         // Far away again, the player remembers it. Without anybody weaker there is something to grow strong for.
         Arrange(session, () =>

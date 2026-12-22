@@ -147,6 +147,9 @@ and maps carry their own format versions.
   rings of bandits and creatures are broken, so that they are not taken for those of a player.
 - The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
   text is large.
+- You can read during a game who somebody is: a click on the name of your people in the top line shows your creatures,
+  spells and customs, and a button at a place of a rival shows theirs. A library says what each of its spells does, and
+  while a spell is aimed in battle, its target says whether these people suffer more or less from its element.
 
 ### Added
 
