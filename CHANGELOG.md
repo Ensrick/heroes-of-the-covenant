@@ -15,6 +15,11 @@ and maps carry their own format versions.
   the new options of the menu.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
+- Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
+  guard join the army or sets followers on guard, without a question in between. The small Recruit and Followers buttons
+  there are gone. Those on the world map stay.
+- Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
+  chosen, and dark when they cannot be used, and more of them say why.
 
 ### Added
 
