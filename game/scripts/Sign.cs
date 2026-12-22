@@ -12,6 +12,9 @@ internal enum SignShape
     Fame,
     Followers,
     Guards,
+    Strength,
+    March,
+    Noticed,
 }
 
 /// <summary>A small picture of something that the game counts, drawn by the game itself.</summary>
@@ -81,6 +84,28 @@ internal sealed partial class Sign : Control
                 DrawCircle(new Vector2(9, 5.6f), 4.7f, Dark, antialiased: true);
                 DrawCircle(new Vector2(9, 5.6f), 3.8f, new Color("e6b48c"), antialiased: true);
                 break;
+            case SignShape.Strength:
+                // Two swords, one across the other.
+                foreach (bool isMirrored in (bool[])[true, false])
+                {
+                    Vector2 At(float x, float y) => new(isMirrored ? Side - x : x, y);
+                    Shape(new Color("dfe5ee"), At(14.6f, 1.2f), At(16.8f, 1.2f), At(16.8f, 3.4f), At(6.6f, 13.6f), At(4.4f, 11.4f));
+                    Shape(Gold, At(2.8f, 9.8f), At(4.2f, 8.6f), At(9.4f, 13.8f), At(8.2f, 15.2f));
+                }
+
+                break;
+            case SignShape.March:
+                // A boot.
+                Shape(new Color("a8713c"), new(4.4f, 1.6f), new(10.6f, 1.6f), new(10.6f, 8.8f), new(15.4f, 11), new(16.4f, 14.2f), new(4.4f, 14.2f));
+                DrawRect(new Rect2(4, 14, 12.8f, 2.4f), new Color("4b3220"));
+                DrawRect(new Rect2(4, 1.4f, 7, 2.4f), new Color("d3a468"));
+                break;
+            case SignShape.Noticed:
+                // An eye.
+                Shape(new Color("e8ecf2"), new(1, 9), new(5, 5), new(9, 3.8f), new(13, 5), new(17, 9), new(13, 13), new(9, 14.2f), new(5, 13));
+                DrawCircle(new Vector2(9, 9), 3.8f, new Color("3f7fb5"), antialiased: true);
+                DrawCircle(new Vector2(9, 9), 1.8f, Dark, antialiased: true);
+                break;
             default:
                 // A shield.
                 Shape(new Color("8793a8"), new(2.4f, 2.4f), new(9, 1), new(15.6f, 2.4f), new(15, 9.4f), new(9, 17), new(3, 9.4f));
@@ -101,6 +126,7 @@ internal sealed partial class Sign : Control
 internal sealed partial class SignLabel : HBoxContainer
 {
     private readonly Label _label = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Label _inBrackets = new() { MouseFilter = MouseFilterEnum.Ignore };
 
     public SignLabel(SignShape shape)
     {
@@ -108,11 +134,31 @@ internal sealed partial class SignLabel : HBoxContainer
         AddThemeConstantOverride("separation", 5);
         AddChild(new Sign(shape));
         AddChild(_label);
+        AddChild(_inBrackets);
+        _inBrackets.Hide();
     }
 
+    /// <summary>Everything beside the sign.</summary>
     public string Text
     {
-        get => _label.Text;
+        get => _inBrackets.Visible ? $"{_label.Text} {_inBrackets.Text}" : _label.Text;
         set => _label.Text = value;
     }
+
+    /// <summary>Shows what there is, and in brackets what comes or goes every turn.</summary>
+    public void ShowStore(string amount, int change) => Show(amount, Widgets.Gilt, change, ColorOf(change));
+
+    /// <summary>Shows what is left over or missing every turn, and in brackets what that is worth in gold.</summary>
+    public void ShowBalance(int balance, int worth) => Show($"{balance:+0;-0;0}", ColorOf(balance), worth, Widgets.Gilt);
+
+    private void Show(string text, Color color, int inBrackets, Color colorInBrackets)
+    {
+        _label.Text = text;
+        _label.AddThemeColorOverride("font_color", color);
+        _inBrackets.Text = $"({inBrackets:+0;-0;0})";
+        _inBrackets.AddThemeColorOverride("font_color", colorInBrackets);
+        _inBrackets.Show();
+    }
+
+    private static Color ColorOf(int change) => change switch { > 0 => new Color("9fdc8a"), < 0 => new Color("ff8a70"), _ => Colors.White };
 }
