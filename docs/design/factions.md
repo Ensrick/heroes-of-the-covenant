@@ -20,8 +20,8 @@ changes who somebody is, and never takes troops away.
 **Provisional**
 
 - Heroes serve the god of their own faction. Spells come from the faith.
-- Every faith can be played. Those without spells, creatures or a starting army of their own do without spells, get the
-  creatures that their culture brings, and start like most others.
+- Every faith can be played, and each has spells of its own. Those without creatures or a starting army of their own get
+  the creatures that their culture brings, and start like most others.
 
 ## Culture
 
@@ -113,19 +113,101 @@ changes who somebody is, and never takes troops away.
 
 **Provisional**
 
-- Every faith has spells of its own, as many as the others from each library. Faiths differ in what their spells do.
-  How [casters](battles.md#spells) use them is the same for all.
+- Every faith has six spells, as many as the others from each library. Faiths differ in what their spells do. How
+  [casters](battles.md#spells) use them is the same for all.
 - One spell needs no library at all. Each library of the mages' guild teaches more to every caster of the realm, wherever
-  it stands.
+  it stands: two, two more, and the last one.
+- A spell names every faith that knows it. Nobody knows one just because it belongs to an element of their faith.
+- A pure faith has six spells of its own element. A blend takes three from each of its two, chosen for what both of them
+  mean together, so no two faiths know the same six.
+- What a faith knows is worth about as much as what the others know, see [Balance](balance.md#spells).
 
-**Open**: the spells of each faith. Until they are decided, these stand in:
+**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in. All
+names are working titles, and all numbers are in `content/base/spells.json`.
 
-| Library | Order protects and judges | Chaos rages and breaks |
-|---|---|---|
-| none | Smite: damage | Wild Bolt: damage |
-| library | Mend: healing. Shield: more armour | Frenzy: more damage, less armour. Rust: less armour for an enemy |
-| larger library | Bind: an enemy is slow and weak. Rally: damage and speed for everyone nearby | Panic: all enemies nearby are slow and weak. Rush: speed for everyone nearby |
-| great library | Judgement: damage to all enemies nearby | Ruin: damage to all enemies nearby |
+| Element | Library | Spell | What it does |
+|---|---|---|---|
+| **Life** heals, shelters, and holds enemies in roots | none | Soothe | heals, and gives a little armour |
+| | library | Roots | an enemy hardly moves and has less armour |
+| | library | Shelter | some armour for everyone nearby, for long |
+| | larger | Thorns | a little damage to all enemies nearby, and they are slow |
+| | larger | Vigour | heals, and gives more damage |
+| | great | Renewal | heals everyone nearby and gives them armour |
+| **Death** withers and frightens | none | Wither | damage, and the enemy hits less hard |
+| | library | Fear | an enemy hits far less hard and has less armour |
+| | library | Rot | a little damage, and far less armour for long |
+| | larger | Grave Hands | damage, and the enemy is slow and weak |
+| | larger | Last Stand | more damage and more armour |
+| | great | Plague | a little damage to all enemies nearby, who are weaker in every way |
+| **Order** protects and judges | none | Smite | damage |
+| | library | Mend | heals |
+| | library | Shield | much armour |
+| | larger | Bind | an enemy is slow and weak |
+| | larger | Rally | more damage and a little speed for everyone nearby |
+| | great | Judgement | damage to all enemies nearby |
+| **Chaos** rages and breaks | none | Wild Bolt | damage |
+| | library | Frenzy | nearly twice the damage, but less armour |
+| | library | Rust | an enemy has far less armour |
+| | larger | Panic | all enemies nearby are slower and weak |
+| | larger | Rush | much speed and more damage for everyone nearby |
+| | great | Ruin | damage to all enemies nearby |
+| **Air** is fast and reaches far | none | Sky Bolt | damage at once, from very far |
+| | library | Swift Wind | much speed and more damage |
+| | library | Gust | all enemies nearby are much weaker for a moment |
+| | larger | Fair Wind | speed and a little armour for everyone in a very wide circle |
+| | larger | Squall | a little damage to all enemies nearby, who are slow and weak for a moment |
+| | great | Storm | damage in a very wide circle, from very far |
+| **Earth** is slow, hard and heavy | none | Boulder | much damage from not so far, slow to cast |
+| | library | Harden | very much armour for long, but slow |
+| | library | Mud | all enemies nearby are very slow and have less armour |
+| | larger | Stand Firm | much armour for everyone nearby, who are slower |
+| | larger | Tremor | a little damage to all enemies nearby, who are weaker for a moment |
+| | great | Quake | damage in a very wide circle, and less armour. Very slow to cast |
+| **Fire** hurts most, and drives its own on | none | Flame | the most damage of its kind, only from close by |
+| | library | Kindle | nearly twice the damage for a short time |
+| | library | Fire Burst | damage to all enemies close together |
+| | larger | White Heat | very much damage to one squad |
+| | larger | Blaze | much more damage for everyone nearby, for a short time |
+| | great | Fire Rain | the most damage of all to enemies close together, for the most mana |
+| **Water** heals, slows and chills | none | Frost | damage, and the enemy is slow |
+| | library | Fresh Water | heals, and gives speed |
+| | library | Chill | all enemies nearby are slow and weaker |
+| | larger | Healing Rain | heals everyone nearby |
+| | larger | Freeze | all enemies close together can do hardly anything for a moment |
+| | great | Flood | damage in a wide circle, and all there are very slow |
+
+These are the blends:
+
+| Faith | None | Library | Larger library | Great library | What it is about |
+|---|---|---|---|---|---|
+| Life and Death | Wither | Roots, Rot | Vigour, Last Stand | Renewal | the balance of both: what withers feeds what grows |
+| Life and Order | Soothe | Shelter, Mend | Vigour, Rally | Judgement | the healers of a gentle law, who judge last |
+| Life and Chaos | Wild Bolt | Roots, Frenzy | Thorns, Rush | Renewal | the wild that nobody tames, where all grows over |
+| Life and Air | Soothe | Shelter, Swift Wind | Vigour, Fair Wind | Storm | the breath of life and the winds of spring |
+| Life and Earth | Boulder | Roots, Harden | Thorns, Stand Firm | Renewal | the fertile land, slow and patient |
+| Life and Fire | Flame | Shelter, Kindle | Vigour, Blaze | Renewal | the holy sun, which warms its own and burns the others |
+| Life and Water | Soothe | Roots, Fresh Water | Vigour, Healing Rain | Flood | the river that all life drinks from |
+| Death and Order | Wither | Fear, Shield | Last Stand, Bind | Judgement | honours the dead and guards their rest, and leaves necromancy alone |
+| Death and Chaos | Wild Bolt | Rot, Frenzy | Grave Hands, Panic | Plague | violates the dead, and lets them rise against the living |
+| Death and Air | Sky Bolt | Fear, Gust | Grave Hands, Squall | Plague | the sick wind that carries fear and plague |
+| Death and Earth | Wither | Rot, Mud | Grave Hands, Tremor | Quake | the grave, which takes everybody back |
+| Death and Fire | Flame | Fear, Fire Burst | Last Stand, White Heat | Plague | the pyre, and those who fear no death |
+| Death and Water | Frost | Rot, Chill | Grave Hands, Freeze | Plague | the drowned, and the cold of the deep |
+| Order and Chaos | Smite | Shield, Rust | Rally, Panic | Ruin | raises its own and breaks the others, by the same measure |
+| Order and Air | Sky Bolt | Shield, Swift Wind | Rally, Fair Wind | Judgement | justice from the sky, fast and far |
+| Order and Earth | Smite | Shield, Mud | Bind, Stand Firm | Quake | the fortress, and a law carved in stone |
+| Order and Fire | Flame | Mend, Kindle | Rally, White Heat | Judgement | zeal, and the fire that cleans |
+| Order and Water | Smite | Shield, Chill | Bind, Freeze | Flood | the calm that ends every fight |
+| Chaos and Air | Wild Bolt | Frenzy, Gust | Rush, Squall | Storm | the tempest |
+| Chaos and Earth | Boulder | Rust, Mud | Panic, Tremor | Ruin | the landslide, which breaks what stands |
+| Chaos and Fire | Wild Bolt | Frenzy, Fire Burst | Panic, Blaze | Fire Rain | the natural home of demons: terror and flames |
+| Chaos and Water | Wild Bolt | Rust, Chill | Rush, Freeze | Flood | the raging sea, with salt that eats iron |
+| Air and Earth | Boulder | Gust, Harden | Fair Wind, Tremor | Storm | the high mountains, where both meet |
+| Air and Fire | Sky Bolt | Swift Wind, Fire Burst | Squall, Blaze | Fire Rain | the wildfire that the wind drives on |
+| Air and Water | Frost | Gust, Fresh Water | Squall, Healing Rain | Storm | the weather: rain, squalls and storm |
+| Earth and Fire | Boulder | Harden, Kindle | Tremor, White Heat | Fire Rain | the forge, and the mountain that spits fire |
+| Earth and Water | Boulder | Mud, Fresh Water | Stand Firm, Healing Rain | Flood | the marsh and the river, which wear everybody down |
+| Fire and Water | Flame | Fire Burst, Chill | Blaze, Freeze | Flood | burns and freezes by turns |
 
 ## In the prototype
 
@@ -133,7 +215,8 @@ changes who somebody is, and never takes troops away.
 - Before a game you can also put together a faction of your own from any two elements, a culture and three races. In a
   random world it meets one of the ready-made factions. On a map it takes the place of one of the factions there, unless
   the map keeps that start for its own people. The screen says what your choice brings, and what is still missing.
-- Only Order and Chaos have spells and creatures of their own so far. Nothing is made up for the others.
+- Every faith has [spells](#spells) that stand in for those of the designer. Only Order and Chaos have creatures of
+  their own so far. Nothing is made up for the others.
 - A faction of your own is named after its faith and wears the mixed colours of its elements. If the rival looks too much
   like it, it is paler.
 - Everyone starts with a champion and four squads, at the same total price.
