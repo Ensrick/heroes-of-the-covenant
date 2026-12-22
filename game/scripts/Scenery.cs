@@ -21,8 +21,11 @@ internal sealed partial class Scenery(Brush brush)
     /// <summary>Width of the dark lines around everything, in points of the view.</summary>
     public float Outline { get; set; } = 1.2f;
 
-    /// <summary>How much darker everything is drawn, for land that nobody watches.</summary>
+    /// <summary>How much darker everything is drawn.</summary>
     public float Fog { get; set; }
+
+    /// <summary>How much paler, see <see cref="Land"/>.</summary>
+    public float Haze { get; set; }
 
     /// <param name="owner">Colour of whoever owns it.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
@@ -94,45 +97,103 @@ internal sealed partial class Scenery(Brush brush)
         }
     }
 
-    /// <summary>A low round hill that comes out of the ground without an edge.</summary>
+    /// <summary>A round hill that comes out of the ground without an edge. Only light and shade show it.</summary>
+    /// <param name="size">How wide it is.</param>
     public void Hill(Vector2 at, float size, Color color)
     {
-        // Seen from afar only its far side stands out against what is behind it.
-        Span<Ball> balls = stackalloc Ball[13];
-        for (int side = 0; side < 6; side++)
+        const int Rings = 5;
+        const int Sides = 16;
+        float wide = 0.5f * size;
+        float high = 0.3f * size;
+        color = Seen(color);
+
+        // The far side first, because the near one covers it.
+        for (int side = 0; side < Sides / 2; side++)
         {
-            Vector2 way = Vector2.FromAngle((side + 0.5f) * Mathf.Tau / 6) * size;
-            balls[side] = Up(at + (way * 0.4f), -0.02f, 0.01f);
-            balls[side + 6] = Up(at + (way * 0.24f), 0.13f * size, 0.06f * size);
+            for (int ring = 0; ring < Rings; ring++)
+            {
+                Piece(side, ring);
+                Piece(-1 - side, ring);
+            }
         }
 
-        balls[12] = Up(at, 0.17f * size, 0.12f * size);
-        color = Seen(color);
-        brush.Hull(balls, color.Darkened(0.28f), 0.8f, 18, isFlat: true);
-        brush.Hull(balls, color, 0, 18);
+        void Piece(int side, int ring)
+        {
+            Span<(Vector2 At, Color Color)> piece = [On(side, ring), On(side + 1, ring), On(side + 1, ring + 1), On(side, ring + 1)];
+            brush.Fan(piece[0].At, piece[0].Color, piece[1..], isClosed: false);
+        }
+
+        // Side 0 lies at the back. Ring 0 is the foot, which nobody can tell from the ground, and the last one the top.
+        (Vector2 At, Color Color) On(int side, int ring)
+        {
+            float far = 1 - ((float)ring / Rings);
+            Vector2 way = Vector2.FromAngle((Mathf.Pi * 1.25f) + (side * Mathf.Tau / Sides));
+            float rest = 1 - (far * far);
+            float slope = 4 * far * rest * high / wide;
+
+            // The light comes from the left and from above. On flat ground it changes nothing.
+            Vector3 up = new Vector3(way.X * slope, way.Y * slope, 1).Normalized();
+            float light = up.Dot(new Vector3(-0.72f, 0.12f, 0.68f)) - 0.68f;
+            Color shade = light > 0 ? color.Lightened(light * 0.7f) : color.Darkened(-light * 0.6f);
+            return (View(at + (way * far * wide), rest * rest * high), new Color(shade, ring == 0 ? 0 : 1));
+        }
     }
 
-    /// <summary>A mountain with a light and a dark side, and snow if it is high.</summary>
+    /// <summary>A mountain with a light and a dark side, and spurs that run down into the land.</summary>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
-    public void Peak(Vector2 at, float size, Color color, int kind)
+    public void Peak(Vector2 at, float size, Color color, int kind, bool hasSnow = false)
     {
-        float high = (0.95f + (0.12f * (kind % 4))) * size;
-        float wide = 0.5f * size;
-        Vector2 top = View(at + new Vector2(0.04f * ((kind % 3) - 1) * size, 0), high);
+        float high = (0.86f + (0.1f * (kind % 4))) * size;
+        float wide = 0.56f * size;
+        float lean = 0.1f * ((kind % 3) - 1) * size;
+        Vector2 top = View(at + new Vector2(lean, -lean), high);
         Vector2 left = View(at + new Vector2(-wide, wide), 0);
         Vector2 right = View(at + new Vector2(wide, -wide), 0);
-        Vector2 front = View(at + new Vector2(wide * 0.75f, wide * 0.75f), 0);
-        Vector2 ridge = top.Lerp(front, 0.5f) + new Vector2((kind % 2 == 0 ? 7 : -7) * size, 0);
+        Vector2 front = View(at + new Vector2(wide * 0.62f, wide * 0.62f), 0);
+        Vector2 frontLeft = View(at + new Vector2(-wide * 0.05f, wide * 0.8f), 0);
+        Vector2 frontRight = View(at + new Vector2(wide * 0.8f, -wide * 0.05f), 0);
+
+        // The two shoulders, and the edge between light and dark that runs down in a zigzag.
+        Vector2 shoulderLeft = top.Lerp(left, 0.45f) + (new Vector2(-3, -5 - (kind % 5)) * size);
+        Vector2 shoulderRight = top.Lerp(right, 0.55f) + (new Vector2(3, -4 - (kind / 5 % 6)) * size);
+        Vector2 upper = top.Lerp(front, 0.34f) + new Vector2((kind % 2 == 0 ? 6 : -5) * size, 0);
+        Vector2 lower = top.Lerp(front, 0.68f) + new Vector2((kind % 2 == 0 ? -4 : 6) * size, 0);
         color = Seen(color);
+        Color light = color.Lightened(0.2f);
         Color dark = color.Darkened(0.36f);
-        Outlined(top, right, front, left);
-        brush.Quad(top, left, front, ridge, color.Lightened(0.16f), color);
-        brush.Quad(top, ridge, front, right, dark, color.Darkened(0.25f));
-        if (high > 1.1f * size)
+        Color foot = new(color.Darkened(0.06f), 0);
+        Color darkFoot = new(color.Darkened(0.25f), 0);
+        Color line = Seen(Line);
+
+        // Only the sky line is drawn. Below, the rock goes over into the land.
+        Edge(left.Lerp(shoulderLeft, 0.62f), shoulderLeft);
+        Edge(shoulderLeft, top);
+        Edge(top, shoulderRight);
+        Edge(shoulderRight, right.Lerp(shoulderRight, 0.62f));
+
+        brush.Fan(top, light, [(shoulderLeft, light.Darkened(0.05f)), (lower, color), (upper, color.Lightened(0.08f))], isClosed: false);
+        brush.Fan(shoulderLeft, light.Darkened(0.05f), [(left, foot), (frontLeft, foot), (lower, color)], isClosed: false);
+        brush.Fan(lower, color, [(frontLeft, foot), (front, foot)], isClosed: false);
+        brush.Fan(top, dark, [(upper, dark), (lower, dark.Lightened(0.05f)), (shoulderRight, dark.Darkened(0.1f))], isClosed: false);
+        brush.Fan(shoulderRight, dark.Darkened(0.1f), [(lower, dark.Lightened(0.05f)), (frontRight, darkFoot), (right, darkFoot)], isClosed: false);
+        brush.Fan(lower, dark.Lightened(0.05f), [(front, darkFoot), (frontRight, darkFoot)], isClosed: false);
+
+        // Spurs catch the light on the dark side, and throw shade on the light one.
+        brush.Fan(shoulderRight.Lerp(top, 0.35f), color.Darkened(0.16f), [(shoulderRight.Lerp(lower, 0.5f), color.Darkened(0.2f)), (frontRight, darkFoot)], isClosed: false);
+        brush.Fan(shoulderLeft.Lerp(top, 0.3f), color.Darkened(0.1f), [(shoulderLeft.Lerp(lower, 0.45f), color.Darkened(0.12f)), (frontLeft, foot)], isClosed: false);
+        if (hasSnow)
         {
             Color snow = Seen(new Color("eef1f4"));
-            brush.Quad(top, top.Lerp(left, 0.3f), top.Lerp(ridge, 0.42f), top.Lerp(ridge, 0.42f), snow, snow);
-            brush.Quad(top, top.Lerp(ridge, 0.42f), top.Lerp(right, 0.26f), top.Lerp(right, 0.26f), snow.Darkened(0.2f), snow.Darkened(0.2f));
+            Color shade = snow.Darkened(0.22f);
+            Vector2 middle = top.Lerp(upper, 0.95f);
+            brush.Fan(top, snow, [(top.Lerp(shoulderLeft, 0.72f), snow), (top.Lerp(shoulderLeft, 0.5f).Lerp(middle, 0.35f), snow), (top.Lerp(shoulderLeft, 0.62f).Lerp(middle, 0.6f), snow), (middle, snow)], isClosed: false);
+            brush.Fan(top, shade, [(middle, shade), (top.Lerp(shoulderRight, 0.4f).Lerp(middle, 0.5f), shade), (top.Lerp(shoulderRight, 0.62f), shade)], isClosed: false);
+        }
+
+        void Edge(Vector2 from, Vector2 to)
+        {
+            Vector2 aside = (to - from).Orthogonal().Normalized() * Outline;
+            brush.Quad(from - aside, from + aside, to + aside, to - aside, line, line);
         }
     }
 
@@ -363,7 +424,7 @@ internal sealed partial class Scenery(Brush brush)
     public void Mound(Vector2 at, float size, Color owner)
     {
         Shadow(at, 0.7f * size);
-        Hill(at, 1.35f * size, new Color("6d7a4a"));
+        Hill(at, 1.5f * size, new Color("6d7a4a"));
         Vector2 door = at + (new Vector2(0.3f, 0.3f) * size);
         Box(door + (new Vector2(-0.13f, 0.13f) * size), 0.05f * size, 0.05f * size, 0, 0.28f * size, Stone);
         Hull(Dark, 8, Up(door + (new Vector2(-0.04f, -0.04f) * size), 0.08f * size, 0.09f * size), Up(door + (new Vector2(-0.04f, -0.04f) * size), 0.18f * size, 0.08f * size));
@@ -408,9 +469,10 @@ internal sealed partial class Scenery(Brush brush)
 
     private static Ball Up(Vector2 at, float high, float radius) => new(new Vector3(at.X, at.Y, high), radius);
 
-    private Color Seen(Color color) => color.Darkened(Fog);
+    private Color Seen(Color color) => Land.Dim(color, Fog, Haze);
 
-    private void Shadow(Vector2 at, float radius) => brush.Disc(at + new Vector2(0.03f, 0.03f), radius, new Color(0, 0, 0, 0.3f), new Color(0, 0, 0, 0), corners: 10);
+    /// <summary>The light comes from the upper left, so the shadow falls to the lower right.</summary>
+    private void Shadow(Vector2 at, float radius) => brush.Disc(at + (new Vector2(0.3f, 0.06f) * radius), radius * 1.08f, new Color(0, 0, 0, 0.36f), new Color(0, 0, 0, 0), corners: 12);
 
     private void Hull(Color color, int corners, params ReadOnlySpan<Ball> balls)
     {
