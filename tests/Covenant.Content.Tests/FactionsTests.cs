@@ -8,16 +8,84 @@ public class FactionsTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
+    private static readonly IReadOnlyList<FactionDef> ReadyMade = Content.ReadyMadeFactions();
+
     [Fact]
-    public void The_chosen_come_first_and_then_the_ready_made_ones()
+    public void The_ready_made_ones_come_first_when_nobody_has_chosen()
     {
-        FactionDef own = Create("base:fire", "base:life", "base:norse");
-        FactionDef chaos = Content.Factions["base:chaos"];
-        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [own, chaos], 5, seed: 1);
-        Assert.Equal(5, factions.Count);
-        Assert.True(own.IsSamePeopleAs(factions[0]));
-        Assert.Equal([chaos, Content.Factions["base:order"]], factions.Skip(1).Take(2));
-        Assert.Equal([own, chaos], Factions.ForGame(Content, [own, chaos], 2, seed: 1));
+        Assert.Equal(ReadyMade, Factions.ForGame(Content, 5, seed: 1).Take(2));
+        Assert.Equal(ReadyMade.Take(1), Factions.ForGame(Content, 1, seed: 1));
+    }
+
+    /// <summary>36 faiths and three cultures, each with every order of the races.</summary>
+    [Fact]
+    public void Every_people_can_be_chosen_and_meet_every_other()
+    {
+        int count = 0;
+        FactionWish rival = FactionWish.For(Content, ReadyMade[0]);
+        foreach (FaithDef faith in Content.Faiths.Values)
+        {
+            foreach (CultureDef culture in Content.Cultures.Values)
+            {
+                count++;
+                FactionWish wish = new(faith.Elements[1], faith.Elements[0], culture.Id, [culture.Races[^1], culture.Races[0], culture.Races[^1]]);
+                IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [wish, rival], ReadyMade, seed: 1);
+                Assert.True(wish.IsComplete && wish.IsPossible(Content) && wish.IsFulfilledBy(Content, factions[0]));
+                Assert.Equal((faith.Id, culture.Id), (factions[0].Faith, factions[0].Culture));
+                Assert.Equal(wish.Races, factions[0].Races);
+                Assert.Equal(ReadyMade[0], factions[1]);
+            }
+        }
+
+        Assert.Equal(108, count);
+    }
+
+    [Fact]
+    public void Whatever_a_wish_leaves_open_is_random()
+    {
+        FactionWish dwarves = FactionWish.Any with { Races = ["base:dwarf", null, null] };
+        FactionWish norseFire = FactionWish.Any with { OtherElement = "base:fire", Culture = "base:norse" };
+        IReadOnlyList<FactionDef>[] games = [.. Enumerable.Range(0, 20).Select(seed => Factions.ForGame(Content, [dwarves, norseFire, FactionWish.Any], ReadyMade, (ulong)seed))];
+        Assert.All(games, factions =>
+        {
+            Assert.Equal("base:dwarf", factions[0].LeadingRace);
+            Assert.True(norseFire.IsFulfilledBy(Content, factions[1]) && Content.Faiths[factions[1].Faith].Elements.Contains("base:fire") && factions[1].Culture == "base:norse");
+            Assert.Equal(3, factions.Select(faction => faction.Faith).Distinct().Count());
+        });
+        Assert.All(Enumerable.Range(0, 3), number => Assert.True(games.Select(factions => factions[number].Faith).Distinct().Count() > 4));
+        Assert.True(games.Select(factions => factions[1].LeadingRace).Distinct().Count() == 3);
+    }
+
+    /// <summary>Somebody with a fixed faith and many peoples to choose from still gets it for themselves.</summary>
+    [Fact]
+    public void Luck_takes_no_faith_that_somebody_else_has_wished_for()
+    {
+        FactionWish anyFaith = FactionWish.For(Content, Content.Factions["base:order"]) with { Element = null, OtherElement = null };
+        FactionWish life = FactionWish.Any with { Element = "base:life", OtherElement = "base:life" };
+        for (ulong seed = 0; seed < 200; seed++)
+        {
+            IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [anyFaith, life], ReadyMade, seed);
+            Assert.NotEqual(factions[0].Faith, factions[1].Faith);
+        }
+    }
+
+    /// <summary>The second wish could take the only people that the first one can have, and so could any other order.</summary>
+    [Fact]
+    public void Nobody_meets_their_own_people()
+    {
+        FactionWish order = FactionWish.For(Content, Content.Factions["base:order"]);
+        FactionWish anyCulture = order with { Culture = null };
+        for (ulong seed = 0; seed < 10; seed++)
+        {
+            IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [anyCulture, anyCulture, order], ReadyMade, seed);
+            Assert.Equal(3, factions.Select(faction => faction.Culture).Distinct().Count());
+            Assert.Equal(Content.Factions["base:order"], factions[2]);
+        }
+
+        Assert.Throws<ContentException>(() => Factions.ForGame(Content, [order, order], ReadyMade, seed: 1));
+        Assert.Throws<ContentException>(() => Factions.ForGame(Content, [order, anyCulture, anyCulture, anyCulture], ReadyMade, seed: 1));
+        Assert.False((order with { Culture = "base:nobody" }).IsPossible(Content));
+        Assert.False((order with { Races = [null, "base:nobody", null] }).IsPossible(Content));
     }
 
     /// <summary>There are 36 faiths, so for a while everybody has one of their own.</summary>
@@ -28,7 +96,7 @@ public class FactionsTests
     [InlineData(150)]
     public void Nobody_can_be_mistaken_for_somebody_else(int count)
     {
-        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [], count, seed: 7);
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, count, seed: 7);
         Assert.Equal(count, factions.Count);
         Assert.All(factions, faction => Assert.Matches("^[0-9a-f]{6}$", faction.Color));
         Assert.All(factions, faction => Assert.All(faction.Races, race => Assert.Contains(race, Content.Cultures[faction.Culture].Races)));
@@ -53,7 +121,7 @@ public class FactionsTests
         Assert.Equal(rivals, Enumerable.Range(0, 5).Select(seed => Names((ulong)seed)));
         Assert.Equal(5, rivals.Distinct().Count());
 
-        static string Names(ulong seed) => string.Join(", ", Factions.ForGame(Content, [], 6, seed).Select(faction => faction.Name));
+        static string Names(ulong seed) => string.Join(", ", Factions.ForGame(Content, 6, seed).Select(faction => faction.Name));
     }
 
     [Fact]
@@ -76,8 +144,8 @@ public class FactionsTests
             Cultures = Content.Cultures.Where(culture => culture.Key == "base:norse").Select(culture => culture.Value with { Races = ["base:human"] }).ToFrozenDictionary(culture => culture.Id),
             Factions = Content.Factions.Take(0).ToFrozenDictionary(),
         };
-        Assert.Equal(2, Factions.ForGame(small, [], 2, seed: 1).Count);
-        Assert.Throws<ContentException>(() => Factions.ForGame(small, [], 3, seed: 1));
+        Assert.Equal(2, Factions.ForGame(small, 2, seed: 1).Count);
+        Assert.Throws<ContentException>(() => Factions.ForGame(small, 3, seed: 1));
     }
 
     private static FactionDef Create(string element, string other, string culture, string race = "base:human") =>

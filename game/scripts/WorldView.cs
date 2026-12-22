@@ -8,9 +8,14 @@ namespace Covenant.Game;
 /// <summary>Shows the world as the player knows it, and the path that they plan.</summary>
 public partial class WorldView : TileView
 {
-    /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
-    private const float Fog = 0.42f;
     private const float TravellerHeight = 58;
+
+    /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
+    private const float HintHeight = TravellerHeight + 20;
+
+    /// <summary>Up to which part of the strength of an army guards count as weaker, and up to which as about as strong.</summary>
+    private const float WeakerUpTo = 0.66f;
+    private const float EvenUpTo = 1.1f;
 
     /// <summary>How far apart travellers stand on the same tile.</summary>
     private const float TravellerWidth = 34;
@@ -21,9 +26,13 @@ public partial class WorldView : TileView
 
     private PlayerView? _drawn;
 
-    /// <summary>How far an army walks in a second when the map shows its march, in tiles of a battlefield, and how long the longest march takes.</summary>
-    private const float MarchSpeed = 11;
-    private const float LongestMarch = 1.1f;
+    /// <summary>How many tiles an army walks in a second when the map shows its march, and how many seconds the longest march takes, about.</summary>
+    private const float MarchSpeed = 8;
+    private const float LongestMarch = 2;
+
+    /// <summary>Over so many tiles an army gets going, and comes to a halt. It never walks slower than this part of its speed.</summary>
+    private const float EaseTiles = 1.5f;
+    private const float SlowestPart = 0.35f;
 
     /// <summary>Whoever goes on after less than this never stood still.</summary>
     private const float ShortestRest = 0.1f;
@@ -37,13 +46,8 @@ public partial class WorldView : TileView
     /// <summary>Which way each army went last. It goes on looking there.</summary>
     private readonly Dictionary<int, float> _facings = [];
 
-    /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
-    private readonly Dictionary<GridPoint, bool> _steps = [];
     private Army? _selected;
-    private TravelPlan? _plan;
     private bool _showsWays;
-    private GridPoint? _hovered;
-    private Vector2? _mouse;
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
@@ -55,6 +59,9 @@ public partial class WorldView : TileView
 
     public GameSession Session { get; set; } = null!;
 
+    /// <summary>Those of the selected army who follow the next order.</summary>
+    public required Func<IReadOnlyCollection<Squad>> Marching { get; init; }
+
     public Army? Selected
     {
         get => _selected;
@@ -62,23 +69,6 @@ public partial class WorldView : TileView
         {
             _selected = value;
             Plan = null;
-        }
-    }
-
-    /// <summary>The path on show, waiting for a second click.</summary>
-    public TravelPlan? Plan
-    {
-        get => _plan;
-        set
-        {
-            _plan = value;
-            _steps.Clear();
-            for (int index = 0; index < value?.Path.Steps.Count; index++)
-            {
-                _steps[value.Path.Steps[index].Point] = index < value.ReachableSteps;
-            }
-
-            QueueRedraw();
         }
     }
 
@@ -97,13 +87,12 @@ public partial class WorldView : TileView
     }
 
     /// <summary>Also while an army is still seen on the way.</summary>
-    internal override bool IsMoving => base.IsMoving || _marches.Count > 0;
+    internal override bool IsMoving => base.IsMoving || IsMarching;
 
-    /// <summary>
-    /// Shows armies walk to where they have just gone. It is only a picture: in the game they are there already, and nothing waits
-    /// for them.
-    /// </summary>
-    /// <param name="pace">How many seconds each tile takes. Without it, the map picks a pace that nobody has to wait for.</param>
+    internal bool IsMarching => _marches.Count > 0;
+
+    /// <summary>Shows armies walk to where they have just gone. It is only a picture: in the game they are there already.</summary>
+    /// <param name="pace">How many seconds each tile takes. Without it, the map picks a pace that is easy to follow and soon over.</param>
     public void ShowMarch(IEnumerable<CampaignEvent> events, double pace = 0)
     {
         foreach (CampaignEvent happened in events)
@@ -117,6 +106,32 @@ public partial class WorldView : TileView
                 Extend(step, (float)pace);
             }
         }
+    }
+
+    /// <summary>Shows every army where it is already.</summary>
+    public void FinishMarches()
+    {
+        foreach ((int army, March march) in _marches)
+        {
+            _facings[army] = Ground.FromView(WayTo(march.Way[^2], march.Way[^1])).Angle();
+        }
+
+        if (IsMarching)
+        {
+            _marches.Clear();
+            QueueRedraw();
+        }
+    }
+
+    protected override Vector2 SeenOnTheWay(GridPoint goal, Vector2 centre)
+    {
+        if (_marches.Values.FirstOrDefault(march => march.Way[^1] == goal) is not { } march)
+        {
+            return centre;
+        }
+
+        int last = Math.Min((int)march.Walked, march.Way.Count - 2);
+        return (centre - WayTo(march.Way[last], goal)).Lerp(centre - WayTo(march.Way[last + 1], goal), march.Walked - last);
     }
 
     private void Extend(ArmyMoved step, float pace)
@@ -145,6 +160,7 @@ public partial class WorldView : TileView
     public override void _Process(double delta)
     {
         base._Process(delta);
+        WatchTheMouse((float)delta);
         if (_marches.Count == 0)
         {
             return;
@@ -153,7 +169,8 @@ public partial class WorldView : TileView
         foreach ((int army, March march) in _marches.ToList())
         {
             int end = march.Way.Count - 1;
-            float speed = march.Pace > 0 ? 1 / march.Pace : Math.Max(MarchSpeed / Step, end / LongestMarch);
+            float speed = march.Pace > 0 ? 1 / march.Pace
+                : Math.Max(MarchSpeed, end / LongestMarch) * Math.Clamp(Math.Min(march.Walked, end - march.Walked) / EaseTiles, SlowestPart, 1);
             march.Rested = march.Walked >= end ? march.Rested + (float)delta : 0;
             march.Walked = Math.Min(end, march.Walked + (speed * (float)delta));
             if (march.Rested > ShortestRest || Session.View.FindArmy(army)?.Position != march.Way[^1])
@@ -165,16 +182,10 @@ public partial class WorldView : TileView
         QueueRedraw();
     }
 
-    /// <summary>
-    /// What the map says about the tile under the mouse: who travels there, like "Mercenaries and a merchant". Empty where the
-    /// player sees nobody travel.
-    /// </summary>
-    public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
-
     protected internal override Torus Grid => Session.View.Map.Grid;
 
     protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
-        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position)).Concat(_steps.Keys);
+        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position));
 
     protected internal override object Version => Session.View;
 
@@ -187,9 +198,11 @@ public partial class WorldView : TileView
             view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze);
     }
 
-    internal override IEnumerable<(GridPoint Tile, Color Color, bool IsArmy)> Marks =>
-        Session.View.State.Sites.Select(site => (site.Position, Session.ColorOf(site.Owner), false))
-            .Concat(Session.View.State.Armies.Select(army => (army.Position, Session.ColorOf(army.Owner), true)));
+    internal override IEnumerable<Mark> Marks =>
+        Session.View.State.Sites.Select(site => new Mark(site.Position, Session.ColorOf(site.Owner), KindOf(site.Owner)))
+            .Concat(Session.View.State.Armies.Select(army => new Mark(army.Position, Session.ColorOf(army.Owner), KindOf(army.Owner), IsArmy: true)));
+
+    private MarkKind KindOf(int owner) => owner == Player.Nobody ? MarkKind.Nobody : owner == Session.HumanPlayer ? MarkKind.Own : MarkKind.Other;
 
     /// <summary>Where the figure of an army on this tile can be clicked.</summary>
     internal Vector2 ArmyOnScreen(GridPoint tile)
@@ -221,16 +234,7 @@ public partial class WorldView : TileView
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
         PlayerView view = Session.View;
-        if (_steps.TryGetValue(tile, out bool isThisTurn))
-        {
-            bool isLast = tile == Plan!.Path.Destination;
-            Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
-
-            // The goal has to show around what stands there.
-            float size = !isLast ? 0.45f : PlaceOn(tile) is { } goal ? FrameAround(goal) * 1.25f : view.ArmyAt(tile) is null ? 0.95f : 1.1f / Step;
-            DrawDiamond(centre, size, color with { A = 0.85f });
-        }
-
+        DrawGround(tile, centre);
         if (view.SiteAt(tile) is { } site)
         {
             PlaceShape shape = view.PlaceOf(site).Appearance;
@@ -241,8 +245,8 @@ public partial class WorldView : TileView
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, site.Houses, site.Name, Session.ColorOf(site.Owner), isDangerous: site.Guards.Count > 0 && site.Owner != Session.HumanPlayer,
-                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
+                centre, shape, site.Houses, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile),
+                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered);
         }
 
         if (view.ArmyAt(tile) is { } army)
@@ -254,10 +258,35 @@ public partial class WorldView : TileView
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             DrawArmy(
                 foot, LookOf(army, lord), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
-                isSelected: army.Id == Selected?.Id, pose);
+                isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered, GoalColorOf(tile));
         }
 
         DrawTravellers(tile, centre);
+    }
+
+    /// <summary>
+    /// How those whom the player would have to fight on a tile compare with the army that would attack them, as far as the
+    /// player knows. Strengths say who should win, so close to each other nobody can be sure.
+    /// </summary>
+    internal Danger DangerAt(GridPoint tile)
+    {
+        PlayerView view = Session.View;
+        List<Squad> defenders = view.OwnerAt(tile) == view.Viewer ? [] : view.DefendersAt(tile);
+        return defenders.Count == 0 ? Danger.None
+            : StrengthOfAttack is not { } ours ? Danger.Unknown
+            : (view.StrengthOf(defenders) / (float)Math.Max(1, ours)) switch { <= WeakerUpTo => Danger.Weaker, <= EvenUpTo => Danger.Even, _ => Danger.Stronger };
+    }
+
+    /// <summary>The strength of those of the selected army who march, or else of the strongest army of the player. Null without any.</summary>
+    internal int? StrengthOfAttack
+    {
+        get
+        {
+            PlayerView view = Session.View;
+            IReadOnlyCollection<Squad> marching = Marching();
+            return marching.Count > 0 ? view.StrengthOf(marching)
+                : view.State.Armies.Where(army => army.Owner == view.Viewer).Select(army => (int?)view.StrengthOf(army.Squads)).Max();
+        }
     }
 
     /// <summary>Where an army on the march is seen, and how it walks.</summary>
@@ -290,14 +319,21 @@ public partial class WorldView : TileView
             DrawWays();
         }
 
-        // The map may have moved under a mouse that rests.
-        _hovered = _mouse is { } at ? TileAt(at) : null;
-        if (_hovered is { } tile && Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
+        // The map may have moved under a mouse that rests. What is new there shows in the next picture.
+        PointAt(_mouse is { } at ? TileAt(at) : null);
+        if (_hovered is { } tile)
         {
-            // Just above their signs.
-            Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
-            DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+            // Somebody else may be there now, or another army may be selected.
+            Pointer.Shape = CursorOn(tile);
+            if (Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
+            {
+                // Just above their signs.
+                Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
+                DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+            }
         }
+
+        DrawNotes();
     }
 
     /// <summary>
@@ -324,22 +360,6 @@ public partial class WorldView : TileView
             else
             {
                 DrawWay(from.Position, to.Position, lines, color);
-            }
-        }
-    }
-
-    /// <summary>Only a change of who is under the mouse changes the map.</summary>
-    protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
-    {
-        _mouse = now;
-        GridPoint tile = TileAt(now);
-        if (tile != _hovered)
-        {
-            string hint = Hint;
-            _hovered = tile;
-            if (hint.Length > 0 || Hint.Length > 0)
-            {
-                QueueRedraw();
             }
         }
     }

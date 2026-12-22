@@ -651,6 +651,46 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(original.State.Hash(), loaded.State.Hash());
     }
 
+    /// <summary>The first screen says which game it goes on with, and must not stumble over a broken one.</summary>
+    [Fact]
+    public void A_save_says_what_it_is_about()
+    {
+        (string file, MapFile map, Campaign campaign) = NewGame();
+        campaign.State.Turn = 12;
+        SaveFile.Write(file, map, campaign.State);
+        Assert.Equal(new SaveSummary(campaign.State.Players[0].Faction.Name, 12, campaign.State.Seed), SaveFile.Describe(file));
+
+        string json = File.ReadAllText(file);
+        string older = json.Replace($"\"formatVersion\": {SaveFile.CurrentVersion},", "\"formatVersion\": 1,", StringComparison.Ordinal);
+        Assert.NotEqual(json, older);
+        foreach (string broken in (string[])[string.Empty, "[]", "{}", json[..(json.Length / 2)], older, json.Replace("\"isHuman\": true", "\"isHuman\": false", StringComparison.Ordinal)])
+        {
+            File.WriteAllText(file, broken);
+            Assert.Null(SaveFile.Describe(file));
+        }
+
+        File.Delete(file);
+        Assert.Null(SaveFile.Describe(file));
+    }
+
+    /// <summary>A full disk or a file that somebody else holds costs the new save, but never the one before it.</summary>
+    [Fact]
+    public void A_save_that_fails_leaves_everything_as_it_was()
+    {
+        (string file, MapFile map, Campaign campaign) = NewGame();
+        SaveFile.Write(file, map, campaign.State);
+        string before = File.ReadAllText(file);
+        Directory.CreateDirectory(file + ".new");
+        campaign.State.Turn = 12;
+        Assert.ThrowsAny<SystemException>(() => SaveFile.Write(file, map, campaign.State));
+        Assert.Equal(before, File.ReadAllText(file));
+
+        string taken = Path.Combine(_folder, "taken");
+        Directory.CreateDirectory(taken);
+        Assert.ThrowsAny<SystemException>(() => SaveFile.Write(taken, map, campaign.State));
+        Assert.False(File.Exists(taken + ".new"));
+    }
+
     /// <summary>A save holds its own armies, so it can still be played after the numbers of the game have changed.</summary>
     [Fact]
     public void A_save_outlives_changes_to_the_rules()

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -48,11 +49,38 @@ public static class ContentJson
     }
 
     /// <summary>Writes beside the old file and swaps the new one in, so a crash can never leave half a file.</summary>
-    internal static void Write(string file, string json)
+    /// <param name="waitsForDisk">Whether not even a computer that loses its power can leave half a file. It takes a little longer.</param>
+    internal static void Write(string file, string json, bool waitsForDisk = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
         string draft = file + ".new";
-        File.WriteAllText(draft, json);
-        File.Move(draft, file, overwrite: true);
+        try
+        {
+            using (FileStream stream = File.Create(draft))
+            {
+                stream.Write(Encoding.UTF8.GetBytes(json));
+                stream.Flush(flushToDisk: waitsForDisk);
+            }
+
+            File.Move(draft, file, overwrite: true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // On a full disk half a draft only takes away more room. The old file is as it was.
+            Discard(draft);
+            throw;
+        }
+    }
+
+    private static void Discard(string draft)
+    {
+        try
+        {
+            File.Delete(draft);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Whoever keeps us from deleting it is the reason why it could not be written, and that is told already.
+        }
     }
 }
