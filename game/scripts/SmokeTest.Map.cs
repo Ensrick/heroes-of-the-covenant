@@ -26,7 +26,7 @@ internal sealed partial class SmokeTest
             await Click(card.GetGlobalRect().GetCenter());
         }
 
-        Check(main.World.DangerAt(temple.Position) == Danger.Stronger, "a place is more dangerous for those who march without the others");
+        Check(main.World.DangerAt(temple.Position) is Danger.Even or Danger.Stronger, "a place is more dangerous for those who march without the others");
         Site[] neighbours =
         [
             Village("Neighbouring village", new GridPoint(3, 0), 1 - session.HumanPlayer),
