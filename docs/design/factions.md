@@ -195,8 +195,8 @@ Nothing stands in for either, see [Settlements](settlements.md).
   mean together, so no two faiths know the same six.
 - What a faith knows is worth about as much as what the others know, see [Balance](balance.md#spells).
 
-**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in. All
-names are working titles, and all numbers are in `content/base/spells.json`.
+**Open**: the spells of each faith, their names and what they do. Until the designer has decided them, these stand in.
+All names are working titles, and all numbers are in `content/base/spells.json`.
 
 | Element | Library | Spell | What it does |
 |---|---|---|---|
