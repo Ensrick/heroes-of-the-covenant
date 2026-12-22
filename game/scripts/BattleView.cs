@@ -143,6 +143,9 @@ public partial class BattleView : Node2D
     /// <summary>What the attacked place looks like, or null for a battle in the open.</summary>
     public PlaceShape? Place { get; set; }
 
+    /// <summary>How the people of the place build.</summary>
+    public HouseShape Houses { get; set; }
+
     /// <summary>Told what can be heard, and where on the screen.</summary>
     public Action<SoundCue, Vector2>? Heard { get; set; }
 
@@ -220,7 +223,7 @@ public partial class BattleView : Node2D
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
-        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place);
+        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place, Houses);
         _effects.Dust = _land.Color.Lightened(0.5f);
         SelectAll();
         ShowEveryone();

@@ -162,6 +162,12 @@ public sealed record MapFile(
         return new WorldMap(grid, [.. Rows.SelectMany(row => row).Select(tile => content.Terrains[Legend[tile.ToString()]])]);
     }
 
+    /// <summary>How the people of a place build: like those of the closest start.</summary>
+    public HouseShape HousesOf(GameContent content, MapSite site) => Starts.Count == 0 ? default : content.Cultures[ClosestTo(site).Culture].Houses;
+
+    private FactionDef ClosestTo(MapSite site) =>
+        Starts[new Torus(Rows[0].Length, Rows.Count).ClosestTo(new GridPoint(site.X, site.Y), Starts.Select(start => new GridPoint(start.X, start.Y)))].Faction;
+
     /// <summary>Starts a new campaign on this map.</summary>
     /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
     /// <param name="difficulty">Null for a fair game.</param>
@@ -203,7 +209,8 @@ public sealed record MapFile(
                 Place = site.Place,
                 Name = site.Name,
                 Position = position,
-                People = place.Kind == PlaceKind.Town ? Starts[world.Grid.ClosestTo(position, state.Starts)].Faction : null,
+                People = place.Kind == PlaceKind.Town ? ClosestTo(site) : null,
+                Houses = HousesOf(content, site),
                 Owner = owner,
                 Loot = owner == Player.Nobody ? site.Loot : 0,
                 Followers = place.Followers,

@@ -29,14 +29,24 @@ internal sealed partial class Scenery(Brush brush)
 
     /// <param name="owner">Colour of whoever owns it.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
-    public void Place(PlaceShape shape, Vector2 at, Color owner, int kind)
+    /// <param name="houses">How its people build.</param>
+    public void Place(PlaceShape shape, Vector2 at, Color owner, int kind, HouseShape houses)
     {
         float size = SizeOf(shape);
         switch (shape)
         {
+            case PlaceShape.Castle or PlaceShape.Town when houses == HouseShape.Longhouse:
+                TownOfLongHouses(at, size, owner, isCapital: shape == PlaceShape.Castle);
+                break;
+            case PlaceShape.Castle or PlaceShape.Town when houses == HouseShape.Roundhouse:
+                TownOfRoundHouses(at, size, owner, isCapital: shape == PlaceShape.Castle);
+                break;
             case PlaceShape.Castle:
             case PlaceShape.Town:
                 Town(at, size, owner, isCapital: shape == PlaceShape.Castle);
+                break;
+            case PlaceShape.Village when houses != HouseShape.Gabled:
+                OtherVillage(houses, at, size, owner, kind);
                 break;
             case PlaceShape.Village:
                 Village(at, size, owner, kind);
@@ -222,13 +232,17 @@ internal sealed partial class Scenery(Brush brush)
     }
 
     /// <summary>A house with a gable, whose ridge runs down to the right.</summary>
-    public void House(Vector2 at, float size, Color roof, Color? walls = null)
+    public void House(Vector2 at, float size, Color roof, Color? walls = null) =>
+        Gabled(at, new Vector2(0.26f, 0.19f) * size, 0.24f * size, 0.2f * size, 0.14f * size, roof, walls ?? Plaster);
+
+    /// <param name="half">From its middle to its walls.</param>
+    /// <param name="high">Of the walls.</param>
+    /// <param name="rise">From the top of the walls to the ridge.</param>
+    /// <param name="door">How high the door is.</param>
+    private void Gabled(Vector2 at, Vector2 half, float high, float rise, float door, Color roof, Color wall)
     {
-        Color wall = walls ?? Plaster;
-        float length = 0.26f * size;
-        float width = 0.19f * size;
-        float high = 0.24f * size;
-        float top = high + (0.2f * size);
+        (float length, float width) = (half.X, half.Y);
+        float top = high + rise;
         Box(at, length, width, 0, high, wall);
         const float Eaves = 1.18f;
         Vector2 nearLeft = View(at + new Vector2(-length * 1.1f, width * Eaves), high * 0.92f);
@@ -248,9 +262,10 @@ internal sealed partial class Scenery(Brush brush)
         brush.Quad(ridgeRight, farRight, farRight + new Vector2(-1, 2.5f), ridgeRight + new Vector2(-1, 2.5f), roof.Darkened(0.4f), roof.Darkened(0.4f));
 
         // A door on the side that looks at us.
-        Vector2 door = at + new Vector2(-length * 0.15f, width);
+        Vector2 left = at + new Vector2(-length * 0.15f, width);
+        Vector2 right = left + new Vector2(door * 0.57f, 0);
         Color black = Seen(Dark);
-        brush.Quad(View(door, 0.14f * size), View(door + new Vector2(0.08f * size, 0), 0.14f * size), View(door + new Vector2(0.08f * size, 0), 0), View(door, 0), black, black);
+        brush.Quad(View(left, door), View(right, door), View(right, 0), View(left, 0), black, black);
     }
 
     /// <summary>A round tower, with a pointed roof or with battlements.</summary>
