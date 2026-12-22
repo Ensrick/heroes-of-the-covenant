@@ -133,19 +133,32 @@ internal static class Widgets
         return button;
     }
 
-    /// <summary>Something that the player can do. It is dimmed when that is not possible now.</summary>
+    /// <summary>Something that the player can do. Its colours say whether that is possible now.</summary>
     /// <param name="choose">Gets what the button does when it is pressed.</param>
-    public static Button Button(Choice choice, Action<Action> choose)
+    public static ChoiceButton Button(Choice choice, Action<Action> choose)
     {
-        Button button = Button(choice.Text, () => choose(choice.Pressed!));
-        button.Disabled = choice.Pressed is null;
-        button.TooltipText = choice.Hint;
+        ChoiceButton button = new(choice, () => choose(choice.Pressed!));
         if (choice.Person is { } person)
         {
-            AddPortrait(button, person);
+            AddPortrait(button, person, isDark: choice.State == ChoiceState.Locked);
         }
 
         return button;
+    }
+
+    /// <summary>A text whose lines break after about so many letters, for explanations. The engine never breaks them.</summary>
+    public static string Wrapped(string text, int letters = 60) => string.Join('\n', text.Split('\n').SelectMany(line => Lines(line, letters)));
+
+    private static IEnumerable<string> Lines(string line, int letters)
+    {
+        string rest = line;
+        while (rest.Length > letters && rest.LastIndexOf(' ', letters) is > 0 and int space)
+        {
+            yield return rest[..space];
+            rest = rest[(space + 1)..];
+        }
+
+        yield return rest;
     }
 
     /// <summary>Takes the pictures of people away from a part of the screen where there is not enough room for them.</summary>
@@ -162,17 +175,20 @@ internal static class Widgets
     }
 
     /// <summary>Puts the picture of somebody at the left end of a button. An empty icon keeps the text away from it.</summary>
-    private static void AddPortrait(Button button, Person person)
+    /// <param name="isDark">For somebody who waits for something else.</param>
+    private static void AddPortrait(Button button, Person person, bool isDark)
     {
         Vector2I size = person.IsLeader ? new(56, 64) : new(40, 48);
         button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
         Portrait portrait = person.IsLeader ? new(person, largest: 0.7f) : new(person);
         button.AddChild(portrait);
-        portrait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+        portrait.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
+        const float Around = 4;
+        (portrait.OffsetTop, portrait.OffsetBottom) = ((-size.Y / 2f) - Around, (size.Y / 2f) + Around);
 
         // Windows have more room around it. The button only knows that once it stands in one.
         button.Resized += () => portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
-        portrait.Modulate = button.Disabled ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
+        portrait.Modulate = isDark ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
     }
 
     /// <summary>A button that stays down, for a choice between a few that are all in sight.</summary>

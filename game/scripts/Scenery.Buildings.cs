@@ -66,22 +66,81 @@ internal sealed partial class Scenery
         }
     }
 
-    /// <summary>Stakes with a line around them, where something can be built.</summary>
-    public void Stakes(Vector2 at, float size)
+    /// <summary>Four pegs where something can be built, and a rope around them where that is possible right now.</summary>
+    public void Stakes(Vector2 at, float size, bool hasRope)
     {
         float half = 0.42f * size;
+        float high = hasRope ? 0.2f * size : 0.08f * size;
         Vector2[] corners = [new(-half, -half), new(half, -half), new(half, half), new(-half, half)];
-        Color line = new("efe3bd");
-        for (int side = 0; side < 4; side++)
+        Color line = new("ffe9a8");
+        for (int side = 0; side < 4 && hasRope; side++)
         {
-            Vector2 from = View(at + corners[side], 0.13f * size);
-            Vector2 to = View(at + corners[(side + 1) % 4], 0.13f * size);
-            brush.Quad(from, to, to + new Vector2(0, 1.6f), from + new Vector2(0, 1.6f), line, line);
+            // It hangs a little between them.
+            Vector2 from = View(at + corners[side], 0.8f * high);
+            Vector2 to = View(at + corners[(side + 1) % 4], 0.8f * high);
+            Vector2 middle = ((from + to) / 2) + new Vector2(0, 3);
+            Vector2 thick = new(0, 2);
+            brush.Quad(from, middle, middle + thick, from + thick, line, line);
+            brush.Quad(middle, to, to + thick, middle + thick, line, line);
         }
 
         foreach (Vector2 corner in corners)
         {
-            Hull(Bark.Lightened(0.25f), 5, Up(at + corner, 0, 0.025f * size), Up(at + corner, 0.2f * size, 0.02f * size));
+            Hull(Bark.Lightened(0.25f), 5, Up(at + corner, 0, 0.025f * size), Up(at + corner, high, 0.02f * size));
+        }
+    }
+
+    /// <summary>The seat of whoever rules a capital: a great tower between four small ones, on a base of steps.</summary>
+    public void Keep(Vector2 at, float size, Color owner)
+    {
+        Color wall = Stone.Lightened(0.1f);
+        Shadow(at, 0.95f * size);
+        Box(at, 0.62f * size, 0.62f * size, 0, 0.05f * size, Stone.Darkened(0.12f));
+        Corner(-1, -1);
+        Box(at, 0.44f * size, 0.44f * size, 0.05f * size, 0.62f * size, wall);
+        Teeth(at, 0.44f * size, 0.62f * size, size, wall);
+        Corner(1, -1);
+        Corner(-1, 1);
+        Tower(at, 0.27f * size, 1.12f * size, wall, owner);
+        Flag(at, 1.8f * size, 0.3f * size, owner);
+
+        // The door looks down to the left, and a banner hangs on the other side.
+        Vector2 door = at + new Vector2(0, 0.44f * size);
+        Color black = Seen(Dark);
+        brush.Quad(
+            View(door + new Vector2(-0.1f * size, 0), 0.34f * size), View(door + new Vector2(0.1f * size, 0), 0.34f * size), View(door + new Vector2(0.1f * size, 0), 0.05f * size),
+            View(door + new Vector2(-0.1f * size, 0), 0.05f * size), black, black);
+        Vector2 banner = at + new Vector2(0.44f * size, 0);
+        brush.Quad(
+            View(banner + new Vector2(0, 0.1f * size), 0.54f * size), View(banner + new Vector2(0, -0.1f * size), 0.54f * size), View(banner + new Vector2(0, -0.1f * size), 0.2f * size),
+            View(banner + new Vector2(0, 0.1f * size), 0.2f * size), Seen(owner), Seen(owner).Darkened(0.25f));
+        Corner(1, 1);
+
+        void Corner(float x, float y) => Tower(at + (new Vector2(x, y) * 0.47f * size), 0.15f * size, 0.8f * size, wall, null);
+    }
+
+    /// <summary>Water for everybody, under a small roof.</summary>
+    public void Well(Vector2 at, float size)
+    {
+        Shadow(at, 0.32f * size);
+        Hull(Stone, 14, Disc(at, 0.2f * size, 0, 0.16f * size));
+        Hull(new Color("35506b"), 14, Disc(at, 0.15f * size, 0.15f * size, 0.17f * size));
+        Vector2 aside = new(0.19f * size, 0);
+        Hull(Bark, 5, Up(at - aside, 0.1f * size, 0.025f * size), Up(at - aside, 0.5f * size, 0.025f * size));
+        Hull(Bark, 5, Up(at + aside, 0.1f * size, 0.025f * size), Up(at + aside, 0.5f * size, 0.025f * size));
+        Hull(Thatch, 10, Up(at - aside, 0.5f * size, 0.09f * size), Up(at + aside, 0.5f * size, 0.09f * size), Up(at, 0.68f * size, 0.02f * size));
+    }
+
+    /// <summary>What defends the top of a square wall.</summary>
+    private void Teeth(Vector2 at, float half, float high, float size, Color wall)
+    {
+        for (int tooth = 0; tooth < 25; tooth++)
+        {
+            (int x, int y) = ((tooth % 5) - 2, (tooth / 5) - 2);
+            if (Math.Max(Math.Abs(x), Math.Abs(y)) == 2)
+            {
+                Box(at + (new Vector2(x, y) * half * 0.46f), 0.045f * size, 0.045f * size, high, high + (0.1f * size), wall);
+            }
         }
     }
 
