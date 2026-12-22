@@ -152,7 +152,7 @@ public static partial class ContentLoader
         }
     }
 
-    private static int? FormatVersion(JsonElement root) =>
+    internal static int? FormatVersion(JsonElement root) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty("formatVersion", out JsonElement version)
             && version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out int number)
             ? number
