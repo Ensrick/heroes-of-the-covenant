@@ -38,35 +38,44 @@ internal static class BattleNews
         int others = isOurAttack ? battle.Defender : battle.Attacker;
         Site? site = session.View.SiteAt(battle.Target);
         bool isOurs = site?.Owner == session.HumanPlayer;
-        bool wasOurs = events.OfType<SiteTaken>().Any(taken => taken.Site == site?.Id && taken.From == session.HumanPlayer);
+        bool isLair = site is not null && session.View.PlaceOf(site).Kind == PlaceKind.Lair;
         (int ourSquads, int ourLeft) = Count(ours);
         (int theirSquads, int theirLeft) = Count(theirs);
         string[] taken = [.. Taken(session, events)];
         (bool IsTrue, string Text)[] lines =
         [
             .. taken.Select(place => (true, place)),
-            (isOurs && taken.Length == 0 && isOurAttack, $"{site?.Name} is empty now."),
-            (isOurs && !isOurAttack, $"{site?.Name} is still yours."),
-            (wasOurs, paid.Length == 0 ? $"{site?.Name} is lost." : $"{site?.Name} is lost. It brought you {paid}."),
+            (isOurs && isLair && isOurAttack, $"{site?.Name} is empty now."),
+            (isOurs && !isLair && !isOurAttack, $"{site?.Name} is still yours."),
+            (LostIn(session, events) is not null, paid.Length == 0 ? $"{site?.Name} is lost." : $"{site?.Name} is lost. It brought you {paid}."),
             (result < 0 && ourLeft == 0, "Nobody of your side came back."),
-            (result < 0 && ourLeft > 0, (ourLeft == ourSquads ? "Your army got away, nobody is lost." : $"Your army got away with {ourLeft} of {ourSquads} squads.")
+            (result < 0 && ourLeft > 0, $"Your army got away{With(ourLeft, ourSquads)}."
                 + (isOurAttack ? string.Empty : " Whoever has beaten it rests until their next turn.")),
-            (result > 0 && theirLeft > 0, $"{session.NameOf(others)} got away with {(theirLeft == theirSquads ? "the whole army" : $"{theirLeft} of {theirSquads} squads")}."
+            (result > 0 && theirLeft > 0, $"{session.NameOf(others)} got away{With(theirLeft, theirSquads)}."
                 + (isOurAttack ? " Your army can go on in the next turn." : string.Empty)),
             (result > 0 && taken.Length == 0 && !isOurs && theirLeft == 0, others == Player.Nobody ? "The creatures are all dead." : $"The army of {session.NameOf(others)} is destroyed."),
         ];
         return lines.Where(line => line.IsTrue).Select(line => line.Text);
 
         (int All, int Left) Count(Fighters side) => (side.Squads.Count, side.Squads.Count(fighter => left[fighter.Before.Squad].Figures > 0));
+
+        // Squads that got away have lost people, too, so this never says that nobody is lost.
+        static string With(int left, int all) => all == 1 ? string.Empty : left == all ? $" with all {all} squads" : $" with {left} of {all} squads";
     }
 
     /// <summary>One thing that helps after a defeat, the most urgent one. Empty after anything else.</summary>
-    public static string WhatNow(GameSession session, BattleResolved battle)
+    /// <param name="ours">Those who fought for the player. That can be guards alone, while the army is somewhere else.</param>
+    public static string WhatNow(GameSession session, IReadOnlyList<CampaignEvent> events, Fighters ours)
     {
         PlayerView view = session.View;
+        BattleResolved battle = events.OfType<BattleResolved>().Single();
+        HashSet<int> fought = [.. ours.Squads.Select(fighter => fighter.Before.Squad)];
+        bool isAnybodyLeft = battle.Left.Any(squad => squad.Figures > 0 && fought.Contains(squad.Squad));
         return ResultOf(session, battle) >= 0 ? string.Empty
             : view.State.Players[session.HumanPlayer].Lord is null && view.ChampionsOf(session.HumanPlayer).Count > 0 ? "Choose another champion to lead you."
             : !session.HumanArmies.Any() ? "Recruit a new army in one of your towns."
+            : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
+            : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
             : "Rest at a place of yours, where wounds heal faster, and recruit more.";
     }
 
@@ -78,6 +87,10 @@ internal static class BattleNews
         string[] all = [pays.Length == 0 ? string.Empty : $"{pays} per turn", place.Fame > 0 ? $"{place.Fame} fame" : string.Empty];
         return string.Join(" and ", all.Where(part => part.Length > 0));
     }
+
+    /// <summary>The place that a battle has cost the player, or null. A lair is no loss, because nobody owns one for long.</summary>
+    private static Site? LostIn(GameSession session, IEnumerable<CampaignEvent> events) => events.OfType<SiteTaken>().Where(taken => taken.From == session.HumanPlayer)
+        .Select(taken => session.View.State.Sites.Find(site => site.Id == taken.Site)).FirstOrDefault(site => site is not null && session.View.PlaceOf(site).Kind != PlaceKind.Lair);
 
     /// <summary>1 if the player has won, -1 if they have lost, and 0 if nobody has.</summary>
     private static int ResultOf(GameSession session, BattleResolved battle) => battle.Outcome is not (BattleOutcome.AttackerWins or BattleOutcome.DefenderWins) ? 0

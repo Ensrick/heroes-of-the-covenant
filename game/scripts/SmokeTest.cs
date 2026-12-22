@@ -103,6 +103,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await BeAttackedAndLose();
+        await LoseAPlace(isCapital: false);
         await TakeAnOpenPlace();
         await RetreatInTime();
         await WinTheGame();
@@ -1524,7 +1525,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         await Photograph("taken");
         Site town = session.Truth.SiteAt(session.HumanArmies.Single().Position)!;
-        Check(SaidInDialog($"{town.Name} is yours: {BattleNews.Brings(session.View, town)}.") && SaidInDialog($"{session.NameOf(rival.Owner)} got away with the whole army. Your army can go on in the next turn."),
+        Check(SaidInDialog($"{town.Name} is yours: {BattleNews.Brings(session.View, town)}.") && SaidInDialog($"{session.NameOf(rival.Owner)} got away. Your army can go on in the next turn."),
             $"the window after a battle says first what was won, and who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(session.Truth.State.Armies.Contains(rival) && session.Truth.State.Winner is null, "a rival who cannot win gets away once");
         await Choose("Continue");
@@ -1986,6 +1987,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");
+        await LoseAPlace(isCapital: true, "large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");

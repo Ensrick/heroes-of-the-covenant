@@ -61,7 +61,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => view.ResultStrength == 1);
         await Click(view.FreeArea().GetCenter());
         await Photograph("got-away");
-        Check(SaidInDialog("Your army got away, nobody is lost."), $"the window after a battle says who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(SaidInDialog("Your army got away."), $"the window after a battle says who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
         Settings.BattleSpeed = before;
     }
@@ -86,6 +86,62 @@ internal sealed partial class SmokeTest
         Check(open.Owner == session.HumanPlayer && brings.Contains(" per turn", StringComparison.Ordinal) && main.Message.StartsWith($"{open.Name} is yours: {brings}.", StringComparison.Ordinal),
             $"whoever walks into a place without guards reads what it brings, not \"{main.Message}\"");
         await Photograph("open-place");
+    }
+
+    /// <summary>
+    /// A rival takes a village whose guards are alone, or the capital with the army and the guards in it. A capital has the most to
+    /// tell, and all of it has to fit.
+    /// </summary>
+    /// <param name="prefix">Goes before the names of the pictures.</param>
+    private async Task LoseAPlace(bool isCapital, string prefix = "")
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        CampaignState state = campaign.State;
+        Site capital = session.HumanPlaces.Single();
+        Site village = state.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Village && site.Owner == Player.Nobody)
+            .MinBy(site => campaign.Map.Grid.Distance(session.HumanStart, site.Position))!;
+        Site target = isCapital ? capital : village;
+        Army rival = RivalOf(session);
+        Arrange(session, () =>
+        {
+            village.Owner = session.HumanPlayer;
+            target.Followers = 6;
+            rival.Position = StepsFrom(campaign, target.Position).First();
+            while (rival.Squads.Count < session.Content.Rules.ArmyMaximumSquads)
+            {
+                rival.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", level: 5));
+            }
+
+            if (isCapital)
+            {
+                // The game goes on, whoever gets out of the capital.
+                state.Armies.Add(new Army { Id = state.TakeId(), Owner = session.HumanPlayer, Position = village.Position, Squads = [Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)] });
+            }
+        });
+        await ClickOnArmy(rival.Position, MouseButton.Right);
+        await Photograph($"{prefix}danger");
+        Check(main.World.GoalNote is { } note && note.Expected.StartsWith("Your captains expect: a defeat, ", StringComparison.Ordinal), $"the captains warn of a hopeless attack, not \"{main.World.GoalNote}\"");
+        Check(main.World.Plates is [{ Size.X: < 400 }], $"a plate leaves room beside it, whatever the captains say: {string.Join(", ", main.World.Plates)}");
+
+        await Press(Key.Enter);
+        await WaitUntil(() => main.Dialog.Visible);
+        PendingBattle battle = state.Pending ?? throw new InvalidOperationException("Expected that the rival attacks.");
+        Check(battle.Target == target.Position, $"the rival attacks {target.Name}");
+        await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-attacked");
+        CheckTheWindowBefore(battle);
+        string wayOut = isCapital ? "You can order a retreat during the fight. Your army then moves to a tile beside this one. Guards who leave the field are lost." : "Your troops cannot get away this time.";
+        Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
+        string brought = BattleNews.Brings(session.View, target);
+        await Choose("Automatic");
+        await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-lost");
+        string[] words = [.. WordsInDialog()];
+        Check(words.Any(text => text.StartsWith($"{target.Name} is lost. It brought you {brought}.\n", StringComparison.Ordinal)), $"the window after a battle says first what was lost, not \"{string.Join(" | ", words)}\"");
+        Check(words.Any(text => text.Contains($"Fled from {target.Name}: ", StringComparison.Ordinal)), $"and what became of the followers, not \"{string.Join(" | ", words)}\"");
+        Check(isCapital || (SaidInDialog("Nobody of your side came back.") && SaidInDialog($"Another army can win {target.Name} back.")),
+            $"whoever has lost only guards reads that the army can win the place back, not \"{string.Join(" | ", words)}\"");
+        await Choose("Continue");
     }
 
     /// <summary>Whether one of the lines in the window is this one.</summary>
