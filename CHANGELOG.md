@@ -131,6 +131,10 @@ and maps carry their own format versions.
   it brings now and with every new worker, or what else comes with it. What cannot be built yet can be read, too. A town
   opens on the district whose next building brings the most, and explanations open beside the cards instead of on top of
   them.
+- The card of every recruit says in a few words what the troops are good for, like "Shoots far, weak hand to hand". The
+  explanation begins with the same words, and says which numbers are for each figure. The game finds the words by
+  itself, so they hold for the units of content packs, too. What a squad needs of each good moved from the card to the
+  explanation.
 
 ### Added
 

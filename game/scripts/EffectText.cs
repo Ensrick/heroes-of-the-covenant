@@ -10,24 +10,28 @@ namespace Covenant.Game;
 /// <summary>Says in words what the numbers of units, spells, artifacts and factions mean.</summary>
 internal static class EffectText
 {
-    /// <summary>What a whole squad of this level can do, a line for every way to fight.</summary>
+    /// <summary>What a squad of this level can do: first what it is good for, then a line for every way to fight. Every number is for one figure.</summary>
     /// <param name="needs">Goods that it needs every turn.</param>
-    /// <param name="now">What there is of it now, for the end of the first line.</param>
+    /// <param name="now">What there is of it now, for the end of the line with its level.</param>
     /// <param name="changes">What the faction it fights for changes about it in battle, see <see cref="GameContent.ChangesOf"/>. The numbers above that line do not count it.</param>
-    public static string Describe(GameRules rules, UnitDef unit, int level, Goods needs, string now = "", IReadOnlyList<SquadChange>? changes = null)
+    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", IReadOnlyList<SquadChange>? changes = null)
     {
+        GameRules rules = content.Rules;
+        bool isOne = unit.Figures == 1;
+        string each = isOne ? string.Empty : " each";
         SquadChange people = SquadChange.Sum(changes ?? []);
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         (bool IsPresent, string Text)[] lines =
         [
-            (true, $"{unit.Name}, level {level}{now}"),
-            (true, $"{(unit.Figures == 1 ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg with {AtLevel(unit.Health)} health"
-                + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : $" and {unit.Armour} armour")),
-            (true, $"Melee: {AtLevel(unit.Melee.Attack)} damage every {Tenths(unit.Melee.IntervalMs)} s"
+            (true, UnitText.Introduce(content, unit)),
+            (true, $"Level {level}{now}"),
+            (true, $"{(isOne ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg{(isOne ? " with" : ", each with")} {AtLevel(unit.Health)} health"
+                + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : unit.Armour > 0 ? $" and {unit.Armour} armour" : " and no armour")),
+            (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
-            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"
+            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots{each}: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"
                 + Offence(unit.Ranged?.Offence ?? 0)),
-            (unit.Charge is not null, $"Charges: {AtLevel(unit.Charge?.Impact ?? 0)} damage to everyone they run into"),
+            (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),
             (unit.Braces, "Stop a charge if they stand still"),
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
@@ -131,13 +135,6 @@ internal static class EffectText
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
     }
 
-    /// <summary>The same for a button, where three or more of them take two lines.</summary>
-    public static string AmountsInLines(Goods goods)
-    {
-        string[] all = Amounts(0, goods).Split(", ");
-        return all.Length < 3 ? string.Join(", ", all) : $"{string.Join(", ", all[..2])},\n{string.Join(", ", all[2..])}";
-    }
-
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
 
@@ -219,7 +216,7 @@ internal static class EffectText
     public static string Away(int distance) =>
         $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles away";
 
-    private static string Name(UnitRole role) => role switch
+    public static string Name(UnitRole role) => role switch
     {
         UnitRole.Infantry => "infantry",
         UnitRole.Cavalry => "riders",

@@ -19,8 +19,8 @@ public enum ChoiceState
 }
 
 /// <summary>
-/// The button of a <see cref="Choice"/>. Its first line is a name, the second the price or what is missing, and the others are
-/// about the price too. Each has a colour of its own, so the text is drawn here. It stands beside the picture if there is one,
+/// The button of a <see cref="Choice"/>. Its first line is a name, the second the price or what is missing, and the others say
+/// more in small words. Each has a colour of its own, so the text is drawn here. It stands beside the picture if there is one,
 /// and in a list, where it begins on the left, beside a check mark.
 /// </summary>
 internal sealed partial class ChoiceButton : Button
