@@ -86,6 +86,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await MarchOnByItself();
         await FightWithPictures();
         await LookAtAllCreatures();
+        await LookAtEveryField();
+        await FightWithEverybody(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -106,6 +108,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LearnTheGame();
         await PlayWithLargerText();
         await TakeOverAFastBattle();
+        await Choose("Continue");
+        await FightWithEverybody("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -549,6 +553,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await GiveOrdersThatShow(view);
         await Choose("Automatic");
         await WatchBlowsAndShots(view);
+        await WatchThemStandApart(view);
         int played = main.Sounds.Played;
 
         // It may take a while until the armies meet again, and then it can be heard.
