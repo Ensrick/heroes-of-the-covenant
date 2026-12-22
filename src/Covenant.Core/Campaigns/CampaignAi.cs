@@ -120,7 +120,7 @@ public static class CampaignAi
     /// artifact that a merchant sells, if a champion can carry it. Everything else is drawn by lot: a squad, or now and then a
     /// building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left only
     /// wants a new one, and whoever can recruit nobody needs a building for that, unless mercenaries are there. Squads only come
-    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first.
+    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first unless it wants creatures.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -189,6 +189,7 @@ public static class CampaignAi
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
+        UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
@@ -201,9 +202,9 @@ public static class CampaignAi
             perTurn = campaign.NetIncomeOf(project.Town, project.Building);
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
-        else if (mercenaries.Length > 0 && heroes.Length == 0)
+        else if (mercenaries.Length > 0 && heroes.Length == 0 && creatures.Length == 0)
         {
-            // They take neither a follower nor a recruit of the place, so they come before recruits.
+            // They take neither a follower nor a recruit of the place, so they come before other recruits.
             (Site site, Squad squad) = mercenaries[dice.Next(mercenaries.Length)];
             price = campaign.WorthOf(squad);
             perTurn = campaign.NetIncomeOnTheMarch(player, squad);
@@ -212,7 +213,7 @@ public static class CampaignAi
         else if (place is not null)
         {
             IReadOnlyList<UnitDef> troops = heroes.Length > 0 ? heroes
-                : wantsCreatures && ready.Any(IsCreature) ? [.. ready.Where(IsCreature)]
+                : creatures.Length > 0 ? creatures
                 : OfOneRace(ready, campaign.PeopleOf(place));
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
