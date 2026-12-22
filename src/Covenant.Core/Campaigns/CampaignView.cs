@@ -478,6 +478,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <param name="tile">Its number, see <see cref="Torus.IndexOf"/>.</param>
     internal virtual int SeenOn(int tile) => State.Turn;
 
+    /// <summary>Where a player began, or null if that is not known. The campaign itself has no secrets.</summary>
+    public virtual GridPoint? StartOf(int player) => player < State.Starts.Count ? State.Starts[player] : null;
+
     /// <summary>Armies of others that the player has seen since their last turn began, but no longer sees. The campaign itself has no secrets.</summary>
     public virtual IEnumerable<Army> OutOfSight => [];
 

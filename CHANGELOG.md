@@ -167,6 +167,9 @@ and maps carry their own format versions.
 - Rivals on the easy level only attack who is clearly weaker than they are.
 - Squads of a rival that find no room in its largest army gather at home before they set out, instead of wandering the
   world one by one. Nobody joins it any more where its full army comes to fetch an artifact.
+- Games end sooner once they are decided. A rival who has lost every town goes for one with all that is left, instead of
+  running from place to place, and rivals take towns before villages. When only an army is left of a rival, the line that
+  says how to win names it, and a click shows it.
 
 ### Added
 

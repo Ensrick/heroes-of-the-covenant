@@ -246,13 +246,27 @@ public partial class Main
             };
         }
 
+        // Whoever has lost their first town to the player may have nothing left but an army.
+        if (view.State.Armies.Where(army => left.Contains(army.Owner) && HoldsFirstTownOf(army.Owner))
+            .MinBy(army => view.Map.Grid.Distance(Selected?.Position ?? _session.HumanStart, army.Position)) is { } last)
+        {
+            string owner = _session.NameOf(last.Owner);
+            return new TurnRow(
+                TurnRowKind.Victory,
+                $"Win: beat the army of {owner}",
+                $"{HowToWin}\nTheir first town is yours, so only this army keeps {owner} in the game, or a town that you do not know.",
+                () => _world.Show(last.Position))
+            {
+                Detail = all.Length == 1 ? Against(view.StrengthOf(last.Squads)) : $"Strength {view.StrengthOf(last.Squads)}, yours {_world.StrengthOfAttack ?? 0}. {howMany}",
+            };
+        }
+
         // A place of theirs shows roughly where they live, unless the player has taken the town where they began.
         Site? trace = Array.Find(others, site => left.Contains(site.Owner));
         int? rival = trace?.Owner ?? (left.Length == 1 ? left[0] : null);
         string name = rival is { } number ? _session.NameOf(number) : "your rivals";
-        bool isBeaten = rival is { } beaten && _session.Map.Starts[beaten] is { } start
-            && _session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == PlaceKind.Town && site.Position == new GridPoint(start.X, start.Y));
-        (string what, string why) = isBeaten ? ($"beat the last of {name}", $"Their first town is yours, but {name} still has an army, or a town that you do not know.")
+        (string what, string why) = rival is { } beaten && HoldsFirstTownOf(beaten)
+            ? ($"beat the last of {name}", $"Their first town is yours, but {name} still has an army, or a town that you do not know.")
             : trace is null ? ($"find {name}", $"You do not know any place of {name}.")
             : ($"find the town of {name}", $"{trace.Name} belongs to {name}, so their town may be close to it.");
         GridPoint from = trace?.Position ?? Selected?.Position ?? _session.HumanStart;
@@ -261,6 +275,10 @@ public partial class Main
             Detail = all.Length == 1 ? "A click shows where to look" : $"A click shows where to look. {howMany}",
         };
     }
+
+    /// <summary>Whether the player holds the town where somebody began. If it is somebody else's, the player cannot know whose it was.</summary>
+    private bool HoldsFirstTownOf(int player) => _session.Map.Starts[player] is { } start
+        && _session.HumanPlaces.Any(site => _session.View.PlaceOf(site).Kind == PlaceKind.Town && site.Position == new GridPoint(start.X, start.Y));
 
     /// <summary>Shows land that the player does not know, and the path to it for an army of theirs.</summary>
     private void ShowWhereToLook(GridPoint from)

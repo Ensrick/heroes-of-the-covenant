@@ -1855,6 +1855,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             OptionButton level = Lists.First(list => list.GetItemText(list.Selected) is "Normal" or "Hard");
             Select(level, "Easy");
             await Photograph("easy");
+            Check(level.Size.Y <= level.GetCombinedMinimumSize().Y + 1, $"a list stays as tall as its one line, not {level.Size.Y}");
             Select(level, "Hard");
             await Photograph("prepared");
             await Choose("Start");

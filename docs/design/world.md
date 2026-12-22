@@ -420,10 +420,14 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   or 1.6 times if they hold more gold than half of what they are worth, armies and places of rivals when it has at least
   90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
-  first, and some time every army does. Each player has a patience of their own for that, from 20 to 35 turns.
+  first, and some time every army does. It goes for their towns and the army of their lord before their villages and
+  hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
+  turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
   since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
   it withdraws to a town, village or temple of its own, and without one it goes on.
+- Whoever has lost the town where they began, and has no other whose people would join them, goes for the closest one of
+  those, whatever waits there. Without a town they would only run away until the end, and the last battle comes to you.
 - An enemy who could be at one of its places on the next turn comes first, if it can be beaten.
 - It marches two tiles at a time and thinks again after that, so whatever it meets can change its plan.
 - These numbers won the most games against others, see [Balance](balance.md#the-computer-player).

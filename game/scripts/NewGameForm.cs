@@ -181,7 +181,8 @@ internal sealed partial class NewGameForm : VBoxContainer
 
     private static OptionButton Fixed(OptionButton list, int width)
     {
-        (list.SizeFlagsHorizontal, list.CustomMinimumSize) = (SizeFlags.Fill, new Vector2(width, 0));
+        // Beside a text of several lines a list would otherwise grow as tall as the text.
+        (list.SizeFlagsHorizontal, list.SizeFlagsVertical, list.CustomMinimumSize) = (SizeFlags.Fill, SizeFlags.ShrinkCenter, new Vector2(width, 0));
         return list;
     }
 
