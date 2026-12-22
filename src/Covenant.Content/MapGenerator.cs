@@ -5,16 +5,16 @@ using Covenant.Core.World;
 
 namespace Covenant.Content;
 
-/// <param name="Size">Width and height in tiles, a multiple of 16.</param>
+/// <param name="Size">Width and height in tiles, a multiple of 32.</param>
 /// <param name="Factions">One start per faction.</param>
 /// <param name="SeaPercent">Share of the world that is open sea.</param>
 public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, int SeaPercent = 18)
 {
-    internal const int Smallest = 32;
-    internal const int Step = 16;
+    internal const int Smallest = 64;
+    internal const int Step = 32;
 
-    /// <summary>So two players share a world of 64 tiles.</summary>
-    private const int TilesPerPlayer = 2048;
+    /// <summary>So two players share a world of 128 tiles.</summary>
+    private const int TilesPerPlayer = 8192;
 
     /// <summary>The size in which everyone has enough room.</summary>
     public static int SizeFor(int players)
@@ -37,15 +37,18 @@ public static class MapGenerator
 {
     private const int Attempts = 40;
     private const int MaximumUnfairnessPercent = 25;
-    private const int SiteSpacing = 3;
+
+    /// <summary>Places are at least this many tiles apart, so that each of them can be seen as one.</summary>
+    private const int SiteSpacing = 6;
 
     /// <summary>Every start has a lair for this many tiles of land.</summary>
-    private const int LandPerLair = 120;
+    private const int LandPerLair = 480;
 
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
 
-    private const int StartClearing = 2;
+    /// <summary>So many tiles of open ground lie around a start in all directions.</summary>
+    private const int StartClearing = 4;
 
     /// <summary>Places that each start receives in any case: what kind, the danger tier, and how far away in movement points. Everyone starts in the first one.</summary>
     private static readonly (PlaceKind Kind, int Tier, int Nearest, int Farthest)[] SitePlan =
@@ -157,11 +160,14 @@ public static class MapGenerator
         return tiles;
     }
 
-    /// <summary>Value noise on lattices that divide the map size, so it continues across both seams.</summary>
+    /// <summary>
+    /// Value noise on lattices that divide the map size, so it continues across both seams. The coarse ones give the land its
+    /// shape, and the finest one keeps coasts and woods from looking cut out along the tiles.
+    /// </summary>
     private static int[] Noise(Torus grid, Rng rng)
     {
         int[] total = new int[grid.Count];
-        foreach ((int cell, int weight) in ((int, int)[])[(16, 8), (8, 4), (4, 2), (2, 1)])
+        foreach ((int cell, int weight) in ((int, int)[])[(32, 16), (16, 8), (8, 4), (4, 2), (2, 1)])
         {
             int columns = grid.Width / cell;
             int rows = grid.Height / cell;
@@ -247,7 +253,7 @@ public static class MapGenerator
     {
         // Sea is possible here, but so expensive that roads cross it only where nothing else leads on.
         WorldMap world = new(grid, [.. tiles.Select(tile => tile == MapLegend.Sea
-            ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 3000 }
+            ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 1500 }
             : content.Terrains[MapLegend.Default[tile.ToString()]])]);
         for (int index = 1; index < starts.Count; index++)
         {

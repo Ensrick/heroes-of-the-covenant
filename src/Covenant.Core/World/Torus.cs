@@ -9,8 +9,12 @@ namespace Covenant.Core.World;
 /// </summary>
 public sealed class Torus
 {
-    public const int StraightStep = 100;
-    public const int DiagonalStep = 141;
+    /// <summary>
+    /// How many movement points a straight step over open ground takes. This is the only place that says how fine the grid is:
+    /// everything that is as long as a march, or as far as somebody sees, is counted in movement points and not in tiles.
+    /// </summary>
+    public const int StraightStep = 50;
+    public const int DiagonalStep = 71;
 
     /// <summary>The straight ones of the <see cref="Directions"/> come first. After them follow, in the same order, the diagonals between each of them and the next.</summary>
     public const int StraightDirections = 4;
@@ -66,7 +70,7 @@ public sealed class Torus
         return Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
     }
 
-    /// <summary>Travel distance over open ground, where a straight step is 100 and a diagonal 141.</summary>
+    /// <summary>Travel distance over open ground, in movement points.</summary>
     public int Distance(GridPoint a, GridPoint b)
     {
         GridPoint delta = Delta(a, b);

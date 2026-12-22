@@ -20,7 +20,7 @@ public sealed record MapEvent(string Id, string Name, int X, int Y, EventCause W
 /// <param name="Player">Number of the only player to whom it can happen. Null when it can happen to everyone.</param>
 /// <param name="IsForFirst">Whether nobody gets it any more after the first one to whom it happens.</param>
 /// <param name="Turn">The first turn in which it can happen.</param>
-/// <param name="Within">How many steps away an army of the player has to be at most. Null when it does not matter.</param>
+/// <param name="Within">How many tiles away an army of the player has to be at most, where a diagonal step counts as one. Null when it does not matter.</param>
 /// <param name="Holds">Id of a site that has to belong to the player.</param>
 /// <param name="Fallen">Number of a player who has to be defeated.</param>
 /// <param name="After">Id of another event that has to have happened before.</param>

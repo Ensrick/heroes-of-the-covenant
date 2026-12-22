@@ -7,8 +7,8 @@ namespace Covenant.Core.Tests;
 
 public class WorldTests
 {
-    private static readonly TerrainDef Grass = new("t:grass", "Grass", 100, "00ff00");
-    private static readonly TerrainDef Forest = new("t:forest", "Forest", 150, "008800");
+    private static readonly TerrainDef Grass = new("t:grass", "Grass", 50, "00ff00");
+    private static readonly TerrainDef Forest = new("t:forest", "Forest", 75, "008800");
     private static readonly TerrainDef Sea = new("t:sea", "Sea", 0, "0000ff");
     private static readonly Torus Grid = new(20, 14);
 
@@ -25,8 +25,8 @@ public class WorldTests
     public bool The_tiles_within_a_distance_are_all_that_are_so_close(byte x, byte y, byte distance)
     {
         GridPoint centre = Grid.Wrap(x, y);
-        return Grid.TilesWithin(centre, 5 * distance).ToHashSet()
-            .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 5 * distance));
+        return Grid.TilesWithin(centre, 3 * distance).ToHashSet()
+            .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 3 * distance));
     }
 
     [Property]
@@ -86,7 +86,7 @@ public class WorldTests
         TerrainDef[] tiles = [.. Enumerable.Range(0, Grid.Count).Select(_ => rng.Next(10) switch { 0 => Sea, < 5 => Forest, _ => Grass })];
         WorldMap map = Map(point => tiles[Grid.IndexOf(point)]);
         GridPoint goal = Grid.PointAt(rng.Next(Grid.Count));
-        int limit = 300 + rng.Next(1500);
+        int limit = 150 + rng.Next(750);
         int[] costs = Pathfinder.CostsTo(map, goal, limit);
         return !map.TerrainAt(goal).IsPassable || Enumerable.Range(0, Grid.Count).Where(index => index != Grid.IndexOf(goal))
             .All(index => costs[index] == (tiles[index].IsPassable && Pathfinder.Find(map, Grid.PointAt(index), goal)?.TotalCost is int cost && cost <= limit

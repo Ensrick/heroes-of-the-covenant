@@ -12,6 +12,9 @@ namespace Covenant.Core.Campaigns;
 /// </summary>
 public class CampaignView(GameContent content, WorldMap map, CampaignState state)
 {
+    /// <summary>From here everyone is seen, even those who hide best: from two tiles away in any direction.</summary>
+    public const int SmallestVisibility = 2 * Torus.DiagonalStep;
+
     public GameContent Content { get; } = content;
 
     public WorldMap Map { get; } = map;
@@ -395,10 +398,10 @@ public class CampaignView(GameContent content, WorldMap map, CampaignState state
     public bool Sees(int player, Army army) => army.Owner == player
         || Watchers(player).Any(watcher => Map.Grid.Distance(watcher.Position, army.Position) <= Math.Min(watcher.Sight, VisibilityOf(army.Squads)));
 
-    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from the next tile.</summary>
+    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
     public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
         ? Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)
-        : Torus.DiagonalStep;
+        : SmallestVisibility;
 
     /// <summary>Price of a healthy squad of this level.</summary>
     public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);

@@ -82,14 +82,14 @@ public class MagicTests
     /// <summary>The first player owns a temple and two towns, and stands before the guards of a camp.</summary>
     private static Campaign AtTheGates()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 12) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 24) with
         {
             Sites =
             [
-                new MapSite("temple", "base:temple", "Temple", 8, 6, 0, []),
-                new MapSite("camp", "base:bandit-camp", "Camp", 3, 2, 0, [new SquadSpec("base:bandit")]),
-                new MapSite("first", "base:capital", "First town", 2, 20, 0, []),
-                new MapSite("second", "base:town", "Second town", 8, 20, 0, []),
+                new MapSite("temple", "base:temple", "Temple", 16, 12, 0, []),
+                new MapSite("camp", "base:bandit-camp", "Camp", 6, 4, 0, [new SquadSpec("base:bandit")]),
+                new MapSite("first", "base:capital", "First town", 4, 40, 0, []),
+                new MapSite("second", "base:town", "Second town", 16, 40, 0, []),
             ],
         };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: 0);
@@ -97,7 +97,7 @@ public class MagicTests
         {
             site.Owner = 0;
         }
-        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(3, 2))).IsDone);
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(6, 4))).IsDone);
         Assert.NotNull(campaign.State.Pending);
         return campaign;
     }

@@ -26,7 +26,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
     private Torus Grid => new(Map.Rows[0].Length, Map.Rows.Count);
 
     /// <summary>How many tiles wide and high a new map can be.</summary>
-    public static IReadOnlyList<int> Sizes { get; } = [32, 48, 64, 96, 128];
+    public static IReadOnlyList<int> Sizes { get; } = [64, 96, 128, 192, 256];
 
     /// <summary>Open grass and nothing else.</summary>
     public static MapFile Blank(string name, int size) =>
@@ -92,11 +92,11 @@ public sealed class MapEditor(GameContent content, MapFile map)
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }
 
-    /// <summary>Something to plan, which happens when an army comes next to a tile. The map does not have it before it is <see cref="Set(MapEvent)">set</see>.</summary>
+    /// <summary>Something to plan, which happens when an army comes close to a tile. The map does not have it before it is <see cref="Set(MapEvent)">set</see>.</summary>
     public MapEvent NewEventAt(GridPoint point)
     {
         string id = NewId("event", [.. Map.Events.Select(planned => planned.Id), .. Map.Events.Select(planned => planned.When.After)]);
-        return new MapEvent(id, "Event", point.X, point.Y, new EventCause(Within: 1), new EventEffect());
+        return new MapEvent(id, "Event", point.X, point.Y, new EventCause(Within: 2), new EventEffect());
     }
 
     public MapEvent? EventAt(GridPoint point) => Map.Events.FirstOrDefault(planned => planned.Position == point);

@@ -15,9 +15,9 @@ public class FollowerNewsTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>At the start of the first player, with the guards that it begins with.</summary>
-    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 2, 2, 0, []);
+    private static readonly MapSite Capital = new("capital", "base:capital", "Capital", 4, 4, 0, []);
 
-    /// <summary>The village lies ten tiles of open ground from the capital, and has more followers than it keeps.</summary>
+    /// <summary>The village lies twenty tiles of open ground from the capital, and has more followers than it keeps.</summary>
     [Fact]
     public void Followers_who_arrive_tell_their_side_where_from_and_how_many()
     {
@@ -27,11 +27,11 @@ public class FollowerNewsTests
         Assert.Equal([new FollowersArrived(0, capital.Id, village.Id, journey.Followers, null)], PlayUntil(campaign, journey.Arrives).OfType<FollowerEvent>());
     }
 
-    /// <summary>The village lies eight tiles of open ground from the town, two turns away. Each guard is a squad of their own.</summary>
+    /// <summary>The village lies sixteen tiles of open ground from the town, two turns away. Each guard is a squad of their own.</summary>
     [Fact]
     public void Followers_who_come_to_guard_tell_their_side_as_whom_they_stand_guard()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 2, 8), Village("village", 2, 16)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 4, 16), Village("village", 4, 32)));
         (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, village.Owner, town.Followers, village.Followers) = (0, 0, 5, 0);
         Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
@@ -51,7 +51,7 @@ public class FollowerNewsTests
         Assert.Equal(2, village.Guards.Count);
     }
 
-    /// <summary>The capital is lost while the followers of the village are on their way there. The town is three tiles beyond it.</summary>
+    /// <summary>The capital is lost while the followers of the village are on their way there. The town is six tiles beyond it.</summary>
     [Fact]
     public void Followers_who_find_their_place_lost_tell_their_side_where_they_go_on_to()
     {
@@ -82,7 +82,7 @@ public class FollowerNewsTests
     [InlineData(false)]
     public void Followers_who_flee_tell_their_side_how_many_and_where_to(bool hasVillage)
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 8, 2), Village("village", 2, 8)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("town", 16, 4), Village("village", 4, 16)));
         (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, village.Owner) = (0, hasVillage ? 0 : Player.Nobody);
 
@@ -90,7 +90,7 @@ public class FollowerNewsTests
         campaign.Execute(new EndTurn());
         town.Followers = 100;
         Army conqueror = campaign.State.Armies[1];
-        conqueror.Position = new GridPoint(9, 2);
+        conqueror.Position = new GridPoint(18, 4);
         FollowerEvent[] heard = [.. campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).Events.OfType<FollowerEvent>()];
         Journey? flight = campaign.State.Journeys.SingleOrDefault(journey => journey.Guard is null);
         Assert.Equal(hasVillage ? village.Id : null, flight?.To);
@@ -100,15 +100,15 @@ public class FollowerNewsTests
 
     /// <summary>
     /// Both sides have followers on their way to guard a town of their own. The first one has also sent somebody away to the
-    /// town of the second, ten tiles away, who arrives a turn later than all others. Its army has seen that town.
+    /// town of the second, twenty tiles away, who arrives a turn later than all others. Its army has seen that town.
     /// </summary>
     [Fact]
     public void Each_side_hears_only_of_its_own_followers_and_nobody_of_those_sent_away()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("ours", 2, 8), Town("theirs", 12, 8)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("ours", 4, 16), Town("theirs", 24, 16)));
         (Site ours, Site theirs) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (ours.Owner, theirs.Owner, ours.Followers, theirs.Followers) = (0, 1, 4, 2);
-        campaign.State.Armies[0].Position = new GridPoint(11, 8);
+        campaign.State.Armies[0].Position = new GridPoint(22, 16);
         Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
         Assert.True(campaign.Execute(new SendFollowers(ours.Id, theirs.Id, 1)).IsDone);
         Assert.True(campaign.Execute(new SendFollowers(ours.Id, ours.Id, 2, Infantry)).IsDone);
@@ -121,16 +121,16 @@ public class FollowerNewsTests
     }
 
     /// <summary>
-    /// The second town lies eight tiles from the first, two turns away, and the town of the other side ten tiles. The army of the
+    /// The second town lies 16 tiles from the first, two turns away, and the town of the other side 20 tiles. The army of the
     /// first player has seen that town.
     /// </summary>
     [Fact]
     public void The_ways_of_followers_tell_their_side_who_goes_where_as_whom_and_when()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("first", 2, 8), Town("second", 2, 16), Town("theirs", 12, 8)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Town("first", 4, 16), Town("second", 4, 32), Town("theirs", 24, 16)));
         (Site first, Site second, Site theirs) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         (first.Owner, second.Owner, theirs.Owner, first.Followers) = (0, 0, 1, 10);
-        campaign.State.Armies[0].Position = new GridPoint(11, 8);
+        campaign.State.Armies[0].Position = new GridPoint(22, 16);
         Assert.True(campaign.Execute(new DirectFollowers(ByHand: true)).IsDone);
         Assert.True(campaign.Execute(new SendFollowers(first.Id, second.Id, 2, Infantry)).IsDone);
         Assert.True(campaign.Execute(new SendFollowers(first.Id, second.Id, 3)).IsDone);
@@ -140,7 +140,7 @@ public class FollowerNewsTests
 
         FollowerWay[] ways = [.. campaign.ViewOf(0).WaysOf(0)];
         Assert.Equal(
-            [(first.Id, second.Id, 1 + TurnsFor(8), 3), (first.Id, second.Id, 2 + TurnsFor(8), 1)],
+            [(first.Id, second.Id, 1 + TurnsFor(16), 3), (first.Id, second.Id, 2 + TurnsFor(16), 1)],
             ways.Select(way => (way.From, way.To, way.Arrives, way.Followers)));
         Assert.Equal([Infantry, Infantry], ways[0].Guards);
         Assert.Empty(ways[1].Guards);
@@ -157,17 +157,17 @@ public class FollowerNewsTests
     }
 
     /// <summary>
-    /// The first player owns a village, the capital ten tiles away and a town three tiles beyond the capital. The village has
+    /// The first player owns a village, the capital 20 tiles away and a town six tiles beyond the capital. The village has
     /// followers to spare, and the army is elsewhere, so that the capital can change hands. All three are guarded already, so
     /// that nobody is needed as a guard.
     /// </summary>
     private static (Campaign Campaign, Site Capital, Site Village, Site Town) WithVillage()
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Village("village", 2, 12), Town("town", 2, 23)));
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital, Village("village", 4, 24), Town("town", 4, 46)));
         (Site capital, Site village, Site town) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         (village.Owner, town.Owner) = (0, 0);
         village.Followers = Content.Rules.Followers.VillageKeeps + 5;
-        campaign.State.Armies[0].Position = new GridPoint(8, 6);
+        campaign.State.Armies[0].Position = new GridPoint(16, 12);
         foreach (Site site in campaign.State.Sites)
         {
             while (site.Guards.Count < campaign.RoomAt(site))

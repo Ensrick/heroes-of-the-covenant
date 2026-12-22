@@ -43,8 +43,8 @@ public class EconomyTests
     [Fact]
     public void Places_pay_and_squads_need_goods_every_turn()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = CampaignTests.Start(map with { Sites = [new MapSite("temple", "base:temple", "Temple", 4, 2, 0, []), new MapSite("village", "base:village", "Village", 8, 8, 0, [])] });
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:warlord")], distance: 28);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [new MapSite("temple", "base:temple", "Temple", 8, 4, 0, []), new MapSite("village", "base:village", "Village", 16, 16, 0, [])] });
         campaign.State.Sites.ForEach(site => site.Owner = 0);
         PlaceDef[] places = [Content.Places["base:temple"], Content.Places["base:village"]];
 
@@ -87,7 +87,7 @@ public class EconomyTests
         Assert.Contains(campaign.State.Armies, army => army.Owner == 0 && !campaign.IsAtHome(army));
 
         // Once the lord has gone, the next recruit forms an army that stays at the capital, and a guard joins it a turn later.
-        led.Position = new GridPoint(12, 12);
+        led.Position = new GridPoint(24, 24);
         capital.Followers = Content.Units.Count;
         UnitDef infantry = campaign.TroopsReadyAt(capital)[0];
         Foresee(() => campaign.NetIncomeOf(capital, infantry), new RecruitSquad(capital.Id, infantry.Id));
@@ -156,8 +156,8 @@ public class EconomyTests
     /// <summary>The first player has 100,000 gold and a capital.</summary>
     private static Campaign WithCapital(GameContent content)
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 14);
-        Campaign campaign = (map with { Sites = [new MapSite("capital", "base:capital", "Capital", 4, 8, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28);
+        Campaign campaign = (map with { Sites = [new MapSite("capital", "base:capital", "Capital", 8, 16, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
         campaign.State.Players[0].Gold = 100_000;
         return campaign;

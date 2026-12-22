@@ -16,7 +16,7 @@ public class ArmyTests
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
         Army main = campaign.State.Armies[0];
         int room = Content.Rules.ArmyMaximumSquads - main.Squads.Count;
-        Army joining = CampaignTests.Reinforcement(campaign, new GridPoint(3, 2), squads: room + 1);
+        Army joining = CampaignTests.Reinforcement(campaign, new GridPoint(5, 4), squads: room + 1);
 
         // One too many. That is said before anyone spends movement.
         Assert.Equal("refusal.army-full", campaign.Execute(new MoveArmy(joining.Id, main.Position)).Refusal);
@@ -34,7 +34,7 @@ public class ArmyTests
         Campaign campaign = WithArmy("base:captain", "base:heavy-infantry", "base:light-cavalry");
         Army army = campaign.State.Armies[0];
         Squad rider = army.Squads[2];
-        GridPoint far = new(2, 12);
+        GridPoint far = new(4, 24);
         Assert.Equal(Content.Units["base:heavy-infantry"].March, campaign.FullMovement(army.Squads));
         int together = campaign.PlanTravel(army, far)!.ReachableSteps;
 
@@ -42,7 +42,7 @@ public class ArmyTests
         Army riders = campaign.FindArmy(Assert.Single(result.Events.OfType<ArmySplit>()).Part)!;
         Assert.Equal([rider], riders.Squads);
         Assert.True(riders.Position.Y - army.Position.Y > together);
-        Assert.Equal((new GridPoint(2, 2), 2), (army.Position, army.Squads.Count));
+        Assert.Equal((new GridPoint(4, 4), 2), (army.Position, army.Squads.Count));
         Assert.Equal(campaign.FullMovement(army.Squads), Campaign.MovementLeft(army.Squads));
     }
 
@@ -53,15 +53,15 @@ public class ArmyTests
         Campaign campaign = WithArmy("base:light-cavalry");
         Army army = campaign.State.Armies[0];
         Squad rider = army.Squads[0];
-        Army host = CampaignTests.Reinforcement(campaign, new GridPoint(2, 5), squads: 1);
+        Army host = CampaignTests.Reinforcement(campaign, new GridPoint(4, 10), squads: 1);
         campaign.Execute(new MoveArmy(army.Id, host.Position));
         int left = rider.Movement;
         Assert.Contains(rider, host.Squads);
         Assert.InRange(left, 1, Content.Units[rider.Unit].March - 1);
 
-        TravelPlan plan = campaign.PlanTravel(host, new GridPoint(2, 12), [rider])!;
+        TravelPlan plan = campaign.PlanTravel(host, new GridPoint(4, 24), [rider])!;
         Assert.True(plan.Path.Steps.Take(plan.ReachableSteps).Sum(step => step.Cost) <= left);
-        March(campaign, host, [rider], new GridPoint(2, 12));
+        March(campaign, host, [rider], new GridPoint(4, 24));
         Assert.True(rider.Movement < left);
     }
 
@@ -108,23 +108,23 @@ public class ArmyTests
         Campaign campaign = WithArmy("base:captain", "base:archer");
         Army army = campaign.State.Armies[0];
         int[] strangers = [.. campaign.State.Armies[1].Squads.Select(squad => squad.Id)];
-        Assert.Equal("refusal.nobody-marches", campaign.Execute(new MoveArmy(army.Id, new GridPoint(3, 2), [])).Refusal);
-        Assert.Equal("refusal.nobody-marches", campaign.Execute(new MoveArmy(army.Id, new GridPoint(3, 2), strangers)).Refusal);
+        Assert.Equal("refusal.nobody-marches", campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4), [])).Refusal);
+        Assert.Equal("refusal.nobody-marches", campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4), strangers)).Refusal);
     }
 
     private static CommandResult March(Campaign campaign, Army army, IEnumerable<Squad> squads, GridPoint to) =>
         campaign.Execute(new MoveArmy(army.Id, to, [.. squads.Select(squad => squad.Id)]));
 
-    /// <summary>The player's army stands at (2, 2), far away from everyone.</summary>
+    /// <summary>The player's army stands at (4, 4), far away from everyone.</summary>
     private static Campaign WithArmy(params string[] units) =>
-        CampaignTests.Start(CampaignTests.Duel([.. units.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 12));
+        CampaignTests.Start(CampaignTests.Duel([.. units.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 24));
 
     /// <summary>A captain and a squad of heavy cavalry, with a guarded lair right next to them.</summary>
     private static (Campaign Campaign, MapFile Map) BesideLair(params SquadSpec[] guards)
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:goblin")], distance: 12) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-cavalry", 5)], [new SquadSpec("base:goblin")], distance: 24) with
         {
-            Sites = [new MapSite("lair", "base:bandit-camp", "Lair", 3, 2, 0, guards)],
+            Sites = [new MapSite("lair", "base:bandit-camp", "Lair", 5, 4, 0, guards)],
         };
         return (CampaignTests.Start(map), map);
     }

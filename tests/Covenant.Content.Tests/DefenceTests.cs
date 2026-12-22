@@ -4,7 +4,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>How the computer looks after its armies and places. It leads the first player here, who can march eight tiles.</summary>
+/// <summary>How the computer looks after its armies and places. It leads the first player here, who can march sixteen tiles.</summary>
 public class DefenceTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
@@ -17,8 +17,8 @@ public class DefenceTests
     [InlineData(true)]
     public void An_army_keeps_out_of_reach_of_a_much_stronger_enemy(bool isStrong)
     {
-        GridPoint den = new(10, 4);
-        Campaign campaign = Start(Weak, new GridPoint(4, 4), isStrong ? Strong : Weak, new GridPoint(13, 6), Temple(4, 4), Den(den));
+        GridPoint den = new(20, 8);
+        Campaign campaign = Start(Weak, new GridPoint(8, 8), isStrong ? Strong : Weak, new GridPoint(26, 12), Temple(8, 8), Den(den));
         Assert.Equal(!isStrong, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
         if (isStrong)
         {
@@ -29,24 +29,24 @@ public class DefenceTests
 
     /// <summary>The temple is within a march of the enemy too. But it is closest to new troops, and it has guards when there was time to gather some.</summary>
     [Theory]
+    [InlineData(16, 16)]
     [InlineData(8, 8)]
-    [InlineData(4, 4)]
     public void An_army_in_danger_withdraws_to_a_place_of_its_own(int x, int y)
     {
-        Campaign campaign = Start(Weak, new GridPoint(x, y), Strong, new GridPoint(9, 9), Temple(4, 4));
+        Campaign campaign = Start(Weak, new GridPoint(x, y), Strong, new GridPoint(18, 18), Temple(8, 8));
         CampaignAi.PlayTurn(campaign);
-        Assert.Equal(new GridPoint(4, 4), campaign.State.Armies[0].Position);
+        Assert.Equal(new GridPoint(8, 8), campaign.State.Armies[0].Position);
     }
 
     /// <summary>The lair is closer, but it can wait.</summary>
     [Theory]
-    [InlineData(9, 2, true)]
-    [InlineData(2, 8, false)]
+    [InlineData(18, 4, true)]
+    [InlineData(4, 16, false)]
     public void An_enemy_close_to_a_village_comes_first(int x, int y, bool isClose)
     {
-        (GridPoint enemy, GridPoint den) = (new(x, y), new(5, 3));
+        (GridPoint enemy, GridPoint den) = (new(x, y), new(10, 6));
         SquadSpec[] raiders = [.. Weak, .. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 3)];
-        Campaign campaign = Start(Strong, new GridPoint(2, 2), raiders, enemy, new MapSite("village", "base:village", "Village", 14, 4, 0, []), Den(den));
+        Campaign campaign = Start(Strong, new GridPoint(4, 4), raiders, enemy, new MapSite("village", "base:village", "Village", 28, 8, 0, []), Den(den));
         Assert.Contains(campaign.ViewOf(0).State.Armies, army => army.Position == enemy);
         Assert.Equal(isClose ? enemy : den, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
     }
