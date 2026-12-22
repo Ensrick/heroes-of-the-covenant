@@ -1720,7 +1720,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task Photograph(string name)
     {
         await NextFrames();
-        await WaitUntil(() => !main.World.IsMarching);
+        await WaitUntil(() => main.World is not { Visible: true, IsMarching: true });
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
         {

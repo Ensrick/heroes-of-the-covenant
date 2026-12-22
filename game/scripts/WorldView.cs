@@ -23,7 +23,7 @@ public partial class WorldView : TileView
     private readonly Dictionary<GridPoint, (GridPoint Tile, PlaceShape Shape)> _covered = [];
     private PlayerView? _drawn;
 
-    /// <summary>How many tiles an army walks in a second when the map shows its march, and how long the longest march takes.</summary>
+    /// <summary>How far an army walks in a second when the map shows its march, in tiles of a battlefield, and how long the longest march takes.</summary>
     private const float MarchSpeed = 11;
     private const float LongestMarch = 1.1f;
 
@@ -129,7 +129,7 @@ public partial class WorldView : TileView
 
         foreach ((int army, March march) in _marches.ToList())
         {
-            march.Walked += (float)delta * Math.Max(MarchSpeed, (march.Way.Count - 1) / LongestMarch);
+            march.Walked += (float)delta * Math.Max(MarchSpeed / Step, (march.Way.Count - 1) / LongestMarch);
             if (march.Walked >= march.Way.Count - 1 || Session.View.FindArmy(army)?.Position != march.Way[^1])
             {
                 _marches.Remove(army);
@@ -247,7 +247,7 @@ public partial class WorldView : TileView
         Vector2 ahead = Ground.FromView(to - from);
         return (
             from.Lerp(to, Math.Min(1, march.Walked - last)),
-            new FigurePose { Facing = ahead.Angle(), Pace = 1, Stride = march.Walked * 2.6f });
+            new FigurePose { Facing = ahead.Angle(), Pace = 1, Stride = march.Walked * Step * 2.6f });
 
         Vector2 FootOn(int step) => FootOf(march.Way[step], end - WayTo(march.Way[step], march.Way[^1]));
     }
