@@ -2362,7 +2362,8 @@ public partial class Main : Node
     {
         CampaignState state = _session.View.State;
         Player human = state.Players[_session.HumanPlayer];
-        _status.Text = $"Turn {state.Turn}    {_session.NameOf(_session.HumanPlayer)}";
+        _status.Text = $"Turn {state.Turn}";
+        _people.Text = _session.NameOf(_session.HumanPlayer);
         RefreshGoods(human.Gold);
         RefreshFame();
         _chooseLord.Visible = human.Lord is null && _session.View.ChampionsOf(_session.HumanPlayer).Count > 0;
@@ -2535,6 +2536,7 @@ public partial class Main : Node
         _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
+        RefreshPeople(site);
         _placePanel.Show(
             campaign,
             site,
@@ -2615,9 +2617,10 @@ public partial class Main : Node
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         _status = new Label();
+        _people.Pressed += () => AskAboutPeople(_session.HumanPlayer);
         (_gold, _food, _drink, _armaments, _crystal, _fame) = (new(SignShape.Gold), new(SignShape.Food), new(SignShape.Drink), new(SignShape.Armaments), new(SignShape.Crystal), new(SignShape.Fame));
         _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
-        foreach (Control control in (Control[])[_status, _chooseLord, .. Stores, _fame, _message])
+        foreach (Control control in (Control[])[_status, _people, _chooseLord, .. Stores, _fame, _message])
         {
             topRow.AddChild(control);
         }
@@ -2697,7 +2700,9 @@ public partial class Main : Node
         _ways.TooltipText = "Shows on the map where all your followers are going: from where to where, how many, as whom they come to stand "
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
             + "Those whom you send away to others belong to nobody on the way, so they do not show.";
+        _theirPeople = Widgets.Button(string.Empty, () => AskAboutPeople(Place!.Owner));
         placeColumn.AddChild(_build);
+        placeColumn.AddChild(_theirPeople);
         foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

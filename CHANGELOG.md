@@ -151,6 +151,9 @@ and maps carry their own format versions.
 - Captains order a retreat from a battle that is as good as lost, in automatic battles and against you, so one lost battle
   does not cost the whole army and the lord any more. Wounded champions leave first. Nobody orders it while you lead your
   own side, and a line over the field says when a side gives up.
+- You can read during a game who somebody is: a click on the name of your people in the top line shows your creatures,
+  spells and customs, and a button at a place of a rival shows theirs. A library says what each of its spells does, and
+  while a spell is aimed in battle, its target says whether these people suffer more or less from its element.
 
 ### Added
 

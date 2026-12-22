@@ -678,6 +678,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
+        Check(ButtonNamed("Library").TooltipText.Contains(" mana: One ", StringComparison.Ordinal), $"a library explains its spells, not only \"{ButtonNamed("Library").TooltipText}\"");
         await RestMouseOn(ButtonNamed("Mages' tower"));
         await Photograph("town-build");
 
@@ -2210,6 +2211,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             int number = caster.Spells.Index().First(spell => spell.Item.Name == name).Index;
             await Press(Key.Key1 + number);
+            CheckResistance(view, caster, caster.Spells[number], target);
             await Click(SpotOn(view, target));
             Check(caster.Order == SquadOrder.Cast(number, target.Index), $"the caster can cast {name}");
             int mana = caster.Mana;

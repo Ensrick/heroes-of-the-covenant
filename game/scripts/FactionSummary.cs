@@ -35,11 +35,12 @@ internal sealed partial class FactionSummary : VBoxContainer
     public IReadOnlyList<Control> Explained => [.. _scene.Figures, .. _spells.GetChildren().OfType<HBoxContainer>()];
 
     /// <param name="army">What the faction starts with.</param>
-    public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army)
+    /// <param name="isYours">Whether the reader leads it, or somebody else.</param>
+    public void Show(FactionDef faction, IReadOnlyList<SquadSpec> army, bool isYours = true)
     {
         Faction = faction;
-        _scene.Show(faction, army);
-        _text.Text = EffectText.Describe(_content, faction);
+        _scene.Show(faction, army, isYours);
+        _text.Text = EffectText.Describe(_content, faction, isYours);
         Fill(_spells, "Spells", _content.SpellsOf(faction.Faith).Select(spell => Thing(spell.Name, EffectText.Explain(_content, spell), new SpellSign(_content.Elements[spell.Element]))));
     }
 
