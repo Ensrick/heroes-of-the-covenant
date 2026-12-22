@@ -62,6 +62,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ChooseNothingYet();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
+        await ClickOnWhatOverlaps();
         await WatchTheRival();
         await AttackAndWin();
         await RecruitAndJoin();
@@ -109,6 +110,34 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "repaired content leads to the choice");
     }
 
+    /// <summary>Everything on the map is larger than its tile. A click on any part that shows means the tile it stands on.</summary>
+    private async Task ClickOnWhatOverlaps()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        GridPoint behind = session.Truth.Map.Grid.Offset(capital.Position, new GridPoint(-1, -1));
+        Arrange(session, () => army.Position = behind);
+        foreach ((string part, float above, float aside) in ((string, float, float)[])[("name", -14, 20), ("walls", 10, 14), ("tower", 44, -20)])
+        {
+            foreach ((string sign, float height) in ((string, float)[])[("sign", 16), ("crown", 40)])
+            {
+                await ClickOn(behind, height);
+                Check(main.World.Selected == army && main.World.Plan is null && main.Place is null, $"a click on the {sign} of an army right behind a town means the army");
+            }
+
+            main.World.Focus(capital.Position);
+            await Click(main.World.ToScreen(capital.Position, above, aside));
+            Check(main.World.Plan?.Path.Destination == capital.Position && main.Place?.Id == capital.Id, $"a click on the {part} of a town means the town");
+        }
+
+        await Photograph("behind-the-town");
+        GridPoint beside = session.Truth.Map.Grid.Offset(behind, new GridPoint(2, -2));
+        await ClickOn(beside);
+        Check(main.World.Plan?.Path.Destination == beside, "a click beside them means the ground");
+    }
+
     private async Task WatchTheRival()
     {
         GameSession session = NewGame("Order");
@@ -146,7 +175,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Torus grid = session.Truth.Map.Grid;
         GridPoint place = RivalOf(session).Position;
         Squad[] strong = [.. Enumerable.Range(0, 12).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", level: 5))];
-        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = session.HumanPlayer, Position = grid.Offset(place, new GridPoint(2, 2)), Squads = [.. strong] }));
+        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = session.HumanPlayer, Position = grid.Offset(place, new GridPoint(4, 4)), Squads = [.. strong] }));
         await ClickOn(place);
         await Photograph("scout");
         int steps = 0;
@@ -441,9 +470,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("travellers-place");
 
         // Their signs stand side by side, so the second one reaches beyond the tile.
-        Vector2 middle = main.World.ToScreen(capital.Position);
-        float zoom = middle.Y - main.World.ToScreen(capital.Position, above: 1).Y;
-        await MoveMouse(middle + (new Vector2(54, 2) * zoom), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.ToScreen(capital.Position, above: -2, aside: 54), by: Vector2.One, held: 0);
         Check(main.World.Hint == "Mercenaries and a merchant", $"the map says who stays there when the mouse rests on the second sign, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
@@ -490,9 +517,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         main.World.Focus(tile);
-        await MoveMouse(main.World.ToScreen(tile), by: Vector2.One, held: 0);
+        Vector2 sign = main.World.ToScreen(tile, above: 8, aside: 32);
+        await MoveMouse(sign, by: Vector2.One, held: 0);
         Check(main.World.Hint == who, $"the map says who travels under the mouse, not \"{main.World.Hint}\"");
-        await ClickOn(tile);
+        await Click(sign);
         Check(main.Message.EndsWith($"{who} are there.", StringComparison.Ordinal), $"a click on travellers says who they are, not \"{main.Message}\"");
     }
 
@@ -621,7 +649,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await ClickOn(lair.Position);
         await Photograph("dangerous-lair");
         Arrange(session, lair.Guards.Clear);
-        await ClickOn(lair.Position);
+
+        // The name reaches over the tiles in front, but it belongs to the lair.
+        await ClickOn(lair.Position, above: -14);
         Check(session.View.ArtifactsOf(army.Squads) is [{ } artifact] && main.Message.Contains(artifact.Name), "a champion picks up what the lair held, and the player hears of it");
         await Photograph("artifact");
     }
@@ -680,41 +710,41 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("no-maps");
         await Choose("New map");
         await Photograph("new-map");
-        await Choose("Random world, 32");
+        await Choose("Random world, 64");
         await Press(Key.Escape);
         await Choose("Leave the editor");
         Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
         await Choose("Your own maps");
         await Choose("New map");
-        await Choose("Open grass, 32");
+        await Choose("Open grass, 64");
         EditorScreen editor = main.Editor!;
         Check(editor.IsOpen && ButtonNamed("Play").Disabled && !Directory.Exists(GameSession.OwnMaps), "a new map cannot be played, and leaves no file before it changes");
 
         // One stroke, with a quick move of the mouse that jumps over tiles.
         await Choose("Sea");
-        await ClickOn(new GridPoint(16, 16), release: false);
-        Check(SeaTiles() == 9, "the brush is three tiles wide");
-        Vector2 from = Shown.ToScreen(new GridPoint(16, 16));
-        Vector2 to = Shown.ToScreen(new GridPoint(22, 16));
+        await ClickOn(new GridPoint(32, 32), release: false);
+        Check(SeaTiles() == 21, "the brush is five tiles wide, without the corners");
+        Vector2 from = Shown.ToScreen(new GridPoint(32, 32));
+        Vector2 to = Shown.ToScreen(new GridPoint(44, 32));
         await MoveMouse(to, to - from, MouseButtonMask.Left);
-        Check(SeaTiles() == 27 && editor.Map.Rows[16][15..24] == new string(Sea, 9), "a stroke has no gaps");
+        Check(SeaTiles() == 81 && editor.Map.Rows[32][30..47] == new string(Sea, 17), "a stroke has no gaps");
         await Press(Key.Z, withCtrl: true);
         Check(SeaTiles() == 0, "one step back takes the whole stroke away");
         await Press(Key.Y, withCtrl: true);
-        Check(SeaTiles() == 27, "one step forward brings it back");
+        Check(SeaTiles() == 81, "one step forward brings it back");
 
         await Choose("Great Temple");
-        await ClickOn(new GridPoint(8, 10));
+        await ClickOn(new GridPoint(16, 20));
         await Pick("Order");
-        await ClickOn(new GridPoint(8, 12));
+        await ClickOn(new GridPoint(16, 24));
         await Choose("Another faction");
         await Photograph("another-faction");
         await Choose("Choose");
-        await ClickOn(new GridPoint(24, 24));
+        await ClickOn(new GridPoint(48, 48));
         await Choose("Brewing village");
-        await ClickOn(new GridPoint(10, 14));
-        await ClickOn(new GridPoint(12, 14));
-        await ClickOn(new GridPoint(12, 14), above: 10, MouseButton.Right);
+        await ClickOn(new GridPoint(20, 28));
+        await ClickOn(new GridPoint(24, 28));
+        await ClickOn(new GridPoint(24, 28), above: 10, MouseButton.Right);
         await Choose("Take it away");
         Check(editor.Map.Sites.Select(site => site.Name).SequenceEqual(["Great Temple", "Brewing village"]) && editor.Map.Starts.Count == 2, "places and starts stay where they were put, until they are taken away");
         await WaitUntil(() => !ButtonNamed("Play").Disabled);
@@ -761,7 +791,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
 
     private async Task ChangeAPlace(EditorScreen editor)
     {
-        await ClickOn(new GridPoint(10, 14), above: 10, MouseButton.Right);
+        await ClickOn(new GridPoint(20, 28), above: 10, MouseButton.Right);
         await WriteInto(Find<LineEdit>(main.Dialog).First(), "Old Mill");
         await WriteInto(Find<SpinBox>(main.Dialog).First().GetLineEdit(), "250");
         int guards = editor.Map.Sites[^1].Guards.Count;
@@ -774,13 +804,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         Check(mill.Guards.Count == guards + 1 && mill.Guards[^1].Unit == "base:unicorn", "the new guards are there");
 
         await Choose("Capital");
-        await ClickOn(new GridPoint(8, 12));
-        await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
+        await ClickOn(new GridPoint(16, 24));
+        await ClickOn(new GridPoint(16, 24), above: 10, MouseButton.Right);
         await Choose("Change Capital");
         await WriteInto(Find<LineEdit>(main.Dialog).First(), "Home");
         await Choose("Done");
         Check(editor.Map.Sites[^1].Name == "Home" && editor.Map.Starts.Count == 2, "a people can start in a town");
-        await ClickOn(new GridPoint(8, 12), above: 10, MouseButton.Right);
+        await ClickOn(new GridPoint(16, 24), above: 10, MouseButton.Right);
         Select(Find<OptionButton>(main.Dialog).Last(), "can lead them");
         await Photograph("change-start");
         await Choose("Done");
@@ -793,7 +823,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task PlanEvents(EditorScreen editor)
     {
         await Choose("Event");
-        await ClickOn(new GridPoint(8, 14));
+        await ClickOn(new GridPoint(16, 28));
         await WriteInto(Find<LineEdit>(main.Dialog).First(), "The old bridge");
         await Click(Find<TextEdit>(main.Dialog).Single().GetGlobalRect().GetCenter());
         await Write("A stranger waits for you");
@@ -802,21 +832,21 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Done");
         MapEvent bridge = editor.Map.Events.Single();
         Check(
-            bridge.Name == "The old bridge" && bridge.When == new EventCause(Within: 1) && bridge.Then == new EventEffect("A stranger waits for you", Gold: 75),
+            bridge.Name == "The old bridge" && bridge.When == new EventCause(Within: 2) && bridge.Then == new EventEffect("A stranger waits for you", Gold: 75),
             $"the event is what the form says, not {bridge}");
 
-        await ClickOn(new GridPoint(8, 18));
+        await ClickOn(new GridPoint(16, 36));
         await WriteInto(Find<LineEdit>(main.Dialog).First(), "The goal");
         Select(Find<OptionButton>(main.Dialog).First(), "only Order");
         Select(Find<OptionButton>(main.Dialog).ElementAt(4), "The old bridge");
         Select(Find<OptionButton>(main.Dialog).Last(), "is won");
         await Choose("Done");
-        await ClickOn(new GridPoint(8, 18), above: 10, MouseButton.Right);
+        await ClickOn(new GridPoint(16, 36), above: 10, MouseButton.Right);
         await Photograph("change-event");
         await Choose("Cancel");
         MapEvent goal = editor.Map.Events[^1];
         Check(
-            goal.When == new EventCause(Player: editor.Map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), Within: 1, After: bridge.Id)
+            goal.When == new EventCause(Player: editor.Map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), Within: 2, After: bridge.Id)
                 && goal.Then.Ending == EventEnding.Victory,
             $"one event can wait for another, not {goal}");
         await Photograph("events");
@@ -826,9 +856,9 @@ internal sealed class SmokeTest(Main main, string? pictures)
     {
         GameSession session = main.Session!;
         int gold = session.View.State.Players[session.HumanPlayer].Gold;
-        await ClickOn(new GridPoint(8, 15));
-        await ClickOn(new GridPoint(8, 15));
-        Check(session.HumanArmies.Single().Position == new GridPoint(8, 13) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
+        await ClickOn(new GridPoint(16, 30));
+        await ClickOn(new GridPoint(16, 30));
+        Check(session.HumanArmies.Single().Position == new GridPoint(16, 26) && main.Dialog.Visible, "the army stops where something happens, and the player reads what it is");
         await Photograph("event");
         await Choose("Continue");
         Check(main.IsPlayersTurn && session.View.State.Players[session.HumanPlayer].Gold == gold + 75, "then the player can go on, and has the gold");
@@ -849,8 +879,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.IsPlayersTurn);
         for (int order = 0; order < 2; order++)
         {
-            await ClickOn(new GridPoint(8, 17));
-            await ClickOn(new GridPoint(8, 17));
+            await ClickOn(new GridPoint(16, 34));
+            await ClickOn(new GridPoint(16, 34));
             if (order == 0)
             {
                 await Choose("Continue");
@@ -989,7 +1019,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)
         {
-            folder.WriteAs(MapEditor.Blank($"Many maps {number}", 32), before: null);
+            folder.WriteAs(MapEditor.Blank($"Many maps {number}", 64), before: null);
         }
 
         await Choose("Your own maps");
@@ -999,7 +1029,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Copy of First Steps");
         await Photograph("large-editor");
         await Choose("Event");
-        await ClickOn(new GridPoint(12, 14));
+        await ClickOn(new GridPoint(24, 28));
         await Photograph("large-event");
         await Choose("Cancel");
         Check(main.Editor!.Map.Events.Count == 0, "nothing is left of an event that nobody has planned");
@@ -1105,7 +1135,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             ]);
         });
         await ClickOn(army.Position, above: 30);
-        main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(1, 1)));
+        main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
         await Photograph("large-ways");
@@ -1327,9 +1357,13 @@ internal sealed class SmokeTest(Main main, string? pictures)
         session.RenewView();
     }
 
-    /// <summary>The tiles next to this one that an army could step onto and that hold no site.</summary>
+    /// <summary>
+    /// The tiles next to this one that an army could step onto and that hold no site. First come those of which the middle can be
+    /// seen when a place or an army stands here. The others lie straight behind it, or under its name.
+    /// </summary>
     private static IEnumerable<GridPoint> StepsFrom(Campaign campaign, GridPoint point) =>
         Torus.Directions.Where(direction => campaign.Map.CanStep(point, direction))
+            .OrderBy(direction => (direction.X, direction.Y) is (0, -1) or (-1, 0) or (1, -1) or (-1, 1) ? 0 : 1)
             .Select(direction => campaign.Map.Grid.Offset(point, direction))
             .Where(next => campaign.SiteAt(next) is null);
 

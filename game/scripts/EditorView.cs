@@ -36,8 +36,14 @@ internal sealed partial class EditorView : TileView
         get => _map;
         set
         {
+            // Every stroke of the brush makes a new map of the same size.
+            (int width, int height) = (value.Rows[0].Length, value.Rows.Count);
+            if (_map is null || (_grid.Width, _grid.Height) != (width, height))
+            {
+                _grid = new Torus(width, height);
+            }
+
             _map = value;
-            _grid = new Torus(value.Rows[0].Length, value.Rows.Count);
             _colors.Clear();
             _sites.Clear();
             _starts.Clear();
@@ -79,36 +85,41 @@ internal sealed partial class EditorView : TileView
 
     protected override Torus Grid => _grid;
 
+    protected override IEnumerable<GridPoint> Pointed => _brush;
+
     protected override Color ColorOf(GridPoint tile) => _colors[_map.Rows[tile.Y][tile.X]];
 
-    protected override void DrawOn(GridPoint tile, Vector2 centre)
-    {
-        if (_brush.Contains(tile))
-        {
-            DrawFrame(centre, Colors.White);
-        }
+    protected override bool IsEmpty(GridPoint tile) => !_sites.ContainsKey(tile) && !_starts.ContainsKey(tile) && !_events.ContainsKey(tile);
 
-        if (_sites.TryGetValue(tile, out MapSite? site))
+    protected override void DrawOn(Layer layer, GridPoint tile, Vector2 centre)
+    {
+        if (layer == Layer.Places && _sites.TryGetValue(tile, out MapSite? site))
         {
             DrawPlace(centre, _content.Places[site.Place].Kind, site.Name, new Color(Factions.ColorOfNobody), site.Guards.Count > 0 ? Colors.Crimson : Colors.Black);
         }
 
-        if (_starts.TryGetValue(tile, out MapStart? start))
+        if (layer == Layer.Armies && _starts.TryGetValue(tile, out MapStart? start))
         {
-            DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, hasLord: start.Squads.Any(squad => _content.Units[squad.Unit].Role == UnitRole.Champion));
-            DrawLabel(centre + new Vector2(0, 18), start.Faction.Name, 13, Colors.White);
+            DrawArmy(centre, start.Squads.Count, new Color(start.Faction.Color), Colors.Black, HasLord(start));
+            DrawName(centre, start.Faction.Name);
         }
 
-        if (_events.TryGetValue(tile, out MapEvent? planned))
+        if (layer == Layer.Armies && _events.TryGetValue(tile, out MapEvent? planned))
         {
             DrawSign(centre, "!", Colors.RebeccaPurple, Colors.White);
-            DrawLabel(centre + new Vector2(0, 18), planned.Name, 13, Colors.White);
+            DrawName(centre, planned.Name);
         }
     }
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        ((_starts.ContainsKey(tile) || _events.ContainsKey(tile)) && IsOnArmy(centre, point))
-            || (_sites.TryGetValue(tile, out MapSite? site) && IsOnPlace(centre, _content.Places[site.Place].Kind, point));
+    protected override bool IsCovered(Layer layer, GridPoint tile, Vector2 centre, Vector2 point) => layer switch
+    {
+        Layer.Places => _sites.TryGetValue(tile, out MapSite? site) && IsOnPlace(centre, _content.Places[site.Place].Kind, site.Name, point),
+        Layer.Armies => (_starts.TryGetValue(tile, out MapStart? start) && (IsOnArmy(centre, HasLord(start), point) || IsOnName(centre, start.Faction.Name, point)))
+            || (_events.TryGetValue(tile, out MapEvent? planned) && (IsOnArmy(centre, hasLord: false, point) || IsOnName(centre, planned.Name, point))),
+        _ => false,
+    };
+
+    private bool HasLord(MapStart start) => start.Squads.Any(squad => _content.Units[squad.Unit].Role == UnitRole.Champion);
 
     protected override void OnLeftClick(Vector2 at) => Touched?.Invoke(GroundAt(at), true);
 
@@ -132,6 +143,6 @@ internal sealed partial class EditorView : TileView
         _mouse = tile;
         _brush.Clear();
         _brush.UnionWith(_grid.TilesWithin(tile, _reach));
-        QueueRedraw();
+        MoveCursor();
     }
 }

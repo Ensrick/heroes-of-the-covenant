@@ -10,6 +10,10 @@ public partial class WorldView : TileView
     /// <summary>How much darker land is drawn that nobody watches at the moment.</summary>
     private const float Fog = 0.5f;
 
+    /// <summary>How much of its tile a step of the path fills, and the last one. They have to be seen on small tiles.</summary>
+    private const float StepScale = 0.45f;
+    private const float GoalScale = 0.95f;
+
     /// <summary>
     /// Signs of travellers stand side by side from here, right of the towers of a town, so that the army and the place on their
     /// tile stay readable.
@@ -27,6 +31,9 @@ public partial class WorldView : TileView
 
     /// <summary>Which tiles are on the path, and whether the army gets there this turn.</summary>
     private readonly Dictionary<GridPoint, bool> _steps = [];
+
+    /// <summary>What every terrain looks like, by the text that says so.</summary>
+    private readonly Dictionary<string, Color> _colors = [];
     private Army? _selected;
     private TravelPlan? _plan;
     private bool _showsWays;
@@ -35,6 +42,11 @@ public partial class WorldView : TileView
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
+
+    /// <summary>What stands on the tiles while the map is drawn. Asking the view for every single tile takes too long.</summary>
+    private Dictionary<GridPoint, Site> _sites = [];
+    private Dictionary<GridPoint, Army> _armies = [];
+    private ILookup<GridPoint, Traveller> _travellers = Enumerable.Empty<Traveller>().ToLookup(traveller => traveller.Position);
 
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
@@ -91,9 +103,16 @@ public partial class WorldView : TileView
 
     protected override Torus Grid => Session.View.Map.Grid;
 
+    protected override IEnumerable<GridPoint> Pointed => _hovered is { } tile ? [tile] : [];
+
     protected override Color ColorOf(GridPoint tile)
     {
-        Color color = new(Session.View.Map.TerrainAt(tile).Color);
+        string name = Session.View.Map.TerrainAt(tile).Color;
+        if (!_colors.TryGetValue(name, out Color color))
+        {
+            _colors[name] = color = new Color(name);
+        }
+
         return Session.View.IsInSight(tile) ? color : color.Darkened(Fog);
     }
 
@@ -101,47 +120,61 @@ public partial class WorldView : TileView
     {
         PlayerView view = Session.View;
         _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];
+        _sites = view.State.Sites.ToDictionary(site => site.Position);
+
+        // Those who march off to attack are on the tile of the others until that battle is over. One sign stands for all of them.
+        _armies = view.State.Armies.DistinctBy(army => army.Position).ToDictionary(army => army.Position);
+        _travellers = view.State.Travellers.ToLookup(traveller => traveller.Position);
         base._Draw();
     }
 
-    protected override void DrawOn(GridPoint tile, Vector2 centre)
+    protected override bool IsEmpty(GridPoint tile) =>
+        !_sites.ContainsKey(tile) && !_armies.ContainsKey(tile) && !_steps.ContainsKey(tile) && !_travellers.Contains(tile);
+
+    protected override void DrawOn(Layer layer, GridPoint tile, Vector2 centre)
     {
-        PlayerView view = Session.View;
+        switch (layer)
+        {
+            case Layer.Ground:
+                DrawOnGround(tile, centre);
+                break;
+            case Layer.Places when _sites.TryGetValue(tile, out Site? site):
+                // What is out of sight may not look like this any more.
+                bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
+                DrawPlace(
+                    centre, Session.View.PlaceOf(site).Kind, site.Name, Session.ColorOf(site.Owner), isDangerous ? Colors.Crimson : Colors.Black,
+                    Session.View.IsInSight(tile) || site.Owner == Session.View.Viewer ? 0 : Fog);
+                break;
+            case Layer.Armies:
+                if (_armies.TryGetValue(tile, out Army? army))
+                {
+                    DrawArmy(centre, army.Squads.Count, Session.ColorOf(army.Owner), army.Owner == Player.Nobody ? Colors.Crimson : Colors.Black, HasLord(army));
+                }
+
+                DrawTravellers(centre, _travellers[tile]);
+                break;
+        }
+    }
+
+    /// <summary>The path, and frames around the selected army and around places whose followers come to guard them.</summary>
+    private void DrawOnGround(GridPoint tile, Vector2 centre)
+    {
         if (_steps.TryGetValue(tile, out bool isThisTurn))
         {
             bool isLast = tile == Plan!.Path.Destination;
             Color color = isLast && Plan.EndsInBattle ? Colors.Crimson : isThisTurn ? Colors.White : Colors.DimGray;
-            DrawDiamond(centre, isLast ? 0.6f : 0.3f, color with { A = 0.85f });
+            DrawDiamond(centre, isLast ? GoalScale : StepScale, color with { A = 0.85f });
         }
 
-        if (view.SiteAt(tile) is { } site)
+        if (_sites.TryGetValue(tile, out Site? site) && _stays.Contains(site.Id))
         {
-            if (_stays.Contains(site.Id))
-            {
-                DrawStayFrame(centre, Session.ColorOf(view.Viewer));
-            }
-
-            // What is out of sight may not look like this any more.
-            bool isDangerous = site.Guards.Count > 0 && site.Owner != Session.HumanPlayer;
-            DrawPlace(
-                centre, view.PlaceOf(site).Kind, site.Name, Session.ColorOf(site.Owner), isDangerous ? Colors.Crimson : Colors.Black,
-                view.IsInSight(tile) || site.Owner == view.Viewer ? 0 : Fog);
+            DrawStayFrame(centre, Session.ColorOf(Session.View.Viewer));
         }
 
-        if (view.ArmyAt(tile) is { } army)
+        if (_armies.TryGetValue(tile, out Army? army) && army.Id == Selected?.Id)
         {
-            if (army.Id == Selected?.Id)
-            {
-                DrawFrame(centre, Colors.White);
-            }
-
-            bool isWild = army.Owner == Player.Nobody;
-            DrawArmy(
-                centre, army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black,
-                hasLord: !isWild && army.Squads.Exists(squad => squad.Id == view.State.Players[army.Owner].Lord));
+            DrawFrame(centre, Colors.White);
         }
-
-        DrawTravellers(centre, view.TravellersOn(tile));
     }
 
     /// <summary>The ways of followers if they show, and above all of it who travels on the tile under the mouse.</summary>
@@ -189,7 +222,7 @@ public partial class WorldView : TileView
         }
     }
 
-    /// <summary>Only a change of who is under the mouse changes the map.</summary>
+    /// <summary>Only a change of who is under the mouse changes the map. The frame around the tile lies above it.</summary>
     protected override void OnMove(Vector2 before, Vector2 now, bool isDown)
     {
         _mouse = now;
@@ -198,6 +231,7 @@ public partial class WorldView : TileView
         {
             string hint = Hint;
             _hovered = tile;
+            MoveCursor();
             if (hint.Length > 0 || Hint.Length > 0)
             {
                 QueueRedraw();
@@ -205,10 +239,16 @@ public partial class WorldView : TileView
         }
     }
 
-    protected override bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point) =>
-        (Session.View.ArmyAt(tile) is not null && IsOnArmy(centre, point))
-            || (Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, point))
-            || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point);
+    protected override bool IsCovered(Layer layer, GridPoint tile, Vector2 centre, Vector2 point) => layer switch
+    {
+        Layer.Places => Session.View.SiteAt(tile) is { } site && IsOnPlace(centre, Session.View.PlaceOf(site).Kind, site.Name, point),
+        Layer.Armies => (Session.View.ArmyAt(tile) is { } army && IsOnArmy(centre, HasLord(army), point))
+            || IsOnTravellers(centre, Session.View.TravellersOn(tile).Count, point),
+        _ => false,
+    };
+
+    private bool HasLord(Army army) =>
+        army.Owner != Player.Nobody && army.Squads.Exists(squad => squad.Id == Session.View.State.Players[army.Owner].Lord);
 
     /// <summary>The signs of travellers reach into the tiles around theirs.</summary>
     private static bool IsOnTravellers(Vector2 centre, int travellers, Vector2 point) => travellers > 0
@@ -228,7 +268,7 @@ public partial class WorldView : TileView
     /// Placeholder signs, side by side: a pennant on a pole for a band of mercenaries, and a sack for a merchant. Whoever sees the
     /// tile sees them, on the way and where they stay.
     /// </summary>
-    private void DrawTravellers(Vector2 centre, IReadOnlyList<Traveller> travellers)
+    private void DrawTravellers(Vector2 centre, IEnumerable<Traveller> travellers)
     {
         Vector2 foot = centre + new Vector2(TravellersX, TravellersY);
         foreach (Traveller traveller in travellers)

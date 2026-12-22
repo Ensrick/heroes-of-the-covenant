@@ -10,11 +10,27 @@ namespace Covenant.Game;
 /// </summary>
 public abstract partial class TileView : Node2D
 {
-    private const int TileWidth = 96;
-    private const int TileHeight = 48;
+    private const int TileWidth = 48;
+    private const int TileHeight = 24;
     private const float ScrollSpeed = 900;
     private const float FastestZoom = 2.5f;
     private const float ArmyRadius = 18;
+
+    /// <summary>
+    /// Places, armies and signs are several tiles wide and high, whatever they stand on. The middle of the tile of anything that
+    /// covers a point, or shows there, lies no further away than this to the side, for long names, and up or down, for towers.
+    /// </summary>
+    private const float ReachAside = 160;
+    private const float ReachUp = 64;
+
+    /// <summary>How wide a frame is that goes around something that stands on a tile, and one around the tile itself.</summary>
+    private const float FrameWidth = 92;
+    private const float StayFrameWidth = 77;
+    private const float TileFrameWidth = TileWidth * 0.95f;
+
+    /// <summary>Names stand this far below the middle of their tile.</summary>
+    private const float NameDepth = 18;
+    private const int NameSize = 13;
 
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
@@ -43,11 +59,25 @@ public abstract partial class TileView : Node2D
     private static readonly Vector2[] Towers =
         [new(-6, 0), new(-6, -16), new(4, -16), new(4, -7), new(11, -7), new(11, -25), new(23, -25), new(23, -7), new(30, -7), new(30, -16), new(40, -16), new(40, 0)];
 
+    /// <summary>The two triangles between the corners of a <see cref="Diamond"/>.</summary>
+    private static readonly int[] TrianglesOfDiamond = [0, 1, 2, 0, 2, 3];
+
+    private readonly Node2D _cursor = new();
     private Vector2 _camera;
     private float _zoom = 1;
     private float _dragged;
 
+    protected TileView()
+    {
+        // It is a node of its own, so that not all of the world has to be drawn again whenever the mouse moves.
+        AddChild(_cursor);
+        _cursor.Draw += DrawCursor;
+    }
+
     protected abstract Torus Grid { get; }
+
+    /// <summary>The tiles that a click would mean. They get a frame, because the ground does not show where one tile ends.</summary>
+    protected abstract IEnumerable<GridPoint> Pointed { get; }
 
     public void Focus(GridPoint point)
     {
@@ -55,9 +85,9 @@ public abstract partial class TileView : Node2D
         QueueRedraw();
     }
 
-    /// <summary>Where a tile is on the screen, or a point this far above its middle.</summary>
-    public Vector2 ToScreen(GridPoint point, float above = 0) =>
-        ((NearestCentreOf(point) - new Vector2(0, above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
+    /// <summary>Where a tile is on the screen, or a point this far above its middle and to the right of it.</summary>
+    public Vector2 ToScreen(GridPoint point, float above = 0, float aside = 0) =>
+        ((NearestCentreOf(point) + new Vector2(aside, -above) - _camera) * _zoom) + (GetViewportRect().Size / 2);
 
     public override void _Process(double delta)
     {
@@ -109,34 +139,38 @@ public abstract partial class TileView : Node2D
         _zoom = Math.Max(_zoom, SmallestZoom());
         Vector2 size = GetViewportRect().Size;
         DrawSetTransform((size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
-        List<Vector2I> cells = VisibleCells(size);
-        foreach (Vector2I cell in cells)
+        Vector2 half = size / 2 / _zoom;
+        List<(GridPoint Tile, Vector2 Centre)> tiles = DrawGround(CellsWithin(_camera - half, _camera + half));
+        foreach (Layer layer in Enum.GetValues<Layer>())
         {
-            // A slight checker pattern makes single tiles readable without grid lines.
-            Color color = ColorOf(Grid.Wrap(cell.X, cell.Y));
-            DrawDiamond(CentreOf(cell), 1, ((cell.X + cell.Y) & 1) == 0 ? color : color.Darkened(0.05f));
-        }
-
-        foreach (Vector2I cell in cells)
-        {
-            DrawOn(Grid.Wrap(cell.X, cell.Y), CentreOf(cell));
+            foreach ((GridPoint tile, Vector2 centre) in tiles)
+            {
+                DrawOn(layer, tile, centre);
+            }
         }
 
         DrawOnTop();
+        _cursor.QueueRedraw();
     }
 
     protected abstract Color ColorOf(GridPoint tile);
 
-    /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
-    protected abstract void DrawOn(GridPoint tile, Vector2 centre);
+    /// <summary>Whether there is nothing on a tile but its ground.</summary>
+    protected abstract bool IsEmpty(GridPoint tile);
+
+    /// <summary>Draws what a tile holds of one layer. Tiles in front come later, and those that are <see cref="IsEmpty">empty</see> not at all.</summary>
+    protected abstract void DrawOn(Layer layer, GridPoint tile, Vector2 centre);
 
     /// <summary>Draws what lies in front of everything that stands on the tiles.</summary>
     protected virtual void DrawOnTop()
     {
     }
 
-    /// <summary>Whether something that stands on this tile covers the point.</summary>
-    protected abstract bool IsCovered(GridPoint tile, Vector2 centre, Vector2 point);
+    /// <summary>Whether something of this layer that stands on this tile covers the point.</summary>
+    protected abstract bool IsCovered(Layer layer, GridPoint tile, Vector2 centre, Vector2 point);
+
+    /// <summary>Draws the frames around the <see cref="Pointed"/> tiles again, and nothing else.</summary>
+    protected void MoveCursor() => _cursor.QueueRedraw();
 
     protected abstract void OnLeftClick(Vector2 at);
 
@@ -160,36 +194,51 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>
-    /// The tile that a click means. Armies and sites are drawn taller than their tile, so they cover a part
-    /// of the three tiles behind them. What stands beside the middle of its tile can also reach into the two tiles to the right
-    /// of it.
+    /// The tile that a click means. Armies, places and their names are drawn larger than a tile, so what covers the point may
+    /// stand on another one. Whatever is drawn last lies in front.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
-        GridPoint ground = CellAt(point);
-        foreach ((int x, int y) in ((int, int)[])[(1, 1), (1, 0), (0, 1), (0, 0), (-1, 1), (-1, 0)])
+        List<Vector2I> cells = CellsWithin(point, point);
+        cells.Reverse();
+        foreach (Layer layer in Enum.GetValues<Layer>().Reverse())
         {
-            GridPoint near = new(ground.X + x, ground.Y + y);
-            if (IsCovered(Grid.Wrap(near), CentreOf(new Vector2I(near.X, near.Y)), point))
+            foreach (Vector2I cell in cells)
             {
-                return Grid.Wrap(near);
+                GridPoint tile = Grid.Wrap(cell.X, cell.Y);
+                if (IsCovered(layer, tile, CentreOf(cell), point))
+                {
+                    return tile;
+                }
             }
         }
 
-        return Grid.Wrap(ground);
+        return Grid.Wrap(CellAt(point));
     }
 
-    protected static bool IsOnArmy(Vector2 tile, Vector2 point) => ArmyCentre(tile).DistanceTo(point) <= ArmyRadius;
+    /// <param name="hasLord">See <see cref="DrawArmy"/>.</param>
+    protected static bool IsOnArmy(Vector2 tile, bool hasLord, Vector2 point) =>
+        ArmyCentre(tile).DistanceTo(point) <= ArmyRadius || (hasLord && Geometry2D.IsPointInPolygon(point, CrownOn(tile)));
 
-    protected static bool IsOnPlace(Vector2 tile, PlaceKind kind, Vector2 point) =>
-        SiteBox(tile).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(tile, kind));
+    protected static bool IsOnPlace(Vector2 tile, PlaceKind kind, string name, Vector2 point) =>
+        SiteBox(tile).HasPoint(point) || Geometry2D.IsPointInPolygon(point, Roof(tile, kind)) || IsOnName(tile, name, point);
 
-    protected void DrawDiamond(Vector2 centre, float scale, Color color) => DrawColoredPolygon(Diamond(centre, scale), color);
+    /// <summary>Whether a name covers the point, see <see cref="DrawName"/>.</summary>
+    protected static bool IsOnName(Vector2 tile, string name, Vector2 point)
+    {
+        Font font = ThemeDB.FallbackFont;
+        float width = font.GetStringSize(name, fontSize: NameSize).X;
+        float ascent = font.GetAscent(NameSize);
+        return new Rect2(tile + new Vector2(-width / 2, NameDepth - ascent), new Vector2(width, ascent + font.GetDescent(NameSize))).HasPoint(point);
+    }
 
+    protected void DrawDiamond(Vector2 centre, float scale, Color color) => DrawColoredPolygon(Diamond(centre, TileWidth * scale), color);
+
+    /// <summary>A frame on the ground around whoever stands on a tile.</summary>
     protected void DrawFrame(Vector2 centre, Color color)
     {
-        Vector2[] diamond = Diamond(centre, 0.95f);
+        Vector2[] diamond = Diamond(centre, FrameWidth);
         DrawPolyline([.. diamond, diamond[0]], color, 3);
     }
 
@@ -207,8 +256,13 @@ public abstract partial class TileView : Node2D
 
         DrawRect(box, fill);
         DrawRect(box, edge, filled: false, width: 2);
-        DrawLabel(centre + new Vector2(0, 18), name, 13, Colors.White.Darkened(fog / 2));
+        DrawName(centre, name, fog);
     }
+
+    /// <summary>The name of what stands on a tile, below it.</summary>
+    /// <param name="fog">See <see cref="DrawPlace"/>.</param>
+    protected void DrawName(Vector2 centre, string name, float fog = 0) =>
+        DrawLabel(centre + new Vector2(0, NameDepth), name, NameSize, Colors.White.Darkened(fog / 2));
 
     /// <param name="hasLord">Gives it a crown.</param>
     protected void DrawArmy(Vector2 centre, int squads, Color fill, Color edge, bool hasLord)
@@ -216,8 +270,7 @@ public abstract partial class TileView : Node2D
         DrawSign(centre, squads.ToString(System.Globalization.CultureInfo.InvariantCulture), fill, edge);
         if (hasLord)
         {
-            Vector2 brow = ArmyCentre(centre) - new Vector2(0, ArmyRadius - 3);
-            Vector2[] crown = [.. Crown.Select(point => brow + point)];
+            Vector2[] crown = CrownOn(centre);
             DrawColoredPolygon(crown, Colors.Gold);
             DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
         }
@@ -257,10 +310,10 @@ public abstract partial class TileView : Node2D
         }
     }
 
-    /// <summary>A frame around a tile, for those who stay on it. It goes under what stands there, so that the name stays readable.</summary>
+    /// <summary>A frame on the ground around a place, for those who stay there.</summary>
     protected void DrawStayFrame(Vector2 centre, Color color)
     {
-        Vector2[] diamond = Diamond(centre, 0.8f);
+        Vector2[] diamond = Diamond(centre, StayFrameWidth);
         DrawPolyline([.. diamond, diamond[0]], Colors.Black, 6);
         DrawPolyline([.. diamond, diamond[0]], color, 3);
     }
@@ -345,6 +398,12 @@ public abstract partial class TileView : Node2D
 
     private static Vector2 ArmyCentre(Vector2 tile) => tile - new Vector2(0, 16);
 
+    private static Vector2[] CrownOn(Vector2 tile)
+    {
+        Vector2 brow = ArmyCentre(tile) - new Vector2(0, ArmyRadius - 3);
+        return [.. Crown.Select(point => brow + point)];
+    }
+
     private static Rect2 SiteBox(Vector2 tile) => new(tile - new Vector2(17, 30), new Vector2(34, 32));
 
     /// <summary>A roof tells places that are worth owning from lairs, which have none. That of a temple is higher than that of a village, and a town has towers.</summary>
@@ -360,12 +419,61 @@ public abstract partial class TileView : Node2D
         return [.. outline.Select(point => SiteBox(tile).Position + point)];
     }
 
-    private static Vector2[] Diamond(Vector2 centre, float scale)
+    private static Vector2[] Diamond(Vector2 centre, float width)
     {
         // Half a pixel of overlap hides hairline gaps between neighbours.
-        float x = (TileWidth * scale / 2) + 0.5f;
-        float y = (TileHeight * scale / 2) + 0.5f;
+        float x = (width / 2) + 0.5f;
+        float y = (width / 4) + 0.5f;
         return [centre + new Vector2(0, -y), centre + new Vector2(x, 0), centre + new Vector2(0, y), centre + new Vector2(-x, 0)];
+    }
+
+    /// <summary>
+    /// The land itself, in one go, because drawing one tile after the other takes too long when most of a large world is on the
+    /// screen. Tiles of the same land look the same, so that it reads as land and not as a board.
+    /// </summary>
+    /// <returns>The tiles that hold something else to draw, and where they are.</returns>
+    private List<(GridPoint Tile, Vector2 Centre)> DrawGround(List<Vector2I> cells)
+    {
+        List<(GridPoint Tile, Vector2 Centre)> others = [];
+        Vector2[] corners = new Vector2[cells.Count * 4];
+        Color[] colors = new Color[corners.Length];
+        int[] triangles = new int[cells.Count * TrianglesOfDiamond.Length];
+        ReadOnlySpan<Vector2> diamond = Diamond(Vector2.Zero, TileWidth);
+        for (int cell = 0; cell < cells.Count; cell++)
+        {
+            GridPoint tile = Grid.Wrap(cells[cell].X, cells[cell].Y);
+            Vector2 centre = CentreOf(cells[cell]);
+            int first = cell * 4;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                corners[first + corner] = centre + diamond[corner];
+            }
+
+            for (int index = 0; index < TrianglesOfDiamond.Length; index++)
+            {
+                triangles[(cell * TrianglesOfDiamond.Length) + index] = first + TrianglesOfDiamond[index];
+            }
+
+            Array.Fill(colors, ColorOf(tile), first, 4);
+            if (!IsEmpty(tile))
+            {
+                others.Add((tile, centre));
+            }
+        }
+
+        RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), triangles, corners, colors);
+        return others;
+    }
+
+    /// <summary>The frames around the <see cref="Pointed"/> tiles.</summary>
+    private void DrawCursor()
+    {
+        _cursor.DrawSetTransform((GetViewportRect().Size / 2) - (_camera * _zoom), 0, Vector2.One * _zoom);
+        foreach (GridPoint tile in Pointed)
+        {
+            Vector2[] diamond = Diamond(NearestCentreOf(tile), TileFrameWidth);
+            _cursor.DrawPolyline([.. diamond, diamond[0]], Colors.White with { A = 0.7f }, 2);
+        }
     }
 
     private Vector2 ToWorld(Vector2 screen) => ((screen - (GetViewportRect().Size / 2)) / _zoom) + _camera;
@@ -393,14 +501,13 @@ public abstract partial class TileView : Node2D
         return Math.Max(diagonal, straight) * 1.05f;
     }
 
-    private List<Vector2I> VisibleCells(Vector2 size)
+    /// <summary>All cells of which something may show between two points, those in front last.</summary>
+    private static List<Vector2I> CellsWithin(Vector2 topLeft, Vector2 bottomRight)
     {
-        // One extra ring, so that tall things just off screen still show.
-        Vector2 half = (size / 2 / _zoom) + new Vector2(TileWidth, TileHeight * 2);
-        int top = Mathf.FloorToInt((_camera.Y - half.Y) * 2 / TileHeight);
-        int bottom = Mathf.CeilToInt((_camera.Y + half.Y) * 2 / TileHeight);
-        int left = Mathf.FloorToInt((_camera.X - half.X) * 2 / TileWidth);
-        int right = Mathf.CeilToInt((_camera.X + half.X) * 2 / TileWidth);
+        int top = Mathf.FloorToInt((topLeft.Y - ReachUp) * 2 / TileHeight);
+        int bottom = Mathf.CeilToInt((bottomRight.Y + ReachUp) * 2 / TileHeight);
+        int left = Mathf.FloorToInt((topLeft.X - ReachAside) * 2 / TileWidth);
+        int right = Mathf.CeilToInt((bottomRight.X + ReachAside) * 2 / TileWidth);
         List<Vector2I> cells = [];
         for (int sum = top; sum <= bottom; sum++)
         {
