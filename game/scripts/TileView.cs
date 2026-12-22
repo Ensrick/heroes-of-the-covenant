@@ -278,20 +278,26 @@ public abstract partial class TileView : Node2D
 
     /// <summary>
     /// The tile that a click means. Places and armies are drawn larger than their tile, so a click on any part of them that shows
-    /// means them: armies first, because they are drawn in front of all places, and of several the one in front.
+    /// means them: armies first, because they are drawn in front of all places, and of several
+    /// the one closest to it, or in front of the others.
     /// </summary>
     protected GridPoint TileAt(Vector2 screen)
     {
         Vector2 point = ToWorld(screen);
         foreach (Depth depth in (Depth[])[Depth.Sign, Depth.Figure, Depth.Place])
         {
-            if (_things.FindLastIndex(thing => IsOn(thing, depth, point)) is >= 0 and int hit)
+            Thing[] hits = [.. _things.Where(thing => IsOn(thing, depth, point)).Reverse()];
+            if (hits.Length > 0)
             {
-                return _things[hit].Tile;
+                return hits.MinBy(thing => depth == Depth.Figure ? AsideOf(thing) : 0).Tile;
             }
         }
 
         return Grid.Wrap(CellAt(point));
+
+        // How far to the side of a figure the point is, in steps so large that figures right behind each other are the same.
+        int AsideOf(Thing thing) => _boxes[thing.Boxes.From..thing.Boxes.To].Where(box => box.Depth == Depth.Figure)
+            .Select(box => (int)(Math.Abs(box.Box.GetCenter().X - point.X) / (ArmyHalfWidth / 3))).DefaultIfEmpty(int.MaxValue).Min();
     }
 
     private bool IsOn(Thing thing, Depth depth, Vector2 point)
