@@ -882,7 +882,7 @@
         "turn": 2
       },
       "then": {
-        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. The new troops form an army there, ready for orders: right-click your lord's army, and they join it."
+        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army then, and they join it."
       },
       "isLesson": true
     },
@@ -924,7 +924,7 @@
         "holdsAny": "village"
       },
       "then": {
-        "message": "New followers come to your villages. They work, stand guard and become recruits, and more of them come when you own more places. Click a village with the left button, and then Followers, to see what they do."
+        "message": "New followers come to your villages. They work, stand guard and become recruits, and more of them come when you own more places. Click a village with the left button, and then Followers, to see their work."
       },
       "isLesson": true
     },
@@ -979,7 +979,7 @@
         "turn": 2
       },
       "then": {
-        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. The new troops form an army there, ready for orders: right-click your lord's army, and they join it."
+        "message": "Every town raises one squad per turn. Click your Capital with the left button, and then Recruit. Without an army in the town they form a new one: right-click your lord's army then, and they join it."
       },
       "isLesson": true
     },
@@ -1021,7 +1021,7 @@
         "holdsAny": "village"
       },
       "then": {
-        "message": "New followers come to your villages. They work, stand guard and become recruits, and more of them come when you own more places. Click a village with the left button, and then Followers, to see what they do."
+        "message": "New followers come to your villages. They work, stand guard and become recruits, and more of them come when you own more places. Click a village with the left button, and then Followers, to see their work."
       },
       "isLesson": true
     },

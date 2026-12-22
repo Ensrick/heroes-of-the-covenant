@@ -53,6 +53,21 @@ public partial class Main
             yield return victory;
         }
 
+        Site[] prey = [.. others.Where(site => _world.DangerAt(site.Position) == Danger.Weaker)];
+        if (prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
+        {
+            named.Add(strong.Id);
+            yield return new TurnRow(
+                TurnRowKind.Goal,
+                $"Grow strong for: {strong.Name}",
+                "You know of no place whose guards are weaker than your army, and this is the closest one. Recruit in your town, and let armies join each other."
+                    + (view.PlaceOf(strong).Kind is PlaceKind.Temple or PlaceKind.Village or PlaceKind.Hamlet ? $"\n{Pays(strong)}" : string.Empty),
+                () => ShowPlace(strong))
+            {
+                Detail = Against(view.StrengthOf(view.DefendersAt(strong.Position))),
+            };
+        }
+
         foreach ((PlaceKind kind, string take, string? find, string hint) in ((PlaceKind, string, string?, string)[])
         [
             (PlaceKind.Temple, "Free a temple", "Look for a temple", WhoJoinsAtTemples()),
@@ -75,8 +90,10 @@ public partial class Main
 
             if (Array.Find(others, site => view.PlaceOf(site).Kind == kind) is { } closest)
             {
-                named.Add(closest.Id);
-                yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {StrengthsAt(closest)}", () => ShowPlace(closest));
+                if (named.Add(closest.Id))
+                {
+                    yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {StrengthsAt(closest)}", () => ShowPlace(closest));
+                }
             }
             else if (find is not null)
             {
@@ -84,22 +101,9 @@ public partial class Main
             }
         }
 
-        Site[] prey = [.. others.Where(site => _world.DangerAt(site.Position) == Danger.Weaker)];
         foreach (Site site in prey.Where(site => !named.Contains(site.Id)).Take(MostPrey))
         {
             yield return new TurnRow(TurnRowKind.Goal, $"Weaker than you: {site.Name}", $"As far as you know, your army is stronger than whoever is there. {StrengthsAt(site)}", () => ShowPlace(site));
-        }
-
-        if (prey.Length == 0 && Array.Find(others, site => !named.Contains(site.Id) && _world.DangerAt(site.Position) != Danger.None) is { } strong)
-        {
-            yield return new TurnRow(
-                TurnRowKind.Goal,
-                $"Grow strong for: {strong.Name}",
-                "You know of no place whose guards are weaker than your army, and this is the closest one. Recruit in your town, and let armies join each other.",
-                () => ShowPlace(strong))
-            {
-                Detail = Against(view.StrengthOf(view.DefendersAt(strong.Position))),
-            };
         }
     }
 
@@ -148,14 +152,15 @@ public partial class Main
             return null;
         }
 
-        BuildingDef next = StillToBuild(first, town)[0];
+        List<BuildingDef> way = StillToBuild(first, town);
+        BuildingDef next = way[0];
         string district = _session.Content.Districts[goal.District].Name;
         return new TurnRow(
             TurnRowKind.Goal,
-            $"Creatures need: {goal.Name}",
+            "Call magical creatures",
             $"A temple alone calls nobody. The {first.Name} joins you there once the {goal.Name} stands in a town of yours."
                 + (next == goal ? string.Empty : $" The {next.Name} has to stand first.")
-                + $"\nA click opens {district} of {town.Name}.",
+                + $" It costs {EffectText.Gold(next.Price)} gold.\nA click opens the {district} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -163,7 +168,7 @@ public partial class Main
                 _townScreen.Choose(goal.District);
             })
         {
-            Detail = $"{(next == goal ? "Build it" : $"First {next.Name}")} in {town.Name}, {EffectText.Gold(next.Price)} gold",
+            Detail = next == goal ? $"Build: {goal.Name}" : $"{next.Name}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
         };
     }
 
@@ -211,7 +216,7 @@ public partial class Main
             return null;
         }
 
-        string howMany = left.Length == all.Length ? $"{left.Length} rivals left" : $"{left.Length} of {all.Length} rivals left";
+        string howMany = left.Length == 1 ? "1 rival left" : $"{left.Length} rivals left";
         if (capital is not null)
         {
             string where = $"{capital.Name} of {_session.NameOf(capital.Owner)}";
@@ -222,7 +227,7 @@ public partial class Main
                 $"{HowToWin}\n{(view.IsInSight(capital.Position) ? "You see who guards it right now." : $"You saw who guards it on turn {view.SeenOn(capital)}. Others may have come since then.")}",
                 () => ShowPlace(capital))
             {
-                Detail = all.Length == 1 ? Against(theirs) : $"{theirs}, {(_world.StrengthOfAttack is { } ours ? $"yours {ours}" : "you have no army")}. {howMany}",
+                Detail = all.Length == 1 ? Against(theirs) : $"Strength {theirs}, yours {_world.StrengthOfAttack ?? 0}. {howMany}",
             };
         }
 

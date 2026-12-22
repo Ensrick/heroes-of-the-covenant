@@ -2491,8 +2491,8 @@ public partial class Main : Node
         (Goods away, Goods atHome) = (view.NeedsWithArmies(player, areAway: true), view.NeedsWithArmies(player, areAway: false));
         _gold.TooltipText = $"Gold: every turn your places pay {income} gold, and your goods {(net < income ? "cost" : "bring")} {Math.Abs(net - income)}."
             + (away == atHome ? string.Empty
-                : $"\nArmies need goods: {100 - (_session.Content.Rules.Garrisons.ArmyNeeds / 100)}% less while they stay at a town, village, temple or hamlet of yours."
-                    + $" With all of them there you get {Signed(view.NetIncomeWithArmies(player, areAway: false))} gold per turn, and with all of them away {Signed(view.NetIncomeWithArmies(player, areAway: true))}. Now it is {Signed(net)}.")
+                : $"\nArmies need {100 - (_session.Content.Rules.Garrisons.ArmyNeeds / 100)}% less food and other goods while they stay at a town, village, temple or hamlet of yours."
+                    + $"\nAll armies there: {Signed(view.NetIncomeWithArmies(player, areAway: false))} gold per turn\nAll armies away: {Signed(view.NetIncomeWithArmies(player, areAway: true))} gold per turn\nRight now: {Signed(net)}")
             + (deal > 0 ? $"\nA merchant trades with you at better prices for {deal} more {(deal == 1 ? "turn" : "turns")}." : string.Empty);
         (Goods yields, Goods needs) = (view.YieldsOf(player), view.NeedsOf(player));
         TradeRules rules = view.TradeRulesOf(player);
@@ -2501,7 +2501,7 @@ public partial class Main : Node
         ShowGood(_armaments, "Armaments", "Armaments are weapons and armour.", yields.Armaments, needs.Armaments, Compared(atHome.Armaments, away.Armaments));
         ShowGood(_crystal, "Crystal", "Crystal is for champions, magical creatures and the mages' guild.", yields.Crystal, needs.Crystal, Compared(atHome.Crystal, away.Crystal));
 
-        static string Compared(int atHome, int away) => atHome == away ? string.Empty : $"\nWith all armies at places of yours you need {atHome}, with all of them away {away}.";
+        static string Compared(int atHome, int away) => atHome == away ? string.Empty : $"\nWith all armies at places of yours you need {atHome}, and with all of them away {away}.";
 
         void ShowGood(SignLabel label, string name, string use, int made, int needed, string compared)
         {

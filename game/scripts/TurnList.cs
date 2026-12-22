@@ -30,6 +30,9 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
 
     /// <summary>Whether it stays in sight, however long the list is, and also while the list is folded away.</summary>
     public bool IsPinned => Kind is TurnRowKind.Danger or TurnRowKind.Victory;
+
+    /// <summary>The same in one line. Its explanation says what the second one did.</summary>
+    public TurnRow Shortened => Detail.Length == 0 ? this : this with { Detail = string.Empty, Hint = $"{Text}\n{Detail}\n{Hint}" };
 }
 
 /// <summary>
@@ -40,7 +43,7 @@ internal sealed partial class TurnList : PanelContainer
 {
     /// <summary>More of them at once would be a wall of text.</summary>
     private const int MostRows = 6;
-    private const int RowWidth = 268;
+    private const int RowWidth = 276;
     private const int RowHeight = 24;
 
     /// <summary>How much higher a row is with a second line.</summary>
@@ -133,14 +136,18 @@ internal sealed partial class TurnList : PanelContainer
 
         // Around the rows are the frame, and the title above them if there is one.
         float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
-        List<int> shown = [.. !isFolded || _isOpen ? RowsWithin(room) : PinnedWithin(room)];
+        bool isClosed = isFolded && !_isOpen;
+
+        // An army in sight and how to win can need more room than there is. Then their second lines go first.
+        bool isShort = isClosed && _rows.Where(row => row.IsPinned).Sum(HeightOf) > room;
+        List<int> shown = [.. isClosed ? PinnedWithin(room, isShort) : RowsWithin(room)];
         foreach (int row in shown)
         {
-            _lines.AddChild(new RowButton(_rows[row], () => _rows[row].Pressed?.Invoke(), () => _rows[row].Hide?.Invoke()));
+            _lines.AddChild(new RowButton(isShort ? _rows[row].Shortened : _rows[row], () => _rows[row].Pressed?.Invoke(), () => _rows[row].Hide?.Invoke()));
         }
 
-        float height = shown.Sum(row => HeightOf(_rows[row]));
-        if (shown.Count < _rows.Count && (!isFolded || _isOpen))
+        float height = shown.Sum(row => HeightOf(isShort ? _rows[row].Shortened : _rows[row]));
+        if (shown.Count < _rows.Count && !isClosed)
         {
             TurnRow more = new(TurnRowKind.Goal, $"and {_rows.Count - shown.Count} more", string.Join('\n', _rows.Where((_, row) => !shown.Contains(row)).Select(row => row.Text)), ShowAll);
             _lines.AddChild(new RowButton(more, ShowAll, () => { }));
@@ -174,10 +181,11 @@ internal sealed partial class TurnList : PanelContainer
     }
 
     /// <summary>What stays in sight while the list is folded away. If there is no room for all of it, how to win is worth the most.</summary>
-    private IEnumerable<int> PinnedWithin(float room)
+    /// <param name="isShort">Whether they show without their second lines.</param>
+    private IEnumerable<int> PinnedWithin(float room, bool isShort)
     {
         int[] pinned = [.. Enumerable.Range(0, _rows.Count).Where(row => _rows[row].IsPinned)];
-        return pinned.Where((_, number) => pinned[number..].Sum(row => HeightOf(_rows[row])) <= room);
+        return pinned.Where((_, number) => pinned[number..].Sum(row => HeightOf(isShort ? _rows[row].Shortened : _rows[row])) <= room);
     }
 
     private void ShowAll()
