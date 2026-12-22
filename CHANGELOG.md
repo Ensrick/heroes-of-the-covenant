@@ -35,7 +35,7 @@ and maps carry their own format versions.
 - A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
-- Whoever can be recruited, hired, set on guard or made a lord is shown beside the price.
+- Whoever can be recruited, hired, set on guard or made a lord is shown on the button.
 - The squads of an army are cards with a figure, bars for health and mana, the number of figures and their level, instead of
   lines of text. A click on a card leaves the squad behind, as the box in front of it did.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
@@ -54,7 +54,8 @@ and maps carry their own format versions.
 - Charges: riders gather momentum, ride through whoever is in the way and knock them down, until they are stopped.
   Spearmen who stand ready stop them at once.
 - Blows and shots that can miss.
-- A `look` for every unit in the content files, from which the game draws its figures, and a `shape` for land and places.
+- A `look` for every unit in the content files, from which the game draws its figures, and a `shape` for land,
+  places and districts.
 - Shooters told to fight hand to hand keep their shots until they are told to shoot again: Swap Weapons in battle, or F.
 - Square buttons right above the orders of a battle for everything that the selected squads can do: Swap Weapons (F),
   and the spells of a selected caster (1 to 9). While the mouse rests on one, it explains itself, with its key in
@@ -95,8 +96,7 @@ and maps carry their own format versions.
 - Heroes of the guilds, as working titles: the warrior, the rogue and the mage. Any building of a guild lets its hero
   join, and a hero who stays in a town gives the recruits of their guild one more level. A computer player without a
   lord recruits a hero and promotes them.
-- A town screen: every district has a lot with a house for each of its buildings, and the panel at the side buys them.
-  It stands in for the pictures of the towns.
+- A town screen: a picture of the town, and a panel at the side that buys the buildings of the chosen district.
 - Resistance: every spell has an element, and each element of a faith gives its people 10% against itself and 10% less
   against its opposite. It takes its share away from the damage of a spell and from the time that a weakening spell
   lasts. Armour no longer helps against spells.

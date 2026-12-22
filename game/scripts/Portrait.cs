@@ -22,6 +22,9 @@ internal sealed partial class Portrait : Control
     {
         _person = person;
         MouseFilter = MouseFilterEnum.Ignore;
+
+        // Spears are longer than whoever holds them.
+        ClipContents = true;
     }
 
     public override void _Draw()

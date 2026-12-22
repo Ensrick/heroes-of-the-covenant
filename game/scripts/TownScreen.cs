@@ -341,20 +341,10 @@ public partial class TownScreen : Control
 
     /// <summary>What each plot of a district looks like.</summary>
     /// <param name="buildings">Everything that can stand there, in the order of the plots.</param>
-    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers)
-    {
-        List<BuildingDef> roots = [.. buildings.Where(building => building.After is null)];
-        return [.. buildings.Select(PlotOf)];
-
-        Plot PlotOf(BuildingDef building)
-        {
-            IReadOnlyList<BuildingDef> way = Session.Content.WayTo(building);
-            List<BuildingDef> branches = [.. buildings.Where(other => other.After == way[0].Id)];
-            return new Plot(
-                town.Buildings.Contains(building.Id) ? PlotState.Built : offers.Contains(building) ? PlotState.Offered : PlotState.Waiting, building.Tier, roots.IndexOf(way[0]),
-                way.Count > 1 ? branches.IndexOf(way[1]) + 1 : 0);
-        }
-    }
+    private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers) =>
+        [.. buildings.Select(building => new Plot(
+            town.Buildings.Contains(building.Id) ? PlotState.Built : offers.Contains(building) ? PlotState.Offered : PlotState.Waiting,
+            building.Tier, Session.Content.UseOf(building), building.After is not null))];
 
     private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
         $"{building.Name}: {StateOf(building, town.Buildings.Contains(building.Id), offers.Contains(building))}\n{EffectsOf(town, building)}".TrimEnd();
