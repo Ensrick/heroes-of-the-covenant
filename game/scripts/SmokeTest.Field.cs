@@ -140,11 +140,12 @@ internal sealed partial class SmokeTest
         await NextFrames();
         foreach (BattleSquad squad in view.Battle.Squads)
         {
-            Check(view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Cloth), $"the banner of {squad.Unit.Name} can be seen");
+            Check(view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Flag), $"the banner of {squad.Unit.Name} can be seen");
             foreach (float half in (float[])[9, 60])
             {
-                Vector2 mark = view.PlaceAbove(squad, line: 0, half);
-                Check(!new Rect2(mark - new Vector2(half, 12), 2 * half, 12).Intersects(view.BannerOf(squad)!.Value.Cloth), $"what is said about {squad.Unit.Name} does not hide its banner");
+                Rect2[] lines = [.. Enumerable.Range(0, 3).Select(line => LineOf(view, squad, line, half))];
+                Check(!Array.Exists(lines, line => line.Intersects(view.BannerOf(squad)!.Value.Flag)), $"what is said about {squad.Unit.Name} does not hide its banner");
+                Check(!lines[0].Intersects(lines[1]) && !lines[1].Intersects(lines[2]) && !lines[0].Intersects(lines[2]), $"three lines about {squad.Unit.Name} do not cover each other, {string.Join(", ", lines)}");
             }
         }
 
@@ -160,14 +161,15 @@ internal sealed partial class SmokeTest
             }
         }
 
+        await SeeEveryBanner(view);
         await Photograph($"{size}big-battle");
-        BattleSquad last = view.Battle.Squads.Last(squad => squad.Side == view.Side);
-        Check(view.BannerOf(last) is { } flag, "the last squad has a banner too");
-        await Click(view.BannerOf(last)!.Value.Cloth.GetCenter());
-        Check(view.SelectedSquads.SequenceEqual([last.Index]), "a click on a banner selects that squad");
+        await ClickOnEveryBanner(view);
         await Choose("Automatic");
         await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 14 * Battle.TicksPerSecond);
+        Check(view.Battle.Squads.Any(squad => squad.IsActive && view.BannerOf(squad)?.Bar is not null), "after some blows bars show who is hurt");
+        await SeeEveryBanner(view);
         await Photograph($"{size}big-melee");
+        await ClickOnEveryBanner(view);
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
         await Choose("Continue");
@@ -179,5 +181,69 @@ internal sealed partial class SmokeTest
                 squads.Add(Squad.Fresh(session.Content, state.TakeId(), known[squads.Count % known.Length], level: 1 + (squads.Count % 3)));
             }
         }
+    }
+
+    /// <summary>A banner is drawn over everybody. So a click on it means its squad, whoever stands behind it.</summary>
+    private async Task ClickOnEveryBanner(BattleView view)
+    {
+        foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive))
+        {
+            await Click(view.BannerOf(squad)!.Value.Cloth.GetCenter());
+            Check(view.SelectedSquads.SequenceEqual([squad.Index]), $"a click on the banner of {squad.Unit.Name} selects that squad, and not {string.Join(", ", view.SelectedSquads.Select(index => view.Battle.Squads[index].Unit.Name))}");
+        }
+    }
+
+    /// <summary>Whoever looks at a few people from close by still sees to which side they belong, also when the rest of their squad is out of sight.</summary>
+    private static void CheckBannersCloseBy(BattleView view)
+    {
+        // Heads are higher than feet.
+        Rect2 seen = view.FreeArea().GrowSide(Side.Top, -200);
+        BattleSquad[] close = [.. view.Battle.Squads.Where(squad => squad.Figures.Any(figure => figure.IsAlive && seen.HasPoint(view.ToScreen(figure.Position))))];
+        Check(close.Length > 0 && Array.TrueForAll(close, squad => view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Flag)), "every squad of which somebody is seen has its banner in sight");
+    }
+
+    /// <summary>Words that stay above a squad for a long time hide nobody's banner.</summary>
+    private static void CheckWords(BattleView view, string words, Func<BattleSquad, bool> isMeant)
+    {
+        float half = ThemeDB.FallbackFont.GetStringSize(words, fontSize: 14).X / 2;
+        foreach (BattleSquad squad in view.Battle.Squads.Where(isMeant))
+        {
+            Rect2 line = LineOf(view, squad, line: 0, half);
+            Check(!view.Battle.Squads.Any(other => view.BannerOf(other) is { } banner && banner.Flag.Intersects(line)), $"\"{words}\" above {squad.Unit.Name} at {line} hides no banner");
+        }
+    }
+
+    /// <summary>The room that a line of text about a squad takes up.</summary>
+    private static Rect2 LineOf(BattleView view, BattleSquad squad, int line, float half) => new(view.PlaceAbove(squad, line, half) - new Vector2(half, 12), 2 * half, 13);
+
+    /// <summary>Banners give way to each other within a moment, also while the battle is paused.</summary>
+    private async Task SeeEveryBanner(BattleView view)
+    {
+        ulong start = Time.GetTicksMsec();
+        while (HiddenBanner(view) is not null && Time.GetTicksMsec() - start < 5000)
+        {
+            await NextFrames();
+        }
+
+        Check(HiddenBanner(view) is null, $"no banner hides another one, but in tick {view.Battle.Tick} there is {HiddenBanner(view)}");
+    }
+
+    /// <summary>A banner that another one or its bar hides, and which one does it, or null if all can be seen.</summary>
+    private static string? HiddenBanner(BattleView view)
+    {
+        (BattleSquad Squad, SquadBanners.Shown Banner)[] all =
+            [.. view.Battle.Squads.Where(squad => view.BannerOf(squad) is not null).Select(squad => (squad, view.BannerOf(squad)!.Value))];
+        foreach ((BattleSquad squad, SquadBanners.Shown banner) in all)
+        {
+            foreach ((BattleSquad other, SquadBanners.Shown before) in all.Where(one => one.Squad != squad))
+            {
+                if (banner.Flag.Intersection(before.Flag).Area > 0.2f * banner.Flag.Area || before.Bar is { } bar && bar.Intersects(banner.Flag))
+                {
+                    return $"{squad.Unit.Name} at {banner.Flag} behind {other.Unit.Name} at {before.Flag}, on the field {view.FreeArea()}";
+                }
+            }
+        }
+
+        return null;
     }
 }
