@@ -100,20 +100,20 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 
 | Three picks of | without a culture | Celtic | Norse | Medieval European |
 |---|---|---|---|---|
-| humans | 2.9% | 4.4% | 4.5% | 4.6% |
+| humans | 3.1% | 4.7% | 4.6% | 5.0% |
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
-| dwarves | 2.9% | 4.7% | 4.5% | 4.7% |
+| dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
 - **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
   brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
   Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does not
-  outmanoeuvre anybody: 10% more of it changes an army by less than 1.5% in either direction. A player may get more out of
-  it.
+  outmanoeuvre anybody: 10% more of it changes nothing for a whole army, and makes riders alone 1.8% worse. A player may
+  get more out of it.
 - **Races before further picks.** Three picks of elves used to be worth 1.6% less than humans, and three of dwarves 3.1%
   more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and both
   are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4% worse,
-  and with riders alone elves are 4.7% worse and dwarves 2.2% better.
-- **Further picks.** Two picks and a third race are worth 0.9 to 1.5%, three picks 2.9 to 3.2%, and one of each race
+  and with riders alone elves are 4.6% worse and dwarves 2.1% better.
+- **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
   0.2%.
 - **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has, gets
   3.1% without any further pick, as much as three picks give. The computer does not do that, and squads of three races
