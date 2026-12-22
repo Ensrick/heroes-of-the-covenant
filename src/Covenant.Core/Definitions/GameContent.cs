@@ -124,8 +124,11 @@ public sealed record GameContent
         bool IsPartOf(string? id, BuildingDef start) => id is not null && WayTo(Buildings[id]).Contains(start);
     }
 
-    /// <summary>What a unit is good for, compared with all others here. See <see cref="UnitTraits"/>.</summary>
-    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit) => new UnitTraits(Units.Values).Of(unit);
+    /// <summary>
+    /// What a unit is good for, compared with all others here. See <see cref="UnitTraits"/>. The versions that races have of a
+    /// type do not count, or conventional troops would be there many times. The type itself belongs to the race without traits.
+    /// </summary>
+    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit) => new UnitTraits(Units.Values.Where(other => other.Race is not { } race || Races[race].Traits is null)).Of(unit);
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;

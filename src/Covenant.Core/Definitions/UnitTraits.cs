@@ -56,7 +56,7 @@ public enum UnitTrait
 /// Says what troops are good for by comparing them with all others of the same content. So nobody has to write it down for
 /// every unit, it stays true when numbers change, and it holds for the units of any content pack. No rule asks for it.
 /// </summary>
-/// <param name="units">All units of the content. Versions of a race do not count, because they are the same troops once more.</param>
+/// <param name="units">All to compare with, each of them once.</param>
 public sealed class UnitTraits(IEnumerable<UnitDef> units)
 {
     /// <summary>In percent of what is usual. Whatever is less far away from it does not stand out.</summary>
@@ -67,8 +67,8 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units)
     /// <summary>Armour below this is not heavy, even where nobody else has any.</summary>
     private const int Heavy = 30;
 
-    private readonly UnitDef[] _troops = [.. units.Where(unit => unit.Race is null && unit.Role != UnitRole.Champion)];
-    private readonly UnitDef[] _all = [.. units.Where(unit => unit.Race is null)];
+    private readonly UnitDef[] _troops = [.. units.Where(unit => unit.Role != UnitRole.Champion)];
+    private readonly UnitDef[] _all = [.. units];
 
     /// <summary>One to three of them, the most important first. A disadvantage never stands alone.</summary>
     public IReadOnlyList<UnitTrait> Of(UnitDef unit)
