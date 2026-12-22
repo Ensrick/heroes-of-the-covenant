@@ -33,7 +33,7 @@ internal sealed class ScaleReport(GameContent content, int turns)
         MapFile map;
         try
         {
-            map = MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, [], players, seed)), seed);
+            map = MapGenerator.Generate(content, new MapSettings(size, Factions.ForGame(content, players, seed)), seed);
         }
         catch (InvalidOperationException)
         {
