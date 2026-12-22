@@ -284,27 +284,31 @@ front and everybody goes for them.
 ## Whole campaigns
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- campaigns
-dotnet run --project src/Covenant.Cli -c Release -- handicaps
+dotnet run --project src/Covenant.Cli -c Release -- campaigns 200
+dotnet run --project src/Covenant.Cli -c Release -- handicaps 200
 ```
 
-The first lets the computer play a hundred games on every world and sums up how often the players meet, when, at what
+The first lets the computer play whole campaigns on every world and sums up how often the players meet, when, at what
 odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
 every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. The report with 100 games per row says that little has changed:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), the reports with 200
+games per row say:
 
-- Between equals, Order and Chaos win 42 games each on First Steps, and 33 and 43 on random worlds. Half of these games
-  end by turn 35 and 44.
-- The computer beats a rival who only ends the turn in 97 to 100 of 100 games.
-- A player with the income of the easy level wins 18 and loses 66, with that of the hard level 79 and 11, and with all
-  artifacts 78 and 20.
-- Whoever builds nothing new wins 39 and loses 41. Doing without the mages' guild or the treasury costs the most, 31 and
-  32 won and 47 and 48 lost.
-- Beginning with the barracks or the stables wins 50, with the mages' tower 44, and with the archery range still the most,
-  56.
+- Between equals, Order wins 170 of 400 games and Chaos 122, and 108 are still open on turn 60. In the rows with a
+  handicap, which both have in turn, Order wins 599 of 1,600 and Chaos 562, so Order is a little stronger at most. Half
+  of the games between equals end by turn 50 and 51.
+- The computer beats a rival who only ends the turn in 194 to 200 of 200 games.
+- A player with the income of the easy level wins 22 and loses 117, with that of the hard level 150 and 31, and with all
+  artifacts 175 and 13.
+- Whoever builds nothing new wins 92 and loses 71, so a computer gets less out of its buildings than they cost. Hardly
+  any single district is missed. Whoever leaves out the warriors' guild even wins 120 and loses 44.
+- Whoever begins with two buildings that belong together, and stays with them, wins 114 to 139 and loses 38 to 48,
+  whichever they are.
+- The last two points do not come from the guards. In 100 games for each row without that rule, it was 41 and 36 without
+  new buildings, 59 and 31 without the warriors' guild, and 61 to 71 won and 19 to 24 lost with one branch only.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -550,8 +554,7 @@ that again when heroes learn skills.
   squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
   squads on turn 21, all their armies together, so a full army has hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
-  percent in battle is enough for that. Now both win 42 of 100 games on First Steps, and in random worlds Chaos wins 43
-  and Order 33.
+  percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
 - In 14 of 100 games between computer players on First Steps, and in 10 of 100 in random worlds, nobody has won by turn
