@@ -72,8 +72,8 @@
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.
-- When you know no place whose guards are weaker than your army, the next goal is to grow strong for the closest one with
-  guards, with both strengths.
+- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow strong
+  for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game

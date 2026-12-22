@@ -412,8 +412,7 @@ one of the player. Captains give this order too, in automatic battles and agains
 **Open**
 
 - If a beaten army should lose nearly everybody. A retreat saves about a quarter of an army that has lost an even battle,
-  and half of its champions. But whoever has won can march on, and catches an army that has fled in the same turn, when it
-  cannot flee again. So a retreat hardly ever saves an army that was attacked in the open.
+  and half of its champions.
 
 ## How the computer leads squads
 
