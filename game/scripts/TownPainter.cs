@@ -184,8 +184,8 @@ internal sealed class TownPainter
         if (hasKeep)
         {
             Vector2 keep = Ground.FromView(new Vector2(((columns / 2) - 0.5f) * LotWidth, WallFoot - 22));
-            _scenery.Tower(keep, 0.46f, 0.82f, WallColor.Lightened(0.08f), null);
-            _scenery.Flag(keep, 1.05f, 0.42f, owner);
+            _scenery.Tower(keep, 0.44f, 0.56f, WallColor.Lightened(0.08f), null);
+            _scenery.Flag(keep, 0.78f, 0.36f, owner);
         }
 
         // Straight across the view, so its front is as high everywhere.
