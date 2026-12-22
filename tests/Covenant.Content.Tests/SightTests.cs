@@ -304,6 +304,40 @@ public class SightTests
         }
     }
 
+    /// <summary>
+    /// One report plays each side by a campaign of its own, because they decide by different numbers. What one of them explores,
+    /// the other one has to draw as well.
+    /// </summary>
+    [Fact]
+    public void Two_campaigns_with_one_state_draw_the_same_map()
+    {
+        Campaign first = WithWater(_ => false);
+        Campaign second = new(first.Content, first.Map, first.State);
+        Army army = first.State.Armies[0];
+        int known = CountDrawn();
+        for (int step = 1; step <= 4; step++)
+        {
+            Campaign mover = step % 2 == 0 ? first : second;
+            GridPoint goal = mover.Map.Grid.Offset(army.Position, new GridPoint(0, 3));
+            Assert.Null(mover.Execute(new MoveArmy(army.Id, goal)).Refusal);
+            Assert.Equal(goal, army.Position);
+            int now = CountDrawn();
+            Assert.True(now > known);
+            known = now;
+        }
+
+        int CountDrawn()
+        {
+            Torus grid = first.Map.Grid;
+            foreach (PlayerView view in (PlayerView[])[first.ViewOf(0), second.ViewOf(0)])
+            {
+                Assert.All(Enumerable.Range(0, grid.Count).Select(grid.PointAt), tile => Assert.Equal(view.IsExplored(tile), view.Map.TerrainAt(tile) != PlayerView.Unexplored));
+            }
+
+            return Enumerable.Range(0, grid.Count).Count(first.State.Players[0].Knowledge.IsExplored);
+        }
+    }
+
     /// <summary>Whoever only looks at the closest unknown tile, or counts what cannot be seen from there, paces up and down.</summary>
     [Fact]
     public void A_scouting_army_never_walks_in_circles_on_the_same_day()
