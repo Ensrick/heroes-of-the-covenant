@@ -203,7 +203,7 @@
     "name": "Mint",
     "district": "base:treasury",
     "tier": 4,
-    "price": 225,
+    "price": 200,
     "after": "base:vaults",
     "incomePerWorker": 1
   },
@@ -220,18 +220,18 @@
     "name": "Bakers",
     "district": "base:provisions",
     "tier": 2,
-    "price": 150,
+    "price": 100,
     "after": "base:market",
-    "yieldsPerWorker": { "food": 2 }
+    "yieldsPerWorker": { "food": 4 }
   },
   {
     "id": "base:granary",
     "name": "Granary",
     "district": "base:provisions",
     "tier": 4,
-    "price": 225,
+    "price": 150,
     "after": "base:bakers",
-    "yieldsPerWorker": { "food": 2 }
+    "yieldsPerWorker": { "food": 4 }
   },
   {
     "id": "base:brewery",
@@ -246,18 +246,18 @@
     "name": "Cellars",
     "district": "base:brewing",
     "tier": 2,
-    "price": 150,
+    "price": 100,
     "after": "base:brewery",
-    "yieldsPerWorker": { "drink": 1 }
+    "yieldsPerWorker": { "drink": 2 }
   },
   {
     "id": "base:great-brewery",
     "name": "Great brewery",
     "district": "base:brewing",
     "tier": 4,
-    "price": 225,
+    "price": 150,
     "after": "base:cellars",
-    "yieldsPerWorker": { "drink": 1 }
+    "yieldsPerWorker": { "drink": 2 }
   },
   {
     "id": "base:smithy",
@@ -272,18 +272,18 @@
     "name": "Weaponsmiths",
     "district": "base:smithing",
     "tier": 2,
-    "price": 150,
+    "price": 100,
     "after": "base:smithy",
-    "yieldsPerWorker": { "armaments": 1 }
+    "yieldsPerWorker": { "armaments": 2 }
   },
   {
     "id": "base:armourers",
     "name": "Armourers",
     "district": "base:smithing",
     "tier": 4,
-    "price": 225,
+    "price": 150,
     "after": "base:weaponsmiths",
-    "yieldsPerWorker": { "armaments": 1 }
+    "yieldsPerWorker": { "armaments": 2 }
   },
   {
     "id": "base:town-temple",
@@ -298,18 +298,18 @@
     "name": "Shrines",
     "district": "base:temple-district",
     "tier": 2,
-    "price": 150,
+    "price": 100,
     "after": "base:town-temple",
-    "yieldsPerWorker": { "crystal": 1 }
+    "yieldsPerWorker": { "crystal": 2 }
   },
   {
     "id": "base:magic-workshops",
     "name": "Magic workshops",
     "district": "base:temple-district",
     "tier": 4,
-    "price": 225,
+    "price": 150,
     "after": "base:shrines",
-    "yieldsPerWorker": { "crystal": 1 }
+    "yieldsPerWorker": { "crystal": 2 }
   },
   {
     "id": "base:guardhouse",

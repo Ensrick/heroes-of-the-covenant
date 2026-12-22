@@ -404,22 +404,25 @@ wants them in half of its purchases, so none has an advantage, and rivals bring 
 none would be somewhat harder to beat, but all of them would look alike.
 
 Rivals should also differ in their troops and in when they come. That costs strength, too. 300 games for each row,
-against somebody who does all three and prefers its own troops in two of three purchases:
+against somebody who does both and prefers its own troops in two of three purchases:
 
 | Whoever does this instead | won and lost, First Steps | in random worlds | own troops in a game |
 |---|---|---|---|
 | never prefers the troops of its own branch | 147 and 94 | 136 and 114 | 2.2, not 4.9 |
 | hunts for rivals after turn 25, not after 20 to 35 | 121 and 135 | 127 and 122 | the same |
-| attacks rich lairs only when it is twice as strong, not 1.6 times | 119 and 132 | 136 and 119 | the same |
-| all of it | 153 and 101 | 146 and 105 | 2.1, not 4.9 |
+| both | 153 and 101 | 146 and 105 | 2.1, not 4.9 |
 
 Own troops are those that nobody has at first. They are worth their price in a battle, but the buildings for them come
-first, so an army of cheap troops is larger early on. Patience and rich lairs make no difference that is more than luck.
+first, so an army of cheap troops is larger early on. Patience makes no difference that is more than luck.
 
 With 800 games for each number, half of them in random worlds, whoever prefers its own troops in half of its purchases
 won 345 and lost 319 against the same rival, and in a third of them 356 and 303. So it is half of them now: that costs
 hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
 whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
+
+A rival attacks a lair when it is 1.6 times as strong. In 800 games, half of them in random worlds, whoever waited until
+it was twice as strong won 340 and lost 391 against that: 153 and 207 on First Steps, and as many as the other in random
+worlds. So the gold in there is worth the squads that a closer fight costs.
 
 Squads that find no room in the largest army used to wander the world one by one, until somebody met them. Now they
 gather at home first and only take what nobody defends. That costs strength as well, because meanwhile they beat nobody.

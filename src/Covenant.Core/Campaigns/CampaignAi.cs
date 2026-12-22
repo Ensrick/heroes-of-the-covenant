@@ -404,7 +404,7 @@ public static class CampaignAi
     {
         // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
         IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs), costs);
-        bool risksEverything = TownsToRegain(campaign, army.Owner).Any();
+        bool risksEverything = LastGoals(campaign, army, costs).Any();
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             risksEverything || !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
         if (best is not null || !threats.IsDangerous(army.Position, army))
@@ -438,14 +438,32 @@ public static class CampaignAi
 
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
-    /// could live in again. Nobody grows any more without one, so they risk everything for it instead of running for ever.
+    /// could live in again, and after those whatever keeps their rivals in the game. Nobody grows any more without a town, so
+    /// they risk everything for it instead of running for ever. But guards of nobody are not worth the last battle of a war, so
+    /// a town of theirs only counts for an army that is as strong as they are.
     /// </summary>
-    private static IEnumerable<Site> TownsToRegain(CampaignView campaign, int player)
+    private static IEnumerable<GridPoint> LastGoals(CampaignView campaign, Army army, TravelField costs)
     {
+        int player = army.Owner;
         bool CouldLiveIn(Site site) => campaign.PlaceOf(site).Kind == PlaceKind.Town && campaign.AttitudeAt(site, player) != Attitude.Hostile;
-        return campaign.StartOf(player) is { } start && campaign.SiteAt(start) is { } first && campaign.PlaceOf(first).Kind == PlaceKind.Town
-            && !campaign.State.Sites.Exists(site => site.Owner == player && CouldLiveIn(site)) ? campaign.State.Sites.Where(CouldLiveIn) : [];
+        if (campaign.StartOf(player) is not { } start || campaign.SiteAt(start) is not { } first || campaign.PlaceOf(first).Kind != PlaceKind.Town
+            || campaign.State.Sites.Exists(site => site.Owner == player && CouldLiveIn(site)))
+        {
+            return [];
+        }
+
+        int strength = campaign.StrengthOf(army.Squads);
+        IEnumerable<GridPoint> homes = campaign.State.Sites.Where(CouldLiveIn)
+            .Where(town => town.Owner != Player.Nobody || strength >= campaign.StrengthOf(campaign.DefendersAt(town.Position))).Select(town => town.Position);
+        IEnumerable<GridPoint> rivals = Targets(campaign, player).Where(target => KeepsAlive(campaign, target)).Select(target => target.Position);
+        return Closest(homes).Concat(Closest(rivals)).Distinct();
+
+        IEnumerable<GridPoint> Closest(IEnumerable<GridPoint> places) => costs.Closest(places, place => place).Select(place => place.Item);
     }
+
+    /// <summary>Only a town and the army of a lord keep a rival in the game, so its villages and hamlets can wait.</summary>
+    private static bool KeepsAlive(CampaignView campaign, Target target) => target.Owner != Player.Nobody
+        && ((campaign.SiteAt(target.Position) is { } place && campaign.PlaceOf(place).Kind == PlaceKind.Town) || LeadingArmyOf(campaign, target.Owner)?.Position == target.Position);
 
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
     private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
@@ -453,9 +471,9 @@ public static class CampaignAi
         GameRules rules = campaign.Content.Rules;
         if (LeaderOf(campaign, army) is null)
         {
-            foreach ((Site town, int _) in costs.Closest(TownsToRegain(campaign, army.Owner), site => site.Position))
+            foreach (GridPoint goal in LastGoals(campaign, army, costs))
             {
-                yield return town.Position;
+                yield return goal;
             }
         }
 
@@ -498,9 +516,7 @@ public static class CampaignAi
         bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice);
         IEnumerable<GridPoint> others = Closest(targets[false]);
-
-        // Only a town and an army keep a rival in the game, so its villages and hamlets can wait.
-        foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsRivalAlive(target))) : [])
+        foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
         {
             yield return goal;
         }
@@ -526,9 +542,6 @@ public static class CampaignAi
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
             && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
 
-        bool KeepsRivalAlive(Target target) => target.Owner != Player.Nobody
-            && ((campaign.SiteAt(target.Position) is { } place && campaign.PlaceOf(place).Kind == PlaceKind.Town) || LeadingArmyOf(campaign, target.Owner)?.Position == target.Position);
-
         bool IsFirstChoice(Target target) =>
             (isHunting && target.Owner != Player.Nobody) || (isShort && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind != PlaceKind.Lair)
                 || threats.IsAlarming(target.Position);
@@ -539,22 +552,22 @@ public static class CampaignAi
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), loot: 0);
+            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), isLair: false);
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(site.Position, site.Owner, site.Guards, site.Loot);
+            yield return TargetAt(site.Position, site.Owner, site.Guards, campaign.PlaceOf(site).Kind == PlaceKind.Lair);
         }
 
-        // Fights with creatures bring gold, so they must not cost more than that, and may cost more where there is much of it. A
-        // rival has to be beaten in any case.
-        Target TargetAt(GridPoint position, int other, List<Squad> defenders, int loot)
+        // Fights with creatures bring gold, so they must not cost more than that. In lairs they may cost more, because there is
+        // more of it, although nobody knows how much. A rival has to be beaten in any case.
+        Target TargetAt(GridPoint position, int other, List<Squad> defenders, bool isLair)
         {
             OpponentRules rules = campaign.Content.Rules.Opponent;
-            int siteOdds = loot * 2 > defenders.Sum(campaign.WorthOf) ? rules.RichOdds : rules.SiteOdds;
+            int siteOdds = isLair ? rules.LairOdds : rules.SiteOdds;
             return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? siteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
         }
     }

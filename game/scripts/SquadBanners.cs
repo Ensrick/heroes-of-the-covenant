@@ -20,54 +20,61 @@ internal sealed class SquadBanners(Brush brush)
     /// <summary>From the head to the cloth. The bar of a squad that is hurt fits in between.</summary>
     private const float Pole = 11;
 
+    /// <summary>What that bar needs below the cloth, and how wide it is for the cloth.</summary>
+    private const float BarRoom = 9;
+    private const float BarWidth = 1.25f;
+
     /// <summary>One banner that is this much closer to the back of the squad takes over from another one.</summary>
     private const float Better = 26;
     private static readonly Color Dark = new("15120f");
     private static readonly Color Wood = new("6e5236");
     private static readonly Color Gold = new("f2c94c");
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
+
+    /// <summary>Those that are seen, by their squads.</summary>
     private readonly Dictionary<int, Banner> _banners = [];
 
     /// <summary>Where the pole of a banner begins, how large its cloth is, and how high everything is that stands there.</summary>
     /// <param name="Top">Of the cloth or the sign over it, in its middle.</param>
-    internal readonly record struct Shown(Vector2 Head, Rect2 Cloth, Vector2 Top);
+    /// <param name="Bar">Where a squad that is hurt has the bar with its health. No other banner stands there.</param>
+    internal readonly record struct Shown(Vector2 Head, Rect2 Cloth, Vector2 Top, Rect2? Bar)
+    {
+        /// <summary>The cloth together with the sign over it.</summary>
+        public Rect2 Flag => new(Cloth.Position.X, Top.Y, Cloth.Size.X, Cloth.End.Y - Top.Y);
+    }
 
     /// <summary>How the cloth of a side is cut. Null is for those who belong to nobody.</summary>
     internal static readonly HouseShape?[] Cuts = [HouseShape.Gabled, HouseShape.Longhouse, HouseShape.Roundhouse, null];
 
     /// <summary>The banner of a squad as it was drawn last, or null if it is not seen.</summary>
-    public Shown? Of(int squad) => _banners.TryGetValue(squad, out Banner? banner) && banner.IsSeen ? banner.Place : null;
+    public Shown? Of(int squad) => _banners.TryGetValue(squad, out Banner? banner) ? banner.Place : null;
 
-    /// <summary>Whose banner is at a point of the screen, or null.</summary>
-    public int? At(Vector2 screen, Predicate<int> isWanted)
-    {
-        foreach ((int squad, Banner banner) in _banners)
-        {
-            if (banner.IsSeen && isWanted(squad) && banner.Place.Cloth.Grow(3).HasPoint(screen))
-            {
-                return squad;
-            }
-        }
+    /// <summary>The squads whose banners are seen. Each one is drawn over those before it.</summary>
+    public IEnumerable<int> InOrder => _banners.OrderBy(pair => pair.Value.Head.Y).Select(pair => pair.Key);
 
-        return null;
-    }
+    /// <summary>Whose banner is seen at a point of the screen, or null.</summary>
+    /// <param name="near">A point so close beside it counts too.</param>
+    public int? At(Vector2 screen, Predicate<int> isWanted, float near = 0) =>
+        InOrder.Reverse().Where(squad => isWanted(squad) && _banners[squad].Place.Flag.Grow(near).HasPoint(screen)).Select(squad => (int?)squad).FirstOrDefault();
+
+    /// <summary>How much of a part of the screen the banners of other squads cover, in points.</summary>
+    public float CoveredBy(Rect2 box, int except) => _banners.Where(pair => pair.Key != except).Sum(pair => pair.Value.Place.Flag.Intersection(box).Area);
 
     /// <summary>Finds places for all banners, each above somebody of its squad and none on another one.</summary>
-    /// <param name="squads">The heads of whoever is left of each squad, on the screen, and how it is ranked.</param>
+    /// <param name="squads">The heads of whoever is left of each squad, on the screen, how it is ranked, and whether it has lost health.</param>
     /// <param name="area">In it everything has to stay.</param>
     /// <param name="size">1 for the usual size.</param>
     /// <param name="seconds">Of the player, since the last picture.</param>
-    public void Place(IReadOnlyList<(int Squad, SquadRank Rank, IReadOnlyList<(int Figure, Vector2 Head)> Heads)> squads, Rect2 area, float size, float seconds)
+    public void Place(IReadOnlyList<(int Squad, SquadRank Rank, bool IsHurt, IReadOnlyList<(int Figure, Vector2 Head)> Heads)> squads, Rect2 area, float size, float seconds)
     {
-        foreach (Banner banner in _banners.Values)
+        Rect2 near = area.Grow(30);
+        foreach ((int squad, SquadRank rank, bool isHurt, IReadOnlyList<(int Figure, Vector2 Head)> all) in squads)
         {
-            banner.IsSeen = false;
-        }
-
-        foreach ((int squad, SquadRank rank, IReadOnlyList<(int Figure, Vector2 Head)> heads) in squads)
-        {
-            if (heads.Count == 0)
+            // Close by only a part of the squad may be seen, and then one of those carries it.
+            (int Figure, Vector2 Head)[] heads = [.. all.Where(one => near.HasPoint(one.Head))];
+            if (heads.Length == 0)
             {
+                _banners.Remove(squad);
                 continue;
             }
 
@@ -77,37 +84,59 @@ internal sealed class SquadBanners(Brush brush)
             }
 
             banner.Follow(heads, seconds);
-            banner.IsSeen = area.Grow(30).HasPoint(banner.Head);
             banner.High = (22 * size) + (rank == SquadRank.None ? 0 : 15 * size);
+            banner.HasBar = isHurt;
         }
 
         // Whoever stands in front keeps the lowest place, and the poles of the others grow above it.
         Vector2 cloth = new(24 * size, 22 * size);
-        List<Banner> placed = [];
-        foreach (Banner banner in _banners.Values.Where(banner => banner.IsSeen).OrderByDescending(banner => banner.Head.Y + (banner.Head.X * 0.001f)))
+        List<Rect2> placed = [];
+        foreach (Banner banner in _banners.Values.OrderByDescending(banner => banner.Head.Y + (banner.Head.X * 0.001f)))
         {
-            float up = 0;
-            for (int tries = 0; tries < 5; tries++)
-            {
-                Rect2 wanted = RectOf(banner, up);
-                if (placed.Find(other => wanted.Intersects(RectOf(other, other.Goal))) is not { } hit)
-                {
-                    break;
-                }
+            // The bar has a black edge.
+            float wide = BarWidth * cloth.X;
+            Vector2 needed = new(banner.HasBar ? wide + 2 : cloth.X, banner.High + (banner.HasBar ? BarRoom : 0));
+            Rect2 usual = new(banner.Head - new Vector2(needed.X / 2, Pole + needed.Y), needed);
+            Rect2 wanted = Free(usual, isLeft: banner.Shift.X < 0);
+            placed.Add(wanted);
+            banner.MoveTo(wanted.Position - usual.Position, seconds);
 
-                up += wanted.End.Y - RectOf(hit, hit.Goal).Position.Y + 1;
-            }
-
-            banner.Goal = up;
-            banner.Up = banner.IsNew ? up : Mathf.Lerp(banner.Up, up, 1 - MathF.Exp(-9 * seconds));
-            banner.IsNew = false;
-            placed.Add(banner);
-            Rect2 room = RectOf(banner, banner.Up);
-            Vector2 inside = room.Position.Clamp(area.Position + new Vector2(3, 3), (area.End - room.Size - new Vector2(3, 3)).Max(area.Position + new Vector2(3, 3)));
-            banner.Place = new Shown(banner.Head, new Rect2(inside.X, inside.Y + room.Size.Y - cloth.Y, cloth), new Vector2(inside.X + (cloth.X / 2), inside.Y));
+            Rect2 room = Inside(new Rect2(usual.Position + banner.Shift, needed));
+            Vector2 top = new(room.GetCenter().X, room.Position.Y);
+            Rect2 flag = new(top.X - (cloth.X / 2), top.Y + banner.High - cloth.Y, cloth);
+            banner.Place = new Shown(banner.Head, flag, top, banner.HasBar ? new Rect2(top.X - (wide / 2), flag.End.Y + 3, wide, 4) : null);
         }
 
-        Rect2 RectOf(Banner banner, float up) => new(banner.Head.X - (cloth.X / 2), banner.Head.Y - Pole - up - banner.High, cloth.X, banner.High);
+        // Above whatever is in the way. Where that ends at the upper edge, a banner leans aside, as little as possible, and rather
+        // to the side where it leans already.
+        Rect2 Free(Rect2 usual, bool isLeft)
+        {
+            const int Most = 24;
+            for (int number = 0; number <= Most; number++)
+            {
+                // 0, then one step to each side, then two.
+                bool isFirst = number % 2 == 1;
+                float aside = (number + 1) / 2 * (cloth.X / 2) * (isFirst == isLeft ? -1 : 1);
+                Rect2 place = Inside(new Rect2(usual.Position + new Vector2(aside, 0), usual.Size));
+                while (placed.FindIndex(other => place.Intersects(other)) is >= 0 and var hit)
+                {
+                    place.Position = new Vector2(place.Position.X, placed[hit].Position.Y - place.Size.Y - 1);
+                }
+
+                if (Inside(place) == place)
+                {
+                    return place;
+                }
+            }
+
+            return Inside(usual);
+        }
+
+        Rect2 Inside(Rect2 room)
+        {
+            Vector2 first = area.Position + new Vector2(3, 3);
+            return new Rect2(room.Position.Clamp(first, (area.End - room.Size - new Vector2(3, 3)).Max(first)), room.Size);
+        }
     }
 
     /// <param name="edge">Of the cloth, or null for the usual one.</param>
@@ -238,28 +267,32 @@ internal sealed class SquadBanners(Brush brush)
     {
         private int _bearer = -1;
         private Vector2 _lag;
+        private bool _isNew = true;
 
         public Vector2 Head { get; private set; }
 
         public float High { get; set; }
 
-        /// <summary>How much longer its pole should be, because another one stands in the way.</summary>
-        public float Goal { get; set; }
+        public bool HasBar { get; set; }
 
-        public float Up { get; set; }
-
-        public bool IsNew { get; set; } = true;
-
-        public bool IsSeen { get; set; }
+        /// <summary>From right above the head to where it is now, because another one stands in the way, or the edge of the field.</summary>
+        public Vector2 Shift { get; private set; }
 
         public Shown Place { get; set; }
 
-        public void Follow(IReadOnlyList<(int Figure, Vector2 Head)> heads, float seconds)
+        /// <summary>It moves there within a moment. Whoever has just come stands there at once.</summary>
+        public void MoveTo(Vector2 shift, float seconds)
+        {
+            Shift = _isNew ? shift : Shift.Lerp(shift, 1 - MathF.Exp(-9 * seconds));
+            _isNew = false;
+        }
+
+        public void Follow((int Figure, Vector2 Head)[] heads, float seconds)
         {
             float middle = heads.Average(one => one.Head.X);
             (int Figure, Vector2 Head) best = heads.MinBy(one => ValueOf(one.Head));
             int now = -1;
-            for (int number = 0; number < heads.Count; number++)
+            for (int number = 0; number < heads.Length; number++)
             {
                 now = heads[number].Figure == _bearer ? number : now;
             }

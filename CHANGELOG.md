@@ -159,7 +159,7 @@ and maps carry their own format versions.
   their name, large creatures keep their arms, and many short texts say more plainly what they mean.
 - Rivals bring troops that fit their people. A computer player mostly buys the troops of its own branch, and Norse people
   go for infantry and medieval Europeans for riders more often than others. Some hunt for you much sooner than others, and
-  they dare to attack the richest lairs.
+  they attack lairs that are more of a challenge.
 - A computer player whose towns all hate it builds what calls creatures to its temple, and no guilds for troops who would
   never join it.
 - The list of what to do also warns when a rival could attack one of your armies, not only your places. News says who
@@ -170,6 +170,8 @@ and maps carry their own format versions.
 - Games end sooner once they are decided. A rival who has lost every town goes for one with all that is left, instead of
   running from place to place, and rivals take towns before villages. When only an army is left of a rival, the line that
   says how to win names it, and a click shows it.
+- What extends a market, a brewery, a smithy or a temple is worth its price now. These buildings cost a third less, and
+  the drink, weapons, crystals and food that they add are twice as much. The mint costs 200 gold instead of 225.
 
 ### Added
 
