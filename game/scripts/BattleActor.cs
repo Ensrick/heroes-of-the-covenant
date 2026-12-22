@@ -15,7 +15,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     /// <summary>Whoever gets up begins this long before being on its feet again.</summary>
     private const int RiseMs = 350;
 
-    /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not turn.</summary>
+    /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not walk.</summary>
     private const float SlowestWalk = 0.35f;
 
     private readonly bool _isFourLegged = LookOf(squad.Unit) is { Mount: not null } or { Body: not BodyShape.Person };
@@ -23,6 +23,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     private float _sinceStrike = float.MaxValue;
     private float _sinceShot = float.MaxValue;
     private float _staggered;
+    private bool _isStruck;
 
     public BattleFigure Figure => figure;
 
@@ -35,8 +36,10 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public FigurePose Pose => _pose;
 
-    /// <summary>Lies there for good.</summary>
     public bool IsDead => !figure.IsAlive;
+
+    /// <summary>Has fallen to the ground for good. Until then the dead are still seen among those who stand.</summary>
+    public bool LiesDead => IsDead && _pose.Fall >= 1;
 
     public bool IsShown => IsDead || !squad.HasEscaped;
 
@@ -46,7 +49,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public void Shoot() => _sinceShot = 0;
 
-    public void Suffer() => _pose.Flash = 1;
+    public void Suffer() => _isStruck = true;
 
     public void Stagger() => _staggered = 1;
 
@@ -56,14 +59,23 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     {
         Vector2 step = at - At;
         At = at;
+        BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 ? battle.Figures[figure.Victim] : null;
+
+        // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there.
+        bool isClose = victim is not null && IsInReach(victim, battle.SquadOf(victim.Id));
+        if (figure.IsAlive && !figure.IsInterrupted)
+        {
+            _pose.Shoots = figure.ShotsLeft > 0 && !squad.FightsHandToHand && !isClose;
+        }
+
         if (seconds <= 0)
         {
             return;
         }
 
-        BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 ? battle.Figures[figure.Victim] : null;
+        // Whoever fights does not walk. If they move, others push them.
         float speed = step.Length() / seconds;
-        Vector2 ahead = speed > SlowestWalk ? step : victim is not null ? TileOf(victim.Position) - at : Vector2.Zero;
+        Vector2 ahead = victim is not null ? TileOf(victim.Position) - at : speed > SlowestWalk ? step : Vector2.Zero;
         if (figure.IsAlive && !figure.IsInterrupted && ahead != Vector2.Zero)
         {
             _pose.Facing = Mathf.RotateToward(_pose.Facing, ahead.Angle(), seconds * 9);
@@ -73,9 +85,6 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         _pose.Breath += seconds * 2.2f;
         Approach(ref _pose.Pace, figure.IsInterrupted || speed < SlowestWalk ? 0 : Math.Min(1, speed / (_isFourLegged ? 2.6f : 1.8f)), 7);
 
-        // Shooters fight hand to hand with whoever has come close.
-        bool isClose = victim is not null && IsInReach(victim, battle.SquadOf(victim.Id));
-        _pose.Shoots = figure.ShotsLeft > 0 && !squad.FightsHandToHand && !isClose;
         _sinceStrike += seconds;
         _sinceShot += seconds;
         _pose.Strike = !figure.IsAlive ? 0
@@ -90,7 +99,16 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         Approach(ref _staggered, 0, 4);
         Approach(ref _pose.Reel, figure.IsAlive && figure.ReelingMs > 0 ? 1 : 0.5f * _staggered, 9);
         Approach(ref _pose.Fall, !figure.IsAlive || figure.DownMs > RiseMs ? 1 : 0, 3.5f);
-        Approach(ref _pose.Flash, 0, 6);
+        if (_isStruck)
+        {
+            // It is seen for at least one picture, however fast the battle runs.
+            (_pose.Flash, _isStruck) = (1, false);
+        }
+        else
+        {
+            Approach(ref _pose.Flash, 0, 6);
+        }
+
         Approach(ref _pose.Shade, figure.IsAlive ? 0 : 1, 1);
 
         void Approach(ref float value, float goal, float perSecond) => value = Mathf.MoveToward(value, goal, perSecond * seconds);

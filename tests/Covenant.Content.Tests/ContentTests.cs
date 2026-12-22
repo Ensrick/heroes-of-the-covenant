@@ -159,11 +159,20 @@ public sealed class ContentTests : IDisposable
         """
         [{ "id": "mod:squire", "name": "Squire", "role": "infantry", "price": 100, "figures": 4, "health": 800, "armour": 0,
            "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
-           "strongAgainst": [], "look": { "shot": "bow", "mount": "person", "skin": "pink" }, "glyph": "Sq" }]
+           "strongAgainst": [], "look": { "weapon": "javelin", "shot": "bow", "mount": "person", "skin": "pink" }, "glyph": "Sq" }]
         """,
         "mod:squire: color 'pink' must be six hex digits.",
         "mod:squire: look.mount must be an animal.",
+        "mod:squire: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot.",
         "mod:squire: look.shot belongs to units that shoot.")]
+    [InlineData(
+        "units/giant.json",
+        """
+        [{ "id": "mod:giant", "name": "Giant", "role": "infantry", "conventional": true, "price": 100, "figures": 4, "health": 800, "armour": 0,
+           "melee": { "attack": 50, "intervalMs": 1250, "reach": 400 }, "ranged": null, "speed": 1800, "radius": 350, "march": 650,
+           "strongAgainst": [], "look": { "size": 2100000000 }, "glyph": "Gi" }]
+        """,
+        "mod:giant: look.size is 2100000000, outside")]
     [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
     [InlineData(
         "buildings.json",

@@ -77,8 +77,19 @@ public static partial class ContentLoader
 
         foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
         {
-            foreach (UnitDef version in races.Values.Select(race => race.VersionOf(type)))
+            foreach (RaceDef race in races.Values)
             {
+                UnitDef version;
+                try
+                {
+                    version = race.VersionOf(type);
+                }
+                catch (OverflowException)
+                {
+                    // Numbers that large are far outside of what is allowed, and the checks below name them.
+                    continue;
+                }
+
                 if (version.Id != type.Id && units.ContainsKey(version.Id))
                 {
                     problems.Add($"{version.Id}: no unit can have this id, because it is the version of {type.Id} that {version.Race} has.");

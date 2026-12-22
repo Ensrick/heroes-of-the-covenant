@@ -47,6 +47,10 @@ internal struct FigurePose
     public float Breath;
 }
 
+/// <summary>A part of a body where it is drawn: everything as close as this to a line.</summary>
+/// <param name="From">In tiles, like the rest.</param>
+internal readonly record struct BodyPart(Vector3 From, Vector3 To, float Radius);
+
 /// <summary>
 /// Draws placeholder figures: simple bodies made of balls, turned to where they look and seen from the angle of the
 /// <see cref="Ground"/>. Any direction and movement works without a single picture. Real art will replace it.
@@ -91,20 +95,14 @@ internal sealed class FigureModel(Brush brush)
     /// <param name="cloth">Colour of its side.</param>
     public void Draw(LookDef look, in FigurePose pose, Vector2 at, Color cloth)
     {
-        _pose = pose;
-        _at = at;
-        _ahead = Vector2.FromAngle(pose.Facing);
-        _tilt = pose.Fall * Mathf.Pi / 2;
-        (_size, _girth, _lift, _lean) = (Share(look.Size), Share(look.Girth), 0, 0);
-        _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
+        Stand(look, pose, at);
         Color own = look.Cloth is { } dyed ? new Color(dyed) : cloth;
         if (look.Mount is { } mount)
         {
             // Mounts are as large as they are, whoever rides them.
             (_size, _girth) = (1, 1);
             Animal(mount, new Color(look.Hide), hasHorn: false, hasMane: mount == BodyShape.Horse, look.Armoured, cloth);
-            (_size, _girth) = (Share(look.Size), Share(look.Girth));
-            _lift = BackOf(mount) - (0.6f * _size) + (0.03f * pose.Pace * MathF.Abs(MathF.Sin(pose.Stride)));
+            Mount(look, mount);
             Person(look, own, cloth, isRiding: true);
         }
         else if (look.Body == BodyShape.Person)
@@ -119,10 +117,71 @@ internal sealed class FigureModel(Brush brush)
         Paint();
     }
 
+    /// <summary>Where the parts of a body are, so that a click on what is drawn finds it, also when it lies on the ground.</summary>
+    public BodyPart[] PartsOf(LookDef look, in FigurePose pose, Vector2 at)
+    {
+        Stand(look, pose, at);
+        if (!_fallsAside)
+        {
+            return OfPerson(0);
+        }
+
+        BodyShape shape = look.Mount ?? look.Body;
+        if (look.Mount is not null)
+        {
+            (_size, _girth) = (1, 1);
+        }
+
+        (float back, float half) = BuildOf(shape);
+        Vector3 nose = shape == BodyShape.Horse ? new Vector3(half + 0.44f, 0, back + 0.25f)
+            : shape == BodyShape.Cat ? new Vector3(half + 0.32f, 0, back + 0.12f) : new Vector3(half + 0.39f, 0, back + 0.09f);
+        BodyPart[] animal = [Between(new Vector3(-half, 0, back), new Vector3(half, 0, back), 0.2f), Between(new Vector3(half, 0, back), nose, 0.14f), Between(Vector3.Zero, new Vector3(0, 0, back), half)];
+        if (look.Mount is not { } mount)
+        {
+            return animal;
+        }
+
+        Mount(look, mount);
+        return [.. animal, .. OfPerson(0.6f)];
+
+        BodyPart[] OfPerson(float from)
+        {
+            BodyPart body = Between(new Vector3(0, 0, from), new Vector3(0.02f, 0, 1.32f), 0.26f);
+            return look.Shield == ShieldShape.None ? [body] : [body, Between(new Vector3(0.25f, -0.22f, 0.88f), new Vector3(0.25f, -0.22f, 0.88f), 0.25f)];
+        }
+
+        BodyPart Between(Vector3 one, Vector3 other, float radius) => new(Place(one), Place(other), radius * _size * MathF.Sqrt(_girth));
+    }
+
+    private void Stand(LookDef look, in FigurePose pose, Vector2 at)
+    {
+        _pose = pose;
+        _at = at;
+        _ahead = Vector2.FromAngle(pose.Facing);
+        _tilt = pose.Fall * Mathf.Pi / 2;
+        (_size, _girth, _lift, _lean) = (Share(look.Size), Share(look.Girth), 0, 0);
+        _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
+    }
+
+    /// <summary>What follows is the rider, who sits on the back of the animal.</summary>
+    private void Mount(LookDef look, BodyShape mount)
+    {
+        (_size, _girth) = (Share(look.Size), Share(look.Girth));
+        _lift = BackOf(mount) - (0.6f * _size) + (0.03f * _pose.Pace * MathF.Abs(MathF.Sin(_pose.Stride)));
+    }
+
     private static float Share(int points) => (float)points / FixedMath.Whole;
 
     /// <summary>Height of the saddle.</summary>
     private static float BackOf(BodyShape mount) => mount == BodyShape.Horse ? 0.86f : 0.6f;
+
+    /// <summary>How high the back of an animal is, and half the way from its hind legs to its fore legs.</summary>
+    private static (float Back, float Half) BuildOf(BodyShape animal) => animal switch
+    {
+        BodyShape.Horse => (0.74f, 0.36f),
+        BodyShape.Cat => (0.55f, 0.38f),
+        _ => (0.5f, 0.34f),
+    };
 
     private void Person(LookDef look, Color own, Color side, bool isRiding)
     {
@@ -213,18 +272,20 @@ internal sealed class FigureModel(Brush brush)
         bool shoots = _pose.Shoots && look.Shot != WeaponShape.None;
         WeaponShape weapon = shoots ? look.Shot : look.Weapon;
         bool hasShield = look.Shield != ShieldShape.None;
+
+        // Every arm swings against the leg on its side.
         (Vector3 right, Vector3 along) = Grip(weapon, isRiding);
         Vector3 left = weapon == WeaponShape.Bow ? new Vector3(0.1f, -0.25f, 0.76f).Lerp(new Vector3(0.45f, -0.06f, 1.08f), _pose.Aim)
             : hasShield ? new Vector3(0.2f + (0.05f * _pose.Lowered), -0.2f, 0.88f)
             : isRiding ? new Vector3(0.28f, -0.08f, 0.78f)
-            : new Vector3(0.06f - (0.16f * swing), -0.25f, 0.72f);
+            : new Vector3(0.06f + (0.16f * swing), -0.25f, 0.72f);
         if (weapon != WeaponShape.None && weapon != WeaponShape.Bow)
         {
-            right += new Vector3(0.12f * swing * (1 - Math.Min(1, Math.Abs(_pose.Strike) + _pose.Lowered)), 0, 0);
+            right -= new Vector3(0.12f * swing * (1 - Math.Min(1, Math.Abs(_pose.Strike) + _pose.Lowered)), 0, 0);
         }
         else if (weapon == WeaponShape.None)
         {
-            right += new Vector3(0.16f * swing, 0, 0);
+            right -= new Vector3(0.16f * swing, 0, 0);
         }
 
         right = right.Lerp(new Vector3(0.22f, 0.2f, 1.42f), _pose.Cast);
@@ -424,8 +485,7 @@ internal sealed class FigureModel(Brush brush)
     {
         bool isHorse = shape == BodyShape.Horse;
         bool isCat = shape == BodyShape.Cat;
-        float back = isHorse ? 0.74f : isCat ? 0.55f : 0.5f;
-        float half = isHorse ? 0.36f : isCat ? 0.38f : 0.34f;
+        (float back, float half) = BuildOf(shape);
         float thick = isHorse ? 0.17f : isCat ? 0.15f : 0.125f;
         float gallop = _pose.Pace;
         float bob = 0.05f * gallop * MathF.Sin(_pose.Stride);

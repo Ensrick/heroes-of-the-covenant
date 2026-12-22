@@ -22,13 +22,6 @@ internal sealed class Brush
     private readonly List<Color> _colors = [];
     private readonly List<int> _corners = [];
 
-    public IReadOnlyList<Vector2> Points => _points;
-
-    public IReadOnlyList<Color> PointColors => _colors;
-
-    /// <summary>Three for each triangle.</summary>
-    public IReadOnlyList<int> Corners => _corners;
-
     public void Clear()
     {
         _points.Clear();
