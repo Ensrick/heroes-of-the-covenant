@@ -154,6 +154,19 @@ public class MapGeneratorTests
     }
 
     [Fact]
+    public void No_pond_and_no_island_is_a_single_tile()
+    {
+        Parallel.For(0, 30, new ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
+        {
+            WorldMap world = MapGenerator.Generate(Content, Settings, (ulong)seed).BuildWorld(Content);
+            Assert.DoesNotContain(Enumerable.Range(0, world.Grid.Count).Select(world.Grid.PointAt), point =>
+                Torus.Directions.Where(direction => direction.X == 0 || direction.Y == 0).All(direction => IsWater(world.Grid.Offset(point, direction)) != IsWater(point)));
+
+            bool IsWater(GridPoint point) => world.TerrainAt(point).Shape == LandShape.Water;
+        });
+    }
+
+    [Fact]
     public void Impossible_wishes_are_refused()
     {
         Assert.Throws<ArgumentException>(() => MapGenerator.Generate(Content, Settings with { Size = 100 }, 1));

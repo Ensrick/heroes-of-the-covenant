@@ -112,6 +112,7 @@ public static class MapGenerator
             ClearAround(grid, tiles, start);
         }
 
+        FillSpecks(grid, tiles);
         if (!TryBuildRoads(content, grid, tiles, starts))
         {
             return null;
@@ -252,6 +253,22 @@ public static class MapGenerator
                 tiles[grid.IndexOf(new GridPoint(centre.X + x, centre.Y + y))] = MapLegend.Grass;
             }
         }
+    }
+
+    /// <summary>Ponds and islands of a single tile look like mistakes, so they become what lies around them.</summary>
+    private static void FillSpecks(Torus grid, char[] tiles)
+    {
+        for (int index = 0; index < tiles.Length; index++)
+        {
+            GridPoint point = grid.PointAt(index);
+            char[] around = [.. Torus.Directions.Where(direction => direction.X == 0 || direction.Y == 0).Select(direction => tiles[grid.IndexOf(grid.Offset(point, direction))])];
+            if (Array.TrueForAll(around, other => IsWater(other) != IsWater(tiles[index])))
+            {
+                tiles[index] = around[0];
+            }
+        }
+
+        static bool IsWater(char tile) => tile is MapLegend.Sea or MapLegend.Shallows;
     }
 
     /// <summary>
