@@ -15,6 +15,9 @@ internal enum SignShape
     Strength,
     March,
     Noticed,
+
+    /// <summary>A check mark.</summary>
+    Done,
 }
 
 /// <summary>A small picture of something that the game counts, drawn by the game itself.</summary>
@@ -105,6 +108,11 @@ internal sealed partial class Sign : Control
                 Shape(new Color("e8ecf2"), new(1, 9), new(5, 5), new(9, 3.8f), new(13, 5), new(17, 9), new(13, 13), new(9, 14.2f), new(5, 13));
                 DrawCircle(new Vector2(9, 9), 3.8f, new Color("3f7fb5"), antialiased: true);
                 DrawCircle(new Vector2(9, 9), 1.8f, Dark, antialiased: true);
+                break;
+            case SignShape.Done:
+                Vector2[] mark = [new(3, 9.4f), new(7, 13.6f), new(15, 4.2f)];
+                DrawPolyline(mark, Dark, 5, antialiased: true);
+                DrawPolyline(mark, new Color("9fdc86"), 2.6f, antialiased: true);
                 break;
             default:
                 // A shield.

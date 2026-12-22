@@ -10,6 +10,9 @@ internal static class Widgets
     /// <summary>The kind of button that the Enter key presses. It has a thicker frame.</summary>
     public const string UsualButton = "UsualButton";
 
+    /// <summary>All buttons with a look of their own.</summary>
+    private static IEnumerable<string> KindsOfButtons => Enum.GetValues<ChoiceState>().Select(ChoiceButton.KindOf).Prepend(UsualButton);
+
     /// <summary>Explanations open on top of other text. In Godot's own look it shines through.</summary>
     public static void MakeExplanationsReadable()
     {
@@ -60,8 +63,11 @@ internal static class Widgets
             theme.SetColor("font_disabled_color", type, new Color("8b8f99"));
         }
 
-        theme.SetTypeVariation(UsualButton, nameof(Godot.Button));
-        FrameButtons(theme, UsualButton, usual, Vector2.Zero);
+        foreach (string kind in KindsOfButtons)
+        {
+            theme.SetTypeVariation(kind, nameof(Godot.Button));
+            FrameButtons(theme, kind, usual, Vector2.Zero);
+        }
 
         // The same for a line or a number to write.
         theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
@@ -72,8 +78,9 @@ internal static class Widgets
     {
         Theme usual = ThemeDB.GetDefaultTheme();
         Theme theme = new();
+        Vector2 wide = new(10, 3);
         foreach ((string type, Vector2 more) in ((string, Vector2)[])
-            [(nameof(Godot.Button), new(10, 3)), (UsualButton, new(10, 3)), (nameof(OptionButton), Vector2.Zero), (nameof(CheckButton), Vector2.Zero)])
+            [(nameof(Godot.Button), wide), .. KindsOfButtons.Select(kind => (kind, wide)), (nameof(OptionButton), Vector2.Zero), (nameof(CheckButton), Vector2.Zero)])
         {
             FrameButtons(theme, type, usual.GetStylebox("normal", type), more);
         }
@@ -98,6 +105,14 @@ internal static class Widgets
             {
                 box.SetBorderWidthAll(2);
                 box.BorderColor = state == "normal" ? Gilt : box.BorderColor;
+            }
+
+            if (state is "normal" or "disabled")
+            {
+                foreach (ChoiceState choice in Enum.GetValues<ChoiceState>().Where(choice => type == ChoiceButton.KindOf(choice)))
+                {
+                    ChoiceButton.Paint(box, choice);
+                }
             }
 
             theme.SetStylebox(state, type, box);
@@ -133,19 +148,32 @@ internal static class Widgets
         return button;
     }
 
-    /// <summary>Something that the player can do. It is dimmed when that is not possible now.</summary>
+    /// <summary>Something that the player can do. Its colours say whether that is possible now.</summary>
     /// <param name="choose">Gets what the button does when it is pressed.</param>
-    public static Button Button(Choice choice, Action<Action> choose)
+    public static ChoiceButton Button(Choice choice, Action<Action> choose)
     {
-        Button button = Button(choice.Text, () => choose(choice.Pressed!));
-        button.Disabled = choice.Pressed is null;
-        button.TooltipText = choice.Hint;
+        ChoiceButton button = new(choice, () => choose(choice.Pressed!));
         if (choice.Person is { } person)
         {
-            AddPortrait(button, person);
+            AddPortrait(button, person, isDark: choice.State == ChoiceState.Locked);
         }
 
         return button;
+    }
+
+    /// <summary>A text whose lines break after about so many letters, for explanations. The engine never breaks them.</summary>
+    public static string Wrapped(string text, int letters = 60) => string.Join('\n', text.Split('\n').SelectMany(line => Lines(line, letters)));
+
+    private static IEnumerable<string> Lines(string line, int letters)
+    {
+        string rest = line;
+        while (rest.Length > letters && rest.LastIndexOf(' ', letters) is > 0 and int space)
+        {
+            yield return rest[..space];
+            rest = rest[(space + 1)..];
+        }
+
+        yield return rest;
     }
 
     /// <summary>Takes the pictures of people away from a part of the screen where there is not enough room for them.</summary>
@@ -162,17 +190,20 @@ internal static class Widgets
     }
 
     /// <summary>Puts the picture of somebody at the left end of a button. An empty icon keeps the text away from it.</summary>
-    private static void AddPortrait(Button button, Person person)
+    /// <param name="isDark">For somebody who waits for something else.</param>
+    private static void AddPortrait(Button button, Person person, bool isDark)
     {
         Vector2I size = person.IsLeader ? new(56, 64) : new(40, 48);
         button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
         Portrait portrait = person.IsLeader ? new(person, largest: 0.7f) : new(person);
         button.AddChild(portrait);
-        portrait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+        portrait.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
+        const float Around = 4;
+        (portrait.OffsetTop, portrait.OffsetBottom) = ((-size.Y / 2f) - Around, (size.Y / 2f) + Around);
 
         // Windows have more room around it. The button only knows that once it stands in one.
         button.Resized += () => portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
-        portrait.Modulate = button.Disabled ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
+        portrait.Modulate = isDark ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
     }
 
     /// <summary>A button that stays down, for a choice between a few that are all in sight.</summary>
