@@ -212,6 +212,18 @@ public sealed class ContentTests : IDisposable
         Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
     }
 
+    /// <summary>The picture of a town shows a kind of building for each of them.</summary>
+    [Fact]
+    public void Districts_say_what_they_look_like()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Assert.Equal(Enum.GetValues<DistrictShape>().Where(shape => shape != DistrictShape.Houses), content.Districts.Values.Select(district => district.Shape).Order());
+
+        WritePack();
+        Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour" }]""");
+        Assert.Equal(DistrictShape.Houses, ContentLoader.Load(Folders.BaseContent, _folder).Districts["mod:harbour"].Shape);
+    }
+
     /// <summary>Whoever shoots shows it, and the races can be told apart without reading their names.</summary>
     [Fact]
     public void Every_unit_of_the_open_set_has_a_look_that_fits()

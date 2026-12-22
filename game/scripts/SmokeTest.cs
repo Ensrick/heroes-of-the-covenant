@@ -321,6 +321,14 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("fame");
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
+
+        // The picture shows the barracks of the warriors' guild, the last of the districts by name.
+        TownPicture picture = main.TownScreen.Picture;
+        Vector2 barracks = picture.PlotOnScreen(Find<Button>(picture).Count() - 1, 0);
+        string about = picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * barracks);
+        Check(about.StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{about}\"");
+        await Click(barracks);
+        Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         await Photograph("town");
         await Choose("Mages' guild");
         Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");

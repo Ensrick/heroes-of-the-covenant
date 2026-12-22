@@ -26,6 +26,10 @@ and maps carry their own format versions.
 - Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
   guard join the army or sets followers on guard, without a question in between. The small Recruit and Followers buttons
   there are gone. Those on the world map stay.
+- A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
+  buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
+  there. A click on it opens a district.
+- Whoever can be recruited, hired, set on guard or made a lord is shown beside the price.
 - Buttons have a fill and a frame that show on every background. They light up under the mouse, are blue while they are
   chosen, and dark when they cannot be used, and more of them say why.
 

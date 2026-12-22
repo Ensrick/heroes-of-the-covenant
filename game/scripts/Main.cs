@@ -627,7 +627,8 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}",
                 () => Promote(champion),
-                EffectText.Describe(_session.Content.Rules, unit, champion.Level, default));
+                EffectText.Describe(_session.Content.Rules, unit, champion.Level, default),
+                PersonOf(unit));
         }
     }
 
@@ -698,14 +699,18 @@ public partial class Main : Node
             string hint = EffectText.Describe(_session.Content.Rules, unit, level, needs);
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
             string missing = unit.Building is { } building ? _session.Content.Buildings[building].Name : $"the {_session.Content.Districts[unit.District!].Name}";
-            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint)
-                : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint)
-                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint)
+            Person person = PersonOf(unit);
+            return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\nneeds {missing}", null, hint, person)
+                : left == 0 ? new Choice($"{name}\ncan join next turn", null, hint, person)
+                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower", null, hint, person)
                 : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn"
                         + (needs == default ? string.Empty : $"\n({EffectText.Amounts(0, needs)})"),
-                    price > gold ? null : () => Recruit(place, unit), hint);
+                    price > gold ? null : () => Recruit(place, unit), hint, person);
         }
     }
+
+    /// <summary>What someone looks like in the colour of the player.</summary>
+    private Person PersonOf(UnitDef unit) => new(BattleActor.LookOf(unit), _session.ColorOf(_session.HumanPlayer));
 
     private void Recruit(Site place, UnitDef unit)
     {
@@ -779,8 +784,8 @@ public partial class Main : Node
             int price = campaign.PriceOf(player, guard);
             string hint = EffectText.Describe(_session.Content.Rules, unit, guard.Level, campaign.NeedsOf(player, guard));
             string name = $"{unit.Name}, level {guard.Level}";
-            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint)
-                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint);
+            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint, PersonOf(unit))
+                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit));
         }
     }
 
@@ -798,7 +803,8 @@ public partial class Main : Node
         return campaign.GuardsOffered(from, to).Select(unit => new Choice(
             $"Stand guard as {unit.Name}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
-            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default)));
+            EffectText.Describe(_session.Content.Rules, unit, campaign.LevelOfRecruits(to, unit), default),
+            PersonOf(unit)));
     }
 
     /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>
@@ -942,7 +948,8 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)));
+                EffectText.Describe(_session.Content.Rules, unit, squad.Level, campaign.NeedsOf(player, squad)),
+                PersonOf(unit));
         }
 
         Choice Sell(ArtifactDef artifact) =>
