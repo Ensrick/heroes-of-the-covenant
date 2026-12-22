@@ -417,6 +417,12 @@ won 345 and lost 319 against the same rival, and in a third of them 356 and 303.
 hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
 whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
 
+Squads that find no room in the largest army used to wander the world one by one, until somebody met them. Now they
+gather at home first and only take what nobody defends. That costs strength as well, because meanwhile they beat nobody.
+Again in 800 games for each number, whoever let them set out alone won 366 and lost 285 against a rival whose squads
+waited until they were five, and with three it was 332 and 301. So they wait until they are three. Before they were
+allowed to take empty places on the way, five of them lost 257 and 382.
+
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
 if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.

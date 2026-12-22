@@ -69,8 +69,8 @@ public class DefenceTests
     /// <summary>The lair is easy prey for a single squad, but there is no room for it beside the lord, and alone it would soon be lost.</summary>
     [Theory]
     [InlineData(1, false)]
-    [InlineData(4, false)]
-    [InlineData(5, true)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
     public void Squads_without_room_in_the_leading_army_gather_at_home_first(int squads, bool isEnough)
     {
         (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));

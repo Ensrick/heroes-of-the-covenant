@@ -388,7 +388,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
   for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it take
   whatever nobody defends, gather in its town with the most fame, and set out as an army of their own once they are
-  five. While its leading army is full, nobody joins at a place where an artifact lies, because they would stand in its
+  three. While its leading army is full, nobody joins at a place where an artifact lies, because they would stand in its
   way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
