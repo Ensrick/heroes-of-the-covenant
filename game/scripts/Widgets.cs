@@ -148,15 +148,15 @@ internal static class Widgets
         return button;
     }
 
-    /// <summary>Takes the pictures from all buttons in a part of the screen, where there is not enough room for them.</summary>
+    /// <summary>Takes the pictures of people away from a part of the screen where there is not enough room for them.</summary>
     public static void RemovePortraits(Node within)
     {
-        foreach (Button button in within.FindChildren("*", nameof(Godot.Button), recursive: true, owned: false).OfType<Button>())
+        foreach (Portrait portrait in within.FindChildren("*", nameof(Control), recursive: true, owned: false).OfType<Portrait>())
         {
-            foreach (Portrait portrait in button.GetChildren().OfType<Portrait>())
+            portrait.Hide();
+            if (portrait.GetParent() is Button button)
             {
                 button.Icon = null;
-                portrait.Hide();
             }
         }
     }

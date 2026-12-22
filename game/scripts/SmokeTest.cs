@@ -19,12 +19,22 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
 
+    /// <summary>Everything that the test saves lies in here, and goes away at the end.</summary>
+    private static readonly string Folder = Path.Combine(Path.GetTempPath(), $"covenant-test-{Guid.NewGuid()}");
+
+    /// <summary>Has to come before the first screen, which looks for the last game.</summary>
+    public static void KeepAwayFromSaves()
+    {
+        GameSession.QuickSave = Path.Combine(Folder, "quick.save.json");
+        GameSession.AutoSave = Path.Combine(Folder, "auto.save.json");
+        GameSession.OwnMaps = Path.Combine(Folder, "maps");
+        Directory.CreateDirectory(Folder);
+    }
+
     public static async void Run(Main main)
     {
         const string Option = "--screenshots=";
         string? pictures = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(Option, StringComparison.Ordinal))?[Option.Length..];
-        GameSession.QuickSave = Path.GetTempFileName();
-        GameSession.OwnMaps = Path.Combine(Path.GetTempPath(), $"covenant-maps-{Guid.NewGuid()}");
 
         // An exception in an async void method would end the program without a useful exit code.
 #pragma warning disable CA1031
@@ -41,11 +51,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
         finally
         {
-            File.Delete(GameSession.QuickSave);
-            if (Directory.Exists(GameSession.OwnMaps))
-            {
-                Directory.Delete(GameSession.OwnMaps, recursive: true);
-            }
+            Directory.Delete(Folder, recursive: true);
         }
 #pragma warning restore CA1031
     }
@@ -90,20 +96,46 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task ChooseNothingYet()
     {
         await Photograph("start");
+        Check(!ButtonsNamed("Continue").Any() && ButtonNamed("Load (F9)").Disabled && ButtonNamed("First Steps").Text == "First Steps\nStart here", "whoever plays for the first time reads where to start");
         await Press(Key.Enter);
         await Press(Key.F5);
         await Press(Key.Escape);
-        Check(main.Dialog.Visible && main.Session is null, "nothing happens before a game is chosen");
+        Check(main.Dialog.Visible && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "nothing happens before a game is chosen");
+        await Press(Key.F1);
+        Check(WordsInDialog().Contains("Next army"), "F1 shows the controls before a game, too");
+        await Press(Key.Escape);
+        await EnlargeTheFirstScreen();
 
-        // The save file is still empty, which is as broken as a file can be.
+        // An empty file is as broken as a file can be.
+        await File.WriteAllTextAsync(GameSession.QuickSave, string.Empty);
         await Press(Key.F9);
         await Photograph("broken-save");
         await Choose("Back");
+        await FailToContinue("JSON");
         File.Delete(GameSession.QuickSave);
         await Press(Key.F9);
         await Photograph("no-save");
         await Choose("Back");
-        Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        await File.WriteAllTextAsync(GameSession.AutoSave, """{ "formatVersion": 1 }""");
+        await ShowFirstScreenAgain();
+        await FailToContinue("another version of the game");
+
+        // The player saved on turn 5, and the game by itself on turn 12.
+        GameSession last = NewGame("Order");
+        foreach ((string file, int turn) in ((string, int)[])[(GameSession.QuickSave, 5), (GameSession.AutoSave, 12)])
+        {
+            last.Truth.State.Turn = turn;
+            last.RenewView();
+            Check(last.Save(file) is null, "the game can be saved");
+        }
+
+        File.SetLastWriteTimeUtc(GameSession.AutoSave, DateTime.UtcNow.AddDays(-1));
+        await ShowFirstScreenAgain();
+        Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 5", "the first screen offers the newer save, whoever made it");
+        await File.WriteAllTextAsync(GameSession.QuickSave, "{");
+        await ShowFirstScreenAgain();
+        Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 12", "and the older one if the newer one is broken");
+        await Photograph("start-again");
 
         // The same for the content, which people are invited to change.
         (string content, GameSession.ContentFolder) = (GameSession.ContentFolder, Path.Combine(Path.GetTempPath(), "covenant-no-content"));
@@ -114,6 +146,72 @@ internal sealed class SmokeTest(Main main, string? pictures)
         GameSession.ContentFolder = content;
         await Choose("Try again");
         Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "repaired content leads to the choice");
+
+        async Task FailToContinue(string reason)
+        {
+            await Choose("Continue");
+            Check(WordsInDialog().Contains("Loading failed") && WordsInDialog().Any(text => text.Contains(reason, StringComparison.Ordinal)), $"the player reads why the game cannot go on: {string.Join(" / ", WordsInDialog())}");
+            await Choose("Back");
+            Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        }
+
+        async Task ShowFirstScreenAgain()
+        {
+            await Press(Key.F1);
+            await Press(Key.Escape);
+        }
+    }
+
+    /// <summary>All of it has to fit, even with the largest text.</summary>
+    private async Task EnlargeTheFirstScreen()
+    {
+        Window window = main.GetTree().Root;
+        await Choose("Options");
+        for (float before = 0; window.ContentScaleFactor > before;)
+        {
+            before = window.ContentScaleFactor;
+            await Choose("Larger text");
+        }
+
+        await Choose("Back");
+        await Photograph("large-start");
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        Check(((string[])["First Steps", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
+        Settings.InterfaceScale = 1;
+        window.EmitSignal(Viewport.SignalName.SizeChanged);
+        await NextFrames();
+    }
+
+    /// <summary>The game that saved itself goes on, saves itself again, and does not mind when that fails. It never touches what the player has saved.</summary>
+    private async Task GoOnWithTheLastGame()
+    {
+        await Press(Key.Enter);
+        GameSession session = main.Session!;
+        CampaignState state = session.Truth.State;
+        Check(state.Turn == 12 && main.IsPlayersTurn, "Enter goes on with the last game");
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Order", 13) && session.LastSaved == (13, true), "the game saves itself when a turn begins");
+
+        Army army = session.HumanArmies.Single();
+        await SendTo((await OpenTilesNear(session.Truth, army.Position)).First());
+        main.Notification((int)Node.NotificationWMCloseRequest);
+        Check(GameSession.Load(GameSession.AutoSave).Truth.State.Hash() == state.Hash() && session.LastSaved == (13, false), "whoever closes the window can go on in the middle of the turn");
+
+        // Nobody can write into a file as if it were a folder.
+        (string file, GameSession.AutoSave) = (GameSession.AutoSave, Path.Combine(GameSession.QuickSave, "auto.save.json"));
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(state.Turn == 14, "the game goes on when it cannot save itself");
+        await Press(Key.Escape);
+        await Choose("Save and quit");
+        await Photograph("saving-failed");
+        Check(WordsInDialog().Any(text => text.EndsWith("The last save is from turn 13.", StringComparison.Ordinal)), "whoever wants to save and quit reads what is wrong, and what they would lose");
+        await Choose("Back");
+        Check(ButtonNamed("Save and quit").IsVisibleInTree(), "and can stay");
+        GameSession.AutoSave = file;
+        Check(SaveFile.Describe(file)!.Turn == 13 && await File.ReadAllTextAsync(GameSession.QuickSave) == "{", "what was saved before is as it was");
+        await Choose("New game");
     }
 
     /// <summary>Everything on the map is larger than its tile. A click on any part that shows means the tile it stands on.</summary>
@@ -233,6 +331,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
             },
             "the rival has finished its first turn");
         Check(state.Turn == 2, "the first round is over");
+        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Order", 2), "from its second turn on, a new game takes the place of the one before");
 
         // A scout who is too strong to be attacked. The rival is half a world away, where the shortest way flips over.
         Torus grid = session.Truth.Map.Grid;
@@ -1101,8 +1200,10 @@ internal sealed class SmokeTest(Main main, string? pictures)
     private async Task BeAttackedAndLose()
     {
         GameSession session = NewGame("Chaos");
+        File.Delete(GameSession.AutoSave);
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave) == new SaveSummary("Chaos", 1), "a new game saves itself at once if there is none that it could cost");
         Army ours = session.HumanArmies.Single();
         Meet(session, strong: RivalOf(session), weak: ours);
         await Press(Key.Enter);
@@ -1123,6 +1224,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         }
 
         await Photograph("lost");
+        Check(!File.Exists(GameSession.AutoSave), "nobody goes on with a game that is over");
         await Press(Key.Enter);
         await Press(Key.Escape);
         File.Delete(GameSession.QuickSave);
@@ -1154,6 +1256,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Leave the editor");
         Check(main.Editor is null && main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "whoever came from the start screen gets back to it");
+        await GoOnWithTheLastGame();
         await Choose("Your own maps");
         await Choose("New map");
         await Choose("Open grass, 64");
@@ -1206,6 +1309,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Photograph("own-map-played");
         await SeeAnEvent();
         await Press(Key.Escape);
+        Check(ButtonNamed("Quit").IsVisibleInTree() && SaveFile.Describe(GameSession.AutoSave)!.Turn == 13, "a game that only tries a map does not take the place of a real one");
         await Choose("Back to the editor");
         Check(editor.IsOpen && editor == main.Editor, "the editor is as it was");
         await Press(Key.Escape);
@@ -1223,6 +1327,8 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Leave the editor");
         main.StartSession(NewGame("Order"));
+        await WaitUntil(() => main.IsPlayersTurn);
+        Check(SaveFile.Describe(GameSession.AutoSave)!.Turn == 13, "a look at a new game costs nobody the one before");
         await Press(Key.Escape);
         await Choose("New game");
 
@@ -1574,6 +1680,7 @@ internal sealed class SmokeTest(Main main, string? pictures)
         await Choose("Smaller text");
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back");
+        Check(ButtonNamed("Quit").IsVisibleInTree() && WordsInDialog().Any(text => text.EndsWith("This game has not been saved yet.", StringComparison.Ordinal)), "whoever wants to leave a battle reads what they would lose");
         await Photograph("battle-menu");
         await Choose("Back to the battle");
     }

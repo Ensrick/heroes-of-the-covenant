@@ -96,6 +96,12 @@ public partial class Main : Node
     private bool _isWatching;
     private double _untilNextMove;
 
+    /// <summary>Whether the turn of the player has yet to be saved by itself.</summary>
+    private bool _isNewTurn;
+
+    /// <summary>Whether the player only tries a map that they are making. Such a game never takes the place of a real one.</summary>
+    private bool _isTrial;
+
     /// <summary>
     /// Where armies of the player are going, by their ids. An army with a goal marches on by itself when the turn ends, until it
     /// is there. One whose goal is the tile where it stands stays there on purpose.
@@ -120,7 +126,7 @@ public partial class Main : Node
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
 
-    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit);
+    public Main() => _menu = new GameMenu(_dialog, StartSession, Edit, _stills);
 
     public override void _Ready()
     {
@@ -135,6 +141,7 @@ public partial class Main : Node
         if (isTest)
         {
             Settings.UseForTest();
+            SmokeTest.KeepAwayFromSaves();
         }
 
         Widgets.MakeExplanationsReadable();
@@ -155,6 +162,15 @@ public partial class Main : Node
     }
 
     public override void _ExitTree() => _stills.Dispose();
+
+    /// <summary>Whoever closes the window in the middle of a turn can go on there.</summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            SaveQuietly();
+        }
+    }
 
     public override void _Process(double delta)
     {
@@ -216,7 +232,7 @@ public partial class Main : Node
         else if (!IsEditing && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F1 })
         {
             _battleView?.SetPaused(true);
-            ShowControls(Nothing);
+            ShowControls(_session is null ? GoOn : Nothing);
         }
         else if (IsEditing)
         {
@@ -372,6 +388,8 @@ public partial class Main : Node
         _news.Clear();
         _heard.Clear();
         _isWatching = false;
+        _isNewTurn = session.LastSaved is null;
+        _isTrial = _editor is not null;
         if (_editor is not null)
         {
             _editor.IsOpen = false;
@@ -401,7 +419,7 @@ public partial class Main : Node
         if (_session is null)
         {
             ShowPicture();
-            _menu.ChooseWorld("Heroes of the Covenant", null, ("Load (F9)", Load), ("Quit", Quit));
+            ShowFirstScreen();
             return;
         }
 
@@ -415,9 +433,23 @@ public partial class Main : Node
         {
             AddChild(_picture = picture);
             _sounds.Load(picture.Content);
+            _stills.Prepare(picture.Content.Sprites.Values);
         }
 
         _picture?.Show();
+    }
+
+    private void ShowFirstScreen()
+    {
+        Choice? resume = GameSession.Newest() is not { } last ? null
+            : new Choice(last.About is { } game ? $"Continue\n{game.Leader}, turn {game.Turn}" : "Continue", () => Load(last.File));
+        bool canLoad = File.Exists(GameSession.QuickSave);
+        _menu.Begin(
+            resume,
+            new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : "You have not saved anything yet."),
+            new Choice("Options", () => ShowOptions(GoOn)),
+            new Choice("Controls (F1)", () => ShowControls(GoOn)),
+            new Choice(Dialog.Quit, Quit));
     }
 
     private void LeadOn()
@@ -429,6 +461,7 @@ public partial class Main : Node
             {
                 Say("The others are moving.");
                 _isWatching = true;
+                _isNewTurn = true;
                 _untilNextMove = 0;
             }
 
@@ -450,6 +483,12 @@ public partial class Main : Node
             {
                 _world.Show(army.Position);
                 ShowGoal();
+            }
+
+            if (_isNewTurn)
+            {
+                _isNewTurn = false;
+                SaveQuietly(hasJustBegun: true);
             }
 
             string[] news = [$"Turn {state.Turn}.", _isPaid ? string.Empty : "Your gold did not cover the upkeep, so nobody healed.", .. _news, .. FollowerNews.Describe(_session, _heard)];
@@ -1437,6 +1476,7 @@ public partial class Main : Node
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
         _sounds.Play(state.Winner == _session.HumanPlayer ? SoundCue.Victory : SoundCue.Defeat);
+        _session.DeleteAutoSave();
         _dialog.Ask(
             title,
             $"{text} The game ended on turn {state.Turn}.",
@@ -1445,11 +1485,11 @@ public partial class Main : Node
                 .. BackToTheEditor,
                 ("New game", () => NewGame(GoOn)),
                 ("Load (F9)", Load),
-                ("Quit", Quit),
+                (Dialog.Quit, Quit),
             ]);
     }
 
-    private void NewGame(Action back) => _menu.ChooseWorld("New game", back, ("Back", back));
+    private void NewGame(Action back) => _menu.ChooseWorld(back);
 
     /// <summary>The way back for someone who only tries their map.</summary>
     private (string Text, Action Pressed)[] BackToTheEditor => _editor is null ? [] : [("Back to the editor", ShowEditor)];
@@ -1457,7 +1497,7 @@ public partial class Main : Node
     private void Edit(GameContent content, MapFolder folder, MapFile map, string? file)
     {
         CloseEditor();
-        _editor = new EditorScreen(content, folder, map, file, _dialog, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
+        _editor = new EditorScreen(content, folder, map, file, _dialog, _stills, played => _menu.ChooseStart(content, played, Nothing), OpenMenu);
         AddChild(_editor);
         ShowEditor();
     }
@@ -1477,6 +1517,7 @@ public partial class Main : Node
     private void LeaveEditor()
     {
         CloseEditor();
+        _isTrial = false;
         if (_session is not null)
         {
             ShowWorld();
@@ -1500,13 +1541,15 @@ public partial class Main : Node
     {
         if (File.Exists(GameSession.QuickSave))
         {
-            _dialog.Try("Loading failed", () => GameSession.Load(GameSession.QuickSave), StartSession, GoOn);
+            Load(GameSession.QuickSave);
         }
         else
         {
             _dialog.Ask("No saved game", "Nothing has been saved yet.", GoOn, ("Back", GoOn));
         }
     }
+
+    private void Load(string file) => _dialog.Try("Loading failed", () => GameSession.Load(file), StartSession, GoOn);
 
     /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
@@ -1778,25 +1821,42 @@ public partial class Main : Node
         }
     }
 
-    private void Save()
+    private bool CanSave => _session is { IsOver: false } && !_isWatching && _battleView is null;
+
+    private void Save() => Say(!CanSave ? "You can save on your own turn and before a battle."
+        : _session.Save(GameSession.QuickSave) is { } problem ? $"Saving failed: {problem}"
+        : "Saved.");
+
+    /// <summary>The game saves itself, if it can. What goes wrong is only in the log, because the player has not asked for it.</summary>
+    /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
+    private void SaveQuietly(bool hasJustBegun = false)
     {
-        if (_session is null or { IsOver: true } || _isWatching)
+        if (CanSave && !_isTrial && _session.MaySaveItself)
         {
-            Say("You can save on your own turn and before a battle.");
+            _session.Save(GameSession.AutoSave, hasJustBegun);
+        }
+    }
+
+    /// <summary>Whoever asked for a save does not leave without one, unless they say so.</summary>
+    private void SaveAndQuit()
+    {
+        if (_session.Save(GameSession.AutoSave) is not { } problem)
+        {
+            GetTree().Quit();
             return;
         }
 
-        try
-        {
-            _session.Save(GameSession.QuickSave);
-            Say("Saved.");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushError(error.ToString());
-            Say($"Saving failed: {error.Message}");
-        }
+        _dialog.Ask("Saving failed", $"{problem}\n{LastSave}", OpenMenu, ("Try again", SaveAndQuit), ("Quit without saving", () => GetTree().Quit()), ("Back", OpenMenu));
     }
+
+    /// <summary>Where somebody who leaves without a save can go on.</summary>
+    private string LastSave => _isTrial ? "A game that only tries a map does not save itself." : _session.LastSaved switch
+    {
+        null => "This game has not been saved yet.",
+        var (turn, _) when turn != _session.View.State.Turn => $"The last save is from turn {turn}.",
+        (_, true) => "The last save is from the beginning of this turn.",
+        _ => "The last save is from this turn.",
+    };
 
     private void OpenMenu()
     {
@@ -1805,12 +1865,12 @@ public partial class Main : Node
             battle.SetPaused(true);
             _dialog.Ask(
                 "Menu",
-                "The battle is paused.",
+                $"The battle is paused. {LastSave}",
                 Nothing,
                 ("Back to the battle", Nothing),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
-                ("Options", ShowOptions),
-                ("Quit", Quit));
+                ("Options", () => ShowOptions(OpenMenu)),
+                (Dialog.Quit, Quit));
             return;
         }
 
@@ -1823,16 +1883,17 @@ public partial class Main : Node
                 Nothing,
                 ("Back to the map", Nothing),
                 ("Your own maps", () => _menu.ChooseMap(Nothing)),
-                ("Options", ShowOptions),
+                ("Options", () => ShowOptions(OpenMenu)),
                 ("Leave the editor", LeaveEditor),
-                ("Quit", Quit));
+                (Dialog.Quit, Quit));
             return;
         }
 
+        bool savesAtTheEnd = CanSave && !_isTrial;
         _dialog.Ask(
             "Menu",
             (_session!.IncomeOfRivals == 100 ? "Your rivals earn as much as you from the same places."
-                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you."),
+                : $"Your rivals earn {_session.IncomeOfRivals}% of what the same places would pay you.") + (savesAtTheEnd ? string.Empty : $" {LastSave}"),
             Nothing,
             [
                 ("Back", Nothing),
@@ -1842,41 +1903,41 @@ public partial class Main : Node
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
                 ("Controls (F1)", () => ShowControls(OpenMenu)),
-                ("Options", ShowOptions),
-                ("Quit", Quit),
+                ("Options", () => ShowOptions(OpenMenu)),
+                savesAtTheEnd ? (Dialog.SaveAndQuit, SaveAndQuit) : (Dialog.Quit, Quit),
             ]);
     }
 
-    private void ScaleInterface(double by)
+    private void ScaleInterface(double by, Action back)
     {
         // Starts from the size on the screen, so that every press shows an effect when the window limits it.
         Settings.InterfaceScale = GetTree().Root.ContentScaleFactor + by;
         FitToWindow();
-        ShowOptions();
+        ShowOptions(back);
     }
 
     private void ShowControls(Action back) => _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), ("Back", back));
 
-    private void ShowOptions()
+    private void ShowOptions(Action back)
     {
         _dialog.Ask(
             "Options",
             "Everything is saved as soon as you change it.",
-            OpenMenu,
-            ("Larger text", () => ScaleInterface(0.25)),
-            ("Smaller text", () => ScaleInterface(-0.25)),
+            back,
+            ("Larger text", () => ScaleInterface(0.25, back)),
+            ("Smaller text", () => ScaleInterface(-0.25, back)),
             ($"Louder, now {Settings.Volume}%", () => Change(() => Settings.Volume += 10)),
             ("Quieter", () => Change(() => Settings.Volume -= 10)),
             ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
             ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
-            ("Back", OpenMenu));
+            ("Back", back));
 
         static string OnOrOff(bool isOn) => isOn ? "on" : "off";
 
         void Change(Action change)
         {
             change();
-            ShowOptions();
+            ShowOptions(back);
         }
     }
 
@@ -2365,7 +2426,11 @@ public partial class Main : Node
         return bar;
     }
 
-    private void Quit() => GetTree().Quit();
+    private void Quit()
+    {
+        SaveQuietly();
+        GetTree().Quit();
+    }
 
     /// <summary>For the test.</summary>
     internal SoundPlayer Sounds => _sounds;

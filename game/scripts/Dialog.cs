@@ -10,12 +10,13 @@ public readonly record struct Choice(string Text, Action? Pressed, string Hint =
 
 /// <summary>
 /// A question in front of the game. While it is open it takes every click and every key press except saving
-/// and loading, so nothing can happen behind it. Only the arrow keys still move the camera, for a look around.
+/// and loading, and F1 on the first screen, so nothing can happen behind it. Only the arrow keys still move the camera, for a look around.
 /// </summary>
 public partial class Dialog : Control
 {
-    /// <summary>The answer that leaves the game.</summary>
+    /// <summary>The answers that leave the game.</summary>
     internal const string Quit = "Quit";
+    internal const string SaveAndQuit = "Save and quit";
     private const int MostProblemsShown = 6;
 
     /// <summary>With less height than this, large text needs the room that windows have around it otherwise.</summary>
@@ -41,12 +42,14 @@ public partial class Dialog : Control
     private readonly VBoxContainer _content = new() { CustomMinimumSize = new Vector2(420, 0) };
     private readonly PanelFrame _narrow = new();
     private readonly PanelFrame _wide = new(margin: 22);
+    private readonly TitlePage _title = new();
 
     /// <summary>What the buttons look like where there is enough room.</summary>
     private Theme _wideButtons = null!;
 
     /// <summary>Everything about the open question.</summary>
     private Control? _body;
+    private Label? _heading;
     private Control? _line;
     private MarginContainer? _answers;
     private readonly List<(Button Button, Action Pressed)> _choices = [];
@@ -60,6 +63,9 @@ public partial class Dialog : Control
     /// <summary>Which side the question stands on, if it does not stand in the middle, and who wants to know what stays free beside it.</summary>
     private (bool IsOnTheLeft, Action<Rect2> Placed)? _aside;
     private Rect2 _beside;
+
+    /// <summary>Whether it is the first screen, which has no window.</summary>
+    private bool _isTitle;
     private float _darkness;
 
     /// <summary>The visible part. The dialog itself covers the whole screen.</summary>
@@ -68,7 +74,7 @@ public partial class Dialog : Control
     /// <summary>Whether it is still getting dark behind it.</summary>
     internal bool IsOpening => Visible && _darkness != Darkest;
 
-    private float Darkest => _aside is null ? Dark : Dusk;
+    private float Darkest => _isTitle ? 0 : _aside is null ? Dark : Dusk;
 
     public override void _Ready()
     {
@@ -77,6 +83,7 @@ public partial class Dialog : Control
         _wideButtons = Widgets.WideButtons();
         _panel.GrowVertical = GrowDirection.Both;
         _panel.AddChild(_content);
+        AddChild(_title);
         AddChild(_panel);
         Resized += Reconsider;
         Hide();
@@ -167,6 +174,32 @@ public partial class Dialog : Control
         FitLater();
     }
 
+    /// <summary>
+    /// The first screen: a name and one column of choices on the picture behind them, of which only the left gets dark. Enter does
+    /// nothing there, so that nobody starts anything by accident, unless there is something to go on with.
+    /// </summary>
+    /// <param name="usual">What the first choice does if Enter shall do it too, or null.</param>
+    public void AskOnThePicture(IReadOnlyList<Choice> choices, Action? usual)
+    {
+        VBoxContainer column = new() { CustomMinimumSize = new Vector2(TitlePage.ColumnWidth, 0) };
+        foreach (Choice choice in choices)
+        {
+            column.AddChild(Widgets.Button(choice, Answer));
+        }
+
+        if (usual is not null)
+        {
+            column.GetChild<Button>(0).ThemeTypeVariation = Widgets.UsualButton;
+        }
+
+        Control body = Widgets.Scroll(column);
+        body.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        Ask(TitlePage.NameOfTheGame, string.Empty, onEscape: null, body);
+        _onEnter = usual;
+        _isTitle = true;
+        _title.Show();
+    }
+
     /// <param name="body">
     /// Goes between the text and the choices. The dialog frees it when it asks the next question. When it can be scrolled, it
     /// gets as much room as there is.
@@ -179,9 +212,9 @@ public partial class Dialog : Control
             child.QueueFree();
         }
 
-        Label heading = Widgets.Heading(32, title);
-        heading.HorizontalAlignment = HorizontalAlignment.Center;
-        _content.AddChild(heading);
+        _heading = Widgets.Heading(32, title);
+        _heading.HorizontalAlignment = HorizontalAlignment.Center;
+        _content.AddChild(_heading);
         _content.AddChild(_line = new HeadingLine());
         if (text.Length > 0)
         {
@@ -206,6 +239,8 @@ public partial class Dialog : Control
         _onRepeat = null;
         MarkWhatEnterDoes();
         _aside = null;
+        _isTitle = false;
+        _title.Hide();
         Show();
 
         // Whoever wrote something behind the dialog has stopped now. Otherwise the keys would still go there.
@@ -231,7 +266,7 @@ public partial class Dialog : Control
         {
             Button button = Widgets.Button(text, () => Answer(pressed));
             _choices.Add((button, pressed));
-            if (pressed != onEscape && text != Quit)
+            if (pressed != onEscape && text is not (Quit or SaveAndQuit))
             {
                 column.AddChild(button);
                 continue;
@@ -306,11 +341,11 @@ public partial class Dialog : Control
 
         Place();
 
-        // Whatever can be scrolled needs no more than a few lines.
+        // Whatever can be scrolled needs no more than a few lines. All of the first screen should show, though.
         Vector2 Needed()
         {
             Vector2 all = _panel.GetCombinedMinimumSize();
-            return body is ScrollContainer
+            return body is ScrollContainer && !_isTitle
                 ? all - new Vector2(0, body.GetCombinedMinimumSize().Y - Math.Min(LeastScrolled, body.GetChild<Control>(0).GetCombinedMinimumSize().Y))
                 : all;
         }
@@ -318,10 +353,21 @@ public partial class Dialog : Control
 
     private void GiveAir()
     {
-        _panel.AddThemeStyleboxOverride("panel", _isWide ? _wide : _narrow);
         _panel.Theme = _isWide ? _wideButtons : null;
-        _line!.Visible = _isWide;
         int between = _isWide ? 8 : 4;
+        if (_isTitle)
+        {
+            _panel.AddThemeStyleboxOverride("panel", TitlePage.Around(Size));
+            _line!.Hide();
+            _answers!.Hide();
+            TitlePage.Write(_heading!, Size, _isWide);
+            _content.AddThemeConstantOverride("separation", between);
+            _body!.GetChild<Control>(0).AddThemeConstantOverride("separation", between);
+            return;
+        }
+
+        _panel.AddThemeStyleboxOverride("panel", _isWide ? _wide : _narrow);
+        _line!.Visible = _isWide;
         _content.AddThemeConstantOverride("separation", between);
         _answers!.AddThemeConstantOverride("margin_top", _isWide ? 14 : 0);
         foreach (BoxContainer row in _answers.FindChildren("*", nameof(BoxContainer), recursive: true, owned: false).OfType<BoxContainer>())
@@ -330,9 +376,16 @@ public partial class Dialog : Control
         }
     }
 
-    /// <summary>In the middle, or in the middle of the third of the screen on one side.</summary>
+    /// <summary>In the middle, or in the middle of the third of the screen on one side. The first screen begins in the upper left.</summary>
     private void Place()
     {
+        if (_isTitle)
+        {
+            _panel.GrowHorizontal = GrowDirection.End;
+            _panel.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+            return;
+        }
+
         // A container grows with its content, but shrinks only when told to.
         if (_aside is not { } aside)
         {
@@ -383,7 +436,7 @@ public partial class Dialog : Control
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (!Visible || @event.IsActionPressed("quick_save") || @event.IsActionPressed("quick_load"))
+        if (!Visible || @event.IsActionPressed("quick_save") || @event.IsActionPressed("quick_load") || (_isTitle && @event is InputEventKey { PhysicalKeycode: Key.F1 }))
         {
             return;
         }

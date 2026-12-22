@@ -9,19 +9,17 @@ namespace Covenant.Game;
 public readonly record struct Person(LookDef Look, Color Cloth, Still? Still = null);
 
 /// <summary>A small picture of a unit, as large as it is told to be, and never larger than others beside it would look.</summary>
-internal sealed partial class Portrait : Control
+/// <param name="largest">A grown human is this large in every picture that has the room.</param>
+internal sealed partial class Portrait(Person person, float largest = 0.5f) : Control
 {
-    /// <summary>A grown human is this large in every picture that has the room.</summary>
-    private const float UsualScale = 0.5f;
 
     /// <summary>Between the figure and the edges.</summary>
     private const float Margin = 4;
     private readonly PortraitPainter _painter = new();
-    private readonly Person _person;
+    private Person _person = person;
 
-    public Portrait(Person person)
+    public override void _Ready()
     {
-        _person = person;
         MouseFilter = MouseFilterEnum.Ignore;
 
         // Spears are longer than whoever holds them.
@@ -29,9 +27,16 @@ internal sealed partial class Portrait : Control
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
+    /// <summary>Somebody else takes the place of whoever it shows.</summary>
+    public void Portray(Person person)
+    {
+        _person = person;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
-        _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), UsualScale);
+        _painter.Paint(_person, new Rect2(Vector2.Zero, Size).Grow(-Margin), largest);
         _painter.DrawOn(this);
     }
 }

@@ -7,6 +7,9 @@ and maps carry their own format versions.
 
 ### Changed
 
+- The game opens with its name and all choices on the left of a world that drifts by, instead of a list in a window.
+  "Continue" goes on with the game that was saved last. The options and the controls are there, too.
+- Whoever leads a faction is shown where the player chooses one, and beside a faction of their own.
 - Windows have more room around their text and buttons, and the game is darker behind them. The answer that Enter gives
   has a bright frame, and Back and Quit are small and in the last row. Before a battle, after it, at an event and before
   a turn ends, the window stands at one side and leaves in sight what it is about.
@@ -61,6 +64,9 @@ and maps carry their own format versions.
 
 ### Added
 
+- The game saves itself when a turn begins, and when the player quits or closes the window, in a file of its own beside
+  the one that F5 writes. "Save and quit" in the menu says so if that does not work. In a battle the menu says from when
+  the last save is.
 - Followers work in the districts of towns: where something is short, and then where they bring the most gold. On the
   screen of a town you can decide how many work in each. Only those who are left over go on guard by themselves. Whoever
   sends all followers themselves also decides who works.
