@@ -28,8 +28,8 @@ what is there. It cannot contain code.
 ### Who waits in a lair
 
 `captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,
-and who it can be. Chance picks one of the `units`. Conventional types come from any race. Without `captives`, or for a
-tier that is not in it, nobody ever is.
+and who it can be. Chance picks one of the `units`. Conventional types come from any race. They have the level of the
+strongest creature there. Without `captives`, or for a tier that is not in it, nobody ever is.
 
 ```json
 "captives": [{ "tier": 4, "odds": 5000, "units": ["marsh:heron-knight"] }]

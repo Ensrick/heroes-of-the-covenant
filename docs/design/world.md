@@ -249,7 +249,8 @@ ground costs 50 of them, and a diagonal one 71.
 - If a lord who still lives can be replaced, and if a promotion costs something or takes time.
 - If a faction without a lord has any other disadvantage. None is agreed.
 
-Heroes join through the [guilds](settlements.md#guilds) of a town.
+Heroes join through the [guilds](settlements.md#guilds) of a town, and now and then out of a strong lair, see
+[Captives](#captives).
 
 The numbers are in `lord` of `content/base/rules.json`.
 
