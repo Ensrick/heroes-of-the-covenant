@@ -102,7 +102,7 @@ internal sealed partial class EditorView : TileView
         if (PlaceOn(tile) is { } shape)
         {
             MapSite site = _sites[tile];
-            DrawPlace(centre, shape, site.Name, owner: null, site.Guards.Count > 0 ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+            DrawPlace(centre, shape, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))

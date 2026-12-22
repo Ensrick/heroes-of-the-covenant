@@ -482,16 +482,18 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a tile this far from a place lies under it, so that nothing grows there.</summary>
     private static bool IsUnder(PlaceShape shape, GridPoint delta) => Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) * Step <= Scenery.MeasuresOf(shape).Reach + (Step / 2);
 
+    /// <param name="houses">How its people build.</param>
     /// <param name="name">Written on a banner below it. Without one there is no banner.</param>
     /// <param name="owner">Colour of its owner, or null if it belongs to nobody.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
     /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
-    private protected void DrawPlace(Vector2 centre, PlaceShape shape, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
+    private protected void DrawPlace(
+        Vector2 centre, PlaceShape shape, HouseShape houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
     {
         (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Fog -= isLit ? Light : 0;
-        _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind);
+        _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind, houses);
         if (name.Length == 0)
         {
             return;

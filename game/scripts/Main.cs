@@ -1367,6 +1367,7 @@ public partial class Main : Node
             FreeArea = AreaBetweenBars,
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
+            Houses = view.SiteAt(place)?.Houses ?? default,
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
