@@ -52,6 +52,24 @@ internal sealed partial class SmokeTest
             Check(main.Place?.Id == site.Id, $"a click on the name of {site.Name} means that place, wherever its banner had to go");
         }
 
+        // An army right in front of the capital stands behind its name, and its flag goes out of the way.
+        Army army = session.HumanArmies.Single();
+        await LookAt(capital.Position);
+        Rect2 ofCapital = BoxOf(capital);
+        GridPoint front = session.Truth.Map.Grid.TilesWithin(capital.Position, 6 * Torus.DiagonalStep)
+            .Where(tile => ofCapital.Grow(-4).HasPoint(main.World.ToScreen(tile, above: 40)) && session.Truth.Map.TerrainAt(tile).IsPassable && session.Truth.SiteAt(tile) is null)
+            .MinBy(tile => Math.Abs(main.World.ToScreen(tile).X - ofCapital.GetCenter().X));
+        Arrange(session, () => army.Position = front);
+        await LookAt(capital.Position);
+        await Photograph("army-behind-a-name");
+        Check(main.World.Flags.Any() && !main.World.Flags.Any(flag => main.World.Names.Any(name => name.Box.Intersects(flag))), "no name covers the flag of an army");
+        await Click(BoxOf(capital).GetCenter());
+        Check(main.Place?.Id == capital.Id, "a click on a name in front of an army means the place");
+        await ClickOnArmy(front);
+        Check(main.World.Selected == army && main.Place is null, "a click on the army behind it means the army");
+
+        Rect2 BoxOf(Site site) => main.World.Names.Single(name => name.Name == site.Name).Box;
+
         Site Village(string name, GridPoint aside, int owner) =>
             new() { Id = name, Place = "base:village", Name = name, Position = session.Truth.Map.Grid.Offset(temple.Position, aside), Owner = owner, Guards = [] };
     }

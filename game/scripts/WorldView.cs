@@ -204,11 +204,13 @@ public partial class WorldView : TileView
 
     private MarkKind KindOf(int owner) => owner == Player.Nobody ? MarkKind.Nobody : owner == Session.HumanPlayer ? MarkKind.Own : MarkKind.Other;
 
-    /// <summary>Where the figure of an army on this tile can be clicked.</summary>
+    /// <summary>Where the figure of an army on this tile can be clicked, beside the name of a place in front of it.</summary>
     internal Vector2 ArmyOnScreen(GridPoint tile)
     {
         Vector2 foot = FootOfArmy(tile, Vector2.Zero);
-        return ToScreen(tile, above: 30 - foot.Y, aside: foot.X);
+        Vector2[] parts = [.. ((float[])[30, 46, 4]).Select(height => ToScreen(tile, above: height - foot.Y, aside: foot.X))];
+        int free = Array.FindIndex(parts, part => !Names.Any(name => name.Box.Grow(3).HasPoint(part)));
+        return parts[Math.Max(0, free)];
     }
 
     /// <summary>The middle of the sign of the first traveller on a tile, or of another one, on the screen.</summary>

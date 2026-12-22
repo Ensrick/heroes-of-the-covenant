@@ -27,7 +27,8 @@
   that costs little, two if it costs much or can go either way, and three for a defeat. It is about those of the
   selected army who march, or else about the strongest army of the player. While the captains are still weighing it up,
   without an army, and in the map editor, a single grey sword says that somebody is there.
-- The path on show is a line of dots, in front of buildings and names: white as far as this turn reaches, and amber
+  Names lie in front of everything that stands on the land. An army that stands behind one raises its flag above it.
+- The path on show is a line of dots, in front of buildings and behind names: white as far as this turn reaches, and amber
   after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
   long the way takes, whom the army joins there, or how strong both sides are and what the captains expect, and that
   another right-click goes. An army that has set out already needs none, except to begin a battle. Where nobody can go,
@@ -72,8 +73,9 @@
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
   of your places it could attack in its next turn.
-- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow strong
-  for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says nothing.
+- Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow
+  strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
+  nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
   fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
