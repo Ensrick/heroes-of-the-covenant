@@ -30,6 +30,18 @@ internal sealed partial class SmokeTest
         }
 
         Check(guarded > 0, "the player knows somebody to fight");
+
+        // An army can be a single squad, and nobody gets away from a lost battle without losses.
+        foreach ((int squads, int left, string expected) in ((int, int, string)[])
+            [
+                (5, 0, "nobody would come back"), (5, 30, "few would come back"), (5, 240, "about 2 of 5 squads would get away"),
+                (5, 460, "but nearly every squad would get away"), (5, 500, "but every squad would get away"),
+                (1, 0, "nobody would come back"), (1, 30, "with little hope to get away"), (1, 70, "but they could get away"), (1, 100, "but they would get away"),
+            ])
+        {
+            string words = ForecastText.Describe(new Forecast(9, Won: 0, Lost: 9, squads, left, Strength: 0, LordFalls: 0));
+            Check(words == $"Your captains expect: a defeat, {expected}", $"with {left} hundredths of {squads} squads left, captains expect a defeat, {expected}, not \"{words}\"");
+        }
     }
 
     /// <summary>Captains know when a battle is lost. Whoever leads by themselves decides by themselves.</summary>
