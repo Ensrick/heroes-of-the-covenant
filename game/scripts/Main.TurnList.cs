@@ -76,7 +76,7 @@ public partial class Main
 
     /// <summary>
     /// What is worth doing in the next turns, as far as the player can know. The first steps go away once they are done, and so
-    /// does the word on how to win, because a map can have a goal of its own.
+    /// does the word on how to win.
     /// </summary>
     private IEnumerable<TurnRow> Goals()
     {
@@ -112,9 +112,9 @@ public partial class Main
             yield return new TurnRow(TurnRowKind.Goal, $"Weaker than you: {prey.Name}", "As far as you know, your army is stronger than whoever is there.", () => ShowPlace(prey));
         }
 
-        if (isBeginning && !_session.HasOwnGoal)
+        if (isBeginning)
         {
-            yield return new TurnRow(TurnRowKind.Goal, "To win, defeat your rivals", "Whoever has neither an army nor a town whose people join them is out of the game.", null);
+            yield return new TurnRow(TurnRowKind.Goal, "Defeat your rivals to win", "Whoever has neither an army nor a town whose people join them is out of the game.", null);
         }
     }
 
