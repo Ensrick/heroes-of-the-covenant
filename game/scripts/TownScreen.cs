@@ -21,7 +21,10 @@ internal enum TownPart
 /// </summary>
 public partial class TownScreen : Control
 {
-    private const int SideWidth = 250;
+    /// <summary>The list of buildings gets a share of a wide screen, so that most cards say in one line what a building does.</summary>
+    private const float LeastSide = 250;
+    private const float MostSide = 320;
+    private const float ShareOfSide = 0.18f;
     private const int Gap = 4;
     private const int PanelMargin = 10;
 
@@ -47,7 +50,7 @@ public partial class TownScreen : Control
     private readonly VBoxContainer _offers = new();
 
     /// <summary>The buildings of the chosen district, each with its button in the list, in the order of the plots.</summary>
-    private readonly List<ChoiceButton> _offered = [];
+    private readonly List<BuildingCard> _offered = [];
 
     // Below the offers: what a village still needs to become a town.
     private readonly VBoxContainer _growing = new();
@@ -86,7 +89,10 @@ public partial class TownScreen : Control
 
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
     private string? _place;
-    private string? _district;
+
+    /// <summary>The district that each town showed last, by the ids of both.</summary>
+    private readonly Dictionary<string, string> _districts = [];
+    private GameSession _session = null!;
     private int _chosen = -1;
     private TownPart _part = TownPart.Recruit;
 
@@ -94,13 +100,19 @@ public partial class TownScreen : Control
     private bool _showsPicture = true;
     private Vector2 _room;
 
-    public GameSession Session { get; set; } = null!;
+    public GameSession Session
+    {
+        get => _session;
+        set
+        {
+            // The towns of another game can have the same ids.
+            _session = value;
+            _districts.Clear();
+        }
+    }
 
     /// <summary>The part of the screen that the town may cover.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
-
-    /// <summary>What a building would add, and what it would cost every turn, one line each.</summary>
-    public Func<Site, BuildingDef, string> EffectsOf { get; set; } = null!;
 
     /// <summary>What a unit of a player looks like.</summary>
     public Func<UnitDef, int, Person> PersonOf { get; set; } = null!;
@@ -173,6 +185,7 @@ public partial class TownScreen : Control
 
         _scroll = Widgets.Scroll(parts);
         _scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
+        _scroll.AddToGroup(ExplanationMover.Above);
         lines.AddChild(_scroll);
         _strip.AddChild(lines);
 
@@ -188,10 +201,11 @@ public partial class TownScreen : Control
         column.AddChild(_about);
         column.AddChild(new HSeparator());
         _districtName.MouseFilter = MouseFilterEnum.Stop;
-        _districtName.TooltipText = "What helps your whole realm counts once, however many towns have it.\nNumbers in brackets are gold per turn.";
+        _districtName.TooltipText = "What helps your whole realm counts once, however many towns have it.";
         column.AddChild(_districtName);
         ScrollContainer offers = Widgets.Scroll(_offers);
         offers.SizeFlagsVertical = SizeFlags.ExpandFill;
+        offers.AddToGroup(ExplanationMover.OnTheLeft);
         column.AddChild(offers);
         _keep = Widgets.Toggle("Nobody leaves", () => KeepEveryone(_town!, _keep.ButtonPressed));
         _keep.TooltipText = "Usually followers with nothing to do leave a village for work elsewhere or for the closest town.\nWhile this is on all of them stay, and new ones come here first, so that the village grows.";
@@ -227,8 +241,8 @@ public partial class TownScreen : Control
     }
 
     /// <summary>
-    /// Opens the screen on a town of the player, with the district that was chosen last if it has one. What the strip shows
-    /// stays the same from town to town.
+    /// Opens the screen on a town of the player. The first time it shows the district whose next building brings the most, and
+    /// later the one that it showed last. What the strip shows stays the same from town to town.
     /// </summary>
     public void Show(Site town)
     {
@@ -271,13 +285,15 @@ public partial class TownScreen : Control
                 .Select(district => (Session.Content.Districts[district.Key], district.ToList()))
                 .OrderBy(district => district.Item1.Name, StringComparer.Ordinal),
         ];
-        if (!districts.Exists(district => district.District.Id == _district))
+        IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
+        _chosen = districts.FindIndex(district => district.District.Id == _districts.GetValueOrDefault(town.Id));
+        if (_chosen < 0 && districts.Count > 0)
         {
-            _district = districts.Count > 0 ? districts[0].District.Id : null;
+            string? best = campaign.BestDistrictAt(town);
+            _chosen = Math.Max(0, districts.FindIndex(district => district.District.Id == best));
+            _districts[town.Id] = districts[_chosen].District.Id;
         }
 
-        IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
-        _chosen = districts.FindIndex(district => district.District.Id == _district);
         _picture.Choose = number => Choose(districts[number].District.Id);
         _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
         _picture.Describe = (number, plot) =>
@@ -301,19 +317,20 @@ public partial class TownScreen : Control
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
         ShowGrowth(town, place, gold);
-        _about.Text = (town.HasBuilt ? "Nothing more can be built here this turn." : "One thing can be built here this turn, and it stands at once.")
+        _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
-        _about.TooltipText = $"Every place builds once per turn. This one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
+        _about.TooltipText = $"A building stands as soon as it is paid. Every place builds once per turn.\nThis one has room for buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier}.";
         _about.MouseFilter = MouseFilterEnum.Stop;
         Clear(_offers);
         _offered.Clear();
         _districtName.Text = "Nothing can be built here.";
-        foreach ((DistrictDef district, List<BuildingDef> buildings) in districts.Where(district => district.District.Id == _district))
+        if (_chosen >= 0)
         {
+            (DistrictDef district, List<BuildingDef> buildings) = districts[_chosen];
             _districtName.Text = $"{district.Name}: {buildings.Count(building => town.Buildings.Contains(building.Id))} of {buildings.Count} built";
             foreach (BuildingDef building in buildings)
             {
-                ChoiceButton offer = Offer(town, building, offers, gold);
+                BuildingCard offer = Offer(town, building, offers, gold);
                 _offers.AddChild(offer);
                 _offered.Add(offer);
             }
@@ -522,8 +539,9 @@ public partial class TownScreen : Control
     {
         _room = FreeArea().Size;
         bool isLow = _room.Y < LowScreen;
-        (_side.Position, _side.Size) = (new Vector2(_room.X - SideWidth, 0), new Vector2(SideWidth, _room.Y));
-        _ground.Size = new Vector2(_room.X - SideWidth, _room.Y);
+        float side = MathF.Round(Mathf.Clamp(_room.X * ShareOfSide, LeastSide, MostSide));
+        (_side.Position, _side.Size) = (new Vector2(_room.X - side, 0), new Vector2(side, _room.Y));
+        _ground.Size = new Vector2(_room.X - side, _room.Y);
         _tabs[TownPart.Picture].Visible = isLow;
         _picture.Visible = !isLow || _showsPicture;
         _scroll.Visible = !isLow || !_showsPicture;
@@ -570,23 +588,27 @@ public partial class TownScreen : Control
             building.Tier, Session.Content.UseOf(building), building.After is not null))];
 
     private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        $"{building.Name}: {StateOf(town, building, offers)}\n{EffectsOf(town, building)}".TrimEnd();
+        $"{building.Name}: {StateOf(town, building, offers)}\n{BuildingText.Explain(Session.View, town, building)}".TrimEnd();
 
-    /// <summary>A building in the list: what stands already is bright, and what waits for another one is dark.</summary>
-    private ChoiceButton Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
+    /// <summary>A building in the list: what stands already is green, and what waits for another one is dark.</summary>
+    private BuildingCard Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
-        ChoiceButton button = Widgets.Button(
+        UnitDef? recruit = BuildingText.TroopsOf(Session.View, town, building).FirstOrDefault();
+        Action? build = !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building);
+        BuildingCard button = new(
             new Choice(
-                $"{building.Name}\n{StateOf(town, building, offers)}",
-                !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building),
-                EffectsOf(town, building),
-                Look: isBuilt ? ChoiceState.Done : isOffered ? ChoiceState.NotNow : ChoiceState.Locked,
+                building.Name,
+                build,
+                BuildingText.Explain(Session.View, town, building),
+                recruit is null ? null : PersonOf(recruit, town.Owner),
+                isBuilt ? ChoiceState.Done : isOffered ? ChoiceState.NotNow : ChoiceState.Locked,
                 IsTooDear: isOffered && building.Price > gold),
-            pressed => pressed());
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        button.Alignment = HorizontalAlignment.Left;
+            StateOf(town, building, offers),
+            BuildingText.Of(Session.View, town, building),
+            BuildingText.SignOf(Session.View, town, building),
+            () => build!());
         int plot = _offered.Count;
         button.MouseEntered += () => _picture.PointAt((_chosen, plot));
         button.MouseExited += () => _picture.PointAt(null);
@@ -611,7 +633,7 @@ public partial class TownScreen : Control
 
     private void Choose(string district)
     {
-        _district = district;
+        _districts[_town!.Id] = district;
         Refresh();
     }
 

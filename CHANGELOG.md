@@ -102,6 +102,10 @@ and maps carry their own format versions.
 - Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
+- The card of every building in a town says in one short line what it does for you: whom it trains, with a picture, what
+  it brings now and with every new worker, or what else comes with it. What cannot be built yet can be read, too. A town
+  opens on the district whose next building brings the most, and explanations open beside the cards instead of on top of
+  them.
 
 ### Added
 

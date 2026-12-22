@@ -1354,32 +1354,6 @@ public partial class Main : Node
         _townScreen.Show(next);
     }
 
-    private string EffectsOf(Site town, BuildingDef building)
-    {
-        PlayerView campaign = _session.View;
-        FactionDef people = campaign.PeopleOf(town);
-
-        // What stands already is part of the income, so a second one would not bring the same.
-        string change = town.Buildings.Contains(building.Id) ? string.Empty : $" ({Change(campaign.NetIncomeOf(town, building))})";
-        // The first building of a guild also brings its hero.
-        bool isFirst = !town.Buildings.Exists(id => _session.Content.Buildings[id].District == building.District);
-        string[] troops = [.. campaign.TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District))
-            && (unit.Race is null || unit.Race == people.LeadingRace)).Select(unit => unit.Name)];
-        string[] spells = [.. _session.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id).Select(spell => spell.Name)];
-        (bool IsPresent, string Text)[] effects =
-        [
-            (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district{change}"),
-            (building.Pays && isFirst, $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
-            (troops.Length > 0, $"Recruits: {string.Join(", ", troops)}"),
-            (spells.Length > 0, $"Spells for all your casters: {string.Join(", ", spells)}"),
-            (building.Training > 0, $"Recruits of this district start {building.Training} level higher"),
-            (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
-            (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
-            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn{change}"),
-        ];
-        return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
-    }
-
     /// <summary>How much more or less gold the player would have every turn than now, like "-6".</summary>
     private string Change(int income) => Signed(income - _session.View.NetIncomeOf(_session.HumanPlayer));
 
@@ -2719,7 +2693,6 @@ public partial class Main : Node
         _townScreen = new TownScreen
         {
             FreeArea = AreaBelowTopBar,
-            EffectsOf = EffectsOf,
             PersonOf = PersonOf,
             Build = Build,
             Grow = Grow,
