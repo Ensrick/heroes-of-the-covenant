@@ -1256,14 +1256,8 @@ public partial class Main : Node
     {
         PlayerView campaign = _session.View;
         Army attacker = campaign.FindArmy(battle.AttackingArmy)!;
-        List<Squad> defenders = campaign.DefendersAt(battle.Target);
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
-        (int ours, int theirs) = isOurAttack ? (attacker.Owner, campaign.OwnerAt(battle.Target)) : (campaign.OwnerAt(battle.Target), attacker.Owner);
-        _fighters =
-        [
-            FightersOf("Your side", isOurAttack ? attacker.Squads : defenders, ours),
-            FightersOf(theirs == Player.Nobody ? "The others" : _session.NameOf(theirs), isOurAttack ? defenders : attacker.Squads, theirs),
-        ];
+        _fighters = SidesOf(battle);
         _sounds.Play(SoundCue.Battle);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
@@ -1273,6 +1267,17 @@ public partial class Main : Node
             Above(_fighters.Select(side => side.Show())),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
+    }
+
+    /// <summary>First the side of the player.</summary>
+    private Fighters[] SidesOf(PendingBattle battle)
+    {
+        Army attacker = _session.View.FindArmy(battle.AttackingArmy)!;
+        List<Squad> defenders = _session.View.DefendersAt(battle.Target);
+        int defender = _session.View.OwnerAt(battle.Target);
+        return attacker.Owner == _session.HumanPlayer
+            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(defender == Player.Nobody ? "The others" : _session.NameOf(defender), defenders, defender)]
+            : [FightersOf("Your side", defenders, defender), FightersOf(attacker.Owner == Player.Nobody ? "The others" : _session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
     }
 
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
@@ -1306,6 +1311,7 @@ public partial class Main : Node
     {
         GridPoint place = _session.View.State.Pending!.Target;
         PlayerView view = _session.View;
+        _fighters = SidesOf(view.State.Pending);
         _battleView = new BattleView
         {
             Session = _session,
