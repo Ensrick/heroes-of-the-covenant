@@ -2805,6 +2805,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
         await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
         await WaitUntil(() => main.HaveCaptainsAnswered);
+
+        // Whatever shows their answer does so one frame later.
+        await NextFrames();
         await WaitUntil(() => !main.Dialog.IsOpening);
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (Control panel in main.Panels)
