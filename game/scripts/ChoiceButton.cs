@@ -46,7 +46,7 @@ internal sealed partial class ChoiceButton : Button
     {
         _choice = choice;
         Text = choice.Text;
-        TooltipText = Widgets.Wrapped(choice.Hint);
+        TooltipText = choice.Hint;
         Disabled = choice.Pressed is null;
 
         // Without focus, Space and Enter always reach the game instead of the last button used.
@@ -62,10 +62,14 @@ internal sealed partial class ChoiceButton : Button
         {
             Sign done = new(SignShape.Done);
             AddChild(done);
-            done.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterLeft);
-            done.Position += new Vector2(8, 0);
+            done.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterLeft, LayoutPresetMode.Minsize);
+            done.OffsetLeft = 8;
+            (done.OffsetTop, done.OffsetBottom) = (-done.CustomMinimumSize.Y / 2, done.CustomMinimumSize.Y / 2);
         }
     }
+
+    /// <summary>What a click means now.</summary>
+    public ChoiceState State => _choice.State;
 
     /// <summary>Whether the mouse is on what this button is about, somewhere else on the screen.</summary>
     public bool IsLit
@@ -97,13 +101,14 @@ internal sealed partial class ChoiceButton : Button
         string[] lines = Text.Split('\n');
         (string Text, int Size, Color Color)[] written = [.. lines.Select((line, number) => (line, number < 2 ? usual : Math.Min(usual, SmallText), number == 0 ? name : number == 1 ? second : rest))];
         StyleBox ground = GetThemeStylebox("normal");
-        float left = ground.GetMargin(Side.Left) + (Icon is not null ? Icon.GetWidth() + GetThemeConstant("h_separation") + 2 : Alignment == HorizontalAlignment.Left ? RoomForMark : 0);
+        float left = ground.GetMargin(Side.Left) + (Icon is not null ? Icon.GetWidth() + GetThemeConstant("h_separation") : Alignment == HorizontalAlignment.Left ? RoomForMark : 0);
         float room = Size.X - left - ground.GetMargin(Side.Right);
         float top = (Size.Y - written.Sum(line => font.GetHeight(line.Size))) / 2;
         HorizontalAlignment side = Icon is null && Alignment == HorizontalAlignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         foreach ((string line, int size, Color color) in written)
         {
-            DrawString(font, new Vector2(left, top + font.GetAscent(size)), line, side, room, size, color);
+            // What stands on the left needs no limit, and one that is a hair too small would cost the last letter.
+            DrawString(font, new Vector2(left, top + font.GetAscent(size)), line, side, side == HorizontalAlignment.Left ? -1 : room, size, color);
             top += font.GetHeight(size);
         }
 

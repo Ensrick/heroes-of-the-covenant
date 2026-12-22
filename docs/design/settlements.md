@@ -47,16 +47,20 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 **Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
 in the colour of their owner.
 
-Below the picture the same screen shows these parts, the first beside the others or above them where there is little
-room:
+A strip below the picture shows one of these parts at a time, Recruit at first. Its buttons say in a few words how each
+of them stands, like "Recruit: 1 left" or "Work: 3 of 6", and explain the rules while the mouse rests on them. The strip
+stays on the same part from town to town. The picture stays in sight above it, except on a low screen, where the two
+take turns and the picture comes first.
 
-- **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
-  Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
-  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one
-  of them at a time.
+- **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
+  for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
+  the same way stand together, with the heroes last. Each of them is a button with their picture, the price, what the
+  squad changes every turn and what it needs, or with what is missing. A gilt frame means that a click recruits at once,
+  a price in red that there is too little gold, and a dark picture that a building is missing. A town of several races
+  shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
-- **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
+- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
   A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
   that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
   for followers who go by themselves is there too.

@@ -155,7 +155,7 @@ internal sealed partial class TownPicture : Control
     }
 
     public override string _GetTooltip(Vector2 atPosition) =>
-        _painter.PlotAt(atPosition) is { } at ? Widgets.Wrapped(Explain(at.Lot, at.Plot)) : string.Empty;
+        _painter.PlotAt(atPosition) is { } at ? Explain(at.Lot, at.Plot) : string.Empty;
 
     /// <summary>
     /// It is asked for when it is needed. To set it while the mouse enters or leaves something would make the engine send
@@ -333,7 +333,7 @@ internal sealed partial class TownPicture : Control
         public PlotPlate()
         {
             MouseFilter = MouseFilterEnum.Ignore;
-            StyleBoxFlat ground = new() { BgColor = new Color(0.09f, 0.09f, 0.11f, 0.94f), BorderColor = new Color("a5854c") };
+            StyleBoxFlat ground = new() { BgColor = new Color(0.09f, 0.09f, 0.11f), BorderColor = new Color("a5854c") };
             ground.SetBorderWidthAll(1);
             ground.SetCornerRadiusAll(4);
             ground.ContentMarginLeft = ground.ContentMarginRight = 12;

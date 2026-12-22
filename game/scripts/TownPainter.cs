@@ -97,7 +97,9 @@ internal sealed class TownPainter
 
         AddHouses(view, plan, hasKeep, followers, things);
         AddPeople(plan, hasKeep, people, guards, owner, things);
-        Vector2 square = Ground.FromView(plan.Square);
+
+        // Not in the middle of the square, because whatever stands on the lot in front of it would hide it.
+        Vector2 square = Ground.FromView(plan.Square + new Vector2(0, -14));
         things.Add((square.X + square.Y, () => _scenery.Well(square, 1)));
         if (hasKeep)
         {
@@ -360,7 +362,9 @@ internal sealed class TownPainter
             }
             else if (hash % 5 < 2)
             {
-                things.Add((at.X + at.Y, () => Quietly(() => _scenery.Tree(at, 0.62f + (hash % 7 * 0.03f), new Color("4d7a3c"), (int)(hash % 4 * 4)))));
+                // Houses stand in rows. Trees do not.
+                Vector2 grows = Ground.FromView(spot + new Vector2((hash / 7 % 29) - 14, (hash / 211 % 13) - 6));
+                things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, 0.62f + (hash % 7 * 0.03f), new Color("4d7a3c"), (int)(hash % 4 * 4)))));
             }
         }
 
@@ -382,7 +386,7 @@ internal sealed class TownPainter
         {
             uint hash = LandPainter.HashOf(number, 31);
             Vector2 way = Vector2.FromAngle((number * 2.4f) + (hash % 10 / 20f)) * (0.48f + (hash / 10 % 10 * 0.04f));
-            Vector2 at = Ground.FromView(plan.Square) + way;
+            Vector2 at = Ground.FromView(plan.Square + new Vector2(0, -8)) + way;
             Add(people[number], Ground.ToView(at.X, at.Y), hash % 628 / 100f);
         }
 

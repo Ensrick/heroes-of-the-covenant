@@ -143,7 +143,9 @@ internal static class Widgets
         button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
         Portrait portrait = new(person);
         button.AddChild(portrait);
-        portrait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+        portrait.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
+        const float Around = 4;
+        (portrait.OffsetTop, portrait.OffsetBottom) = ((-size.Y / 2f) - Around, (size.Y / 2f) + Around);
         portrait.OffsetRight = size.X + button.GetThemeStylebox("normal").GetMargin(Side.Left);
         portrait.Modulate = isDark ? new Color(0.62f, 0.62f, 0.66f, 0.55f) : Colors.White;
     }

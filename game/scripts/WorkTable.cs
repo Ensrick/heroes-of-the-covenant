@@ -5,13 +5,16 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// The industries of a town, one line each: what is made there, how many followers work there, and whether they go by
+/// The industries of a town, each with a sign: what is made there, how many followers work there, and whether they go by
 /// themselves. The player writes a number or changes it with the arrows, and every digit counts at once. So whatever they
 /// press next, no number is lost or meant for another town.
 /// </summary>
 public sealed partial class WorkTable : GridContainer
 {
     private const string ByThemselves = "By themselves";
+
+    /// <summary>What is made there, how many work there, and whether they go by themselves.</summary>
+    private const int ColumnsForEach = 4;
 
     private readonly List<Row> _rows = [];
 
@@ -24,8 +27,9 @@ public sealed partial class WorkTable : GridContainer
     public WorkTable(Action<LineEdit> prepare)
     {
         _prepare = prepare;
-        Columns = 3;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddThemeConstantOverride("h_separation", 10);
+        PutSideBySide(1);
     }
 
     /// <summary>Sends so many followers to work in a district, or lets them go by themselves without a number.</summary>
@@ -33,6 +37,9 @@ public sealed partial class WorkTable : GridContainer
 
     /// <summary>The numbers of the player, in the order of the lines.</summary>
     public IEnumerable<SpinBox> Fields => _rows.Select(row => row.Count);
+
+    /// <summary>Puts so many industries beside each other in every line.</summary>
+    public void PutSideBySide(int industries) => Columns = industries * ColumnsForEach;
 
     /// <param name="followers">How many live in the town.</param>
     /// <param name="isByHand">Whether the player sends all followers, so that nobody goes anywhere by themselves.</param>
@@ -60,7 +67,7 @@ public sealed partial class WorkTable : GridContainer
             row.Count.Value = industry.Workers;
             row.Free.SetPressedNoSignal(industry.Wanted is null && !isByHand);
             row.Free.Disabled = isByHand;
-            row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button below at the followers lets all of them go by themselves again."
+            row.Free.TooltipText = isByHand ? "You send all followers yourself.\nThe button under Guards lets all of them go by themselves again."
                 : industry.Wanted is null
                 ? "Followers go to work here by themselves:\nfirst where something is short, then where they bring the most gold."
                 : "You have decided how many work here.\nPress this to let them go to work by themselves again.";
@@ -90,6 +97,7 @@ public sealed partial class WorkTable : GridContainer
             Button free = Widgets.Toggle(ByThemselves, Nothing);
             free.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             free.Toggled += isFree => Decide(district, isFree ? null : (int)count.Value);
+            AddChild(new Sign(SignOf(lines.Single(industry => industry.District == district))));
             AddChild(about);
             AddChild(count);
             AddChild(free);
@@ -113,6 +121,17 @@ public sealed partial class WorkTable : GridContainer
         {
             Assign(district, workers);
         }
+    }
+
+    /// <summary>What an industry makes most of.</summary>
+    private static SignShape SignOf(Industry industry)
+    {
+        (SignShape Shape, int Amount)[] made =
+        [
+            (SignShape.Gold, industry.Income), (SignShape.Food, industry.Yields.Food), (SignShape.Drink, industry.Yields.Drink),
+            (SignShape.Armaments, industry.Yields.Armaments), (SignShape.Crystal, industry.Yields.Crystal),
+        ];
+        return made.MaxBy(entry => entry.Amount).Shape;
     }
 
     private static void Nothing()

@@ -5,6 +5,7 @@ namespace Covenant.Game;
 /// <summary>
 /// Keeps explanations from opening under the mouse. Close to the edge of the screen the engine moves them until all of them
 /// can be read, even if that is on top of what they explain. The next click would then end in the explanation and be lost.
+/// It also breaks their lines, because the engine writes every sentence on one line, however wide the screen is.
 /// </summary>
 public sealed partial class ExplanationMover : Node
 {
@@ -30,6 +31,10 @@ public sealed partial class ExplanationMover : Node
         if (node is PopupPanel { ThemeTypeVariation: { } type } explanation && type == "TooltipPanel")
         {
             explanation.AboutToPopup += () => Callable.From(() => MoveOffTheMouse(explanation)).CallDeferred();
+            foreach (Label words in explanation.GetChildren().OfType<Label>())
+            {
+                words.Text = Widgets.Wrapped(words.Text);
+            }
         }
     }
 

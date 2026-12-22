@@ -35,9 +35,11 @@ and maps carry their own format versions.
   stands beside the field, on the side of those who defend it.
 - The game starts on the full screen, as a window without a frame. On screens with many lines, text and buttons are
   larger until the player chooses a size.
-- Recruits, guards and followers of a town are on the town screen itself, below the districts. A click recruits, lets a
-  guard join the army or sets followers on guard, without a question in between. The small Recruit and Followers buttons
-  there are gone. Those on the world map stay.
+- Recruits, guards and followers of a town are on the town screen itself. A strip below the picture shows recruits, work
+  or guards, and the picture stays in sight. A click recruits, lets a guard join the army or sets followers on guard,
+  without a question in between. The small Recruit and Followers buttons there are gone. Those on the world map stay.
+- Whoever can join right now comes first among the recruits. The rules of recruiting, work and guards show while the mouse
+  rests on the button of each part, and no longer stand above the choices. Long explanations have several short lines.
 - A town shows a picture of itself instead of rows of small squares: a lot for every district inside of the walls, with
   buildings that grow in number and size, stakes where something can be built, and the followers and guards who are
   there. A click on it opens a district.
