@@ -29,13 +29,21 @@ and wild creatures are **not built yet**.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
-**Not built yet**: the picture of each town. Until then a plain screen stands in for it, with a lot for every district
-and a house for each building that can stand there: filled once it is built, framed while it can be bought. Below the
-districts the same screen shows two parts side by side, or below each other where there is little room:
+- The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
+  there. Each kind of district has buildings of its own, larger ones for higher tiers. Stakes stand where something can
+  be built, and a dark plot waits for what it extends. A click on a lot opens the district, and whatever stands there
+  explains itself while the mouse rests on it.
+- The people in the streets are the followers who have nothing to do, up to twelve of them, and at the wall stand the
+  guards. A capital has a keep.
+
+**Not built yet**: pictures that differ with culture, faith and land. Today all towns have the same kinds of buildings,
+in the colour of their owner.
+
+Below the picture the same screen shows two parts side by side, or below each other where there is little room:
 
 - **Recruit**: everyone who can be recruited there one day, in a group for each way to fight and with the heroes last.
-  Each of them is a button with the price, what the squad changes every turn and what it needs, or with what is missing:
-  a building, a follower, or the next turn. A click recruits at once. A town of several races shows one of them at a
+  Each of them is a button with their picture, the price, what the squad changes every turn and what it needs, or with
+  what is missing: a building, a follower, or the next turn. A click recruits at once. A town of several races shows one of them at a
   time.
 - **Followers and guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
   A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
