@@ -194,8 +194,8 @@ internal sealed class SpritePlayer
 
         (_longestReeling, _wardsOff) = (0, false);
         float cooldown = Math.Max(0, _figure.Cooldown) / 1000f;
-        float halfABlow = _squad.Unit.Melee.IntervalMs / 2000f;
-        float halfAShot = (_squad.Unit.Ranged?.IntervalMs ?? 0) / 2000f;
+        float halfABlow = _squad.MeleeInterval / 2000f;
+        float halfAShot = _squad.RangedInterval / 2000f;
         SpriteMotion shot = Find(SpriteAction.Shoot) ?? _blows[0];
         if (IsOnTheWay(isInReach))
         {

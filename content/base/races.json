@@ -3,8 +3,8 @@
     "id": "base:human",
     "name": "Human",
     "deeper": [
-      { "speed": 200, "attack": 100, "armour": 1 },
-      { "speed": 300, "attack": 200, "armour": 2 }
+      { "speed": 100, "attack": 100, "interval": -100, "range": 100 },
+      { "speed": 200, "attack": 200, "interval": -200, "range": 200 }
     ]
   },
   {
@@ -42,8 +42,8 @@
       "beard": true
     },
     "deeper": [
-      { "attack": 100, "armour": 1 },
-      { "attack": 200, "armour": 2 }
+      { "attack": 200 },
+      { "attack": 400 }
     ]
   }
 ]

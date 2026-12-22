@@ -174,7 +174,7 @@ static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, i
             .Select(culture => (culture.Name, cultures, anyone with { Culture = culture.Id, Races = [standard, standard, standard] }, (string?)"cultures")),
         .. races.Select(race => People("three picks", race, race, race)),
         .. races.SelectMany(race => races.Where(other => other != race).Select(other => People(null, race, race, other))),
-        People(null, races[..FactionDef.RacePicks]),
+        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])]),
     ];
     int[] leads = new int[rows.Length];
     Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>

@@ -103,8 +103,9 @@ public sealed class CustomsTests : IDisposable
         Assert.All(Open.Cultures.Values.SelectMany(culture => culture.Customs!), custom => Assert.All(Numbers(custom.Change), number => Assert.InRange(number, -1000, 1000)));
     }
 
+    /// <summary>It has been decided that armour is the same for all races, so no pick changes it.</summary>
     [Fact]
-    public void Every_race_of_the_open_set_gets_better_with_a_second_pick_and_again_with_a_third()
+    public void Every_race_of_the_open_set_gets_better_with_a_second_pick_and_again_with_a_third_but_its_armour_stays()
     {
         foreach (RaceDef race in Open.Races.Values)
         {
@@ -113,6 +114,25 @@ public sealed class CustomsTests : IDisposable
             Assert.All(second, number => Assert.InRange(number, 0, 1000));
             Assert.All(second.Zip(third), pair => Assert.InRange(pair.Second, pair.First, 1000));
             Assert.True(second.Sum() > 0 && third.Sum() > second.Sum(), $"{race.Id} should gain something with each pick.");
+            Assert.All(race.Deeper, change => Assert.Equal(0, change.Armour));
+        }
+    }
+
+    /// <summary>Also those of the race whose troops are the ones in the unit files.</summary>
+    [Fact]
+    public void Further_picks_reach_all_conventional_types_of_every_race()
+    {
+        foreach (RaceDef race in Open.Races.Values)
+        {
+            RaceDef other = Open.Races.Values.First(other => other != race);
+            UnitDef[] troops = [.. Open.Units.Values.Where(unit => unit.Conventional && unit.Race == race.Id)];
+            Assert.Equal(Open.Units.Values.Count(unit => unit.Conventional) / Open.Races.Count, troops.Length);
+            foreach (UnitDef unit in troops)
+            {
+                Assert.DoesNotContain(Open.ChangesOf(Celts with { Races = [race.Id, other.Id, other.Id] }, unit), race.Deeper!.Contains);
+                Assert.Contains(race.Deeper![0], Open.ChangesOf(Celts with { Races = [race.Id, other.Id, race.Id] }, unit));
+                Assert.Contains(race.Deeper[1], Open.ChangesOf(Celts with { Races = [race.Id, race.Id, race.Id] }, unit));
+            }
         }
     }
 

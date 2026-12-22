@@ -82,7 +82,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
         RaceDef standard = races.Single(race => race.Traits is null);
-        RaceDef[] mix = races[..FactionDef.RacePicks];
+        RaceDef[] mix = [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])];
         foreach ((RaceDef[] picks, RaceDef[] rivals) in ((RaceDef[], RaceDef[])[])
             [.. races.Where(race => race != standard).Select(race => (Thrice(race), Thrice(standard))), .. races.Select(race => (Thrice(race), mix))])
         {

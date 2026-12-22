@@ -53,13 +53,17 @@ internal static class EffectText
             .. content.RecruitsOf(faction).Where(unit => !unit.Conventional).Select(unit => unit.Name),
         ];
         string[] spells = [.. content.SpellsOf(faction.Faith).Select(spell => spell.Name)];
+        (string Who, SquadChange Change)[] changes =
+        [
+            .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => ($"Your culture: {(custom.Role is { } role ? Name(role) : "troops")}", custom.Change)),
+            .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1)
+                .Select(picks => ($"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops", content.Races[picks.Key].Deeper?[picks.Count() - 2] ?? new SquadChange())),
+        ];
         string[] lines =
         [
-            $"You recruit {string.Join(" and ", races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            $"You recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             .. races.Length > 1 ? [$"The first race leads: your first army and all garrisons are {races[0]}."] : Array.Empty<string>(),
-            .. (content.Cultures[faction.Culture].Customs ?? []).Select(custom => $"Your culture: {(custom.Role is { } role ? Name(role) : "troops")} {Does(custom.Change)}."),
-            .. faction.Races.GroupBy(race => race).Where(picks => picks.Count() > 1 && content.Races[picks.Key].Deeper is not null)
-                .Select(picks => $"With {picks.Count()} picks, {content.Races[picks.Key].Adjective} troops {Does(content.Races[picks.Key].Deeper![picks.Count() - 2])}."),
+            .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
             creatures.Length > 0 ? $"Creatures that can join you: {string.Join(", ", creatures)}." : "No creatures join you yet.",
             spells.Length > 0 ? $"Spells of your faith: {string.Join(", ", spells)}." : "Your faith has no spells yet.",
         ];
@@ -307,17 +311,19 @@ internal static class EffectText
     {
         (int Amount, string Text)[] all =
         [
-            (change.Speed, $"are {Percent(change.Speed)}% {(change.Speed > 0 ? "faster" : "slower")}"),
-            (change.Interval, $"strike and shoot {Percent(change.Interval)}% {(change.Interval < 0 ? "faster" : "slower")}"),
-            (change.Range, $"shoot {Percent(change.Range)}% {(change.Range > 0 ? "farther" : "less far")}"),
-            (change.Attack, $"do {Percent(change.Attack)}% {(change.Attack > 0 ? "more" : "less")} damage"),
+            (change.Speed, $"move {Percent(change.Speed)} {(change.Speed > 0 ? "faster" : "slower")}"),
+            (change.Interval, $"strike and shoot {Percent(change.Interval)} {(change.Interval < 0 ? "faster" : "slower")}"),
+            (change.Range, $"shoot {Percent(change.Range)} {(change.Range > 0 ? "farther" : "less far")}"),
+            (change.Attack, $"do {Percent(change.Attack)} {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
         ];
-        string[] texts = [.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)];
-        return texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+        return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 
-        static int Percent(int share) => Math.Abs(share) / 100;
+        static string Percent(int share) => $"{Number(Math.Abs(share) / 100f)}%";
     }
+
+    /// <summary>Like "one, two and three".</summary>
+    private static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
     private static string Tenths(int thousandths) => Number(thousandths / 1000f);
