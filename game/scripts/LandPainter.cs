@@ -7,20 +7,44 @@ namespace Covenant.Game;
 /// <param name="Hash">Any number that stays the same for this tile. It decides where its trees stand.</param>
 /// <param name="Fog">How much darker it is, from 0 to 1.</param>
 /// <param name="IsBare">Nothing grows here, because something else stands here.</param>
-/// <param name="IsUnknown">Nobody has ever seen it, so it lies in the dark.</param>
-internal readonly record struct Land(Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false);
+/// <param name="IsUnknown">Nobody has ever seen it, so it lies under the mist.</param>
+/// <param name="Haze">How pale it is, from 0 to 1, because nobody watches it.</param>
+/// <param name="Wave">From -1 to 1. Neighbours have almost the same, so that wide meadows are not all of one green.</param>
+internal readonly record struct Land(
+    Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0)
+{
+    /// <summary>Land that somebody has seen, but does not see now.</summary>
+    public const float RememberedHaze = 0.42f;
+    public const float RememberedFog = 0.16f;
+
+    /// <summary>What has never been seen, on the map and on the small map.</summary>
+    public static readonly Color Unknown = new("2b303a");
+    private static readonly Color HazeColor = new("5a6272");
+
+    /// <summary>What something of this colour looks like from afar, in the dark or in the haze.</summary>
+    public static Color Dim(Color color, float fog, float haze) => haze > 0 ? color.Lerp(new Color(HazeColor, color.A), haze).Darkened(fog) : color.Darkened(fog);
+
+    public Color Dim(Color color) => Dim(color, Fog, Haze);
+}
 
 /// <summary>
 /// Draws the land of the map: ground whose colours flow into each other, roads, and what grows or rises on it. Neither of them
 /// shows where one tile ends and the next begins.
 /// </summary>
 /// <param name="ground">For the ground itself.</param>
-/// <param name="flat">For what lies on it, like roads and darkness. It lies in front of all ground, because a road reaches over the edges of its tile.</param>
+/// <param name="flat">For what lies on it, like roads. It lies in front of all ground, because a road reaches over the edges of its tile.</param>
 /// <param name="growth">For everything that rises above the ground. It lies in front of both.</param>
+/// <param name="veil">For what hides the land that nobody has seen. It lies in front of everything that grows.</param>
+/// <param name="mist">For the banks of mist on top of that.</param>
 /// <param name="step">How far apart the middles of two tiles are, in the tiles of <see cref="Ground"/>.</param>
-internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float step)
+internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush veil, Brush mist, float step)
 {
+    /// <summary>How many tiles beyond a square decide what it looks like. The colour of a corner comes from two tiles on each side, and theirs from those beside them.</summary>
+    public const int Beyond = 3;
     private static readonly Color Sand = new("cdbd8c");
+
+    /// <summary>Grows on the hills.</summary>
+    private static readonly Color Grass = new("6f9a4d");
     private static readonly (int X, int Y)[] Around = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
     private readonly Scenery _scenery = new(growth) { Outline = 0.9f };
 
@@ -29,14 +53,16 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
     /// <param name="landAt">What is where. It is also asked about the tiles next to the square.</param>
     public void Paint(Vector2I first, int size, Func<int, int, Land> landAt)
     {
-        // Two more on each side: the corners of the outermost tiles belong to four tiles, and a road has the colour of its neighbours.
-        int side = size + 4;
+        int side = size + (2 * Beyond);
         Land[] lands = new Land[side * side];
         for (int index = 0; index < lands.Length; index++)
         {
-            lands[index] = landAt(first.X + (index % side) - 2, first.Y + (index / side) - 2);
+            Land land = landAt(first.X + (index % side) - Beyond, first.Y + (index / side) - Beyond);
+            lands[index] = land.IsUnknown ? new Land(Land.Unknown, LandShape.Plain, land.Hash, IsUnknown: true) : land;
         }
 
+        // Twice, because the mist is not thick before the third tile.
+        GuessUnknown(lands, side);
         GuessUnknown(lands, side);
         Color[] dry = new Color[lands.Length];
         Color[] wet = new Color[lands.Length];
@@ -54,11 +80,12 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
         {
             PaintGround(lands, dry, wet, side, index, middle);
             PaintFlat(lands, side, index, middle);
-            PaintDark(lands, side, index, middle);
             if (lands[index] is { IsBare: false, IsUnknown: false })
             {
                 PaintGrowth(lands, side, index, middle);
             }
+
+            PaintMist(lands, side, index, middle);
         });
 
         void ForEach(Action<int, Vector2> paint)
@@ -67,7 +94,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             {
                 for (int x = Math.Max(0, sum - size + 1); x <= Math.Min(sum, size - 1); x++)
                 {
-                    paint(((sum - x + 2) * side) + x + 2, new Vector2(first.X + x, first.Y + sum - x) * step);
+                    paint(((sum - x + Beyond) * side) + x + Beyond, new Vector2(first.X + x, first.Y + sum - x) * step);
                 }
             }
         }
@@ -81,9 +108,13 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
         return hash ^ (hash >> 15);
     }
 
+    /// <summary>More or less grass grows on a hill.</summary>
+    /// <param name="chance">From 0 to a half.</param>
+    public static Color HillColor(Color land, float chance) => land.Lerp(Grass, 0.2f + (0.3f * chance));
+
     /// <summary>
-    /// Under the edge of the darkness the land goes on like that beside it. Otherwise every lake would seem to end where nobody
-    /// has seen more of it.
+    /// Under the edge of the mist the land goes on like that beside it. Otherwise every lake would seem to end where nobody has
+    /// seen more of it.
     /// </summary>
     private static void GuessUnknown(Land[] lands, int side)
     {
@@ -93,17 +124,20 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             for (int x = 1; x < side - 1; x++)
             {
                 int index = (y * side) + x;
-                if (seen[index].IsUnknown)
+                if (!IsClear(seen[index]))
                 {
-                    int known = Array.FindIndex(Around, way => !seen[index + way.X + (way.Y * side)].IsUnknown);
+                    int known = Array.FindIndex(Around, way => IsClear(seen[index + way.X + (way.Y * side)]));
                     if (known >= 0)
                     {
                         Land beside = seen[index + Around[known].X + (Around[known].Y * side)];
-                        lands[index] = beside with { Shape = beside.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain, IsUnknown = true };
+                        lands[index] = beside with { Shape = beside.Shape == LandShape.Water ? LandShape.Water : LandShape.Plain, Hash = seen[index].Hash, IsUnknown = true, IsBare = true };
                     }
                 }
             }
         }
+
+        // What has been guessed is bare, and nothing else that is unknown.
+        static bool IsClear(Land land) => !land.IsUnknown || land.IsBare;
     }
 
     /// <summary>
@@ -131,8 +165,10 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             color = count > 0 ? sum / count : color;
         }
 
-        // Large quiet surfaces look like paint. A little unrest makes them land.
-        return color.Darkened(land.Hash % 16 / 15f * (isWater ? 0.02f : 0.05f)).Darkened(land.Fog);
+        // Large quiet surfaces look like paint. A little unrest and wide waves of lighter and darker land make them land.
+        float wave = land.Wave * (isWater ? 0.03f : 0.09f);
+        color = wave > 0 ? color.Lightened(wave) : color.Darkened(-wave);
+        return land.Dim(color.Darkened(land.Hash % 16 / 15f * (isWater ? 0.02f : 0.05f)));
 
         bool IsPlain(Land other) => isWater ? other.Shape == LandShape.Water : other.Shape is not (LandShape.Road or LandShape.Water);
     }
@@ -149,33 +185,68 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             int second = index + dx;
             int third = index + (dy * side);
             int fourth = third + dx;
+
+            // A coast that only follows the tiles would be as straight as a ruler. All four tiles find the same number here.
+            float wetness = (Wetness(index) + Wetness(second) + Wetness(third) + Wetness(fourth)) / 4;
+            uint chance = lands[Math.Max(Math.Max(index, second), Math.Max(third, fourth))].Hash;
             corners[corner] = new Point(
                 Ground.ToView(middle.X + (dx * step / 2), middle.Y + (dy * step / 2)),
-                (dry[index] + dry[second] + dry[third] + dry[fourth]) / 4,
-                (wet[index] + wet[second] + wet[third] + wet[fourth]) / 4,
-                (Wetness(index) + Wetness(second) + Wetness(third) + Wetness(fourth)) / 4);
+                Around16(dry, index, dx, dy * side),
+                Around16(wet, index, dx, dy * side),
+                wetness is > 0 and < 1 ? wetness + (((chance >> 9 & 15) / 15f) - 0.5f) * 0.3f : wetness);
         }
 
         // Halfway between its own and what is around it. A sharp middle would look like a star.
         Point centre = new(
             Ground.ToView(middle.X, middle.Y),
-            (dry[index] / 2) + ((corners[0].Dry + corners[1].Dry + corners[2].Dry + corners[3].Dry) / 8),
-            (wet[index] / 2) + ((corners[0].Wet + corners[1].Wet + corners[2].Wet + corners[3].Wet) / 8),
+            Around9(dry, index, side),
+            Around9(wet, index, side),
             (Wetness(index) / 2) + ((corners[0].Wetness + corners[1].Wetness + corners[2].Wetness + corners[3].Wetness) / 8));
         for (int corner = 0; corner < 4; corner++)
         {
             Point from = corners[corner];
             Point to = corners[(corner + 1) % 4];
             ground.Fan(centre.At, centre.Dry, [(from.At, from.Dry), (to.At, to.Dry)], isClosed: false);
-            Flood(centre, from, to, 0.4f, point => point.Dry.Lerp(Sand.Darkened(lands[index].Fog), 0.75f));
-            Flood(centre, from, to, 0.5f, point => point.Wet);
+            Flood(centre, from, to, 0.4f, point => point.Dry.Lerp(lands[index].Dim(Sand), 0.75f));
+            Flood(centre, from, to, 0.5f, point => point.Wet.Lightened(0.3f));
+            Flood(centre, from, to, 0.58f, point => point.Wet);
         }
 
         float Wetness(int tile) => lands[tile].Shape == LandShape.Water ? 1 : 0;
+
+        // The colour of a corner of a tile, from the four tiles that meet there and a little of the twelve around them. Only the
+        // four would leave streaks where one kind of land goes over into another.
+        static Color Around16(Color[] colors, int tile, int aside, int along)
+        {
+            Color sum = new(0, 0, 0, 0);
+            for (int x = -1; x <= 2; x++)
+            {
+                for (int y = -1; y <= 2; y++)
+                {
+                    sum += colors[tile + (x * aside) + (y * along)] * (x is 0 or 1 ? 3 : 1) * (y is 0 or 1 ? 3 : 1);
+                }
+            }
+
+            return sum / 64;
+        }
+
+        static Color Around9(Color[] colors, int tile, int side)
+        {
+            Color sum = new(0, 0, 0, 0);
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    sum += colors[tile + x + (y * side)] * (x == 0 ? 2 : 1) * (y == 0 ? 2 : 1);
+                }
+            }
+
+            return sum / 16;
+        }
     }
 
-    /// <summary>The darkness begins softly.</summary>
-    private void PaintDark(Land[] lands, int side, int index, Vector2 middle)
+    /// <summary>What nobody has seen lies under mist, which begins softly and has lighter and darker banks.</summary>
+    private void PaintMist(Land[] lands, int side, int index, Vector2 middle)
     {
         Span<(Vector2 At, Color Color)> corners = stackalloc (Vector2, Color)[4];
         ReadOnlySpan<(int X, int Y)> ways = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
@@ -183,17 +254,53 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
         for (int corner = 0; corner < 4; corner++)
         {
             (int dx, int dy) = ways[corner];
-            float dark = (Dark(index) + Dark(index + dx) + Dark(index + (dy * side)) + Dark(index + dx + (dy * side))) / 4;
-            corners[corner] = (Ground.ToView(middle.X + (dx * step / 2), middle.Y + (dy * step / 2)), new Color(0, 0, 0, dark));
-            sum += dark;
+            float thick = 0;
+            for (int x = -1; x <= 2; x++)
+            {
+                for (int y = -1; y <= 2; y++)
+                {
+                    thick += Hidden(index + (x * dx) + (y * dy * side)) * (x is 0 or 1 ? 3 : 1) * (y is 0 or 1 ? 3 : 1) / 64f;
+                }
+            }
+
+            corners[corner] = (Ground.ToView(middle.X + (dx * step / 2), middle.Y + (dy * step / 2)), new Color(Land.Unknown, thick));
+            sum += thick;
         }
 
         if (sum > 0)
         {
-            flat.Fan(Ground.ToView(middle.X, middle.Y), new Color(0, 0, 0, (Dark(index) / 2) + (sum / 8)), corners);
+            veil.Fan(Ground.ToView(middle.X, middle.Y), new Color(Land.Unknown, Math.Min(1, (Hidden(index) / 2) + (sum / 8))), corners);
         }
 
-        float Dark(int tile) => lands[tile].IsUnknown ? 1 : 0;
+        uint hash = lands[index].Hash;
+        if (!lands[index].IsUnknown)
+        {
+            return;
+        }
+
+        // At the edge it drifts over the land beside it a little. Farther inside a few large banks are enough.
+        Vector2 known = Vector2.Zero;
+        foreach ((int dx, int dy) in Around)
+        {
+            known += new Vector2(dx, dy) * (1 - Hidden(index + dx + (dy * side)));
+        }
+
+        bool isEdge = known != Vector2.Zero;
+        if (hash % (isEdge ? 2 : 5) != 0)
+        {
+            return;
+        }
+
+        Vector2 at = middle + (((new Vector2(hash >> 5 & 15, hash >> 9 & 15) / 15) - (Vector2.One / 2) + (known.Normalized() * 0.35f)) * step);
+        float radius = step * (isEdge ? 1.1f + (0.5f * (hash >> 13 & 15) / 15) : 1.9f + (1.3f * (hash >> 13 & 15) / 15));
+        Bank(at, radius, new Color("3a414e"), isEdge ? 0.5f : 0.6f);
+
+        // Its upper left side catches the light.
+        Bank(at - new Vector2(radius * 0.3f, 0), radius * 0.6f, new Color("4d5666"), 0.45f);
+
+        void Bank(Vector2 where, float wide, Color color, float thick) => mist.Disc(where, wide, new Color(color, thick), new Color(color, 0), corners: 14);
+
+        float Hidden(int tile) => lands[tile].IsUnknown ? 1 : 0;
     }
 
     /// <summary>Paints the part of a triangle that is wetter than this, with a straight shore.</summary>
@@ -230,7 +337,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
         Land land = lands[index];
         if (land.Shape == LandShape.Water && land.Hash % 5 == 0)
         {
-            new Scenery(flat) { Fog = land.Fog }.Wave(middle, 0.55f, land.Color);
+            new Scenery(flat) { Fog = land.Fog, Haze = land.Haze }.Wave(middle, 0.55f, land.Color);
         }
 
         if (land.Shape != LandShape.Road)
@@ -238,11 +345,38 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             return;
         }
 
+        PaintRoad(lands, side, index, middle);
+    }
+
+    /// <summary>
+    /// The part of a road that lies on one tile. It bends from one edge to the next instead of turning in the middle, and never
+    /// crosses an edge exactly in its middle, so nobody sees the tiles under it. Both tiles find the same point on their edge, and
+    /// the road crosses it straight there, so the parts fit together.
+    /// </summary>
+    private void PaintRoad(Land[] lands, int side, int index, Vector2 middle)
+    {
         const float Half = 0.085f;
-        Color color = land.Color.Darkened(land.Fog);
+        const int Parts = 7;
+        Land land = lands[index];
+        Color color = land.Dim(land.Color);
         Color edge = color.Darkened(0.22f);
-        flat.Disc(middle, Half * 1.25f, edge, corners: 10);
-        Lines(Half * 1.25f, edge);
+
+        // Where two roads meet at a corner, the short way across would only make them wide.
+        (Vector2 At, Vector2 In, Color Color)[] ends = [.. Around.Where(way => IsRoad(way.X, way.Y) && (way.X == 0 || way.Y == 0 || (!IsRoad(way.X, 0) && !IsRoad(0, way.Y)))).Select(EndAt)];
+
+        // A road that leads nowhere is lost in the grass. One that leads to a place goes on under its walls.
+        bool isLost = ends.Length == 1 && !land.IsBare;
+        (Vector2 At, Vector2 Along, Color Color)[][] lines = ends.Length == 2 ? [CurveBetween(ends[0], ends[1])] : [.. ends.Select(end => CurveBetween(end, (middle, Vector2.Zero, color)))];
+        if (ends.Length != 2 && !isLost)
+        {
+            flat.Disc(middle, Half * 1.7f, edge, new Color(edge, 0), corners: 12);
+        }
+
+        foreach ((Vector2, Vector2, Color)[] line in lines)
+        {
+            Strip(line, Half * 0.9f, Half * 1.7f, darker: 0.22f, thick: 1, thin: 0);
+            Strip(line, -Half * 0.9f, -Half * 1.7f, darker: 0.22f, thick: 1, thin: 0);
+        }
 
         // Where four of them meet, they are a square and not a net. Each paints its own quarter of it, because what lies beside
         // it is painted later.
@@ -256,24 +390,69 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
             }
         }
 
-        Lines(Half, color);
-        flat.Disc(middle, Half, color, corners: 10);
-
-        void Lines(float half, Color paint)
+        foreach ((Vector2, Vector2, Color)[] line in lines)
         {
-            foreach ((int dx, int dy) in Around)
+            Strip(line, -Half, Half, darker: 0, thick: 1, thin: 1);
+        }
+
+        if (ends.Length != 2 && !isLost)
+        {
+            flat.Disc(middle, Half, color, corners: 12);
+        }
+
+        // Carts have left their mark, but not where they turn in all directions.
+        foreach ((Vector2, Vector2, Color)[] line in ends.Length == 2 || isLost ? lines : [])
+        {
+            Strip(line, -Half * 0.55f, -Half * 0.3f, darker: 0.2f, thick: 0.55f, thin: 0.55f);
+            Strip(line, Half * 0.3f, Half * 0.55f, darker: 0.2f, thick: 0.55f, thin: 0.55f);
+        }
+
+        // Where the road crosses the edge of the tile, the way from there into the tile, and a colour that both tiles agree on.
+        (Vector2 At, Vector2 In, Color Color) EndAt((int X, int Y) way)
+        {
+            Vector2 to = new(way.X, way.Y);
+            Land other = lands[index + way.X + (way.Y * side)];
+            Vector2 aside = way.Y > 0 || (way.Y == 0 && way.X > 0) ? new Vector2(-way.Y, way.X) : new Vector2(way.Y, -way.X);
+            float wander = (((land.Hash ^ other.Hash) >> 7 & 15) / 15f) - 0.5f;
+            return (middle + (((to / 2) + (aside.Normalized() * wander * 0.34f)) * step), -to * step * 0.3f, color.Lerp(other.Dim(other.Color), 0.5f));
+        }
+
+        void Strip((Vector2 At, Vector2 Along, Color Color)[] line, float from, float to, float darker, float thick, float thin)
+        {
+            for (int part = 0; part < Parts; part++)
             {
-                // Where two roads meet at a corner, the short way across would only make them wide.
-                if (IsRoad(dx, dy) && (dx == 0 || dy == 0 || (!IsRoad(dx, 0) && !IsRoad(0, dy))))
-                {
-                    Vector2 to = middle + (new Vector2(dx, dy) * step / 2);
-                    Vector2 aside = new Vector2(-dy, dx).Normalized() * half;
-                    flat.Quad(View(middle - aside), View(middle + aside), View(to + aside), View(to - aside), paint, paint);
-                }
+                (Vector2 firstFrom, Vector2 firstTo, Color first, float here) = Across(part);
+                (Vector2 lastFrom, Vector2 lastTo, Color last, float there) = Across(part + 1);
+
+                // The colours change along the road, and how thick they are across it.
+                flat.Fan(firstFrom, new Color(first, thick * here), [
+                    (lastFrom, new Color(last, thick * there)), (lastTo, new Color(last, thin * there)), (firstTo, new Color(first, thin * here))], isClosed: false);
+            }
+
+            (Vector2 From, Vector2 To, Color Color, float Thick) Across(int point)
+            {
+                (Vector2 at, Vector2 along, Color paint) = line[point];
+                Vector2 aside = new Vector2(-along.Y, along.X).Normalized();
+                float lost = isLost ? (float)point / Parts : 0;
+                float narrow = 1 - (0.5f * lost);
+                return (View(at + (aside * from * narrow)), View(at + (aside * to * narrow)), paint.Darkened(darker), 1 - (lost * lost));
             }
         }
 
         bool IsRoad(int dx, int dy) => lands[index + dx + (dy * side)].Shape == LandShape.Road;
+
+        (Vector2 At, Vector2 Along, Color Color)[] CurveBetween((Vector2 At, Vector2 In, Color Color) from, (Vector2 At, Vector2 In, Color Color) to)
+        {
+            (Vector2 first, Vector2 second) = (from.At + from.In, to.At + to.In);
+            return [.. Enumerable.Range(0, Parts + 1).Select(point =>
+            {
+                float part = (float)point / Parts;
+                Vector2 along = from.At.BezierDerivative(first, second, to.At, part);
+                return (
+                    from.At.BezierInterpolate(first, second, to.At, part), along.IsZeroApprox() ? to.At - first : along,
+                    part < 0.5f ? from.Color.Lerp(color, part * 2) : color.Lerp(to.Color, (part * 2) - 1));
+            })];
+        }
 
         static Vector2 View(Vector2 at) => Ground.ToView(at.X, at.Y);
     }
@@ -282,7 +461,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
     {
         Land land = lands[index];
         uint hash = land.Hash;
-        _scenery.Fog = land.Fog;
+        (_scenery.Fog, _scenery.Haze) = (land.Fog, land.Haze);
         switch (land.Shape)
         {
             case LandShape.Trees:
@@ -294,13 +473,22 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
                 }
 
                 break;
-            case LandShape.Hills when hash % 3 != 0:
-                _scenery.Hill(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), 0.8f + (0.5f * Part(8)), land.Color.Lightened(0.08f * Part(12)));
+            case LandShape.Hills:
+                // A few large ones, with many smaller ones between them.
+                bool isLarge = IsHighest(lands, side, index) && IsFree();
+                if (isLarge || hash % 4 != 0)
+                {
+                    float wide = isLarge ? 2 + Part(8) : 1.05f + (0.7f * Part(8));
+                    _scenery.Hill(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), wide, HillColor(land.Color, Part(12)));
+                }
+
                 break;
             case LandShape.Peaks:
-                // Higher in the middle of a range than at its edge.
+                // Few high mountains and many low ones make a range. All alike they would be a carpet of spikes.
                 int beside = Around.Count(way => lands[index + way.X + (way.Y * side)].Shape == LandShape.Peaks);
-                _scenery.Peak(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), 0.42f + (0.045f * beside) + (0.12f * Part(8)), land.Color, (int)(hash % 101));
+                bool isHigh = beside >= 4 && IsHighest(lands, side, index) && IsFree();
+                float high = isHigh ? 1.25f + (0.5f * Part(8)) : 0.42f + (0.03f * beside) + (0.2f * Part(8));
+                _scenery.Peak(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), high, land.Color, (int)(hash % 101), hasSnow: isHigh);
                 break;
             case LandShape.Reeds:
                 _scenery.Reeds(middle + (new Vector2(Part(0) - 0.5f, Part(4) - 0.5f) * step), 0.6f + (0.3f * Part(8)), land.Color);
@@ -314,6 +502,16 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, float 
 
         // From 0 to almost a half.
         float Part(int shift) => ((hash >> shift) & 15) / 32f;
+
+        // Something large would cover a road or stand in a place beside it.
+        bool IsFree() => Around.All(way => lands[index + way.X + (way.Y * side)] is { IsBare: false, Shape: not LandShape.Road });
+    }
+
+    /// <summary>Whether this tile has the largest number among all tiles beside it that look alike. About one in nine has.</summary>
+    private static bool IsHighest(Land[] lands, int side, int index)
+    {
+        Land land = lands[index];
+        return Around.All(way => lands[index + way.X + (way.Y * side)] is var other && (other.Shape != land.Shape || other.Hash < land.Hash));
     }
 
     /// <param name="Wetness">0 on dry land, 1 on the water.</param>

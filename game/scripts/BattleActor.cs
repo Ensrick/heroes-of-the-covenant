@@ -5,8 +5,8 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>How one figure of a battle moves on the screen: it turns, walks, draws back its weapon, strikes, reels and falls.</summary>
-/// <param name="sprites">Its pictures, or null if the game draws it.</param>
-internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing, SpriteDef? sprites)
+/// <param name="pictures">Its pictures, or null if the game draws it.</param>
+internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector2 at, float facing, UnitPictures? pictures)
 {
     private const float StrikeSeconds = 0.08f;
     private const float RecoverSeconds = 0.4f;
@@ -37,7 +37,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public FigurePose Pose => _pose;
 
-    public SpritePlayer? Sprite { get; } = sprites is null ? null : new SpritePlayer(sprites, figure, squad, facing);
+    public SpritePlayer? Sprite { get; } = pictures is { } shown ? new SpritePlayer(shown, figure, squad, facing) : null;
 
     public bool IsDead => !figure.IsAlive;
 
