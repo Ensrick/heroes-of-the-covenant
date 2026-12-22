@@ -155,7 +155,7 @@ internal sealed partial class BuildingCard : Button
         }
     }
 
-    private float LeftOf() => PictureSize.X + Between;
+    private static float LeftOf() => PictureSize.X + Between;
 
     /// <summary>The words stand in the middle of the card.</summary>
     private float TopOf(Font font) => MathF.Round((Size.Y - HeightOf(font)) / 2);

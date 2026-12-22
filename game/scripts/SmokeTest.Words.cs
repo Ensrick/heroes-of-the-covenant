@@ -23,8 +23,8 @@ internal sealed partial class SmokeTest
             foreach (BuildingCard card in cards)
             {
                 BuildingDef building = campaign.BuildingsFor(town).Single(building => building.Name == card.Text);
-                string[] words = card.Words.Split('\n');
-                Check(words.Length > 1 && words.All(line => line.Length > 0), $"the card of '{building.Name}' says what it does, not only \"{card.Words}\"");
+                string[] lines = card.Words.Split('\n');
+                Check(lines.Length > 1 && lines.All(line => line.Length > 0), $"the card of '{building.Name}' says what it does, not only \"{card.Words}\"");
                 Check(campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && unit.Race is null).Take(2).All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
                 Check(card.Size.Y >= card.CustomMinimumSize.Y, $"all words fit on the card of '{building.Name}'");
             }
@@ -89,7 +89,7 @@ internal sealed partial class SmokeTest
 
     /// <summary>A town whose people do not join its ruler tells why, and what it is still good for.</summary>
     /// <param name="within">Where it says so.</param>
-    private void ReadWhyNobodyJoins(Node within, Campaign campaign, Site town)
+    private static void ReadWhyNobodyJoins(Node within, Campaign campaign, Site town)
     {
         string[] texts = [.. Find<Label>(within).Select(label => label.Text)];
         string faith = campaign.Content.Faiths[campaign.PeopleOf(town).Faith].Name;
