@@ -30,8 +30,6 @@ internal sealed partial class NewGameForm : VBoxContainer
     private readonly FactionSummary _summary;
     private readonly Button _surprise;
     private readonly OptionButton _rivals;
-    private readonly OptionButton _land;
-    private readonly List<LandscapeDef> _landscapes;
 
     /// <summary>Whom the player meets, in one line. The lists for it only open for whoever wants to choose.</summary>
     private readonly Label _others = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -59,11 +57,6 @@ internal sealed partial class NewGameForm : VBoxContainer
         _difficulty = Widgets.Choice(levels.Select(level => level.Name), levels.Index().First(level => level.Item == usual).Index);
         _difficulty.ItemSelected += _ => Refresh();
 
-        _landscapes = [.. content.Landscapes.Values.OrderBy(landscape => landscape.Name, StringComparer.Ordinal)];
-        _land = Widgets.Choice([FactionPicks.Open, .. _landscapes.Select(landscape => landscape.Name)], _landscapes.FindIndex(landscape => landscape.Id == Settings.Landscape) + 1);
-        _land.TooltipText = AboutLand;
-        _land.ItemSelected += entry => ChooseLand((int)entry);
-        ChooseLand(_land.Selected);
 
         AddFirstRow(starts);
         FactionTable you = new();
@@ -155,7 +148,7 @@ internal sealed partial class NewGameForm : VBoxContainer
         if (_map is null)
         {
             row.AddChild(new Label { Text = "Land" });
-            row.AddChild(Fixed(_land, 150));
+            row.AddChild(Fixed(LandChoice(), 150));
         }
 
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -163,7 +156,16 @@ internal sealed partial class NewGameForm : VBoxContainer
         AddChild(row);
     }
 
-    private void ChooseLand(int entry) => Landscape = entry == 0 ? null : _landscapes[entry - 1];
+    /// <summary>A map has its land already, so only random worlds ask for it.</summary>
+    private OptionButton LandChoice()
+    {
+        LandscapeDef?[] entries = [null, .. _content.Landscapes.Values.OrderBy(landscape => landscape.Name, StringComparer.Ordinal)];
+        OptionButton choice = Widgets.Choice(entries.Select(landscape => landscape?.Name ?? FactionPicks.Open), Math.Max(0, Array.FindIndex(entries, landscape => landscape?.Id == Settings.Landscape)));
+        choice.TooltipText = AboutLand;
+        choice.ItemSelected += entry => Landscape = entries[entry];
+        Landscape = entries[choice.Selected];
+        return choice;
+    }
 
     private void AddRules()
     {
