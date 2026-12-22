@@ -659,6 +659,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(cheapest.Name).IsVisibleInTree(), "the town shows its picture and its recruits at once");
         CheckNamesOf(picture);
         CheckPlansOfTowns();
+        CheckNotesOfWays();
         await ReadTheCardsOfBuildings(campaign, capital);
         int guild = NumberOf("Warriors' guild");
         Vector2 barracks = picture.PlotOnScreen(guild, 0);
