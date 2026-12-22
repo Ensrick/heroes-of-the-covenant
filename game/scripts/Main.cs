@@ -998,7 +998,9 @@ public partial class Main : Node
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
                 + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
-            string goodFor = UnitText.GoodForInLines(_session.Content, unit);
+
+            // The few cards of a temple are wide, those of a town are not.
+            string goodFor = campaign.PlaceOf(place).Kind == PlaceKind.Temple ? UnitText.GoodFor(_session.Content, unit) : UnitText.GoodForInLines(_session.Content, unit);
             Person person = PersonOf(unit);
             return !campaign.RecruitableTroops(place).Contains(unit) ? new Choice($"{name}\n{MissingFor(place, unit)}\n{goodFor}", null, hint, person, ChoiceState.Locked)
                 : left == 0 ? new Choice($"{name}\ncan join next turn\n{goodFor}", null, hint, person)
