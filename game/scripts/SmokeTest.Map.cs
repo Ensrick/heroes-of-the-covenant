@@ -362,11 +362,11 @@ internal sealed partial class SmokeTest
 
         Site mine = hamlets.Single(site => campaign.PlaceOf(site).Appearance == PlaceShape.Mine);
         await LookAt(mine);
-        Check(main.PlacePanel.Words.Contains($"goes to {capital.Name}. Still to build there: ", StringComparison.Ordinal), $"the panel says what the ore needs, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Words.Contains($"{capital.Name} gets its ore. Still to build there: ", StringComparison.Ordinal), $"the panel says what the ore needs, not \"{main.PlacePanel.Words}\"");
         Arrange(session, () => mine.Owner = Player.Nobody);
         await LookAt(mine.Position);
         await ClickOn(mine.Position);
-        Check(main.PlacePanel.Words.Contains("comes from here", StringComparison.Ordinal), $"the panel says what others could make of the ore, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Words.Contains("This place yields ore. ", StringComparison.Ordinal), $"the panel says what others could make of the ore, not \"{main.PlacePanel.Words}\"");
         await Photograph("hamlet-of-others");
         Arrange(session, () => mine.Owner = session.HumanPlayer);
         int armaments = campaign.YieldsOf(session.HumanPlayer).Armaments;

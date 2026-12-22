@@ -61,7 +61,11 @@ public sealed partial class WorkTable : GridContainer
             string made = EffectText.Amounts(industry.Workers * industry.Income, industry.Yields.Each(amount => industry.Workers * amount));
             string each = EffectText.Amounts(industry.Income, industry.Yields);
             bool isShort = industry.Wanted > industry.Workers;
-            row.About.Text = $"{content.Districts[industry.District].Name}\n{(industry.Workers == 0 ? "nothing yet" : made)}{(isShort ? $", {industry.Wanted} wanted" : string.Empty)}";
+
+            // How many workers are wanted never stands right behind an amount of goods, or it would be read as one.
+            string name = content.Districts[industry.District].Name;
+            row.About.Text = !isShort ? $"{name}\n{(industry.Workers == 0 ? "nothing yet" : made)}"
+                : $"{name}{(industry.Workers == 0 ? string.Empty : $": {made}")}\n{(industry.Wanted == 1 ? "1 worker" : $"{industry.Wanted} workers")} wanted";
             row.About.TooltipText = $"Everyone who works here makes {each} per turn.\nThere is room for {industry.Places} workers."
                 + (isShort ? $"\nYou want {industry.Wanted} here, but you have too few followers." : string.Empty);
             words = Math.Max(words, row.About.GetThemeFont("font").GetMultilineStringSize(row.About.Text, fontSize: row.About.GetThemeFontSize("font_size")).X);

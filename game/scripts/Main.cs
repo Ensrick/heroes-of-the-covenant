@@ -1362,8 +1362,10 @@ public partial class Main : Node
 
     private void Grow(Site place)
     {
+        // A place that is only called by its kind gets another name with it.
+        string name = place.Name;
         CommandResult result = _session.Execute(new GrowSettlement(place.Id));
-        Say(result.IsDone ? $"{place.Name} has grown: {_session.View.PlaceOf(place).Name}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"{name} is a {_session.View.PlaceOf(place).Name.ToLowerInvariant()} now." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
