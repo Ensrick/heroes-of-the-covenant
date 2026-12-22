@@ -335,7 +335,7 @@ public partial class TownScreen : Control
         PlaceDef next = Session.Content.Places[growth.Into];
         _aboutGrowth.Text = $"{place.Followers} of the {growth.Followers} followers live here whom it takes to become larger.";
         _keep.ButtonPressed = place.KeepsEveryone;
-        _grow.Text = $"{next.Name}: {growth.Price} gold";
+        _grow.Text = $"{next.Name}: {EffectText.Gold(growth.Price)} gold";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
             : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
