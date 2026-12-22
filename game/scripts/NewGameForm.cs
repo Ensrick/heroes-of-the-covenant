@@ -122,12 +122,9 @@ internal sealed partial class NewGameForm : VBoxContainer
     private void AddRules()
     {
         HBoxContainer row = new();
-        if (_map is null)
-        {
-            row.AddChild(new Label { Text = "Rivals" });
-            row.AddChild(Fixed(_rivals, 60));
-        }
-
+        row.AddChild(new Label { Text = "Rivals", Visible = _map is null });
+        row.AddChild(Fixed(_rivals, 60));
+        _rivals.Visible = _map is null;
         row.AddChild(new Label { Text = "How hard" });
         row.AddChild(Fixed(_difficulty, 100));
         row.AddChild(_income);
