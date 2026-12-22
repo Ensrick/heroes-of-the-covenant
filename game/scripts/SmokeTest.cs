@@ -2302,6 +2302,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("all-creatures");
         above.QueueFree();
 
+        // Those who are as tall as a house still fit into a narrow picture, where the edges would cut off their arms.
+        PortraitPainter painter = new();
+        Rect2 narrow = new(0, 0, 100, 160);
+        foreach (UnitDef giant in units.Where(unit => unit.Look is { Mount: null, Size: >= 14000 }))
+        {
+            painter.Paint(new Person(giant.Look!, Colors.White), narrow, usual: 1);
+            Check(painter.Shown.Position.X >= -5 && painter.Shown.End.X <= narrow.End.X + 5, $"the arms of {giant.Name} fit into a narrow picture, not {painter.Shown} into {narrow}");
+        }
+
         GameSession session = await WalkIntoBattle("circle-creatures-world");
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(session.Truth.State.Pending!.Target)!.Guards;
