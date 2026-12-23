@@ -1883,7 +1883,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await LookAt(temple);
         await Choose("Recruit");
-        Check(ButtonNamed("Wolf").Disabled && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        Check(ButtonNamed("Wolf") is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
         await SaveAndLoad();
     }
