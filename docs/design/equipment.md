@@ -124,7 +124,9 @@ built yet. How weapons and armour look is left to the art of the finished game, 
   wears it at once. For that it needs something left of its march, and it stays for the rest of the turn. An army that
   has just come from far away has to wait for the next turn.
 - Each step costs a tenth of what the squad is worth: the price of its troops, and 10% more for every level above the
-  first. So better weapons are worth their price to everybody, like more squads:
+  first. In new squads the same gold adds about twice as much to the [strength](balance.md#better-weapons) of an army. But
+  those need a follower and goods every turn, and an army has room for 12. So better weapons are for armies that are
+  nearly full, and for whoever has gold and nobody to recruit:
 
 | For one step at level 1 | Gold |
 |---|---|
