@@ -11,7 +11,7 @@ public partial class Main
     /// To which mercenaries and merchants armies were sent, by their number, see <see cref="PlayerView.NumberOf"/>. Every army whose
     /// goal is the tile where the player last saw them goes after them.
     /// </summary>
-    private readonly Dictionary<int, (GridPoint Tile, int Turn)> _sought = [];
+    private readonly Dictionary<int, (string Who, GridPoint Tile, int Turn)> _sought = [];
 
     /// <summary>Those who offer something, and where the player deals with them.</summary>
     /// <param name="NoRoom">Why nobody can be hired. Empty if there is room for another squad.</param>
@@ -89,7 +89,7 @@ public partial class Main
         _goals[army] = tile;
         foreach (Traveller traveller in view.TravellersOn(tile).Where(traveller => traveller.Site is null))
         {
-            _sought[view.NumberOf(traveller)] = (tile, view.State.Turn);
+            _sought[view.NumberOf(traveller)] = (EffectText.Passers([traveller]), tile, view.State.Turn);
         }
     }
 
@@ -102,7 +102,7 @@ public partial class Main
     {
         PlayerView view = _session.View;
         int? met = null;
-        foreach ((int number, (GridPoint last, int turn)) in _sought.ToArray())
+        foreach ((int number, (string who, GridPoint last, int turn)) in _sought.ToArray())
         {
             Army[] armies = [.. _session.HumanArmies.Where(army => _goals.TryGetValue(army.Id, out GridPoint goal) && goal == last)];
             if (armies.Length == 0)
@@ -119,18 +119,18 @@ public partial class Main
             {
                 if (turn == view.State.Turn - 1)
                 {
-                    _news.Add(new News("You lost sight of them", last, "your army goes to where they were last"));
+                    _news.Add(new News($"{who} out of sight", last, "your army goes to where they were"));
                 }
             }
             else if (place is not null && place.Owner != _session.HumanPlayer)
             {
                 _sought.Remove(number);
                 Array.ForEach(armies, army => _goals.Remove(army.Id));
-                _news.Add(new News($"{EffectText.Passers([seen])} at {place.Name}", place.Position, "there they only deal with its owner"));
+                _news.Add(new News($"{who} at {place.Name}", place.Position, "there they only deal with its owner"));
             }
             else if (place is not null || (view.SiteAt(seen.Position) is null && view.ArmyAt(seen.Position) is null))
             {
-                _sought[number] = (seen.Position, view.State.Turn);
+                _sought[number] = (who, seen.Position, view.State.Turn);
                 foreach (Army army in armies)
                 {
                     _goals[army.Id] = seen.Position;

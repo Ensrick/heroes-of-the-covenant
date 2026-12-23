@@ -7,6 +7,9 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
+    /// <summary>How close to a name on the map there can still be something that belongs to it, like the sword beside it.</summary>
+    private const float NameMargin = 40;
+
     /// <summary>
     /// The army of the player goes to mercenaries on the road and hires all of them there. Then it goes after a merchant who
     /// does not wait, and buys from them.
@@ -86,6 +89,7 @@ internal sealed partial class SmokeTest
         Check(!main.Dialog.Visible && army.Squads.Count == before + 2 && band.Position != road && session.View.TravellersWith(army).Count == 0, "with the last one the whole band has joined");
 
         await GoAfterAMerchant(session, army, merchant, pictures);
+        await LoseThem(session, army, band, pictures);
     }
 
     /// <summary>The army is too tired to reach the merchant in this turn. The merchant walks on, the goal goes along, and they meet.</summary>
@@ -129,12 +133,62 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "road-bought");
     }
 
-    /// <summary>A tile without a place nearby that an army reaches in one turn, but not in one or two steps.</summary>
+    /// <summary>
+    /// Mercenaries whom the army follows get out of sight, so it goes to where they were. Then they come to a village of the
+    /// computer, where the player cannot deal with them, so it stops.
+    /// </summary>
+    private async Task LoseThem(GameSession session, Army army, Traveller band, string pictures)
+    {
+        CampaignState state = session.Truth.State;
+        int rival = 1 - session.HumanPlayer;
+        GridPoint far = state.Sites.First(site => site.Owner == rival).Position;
+        await Follow(() => (band.Host, band.Goal, band.Position, band.Until) = (rival, null, far, state.Turn + 9));
+        CheckNewsInTheList("Mercenaries out of sight", "Your army goes to where they were");
+        await Photograph(pictures + "road-lost");
+        await Press(Key.S);
+
+        Site village = state.Sites.Where(site => site.Owner == Player.Nobody && session.Truth.PlaceOf(site).IsSettled).MinBy(site => session.Truth.Map.Grid.Distance(site.Position, army.Position))!;
+        await Follow(() =>
+        {
+            village.Owner = rival;
+            (band.Host, band.Goal, band.Position, band.Until) = (rival, village.Id, StepsFrom(session.Truth, village.Position).First(), state.Turn + 1);
+        });
+        Check(band.Site == village.Id && main.World.Plan is null, "the army no longer follows those who have come to a place of somebody else");
+        CheckNewsInTheList($"Mercenaries at {village.Name}", "There they only deal with its owner");
+        await ClickOnTravellers(village.Position);
+        Check(!main.Dialog.Visible && main.World.Answer is { Title: "You cannot deal with them here", Detail: "At a place they only deal with its owner" }, $"a click on them says so, too, not \"{main.World.Answer}\"");
+        await Photograph(pictures + "road-their-place");
+
+        // The army is too tired to reach them in this turn, and then something else happens to them.
+        async Task Follow(Action then)
+        {
+            GridPoint road = await FindARoad(session, army);
+            Arrange(session, () =>
+            {
+                // Whatever the merchant has sold could let the army go farther than its squads can.
+                state.Artifacts.Clear();
+                army.Squads.ForEach(squad => squad.Movement = 0);
+                (band.Site, band.Goal, band.Position) = (null, null, road);
+            });
+            await ClickOnTravellers(road, MouseButton.Right);
+            await ClickOnTravellers(road, MouseButton.Right);
+            Check(!main.Dialog.Visible && main.World.Plan?.Path.Destination == road && main.World.IsUnderWay,
+                $"the army is on its way to those on {road}, not to {main.World.Plan?.Path.Destination}, and nobody asks \"{string.Join(" | ", WordsInDialog())}\" or says \"{main.Message}\"");
+            Arrange(session, then);
+            await EndTurn();
+        }
+    }
+
+    /// <summary>
+    /// A tile without a place nearby that an army reaches in one turn, but not in one or two steps. Whoever stands there must not
+    /// be behind a name, because a click on it means its place.
+    /// </summary>
     private async Task<GridPoint> FindARoad(GameSession session, Army army)
     {
         Torus grid = session.Truth.Map.Grid;
         return (await OpenTilesNear(session.Truth, army.Position)).First(tile => grid.StepsBetween(tile, army.Position) > 2
             && !session.Truth.State.Sites.Exists(site => grid.StepsBetween(site.Position, tile) <= 1)
+            && !main.World.Names.Select(name => name.Box).Concat(main.World.Flags).Any(box => box.Grow(NameMargin).HasPoint(main.World.TravellerOnScreen(tile)))
             && session.View.PlanTravel(army, tile) is { } plan && plan.Path.TotalCost <= session.View.FullMovement(army.Squads));
     }
 
