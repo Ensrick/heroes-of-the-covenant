@@ -19,7 +19,7 @@
     "name": "Heavy armoury",
     "district": "base:warriors-guild",
     "tier": 3,
-    "price": 150,
+    "price": 100,
     "after": "base:barracks"
   },
   {
@@ -42,7 +42,7 @@
     "name": "Destriers",
     "district": "base:warriors-guild",
     "tier": 3,
-    "price": 150,
+    "price": 100,
     "after": "base:stables"
   },
   {
