@@ -9,8 +9,10 @@ public sealed record GameRules
 
     public required int RollMaximum { get; init; }
 
+    /// <summary>How often blows and shots of somebody are critical whose unit file does not say it, see <see cref="UnitDef.CriticalChance"/>.</summary>
     public required int CriticalChance { get; init; }
 
+    /// <summary>Damage of a critical hit.</summary>
     public required int CriticalDamage { get; init; }
 
     /// <summary>Damage against a role the attacker is strong against.</summary>

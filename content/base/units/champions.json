@@ -8,8 +8,9 @@
     "figures": 1,
     "health": 9120,
     "armour": 40,
+    "criticalChance": 1000,
     "melee": {
-      "attack": 644,
+      "attack": 557,
       "intervalMs": 1250,
       "reach": 500,
       "accuracy": 9000
@@ -34,8 +35,9 @@
     "figures": 1,
     "health": 9360,
     "armour": 25,
+    "criticalChance": 1000,
     "melee": {
-      "attack": 853,
+      "attack": 737,
       "intervalMs": 1500,
       "reach": 500,
       "force": 6000,
@@ -63,8 +65,9 @@
     "figures": 1,
     "health": 9120,
     "armour": 40,
+    "criticalChance": 1000,
     "melee": {
-      "attack": 644,
+      "attack": 557,
       "intervalMs": 1250,
       "reach": 500,
       "accuracy": 9000
@@ -91,15 +94,16 @@
     "figures": 1,
     "health": 7800,
     "armour": 20,
+    "criticalChance": 2500,
     "melee": {
-      "attack": 467,
+      "attack": 323,
       "intervalMs": 1000,
       "reach": 450,
       "force": 3000,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 360,
+      "attack": 249,
       "intervalMs": 1800,
       "range": 9000,
       "shots": 40,
@@ -128,8 +132,9 @@
     "figures": 1,
     "health": 6900,
     "armour": 10,
+    "criticalChance": 500,
     "melee": {
-      "attack": 422,
+      "attack": 398,
       "intervalMs": 1250,
       "reach": 450,
       "accuracy": 9000

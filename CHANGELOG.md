@@ -205,6 +205,10 @@ and maps carry their own format versions.
   find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
 - Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
+- Every unit now has a chance of its own to land a critical hit, with blows and with shots: 5% for soldiers in rows, 10
+  to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
+  instead of 175%, and everybody sees a flash of gold with the damage above it and hears a louder blow. All other hits do
+  a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
 
 ### Added
 

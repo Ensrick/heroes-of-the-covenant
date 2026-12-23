@@ -2498,6 +2498,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("blows");
         await RunUntil(view, () => view.Effects.ShotsInTheAir >= 2);
         await Photograph("arrows");
+        await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
+        await Photograph("critical");
         Settings.BattleSpeed = before;
     }
 

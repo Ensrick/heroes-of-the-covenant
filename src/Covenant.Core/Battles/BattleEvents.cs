@@ -18,7 +18,8 @@ public enum HitKind
     Spell,
 }
 
-public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind) : BattleEvent;
+/// <param name="IsCritical">Whether it was a critical hit. If some of it carries over to the next figure of the squad, only the first one says so.</param>
+public sealed record FigureHit(int Figure, int ByFigure, int Damage, HitKind Kind, bool IsCritical = false) : BattleEvent;
 
 /// <summary>A blow missed. Whether a shot lands is decided when it is shot, see <see cref="ShotFired"/>.</summary>
 public sealed record BlowMissed(int Figure, int ByFigure) : BattleEvent;

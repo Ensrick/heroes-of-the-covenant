@@ -103,7 +103,7 @@ public sealed partial class Battle
         return best;
     }
 
-    /// <summary>Damage per second that a figure does to its victim at the moment, after armour. 0 if it has nobody to fight.</summary>
+    /// <summary>Damage per second that a figure does to its victim at the moment, after armour and with critical hits. 0 if it has nobody to fight.</summary>
     public long DamagePerSecond(BattleFigure figure)
     {
         if (!figure.IsAlive || figure.Victim < 0)
@@ -120,7 +120,8 @@ public sealed partial class Battle
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
-            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour) * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour)
+                * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
@@ -179,11 +180,13 @@ public sealed partial class Battle
                 }
             }
 
-            // Armour and defence help against weapons, and resistance, already counted, against spells.
+            // Armour and defence help against weapons, and resistance, already counted, against spells. Only blows and shots can be
+            // critical: a charge and a spear against it are strong enough, and a spell costs as much mana as it hurts.
             int expected = hit.Kind == HitKind.Spell
                 ? Math.Max(1, hit.Attack)
                 : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour);
-            int damage = Combat.RollDamage(_rules, expected, _rng);
+            int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
+            (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
@@ -197,7 +200,7 @@ public sealed partial class Battle
                 victim.Health -= dealt;
                 damage -= dealt;
                 _lastDamageTick = Tick;
-                _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind));
+                _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind, isCritical && victim == struck));
                 if (!victim.IsAlive)
                 {
                     target.ForgetCentre();

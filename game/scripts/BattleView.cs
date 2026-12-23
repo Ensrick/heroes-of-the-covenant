@@ -918,6 +918,11 @@ public partial class BattleView : Node2D
             DrawTelling(telling);
         }
 
+        foreach (BattleEffects.Spike spike in _effects.Spikes)
+        {
+            DrawSpike(spike);
+        }
+
         if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
@@ -1038,6 +1043,18 @@ public partial class BattleView : Node2D
         Vector2 at = PlaceOf(telling) - new Vector2(0, Rise * rise);
         _marks.DrawStringOutline(font, at, telling.Text, fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
         _marks.DrawString(font, at, telling.Text, fontSize: TellingSize, modulate: new Color(telling.Color, strength));
+    }
+
+    /// <summary>The damage of a critical hit, above whom it has hit.</summary>
+    private void DrawSpike(BattleEffects.Spike spike)
+    {
+        Font font = ThemeDB.FallbackFont;
+        string text = $"{spike.Damage}!";
+        (float rise, float strength) = BattleEffects.ShapeOf(spike);
+        float half = font.GetStringSize(text, fontSize: TellingSize).X / 2;
+        Vector2 at = KeepInside(ToScreen(spike.At) - new Vector2(0, 2 + (1.5f * Rise * rise)), half) - new Vector2(half, 0);
+        _marks.DrawStringOutline(font, at, text, fontSize: TellingSize, size: 6, modulate: new Color(0.16f, 0.07f, 0, strength));
+        _marks.DrawString(font, at, text, fontSize: TellingSize, modulate: new Color(1, 0.8f, 0.28f, strength));
     }
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>
@@ -1372,7 +1389,17 @@ public partial class BattleView : Node2D
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
-                        _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
+                        (Vector3 at, Vector2 way) = (PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
+                        if (hit.IsCritical)
+                        {
+                            _effects.Strike(_actors[hit.Figure], at, way, hit.Damage);
+                            Sound(SoundCue.Critical, hit.Figure);
+                        }
+                        else
+                        {
+                            _effects.Hurt(_actors[hit.Figure], at, way);
+                        }
+
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 

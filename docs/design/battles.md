@@ -113,6 +113,9 @@
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it: the damage that gets through armour is multiplied by 100 / (100 + the defence above the offence of the weapon). So
   offence as high as the defence, or higher, does full damage, and only the defence above it counts.
+- Every unit has a chance of its own to land a critical hit, with blows and with shots. A critical hit does several times
+  the damage. It is as plain as that: it does not matter how healthy the victim is, and nobody has to press anything.
+  Everybody sees and hears it.
 
 **Decided, not built yet**
 
@@ -122,9 +125,29 @@
 **Provisional**, and how it works until then
 
 - Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
-  is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
-  armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
-  away more than half, also with spells and artifacts.
+  is strong against, times a roll between 80% and 120%. So each point of armour makes a figure last 1% longer, and 100
+  points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells and
+  artifacts.
+- A critical hit does three times the damage, without the roll. `criticalDamage` in `content/base/rules.json` says so,
+  and `criticalChance` of each unit how many of its hits that land are critical. Whose file says nothing has the usual
+  chance, the `criticalChance` of the rules.
+
+  | Critical hits | Who |
+  |---|---|
+  | 25% | rogue |
+  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie |
+  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound |
+  | 5% | light and heavy infantry, archers of all kinds, heavy cavalry, mage, and all other creatures |
+  | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
+
+- Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
+  critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
+  [Balance](balance.md#critical-hits). They can fell a soldier in one blow, but no champion with full health: the worst
+  of them, by a giant, takes less than two thirds of the health of a mage.
+- A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
+  Charges, spears against a charge and spells are never critical.
+- A flash of gold, a louder blow and the damage in gold above the victim show a critical hit. The window of a unit says
+  how often it lands one, and its card says "often critical" from 15% on.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often

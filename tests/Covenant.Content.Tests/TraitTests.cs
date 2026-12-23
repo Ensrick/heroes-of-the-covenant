@@ -8,7 +8,7 @@ public class TraitTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>These only make sense behind another one.</summary>
-    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst];
+    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst, UnitTrait.OftenCritical];
 
     [Theory]
     [InlineData("base:archer", UnitTrait.ShootsFar, UnitTrait.WeakHandToHand)]
@@ -20,6 +20,8 @@ public class TraitTests
     [InlineData("base:heavy-cavalry", UnitTrait.ChargesHard, UnitTrait.HeavyArmour)]
     [InlineData("base:walking-tree", UnitTrait.Tough, UnitTrait.HitsHard, UnitTrait.Slow)]
     [InlineData("base:warrior", UnitTrait.Spells, UnitTrait.HitsHard)]
+    [InlineData("base:rogue", UnitTrait.Spells, UnitTrait.ShootsFar, UnitTrait.OftenCritical)]
+    [InlineData("base:ranger", UnitTrait.ShootsVeryFar, UnitTrait.HardToSee, UnitTrait.OftenCritical)]
     public void A_unit_says_first_what_it_is_there_for(string unit, params UnitTrait[] expected) => Assert.Equal(expected, Content.TraitsOf(Content.Units[unit]));
 
     [Fact]
@@ -58,7 +60,7 @@ public class TraitTests
     public void Even_a_unit_without_any_other_has_words()
     {
         UnitDef archer = Content.Units["base:archer"];
-        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], new UnitTraits([archer]).Of(archer));
-        Assert.NotEmpty(new UnitTraits([]).Of(Content.Units["base:light-cavalry"]));
+        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], new UnitTraits([archer], Content.Rules).Of(archer));
+        Assert.NotEmpty(new UnitTraits([], Content.Rules).Of(Content.Units["base:light-cavalry"]));
     }
 }

@@ -42,9 +42,9 @@ public sealed class KitTests : IDisposable
         });
 
     [Theory]
-    [InlineData(Light, 70, 5, 60, 25)]
-    [InlineData(Skirmisher, 128, 15, 109, 35)]
-    [InlineData(Heavy, 289, 60, 246, 80)]
+    [InlineData(Light, 66, 5, 56, 25)]
+    [InlineData(Skirmisher, 111, 15, 94, 35)]
+    [InlineData(Heavy, 273, 60, 232, 80)]
     public void A_shield_gives_armour_and_makes_blows_weaker(string unit, int blow, int armour, int blowWithShield, int armourWithShield)
     {
         UnitDef type = Content.Units[unit];

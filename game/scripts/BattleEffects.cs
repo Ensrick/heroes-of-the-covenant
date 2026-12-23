@@ -24,6 +24,10 @@ internal sealed class BattleEffects(Brush brush)
     private const float NextBlowSeconds = 0.12f;
     private const float TellingSeconds = 2;
 
+    /// <summary>How long the damage of a critical hit can be read, and of how many at once.</summary>
+    private const float SpikeSeconds = 1;
+    private const int MostSpikes = 12;
+
     /// <summary>How long arrows, javelins and the bolts of crossbows are, in tiles.</summary>
     private const float ArrowLength = 0.6f;
     private const float JavelinLength = 0.95f;
@@ -48,6 +52,7 @@ internal sealed class BattleEffects(Brush brush)
     private readonly List<SpellPainter.Miracle> _spells = [];
     private readonly SpellPainter _painter = new(brush);
     private readonly List<Telling> _tellings = [];
+    private readonly List<Spike> _spikes = [];
     private int _seed;
 
     private enum BurstKind
@@ -57,6 +62,7 @@ internal sealed class BattleEffects(Brush brush)
 
         /// <summary>A blow that hurts somebody in armour.</summary>
         Sparks,
+        Critical,
         Parry,
         Throw,
         Fall,
@@ -81,12 +87,29 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>What the last spells have done, in words.</summary>
     public IEnumerable<Telling> Tellings => _tellings;
 
+    /// <summary>What the last critical hits have done.</summary>
+    public IEnumerable<Spike> Spikes => _spikes;
+
     /// <summary>Whom a spell would reach: gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
     public static Color ColorOf(SpellDef spell) => spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple.Lightened(0.15f);
 
     /// <param name="at">Where the blow has landed, in tiles from the feet of the victim.</param>
     /// <param name="way">Where it went, on the ground.</param>
     public void Hurt(BattleActor victim, Vector3 at, Vector2 way) => Add(victim.Look.Armoured ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
+
+    /// <summary>A blow or a shot that does several times its damage. Nobody should miss it, so its damage stands above the victim too.</summary>
+    /// <param name="at">Where it has landed, in tiles from the feet of the victim.</param>
+    /// <param name="way">Where it went, on the ground.</param>
+    public void Strike(BattleActor victim, Vector3 at, Vector2 way, int damage)
+    {
+        Add(BurstKind.Critical, at, way, victim);
+        if (_spikes.Count >= MostSpikes)
+        {
+            _spikes.RemoveAt(0);
+        }
+
+        _spikes.Add(new Spike(new Vector3(victim.At.X, victim.At.Y, FigureModel.HeightOf(victim.Look)), damage, 0));
+    }
 
     /// <param name="at">Where it has met the blow, in tiles from its feet.</param>
     public void Parry(BattleActor victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
@@ -163,10 +186,23 @@ internal sealed class BattleEffects(Brush brush)
         }
 
         _tellings.RemoveAll(telling => telling.Age >= TellingSeconds);
+        for (int index = 0; index < _spikes.Count; index++)
+        {
+            _spikes[index] = _spikes[index] with { Age = _spikes[index].Age + (float)player };
+        }
+
+        _spikes.RemoveAll(spike => spike.Age >= SpikeSeconds);
     }
 
     /// <summary>From 0 to 1. A text rises a little and fades at its end.</summary>
     public static (float Rise, float Strength) ShapeOf(Telling telling) => (telling.Age / TellingSeconds, Math.Clamp((TellingSeconds - telling.Age) / 0.4f, 0, 1));
+
+    /// <summary>From 0 to 1. A number leaps up, stays, and fades at its end.</summary>
+    public static (float Rise, float Strength) ShapeOf(Spike spike)
+    {
+        float left = 1 - (spike.Age / SpikeSeconds);
+        return (1 - (left * left * left), Math.Clamp(left / 0.3f, 0, 1));
+    }
 
     /// <summary>What lies on the ground, below everybody.</summary>
     public void DrawBelow()
@@ -219,6 +255,10 @@ internal sealed class BattleEffects(Brush brush)
                 case BurstKind.Sparks:
                     Splash(burst, at, done, new Color("ffdf80"), Colors.White);
                     break;
+                case BurstKind.Critical:
+                    Flash(burst, at, done);
+                    Splash(burst, at, done, new Color("ffb52e"), Colors.White);
+                    break;
                 case BurstKind.Parry:
                     brush.Puff(at, 15, new Color(1, 0.95f, 0.75f, 0.5f * (1 - done)));
                     brush.Star(at, 17 * (0.6f + (0.4f * done)), Mathf.Pi / 4, new Color(1, 1, 1, 1 - (done * done)));
@@ -235,13 +275,18 @@ internal sealed class BattleEffects(Brush brush)
     private static float LifeOf(BurstKind kind) => kind switch
     {
         BurstKind.Throw => 0.4f,
-        BurstKind.Fall => 0.5f,
+        BurstKind.Critical or BurstKind.Fall => 0.5f,
         _ => 0.24f,
     };
 
     private void Add(BurstKind kind, Vector3 at, Vector2 way, BattleActor? victim = null)
     {
-        if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
+        if (kind == BurstKind.Critical)
+        {
+            // It takes the place of whatever else has just hit the victim.
+            _bursts.RemoveAll(burst => burst.Victim == victim && burst.Age < NextBlowSeconds);
+        }
+        else if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
         {
             return;
         }
@@ -274,6 +319,16 @@ internal sealed class BattleEffects(Brush brush)
             Color paint = new(color, 1 - (done * done));
             brush.Quad(tail, tail, head + aside, head - aside, new Color(paint, 0), paint);
         }
+    }
+
+    /// <summary>Two large stars, one turning over the other, and a glow around them that shows on any ground.</summary>
+    private void Flash(Burst burst, Vector2 at, float done)
+    {
+        float left = (1 - done) * (1 - done);
+        float turn = 0.2f + Part(burst.Seed, 20);
+        brush.Puff(at, 18 + (16 * done), new Color(1, 0.72f, 0.2f, 0.75f * left));
+        brush.Star(at, 34 * (0.35f + (0.65f * left)), turn, new Color(1, 0.72f, 0.18f, 1 - (done * done)));
+        brush.Star(at, 25 * (0.35f + (0.65f * left)), turn + (Mathf.Pi / 4) + (0.5f * done), new Color(1, 1, 0.9f, 1 - (done * done)));
     }
 
     /// <summary>Dust that rolls away from somebody who falls or is thrown back.</summary>
@@ -397,6 +452,10 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <param name="Age">Seconds since it was said.</param>
     internal readonly record struct Telling(BattleSquad Squad, Vector2 At, string Text, Color Color, float Age);
+
+    /// <param name="At">Above the head of the victim when it was hit, in tiles.</param>
+    /// <param name="Age">Seconds since then.</param>
+    internal readonly record struct Spike(Vector3 At, int Damage, float Age);
 
     /// <param name="At">In tiles, from the feet of the victim if there is one.</param>
     private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);

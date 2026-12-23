@@ -91,6 +91,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Mercenary">Whether it travels the world in bands of mercenaries, whom every player can hire, whatever faction they follow.</param>
 /// <param name="Look">How it is drawn until it has art. Null for something that fits its role.</param>
 /// <param name="Arms">What it can do with weapons. Null for everybody who only has what belongs to them.</param>
+/// <param name="CriticalChance">Chance that a blow or a shot that lands does several times its damage, in basis points. Null for the usual one in the rules.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -122,7 +123,8 @@ public sealed record UnitDef(
     int Defence = 0,
     bool Mercenary = false,
     LookDef? Look = null,
-    ArmsDef? Arms = null)
+    ArmsDef? Arms = null,
+    int? CriticalChance = null)
 {
     public const int MaximumFigures = 8;
 

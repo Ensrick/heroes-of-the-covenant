@@ -79,13 +79,21 @@ public static class Combat
         return Math.Max(1, FixedMath.MulDiv(attack, 100L * 100 * advantage, (100L + armour) * defence * FixedMath.Whole));
     }
 
-    public static int RollDamage(GameRules rules, int expected, Rng rng)
+    /// <summary>What a hit really does.</summary>
+    /// <param name="criticalChance">In basis points. Nobody rolls for it who never lands a critical hit.</param>
+    public static (int Damage, bool IsCritical) RollDamage(GameRules rules, int expected, int criticalChance, Rng rng)
     {
-        int roll = rng.Chance(rules.CriticalChance)
-            ? rules.CriticalDamage
-            : rng.Between(rules.RollMinimum, rules.RollMaximum);
-        return Math.Max(1, FixedMath.ApplyBasisPoints(expected, roll));
+        bool isCritical = criticalChance > 0 && rng.Chance(criticalChance);
+        int roll = isCritical ? rules.CriticalDamage : rng.Between(rules.RollMinimum, rules.RollMaximum);
+        return (Math.Max(1, FixedMath.ApplyBasisPoints(expected, roll)), isCritical);
     }
+
+    /// <summary>Chance that a blow or a shot of the unit that lands is a critical hit, in basis points.</summary>
+    public static int CriticalChanceOf(GameRules rules, UnitDef unit) => unit.CriticalChance ?? rules.CriticalChance;
+
+    /// <summary>What blows and shots do on average, critical hits and all others together, in basis points of <see cref="ExpectedDamage"/>.</summary>
+    public static int AverageRoll(GameRules rules, int criticalChance) => FixedMath.MulDiv(criticalChance, rules.CriticalDamage, FixedMath.Whole)
+        + FixedMath.MulDiv(FixedMath.Whole - criticalChance, (rules.RollMinimum + rules.RollMaximum) / 2, FixedMath.Whole);
 
     /// <summary>All the experience that a squad needs to get from level 1 to another one.</summary>
     public static int ExperienceFor(GameRules rules, int level)

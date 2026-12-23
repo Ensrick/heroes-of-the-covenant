@@ -102,7 +102,7 @@ internal sealed class BattleLine
 
         // In a second.
         static long DamageOf(BattleSquad squad) =>
-            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Unit.Ranged!.Accuracy / FixedMath.Whole;
+            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Unit.Ranged!.Accuracy / FixedMath.Whole * squad.AverageRoll / FixedMath.Whole;
     }
 
     private static bool Shoots(BattleSquad squad) => squad.HasShotsLeft && !squad.FightsHandToHand;

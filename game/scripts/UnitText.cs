@@ -51,6 +51,7 @@ internal static class UnitText
         UnitTrait.StrongAgainst => $"strong against {EffectText.Name(unit.StrongAgainst[0])}",
         UnitTrait.StopsRiders => "stops riders",
         UnitTrait.HardToSee => "hard to see",
+        UnitTrait.OftenCritical => "often critical",
         UnitTrait.Fast => isShooter ? "hard to catch" : "fast",
         UnitTrait.Slow => "but slow",
         UnitTrait.HeavyArmour => "heavy armour",

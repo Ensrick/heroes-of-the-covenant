@@ -513,6 +513,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "armour", unit.Armour, 0, Combat.MostArmour),
         .. InRange(unit.Id, "defence", unit.Defence, 0, Combat.MostDefence),
         .. InRange(unit.Id, "avoidance", unit.Avoidance, 0, content.Rules.MostAvoidance),
+        .. InRange(unit.Id, "criticalChance", unit.CriticalChance ?? 0, 0, FixedMath.Whole),
         .. InRange(unit.Id, "speed", unit.Speed, 500, 8000),
         .. InRange(unit.Id, "radius", unit.Radius, 200, 1500),
         .. InRange(unit.Id, "march", unit.March, 100, 3000),

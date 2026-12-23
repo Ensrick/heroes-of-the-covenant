@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
@@ -48,6 +49,9 @@ public enum UnitTrait
     /// <summary>Others do not notice it in an army.</summary>
     HardToSee,
 
+    /// <summary>It lands critical hits far more often than is usual.</summary>
+    OftenCritical,
+
     /// <summary>It fights hand to hand, and nothing else about it stands out.</summary>
     HandToHand,
 }
@@ -57,12 +61,19 @@ public enum UnitTrait
 /// every unit, it stays true when numbers change, and it holds for the units of any content pack. No rule asks for it.
 /// </summary>
 /// <param name="units">All to compare with, each of them once.</param>
-public sealed class UnitTraits(IEnumerable<UnitDef> units)
+/// <param name="rules">Those that say what a critical hit is.</param>
+public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
 {
     /// <summary>In percent of what is usual. Whatever is less far away from it does not stand out.</summary>
     private const int Much = 125;
     private const int Little = 75;
     private const int VeryMuch = 200;
+
+    /// <summary>More of them would not fit on a card.</summary>
+    private const int Most = 3;
+
+    /// <summary>How many times as often as usual somebody lands critical hits of whom it is worth saying.</summary>
+    private const int Often = 3;
 
     /// <summary>Armour below this is not heavy, even where nobody else has any.</summary>
     private const int Heavy = 30;
@@ -72,6 +83,13 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units)
 
     /// <summary>One to three of them, the most important first. A disadvantage never stands alone.</summary>
     public IReadOnlyList<UnitTrait> Of(UnitDef unit)
+    {
+        IReadOnlyList<UnitTrait> traits = Without(unit);
+        return traits.Count < Most && rules.CriticalChance > 0 && Combat.CriticalChanceOf(rules, unit) >= Often * rules.CriticalChance ? [.. traits, UnitTrait.OftenCritical] : traits;
+    }
+
+    /// <summary>The same without the last one, which stands behind all others.</summary>
+    private IReadOnlyList<UnitTrait> Without(UnitDef unit)
     {
         long blows = Percent(MeleeOf(unit), Usual(_troops.Where(other => other.Ranged is null), MeleeOf));
         int speed = Percent(unit.Speed, Usual(_troops, other => other.Speed));
@@ -138,8 +156,9 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units)
     }
 
     /// <summary>Damage that a squad does hand to hand for its price.</summary>
-    private static long MeleeOf(UnitDef unit) =>
-        (long)unit.Figures * unit.Melee.Attack * unit.Melee.Accuracy * 100 / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
+    private long MeleeOf(UnitDef unit) =>
+        (long)unit.Figures * FixedMath.ApplyBasisPoints(unit.Melee.Attack, Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit))) * unit.Melee.Accuracy * 100
+            / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
 
     /// <summary>Damage that a squad takes for its price before all of it is dead.</summary>
     private static long ToughnessOf(UnitDef unit) =>
