@@ -52,7 +52,7 @@ internal static class SkillText
         (bool IsPresent, string Effect, string Compared)[] all =
         [
             (skill.Bearer is not null, more + EffectText.Describe(skill.Bearer), alone),
-            (skill.Army is not null, more + EffectText.Describe(skill.Army), WhomItHelps()),
+            (skill.Army is not null, more + EffectText.Describe(skill.Army), skill.Army is { } forAll ? WhomItHelps(forAll) : string.Empty),
             (skill.March > 0, $"{more}{Tiles(skill.March)} tiles farther per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
             (skill.Healing > 0, $"{(rank > 0 ? $"another {skill.Healing / 100}%" : $"{skill.Healing / 100}% more")} health per turn", $"{(healing + skill.Healing) / 100}% instead of {healing / 100}%"),
             (skill.Sight > 0, $"sees {more}{Tiles(skill.Sight)} tiles farther", "than before"),
@@ -66,14 +66,14 @@ internal static class SkillText
             : [.. effects.Select(effect => effect.Effect)];
         return $"{skill.Name} {rank + 1}{own}\n{string.Join('\n', lines)}";
 
-        string WhomItHelps()
+        string WhomItHelps(SquadChange change)
         {
             // More armour than all of it helps nobody.
-            IReadOnlyList<IBenefit> known = campaign.BenefitsOf(army.Squads);
+            IReadOnlyList<IBenefit> benefits = campaign.BenefitsOf(army.Squads);
             int helped = army.Squads.Count(squad =>
                 (skill.Shoots is null || skill.Shoots == content.Units[squad.Unit].Ranged is not null)
-                && (skill.Army != new SquadChange(Armour: skill.Army!.Armour)
-                    || content.Units[squad.Unit].Armour + campaign.ChangesFor(squad, known, army.Owner).Sum(change => change.Armour) < Combat.MostArmour));
+                && (change != new SquadChange(Armour: change.Armour)
+                    || content.Units[squad.Unit].Armour + campaign.ChangesFor(squad, benefits, army.Owner).Sum(known => known.Armour) < Combat.MostArmour));
             return helped == 0 ? "for nobody in this army"
                 : skill.Shoots is not { } shoots ? "for the whole army"
                 : $"for {helped} of {army.Squads.Count} squads, which {(shoots ? "can" : "cannot")} shoot";
