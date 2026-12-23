@@ -85,6 +85,17 @@ internal sealed partial class SmokeTest
         Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("+1, consecrated +1, the best here", StringComparison.Ordinal), "and nothing here is better");
         await Press(Key.Escape);
 
+        // Most players take what the window offers first: everybody gets both with one click, and one line tells of it.
+        Arrange(session, () => army.Squads.ForEach(squad => (squad.Kit, squad.StaysToday, squad.Movement) = (null, false, 700)));
+        Arrange(session, () => player.Gold = 5000);
+        await LookAt(capital);
+        await ClickEquip();
+        await Click(CenterOf(ButtonNamed(all)));
+        Check(!main.Dialog.Visible && player.Gold == 5000 - price && army.Squads.Count(squad => squad.Kit is { Craft: 1, Blessing: 1 }) == 10
+            && main.Message == "10 squads have well made weapons and armour now, +1. 10 squads have consecrated ones, +1.",
+            $"one click gives everybody both for {price} gold: \"{main.Message}\", {player.Gold} gold left");
+        await Photograph(pictures + "temple-both-done");
+
         // One squad for itself, and then so little gold that it is only enough for the temple.
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Kit, squad.StaysToday, squad.Movement) = (null, false, 700)));
         await LookAt(capital);
