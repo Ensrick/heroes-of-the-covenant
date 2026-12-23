@@ -121,6 +121,57 @@ internal sealed partial class SmokeTest
         Check(SquadCard.FilledOf(44, 0.001f) >= 3 && SquadCard.FilledOf(44, 0) == 0 && SquadCard.FilledOf(44, 0.5f) == 22 && SquadCard.FilledOf(44, 1) == 44, "a bar only looks empty when nothing is left");
     }
 
+    private OptionsPage Options => Find<VBoxContainer>(main.Dialog).OfType<OptionsPage>().Single();
+
+    /// <summary>The options say how everything is set, change it with one click, and show in grey what goes no further.</summary>
+    private async Task TryTheOptions()
+    {
+        Window window = main.GetTree().Root;
+        (int volume, float size) = (Settings.Volume, window.ContentScaleFactor);
+        Check(Options.Values == ($"{Mathf.RoundToInt(size * 100)}%", $"{volume}%"), $"the options say how large the text is and how loud the game, not {Options.Values}");
+        Check(Options.Asks.ButtonPressed && !Options.Explains.ButtonPressed && Options.FullScreen.ButtonPressed == Settings.IsFullScreen, "every switch shows whether it is on");
+        await Use(Options.Louder);
+        Check(Settings.Volume == volume + 10 && Options.Values.Volume == $"{volume + 10}%", "sounds can be louder");
+        while (!Options.Louder.Disabled)
+        {
+            await Use(Options.Louder);
+        }
+
+        Check(Settings.Volume == 100, "the plus is grey once the game is as loud as it can be");
+        while (!Options.Quieter.Disabled)
+        {
+            await Use(Options.Quieter);
+        }
+
+        Check(Settings.Volume == 0 && !Options.Louder.Disabled, "the minus is grey once the game is silent");
+        await Photograph("options-silent");
+        Settings.Volume = volume;
+        await Use(Options.Larger);
+        Check(window.ContentScaleFactor > size && Options.Values.Size == $"{Mathf.RoundToInt(window.ContentScaleFactor * 100)}%", $"larger text shows its size, not {Options.Values.Size}");
+        await Use(Options.Smaller);
+        Check(window.ContentScaleFactor == size, "and the next click takes it back");
+    }
+
+    /// <summary>Makes the text as large as there is room for. The options are open.</summary>
+    private async Task EnlargeTheText()
+    {
+        while (!Options.Larger.Disabled)
+        {
+            float before = main.GetTree().Root.ContentScaleFactor;
+            await Use(Options.Larger);
+            Check(main.GetTree().Root.ContentScaleFactor > before, "every step makes the text larger, until the plus is grey");
+        }
+    }
+
+    /// <summary>Clicks a button that has no name of its own.</summary>
+    private async Task Use(Button button)
+    {
+        await NextFrames();
+        await ScrollTo(button);
+        await Click(button.GetGlobalRect().GetCenter());
+        await NextFrames();
+    }
+
     /// <summary>The town is open at this building, which catches the eye in the list, and in the picture if that is in sight.</summary>
     private async Task IsLedTo(Site town, BuildingDef building)
     {

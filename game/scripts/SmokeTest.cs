@@ -236,12 +236,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Window window = main.GetTree().Root;
         await Choose("Options");
-        for (float before = 0; window.ContentScaleFactor > before;)
-        {
-            before = window.ContentScaleFactor;
-            await Choose("Larger text");
-        }
-
+        await EnlargeTheText();
         await Choose("Back");
         await Photograph("large-start");
         Rect2 screen = main.GetViewport().GetVisibleRect();
@@ -534,12 +529,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Back");
         await Choose("Options");
         await Photograph("options");
-        int volume = Settings.Volume;
-        await Choose($"Louder, now {volume}%");
-        Check(Settings.Volume == volume + 10, "sounds can be louder");
-        await Choose("Quieter");
-        Check(Settings.Volume == volume && ButtonNamed($"Louder, now {volume}%").IsVisibleInTree(), "sounds can be quieter");
-        await Choose("Ask before a turn ends while armies can move: on");
+        await TryTheOptions();
+        await Choose("Ask before a turn ends while armies can move");
         Check(!Settings.AsksBeforeEndTurn && main.Dialog.Visible, "the question can be turned off");
         await Press(Key.Escape);
         await Press(Key.Escape);
@@ -1950,16 +1941,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task PlayWithLargerText()
     {
         Window window = main.GetTree().Root;
-        float before;
         await Press(Key.Escape);
         await Choose("Options");
-        do
-        {
-            before = window.ContentScaleFactor;
-            await Choose("Larger text");
-        }
-        while (window.ContentScaleFactor > before);
-
+        await EnlargeTheText();
+        float before = window.ContentScaleFactor;
         Check(before > 1.5f, "the text can grow");
         await Photograph("large-options");
         await Choose("Back");
@@ -2101,7 +2086,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(!main.Dialog.Visible && view.IsPaused, "the battle waits behind them");
         await Press(Key.Escape);
         await Choose("Options");
-        await Choose("Smaller text");
+        await Use(Options.Smaller);
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back");
         Check(ButtonNamed("Quit").IsVisibleInTree() && WordsInDialog().Any(text => text.EndsWith("This game has not been saved yet.", StringComparison.Ordinal)), "whoever wants to leave a battle reads what they would lose");

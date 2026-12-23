@@ -235,7 +235,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await Choose("Options");
         await Photograph("options-explain");
-        await Choose("Explain the game while you play: off");
+        await Choose("Explain the game while you play");
         Check(Settings.Explains, "the options bring them back");
         Settings.Explains = false;
         await Choose("Back");

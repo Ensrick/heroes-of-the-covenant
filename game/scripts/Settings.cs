@@ -8,6 +8,8 @@ public static class Settings
     public const double SlowestSpeed = 0.5;
     public const double FastestSpeed = 10.0;
     public const double SpeedStep = 0.5;
+    public const double SmallestInterface = 0.75;
+    public const double LargestInterface = 2.5;
     private const string FilePath = "user://settings.cfg";
     private static readonly ConfigFile File = Open();
 
@@ -34,8 +36,8 @@ public static class Settings
     /// </summary>
     public static double InterfaceScale
     {
-        get => Math.Clamp(File.GetValue("video", "interface_scale", UsualInterfaceScale).AsDouble(), 0.75, 2.5);
-        set => Set("video", "interface_scale", Math.Clamp(value, 0.75, 2.5));
+        get => Math.Clamp(File.GetValue("video", "interface_scale", UsualInterfaceScale).AsDouble(), SmallestInterface, LargestInterface);
+        set => Set("video", "interface_scale", Math.Clamp(value, SmallestInterface, LargestInterface));
     }
 
     /// <summary>

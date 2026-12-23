@@ -2275,14 +2275,6 @@ public partial class Main : Node
             ]);
     }
 
-    private void ScaleInterface(double by, Action back)
-    {
-        // Starts from the size on the screen, so that every press shows an effect when the window limits it.
-        Settings.InterfaceScale = GetTree().Root.ContentScaleFactor + by;
-        FitToWindow();
-        ShowOptions(back);
-    }
-
     private void ShowControls(Action back)
     {
         _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), (HowToPlay.Title, ShowHowToPlay), ("Back", back));
@@ -2293,29 +2285,12 @@ public partial class Main : Node
         void Again() => ShowControls(back);
     }
 
-    private void ShowOptions(Action back)
-    {
-        _dialog.Ask(
-            "Options",
-            "Everything is saved as soon as you change it.",
-            back,
-            ("Larger text", () => ScaleInterface(0.25, back)),
-            ("Smaller text", () => ScaleInterface(-0.25, back)),
-            ($"Louder, now {Settings.Volume}%", () => Change(() => Settings.Volume += 10)),
-            ("Quieter", () => Change(() => Settings.Volume -= 10)),
-            ($"Full screen: {OnOrOff(Settings.IsFullScreen)} (F11)", () => Change(ToggleFullScreen)),
-            ($"Ask before a turn ends while armies can move: {OnOrOff(Settings.AsksBeforeEndTurn)}", () => Change(() => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn)),
-            ($"Explain the game while you play: {OnOrOff(Settings.Explains)}", () => Change(() => Settings.Explains = !Settings.Explains)),
-            ("Back", back));
-
-        static string OnOrOff(bool isOn) => isOn ? "on" : "off";
-
-        void Change(Action change)
-        {
-            change();
-            ShowOptions(back);
-        }
-    }
+    private void ShowOptions(Action back) => _dialog.Ask(
+        "Options",
+        "Everything is saved as soon as you change it.",
+        back,
+        new OptionsPage(FitToWindow, () => LargestText, ToggleFullScreen),
+        ("Back", back));
 
     /// <summary>Whatever can be pressed sounds like it. Nodes can enter the tree more than once.</summary>
     private void LetHear(Node node)
@@ -2390,12 +2365,10 @@ public partial class Main : Node
         }
     }
 
-    private void FitToWindow()
-    {
-        Window window = GetTree().Root;
-        float most = Math.Min(window.Size.X / SmallestLayout.X, window.Size.Y / SmallestLayout.Y);
-        window.ContentScaleFactor = Math.Min((float)Settings.InterfaceScale, most);
-    }
+    /// <summary>For how large a text the window has room.</summary>
+    private float LargestText => Math.Min(GetTree().Root.Size.X / SmallestLayout.X, GetTree().Root.Size.Y / SmallestLayout.Y);
+
+    private void FitToWindow() => GetTree().Root.ContentScaleFactor = Math.Min((float)Settings.InterfaceScale, LargestText);
 
     private void ChangeSpeed(double by)
     {
