@@ -2525,9 +2525,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(painter.Shown.Position.X >= -5 && painter.Shown.End.X <= narrow.End.X + 5, $"the arms of {giant.Name} fit into a narrow picture, not {painter.Shown} into {narrow}");
         }
 
-        foreach ((int number, UnitDef[] some) in units.Where(unit => !unit.TakesFollower).Chunk(OnBothSides).Index())
+        // Dealt out like cards, so that the last battle is not that of a single one against nobody.
+        UnitDef[] circles = [.. units.Where(unit => !unit.TakesFollower)];
+        int battles = (circles.Length + OnBothSides - 1) / OnBothSides;
+        for (int number = 0; number < battles; number++)
         {
-            await LetCreaturesFight(some, Numbered(number));
+            await LetCreaturesFight([.. circles.Where((_, creature) => creature % battles == number)], Numbered(number));
         }
 
         static string Numbered(int number) => number == 0 ? string.Empty : $"-{number + 1}";

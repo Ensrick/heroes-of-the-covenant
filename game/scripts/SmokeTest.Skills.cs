@@ -139,7 +139,7 @@ internal sealed partial class SmokeTest
         });
         await SendToArmy(rival.Position);
         await Choose("Automatic");
-        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith("Your Captain", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
+        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith($"Your {NameOf("base:captain")}", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
             $"the window after the battle says who can learn, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("result-learn");
         await Choose("Continue");

@@ -31,13 +31,8 @@ public sealed class LikeTests : IDisposable
 
         UnitDef boar = Base.Units["base:boar"];
         UnitDef reedBoar = content.Units["marsh:reed-boar"];
-        AssertSame(
-            boar with
-            {
-                Id = "marsh:reed-boar", Price = 230, Health = 3500, Glyph = "Rb", Follows = null, Building = null,
-                Melee = boar.Melee with { Attack = 210 }, Look = boar.Look! with { Skin = "4a5a3c" },
-            },
-            reedBoar);
+        UnitDef written = boar with { Id = "marsh:reed-boar", Price = 230, Health = 3500, Glyph = "Rb", Melee = boar.Melee with { Attack = 210 }, Look = boar.Look! with { Skin = "4a5a3c" } };
+        AssertSame(written with { Follows = null, Building = null }, reedBoar);
 
         PlaceDef wood = Base.Places["base:boar-wood"];
         PlaceDef wider = content.Places["base:boar-wood"];
