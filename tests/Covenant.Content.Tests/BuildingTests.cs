@@ -316,6 +316,9 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
         campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building != "base:barracks"));
+
+        // A small army keeps gold for its next squad, so there has to be enough for that and for a building.
+        campaign.State.Players[0].Gold = 3000;
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Training > 0);
         Assert.Equal(["base:drill-ground"], events.OfType<BuildingBegan>().Select(built => built.Building));
     }
