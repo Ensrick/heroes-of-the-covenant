@@ -424,11 +424,10 @@ of the second say:
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
-- Whoever builds nothing new wins 170 of 400 games and loses 197, so buildings pay off, but not by much.
-- Whoever leaves out the warriors' guild wins 237 and loses 141. Its prices are not the reason: with training at half
-  the price it is 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144. The computer
-  buys too early. New troops cost what they are worth, so a building for them only makes an army stronger once it has no
-  room for more squads. A computer that first fills its leading army to 10 squads beats the usual one 323 to 223.
+- Whoever builds nothing new wins 161 of 400 games and loses 207, so buildings pay off, as they should.
+- Whoever leaves out the warriors' guild wins 197 and loses 170, which chance allows. Before the computer
+  [filled its army first](#the-computer-player), that was 237 and 141, and prices were not the reason: with training at
+  half the price it was 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144.
 - Whoever begins with two buildings that belong together, and stays with them, wins 54 to 70 of 100 and loses 24 to 35.
   The barracks help the least and the stables the most.
 
