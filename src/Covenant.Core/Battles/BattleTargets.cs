@@ -69,7 +69,7 @@ internal sealed class BattleTargets
             bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
             bool isBusy = inMelee[squad.Index];
             _looks[squad.Index] = new Look(
-                battle.WorthOfLiving(squad), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
+                battle.WorthOfLiving(squad, plan.Magic > 0), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
         }
 
         _after = new long[_looks.Length];
@@ -80,7 +80,10 @@ internal sealed class BattleTargets
         }
 
         _whims = [.. _looks.Select(_ => FixedMath.Whole + dice.Between(-_plan.Whim, _plan.Whim))];
-        PostGuards();
+        if (_plan.Guards > 0)
+        {
+            PostGuards();
+        }
     }
 
     /// <summary>What a squad does now that everybody fights. The others know it at once.</summary>
@@ -132,14 +135,14 @@ internal sealed class BattleTargets
             SquadOrder order = SquadOrder.AttackSquad(enemy.Index);
             if (!_looks[squad.Index].Shoots && IsBlocked(squad, squad.Centre, enemy.Centre, enemy))
             {
-                if (WayAround(squad, enemy) is { } corner)
+                if (_plan.Detours > 0 && WayAround(squad, enemy) is { } corner)
                 {
                     long longer = FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(corner)) + FixedMath.Sqrt(corner.SquaredDistanceTo(enemy.Centre)) - FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre));
                     (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner));
                 }
                 else
                 {
-                    score /= 3;
+                    score /= _plan.Blocked;
                 }
             }
 
@@ -192,7 +195,7 @@ internal sealed class BattleTargets
             }
 
             score = score * (FixedMath.Whole - _plan.Risk + (_plan.Risk * 2 * gain / Math.Max(1, gain + loss))) / FixedMath.Whole;
-            score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / _plan.Brace : score;
         }
 
         score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;

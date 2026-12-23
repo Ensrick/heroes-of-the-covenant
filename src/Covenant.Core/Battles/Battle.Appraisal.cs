@@ -17,8 +17,8 @@ public sealed partial class Battle
         squad.FigureList.Count(figure => figure.IsAlive && (!shoots || figure.ShotsLeft > 0)) * DamageOfOne(squad, others, shoots);
 
     /// <summary>What the fighters of a squad who are left are worth, with the mana that they have. Wounds do not count, because the wounded strike as hard.</summary>
-    internal long WorthOfLiving(BattleSquad squad) =>
-        ((long)squad.Worth * squad.FigureList.Count(figure => figure.IsAlive) / squad.Unit.Figures) + (squad.Spells.Count == 0 ? 0 : Combat.MagicOf(_rules, squad.Unit, squad.Level, squad.Mana));
+    internal long WorthOfLiving(BattleSquad squad, bool magic = true) =>
+        ((long)squad.Worth * squad.FigureList.Count(figure => figure.IsAlive) / squad.Unit.Figures) + (squad.Spells.Count == 0 || !magic ? 0 : Combat.MagicOf(_rules, squad.Unit, squad.Level, squad.Mana));
 
     /// <summary>
     /// Which squads fight hand to hand, by their index: those who have somebody in reach of their blows, and those whom somebody

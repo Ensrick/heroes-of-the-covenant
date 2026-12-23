@@ -72,6 +72,15 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             PrintTime();
         }
 
+        if (parts.Contains("mirror"))
+        {
+            Console.WriteLine($"The same army on both sides, {battles} battles for each number, won in percent: 3, 8 and 12 squads without spells, then with them");
+            foreach (BattlePlan? plan in plans)
+            {
+                Console.WriteLine($"{plan?.Name ?? "drawn",-40}" + string.Concat(((bool[])[false, true]).SelectMany(spells => ((int[])[3, 8, 12]).Select(size => $"{Mirror(size, battles, plan, spells),8:F1}"))));
+            }
+        }
+
         if (parts.Contains("why"))
         {
             CaptainProbe.Print(content, troops, _champion, battles);
@@ -142,6 +151,22 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             margins[number] = HealthLeft(battle, side) - HealthLeft(battle, 1 - side);
         });
         return (100.0 * results.Count(result => result > 0) / results.Length, 100.0 * results.Count(result => result < 0) / results.Length, margins.Average() / 100);
+    }
+
+    private double Mirror(int size, int battles, BattlePlan? plan, bool spells)
+    {
+        int[] results = new int[battles];
+        Parallel.For(0, battles, Threads, number =>
+        {
+            Rng rng = Rng.ForPurpose(9, "mirror", (size * 100_000) + (number / 2));
+            UnitDef[] army = [_champion, .. Enumerable.Range(1, size - 1).Select(_ => troops[rng.Next(troops.Count)])];
+            SquadSetup[] setups = spells ? Setups(army) : [.. Duels.Setups(army)];
+            int side = number % 2;
+            Battle battle = Begin(side, setups, setups, number / 2);
+            Play(battle, side, new BattleAi(side, plan: plan), Former(1 - side));
+            results[number] = battle.HasLost(1 - side) ? 2 : battle.HasLost(side) ? 0 : 1;
+        });
+        return results.Average() * 50;
     }
 
     /// <summary>One squad of riders is led by hand, or like all others. Both sides have the same kind of captains.</summary>

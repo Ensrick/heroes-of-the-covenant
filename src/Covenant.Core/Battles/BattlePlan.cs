@@ -14,7 +14,7 @@ namespace Covenant.Core.Battles;
 /// <param name="GoesToMeet">Whether a defender goes to meet the enemy at once, and does not wait for them.</param>
 public sealed record BattlePlan(
     string Name, int Soft = FixedMath.Whole, int Together = 11_000, int Risk = FixedMath.Whole, int Patience = 4_000, int Whim = 1_000, int Stay = 15_000, int Busy = 20_000,
-    int Aside = 5 * BattlePoint.Tile, bool GoesToMeet = false)
+    int Aside = 5 * BattlePoint.Tile, bool GoesToMeet = false, int Guards = 1, int Detours = 1, int Blocked = 3, int Magic = 1, int Brace = 2)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =
