@@ -47,28 +47,18 @@ internal static class KitLots
 
     /// <summary>
     /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands where they work, and
-    /// after all of them the one whose things the temple consecrates next. Everybody goes on fighting as they do. It costs the
-    /// army the rest of its march, so it only begins with it when the gold is enough for at least half of those who could get
-    /// something better. If somebody has to stay anyway, every single one is worth it. What the temple gives is never worth a
-    /// day, so that has to wait until they stay.
+    /// after all of them the one whose things the temple consecrates next. Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when the gold
+    /// is enough for at least half of those who could get something better. If somebody has to stay anyway, every single one is
+    /// worth it.
     /// </summary>
     /// <returns>Null when nobody can be equipped, or it is not worth the time.</returns>
     private static CampaignCommand? ChooseGear(CampaignView campaign, int player, Army leading, Site site)
     {
         bool staysAnyway = CampaignView.MovementLeft(leading.Squads) == 0;
         return campaign.CraftAt(site) > 0 && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway) is { } next ? new ForgeKit(site.Id, next.Squad.Id)
-            : staysAnyway ? ChooseBlessing(campaign, player, site)
+            : campaign.BlessingAt(site) > 0 && NextOf(campaign, player, campaign.TempleOffersAt(site), staysAnyway) is { } blessed ? new ConsecrateKit(site.Id, blessed.Squad.Id)
             : null;
     }
-
-    /// <summary>What the temple does for the leading army of the player before the night, when nobody marches any more today.</summary>
-    /// <returns>Null for nothing.</returns>
-    public static CampaignCommand? ChooseBeforeNight(CampaignView campaign, int player, Army? leading) =>
-        leading?.Squads.Count >= campaign.Content.Rules.Opponent.GearAfter && campaign.SiteAt(leading.Position) is { } site && site.Owner == player
-            ? ChooseBlessing(campaign, player, site) : null;
-
-    private static ConsecrateKit? ChooseBlessing(CampaignView campaign, int player, Site site) =>
-        campaign.BlessingAt(site) > 0 && NextOf(campaign, player, campaign.TempleOffersAt(site), staysAnyway: true) is { } next ? new ConsecrateKit(site.Id, next.Squad.Id) : null;
 
     /// <summary>
     /// The place of the player where smiths could equip most of the leading army today, for gold that is there. Armies that win
