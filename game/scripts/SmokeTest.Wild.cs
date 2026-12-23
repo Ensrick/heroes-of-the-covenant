@@ -46,7 +46,8 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         await Photograph("lair-out-of-sight");
-        Check(main.World.HoverNote!.Detail.EndsWith($"Seen on turn {days}, probably stronger now", StringComparison.Ordinal), $"the plate at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
+        Check(main.World.HoverNote!.Detail.EndsWith($"\nSeen on turn {days}, probably stronger now", StringComparison.Ordinal), $"the plate at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
+        Check(main.World.Plates is [{ Size.X: < 400 }], $"and leaves room beside it: {string.Join(", ", main.World.Plates)}");
 
         // Even as many creatures as fit into a lair, and all that can be said about them, fit beside the largest text.
         Arrange(session, () => far.Guards.AddRange(Enumerable.Range(0, session.Content.Rules.ArmyMaximumSquads - far.Guards.Count)
@@ -60,6 +61,10 @@ internal sealed partial class SmokeTest
         await Photograph("large-lair");
         Check(main.PlacePanel.Cards.Count() == session.Content.Rules.ArmyMaximumSquads && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
             && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, not {main.PlacePanel.Cards.Count()} squads and \"{main.PlacePanel.Words}\" at {main.PlacePanel.GetGlobalRect()}");
+        await LookAt(far.Position);
+        await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        await Photograph("large-lair-out-of-sight");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();

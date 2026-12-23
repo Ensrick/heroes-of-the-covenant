@@ -178,7 +178,7 @@ public partial class WorldView
         string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
         string[] detail = [StrengthOfAttack is { } ours ? $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}" : string.Empty, WhenSeen()];
         return new MapNote(
-            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)),
+            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join('\n', detail.Where(part => part.Length > 0)),
             StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));
 
         string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty
