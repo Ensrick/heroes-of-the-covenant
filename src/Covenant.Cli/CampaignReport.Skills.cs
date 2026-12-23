@@ -98,7 +98,10 @@ internal sealed partial class CampaignReport
             }
         }
 
-        PrintLoneChampions(captain, troops.Where(unit => unit.Role == UnitRole.Infantry).MinBy(unit => unit.Price)!);
+        foreach (UnitDef infantry in troops.Where(unit => unit.Role == UnitRole.Infantry && unit.Ranged is null).OrderBy(unit => unit.Price))
+        {
+            PrintLoneChampions(captain, infantry);
+        }
 
         UnitDef[] Draw(int size, int shooters, Rng dice)
         {
