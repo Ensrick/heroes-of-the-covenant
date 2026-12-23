@@ -15,6 +15,9 @@ public partial class WorldView
     private const float NoteGap = 12;
     private const float NoteMargin = 6;
 
+    /// <summary>How long the map says that an army has arrived, in seconds.</summary>
+    private const float WelcomeSeconds = 6;
+
     private static readonly Color ThisTurn = Colors.White;
     private static readonly Color LaterTurn = new("f2b13c");
     private static readonly Color Attack = new("f0364f");
@@ -39,7 +42,9 @@ public partial class WorldView
 
     /// <summary>Whether the last move of the mouse went over the map and not over a panel.</summary>
     private bool _isOnMap;
-    private (GridPoint Tile, MapNote Note, float Seconds)? _refusal;
+
+    /// <summary>What the map has to say about an order of the player, where, and how much longer.</summary>
+    private (GridPoint Tile, MapNote Note, float Seconds)? _answer;
 
     /// <summary>The part of the screen that no bar covers, and what else lies in front of the map.</summary>
     public required Func<Rect2> FreeArea { get; init; }
@@ -54,7 +59,7 @@ public partial class WorldView
         {
             _stages = value is null ? [] : Session.View.StagesOf(value, Marching());
             _plan = value;
-            _refusal = null;
+            _answer = null;
             IsUnderWay = false;
             QueueRedraw();
         }
@@ -75,8 +80,8 @@ public partial class WorldView
     /// <summary>What the plate says about whoever holds the tile under the mouse, once it has rested there.</summary>
     internal MapNote? HoverNote => _hovered is { } tile && _rested >= HoverSeconds && _plan?.Path.Destination != tile ? NoteOn(tile) : null;
 
-    /// <summary>Why nobody goes where the player has just sent them.</summary>
-    internal MapNote? Refusal => _refusal?.Note;
+    /// <summary>What came of the last order of the player: why nobody goes there, or what an army that has arrived can do.</summary>
+    internal MapNote? Answer => IsMarching ? null : _answer?.Note;
 
     /// <summary>Where the plates with these answers are on the screen.</summary>
     internal IReadOnlyList<Rect2> Plates => _plates;
@@ -84,7 +89,14 @@ public partial class WorldView
     /// <summary>Says for a moment at a tile why nobody goes there.</summary>
     public void Refuse(GridPoint tile, string why)
     {
-        _refusal = (tile, new MapNote(why, Banner.ColorOf(Danger.Stronger)), RefusalSeconds);
+        _answer = (tile, new MapNote(why, Banner.ColorOf(Danger.Stronger)), RefusalSeconds);
+        QueueRedraw();
+    }
+
+    /// <summary>Says for a while at a tile what an army can do there, once it has been seen to arrive.</summary>
+    public void Welcome(GridPoint tile, string title, string detail)
+    {
+        _answer = (tile, new MapNote(title, Widgets.Gilt, detail), WelcomeSeconds);
         QueueRedraw();
     }
 
@@ -125,10 +137,10 @@ public partial class WorldView
         float before = _rested;
         _rested += seconds;
         _isStale |= before < HoverSeconds && HoverNote is not null;
-        if (_refusal is { } refusal)
+        if (_answer is { } answer && !IsMarching)
         {
-            _refusal = refusal.Seconds > seconds ? refusal with { Seconds = refusal.Seconds - seconds } : null;
-            _isStale |= _refusal is null;
+            _answer = answer.Seconds > seconds ? answer with { Seconds = answer.Seconds - seconds } : null;
+            _isStale |= _answer is null;
         }
 
         if (_isStale)
@@ -274,9 +286,9 @@ public partial class WorldView
             DrawNoteOn(_plan!.Path.Destination, goal);
         }
 
-        if (_refusal is { } refusal)
+        if (_answer is { } answer && !IsMarching)
         {
-            DrawNoteOn(refusal.Tile, refusal.Note);
+            DrawNoteOn(answer.Tile, answer.Note);
         }
         else if (HoverNote is { } note)
         {

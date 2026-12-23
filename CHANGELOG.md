@@ -411,3 +411,6 @@ and maps carry their own format versions.
   that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
   each weapon.
+- When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
+  mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
+  themselves.
