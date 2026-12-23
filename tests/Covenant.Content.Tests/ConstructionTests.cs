@@ -335,17 +335,18 @@ public sealed class ConstructionTests : IDisposable
 
     /// <summary>The largest buildings pay late. While its army is small, squads are the better use of the gold.</summary>
     [Theory]
-    [InlineData(9, false)]
-    [InlineData(10, true)]
-    public void The_computer_builds_what_pays_late_only_once_its_army_is_large(int squads, bool isBuilt)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_computer_builds_what_pays_late_only_once_its_army_is_large(bool isLarge)
     {
+        int squads = Content.Rules.Opponent.SquadsFirst - (isLarge ? 0 : 1);
         (Campaign campaign, Site capital, _) = WithVillage();
         (capital.Followers, campaign.State.Players[0].Gold) = (60, 250);
         capital.Buildings.AddRange(["base:counting-house", "base:vaults"]);
         Army army = campaign.State.Armies.Single(army => army.Owner == 0);
         army.Squads.AddRange(Enumerable.Range(army.Squads.Count, squads - army.Squads.Count).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
         CampaignAi.PlayTurn(campaign, building => building.Id == "base:mint");
-        Assert.Equal(isBuilt, capital.UnderWay.Exists(work => work.Building == "base:mint"));
+        Assert.Equal(isLarge, capital.UnderWay.Exists(work => work.Building == "base:mint"));
     }
 
     [Theory]
