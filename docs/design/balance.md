@@ -186,6 +186,8 @@ makes a difference of 20:
 - Medieval Europeans were better than the Norse for a while: they won 422 of 800 games and lost 332. Since rivals
   [fill their army first](#the-computer-player) and the riders of medieval Europeans have 4 more armour instead of 6, it
   is 404 and 352. Celtic people and medieval Europeans were even all the time.
+- Since buildings [take turns](#building-takes-time), all of this is as even as before. The nine rows of this report
+  have 184 to 198 won games of 400, and 180 to 196 lost ones.
 - Both sides of a game have the same faith, so they also have the same spells.
 
 ## Shields and both hands
@@ -565,7 +567,8 @@ of the second say:
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
-- Whoever builds nothing new wins 161 of 400 games and loses 207, so buildings pay off, as they should.
+- Whoever builds nothing new wins 161 of 400 games and loses 207, so buildings pay off, as they should. Since they [take
+  time](#building-takes-time), they win 204 and lose 184.
 - Whoever leaves out the warriors' guild wins 197 and loses 170, which chance allows. Before the computer
   [filled its army first](#the-computer-player), that was 237 and 141, and prices were not the reason: with training at
   half the price it was 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144.
@@ -785,8 +788,9 @@ the first player without a town until the end the chase. 400 games for each numb
 In one of ten games the chase still takes more than 27 and 20 turns.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
-careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
-or if a building may take 12 turns to pay for itself.
+careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should
+last, or if a building may take 12 turns to pay for itself. That was before buildings [took
+turns](#building-takes-time).
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
@@ -803,6 +807,67 @@ games in each world with that rule, against somebody who does what stands in the
 
 So it is 1.6 times now and not twice. Less than that wins a little more often, but hardly more than luck can do: two
 equal players came out at 148 and 145, and at 159 and 145.
+
+## Building takes time
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- buildings 400
+```
+
+tells what computer players build and when. Since buildings [take turns](settlements.md#building-takes-time), and any
+number can be under way at once, whole games changed. This is from the same 400 games in each world, before and after.
+For each first thing it says how many of 100 players ever had it, and the turn on which the middle one of them did:
+
+| | First Steps, before | after | random worlds, before | after |
+|---|---|---|---|---|
+| the middle of the games ends by turn | 26 | 28 | 28 | 31 |
+| nobody has won by turn 60 | 17 | 24 | 15 | 29 |
+| buildings that a player builds in a game | 14.3 | 14.5 | 15.8 | 19.0 |
+| gold that a player keeps at the end of a turn | 82 | 75 | 93 | 83 |
+| first new kind of troops | 61, 16 | 64, 12 | 68, 12 | 66, 15 |
+| first heavy troops | 18, 21 | 14, 20 | 19, 13 | 15, 21 |
+| first creature | 30, 27 | 25, 31 | 38, 24 | 44, 27 |
+| first spells | 35, 24 | 37, 27 | 46, 22 | 68, 21 |
+| first industry with all three buildings | 72, 18 | 28, 32 | 62, 20 | 34, 31 |
+| whoever is stronger on turn 5 wins, of 100 games | 56 | 59 | 60 | 61 |
+| whoever is stronger on turn 10 wins, of 100 games | 64 | 58 | 65 | 65 |
+| whoever is stronger on turn 15 wins, of 100 games | 78 | 79 | 78 | 72 |
+| whoever is stronger on turn 20 wins, of 100 games | 88 | 87 | 85 | 80 |
+
+Luck alone moves numbers like these by about 5 of 100. So games last a few turns longer, and more of them are still open
+on turn 60. New troops come as early as before, but the last building of an industry comes more than ten turns later and
+to far fewer players. That is what the turns are for. Whoever is stronger early does not win more often than before.
+
+The computer had to learn to plan with this. Each row is 400 games, half of them in random worlds, against somebody who
+does what stands in the second column. They were played on the way here, so both sides planned a little differently than
+the computer does now. A difference of less than 40 games can be luck:
+
+| Whoever does this | against | won and lost |
+|---|---|---|
+| builds what pays for itself within 10 turns, the turns until it stands included | within 14 | 208 and 164 |
+| within 18 | within 14 | 186 and 181 |
+| within 24 | within 14 | 169 and 210 |
+| builds nothing that brings gold | within 10 | 179 and 204 |
+| has one building under way that brings no gold | two of them | 207 and 168 |
+| has four | two of them | 192 and 180 |
+| has any number | two of them | 189 and 181 |
+
+With only one such building at a time the computer perhaps won a little more often, but its towns stayed poor: 8 and 9
+buildings in a game. So it has any number of them, like every player can, and with a small army it keeps enough gold for
+its next squad.
+
+**What is still open:** whoever builds nothing new wins 204 of 400 games against this computer and loses 184. Before it
+was 170 and 208. So it is about even now, but a player who builds should win. Shorter turns or lower prices did not
+change that by more than luck can do, so both stayed as they are. In the same 400 worlds, with everything else the same:
+
+| What is different | whoever builds nothing new won and lost |
+|---|---|
+| nothing | 204 and 184 |
+| large upgrades take 5 turns, not 6, and the last of every branch 6, not 8 to 10 | 195 and 182 |
+| everything that brings no gold costs a third less | 197 and 192 |
+| the computer never prefers creatures or the troops of its own branch | 180 and 213 |
+
+So variety seems to be what costs games. But without it a rival calls hardly any creatures, and all of them look alike.
 
 ## Single squads
 
