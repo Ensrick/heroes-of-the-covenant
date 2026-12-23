@@ -298,21 +298,25 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,569 battles:
+8,241 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+which is what they [warn of](battles.md#what-captains-expect):
 
-| They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
-|---|---|---|---|---|---|
-| a victory | 7,393 | 98.8% | 1.2% | 86%, 84% | 8.6, 8.5 |
-| probably a victory | 186 | 64% | 36% | 34%, 29% | 5.9, 5.1 |
-| it can go either way | 195 | 35% | 65% | 19%, 22% | 3.0, 3.4 |
-| probably a defeat | 100 | 17% | 83% | 19%, 19% | 2.6, 2.8 |
-| a defeat | 695 | 1.1% | 98.9% | 27%, 28% | 3.0, 3.0 |
+| They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
+|---|---|---|---|---|---|---|
+| a victory | 6,747 | 98.4% | 1.6% | 86%, 84% | 8.9, 8.7 | 5.2% |
+| probably a victory | 202 | 63% | 37% | 34%, 33% | 6.0, 5.4 | 20% |
+| it can go either way | 221 | 48% | 52% | 20%, 22% | 3.7, 3.9 | 16% |
+| probably a defeat | 167 | 13% | 87% | 17%, 22% | 3.0, 3.8 | 5% |
+| a defeat | 904 | 1.0% | 99.0% | 31%, 32% | 3.8, 4.0 | 4% |
 
+- They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
+  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.4% of those against
+  armies.
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 10% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
-  place that its guards are probably stronger now, and an army stops when it sees that they are. These places are also
-  why an open battle is lost more often than won. Without them it is 44% and 56%.
-- The lord falls in 0.4% of the battles that they expect to win, and in 0.1% without those guards.
+  player saw them: 12% of the victories that they expect there are lost, 32% cost more than their warning, and of all
+  others only 0.2% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
+  when it sees that they are.
+- The lord falls in 0.8% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
@@ -321,12 +325,12 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 98 to 100% | 70 to 96% |
-| 66 to 80% | 98% | 90% | 54% |
-| 80 to 95% | 89% | 58% | 36% |
-| 95 to 110% | 66% | 22% | 28% |
-| 110 to 150% | 20% | 4% | 25% |
-| more | 5% | 1% | 28% |
+| up to 66% | 99.4 to 100% | 96 to 100% | 67 to 96% |
+| 66 to 80% | 98% | 77% | 47% |
+| 80 to 95% | 89% | 47% | 35% |
+| 95 to 110% | 66% | 15% | 32% |
+| 110 to 150% | 20% | 7% | 35% |
+| more | 5% | 0.2% | 29% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
@@ -563,12 +567,13 @@ equal computer players, 400 games on each world, right before both and now:
 |---|---|---|---|---|
 | battles in a game | 41.0 | 41.9 | 39.4 | 39.6 |
 | squads recruited | 28.1 | 26.8 | 27.1 | 28.1 |
-| lairs of the third tier taken | 0.06 | 0.07 | 1.59 | 1.70 |
+| lairs cleared that can hold captives | 0.06 | 0.07 | 1.59 | 1.70 |
 | half of the games end by turn | 33 | 33 | 33 | 32 |
 | Order wins, Chaos wins | 202, 152 | 202, 160 | 199, 174 | 217, 156 |
 | still open on turn 60 | 46 | 38 | 27 | 27 |
 
-So computers grow as fast as before. They still attack guards who are worth up to 62% of their army.
+So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
+than Chaos, 419 and 316 of all these games now and 401 and 326 before. The difference has not grown by more than chance.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
