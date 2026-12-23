@@ -453,8 +453,8 @@ public partial class TownScreen : Control
             return;
         }
 
-        _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
-        _grow.Text = $"Grow into a {into}: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
+        _aboutGrowth.Text = $"It can grow into a {into} with {growth.Followers} followers. {place.Followers} live here.";
+        _grow.Text = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
             : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;

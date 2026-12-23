@@ -16,7 +16,7 @@ internal static class HowToPlay
         ("How to win", "You win when no rival is left. A rival is out of the game without an army and without a town whose people join them. The line with the red flag at the left says what comes next."),
         ("Your turn", "Send your armies, build in your towns and recruit. Every town raises one squad per turn. The list at the left says what is left to do, and Space ends the turn."),
         ("Take places", "Right-click a place to see the path of your army, and again to go. One sword beside its name means an easy victory, three a defeat. Where nobody rules, guards grow stronger with time."),
-        ("Towns", "Double-click a town of yours to enter it. Buildings bring gold, goods, troops, spells or guards. Each takes some turns, and you build as many at once as you can pay for. Smiths make better weapons for an army there. Some call magical creatures, who join you at a Great Temple."),
+        ("Towns", "Double-click a town of yours to enter it. Buildings bring gold, goods, troops, spells or guards. Each takes some turns, and many can be under way at once. Smiths arm an army there. Some call creatures to your Great Temples."),
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
         ("Followers", "New followers come to your villages, more of them the more places you own. They work, stand guard and become recruits."),
         ("Champions", "You choose a skill for them with every level. Of each, only the best in an army counts."),

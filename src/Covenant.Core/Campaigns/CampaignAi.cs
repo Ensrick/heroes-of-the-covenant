@@ -188,6 +188,10 @@ public static class CampaignAi
         {
             return artifact;
         }
+        else if (underWay.Count(project => !project.Building.Pays) >= rules.Projects)
+        {
+            projects = [];
+        }
         else
         {
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];

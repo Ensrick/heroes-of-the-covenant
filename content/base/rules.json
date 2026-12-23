@@ -86,7 +86,7 @@
     "siteOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "payback": 14,
+    "payback": 10,
     "buildingOdds": 7000,
     "patience": 20,
     "latestPatience": 35,
@@ -103,7 +103,8 @@
     "skillHealing": 400,
     "skillSight": 500,
     "skillLoot": 30,
-    "gearAfter": 8
+    "gearAfter": 8,
+    "projects": 2
   },
   "difficulties": [
     {

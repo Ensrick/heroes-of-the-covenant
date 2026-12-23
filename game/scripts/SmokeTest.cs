@@ -1272,7 +1272,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             village.Guards.Clear();
         });
         await DoubleClickOn(village.Position);
-        string grow = $"Grow into a town: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
+        string grow = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         Check(main.TownScreen.Town == village && ButtonNamed(grow) is { Disabled: true }, "a small village cannot become a town yet");
         BuildingDef house = session.Content.Buildings["base:counting-house"];
         await Choose("Treasury");
