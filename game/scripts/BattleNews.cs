@@ -76,7 +76,7 @@ internal static class BattleNews
         bool isAnybodyLeft = battle.Left.Any(squad => squad.Figures > 0 && fought.Contains(squad.Squad));
         return ResultOf(session, battle) >= 0 ? string.Empty
             : view.State.Players[session.HumanPlayer].Lord is null && view.ChampionsOf(session.HumanPlayer).Count > 0 ? "Choose another champion to lead you."
-            : view.State.Players[session.HumanPlayer].Lord is null && TownOfChampions(session) is not null ? "Recruit a champion in one of your towns, who can then become your lord."
+            : view.State.Players[session.HumanPlayer].Lord is null && TownOfChampions(session) is not null ? "You need a new lord: recruit a champion in one of your towns."
             : !session.HumanArmies.Any() ? "Recruit a new army in one of your towns."
             : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
             : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
