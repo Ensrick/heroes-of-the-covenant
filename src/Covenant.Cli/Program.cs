@@ -49,6 +49,8 @@ const string Usage = """
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against"), what riders are worth who ride in circles before them
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
+    covenant fields [battles] [squads] ...       Report how soon battles begin on the fields that armies of so many squads get,
+                                                 and whether the field helps the attacker or one kind of army.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -78,6 +80,7 @@ try
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
+        ["fields", .. string[] rest] => LookAtFields(rest),
         _ => Fail(Usage),
     };
 }
@@ -399,5 +402,13 @@ static int Scale(string[] options)
 {
     new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
         .Print(options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [2, 4, 8, 16, 32]);
+    return 0;
+}
+
+static int LookAtFields(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new FieldReport(content, [.. StandardTroops(content)])
+        .Print(options.Length > 0 ? int.Parse(options[0]) : 400, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [1, 2, 3, 5, 8, 12, 20, 40]);
     return 0;
 }
