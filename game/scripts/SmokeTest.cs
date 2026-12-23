@@ -2233,8 +2233,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.GetViewport().GetVisibleRect().HasPoint(at) && !window.Grow(20).HasPoint(at), $"{what} at {at} can be seen beside the window at {window}");
     }
 
-    /// <summary>Lets guards stand at the temple of whom half of all blows miss somebody, instead of those whom chance has picked.</summary>
-    private void LetNobodyBeHitEasily(GameSession session)
+    /// <summary>Puts guards at the temple whom half of all blows miss, instead of those whom chance has picked.</summary>
+    private static void LetNobodyBeHitEasily(GameSession session)
     {
         Site temple = TempleOf(session);
         GameContent content = session.Content;
