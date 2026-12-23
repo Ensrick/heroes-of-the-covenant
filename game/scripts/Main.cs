@@ -820,8 +820,10 @@ public partial class Main : Node
         {
             Say(_session.HumanArmies.Any() ? "Select an army first: click it, or press Tab." : string.Empty);
         }
-        else if (_session.View.TravellersWith(army).Any(traveller => traveller.Position == tile) && (tile == army.Position || _session.View.ArmyAt(tile) is null))
+        else if (_session.View.TravellersWith(army).Any(traveller => traveller.Position == tile)
+            && (tile == army.Position || (_session.View.ArmyAt(tile) is null && _session.View.SiteAt(tile) is null)))
         {
+            // A place where they only pass by comes first, or nobody could enter or attack it.
             AskOnTheRoad(army.Id);
         }
         else if (tile == army.Position)

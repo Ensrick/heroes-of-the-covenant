@@ -90,6 +90,7 @@ internal sealed partial class SmokeTest
 
         await GoAfterAMerchant(session, army, merchant, pictures);
         await LoseThem(session, army, band, pictures);
+        await KeepToTheOrders(session, army, band);
     }
 
     /// <summary>The army is too tired to reach the merchant in this turn. The merchant walks on, the goal goes along, and they meet.</summary>
@@ -142,41 +143,131 @@ internal sealed partial class SmokeTest
         CampaignState state = session.Truth.State;
         int rival = 1 - session.HumanPlayer;
         GridPoint far = state.Sites.First(site => site.Owner == rival).Position;
-        await Follow(() => (band.Host, band.Goal, band.Position, band.Until) = (rival, null, far, state.Turn + 9));
+        await GoAfter(session, army, band, () => (band.Host, band.Goal, band.Position, band.Until) = (rival, null, far, state.Turn + 9));
+        await EndTurn();
         CheckNewsInTheList("Mercenaries out of sight", "Your army goes to where they were");
         await Photograph(pictures + "road-lost");
         await Press(Key.S);
 
         Site village = state.Sites.Where(site => site.Owner == Player.Nobody && session.Truth.PlaceOf(site).IsSettled).MinBy(site => session.Truth.Map.Grid.Distance(site.Position, army.Position))!;
-        await Follow(() =>
+        await GoAfter(session, army, band, () =>
         {
             village.Owner = rival;
             (band.Host, band.Goal, band.Position, band.Until) = (rival, village.Id, StepsFrom(session.Truth, village.Position).First(), state.Turn + 1);
         });
+        await EndTurn();
         Check(band.Site == village.Id && main.World.Plan is null, "the army no longer follows those who have come to a place of somebody else");
         CheckNewsInTheList($"Mercenaries at {village.Name}", "There they only deal with its owner");
         await ClickOnTravellers(village.Position);
         Check(!main.Dialog.Visible && main.World.Answer is { Title: "You cannot deal with them here", Detail: "At a place they only deal with its owner" }, $"a click on them says so, too, not \"{main.World.Answer}\"");
         await Photograph(pictures + "road-their-place");
+    }
 
-        // The army is too tired to reach them in this turn, and then something else happens to them.
-        async Task Follow(Action then)
+    /// <summary>
+    /// What an army must not do because of those on the road: walk away from those who come to its own tile, go after them although
+    /// it was told to stay, join another army, or be kept from a place where they stand.
+    /// </summary>
+    private async Task KeepToTheOrders(GameSession session, Army army, Traveller band)
+    {
+        Campaign campaign = session.Truth;
+        CampaignState state = campaign.State;
+        int rival = 1 - session.HumanPlayer;
+        Site capital = session.HumanPlaces.Single();
+        Site away = state.Sites.First(site => site.Owner == rival);
+        Site temple = state.Sites.Single(site => site.Id == band.Site);
+        Arrange(session, () =>
         {
-            GridPoint road = await FindARoad(session, army);
-            Arrange(session, () =>
+            temple.Owner = Player.Nobody;
+            foreach (Traveller other in state.Travellers.Where(other => other != band))
             {
-                // Whatever the merchant has sold could let the army go farther than its squads can.
-                state.Artifacts.Clear();
-                army.Squads.ForEach(squad => squad.Movement = 0);
-                (band.Site, band.Goal, band.Position) = (null, null, road);
-            });
-            await ClickOnTravellers(road, MouseButton.Right);
-            await ClickOnTravellers(road, MouseButton.Right);
-            Check(!main.Dialog.Visible && main.World.Plan?.Path.Destination == road && main.World.IsUnderWay,
-                $"the army is on its way to those on {road}, not to {main.World.Plan?.Path.Destination}, and nobody asks \"{string.Join(" | ", WordsInDialog())}\" or says \"{main.Message}\"");
-            Arrange(session, then);
+                (other.Host, other.Site, other.Goal, other.Position, other.Until) = (rival, null, away.Id, away.Position, state.Turn + 999);
+            }
+        });
+
+        // They walk one step, and that is onto the tile of the army that goes after them.
+        await GoAfter(session, army, band, () =>
+        {
+            (GridPoint from, int turns) = StepsFrom(campaign, army.Position)
+                .Select(from => (From: from, Path: Pathfinder.Find(campaign.Map, from, capital.Position)!))
+                .Where(way => way.Path.Steps.Count > 1 && way.Path.Steps[0].Point == army.Position)
+                .SelectMany(way => Enumerable.Range(1, 50).Select(turns => (way.From, way.Path.Steps, Turns: turns, Pace: (way.Path.TotalCost + turns - 1) / turns)))
+                .Where(way => way.Steps[0].Cost <= way.Pace && way.Pace < way.Steps[0].Cost + way.Steps[1].Cost).Select(way => (way.From, way.Turns)).First();
+            (band.Host, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, from, state.Turn + turns);
+        });
+        await Press(Key.Enter);
+        await WaitUntil(() => main.IsPlayersTurn || main.Dialog.Visible);
+        Check(band.Position == army.Position && SaidInDialog("Travellers on the road"), $"the window opens when those whom an army follows come to its own tile {army.Position}, and they are on {band.Position}");
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible && main.World.Plan is null, "and the army does not walk away from them");
+
+        // On a road they go farther in a turn than over open ground, and are still the same.
+        await GoAfter(session, army, band, () =>
+        {
+            Torus grid = campaign.Map.Grid;
+            int march = session.Content.Rules.Travellers.March / Torus.StraightStep;
+            (band.Host, band.Goal, band.Until) = (rival, away.Id, state.Turn + 999);
+            band.Position = Enumerable.Range(0, grid.Count).Select(grid.PointAt).First(tile => session.View.IsInSight(tile) && grid.StepsBetween(tile, band.Position) == march + 1
+                && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null);
+        });
+        await EndTurn();
+        Check(main.World.Plan?.Path.Destination == band.Position, $"the goal goes along with somebody who has gone far on a road, to {band.Position} and not to {main.World.Plan?.Path.Destination}");
+
+        // Whoever was told to stay stays, although those whom the army followed stood on this tile.
+        await GoAfter(session, army, band, () => (band.Host, band.Goal, band.Until) = (rival, away.Id, state.Turn + 999));
+        await EndTurn();
+        GridPoint road = band.Position;
+        Check(main.World.Plan?.Path.Destination == road, "the goal stays with those who have not moved");
+        await ClickOnTravellers(road, MouseButton.Right);
+        Check(army.Position == road && SaidInDialog("Travellers on the road"), "the army has reached them");
+        await Press(Key.Escape);
+        await Press(Key.S);
+        Arrange(session, () => band.Until = state.Turn + (Pathfinder.Find(campaign.Map, road, away.Position)!.TotalCost / (5 * Torus.StraightStep)));
+        for (int turn = 0; turn < 2; turn++)
+        {
             await EndTurn();
+            Check(band.Position != road && army.Position == road && main.World.Plan is null && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Mercenaries", StringComparison.Ordinal)),
+                $"an army that stays does not go after them, and is on {army.Position}, not {road}");
         }
+
+        // They pass a place. Whoever right-clicks that wants to go there.
+        Arrange(session, () =>
+        {
+            (band.Goal, band.Position, band.Until) = (null, temple.Position, state.Turn + 999);
+            army.Position = StepsFrom(campaign, temple.Position).First(tile => campaign.ArmyAt(tile) is null);
+        });
+        await ClickOn(temple.Position, with: MouseButton.Right);
+        Check(!main.Dialog.Visible && main.World.Plan?.Path.Destination == temple.Position, "a right-click on a place shows the way there, whoever stands on its tile");
+
+        // They come to the capital, where somebody stands already. The owner hears of them, and everybody stays where they are.
+        await GoAfter(session, army, band, () =>
+        {
+            state.Armies.Add(new Army { Id = state.TakeId(), Owner = session.HumanPlayer, Position = capital.Position, Squads = [Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)] });
+            (band.Host, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, StepsFrom(campaign, capital.Position).First(tile => campaign.ArmyAt(tile) is null), state.Turn + 1);
+        });
+        await EndTurn();
+        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {state.Turn + campaign.StayAt(capital) - 1}");
+        GridPoint here = army.Position;
+        Check(band.Site == capital.Id && main.World.Plan is null, "the army does not follow them to where it would join another one");
+        await EndTurn();
+        Check(army.Position == here && session.HumanArmies.Count() == 2, $"both armies stay where they are, not on {army.Position}");
+    }
+
+    /// <summary>The player sends the army to those on the road, but it is too tired to reach them in this turn. Then something else happens to them.</summary>
+    private async Task GoAfter(GameSession session, Army army, Traveller travellers, Action then)
+    {
+        GridPoint road = await FindARoad(session, army);
+        Arrange(session, () =>
+        {
+            // Whatever the merchant has sold could let the army go farther than its squads can.
+            session.Truth.State.Artifacts.Clear();
+            army.Squads.ForEach(squad => squad.Movement = 0);
+            (travellers.Site, travellers.Goal, travellers.Position) = (null, null, road);
+        });
+        await ClickOnTravellers(road, MouseButton.Right);
+        await ClickOnTravellers(road, MouseButton.Right);
+        Check(!main.Dialog.Visible && main.World.Plan?.Path.Destination == road && main.World.IsUnderWay,
+            $"the army is on its way to those on {road}, not to {main.World.Plan?.Path.Destination}, and nobody asks \"{string.Join(" | ", WordsInDialog())}\" or says \"{main.Message}\"");
+        Arrange(session, then);
     }
 
     /// <summary>

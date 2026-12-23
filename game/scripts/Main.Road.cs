@@ -82,12 +82,15 @@ public partial class Main
         }
     }
 
-    /// <summary>Lets an army go to a tile in the next turns too. If somebody travels there now, it goes after them.</summary>
+    /// <summary>
+    /// Lets an army go to a tile in the next turns too. If somebody travels there now, it goes after them, unless there is a place,
+    /// because then it was sent to that.
+    /// </summary>
     private void SetGoal(int army, GridPoint tile)
     {
         PlayerView view = _session.View;
         _goals[army] = tile;
-        foreach (Traveller traveller in view.TravellersOn(tile).Where(traveller => traveller.Site is null))
+        foreach (Traveller traveller in view.SiteAt(tile) is null ? view.TravellersOn(tile) : [])
         {
             _sought[view.NumberOf(traveller)] = (EffectText.Passers([traveller]), tile, view.State.Turn);
         }
@@ -95,7 +98,8 @@ public partial class Main
 
     /// <summary>
     /// The others have moved, so the goals of all armies that go after somebody move along with them, as long as the player sees
-    /// them. An army never follows them to where it would have to fight, or join others.
+    /// them. An army never follows them to where it would have to fight, or join others. One that stays where it is does not go
+    /// after anybody, even if it stands where they were.
     /// </summary>
     /// <returns>The army that stands with those now to whom it was sent.</returns>
     private int? FollowTravellers()
@@ -104,15 +108,15 @@ public partial class Main
         int? met = null;
         foreach ((int number, (string who, GridPoint last, int turn)) in _sought.ToArray())
         {
-            Army[] armies = [.. _session.HumanArmies.Where(army => _goals.TryGetValue(army.Id, out GridPoint goal) && goal == last)];
+            Army[] armies = [.. _session.HumanArmies.Where(army => army.Position != last && _goals.TryGetValue(army.Id, out GridPoint goal) && goal == last)];
             if (armies.Length == 0)
             {
                 _sought.Remove(number);
                 continue;
             }
 
-            // Whoever is farther away than anybody can walk is another band that has taken their place.
-            int farthest = (view.State.Turn - turn) * _session.Content.Rules.Travellers.March / Torus.StraightStep;
+            // Whoever is farther away than anybody can walk, even on a road, is another band that has taken their place.
+            int farthest = (view.State.Turn - turn) * _session.Content.Rules.Travellers.March / _session.Content.Terrains.Values.Where(terrain => terrain.IsPassable).Min(terrain => terrain.MoveCost);
             Traveller? seen = view.FindTraveller(number) is { } found && view.Map.Grid.StepsBetween(found.Position, last) <= farthest ? found : null;
             Site? place = seen?.Site is null ? null : view.SiteAt(seen.Position);
             if (seen is null)
@@ -128,17 +132,27 @@ public partial class Main
                 Array.ForEach(armies, army => _goals.Remove(army.Id));
                 _news.Add(new News($"{who} at {place.Name}", place.Position, "there they only deal with its owner"));
             }
-            else if (place is not null || (view.SiteAt(seen.Position) is null && view.ArmyAt(seen.Position) is null))
+            else
             {
-                _sought[number] = (who, seen.Position, view.State.Turn);
-                foreach (Army army in armies)
+                foreach (Army army in armies.Where(army => view.IsWith(army, seen)))
                 {
-                    _goals[army.Id] = seen.Position;
-                    if (view.IsWith(army, seen))
-                    {
-                        _goals.Remove(army.Id);
-                        met ??= army.Id;
-                    }
+                    // They may even have come to its own tile.
+                    _goals.Remove(army.Id);
+                    met ??= army.Id;
+                }
+
+                Army[] others = Array.FindAll(armies, army => !view.IsWith(army, seen));
+                bool isFree = view.ArmyAt(seen.Position) is null;
+                if (isFree && (place is not null || view.SiteAt(seen.Position) is null))
+                {
+                    _sought[number] = (who, seen.Position, view.State.Turn);
+                    Array.ForEach(others, army => _goals[army.Id] = seen.Position);
+                }
+                else if (place is not null)
+                {
+                    // They are at a place of the player, who can deal with them there. The army there stays by itself.
+                    _sought.Remove(number);
+                    Array.ForEach(others, army => _goals.Remove(army.Id));
                 }
             }
         }
@@ -148,13 +162,14 @@ public partial class Main
 
     /// <summary>
     /// Whether an army that was sent to a tile stands with somebody on the road there, on their tile or beside it. Then it has
-    /// come as far as it has to.
+    /// come as far as it has to. Whoever was sent to a place goes there first, whoever passes it.
     /// </summary>
     private bool HasMet(Army army, GridPoint tile)
     {
         PlayerView view = _session.View;
         return view.TravellersWith(army) is { Count: > 0 } travellers
-            && (travellers.Any(traveller => traveller.Position == tile) || (army.Position == tile && view.SiteAt(tile) is null));
+            && (view.SiteAt(tile) is null ? army.Position == tile || travellers.Any(traveller => traveller.Position == tile)
+                : army.Position == tile && travellers.Any(traveller => traveller.Position == tile));
     }
 
     /// <summary>The army goes no farther, and the window opens as soon as the player has seen it arrive.</summary>
