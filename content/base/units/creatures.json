@@ -85,7 +85,7 @@
     "look": { "weapon": "club", "size": 18000, "girth": 12500, "skin": "cfccc4", "cloth": "bdbab2", "hair": "bdbab2" },
     "glyph": "Gu",
     "follows": [
-      { "faith": "base:order" },
+      { "faith": "base:chaos" },
       { "faith": "base:earth", "culture": "base:celtic" },
       { "faith": "base:earth", "culture": "base:medieval-european" },
       { "faith": "base:order-earth", "culture": "base:celtic" },
@@ -123,7 +123,7 @@
     "look": { "weapon": "club", "size": 17500, "girth": 15500, "skin": "a58a5c", "cloth": "6a4d34", "hair": "5a4630" },
     "glyph": "Og",
     "follows": [
-      { "faith": "base:chaos" },
+      { "faith": "base:order" },
       { "faith": "base:chaos-earth" }
     ]
   },
