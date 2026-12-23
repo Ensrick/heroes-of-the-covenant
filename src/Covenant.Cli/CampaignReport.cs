@@ -72,9 +72,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Clashes">All battles between two players.</param>
     /// <param name="Defeats">See <see cref="WarRecord.Defeats"/>.</param>
     /// <param name="Gear">Better weapons and armour from smiths, and who wears any.</param>
+    /// <param name="Buildings">What the players have built, and when.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings);
 
     public void Print()
     {
@@ -356,6 +357,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
+        BuildRecord buildings = new(_content, campaign);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -403,6 +405,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             }
 
             gear.Watch(state, turn, mover, events);
+            buildings.Watch(turn, mover, events);
             foreach (CaptiveFreed captive in events.OfType<CaptiveFreed>())
             {
                 result.Freed[captive.Player]++;
@@ -432,7 +435,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings };
     }
 
     /// <summary>

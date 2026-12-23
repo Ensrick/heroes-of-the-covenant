@@ -28,6 +28,9 @@ const string Usage = """
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
                                                  whether their infantry has shields.
+    covenant buildings [games] [packs]           Report what computer players build, when they first have new troops, spells
+                                                 and more, how much gold they do not use, and whether whoever is ahead
+                                                 early wins. "only=random" plays only that world.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
@@ -65,6 +68,7 @@ try
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
+        ["buildings", .. string[] rest] => PlayMany(rest, report => report.PrintBuildings()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["beginner", .. string[] rest] => PlayBeginner(rest),
         ["strength", .. string[] rest] => CompareStrengths(rest),
