@@ -45,7 +45,7 @@ picks of races.
 
 | Culture | Its customs |
 |---|---|
-| Celtic | All troops are 8% faster and do 6% more damage, but have 4 less armour |
+| Celtic | All troops are 8% faster and do 5% more damage, but have 4 less armour |
 | Norse | Infantry does 10% more damage |
 | Medieval European | Riders have 4 more armour |
 

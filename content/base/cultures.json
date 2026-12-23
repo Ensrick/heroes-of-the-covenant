@@ -10,7 +10,7 @@
       "base:dwarf"
     ],
     "customs": [
-      { "change": { "speed": 800, "attack": 600, "armour": -4 } }
+      { "change": { "speed": 800, "attack": 500, "armour": -4 } }
     ]
   },
   {
