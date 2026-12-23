@@ -189,9 +189,10 @@ and maps carry their own format versions.
 - The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
   you and for the computer. So it says more truly who will win. The window before a battle tells who carries an artifact,
   and the list of what to do how strong a rival in sight will be once their mana is back.
-- A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
-  it gets a new one a little sooner.
-- On the easy level, places pay a rival half of what they pay you, no longer 70%.
+- Rivals fill their largest army to ten squads before they build anything that does not soon pay for itself, at the start
+  and after a defeat. Until now they drew lots from the first turn on, and much of their gold went into guilds while
+  their army was small. Once their own branch stands, they look for creatures more often.
+- On the easy level, places pay a rival 40% of what they pay you, no longer 70%.
 - With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 
