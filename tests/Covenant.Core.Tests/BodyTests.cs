@@ -18,8 +18,8 @@ public class BodyTests
     private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 100_000, 0, 20, 1500) with { Mass = 300, Radius = 600 };
 
     /// <summary>
-    /// The crowd presses on from behind, but it does not carry a lone fighter away. He gives ground by steps of 0.4 tiles, and
-    /// nobody ends up inside of him.
+    /// The crowd presses on from behind, but it does not carry a lone fighter away. He gives ground by steps of 0.3 tiles, and
+    /// nobody ends up inside of him. Before, three squads moved him 0.9 tiles in a second, and eight in all.
     /// </summary>
     [Theory]
     [InlineData(2)]
@@ -39,7 +39,7 @@ public class BodyTests
                 battle.Step();
                 if (lastSecond.Count == Battle.TicksPerSecond)
                 {
-                    Assert.InRange(Distance(fighter.Position, lastSecond.Dequeue()), 0, 700);
+                    Assert.InRange(Distance(fighter.Position, lastSecond.Dequeue()), 0, 500);
                 }
 
                 int touch = Fighter.Radius + Footmen.Radius;
@@ -110,15 +110,14 @@ public class BodyTests
         }
     }
 
-    /// <summary>Everybody gets past, but only somebody much heavier moves the one who stands there.</summary>
+    /// <summary>Friends pass each other. A giant shoulders a man aside on his way, and a man walks around a giant.</summary>
     [Theory]
-    [InlineData("a man", "a man", false)]
-    [InlineData("a man", "an ogre", false)]
-    [InlineData("an ogre", "a man", true)]
-    [InlineData("an ogre", "an ogre", false)]
-    public void Only_the_heavy_shoulder_somebody_aside(string walker, string stander, bool isMoved)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_giant_shoulders_a_man_aside_but_a_man_does_not_move_a_giant(bool isManStanding)
     {
-        Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Named(stander), Named(walker)]), BattleTests.Setups([Giant]), new Rng(1));
+        UnitDef[] pair = isManStanding ? [Fighter, Giant] : [Giant, Fighter];
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups(pair), BattleTests.Setups([Giant]), new Rng(1));
         Assert.True(battle.Give(new BattleCommand(Battle.Defender, 2, SquadOrder.Hold)));
         BattleFigure standing = battle.Figures[0];
         BattleFigure walking = battle.Figures[1];
@@ -135,9 +134,7 @@ public class BodyTests
             Assert.InRange(Distance(walking.Position, goal), 0, 200);
         }
 
-        Assert.Equal(isMoved, standing.Position != start);
-
-        static UnitDef Named(string name) => name == "a man" ? Fighter : Giant;
+        Assert.Equal(isManStanding, standing.Position != start);
     }
 
     /// <summary>Standing firm must not turn a crowd into a cage.</summary>

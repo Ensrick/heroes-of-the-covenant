@@ -263,10 +263,11 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Mass decides between two who are not about as heavy: whoever weighs half as much again as the other does not move for
   them, and the lighter one makes all of the room. So an ogre shoulders a man aside, a man a goblin, and no man moves an
   ogre.
-- Of two enemies who both stand too close to each other, the one who got there later makes room. Two friends share it.
+- Friends who stand and fight let those in who come to join them: they close up a little, and whoever comes makes more of
+  the room. Nobody pushes a friend into an enemy, so a crowd cannot push the enemy through its own front rank.
 - Nobody who fights is pushed out of reach of their enemy, so nobody runs back and forth between two blows.
 - Whoever is swarmed gives ground, but by steps. With three enemies in reach for everybody of their own side there,
-  themselves included, they step back every two seconds, 0.4 tiles for a man, with the face to the enemy, and strike on.
+  themselves included, they step back every two seconds, 0.3 tiles for a man, with the face to the enemy, and strike on.
   Nobody does that for enemies who are much lighter, or when told to hold, and nobody can who is surrounded or has
   somebody behind them. A lone warrior gives about a tile in ten seconds to three squads that come at him.
 - Bodies only slow whoever walks and never stop them. So squads never jam, friends pass each other, everybody arrives
