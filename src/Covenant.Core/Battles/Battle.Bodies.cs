@@ -17,6 +17,9 @@ public sealed partial class Battle
     /// </summary>
     private const int Shoulders = 90;
 
+    /// <summary>Whoever waits behind a friend goes one step to the side for so many that the friend holds them back.</summary>
+    private const int Aside = 4;
+
     /// <summary>Nobody is moved closer than this to the end of their own reach, so that an enemy who shifts a little is not lost.</summary>
     private const int SafeReach = 50;
 
@@ -30,19 +33,37 @@ public sealed partial class Battle
     /// <summary>Who stood in one place when the tick began, or was not able to go anywhere. Everybody else is on their way.</summary>
     private readonly bool[] _stands;
 
+    /// <summary>Who of them stood and fought hand to hand.</summary>
+    private readonly bool[] _fights;
+
     private static bool Stands(BattleFigure figure) => figure.StandingMs > 0 || figure.IsInterrupted;
+
+    private bool FightsHandToHand(BattleFigure figure)
+    {
+        if (figure.StandingMs == 0 || figure.Victim < 0)
+        {
+            return false;
+        }
+
+        long reach = ReachOf(_squadOfFigure[figure.Id], _squadOfFigure[figure.Victim]);
+        return figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
+    }
 
     /// <summary>
     /// Where the bodies around a figure push it in this tick, or where it steps back from a swarm. A push is weaker than a step even
-    /// along both axes, so it slows whoever walks but never stops them.
+    /// along both axes, so it slows whoever walks but does not stop them. Only friends in a fight stop whoever joins it.
     /// </summary>
-    private (int X, int Y) PushFromBodies(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
+    /// <param name="isJoining">
+    /// Whether it wants to join a fight. Only friends who stand in that fight stop it, so it waits behind them until there is room,
+    /// or walks around them. Without that they would end up in one place. This cannot jam, because those in front fight on.
+    /// </param>
+    private ((int X, int Y) Push, (int X, int Y) Stop) PushFromBodies(BattleSquad squad, BattleFigure figure, BattlePoint[] before, bool isJoining)
     {
         BattlePoint from = before[figure.Id];
         bool isCharging = IsCharging(figure);
         bool stands = _stands[figure.Id];
-        long x = 0;
-        long y = 0;
+        (long X, long Y) slows = default;
+        (long X, long Y) stops = default;
         for (int id = 0; id < before.Length; id++)
         {
             // Enemies in the way of a charge use up its momentum instead.
@@ -60,22 +81,34 @@ public sealed partial class Battle
             }
 
             long distance = FixedMath.Sqrt(squared);
-            wanted = stands && _stands[id] ? wanted * Shoulders / 100 : wanted;
+            bool isInFront = isJoining && _fights[id] && other.Side == squad.Side;
+            wanted = isInFront || (stands && _stands[id]) ? wanted * Shoulders / 100 : wanted;
             long strength = Math.Max(0, wanted - distance) * YieldOf(squad, stands, other, _stands[id]) / 4;
-            if (distance == 0)
+            (long X, long Y) away = distance == 0
+                ? (0, id < figure.Id ? strength : -strength)
+                : ((from.X - before[id].X) * strength / distance, (from.Y - before[id].Y) * strength / distance);
+            if (isInFront)
             {
-                y += id < figure.Id ? strength : -strength;
+                // A little to one side, too, or somebody exactly behind a friend would wait there and never walk around them.
+                int aside = figure.Id % 2 == 0 ? Aside : -Aside;
+                stops = (stops.X + away.X - (away.Y / aside), stops.Y + away.Y + (away.X / aside));
             }
             else
             {
-                x += (from.X - before[id].X) * strength / distance;
-                y += (from.Y - before[id].Y) * strength / distance;
+                slows = (slows.X + away.X, slows.Y + away.Y);
             }
         }
 
-        int limit = Stride(squad) / 2;
-        (int X, int Y) push = ((int)Math.Clamp(x, -limit, limit), (int)Math.Clamp(y, -limit, limit));
-        return stands ? Withstand(squad, figure, push, before) : push;
+        int stride = Stride(squad);
+        (int X, int Y) push = Limited(slows, stride / 2);
+        if (stands)
+        {
+            return (Withstand(squad, figure, push, before), default);
+        }
+
+        return (push, Limited(stops, stride));
+
+        static (int X, int Y) Limited((long X, long Y) push, int limit) => ((int)Math.Clamp(push.X, -limit, limit), (int)Math.Clamp(push.Y, -limit, limit));
     }
 
     /// <summary>
@@ -103,7 +136,7 @@ public sealed partial class Battle
     /// </summary>
     private (int X, int Y) Withstand(BattleSquad squad, BattleFigure figure, (int X, int Y) push, BattlePoint[] before)
     {
-        push = HasRoom(squad, figure, push, before, besideFriends: false) ? push : default;
+        push = push == default || HasRoom(squad, figure, push, before, besideFriends: false) ? push : default;
         if (figure.Victim < 0 || figure.IsInterrupted)
         {
             return push;

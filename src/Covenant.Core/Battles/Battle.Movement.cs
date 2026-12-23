@@ -112,13 +112,24 @@ public sealed partial class Battle
             }
         }
 
-        // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
-        (int pushX, int pushY) = PushFromBodies(squad, figure, before);
+        // Bodies only nudge each other. Terrain alone can stop a figure that was sent somewhere, so squads never jam. Whoever only
+        // wants to join a fight waits behind friends who are in it, but nobody in the middle of a charge does.
+        bool isJoining = goal is not null && !isWalking && squad.Order.Kind != OrderKind.Cast && !IsCharging(figure);
+        ((int pushX, int pushY), (int X, int Y) stop) = PushFromBodies(squad, figure, before, isJoining);
+        (pushX, pushY) = (pushX + stop.X, pushY + stop.Y);
         BattlePoint? to = goal is not null && isWalking
             ? March(figure, from, (stepX, stepY), (pushX, pushY))
             : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
-        GatherMomentum(squad, figure, to is null ? default : (stepX, stepY));
+        GatherMomentum(squad, figure, to is null ? default : LeftOf((stepX, stepY), stop));
         return to ?? FirstOpen(from, (stepX + pushX, 0), (0, stepY + pushY)) ?? from;
+    }
+
+    /// <summary>How much of a step is left for somebody who waits behind others. Nobody gathers momentum on the spot.</summary>
+    private static (int X, int Y) LeftOf((int X, int Y) step, (int X, int Y) stop)
+    {
+        long whole = ((long)step.X * step.X) + ((long)step.Y * step.Y);
+        long left = whole + ((long)step.X * stop.X) + ((long)step.Y * stop.Y);
+        return left >= whole ? step : left <= 0 ? default : ((int)(step.X * left / whole), (int)(step.Y * left / whole));
     }
 
     /// <summary>
