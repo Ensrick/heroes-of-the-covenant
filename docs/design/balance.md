@@ -334,10 +334,10 @@ of the first report and 100 for each of the second say:
 - The last two points do not come from the guards. They were about the same before.
 
 Since Order has [shields and Chaos fights with both hands](#shields-and-both-hands), the first report with 200 games for
-each row says nearly the same. Between equals Order wins 193 of 400 games and Chaos 159, and 48 are still open. In the
-rows in which the villages of one side pay nothing it is 384 and 316 of 800. Half of the games between equals end by turn
-37 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
-games.
+each row says nearly the same. Between equals Order wins 204 of 400 games and Chaos 149, and 47 are still open. In the
+rows in which the villages of one side pay nothing it is 379 and 327 of 800. Half of the games between equals end by turn
+38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
+games. So the choice did not make Order stronger than it was.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
