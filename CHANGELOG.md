@@ -506,3 +506,7 @@ and maps carry their own format versions.
   number on the cards of squads shows it. One in four sets out of lairs and from merchants is consecrated as well.
 - A report measures how fast armies of all sizes gain levels, alone in the wilderness and in whole games, and whether any
   trick is faster.
+- For packs: a race can stand in for another one under faiths with certain elements, or beside it. The lists before a game
+  and in the editor always show who is there. A race can have squads of another size and other numbers for single types of
+  troops, and its people another word, text and colours under each faith. The open set has no such race.
+- `covenant prices` measures what single units are worth, also those of packs, and marks who is far from the price.

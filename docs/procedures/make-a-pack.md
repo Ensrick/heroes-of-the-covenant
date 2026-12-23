@@ -21,7 +21,8 @@ what is there. It cannot contain code.
 3. To change something that exists, copy its whole record and keep the id, like `base:archer`. The last pack with an id
    wins. `rules.json` holds the numbers of the game itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
-   what your units and spells are worth, and `campaigns` lets the computer play with them.
+   what your units and spells are worth, `prices marsh:` does it for the units of your pack alone within a minute or
+   two, and `campaigns` lets the computer play with them.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
@@ -259,6 +260,62 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.
 
+The `traits` of a race say how its versions of the nine types differ from those in the unit files, in hundredths of a
+percent of their numbers: 10000 is the same, and 9000 is 10% less. Every race but one has them, and all of these: an
+`adjective` for the names of its troops, `health`, `blow` and `shot` for the damage, `interval` for the time between two
+blows, `range` and `accuracy`. `mass`, `speed`, `radius` for the room that a figure takes and `reach` for its blows are as
+usual unless you say otherwise.
+
+### A race that stands in for another
+
+With a `branch` a race is not there for everybody. It stands in for another one, its family, under the faiths that have
+one of its elements. This `races.json` lets Reedlings stand in for Elves in faiths with Water:
+
+```json
+[{
+  "id": "marsh:reedfolk", "name": "Reedling",
+  "branch": { "of": "base:elf", "elements": ["base:water"], "beside": ["base:life"] },
+  "traits": {
+    "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
+    "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
+  },
+  "types": [{
+    "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
+    "health": 13000, "blow": 13500, "mass": 13000, "speed": 10500, "size": 11500
+  }],
+  "kinds": [
+    { "elements": ["base:water", "base:death"], "word": "Pale", "text": "They wait below the water.", "skin": "b9b9a8", "hair": "1c1c1c" }
+  ],
+  "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" },
+  "deeper": [{ "speed": 200, "range": 200 }, { "speed": 400, "range": 400 }]
+}]
+```
+
+- `of` is the family. It is a race of its own, and not a branch of another one.
+- `elements` are those under which the branch takes the place of its family. Two branches of one family cannot name the
+  same element. If two packs name different ones, a faith with both elements has both branches.
+- `beside` can be left out. Together with one of the `elements`, each of these lets both stand side by side: a faith of
+  Water and Life offers Elves and Reedlings.
+- No culture lists a branch. It fits the cultures of its family.
+- A ready-made faction or a map can name the family or the branch. A new game takes the one that is there under its faith.
+
+[Factions](../design/factions.md#race) says what a player sees of it.
+
+`types` and `kinds` are for every race, whether it stands in for another or not:
+
+- **`types`** says what a single type has instead of the traits of its race. `figures` is their number in a squad, from
+  1 to 8. Everything else counts in hundredths of a percent of the type, not of the traits: 13000 is 30% more than a
+  squad of the unit files has. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as much, so that
+  two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size` and `girth` can
+  be from half to twice as much. What you leave out is that of the traits. `adjective` begins the name of the troops,
+  and `people` is what the figures are called. The price stays the same, so `covenant prices marsh:reedfolk` tells how
+  close you are.
+- **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the
+  same one twice for a pure faith. `word` comes before the name of the people, and `text` tells more about them. Both
+  stand in the explanation of a squad, here "Pale Reedling" and for heavy infantry "Pale Great Reedling". `skin` and
+  `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
+  squad comes from.
+
 ### Shields or both hands
 
 A unit with `"arms": { "hands": true }` fights as its faction has chosen: with a shield, or with both hands. The numbers
@@ -317,9 +374,9 @@ of a unit says how:
 | `ears`, `longHair` | `true` or `false`, for a person: long pointed ears, and hair that falls over the shoulders |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
-out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`, a
-`beard`, `ears`, `longHair` and a colour for the `hair`, for all of its troops. Whoever has a colour of their own keeps
-it.
+out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`,
+a `beard`, `ears`, `longHair` and colours for the `hair` and the `skin`, for all of its troops. Whoever has a colour of
+their own keeps it.
 
 ### Pictures for a unit
 
@@ -384,7 +441,8 @@ pressed pictures already and give them another size, write the names with `.png`
 Cards and buttons show the first frame of the second view of `idle`.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
-Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A second record
+Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A race that
+stands in for another asks for those of that one first. A second record
 for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
 everybody else.
 
