@@ -85,8 +85,10 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows.Any(row => row.Text == one) && main.Session!.View.ChoicesLeft(mage) == 1, "a choice waits from turn to turn");
         if (ButtonsNamed(one).Any())
         {
+            // The mouse still rests on a card, whose explanation can lie over the list. It goes away as soon as the mouse does.
+            await MoveMouse(ButtonsNamed(one).First().GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
             await Pick(one);
-            Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2"), "the row in the list leads to the choice");
+            Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\"");
             await Press(Key.Escape);
         }
 
