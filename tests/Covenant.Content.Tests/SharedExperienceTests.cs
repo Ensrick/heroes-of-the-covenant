@@ -29,6 +29,22 @@ public class SharedExperienceTests
         Assert.InRange(all[usual - 1], Lost - usual, Lost + usual);
     }
 
+    /// <summary>A lord learns faster than others, and the squads of a people of several races more slowly. That must not undo it.</summary>
+    [Fact]
+    public void An_army_of_any_people_learns_more_than_its_lord_would_alone()
+    {
+        const int Lost = 1_000_000_000;
+        Assert.All(Content.Rules.ExperienceByRaces, kept =>
+        {
+            long[] all = [.. Enumerable.Range(1, 100).Select(present =>
+            {
+                int each = Combat.ShareOf(Content.Rules, Lost, present);
+                return each + FixedMath.ApplyBasisPoints(each, Content.Rules.Lord.Experience) + ((present - 1L) * FixedMath.ApplyBasisPoints(each, kept));
+            })];
+            Assert.All(all.Skip(1).Zip(all), pair => Assert.True(pair.First > pair.Second));
+        });
+    }
+
     /// <summary>The example that the design gives: a champion with twelve squads of light infantry, and one who does it alone.</summary>
     [Fact]
     public void A_champion_alone_learns_more_than_with_an_army_but_less_than_all_of_them()
@@ -67,6 +83,24 @@ public class SharedExperienceTests
         Assert.Equal(battle.Squads[0].StrengthAtStart, battle.Squads[0].Strength);
         Assert.True(resolved.AttackerExperience > 0);
         Assert.All(campaign.State.Armies.Single().Squads, squad => Assert.Equal(resolved.AttackerExperience, squad.Experience));
+    }
+
+    /// <summary>Otherwise a champion would learn faster by sending everybody else away before the end.</summary>
+    [Fact]
+    public void Whoever_is_sent_away_keeps_their_share_and_leaves_no_more_for_the_champion()
+    {
+        Campaign campaign = Before([Captain, Infantry, Infantry], ["base:goblin"]);
+        List<Squad> squads = campaign.State.Armies[0].Squads;
+        squads[0] = Squad.Fresh(Content, squads[0].Id, Captain, level: 10);
+        int worth = campaign.WorthLeftOf(campaign.State.Armies[1].Squads);
+        Battle battle = campaign.CreatePendingBattle();
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 1, SquadOrder.Retreat)));
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 2, SquadOrder.Retreat)));
+        BattleAi.PlayOut(battle);
+        BattleResolved resolved = campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>().Single();
+        Assert.Equal([false, true, true], battle.Squads.Take(3).Select(squad => squad.HasEscaped));
+        int each = Combat.ShareOf(Content.Rules, worth, present: 3);
+        Assert.Equal([each + FixedMath.ApplyBasisPoints(each, Content.Rules.Lord.Experience), each, each], squads.Select(squad => resolved.Learned[squad.Id]));
     }
 
     /// <summary>A place on the field is what counts, not a place in the army.</summary>
