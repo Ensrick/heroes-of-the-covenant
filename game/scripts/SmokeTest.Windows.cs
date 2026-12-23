@@ -68,6 +68,9 @@ internal sealed partial class SmokeTest
         await NextFrames();
         await ClickOnArmy(session.HumanArmies.Single().Position);
         Check(main.Message == "Right-click a place to march there.", $"a click on an army says how it marches, not \"{main.Message}\"");
+        ProgressBar movement = Find<ProgressBar>(main).Single(bar => bar.IsVisibleInTree());
+        Check(movement.TooltipText.StartsWith("Movement: ", StringComparison.Ordinal) && ((StyleBoxFlat)movement.GetThemeStylebox("fill")).BgColor != SquadCard.ColorOf(health: 1),
+            $"the bar beside the army is no bar of health, and says so: \"{movement.TooltipText}\"");
         await Photograph("army-chosen");
     }
 

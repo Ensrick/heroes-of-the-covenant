@@ -2496,6 +2496,7 @@ public partial class Main : Node
             _strength.TooltipText = $"Strength: what this army is worth with its wounds, with the mana it has left and with what its champions carry. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
+            _movement.TooltipText = _march.TooltipText;
             _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
             _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
         }
@@ -2745,7 +2746,7 @@ public partial class Main : Node
             SizeFlagsVertical = Control.SizeFlags.Fill,
         };
         _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
-        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("6cc24a") });
+        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Sign.OfMarches });
         _details = Widgets.Heading(18);
         _details.CustomMinimumSize = new Vector2(330, 0);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
