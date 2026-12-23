@@ -384,7 +384,7 @@ says who can join and whether a place may hint at it:
   in every second one of the fourth tier. They join whoever beats the creatures. Where an artifact lies, nobody is.
 - Nobody knows of them before. Neither the place nor the window before the battle says anything, and computer players do
   not know either. The window after the battle tells who has joined, and so does the list at the left until the turn
-  ends.
+  ends. The journal remembers them.
 - The squad is of one of the better [conventional types](factions.md#troops), as any of the races has it. The champion
   is a warrior, a rogue or a mage, like those of the guild, and leads nobody until the player chooses them as a lord.
 - They have the level of the strongest creature there, so they are worth more the farther out the lair is and the later
