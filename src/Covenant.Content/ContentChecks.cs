@@ -282,6 +282,7 @@ internal static class ContentChecks
         .. InRange("rules", "charge.braceMs", rules.Charge.BraceMs, 0, 10_000),
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
         .. CheckPoise(rules.Poise),
+        .. CheckChange("rules", "equipment.shield", rules.Equipment.Shield),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
@@ -579,6 +580,7 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.armour", change.Armour, -300, 300),
         .. InRange(id, $"{part}.interval", change.Interval, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.range", change.Range, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.blows", change.Blows, -FixedMath.Whole, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>

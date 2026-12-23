@@ -203,9 +203,24 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 | `armour` | armour, in points |
 | `interval` | the time between two blows and between two shots. Below 0 they strike and shoot faster |
 | `range` | how far they shoot |
+| `blows` | the damage of blows alone, on top of `attack` |
 
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.
+
+### Shields or both hands
+
+A unit with `"arms": { "hands": true }` fights as its faction has chosen: with a shield, or with both hands. The numbers
+in its record are those of both hands. `equipment` in `rules.json` says what a shield changes about it, with the same
+numbers as above:
+
+```json
+"equipment": { "shield": { "armour": 20, "blows": -1500 } }
+```
+
+A ready-made faction in `factions.json`, or one on a map, fights with both hands if it has `"grip": "bothHands"`, and
+otherwise with shields. A pack without any of this plays as its units say. `balance` shows if shields are as good as both
+hands.
 
 ### What a unit looks like
 

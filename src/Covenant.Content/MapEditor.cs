@@ -74,7 +74,7 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// </summary>
     public void PutStart(GridPoint point, FactionDef faction)
     {
-        if (StartAt(point) is { } there && IsTheirs(there))
+        if (StartAt(point) is { } there && IsTheirs(there) && there.Faction.Grip == faction.Grip)
         {
             return;
         }
@@ -82,11 +82,11 @@ public sealed class MapEditor(GameContent content, MapFile map)
         MapFile others = Without(point, place: SiteAt(point) is { } site && content.Places[site.Place].Kind == PlaceKind.Lair);
         BeginStep();
 
-        // Those who move keep their number, because events speak of it.
+        // Those who move keep their number, because events speak of it. They can be the same people with other weapons.
         Change(others with
         {
             Starts = others.Starts.Any(IsTheirs)
-                ? [.. others.Starts.Select(start => IsTheirs(start) ? start with { X = point.X, Y = point.Y } : start)]
+                ? [.. others.Starts.Select(start => IsTheirs(start) ? start with { X = point.X, Y = point.Y, Faction = start.Faction with { Grip = faction.Grip } } : start)]
                 : [.. others.Starts, new MapStart(faction, point.X, point.Y, content.StartingArmyOf(faction))],
         });
 

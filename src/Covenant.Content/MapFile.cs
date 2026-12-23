@@ -65,8 +65,8 @@ public sealed record MapFile(
     public IReadOnlyList<int> StartsForPlayers() => [.. Enumerable.Range(0, Starts.Count).Where(start => Starts[start].Kind != StartKind.Computer)];
 
     /// <summary>
-    /// The same map with other people on its open starts. Whoever stays keeps the army that the map gives them, and everybody else
-    /// brings their own.
+    /// The same map with other people on its open starts. Whoever stays keeps the army that the map gives them, also if they carry
+    /// other things, and everybody else brings their own.
     /// </summary>
     /// <param name="wishes">One for every start. Those that keep their people do not listen to it.</param>
     /// <param name="seed">Decides about whatever the wishes leave open.</param>
@@ -83,10 +83,12 @@ public sealed record MapFile(
         return map;
     }
 
-    /// <summary>The same map, but with another faction in one of its starts. It brings its own army.</summary>
+    /// <summary>The same map, but with another faction in one of its starts. Another people brings its own army.</summary>
     private MapFile WithFaction(GameContent content, int start, FactionDef faction) => this with
     {
-        Starts = [.. Starts.Select((other, number) => number == start ? other with { Faction = faction, Squads = content.StartingArmyOf(faction) } : other)],
+        Starts = [.. Starts.Select((other, number) => number == start
+            ? other with { Faction = faction, Squads = faction.IsSamePeopleAs(other.Faction) ? other.Squads : content.StartingArmyOf(faction) }
+            : other)],
     };
 
     public string ToJson() => JsonSerializer.Serialize(this, ContentJson.Options) + "\n";

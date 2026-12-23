@@ -1,14 +1,43 @@
 # Equipment
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. None of it is built yet. How weapons and armour look is left to the art of the finished game.
+it. The choice between a shield and both hands is built, and the rest is not. How weapons and armour look is left to the
+art of the finished game.
+
+## Shields or both hands
+
+**Decided**
+
+- A kit for defence adds a shield: better defence and a little less damage. A kit for attack uses both hands for more
+  damage. The same trade holds for light troops, skirmishers and heavy troops alike.
+
+**Provisional**
+
+- Whoever puts a faction together chooses how its infantry fights: with shields or with both hands. It is a choice of
+  its own and follows from nothing else, and it never changes during a campaign.
+- A shield gives 20 more armour, and blows do 15% less damage. Throws stay as they are. That holds for light infantry,
+  skirmishers and heavy infantry, of every race. Riders and archers keep what they have.
+
+| At level 1 | Both hands: blow and armour | Shield: blow and armour |
+|---|---|---|
+| Light infantry | 72 and 5 | 61 and 25 |
+| Skirmishers, whose throws do 220 either way | 128 and 15 | 109 and 35 |
+| Heavy infantry | 289 and 60 | 246 and 80 |
+
+- Prices are the same, because both are worth about the same, see [Balance](balance.md#shields-and-both-hands).
+  Shields are better under arrows, against a charge and for holding a place. Both hands are better against casters,
+  because armour does not help against spells, and when an enemy has to fall fast.
+- Order has shields, and Chaos fights with both hands. Rivals who are left to luck get either with the same chance.
+  People who belong to nobody carry shields.
+- The numbers in the unit files are those of both hands. What a shield changes stands under `equipment` in
+  `content/base/rules.json`.
+
+## All the rest
 
 **Decided, not built yet**
 
 - All figures of a squad start with the same kit. The race, the faction and the culture of the squad fix it. The
   culture gives the weapons their shapes, and the faction decides between a kit for defence and one for attack.
-- A kit for defence adds a shield: better defence and a little less damage. A kit for attack uses both hands for more
-  damage. The same trade holds for light troops, skirmishers and heavy troops alike.
 - The race of a squad decides which families of weapons it can use: what it starts with, what is made for it and what
   it takes from loot, also in an army of several races. Each race has its families for melee, for shooting and for
   throwing. Which ones belongs to the content of a game. The open set will get stand-ins when this is built.

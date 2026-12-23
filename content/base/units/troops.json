@@ -25,6 +25,7 @@
       "cavalry"
     ],
     "look": { "weapon": "spear", "shield": "round", "helmet": true },
+    "arms": { "hands": true },
     "glyph": "Li",
     "conventional": true
   },
@@ -58,6 +59,7 @@
     "march": 650,
     "strongAgainst": [],
     "look": { "weapon": "dagger", "shot": "javelin", "shield": "round" },
+    "arms": { "hands": true },
     "glyph": "Sk",
     "conventional": true
   },
@@ -87,6 +89,7 @@
       "infantry"
     ],
     "look": { "weapon": "sword", "shield": "tall", "girth": 11000, "helmet": true, "armoured": true },
+    "arms": { "hands": true },
     "glyph": "Hi",
     "conventional": true
   },

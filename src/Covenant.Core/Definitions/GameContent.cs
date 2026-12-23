@@ -7,7 +7,7 @@ namespace Covenant.Core.Definitions;
 /// Everything loaded from content folders, checked and ready to use. Look records up by id. The order of
 /// the dictionaries is not fixed: sort by id before iterating in a rule.
 /// </summary>
-public sealed record GameContent
+public sealed partial record GameContent
 {
     public required GameRules Rules { get; init; }
 
@@ -93,7 +93,11 @@ public sealed record GameContent
     /// garrisons. That can only be seen: they are as strong in every race.
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
-    public LookDef LookOf(UnitDef unit, FactionDef? owner) => IsCaptainOf(owner, unit) ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+    public LookDef LookOf(UnitDef unit, FactionDef? owner)
+    {
+        LookDef look = IsCaptainOf(owner, unit) ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+        return unit.GripFor(owner) == Grip.BothHands ? look with { Shield = ShieldShape.None } : look;
+    }
 
     private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };
 

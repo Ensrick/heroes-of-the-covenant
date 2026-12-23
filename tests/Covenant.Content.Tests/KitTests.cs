@@ -1,0 +1,209 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>What squads carry, and what it means for them. The rules are in docs/design/equipment.md.</summary>
+public sealed class KitTests : IDisposable
+{
+    private const string Light = "base:light-infantry";
+    private const string Skirmisher = "base:skirmisher";
+    private const string Heavy = "base:heavy-infantry";
+
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly IReadOnlyList<FactionDef> ReadyMade = Content.ReadyMadeFactions();
+    private static readonly FactionDef Shields = Content.Factions["base:order"];
+    private static readonly FactionDef BothHands = Shields with { Grip = Grip.BothHands };
+
+    /// <summary>With these, nobody gets anything for a second pick of a race.</summary>
+    private static readonly string[] Mixed = ["base:human", "base:elf", "base:dwarf"];
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("covenant-tests-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    /// <summary>One faction with each, so that whoever meets the other one sees the difference in the first battle.</summary>
+    [Fact]
+    public void Order_carries_shields_and_Chaos_fights_with_both_hands() =>
+        Assert.Equal((Grip.Shield, Grip.BothHands), (Shields.Grip, Content.Factions["base:chaos"].Grip));
+
+    [Theory]
+    [InlineData(Light, 72, 5, 61, 25)]
+    [InlineData(Skirmisher, 128, 15, 109, 35)]
+    [InlineData(Heavy, 289, 60, 246, 80)]
+    public void A_shield_gives_armour_and_makes_blows_weaker(string unit, int blow, int armour, int blowWithShield, int armourWithShield)
+    {
+        UnitDef type = Content.Units[unit];
+        BattleSquad free = InBattle(BothHands, type);
+        BattleSquad behind = InBattle(Shields, type);
+        Assert.Equal((blow, armour), (free.MeleeAttack, free.Armour));
+        Assert.Equal((blowWithShield, armourWithShield), (behind.MeleeAttack, behind.Armour));
+        Assert.Equal(
+            (free.RangedAttack, free.Speed, free.MeleeInterval, free.MaximumHealth, free.Poise),
+            (behind.RangedAttack, behind.Speed, behind.MeleeInterval, behind.MaximumHealth, behind.Poise));
+    }
+
+    [Fact]
+    public void Riders_archers_and_everybody_else_keep_what_they_have()
+    {
+        string[] choosing = [.. Content.Units.Values.Where(unit => unit.GripFor(Shields) is not null).Select(unit => unit.Id)];
+        Assert.Equal(3 * Content.Races.Count, choosing.Length);
+        Assert.All(choosing, id => Assert.True(Content.Units[id] is { Conventional: true, Role: UnitRole.Infantry }));
+        foreach (UnitDef unit in Content.Units.Values.Where(unit => !choosing.Contains(unit.Id)))
+        {
+            Assert.Empty(Content.KitChangesOf(unit, Shields));
+            Assert.Equal(Content.LookOf(unit, Shields), Content.LookOf(unit, BothHands));
+        }
+    }
+
+    /// <summary>It has been decided that nobody has more armour than heavy infantry.</summary>
+    [Fact]
+    public void Heavy_infantry_has_the_most_armour_of_its_faction()
+    {
+        foreach (string culture in Content.Cultures.Keys)
+        {
+            foreach (FactionDef faction in (FactionDef[])[Shields with { Culture = culture }, BothHands with { Culture = culture }])
+            {
+                Dictionary<string, int> armour = Content.Units.Values.Where(unit => unit.Conventional && unit.Race == faction.LeadingRace)
+                    .ToDictionary(unit => unit.Id, unit => InBattle(faction, unit).Armour);
+                Assert.Equal(9, armour.Count);
+                Assert.All(armour.Where(other => other.Key != Heavy), other => Assert.True(other.Value < armour[Heavy], $"{other.Key} of {culture} has {other.Value} armour, and {Heavy} {armour[Heavy]}"));
+            }
+        }
+    }
+
+    /// <summary>The other side of each battle is nobody's, and always has shields.</summary>
+    [Fact]
+    public void In_a_campaign_squads_fight_as_their_faction_has_chosen_and_those_of_nobody_behind_shields()
+    {
+        Encounter shields = Attack(Shields);
+        Encounter hands = Attack(BothHands);
+        Assert.Equal((80, 60), (ArmourOf(shields, Battle.Attacker), ArmourOf(hands, Battle.Attacker)));
+        Assert.Equal((25, 25), (ArmourOf(shields, Battle.Defender), ArmourOf(hands, Battle.Defender)));
+        Assert.NotEqual(shields.Hash(), hands.Hash());
+
+        static int ArmourOf(Encounter encounter, int side) => encounter.Begin(seed: 1, number: 0).Squads.Single(squad => squad.Side == side).Armour;
+    }
+
+    [Fact]
+    public void A_pack_whose_rules_say_nothing_about_shields_plays_as_its_unit_files_say()
+    {
+        GameContent old = Content with { Rules = Content.Rules with { Equipment = new EquipmentRules() } };
+        Assert.All(old.Units.Values, unit => Assert.Empty(old.KitChangesOf(unit, Shields)));
+    }
+
+    [Fact]
+    public void Whoever_wishes_for_shields_or_for_both_hands_gets_them()
+    {
+        FactionWish wish = FactionWish.For(Content, ReadyMade[0]);
+        Assert.Equal(ReadyMade[0].Grip, wish.Grip);
+        foreach (Grip grip in Enum.GetValues<Grip>())
+        {
+            FactionWish other = wish with { Grip = grip };
+            Assert.Equal(grip, FactionWish.Parse(other.ToString()).Grip);
+            Assert.Equal(ReadyMade[0] with { Grip = grip }, Factions.ForGame(Content, [other, FactionWish.Any], ReadyMade, seed: 1)[0]);
+            Assert.True(other.IsFulfilledBy(Content, ReadyMade[0]), "they are the same people with other weapons");
+        }
+
+        Assert.Throws<ContentException>(() => Factions.ForGame(Content, [wish with { Grip = Grip.Shield }, wish with { Grip = Grip.BothHands }], ReadyMade, seed: 1));
+    }
+
+    [Theory]
+    [InlineData("base:fire base:life base:norse base:elf - -")]
+    [InlineData("base:fire base:life base:norse base:elf - - -")]
+    [InlineData("base:fire base:life base:norse base:elf - - 7")]
+    [InlineData("base:fire base:life base:norse base:elf - - Teeth")]
+    public void A_line_from_before_there_was_a_choice_leaves_it_open(string line)
+    {
+        FactionWish wish = FactionWish.Parse(line);
+        Assert.Null(wish.Grip);
+        Assert.Equal(("base:norse", "base:elf"), (wish.Culture, wish.Races[0]));
+    }
+
+    [Fact]
+    public void Luck_gives_rivals_either_with_the_same_chance_and_changes_nothing_else_about_them()
+    {
+        FactionWish[] wishes = [.. Enumerable.Repeat(FactionWish.Any, 4)];
+        FactionDef[] rivals = [.. Enumerable.Range(0, 100).SelectMany(seed => Factions.ForGame(Content, wishes, ReadyMade, (ulong)seed))];
+        Assert.InRange(rivals.Count(rival => rival.Grip == Grip.Shield), 160, 240);
+        FactionDef[] shields = [.. Enumerable.Range(0, 100).SelectMany(seed => Factions.ForGame(Content, [.. wishes.Select(wish => wish with { Grip = Grip.Shield })], ReadyMade, (ulong)seed))];
+        Assert.Equal(rivals.Select(Named), shields.Select(Named));
+        Assert.Equal(rivals.Select(rival => rival.Grip), Enumerable.Range(0, 100).SelectMany(seed => Factions.ForGame(Content, wishes, ReadyMade, (ulong)seed)).Select(rival => rival.Grip));
+
+        static string Named(FactionDef faction) => $"{faction.Name} {faction.Color} {faction.Faith} {faction.Culture} {string.Join(' ', faction.Races)}";
+    }
+
+    [Fact]
+    public void A_map_keeps_the_army_of_those_who_only_carry_other_things()
+    {
+        MapFile map = CampaignTests.Map();
+        FactionWish[] wishes = [.. map.Starts.Select(start => FactionWish.For(Content, start.Faction))];
+        FactionWish[] others = [wishes[0] with { Grip = Grip.BothHands }, wishes[1]];
+        MapFile changed = map.WithFactions(Content, others, seed: 1);
+        Assert.Equal((Grip.BothHands, map.Starts[0].Squads), (changed.Starts[0].Faction.Grip, changed.Starts[0].Squads));
+        Assert.Equal(map.Starts[1], changed.Starts[1]);
+        Assert.Equal(map.Starts, map.WithFactions(Content, wishes, seed: 1).Starts);
+    }
+
+    [Fact]
+    public void Another_click_of_the_editor_gives_a_start_other_weapons_and_leaves_the_rest()
+    {
+        MapEditor editor = new(Content, CampaignTests.Map());
+        MapStart before = editor.Map.Starts[0];
+        editor.PutStart(new GridPoint(before.X, before.Y), before.Faction with { Grip = Grip.BothHands });
+        Assert.Equal(before with { Faction = before.Faction with { Grip = Grip.BothHands } }, editor.Map.Starts[0]);
+        editor.Undo();
+        Assert.Equal(before, editor.Map.Starts[0]);
+    }
+
+    /// <summary>Old files say nothing about it, and are still read.</summary>
+    [Fact]
+    public void Maps_and_saves_keep_the_choice()
+    {
+        MapFile map = CampaignTests.Map();
+        map = map with { Starts = [map.Starts[0] with { Faction = BothHands }, map.Starts[1]] };
+        Assert.Contains("\"grip\": \"bothHands\"", map.ToJson(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"grip\": \"shield\"", CampaignTests.Map().ToJson(), StringComparison.Ordinal);
+
+        Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: 0);
+        string file = Path.Combine(_folder, "kits.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        Campaign loaded = SaveFile.Load(file, Content).Campaign;
+        Assert.Equal(Grip.BothHands, loaded.State.Players[0].Faction.Grip);
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+        File.WriteAllText(file, File.ReadAllText(file).Replace("\"grip\": \"bothHands\"", "\"grip\": \"shield\"", StringComparison.Ordinal));
+        Campaign other = SaveFile.Load(file, Content).Campaign;
+        Assert.Equal(Grip.Shield, other.State.Players[0].Faction.Grip);
+        Assert.NotEqual(campaign.State.Hash(), other.State.Hash());
+    }
+
+    [Fact]
+    public void A_shield_that_makes_no_sense_says_what_is_wrong()
+    {
+        string rules = File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json"));
+        File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
+        File.WriteAllText(Path.Combine(_folder, "rules.json"), rules.Replace("\"blows\": -1500", "\"blows\": -15000", StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("rules: equipment.shield.blows is -15000, outside", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A squad with nothing but what it carries and what its culture changes.</summary>
+    private static BattleSquad InBattle(FactionDef faction, UnitDef unit)
+    {
+        List<SquadSetup> squad = Duels.Setups([unit], changesOf: some => [.. Content.ChangesOf(faction with { Races = Mixed }, some), .. Content.KitChangesOf(some, faction)]);
+        return new Battle(Content.Rules, ArenaFactory.Create(new Rng(1)), squad, Duels.Setups([Content.Units[Light]]), new Rng(1)).Squads[0];
+    }
+
+    /// <summary>Heavy infantry of a faction attacks a camp where light infantry stands guard.</summary>
+    private static Encounter Attack(FactionDef faction)
+    {
+        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 0, [new SquadSpec(Light)]));
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = faction }, map.Starts[1]] }).StartCampaign(Content, seed: 1, humanStart: null);
+        campaign.State.Artifacts.Clear();
+        return campaign.EncounterAt(new GridPoint(8, 4), campaign.State.Armies[0].Squads, attacker: 0);
+    }
+}

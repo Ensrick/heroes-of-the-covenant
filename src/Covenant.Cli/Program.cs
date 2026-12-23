@@ -14,7 +14,7 @@ const string Usage = """
     covenant balance [packs]                     Print what each unit and each spell is worth, and which unit beats
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
-                                                 when one faith, culture or race is better off than another.
+                                                 when one faith, culture or race, or a shield, is better than another.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
@@ -24,7 +24,8 @@ const string Usage = """
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
-    covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
+    covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
+                                                 whether their infantry has shields.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
@@ -127,6 +128,7 @@ static int Balance(IReadOnlyList<string> packs)
     CompareLevels(content, troops);
     CompareRaces(content, troops, edge, problems);
     ComparePeoples(content, troops, edge, problems);
+    KitReport.Print(content, troops, edge, problems);
     new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
@@ -199,7 +201,9 @@ static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, i
 {
     const int Battles = 800;
     const int Tolerance = 200;
-    FactionDef anyone = content.ReadyMadeFactions()[0];
+
+    // These are the numbers of the unit files, against which everybody is compared.
+    FactionDef anyone = content.ReadyMadeFactions()[0] with { Grip = Grip.BothHands };
     RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
     string standard = races.Single(race => race.Traits is null).Id;
 

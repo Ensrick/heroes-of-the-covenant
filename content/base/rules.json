@@ -152,6 +152,9 @@
     "needs": 1000,
     "armyNeeds": 5000
   },
+  "equipment": {
+    "shield": { "armour": 20, "blows": -1500 }
+  },
   "captives": [
     { "tier": 3, "odds": 3333, "units": ["base:skirmisher", "base:heavy-infantry", "base:mounted-archer", "base:heavy-cavalry", "base:armoured-archer", "base:ranger"] },
     { "tier": 4, "odds": 5000, "units": ["base:warrior", "base:rogue", "base:mage"] }

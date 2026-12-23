@@ -136,7 +136,8 @@ public sealed record RaceTraits(
 /// The picks in the order they were made, repeats included. Never sort them: the first one leads. It sets
 /// the theme of the faction, even when the other two outnumber it.
 /// </param>
-public sealed record FactionDef(string Id, string Name, string Color, string Faith, string Culture, IReadOnlyList<string> Races)
+/// <param name="Grip">How its infantry fights.</param>
+public sealed record FactionDef(string Id, string Name, string Color, string Faith, string Culture, IReadOnlyList<string> Races, Grip Grip = Grip.Shield)
 {
     public const int RacePicks = 3;
 
@@ -147,7 +148,10 @@ public sealed record FactionDef(string Id, string Name, string Color, string Fai
 
     public int PicksOf(string race) => Races.Count(pick => pick == race);
 
-    /// <summary>Compares what was chosen. Name and colour do not count, and neither does the order of the second and third race.</summary>
+    /// <summary>
+    /// Compares who somebody is. Name and colour do not count, and neither does the order of the second and third race. What they
+    /// carry can be chosen anew for the same people.
+    /// </summary>
     public bool IsSamePeopleAs(FactionDef other) =>
         Faith == other.Faith && Culture == other.Culture && LeadingRace == other.LeadingRace
             && Races.All(race => PicksOf(race) == other.PicksOf(race));
