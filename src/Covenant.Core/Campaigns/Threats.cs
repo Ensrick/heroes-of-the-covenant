@@ -46,7 +46,8 @@ internal sealed class Threats
 
         public GridPoint Position => army.Position;
 
-        public int Strength { get; } = campaign.StrengthOf(army.Squads);
+        /// <summary>It attacks in its next turn, and then its mana is back.</summary>
+        public int Strength { get; } = campaign.StrengthWhenRested(army);
 
         /// <summary>Nobody needs more than a step for a neighbour, however much it costs.</summary>
         public bool CanReach(GridPoint tile) =>

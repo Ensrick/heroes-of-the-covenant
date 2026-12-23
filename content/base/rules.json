@@ -76,7 +76,8 @@
     "squads": 4,
     "seconds": 30,
     "closingSpeed": 2000,
-    "collisions": 2
+    "collisions": 2,
+    "mana": 7000
   },
   "opponent": {
     "siteOdds": 16000,
@@ -93,13 +94,15 @@
     "creaturesAfter": 3,
     "ownOdds": 5000,
     "favouredLots": 3,
-    "reserve": 3
+    "reserve": 3,
+    "rearm": 6,
+    "rearmAfter": 15
   },
   "difficulties": [
     {
       "id": "easy",
       "name": "Easy",
-      "income": 7000,
+      "income": 5000,
       "rivalOdds": 14000
     },
     {

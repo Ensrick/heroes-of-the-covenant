@@ -228,6 +228,8 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.favouredLots", rules.Opponent.FavouredLots, 1, 100),
         .. InRange("rules", "opponent.latestPatience", rules.Opponent.LatestPatience, 0, 1000),
         .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, rules.ArmyMaximumSquads),
+        .. InRange("rules", "opponent.rearm", rules.Opponent.Rearm, 0, rules.ArmyMaximumSquads),
+        .. InRange("rules", "opponent.rearmAfter", rules.Opponent.RearmAfter, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -286,6 +288,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
+        .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>

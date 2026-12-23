@@ -160,7 +160,8 @@ public sealed record PoiseRules(
 /// <param name="Seconds">How long a figure fights.</param>
 /// <param name="ClosingSpeed">How fast the enemy of a shooter comes closer, in milli-tiles per second.</param>
 /// <param name="Collisions">Collisions at full momentum that one rider has.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions);
+/// <param name="Mana">Gold that a point of mana is worth to an army on top of the price of its caster, in basis points.</param>
+public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
@@ -189,9 +190,11 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
+/// <param name="Rearm">With fewer squads than this a leading army is broken: squads come before buildings that do not pay soon.</param>
+/// <param name="RearmAfter">Nobody's army counts as broken in the first turns, up to this one.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int Rearm = 0, int RearmAfter = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

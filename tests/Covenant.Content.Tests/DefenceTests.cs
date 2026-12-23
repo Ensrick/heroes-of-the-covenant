@@ -39,6 +39,25 @@ public class DefenceTests
         Assert.Equal(new GridPoint(8, 8), campaign.State.Armies[0].Position);
     }
 
+    /// <summary>
+    /// Both enemies are worth less than the army, and neither has any mana left. But the mages have all of theirs back in their
+    /// next turn, and that is when they attack.
+    /// </summary>
+    [Theory]
+    [InlineData("base:mage", 1, true)]
+    [InlineData("base:light-infantry", 2, false)]
+    public void Casters_are_a_danger_even_when_they_have_no_mana_left(string unit, int squads, bool isDanger)
+    {
+        SquadSpec infantry = new("base:light-infantry");
+        GridPoint den = new(20, 8);
+        Campaign campaign = Start(
+            [.. Weak, infantry, infantry, infantry, new SquadSpec("base:archer")], new GridPoint(8, 8),
+            [.. Weak, infantry, .. Enumerable.Repeat(new SquadSpec(unit), squads)], new GridPoint(26, 12), Temple(8, 8), Den(den));
+        campaign.State.Armies.ForEach(army => army.Squads.ForEach(squad => squad.Mana = 0));
+        Assert.True(campaign.StrengthOf(campaign.State.Armies[1].Squads) < campaign.StrengthOf(campaign.State.Armies[0].Squads));
+        Assert.Equal(!isDanger, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+    }
+
     /// <summary>The lair is closer, but it can wait.</summary>
     [Theory]
     [InlineData(18, 4, true)]
@@ -154,6 +173,39 @@ public class DefenceTests
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
+    /// <summary>Their lord has room for them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void Squads_who_cannot_reach_their_lord_gather_at_home_first(int squads, bool isEnough)
+    {
+        (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));
+        MapFile map = CampaignTests.Map(Capital(home), Den(den));
+        GridPoint island = new(12, 20);
+        map = map with
+        {
+            Legend = new Dictionary<string, string>(map.Legend) { ["~"] = "base:sea" },
+            Rows = [.. map.Rows.Select((row, y) => string.Concat(row.Select((tile, x) => Math.Max(Math.Abs(x - island.X), Math.Abs(y - island.Y)) == 2 ? '~' : tile)))],
+            Starts = [new MapStart(map.Starts[0].Faction, island.X, island.Y, Weak), map.Starts[1] with { X = 40, Y = 40 }],
+        };
+        Campaign campaign = Begin(map);
+        Army others = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = new GridPoint(18, 8),
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
+        };
+        campaign.State.Armies.Add(others);
+        Assert.Equal(Pathfinder.Unreachable, campaign.TravelCosts(others).CostOf(campaign.State.Armies[0].Position));
+        Assert.Equal(isEnough, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+        if (!isEnough)
+        {
+            Assert.Equal(home, others.Position);
+        }
+    }
+
     /// <summary>New squads would stand where the lord has to go, and a full army has no room for them.</summary>
     [Theory]
     [InlineData(-1, true)]
@@ -175,15 +227,21 @@ public class DefenceTests
 
     private static MapSite Den(GridPoint position) => new("den", "base:wolf-den", "Den", position.X, position.Y, 100, [new SquadSpec("base:wolf")]);
 
-    /// <summary>The first player has the first site, but no gold. Nobody has anything left to explore.</summary>
     private static Campaign Start(SquadSpec[] ours, GridPoint position, SquadSpec[] theirs, GridPoint enemy, params MapSite[] sites)
     {
         MapFile map = CampaignTests.Map(sites);
         map = map with { Starts = [map.Starts[0] with { Squads = ours }, map.Starts[1] with { Squads = theirs, X = enemy.X, Y = enemy.Y }] };
         Assert.Empty(map.Check(Content));
+        Campaign campaign = Begin(map);
+        campaign.State.Armies[0].Position = position;
+        return campaign;
+    }
+
+    /// <summary>The first player has the first site, but no gold. Nobody has anything left to explore.</summary>
+    private static Campaign Begin(MapFile map)
+    {
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
-        campaign.State.Armies[0].Position = position;
         Player player = campaign.State.Players[0];
         player.Gold = 0;
         for (int tile = 0; tile < player.Knowledge.Seen.Length; tile += sizeof(ushort))

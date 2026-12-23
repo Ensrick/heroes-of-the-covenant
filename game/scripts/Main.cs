@@ -1517,13 +1517,15 @@ public partial class Main : Node
 
         Fighter FighterOf(Squad squad)
         {
-            // Whoever leads and whatever gives mana can be another one after the battle.
+            // Whoever leads, whatever gives mana and whoever carries an artifact can be another one after the battle.
             UnitDef unit = _session.Content.Units[squad.Unit];
             int fullMana = _session.View.FullMana(owner, squad);
             bool isLord = IsLord(squad, owner);
+            string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))));
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))
+                    + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
 
@@ -2381,7 +2383,7 @@ public partial class Main : Node
             int tiles = movement / Torus.StraightStep;
             string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
             _strength.Text = $"{_session.View.StrengthOf(marching)}";
-            _strength.TooltipText = $"Strength: what this army is worth with the wounds it has. {ForecastText.Swords}";
+            _strength.TooltipText = $"Strength: what this army is worth with its wounds, with the mana it has left and with what its champions carry. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _noticed.Text = $"seen from {noticed.Split(' ')[0]}";

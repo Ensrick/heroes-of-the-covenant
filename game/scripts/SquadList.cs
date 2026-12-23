@@ -60,7 +60,10 @@ internal sealed partial class SquadList : VBoxContainer
     private void Refresh()
     {
         _add.Disabled = _rows.Count >= _content.Rules.ArmyMaximumSquads;
-        int strength = _rows.Sum(row => Combat.WorthOf(_content.Rules, _units[row.Unit.Selected], (int)row.Level.Value));
+        int strength = _rows.Sum(row => RestedStrengthOf(_units[row.Unit.Selected], (int)row.Level.Value));
         _strength.Text = _rows.Count == 0 ? "Nobody." : $"Strength {strength}.";
+
+        int RestedStrengthOf(UnitDef unit, int level) =>
+            Combat.WorthOf(_content.Rules, unit, level) + Combat.MagicOf(_content.Rules, unit, level, Combat.ManaOf(_content.Rules, unit, level, lent: 0));
     }
 }
