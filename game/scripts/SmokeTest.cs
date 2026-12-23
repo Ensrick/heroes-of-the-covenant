@@ -1499,6 +1499,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RestMouseOn(bearers[0]);
         await Photograph("attacked-hint");
 
+        // On the way to a button the mouse leaves the card, and the explanation closes. It would lie above the button.
+        await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
         Check(view.Side == Battle.Defender, "the player leads the defence");
