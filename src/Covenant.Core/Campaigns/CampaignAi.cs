@@ -97,7 +97,7 @@ public static class CampaignAi
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
             .Select(army => ChooseStep(campaign, army, threats))
-            .FirstOrDefault(step => step is not null) ?? (player == Player.Nobody ? null : ChooseGuard(campaign, player)) ?? (CampaignCommand)new EndTurn();
+            .FirstOrDefault(step => step is not null) ?? (player == Player.Nobody ? null : ChooseGuard(campaign, player) ?? KitLots.ChooseBeforeNight(campaign, player, LeadingArmyOf(campaign, player))) ?? new EndTurn();
     }
 
     /// <summary>

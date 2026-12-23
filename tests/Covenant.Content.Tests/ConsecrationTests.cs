@@ -378,9 +378,28 @@ public sealed class ConsecrationTests : IDisposable
         Assert.Contains("found weapons and armour that cannot exist", Assert.Throws<ContentException>(() => SaveFile.Load(Save(campaign), Content)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>What a temple gives is not worth a day of an army that has somewhere to go.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_computer_marches_first_and_asks_the_temple_only_where_its_army_stays(bool canMarch)
+    {
+        Campaign campaign = Computer(squads: 9, gold: 400, smiths: 0, temples: 1);
+        Army army = campaign.State.Armies[1];
+        campaign.State.Sites[1].Followers = 0;
+        if (!canMarch)
+        {
+            army.Squads.ForEach(squad => squad.Movement = 0);
+        }
+
+        GridPoint home = army.Position;
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+        Assert.Equal(canMarch, home != army.Position);
+        Assert.Equal(canMarch ? 0 : 8, events.OfType<KitConsecrated>().Count());
+    }
+
     /// <summary>It goes to the smiths first, and to the temple on the same day.</summary>
     [Theory]
-    [InlineData(0, 1)]
     [InlineData(1, 1)]
     [InlineData(1, 0)]
     public void The_computer_has_a_large_army_consecrated(int smiths, int temples)

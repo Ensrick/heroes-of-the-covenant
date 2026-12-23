@@ -535,8 +535,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
   of its squads would get something better and it can be there in the same turn. Before it turns to smiths, it buys the
   [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
-  On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
-  work. The army never comes back only for the temple.
+  A [temple](equipment.md#consecration) consecrates what they carry only when the army stays anyway: after the smiths, or
+  at the end of a turn on which it has nowhere to go. What the temple gives is not worth a day to it.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
