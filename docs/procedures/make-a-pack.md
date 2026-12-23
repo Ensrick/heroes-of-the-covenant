@@ -109,7 +109,10 @@ instead of them, and each is as likely as the others:
 
 Chance picks one of them for every place of a random world, and for a lair whenever creatures move in again. The
 editor puts the usual ones there. Groups of one place should be about equally strong, because its loot is the same for
-all of them.
+all of them. They [grow stronger with time](../design/world.md#lairs-and-roaming-creatures): in a lair above tier 1 more
+squads join them, each of them drawn from one of these groups. A pack with a `rules.json` from before that needs
+`squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
+pack does not load.
 
 ### Who knows a spell
 

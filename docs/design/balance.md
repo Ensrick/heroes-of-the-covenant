@@ -307,8 +307,9 @@ games per row say:
   any single district is missed. Whoever leaves out the warriors' guild even wins 120 and loses 44.
 - Whoever begins with two buildings that belong together, and stays with them, wins 114 to 139 and loses 38 to 48,
   whichever they are.
-- The last two points do not come from the guards. In 100 games for each row without that rule, it was 41 and 36 without
-  new buildings, 59 and 31 without the warriors' guild, and 61 to 71 won and 19 to 24 lost with one branch only.
+- The last two points do not come from the guards. In 100 games for each row without that rule, with computers that
+  decided a little differently, it was 41 and 36 without new buildings, 59 and 31 without the warriors' guild, and 61 to
+  71 won and 19 to 24 lost with one branch only.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -496,8 +497,8 @@ or if a building may take 12 turns to pay for itself.
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
 
-Since the guards of nobody grow stronger with time, whoever waits too long before they attack them falls behind. 400
-games in each world, against somebody who does what stands in the second column:
+The guards of nobody grow stronger with time, so it should not pay to wait long before an attack on them. It does not. 400
+games in each world with that rule, against somebody who does what stands in the second column:
 
 | Attacks guards of nobody when it is | against | won and lost, First Steps | in random worlds |
 |---|---|---|---|
