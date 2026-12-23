@@ -290,6 +290,42 @@ public class LargeCreatureTests
         Assert.Equal(!braces, events.Any(one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact } hit && battle.SquadOf(hit.Figure).Unit == spears));
     }
 
+    /// <summary>
+    /// Light troops only feed it, so they go for its friends while there are any, though it does more harm for its health than those.
+    /// Heavy troops go for it, and once it is alone, everybody does.
+    /// </summary>
+    [Fact]
+    public void Captains_do_not_feed_light_troops_to_a_giant()
+    {
+        UnitDef giant = Giant with { Health = 12_000 };
+        UnitDef light = Footmen with { Id = "test:light", Health = 1000, Melee = Footmen.Melee with { Attack = 100 } };
+        UnitDef heavy = light with { Id = "test:heavy", Health = 5000 };
+        foreach (BattlePlan plan in BattlePlan.All)
+        {
+            Assert.Equal(2, Goal(light, plan, giant, heavy));
+            Assert.Equal(1, Goal(light, plan with { MindsSwings = false }, giant, heavy));
+            Assert.Equal(1, Goal(heavy, plan, giant, heavy));
+            Assert.Equal(1, Goal(light, plan, giant));
+        }
+    }
+
+    /// <summary>Of two who do as much harm for as much health it goes for the squad and not for the single fighter.</summary>
+    [Fact]
+    public void Captains_send_a_giant_where_many_light_enemies_stand()
+    {
+        UnitDef many = Footmen with { Health = 2000, Melee = Footmen.Melee with { Attack = 100 } };
+        UnitDef one = many with { Id = "test:one", Figures = 1, Health = 12_000, Melee = Footmen.Melee with { Attack = 600 } };
+        Assert.All(BattlePlan.All, plan => Assert.Equal((2, 1), (Goal(Giant, plan, one, many), Goal(Giant, plan, many, one))));
+    }
+
+    /// <summary>For whom a captain sends a squad who is just as far away from each of the enemies.</summary>
+    private static int Goal(UnitDef unit, BattlePlan plan, params UnitDef[] enemies)
+    {
+        Battle battle = LeadByHandTests.Start([unit], enemies, [At(12, 13), .. enemies.Select((_, index) => At(18, 10 + (6 * index)))]);
+        new BattleAi(Battle.Attacker, plan: plan).Act(battle);
+        return battle.Squads[0].Order.Kind == OrderKind.Attack ? battle.Squads[0].Order.TargetSquad : -1;
+    }
+
     /// <summary>CI runs this on Windows and Linux. The number changes with the rules for large creatures, and with those for everybody.</summary>
     [Fact]
     public void Every_machine_computes_the_same_battle_with_a_giant()

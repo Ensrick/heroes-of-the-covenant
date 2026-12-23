@@ -3,49 +3,50 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <summary>
-/// What captains know about large creatures whose swings hit several at once: that those do more harm than one blow says, that light
-/// troops who come one after the other only feed them, and that their own belong where the enemy stands close together.
+/// What captains know about large creatures whose swings hit several at once. Light troops only feed them, so they go for somebody
+/// else while there is anybody. Archers and heavy troops can bring one down, but that takes so long that its friends come first.
+/// The own ones do the most where many light enemies stand close together. `giants 1000 captains` measures what that is worth:
+/// captains who went for such a creature sooner, because it does so much harm, lost more battles.
 /// </summary>
 internal static class SwingSense
 {
-    /// <summary>Somebody is worn down by a creature that takes this share of their health with one blow. Heavy troops and archers are not.</summary>
+    /// <summary>Somebody is worn down by a creature that takes this share of their health with one blow. Heavy troops are not.</summary>
     private const int FewBlows = 4000;
 
-    /// <summary>Light troops like it this much less to go for such a creature before enough of their side do.</summary>
-    private const int Alone = 3000;
+    /// <summary>How much it counts to go for such a creature, for those whom it wears down and for everybody else.</summary>
+    private const int ForLightTroops = 2100;
+    private const int ForOthers = 7000;
 
     /// <summary>Enemies who are this close to the middle of a squad stand together with it.</summary>
     private const int Together = 2 * BattlePoint.Tile;
 
-    /// <summary>The same as <see cref="Battle.HarmOf"/>, with everybody whom a wide swing hits.</summary>
-    public static long HarmOf(Battle battle, BattleSquad squad, bool shoots)
-    {
-        long harm = Battle.HarmOf(squad, shoots);
-        return shoots || squad.Unit.Melee.Sweep is null ? harm : harm * battle.WhomASwingHits(squad.Unit) / FixedMath.Whole;
-    }
+    /// <summary>One in so many of those who stand together with an enemy counts as much as that enemy.</summary>
+    private const int Neighbours = 3;
 
     /// <summary>How much good it does to go for an enemy, with the swings of both in mind.</summary>
     /// <param name="score">How much it does without them.</param>
-    /// <param name="after">What the others of the side who go for that enemy are worth.</param>
-    public static long Weigh(Battle battle, BattleSquad squad, BattleSquad enemy, bool shoots, long after, long score, int minds)
+    public static long Weigh(Battle battle, BattleSquad squad, BattleSquad enemy, bool shoots, long score)
     {
-        long more = enemy.Unit.Melee.Sweep is null ? score : score * battle.WhomASwingHits(enemy.Unit) / FixedMath.Whole;
-        score = enemy.Unit.Melee.Sweep is not null && (minds & 128) != 0 ? score * 7 / 10 : score;
-        if (shoots)
+        if (!shoots && squad.Unit.Melee.Sweep is { } sweep)
         {
-            return (minds & 16) != 0 ? more : score;
+            int others = 0;
+            foreach (BattleSquad close in battle.Squads)
+            {
+                if (close.Side == enemy.Side && close.IsActive && Battle.IsMuchHeavier(squad, close))
+                {
+                    others += close.FigureList.Count(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Centre) <= (long)Together * Together);
+                }
+            }
+
+            score = score * (FixedMath.Whole + (Math.Clamp(others - 1, 0, sweep.Targets - 1) * sweep.Share / Neighbours)) / FixedMath.Whole;
         }
 
-        if ((minds & (8 | 64)) != 0 && squad.Unit.Melee.Sweep is { } sweep)
+        if (enemy.Unit.Melee.Sweep is null)
         {
-            int close = battle.Squads.Where(other => other.Side == enemy.Side && other.IsActive && Battle.IsMuchHeavier(squad, other))
-                .Sum(other => other.Figures.Count(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Centre) <= (long)Together * Together));
-            score = score * (FixedMath.Whole + (Math.Clamp(close - 1, 0, sweep.Targets - 1) * sweep.Share / ((minds & 64) != 0 ? 3 : 1))) / FixedMath.Whole;
+            return score;
         }
 
-        bool isFodder = enemy.Unit.Melee.Sweep is not null && Battle.IsMuchHeavier(enemy, squad)
-            && battle.BlowOf(enemy, squad) * (long)FixedMath.Whole >= (long)squad.MaximumHealth * FewBlows;
-        score = !isFodder && (minds & 32) != 0 ? more : score;
-        return isFodder && (minds & 6) != 0 && ((minds & 4) != 0 || after + squad.Strength < enemy.Strength) ? score * Alone / FixedMath.Whole : score;
+        bool isWornDown = !shoots && Battle.IsMuchHeavier(enemy, squad) && battle.BlowOf(enemy, squad) * (long)FixedMath.Whole >= (long)squad.MaximumHealth * FewBlows;
+        return score * (isWornDown ? ForLightTroops : ForOthers) / FixedMath.Whole;
     }
 }

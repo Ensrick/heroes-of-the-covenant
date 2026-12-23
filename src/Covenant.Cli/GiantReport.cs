@@ -69,11 +69,7 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
 
         if (IsWanted("captains"))
         {
-            foreach (string part in parts.Where(part => part.StartsWith("v=", StringComparison.Ordinal)))
-            {
-                Console.WriteLine(part);
-                PrintCaptains(battles, int.Parse(part[2..], System.Globalization.CultureInfo.InvariantCulture));
-            }
+            PrintCaptains(battles);
         }
 
         if (IsWanted("time"))
@@ -239,13 +235,13 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
     }
 
     /// <summary>The same battles once with captains who know what wide swings do, and once with captains who do not. The other side always has the usual ones.</summary>
-    private void PrintCaptains(int battles, int variant)
+    private void PrintCaptains(int battles)
     {
         Console.WriteLine($"How often the side wins whose captain minds wide swings, and one who does not, and by how much more health it keeps, from {battles} battles each. In percent.");
         Console.WriteLine($"{"who has a large creature",-28} |{"minds",8}{"",8} |{"does not",8}{"",8} |{"difference",12}");
         foreach ((string name, bool ours, bool theirs) in ((string, bool, bool)[])[("only the others", false, true), ("only this side", true, false), ("both", true, true)])
         {
-            (int Won, long Kept)[][] results = [.. ((int[])[variant, 0]).Select(minds => Play(battles, ours, theirs, minds))];
+            (int Won, long Kept)[][] results = [.. ((bool[])[true, false]).Select(minds => Play(battles, ours, theirs, minds))];
             double[] differences = [.. results[0].Zip(results[1], (one, other) => (one.Kept - other.Kept) / 100.0)];
             double mean = differences.Average();
             double error = Math.Sqrt(differences.Average(difference => (difference - mean) * (difference - mean)) / battles);
@@ -255,7 +251,7 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
         Console.WriteLine();
     }
 
-    private (int Won, long Kept)[] Play(int battles, bool haveOurs, bool haveTheirs, int minds)
+    private (int Won, long Kept)[] Play(int battles, bool haveOurs, bool haveTheirs, bool minds)
     {
         (int, long)[] results = new (int, long)[battles];
         Parallel.For(0, battles, Threads, number =>

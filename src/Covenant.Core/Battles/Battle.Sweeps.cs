@@ -82,7 +82,7 @@ public sealed partial class Battle
     }
 
     /// <summary>See <see cref="PointValue.WhomASwingHits"/>.</summary>
-    internal int WhomASwingHits(UnitDef unit) => PointValue.WhomASwingHits(_rules, unit);
+    private int WhomASwingHits(UnitDef unit) => PointValue.WhomASwingHits(_rules, unit);
 
     /// <summary>What a blow of one squad that lands does to somebody of another one, after armour and defence.</summary>
     internal int BlowOf(BattleSquad squad, BattleSquad others) => Combat.ExpectedDamage(_rules, squad.MeleeAttack, squad.Unit.Melee.Offence, squad.Unit, others.Unit, others.Armour);

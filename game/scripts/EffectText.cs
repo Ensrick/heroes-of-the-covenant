@@ -36,7 +36,7 @@ internal static class EffectText
                 + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : unit.Armour > 0 ? $" and {unit.Armour} armour" : " and no armour")),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
-            (unit.Melee.Sweep is not null, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, the others with {unit.Melee.Sweep?.Share / 100}% of that"),
+            (unit.Melee.Sweep is not null, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
             (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots{each}: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"
                 + Offence(unit.Ranged?.Offence ?? 0)),
             (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),

@@ -49,7 +49,7 @@ internal sealed partial class SmokeTest
         Check(!battle.IsOver && giant.Crash is { Left: > 0 }, "a giant who is hemmed in breaks out");
         await Photograph("giant-leans-into-it");
         int left = giant.Crash!.Left;
-        await RunUntil(view, () => battle.IsOver || giant.Crash.Left < left * 6 / 10);
+        await RunUntil(view, () => battle.IsOver || giant.Crash.Left < left * 3 / 10);
         await Photograph("giant-crashes-through");
         Settings.BattleSpeed = before;
         await RunUntil(view, () => battle.IsOver);
