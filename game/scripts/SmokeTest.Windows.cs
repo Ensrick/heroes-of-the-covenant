@@ -149,7 +149,7 @@ internal sealed partial class SmokeTest
     {
         Rect2 window = main.Dialog.Panel.GetGlobalRect();
         Rect2[] others = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
-        Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(window.Intersects), $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
+        Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(other => window.Intersects(other)), $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
