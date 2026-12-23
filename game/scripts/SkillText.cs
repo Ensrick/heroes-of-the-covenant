@@ -1,0 +1,94 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Game;
+
+/// <summary>Says in words what champions know, and what they could learn next.</summary>
+internal static class SkillText
+{
+    /// <summary>Like "Archery 2, Logistics 1". Empty when nobody among them knows anything.</summary>
+    public static string Listed(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
+        string.Join(", ", campaign.SkillsOf(squads).Select(known => $"{known.Skill.Name} {known.Rank}"));
+
+    /// <summary>What a champion is best at and what else they know, on two lines. Empty for everybody else.</summary>
+    public static string About(CampaignView campaign, Squad squad)
+    {
+        string[] lines =
+        [
+            squad.Specialization is { } own ? $"Specialization: {campaign.Content.Skills[own].Name}" : string.Empty,
+            Listed(campaign, [squad]) is { Length: > 0 } skills ? $"Skills: {skills}" : string.Empty,
+        ];
+        return string.Join('\n', lines.Where(line => line.Length > 0));
+    }
+
+    /// <summary>What the skills of an army do, one line each. What helps champions alone has a line for each of them who knows it.</summary>
+    public static IEnumerable<string> Explain(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
+        from known in campaign.SkillsOf(squads)
+        from champion in squads
+        where known.Skill.Bearer is null ? champion.Id == known.Champion : campaign.RankOf(champion, known.Skill.Id) > 0
+        let rank = campaign.RankOf(champion, known.Skill.Id)
+        select $"{known.Skill.Name} {rank} ({campaign.Content.Units[champion.Unit].Name}): {EffectText.EffectOf(known.Skill, rank, " for them alone")}";
+
+    /// <summary>
+    /// The next rank of a skill, as it stands on a button: its name, what it adds, and for whom or instead of what. If somebody
+    /// else in the army knows as much already, the last line says that, because the army would gain nothing.
+    /// </summary>
+    public static string Offer(CampaignView campaign, Army army, Squad champion, SkillDef skill)
+    {
+        GameContent content = campaign.Content;
+        int rank = campaign.RankOf(champion, skill.Id);
+        string own = champion.Specialization == skill.Id ? " (specialization)" : string.Empty;
+        if (rank == campaign.HighestRankOf(champion, skill.Id))
+        {
+            return $"{skill.Name} {rank}{own}\nnothing more to learn";
+        }
+
+        string more = rank > 0 ? "another " : string.Empty;
+        string alone = $"for the {content.Units[champion.Unit].Name} alone";
+        int healing = content.Rules.HealingPerTurn + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
+        int march = campaign.FullMovement(army.Squads);
+        (bool IsPresent, string Effect, string Compared)[] all =
+        [
+            (skill.Bearer is not null, more + EffectText.Describe(skill.Bearer), alone),
+            (skill.Army is not null, more + EffectText.Describe(skill.Army), WhomItHelps()),
+            (skill.March > 0, $"{more}{Tiles(skill.March)} tiles farther per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
+            (skill.Healing > 0, $"{(rank > 0 ? $"another {skill.Healing / 100}%" : $"{skill.Healing / 100}% more")} health per turn", $"{(healing + skill.Healing) / 100}% instead of {healing / 100}%"),
+            (skill.Sight > 0, $"sees {more}{Tiles(skill.Sight)} tiles farther", "than before"),
+            (skill.Loot > 0, $"finds {more}{skill.Loot / 100}% more gold", "in places that you take"),
+            (skill.Mana > 0, $"{more}+{skill.Mana} mana", alone),
+        ];
+        (bool IsPresent, string Effect, string Compared)[] effects = [.. all.Where(effect => effect.IsPresent)];
+        Squad? other = skill.Bearer is not null ? null : army.Squads.Find(squad => squad.Id != champion.Id && campaign.RankOf(squad, skill.Id) > rank);
+        string[] lines = other is not null ? [effects[0].Effect, $"the {content.Units[other.Unit].Name} here knows it already"]
+            : effects.Length == 1 ? [effects[0].Effect, effects[0].Compared]
+            : [.. effects.Select(effect => effect.Effect)];
+        return $"{skill.Name} {rank + 1}{own}\n{string.Join('\n', lines)}";
+
+        string WhomItHelps()
+        {
+            // More armour than all of it helps nobody.
+            IReadOnlyList<IBenefit> known = campaign.BenefitsOf(army.Squads);
+            int helped = army.Squads.Count(squad =>
+                (skill.Shoots is null || skill.Shoots == content.Units[squad.Unit].Ranged is not null)
+                && (skill.Army != new SquadChange(Armour: skill.Army!.Armour)
+                    || content.Units[squad.Unit].Armour + campaign.ChangesFor(squad, known, army.Owner).Sum(change => change.Armour) < Combat.MostArmour));
+            return helped == 0 ? "for nobody in this army"
+                : skill.Shoots is not { } shoots ? "for the whole army"
+                : $"for {helped} of {army.Squads.Count} squads, which {(shoots ? "can" : "cannot")} shoot";
+        }
+    }
+
+    /// <summary>The whole sentence about a skill, for the explanation of its button.</summary>
+    public static string Explain(CampaignView campaign, Squad champion, SkillDef skill)
+    {
+        int rank = campaign.RankOf(champion, skill.Id);
+        int next = Math.Min(rank + 1, campaign.HighestRankOf(champion, skill.Id));
+        string about = $"{skill.Name} {next}: {EffectText.EffectOf(skill, next, " for them alone")}";
+        return champion.Specialization == skill.Id ? $"{about}\nOnly their specialization has a rank {campaign.Content.Rules.Skills.OwnRanks}." : about;
+    }
+
+    /// <summary>So many tiles of open ground.</summary>
+    private static int Tiles(int movement) => movement / Torus.StraightStep;
+}

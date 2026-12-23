@@ -11,7 +11,7 @@ public class ArtifactTests
 {
     private const string Banner = "base:war-banner";
 
-    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GameContent Content = TestContent.WithoutSkills;
     private static readonly GridPoint Cave = new(8, 4);
 
     /// <summary>

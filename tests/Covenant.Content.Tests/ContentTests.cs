@@ -98,6 +98,19 @@ public sealed class ContentTests : IDisposable
     [InlineData("elements.json", "[{", "elements.json")]
     [InlineData("artifacts.json", """[{ "id": "mod:stone", "name": "Stone" }]""", "mod:stone: does nothing")]
     [InlineData("artifacts.json", """[{ "id": "mod:plate", "name": "Plate", "bearer": { "armour": 900 } }]""", "bearer.armour is 900, outside")]
+    [InlineData("artifacts.json", """[{ "id": "mod:string", "name": "String", "shoots": true, "march": 100 }]""", "mod:string: 'shoots' says whom 'army' is for, and there is no 'army'.")]
+    [InlineData("skills.json", """[{ "id": "mod:cooking", "name": "Cooking", "loot": 0 }]""", "mod:cooking: does nothing")]
+    [InlineData("skills.json", """[{ "id": "Cooking", "name": "Cooking", "march": 100 }]""", "must look like 'pack:name'")]
+    [InlineData("skills.json", """[{ "id": "mod:cooking", "name": "Cooking", "heals": 100 }]""", "heals")]
+    [InlineData("skills.json", """[{ "id": "mod:drill", "name": "Drill", "shoots": false, "bearer": { "armour": 5 } }]""", "mod:drill: 'shoots' says whom 'army' is for, and there is no 'army'.")]
+    [InlineData(
+        "skills.json",
+        """[{ "id": "mod:haste", "name": "Haste", "army": { "armour": 900 }, "march": 2000, "sight": -1, "healing": 20000, "loot": 10001 }]""",
+        "mod:haste: army.armour is 900, outside",
+        "mod:haste: march is 2000, outside",
+        "mod:haste: sight is -1, outside",
+        "mod:haste: healing is 20000, outside",
+        "mod:haste: loot is 10001, outside")]
     [InlineData("elements.json", "[null]", "$[0] must not be null")]
     [InlineData("faiths.json", """[{ "id": "mod:one", "name": "One", "elements": ["base:life"] }]""", "joins two elements, not 1")]
     [InlineData("faiths.json", """[{ "id": "mod:moon", "name": "Moon", "elements": ["mod:moon", "mod:moon"] }]""", "unknown element 'mod:moon'")]
@@ -281,8 +294,11 @@ public sealed class ContentTests : IDisposable
     [InlineData("food.followers", 0, "rules: food.followers is 0, outside")]
     [InlineData("trade.foodPrice", 12000, "rules: trade.foodPrice is 12000, outside")]
     [InlineData("trade.foodPrice", 0, "rules: trade.foodPrice is 0, outside")]
+    [InlineData("skills.ranks", 0, "rules: skills.ranks is 0, outside")]
+    [InlineData("skills.ownRanks", 1, "rules: skills.ownRanks is 1, outside")]
+    [InlineData("opponent.skillLoot", -5, "rules: opponent.skillLoot is -5, outside")]
     [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
-    public void Rules_of_food_make_sense(string number, int value, string expected)
+    public void Rules_with_a_number_that_makes_no_sense_are_refused(string number, int value, string expected)
     {
         JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!;
         string[] way = number.Split('.');

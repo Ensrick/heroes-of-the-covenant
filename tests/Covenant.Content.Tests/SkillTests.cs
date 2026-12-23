@@ -61,13 +61,13 @@ public class SkillTests
     {
         string[] units = [Captain, "base:rogue", "base:armoured-archer", "base:mounted-archer", "base:heavy-infantry", "base:light-cavalry"];
         Campaign campaign = Start([.. units.Select(unit => new SquadSpec(unit))]);
-        Teach(campaign.State.Armies[0].Squads[1], null);
-        Teach(campaign.State.Armies[0].Squads[0], null);
+        Teach(campaign.State.Armies[0].Squads[1], Healing);
+        Teach(campaign.State.Armies[0].Squads[0], Healing);
         BattleSquad[] normal = InBattle(campaign);
 
         campaign = Start([.. units.Select(unit => new SquadSpec(unit))]);
-        Teach(campaign.State.Armies[0].Squads[1], null);
-        Teach(campaign.State.Armies[0].Squads[0], Archery, Protection);
+        Teach(campaign.State.Armies[0].Squads[1], Healing);
+        Teach(campaign.State.Armies[0].Squads[0], Healing, Archery, Protection);
         BattleSquad[] taught = InBattle(campaign);
         Assert.Equal(units.Length, taught.Length);
         foreach ((BattleSquad with, BattleSquad without) in taught.Zip(normal))
@@ -206,7 +206,7 @@ public class SkillTests
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [new SquadSpec(Captain)] }, map.Starts[1]] }).StartCampaign(Content, 1, humanStart: 0);
         campaign.State.Players[0].Gold = 10_000;
         Site town = campaign.State.Sites[0];
-        UnitDef hero = campaign.RecruitsAt(town).First(unit => unit.District is not null);
+        UnitDef hero = campaign.RecruitsAt(town).First(unit => unit.District is not null && unit.Id != "base:mage");
         town.Buildings.AddRange(Content.Buildings.Values.Where(building => building.District == hero.District).Select(building => building.Id).Except(town.Buildings));
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, hero.Id)).IsDone);
         CampaignTests.PlayRound(campaign);
@@ -366,7 +366,7 @@ public class SkillTests
 
     private static MapSite Lair(int loot, string? guard) => new("camp", "base:bandit-camp", "Camp", Camp.X, Camp.Y, loot, guard is null ? [] : [new SquadSpec(guard)]);
 
-    private static void Teach(Squad champion, string? own, params string[] learned)
+    private static void Teach(Squad champion, string own, params string[] learned)
     {
         champion.Specialization = own;
         champion.Skills.Clear();

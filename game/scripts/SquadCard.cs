@@ -6,7 +6,8 @@ namespace Covenant.Game;
 /// <param name="Figures">How many are left, or 0 for somebody who is always alone.</param>
 /// <param name="Health">From 0 to 1. Whoever has none left has fallen.</param>
 /// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
-internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
+/// <param name="CanLearn">Whether it is a champion whom the player can teach something now.</param>
+internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord, bool CanLearn = false);
 
 /// <summary>
 /// A squad: what it looks like, how many figures it has left and how well they are. In an army it stays down while the squad
@@ -46,7 +47,22 @@ internal sealed partial class SquadCard : Button
             box.SetCornerRadiusAll(3);
             AddThemeStyleboxOverride(state, box);
         }
+
+        GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click && Learn is { } learn && _squad.CanLearn && Plus.HasPoint(click.Position))
+            {
+                AcceptEvent();
+                learn();
+            }
+        };
     }
+
+    /// <summary>What a click on the plus does, which shows while <see cref="SquadState.CanLearn"/>. Everywhere else the card stays what it is.</summary>
+    public Action? Learn { get; init; }
+
+    /// <summary>Where the plus is, with a little around it, so that nobody has to aim.</summary>
+    public Rect2 Plus => new Rect2(PlusAt, Vector2.Zero).Grow(13);
 
     /// <summary>Whether letters and signs become larger together with the card.</summary>
     public bool IsGrowing { get; init; }
@@ -102,6 +118,11 @@ internal sealed partial class SquadCard : Button
             Write($"{_squad.Figures}", new Vector2(inside.Position.X, inside.End.Y - bars - (4 * scale)), HorizontalAlignment.Left, Colors.White, scale);
         }
 
+        if (_squad.CanLearn)
+        {
+            DrawPlus(this, PlusAt, 1.1f);
+        }
+
         if (_squad.Level > 1)
         {
             Write($"{_squad.Level}", new Vector2(inside.Position.X, inside.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
@@ -115,6 +136,18 @@ internal sealed partial class SquadCard : Button
             DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f * scale))], Colors.Black);
             DrawColoredPolygon([.. Crown.Select(point => foot + ((new Vector2(0, -1) + point) * scale))], Gold);
         }
+    }
+
+    /// <summary>In the lower left corner, where others have the number of their figures. Champions are always alone.</summary>
+    private Vector2 PlusAt => new(Inset + 8, Size.Y - Inset - (_squad.Mana is null ? 5 : 9) - 10);
+
+    /// <summary>The sign for somebody who can learn something.</summary>
+    public static void DrawPlus(CanvasItem on, Vector2 at, float scale)
+    {
+        on.DrawCircle(at, 7.5f * scale, Colors.Black, antialiased: true);
+        on.DrawCircle(at, 6.5f * scale, Gold, antialiased: true);
+        on.DrawLine(at - new Vector2(4 * scale, 0), at + new Vector2(4 * scale, 0), Colors.Black, 2.2f * scale);
+        on.DrawLine(at - new Vector2(0, 4 * scale), at + new Vector2(0, 4 * scale), Colors.Black, 2.2f * scale);
     }
 
     /// <summary>The colour of a bar for so much health, from 0 to 1.</summary>

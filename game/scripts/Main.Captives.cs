@@ -14,14 +14,14 @@ public partial class Main
     {
         UnitDef unit = _session.Content.Units[freed.Unit];
         string where = freed.Position == LairOf(freed).Position ? "They join your army." : "Your army is full, so they form a new one beside it.";
-        return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}. {where}";
+        return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}.{OwnSkillOf(freed.Squad)} {where}";
     });
 
     /// <summary>Their card, above those of the squads that have fought, because nobody expects it.</summary>
     private IEnumerable<Control> CardsOfCaptives(CommandResult result) => FreedIn(result).Select(freed =>
     {
         Squad squad = _session.View.FindArmy(freed.Army)!.Squads.Single(squad => squad.Id == freed.Squad);
-        string hint = Explain(_session.Content.Units[squad.Unit], squad.Level, freed.Player, _session.View.NeedsOf(freed.Player, squad));
+        string hint = Explain(_session.Content.Units[squad.Unit], squad.Level, freed.Player, _session.View.NeedsOf(freed.Player, squad), skills: SkillText.About(_session.View, squad));
         return Fighters.Show("Freed, and on your side now", [(StateOf(squad, freed.Player), hint)]);
     });
 

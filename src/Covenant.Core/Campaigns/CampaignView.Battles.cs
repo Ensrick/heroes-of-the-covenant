@@ -36,7 +36,7 @@ public partial class CampaignView
 
     /// <summary>What is different about a squad from the start to the end of a battle.</summary>
     /// <param name="benefits">What helps those with whom it fights, see <see cref="BenefitsOf"/>.</param>
-    internal IReadOnlyList<SquadChange> ChangesFor(Squad squad, IReadOnlyList<IBenefit> benefits, int owner) =>
+    public IReadOnlyList<SquadChange> ChangesFor(Squad squad, IReadOnlyList<IBenefit> benefits, int owner) =>
     [
         .. benefits.Where(benefit => benefit.Shoots is null || benefit.Shoots == Content.Units[squad.Unit].Ranged is not null).Select(benefit => benefit.Army).OfType<SquadChange>(),
         .. BenefitsOf([squad]).Select(benefit => benefit.Bearer).OfType<SquadChange>(),
