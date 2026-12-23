@@ -131,20 +131,20 @@ makes a difference of 20:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 186 | 185 | 29 |
-| Celtic | Norse | 189 | 177 | 34 |
-| medieval European | Norse | 194 | 177 | 29 |
-| three picks of dwarves | three of humans | 161 | 204 | 35 |
-| three picks of elves | three of humans | 172 | 196 | 32 |
-| three picks of dwarves | one of each race | 186 | 192 | 22 |
-| three picks of elves | one of each race | 208 | 162 | 30 |
-| three picks of humans | one of each race | 188 | 185 | 27 |
+| Celtic | medieval European | 181 | 188 | 31 |
+| Celtic | Norse | 191 | 174 | 35 |
+| medieval European | Norse | 198 | 172 | 30 |
+| three picks of dwarves | three of humans | 159 | 204 | 37 |
+| three picks of elves | three of humans | 173 | 198 | 29 |
+| three picks of dwarves | one of each race | 188 | 190 | 22 |
+| three picks of elves | one of each race | 207 | 163 | 30 |
+| three picks of humans | one of each race | 188 | 184 | 28 |
 
 - No culture is better than the others by more than chance allows. The rows of the cultures contain the creatures that
   follow only some of them, and the branches of troops that some of them prefer, too.
 - Three picks of dwarves win 44% of the decided games against three of humans. Chance makes such a difference in one of
-  forty rows, and in the last report the same row was even, so this one needs a second look when races change again.
-- Three picks of one race win 582 of these 1,200 games against one of each, and lose 539. In 900 games before the guards
+  fifty rows, and in the last report the same row was even, so this one needs a second look when races change again.
+- Three picks of one race win 583 of these 1,200 games against one of each, and lose 537. In 900 games before the guards
   of nobody [grew stronger](#how-dangerous-the-wilderness-stays) it was 429 and 366, and 485 and 295 while the computer
   drew one of all versions of its troops at once. A people of three races has three versions of every conventional type,
   so fewer creatures and heroes joined it. Now it draws the race first.
@@ -166,12 +166,11 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 - A whole army, drawn from all nine types, is 1.3% better if its infantry has shields. These numbers come from 800
   battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
-- In whole campaigns it is the other way round. `peoples 400` lets Order and Chaos take turns in who has shields, because
-  nobody can meet their own people. Whoever has them wins 169 games and loses 197, and 34 stay open. That is 46% of the
-  decided games, and chance often makes it 47%.
+- In whole campaigns both are even. `peoples` lets Order and Chaos take turns in who has shields, because nobody can meet
+  their own people. In 1,600 games whoever has them wins 753 and loses 717, and 130 stay open. In the first 400 of them
+  it is 168 and 200, so 400 are too few to judge by.
 - One point more or less damage changes little. With 13% less damage of blows an army behind shields is 1.6% better,
-  with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So both reports would have to agree before
-  anybody changes the 15%.
+  with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So there is no reason to change the 15%.
 - The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
 
 ## Spells
