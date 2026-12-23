@@ -11,9 +11,9 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 
 - Every player has a capital, which can grow farther than any other town. Other towns can be conquered, but do not grow
   as far.
-- You build in towns, and it takes time. Each town has a picture of its own, in which you build and see what stands
-  there. Every [district](#districts) has its place in the picture and fills with houses once it is built. Whatever is
-  bought there can be seen. Culture, faith and what the land yields change how a town looks.
+- You build in towns, and it [takes time](#building-takes-time). Each town has a picture of its own, in which you build
+  and see what stands there. Every [district](#districts) has its place in the picture and fills with houses once it is
+  built. Whatever is bought there can be seen. Culture, faith and what the land yields change how a town looks.
 - One visit gives access to all that is finished.
 - Great Temples are the only such buildings outside of a town. Towns, villages, lairs and the places where raw goods
   come from are places of their own on the map.
@@ -32,23 +32,24 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
   there. The districts with the most buildings have the largest lots, in the front row. Each kind of district has
   buildings of its own, larger ones for higher tiers. The whole town is in sight at once.
-- A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold or
-  for the next turn, and a dark one for the building that it extends.
+- A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold,
+  and a dark one for the building that it extends. Where something is being built, a small sign says for how long.
 - A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and why it
   has to wait. Where nothing is missing, one more click on the same plot builds, like the button in the list beside the
   picture. Two clicks without a pause build nothing, because nobody can read the price that fast. The mouse on a plot
   lights up its button in the list, and the other way round. Whatever stands there explains itself while the mouse rests
   on it.
-- In the list, every building has a card with its name, its price and one short line about what it does for you, made from
-  the content and from the town as it is now. One that trains troops names them, and shows the picture of the first. One
-  where followers work says what it brings right now and what every new worker adds, like "+8 gold per turn now, +2 for
-  every new worker", and one that stands what its workers make. Others say how many levels, guards, spells or how much
-  mana come with them, and one that does nothing by itself what it is needed for.
+- In the list, every building has a card with its name, its price and one short line about what it does for you, made
+  from the content and from the town as it is now. One that trains troops names them, and shows the picture of the
+  first. One where followers work says what it would bring at once and what every new worker adds, like "+8 gold per
+  turn, +2 for every new worker", on top of what is being built already, and one that stands what its workers make.
+  Others say how many levels, guards, spells or how much mana come with them, and one that does nothing by itself what
+  it is needed for.
 - A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. Where
   another town has the same library or mages' tower, it says that you have its spells and its mana already.
-- What stands is green with a check mark, and what can be built now has a gilt frame. Whatever waits for gold or for the
-  next turn is duller, with a price in red if there is too little gold. What needs another building is dark and says
-  which, but it can be read as well as the others, so that the player can plan.
+- What stands is green with a check mark, and what can be built now has a gilt frame. Whatever is being built is duller,
+  and so is what waits for gold, with its price in red. What needs another building is dark and says which, but it can
+  be read as well as the others, so that the player can plan.
 - The first time that you look into a town it shows the district whose next building brings the most gold right now, with
   goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
   the price. After that the town shows the district that it showed last, until you begin or load another game.
@@ -107,6 +108,96 @@ the squad needs and what the culture and the races of its side change.
   the buildings have moved to the town. Until that is decided, the creatures of the mages' guild come there, see
   [Guilds](#guilds).
 
+## Building takes time
+
+**Decided**, in the words of the designer:
+
+> Buildings should take a number of turns to build. Depending on the value of the building, it takes longer for
+> construction to complete. Small upgrades only taking 1 or 2 turns, initial structures, new to the district like building
+> a temple, or a primary structure taking 3-5 turns. Big upgrades to them like tier 2 and 3 take even longer. Basically,
+> the more important and larger the structure, the longer it takes. Late game things which we haven't covered yet take the
+> longest.
+
+A little later the designer added:
+
+> And multiple can be built at the same time if you have the resources, no build limit
+
+**Provisional**
+
+- A building is paid for when it begins. One that takes 3 turns stands when the third turn after that begins, right after
+  the places of its owner have paid. From then on it does whatever it does: followers come to work in it, troops can join,
+  there is room for guards, casters have its mana, smiths work, and the picture shows it. Nothing of that comes sooner,
+  and nobody walks to a workplace that is not there yet.
+- What extends another building can begin only when that one stands.
+- Whoever takes a place gets what is being built there, and it goes on. Nobody else can see it from outside.
+- A building can be called off. In the turn in which it began all of the gold comes back, and later
+  50% of it. Whoever took the place and did not pay for it gets nothing.
+- Villages follow the same rules. The step from a village to a town takes 12 turns, longer than any building, because it
+  is the largest thing that can be built so far. Until then the village goes on as it is.
+- An upgrade that costs at least twice as much as what it extends never takes fewer turns than that. The game refuses
+  content in which one does, or in which something takes no turns or more than 20.
+- Every card says how many turns a building takes beside its price, like "75 gold, 3 turns", also the card of one that
+  still waits for another. While it is being built, its card, a small sign on its plot and a line below the name of the
+  town say how long it still takes. One more click on it asks whether to call it off.
+- The list at the left of the map has a line for every place where something is being built, with all of it and when it
+  stands. When something is finished, the news of the turn says so, and a click leads to it.
+- That list only asks the player to build where nothing is under way and there is gold for something. A right-click puts
+  that away until something new stands there. Without a limit, somebody with gold could always build one more thing, so
+  anything more would never leave the list.
+
+| District | Building | Tier | Gold | Turns | Why |
+|---|---|---|---|---|---|
+| Warriors' guild | Barracks | 1 | 75 | 3 | the first of the guild, with the first foot soldiers |
+| | Light armoury | 2 | 75 | 2 | a small step: javelins for people who fight already |
+| | Heavy armoury | 3 | 150 | 6 | a large step: the heavy infantry |
+| | Stables | 1 | 75 | 3 | the first of the riders |
+| | Coursers | 2 | 75 | 2 | a small step: other horses in the same stables |
+| | Destriers | 3 | 150 | 6 | a large step: the heavy cavalry |
+| | Drill ground | 2 | 100 | 2 | little more than a field, for one level |
+| | Weapon masters | 4 | 200 | 9 | the last of the guild, and the dearest of its kind |
+| Thieves' guild | Archery range | 1 | 75 | 3 | the first of the guild, with the first archers |
+| | Archers' armoury | 2 | 75 | 2 | a small step: armour for the same archers |
+| | Rangers' lodge | 3 | 100 | 6 | a large step: the best who shoot |
+| | Practice yard | 2 | 75 | 1 | a yard with targets, and the only thing that is ready in the next turn |
+| | Master archers | 4 | 150 | 8 | the last of the guild |
+| Mages' guild | Mages' tower | 1 | 75 | 4 | the first of the guild, but higher than a barracks, and it brings mana |
+| | Library | 2 | 75 | 3 | the first spells. Nobody should wait long for something new, so it takes no longer than a barracks |
+| | Larger library | 3 | 125 | 6 | a large step: more spells and more mana |
+| | Great library | 5 | 200 | 10 | one of the two largest buildings of a capital, for the last spells |
+| | Summoning circle | 2 | 75 | 3 | the first creature, with the same reason as the library |
+| | Larger circle | 3 | 125 | 6 | a large step: the creature of the faith |
+| | Great circle | 5 | 200 | 10 | the other of the two largest, for the strongest creature |
+| | Tamers | 3 | 75 | 2 | a small house beside the circle, for one level |
+| | Master tamers | 4 | 150 | 8 | the last of its branch |
+| Treasury | Counting house | 1 | 75 | 3 | the first of the district. It pays back what it cost, so nobody should wait long |
+| | Vaults | 2 | 150 | 6 | a large step: half as much again from every worker |
+| | Mint | 4 | 200 | 9 | the last of the district, and the dearest of all industries |
+| Provisions | Market | 1 | 75 | 3 | the first of the district |
+| | Bakers | 2 | 100 | 6 | a large step: twice as much from every worker |
+| | Granary | 4 | 150 | 8 | the last of the district |
+| Brewing | Brewery | 1 | 75 | 3 | the first of the district |
+| | Cellars | 2 | 100 | 6 | a large step, like the bakers |
+| | Great brewery | 4 | 150 | 8 | the last of the district |
+| Smithing | Smithy | 1 | 75 | 3 | the first of the district, and the first smiths |
+| | Weaponsmiths | 2 | 100 | 6 | a large step: twice as much from every worker, and better smiths |
+| | Armourers | 4 | 150 | 8 | the last of the district, with the best smiths |
+| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings |
+| | Shrines | 2 | 100 | 6 | a large step, like the bakers |
+| | Magic workshops | 4 | 150 | 8 | the last of the district |
+| Garrison | Guardhouse | 1 | 50 | 3 | the first of the district, and the cheapest building |
+| | Guards' quarters | 2 | 100 | 6 | a large step: it costs twice as much as the guardhouse and has room for as many again |
+| | Larger quarters | 4 | 150 | 8 | the last of the district |
+
+Small upgrades take 1 or 2 turns, or 3 for the first library and circle, the first of a district 3 to 5, large upgrades
+6, and the last of every branch 8 to 10. A game between equal computer players lasts about 30 turns, and some take 50.
+So everybody sees large upgrades, and the two largest buildings belong to long games.
+[Balance](balance.md#building-takes-time) tells what these numbers change.
+
+**Not built yet**: whatever comes even later in a game, like cities. It will take the longest.
+
+**Open**: if more builders, wood and stone, or a ruler can make something go faster. If something that is almost done
+should be harder to call off.
+
 ## Villages, towns and cities
 
 **Decided**
@@ -130,12 +221,12 @@ workers. The computer lets none of its villages grow.
 
 **Provisional**
 
-- A village can build the first building of every industry, one per turn, and nothing else. It has no guilds, so it still
+- A village can build the first building of every industry and nothing else. It has no guilds, so it still
   recruits whom the guilds of the realm train.
 - Followers who work in a village stay there. All others leave for a town as before, unless the player lets the village
   grow. Then nobody leaves it by themselves, and the player can send more people there.
-- The step counts those who live there and uses up nobody. It costs 1,000 gold, and it is what the place builds in that
-  turn. All buildings stay. What the village made by itself ends, and the town makes what every town does: a crystal
+- The step counts those who live there and uses up nobody. It costs 1,000 gold and [takes 12 turns](#building-takes-time).
+  All buildings stay. What the village made by itself ends, and the town makes what every town does: a crystal
   village that grows brings no crystal of its own any more. The button says what changes.
 - The new town belongs to the people of the player who let it grow, and [keeps them](#captured-towns) whoever takes it. It
   has no guilds yet. So it recruits nobody until it has built one, although the village did.
@@ -175,7 +266,8 @@ workers. The computer lets none of its villages grow.
 
 - Each building has a tier of its own. A town can buy anything up to the highest tier that it has room for, in any order,
   unless the building extends another one. That one belongs to the same district and has a lower tier.
-- A town buys one building per turn, for gold, and it stands at once. Each one stands only once in a town. Nothing
+- A town buys as many buildings at once as there is gold for, and [each takes its time](#building-takes-time). Each one
+  stands only once in a town. Nothing
   destroys it: whoever takes the town gets its buildings too.
 - Capitals and smaller towns begin with barracks and an archery range. That stands in for the basic districts of the
   [usual start](starts.md) until starts can be chosen.
