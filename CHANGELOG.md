@@ -194,6 +194,7 @@ and maps carry their own format versions.
   their army was small. Once their own branch stands, they look for creatures more often.
 - On the easy level, places pay a rival 40% of what they pay you, no longer 70%.
 - Riders of medieval Europeans have 4 more armour instead of 6, so that heavy infantry has the most in every faction.
+- Light infantry has 4% less health and does 3% less damage. It was worth more than it costs, above all with shields.
 
 ### Added
 

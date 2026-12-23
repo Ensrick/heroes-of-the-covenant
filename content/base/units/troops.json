@@ -7,10 +7,10 @@
     "price": 110,
     "needs": { "food": 4, "drink": 4, "armaments": 2 },
     "figures": 6,
-    "health": 1200,
+    "health": 1150,
     "armour": 5,
     "melee": {
-      "attack": 72,
+      "attack": 70,
       "intervalMs": 1150,
       "reach": 700,
       "accuracy": 9000
