@@ -1114,7 +1114,7 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>All of the screen that it covers until it is gone.</summary>
-    private Rect2 RoomOf(BattleEffects.Telling telling)
+    internal Rect2 RoomOf(BattleEffects.Telling telling)
     {
         Vector2 size = ThemeDB.FallbackFont.GetStringSize(telling.Text, fontSize: TellingSize);
         return new Rect2(PlaceOf(telling) - new Vector2(0, TellingSize + Rise), new Vector2(size.X, TellingSize + Rise));
@@ -1526,7 +1526,15 @@ public partial class BattleView : Node2D
         ElementDef element = Session.Content.Elements[cast.Spell.Element];
         _effects.Cast(cast.Spell, element, [.. reached.Select(squad => centres[squad.Index]!.Value)], [.. figures.Select(figure => _actors[figure.Id].At)]);
         string text = EffectText.Done(cast.Spell, Battle.Squads[cast.BySquad], events, healed: figures.Count(figure => figure.Health > _healthBefore[figure.Id]));
-        _effects.Tell(target, middle, text, SpellPainter.GlowOf(element).Lightened(0.35f));
+        TellSpell(target, middle, text, SpellPainter.GlowOf(element).Lightened(0.35f));
+    }
+
+    /// <summary>What a spell has done stands there longer than the damage of a critical hit, so every number that it would cover goes.</summary>
+    internal void TellSpell(BattleSquad target, Vector2 at, string text, Color color)
+    {
+        _effects.Tell(target, at, text, color);
+        Rect2 room = RoomOf(_effects.Tellings.Last());
+        _effects.Forget(spike => RoomOf(spike).Intersects(room));
     }
 
     /// <summary>The last blow has fallen. The field stays for a moment, so that the player sees how it ended.</summary>

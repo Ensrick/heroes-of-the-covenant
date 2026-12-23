@@ -2510,6 +2510,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // In a crowd there is no room for all of them, and then the newest one counts.
         ShowCriticals(12);
         Check(view.Effects.Spikes.Last().Damage == 211, "the damage of the last critical hit shows even if there is no room left for it");
+        int shown = view.Effects.Spikes.Count();
+        view.TellSpell(view.Battle.Squads.Single(squad => squad.Figures.Any(figure => figure.Id == victim)), Vector2.Zero, "Bind: slower for 8 s", Colors.White);
+        Rect2 words = view.RoomOf(view.Effects.Tellings.Last());
+        Check(view.Effects.Spikes.Count() < shown && !view.Effects.Spikes.Any(spike => view.RoomOf(spike).Intersects(words)), "what a spell has done covers no damage of a critical hit");
         Settings.BattleSpeed = before;
 
         void ShowCriticals(int blows)
