@@ -408,19 +408,19 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, Order wins 213 of 400 games and Chaos 151, and 36 are still open on turn 60. Most of the difference is
-  on First Steps, 113 to 70. In random worlds it is 100 to 81. In the rows in which the villages of one side pay
-  nothing, which both have in turn, Order wins 403 of 800 and Chaos 324. So Order is a little stronger. Half of the
-  games between equals end by turn 35, on First Steps and in random worlds.
+- Between equals, with 400 games on each world, Order wins 419 of 800 games and Chaos 309, and 72 are still open on turn
+  60. It is 207 to 154 on First Steps and 212 to 155 in random worlds. That does not come from the map: with the two
+  sides exchanged on First Steps, Order still wins 196 and Chaos 170, and with only their armies exchanged 237 and 137.
+  So Order's people are a little stronger, with their spells, creatures and culture together. Half of these games end by
+  turn 35 or 36.
 - The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
 - A player with the income of the easy level wins 17 of 100 and loses 66, with that of the hard level 73 and 21, and with
   all artifacts 85 and 13.
-- Whoever builds nothing new wins 36 and loses 55. No single district is a waste of gold: without the warriors' guild a
-  player wins 50 and loses 43. The mages' guild is missed the most, 34 and 55.
+- Whoever builds nothing new wins 172 of 400 games and loses 207, so buildings pay off, but not by much. Whoever leaves
+  out the warriors' guild wins 219 and loses 155, so what it sells costs too much, or the computer buys too much of it.
+  Of the others, 100 games each, the mages' guild is missed the most: 34 and 55 without it.
 - Whoever begins with two buildings that belong together, and stays with them, wins 53 to 68 and loses 25 to 44. The
   barracks help the least and the stables the most.
-- Before armies kept their line and 15 prices changed, it was 44 and 48 without new buildings, and 60 and 35 without the
-  warriors' guild. A hundred games are right to about 5 of 100, so a part of that can be chance.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
