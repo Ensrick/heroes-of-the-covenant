@@ -69,8 +69,12 @@ internal static class Widgets
             FrameButtons(theme, kind, usual, Vector2.Zero);
         }
 
-        // The same for a line or a number to write.
+        // The same for a line or a number to write, and for the bar of whatever takes a while.
         theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
+        theme.SetStylebox("background", nameof(ProgressBar), Framed(theme.GetStylebox("background", nameof(ProgressBar)), "0c0d10", "6b7484"));
+        StyleBoxFlat fill = Framed(theme.GetStylebox("fill", nameof(ProgressBar)), Gilt.ToHtml(false), "00000000");
+        fill.SetBorderWidthAll(3);
+        theme.SetStylebox("fill", nameof(ProgressBar), fill);
     }
 
     /// <summary>The same buttons with more room around their text, for windows. Lists that open and switches stay as they are.</summary>
