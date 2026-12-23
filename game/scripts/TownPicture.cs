@@ -72,6 +72,9 @@ internal sealed partial class TownPicture : Control
     /// <summary>Where the plate is on the screen.</summary>
     internal Rect2 PlaceOfPlate => _plate.GetGlobalRect();
 
+    /// <summary>The middle of the plot that it is about, on the screen.</summary>
+    internal Vector2? Asked => _asked is { } asked ? PlotOnScreen(asked.Lot, asked.Plot) : null;
+
     /// <summary>What each building covers of the screen.</summary>
     internal IEnumerable<Rect2> Buildings => _painter.Buildings.Select(building => new Rect2(GlobalPosition + building.Place.Position, building.Place.Size));
 
@@ -363,8 +366,8 @@ internal sealed partial class TownPicture : Control
             .Select(place => (At: place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))
             .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;
 
-        // Names are small, but a district without its name is lost.
-        float Hidden(Rect2 plate) => (3 * plate.Intersection(plot).Area) + _names.Sum(label => 40 * plate.Intersection(label.GetRect()).Area)
+        // Names are small, but a district without its name is lost, and so is a plot that nobody can see.
+        float Hidden(Rect2 plate) => (40 * (plate.Intersection(plot).Area + _names.Sum(label => plate.Intersection(label.GetRect()).Area)))
             + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
     }
 

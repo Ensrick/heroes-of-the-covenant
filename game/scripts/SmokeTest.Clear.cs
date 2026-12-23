@@ -217,7 +217,9 @@ internal sealed partial class SmokeTest
         Check(main.TownScreen.Marked!.Text == building.Name, $"the list marks the {building.Name}, not '{main.TownScreen.Marked.Text}'");
         if (main.TownScreen.Picture.IsVisibleInTree())
         {
-            Check(main.TownScreen.Picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{main.TownScreen.Picture.Plate}\"");
+            TownPicture picture = main.TownScreen.Picture;
+            Check(picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{picture.Plate}\"");
+            Check(!picture.PlaceOfPlate.HasPoint(picture.Asked!.Value), $"the plate at {picture.PlaceOfPlate} does not hide the plot at {picture.Asked}");
         }
     }
 }

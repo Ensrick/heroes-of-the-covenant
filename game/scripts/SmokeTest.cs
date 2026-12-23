@@ -816,6 +816,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Rect2 plate = picture.PlaceOfPlate;
         Check(picture.Plate.Length > 0 && picture.GetGlobalRect().Encloses(plate), $"the plate at {plate} is inside of the picture");
+        Check(!plate.HasPoint(picture.Asked!.Value), $"the plate at {plate} does not hide its plot at {picture.Asked}");
         foreach (Button name in picture.Names)
         {
             Check(!plate.Intersects(name.GetGlobalRect()), $"the plate at {plate} does not hide the name '{name.Text}' at {name.GetGlobalRect()}");
