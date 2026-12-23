@@ -28,7 +28,7 @@ internal static class EffectText
         [
             (true, UnitText.Introduce(content, unit)),
             (true, $"Level {level}{now}"),
-            (true, $"{(isOne ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg{(isOne ? " with" : ", each with")} {AtLevel(unit.Health)} health"
+            (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : unit.Armour > 0 ? $" and {unit.Armour} armour" : " and no armour")),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),

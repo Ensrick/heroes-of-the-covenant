@@ -13,6 +13,7 @@ internal sealed partial class SmokeTest
     private async Task ReadWhatIsMissing(string pictures)
     {
         await FollowTheDarkCards(pictures);
+        await ReadBesideThePanels(pictures);
     }
 
     /// <summary>
@@ -74,6 +75,36 @@ internal sealed partial class SmokeTest
         Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith($"\nThis town has no room for the {circle.Name}", StringComparison.Ordinal),
             $"a card that leads nowhere says why, not \"{ButtonNamed(creature.Name).TooltipText}\"");
         await Press(Key.Escape);
+    }
+
+    /// <summary>Explanations of an army and of the guards of a place open beside their panels, so that both can be read together.</summary>
+    private async Task ReadBesideThePanels(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await RestMouseOn(main.Squads.First());
+        CheckIsBeside(main.Squads.First());
+        await Photograph($"{pictures}squad-explained");
+        await RestMouseOn(main.Squads.Last());
+        CheckIsBeside(main.Squads.Last());
+        await LookAt(session.View.State.Sites.First(site => session.View.PlaceOf(site).Kind == PlaceKind.Temple && site.Guards.Count > 1));
+        await RestMouseOn(main.PlacePanel.Cards.Last());
+        CheckIsBeside(main.PlacePanel.Cards.Last());
+        await Photograph($"{pictures}guard-explained");
+        await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
+
+        void CheckIsBeside(Control card)
+        {
+            Node panel = card;
+            while (panel is not PanelContainer)
+            {
+                panel = panel.GetParent();
+            }
+
+            (Rect2 box, Rect2 explanation) = (((PanelContainer)panel).GetGlobalRect(), OpenExplanation());
+            Check(!box.Intersects(explanation) && main.GetViewport().GetVisibleRect().Encloses(explanation), $"the explanation at {explanation} stands beside the panel at {box}");
+        }
     }
 
     /// <summary>

@@ -2530,7 +2530,7 @@ public partial class Main : Node
                 card.Show(StateOf(squad, _session.HumanPlayer));
                 string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
                 card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
-                    + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
+                    + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along.");
             }
         }
 
@@ -2743,6 +2743,7 @@ public partial class Main : Node
         _interface.AddChild(_turnList);
 
         _worldBar = AddBar(Control.LayoutPreset.BottomRight);
+        _worldBar.AddToGroup(ExplanationMover.OnTheLeft);
         HBoxContainer sideRow = new();
         _movement = new ProgressBar
         {
@@ -2792,6 +2793,7 @@ public partial class Main : Node
         _worldBar.AddChild(sideRow);
 
         _placeBar = AddBar(Control.LayoutPreset.BottomLeft);
+        _placeBar.AddToGroup(ExplanationMover.OnTheRight);
         VBoxContainer placeColumn = new();
         _placePanel = new PlacePanel();
         placeColumn.AddChild(_placePanel);

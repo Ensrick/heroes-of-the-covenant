@@ -96,6 +96,7 @@
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.
+- The explanation of a squad, or of anything else in the panel of an army or a place, opens beside that panel.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
