@@ -1,9 +1,9 @@
 # Equipment
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. The choice between a shield and both hands is built, and everybody can see it. Of better weapons, there are
-[sets that lie in lairs](#sets-from-lairs). Craftsmanship, merchants with sets and the temple are not built yet. How
-weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
+it. The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
+[smiths](#smiths) and [lie in lairs](#sets-from-lairs). Merchants with sets and the temple are not built yet. How weapons
+and armour look is left to the art of the finished game, and until then the game draws them itself.
 
 ## Shields or both hands
 
@@ -79,7 +79,7 @@ weapons and armour look is left to the art of the finished game, and until then 
 
 ## Better weapons
 
-**Decided.** Of this, only loot is built, without enchantments.
+**Decided.** Of this, craftsmanship and loot are built, without enchantments.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
@@ -106,16 +106,56 @@ weapons and armour look is left to the art of the finished game, and until then 
 **Open**
 
 - All numbers.
-- How long a squad has to wait between two upgrades, and where craftsmanship is bought.
+- If a squad should wait between two upgrades. It does not now, and what limits them is the place, the rest of the march
+  and the gold.
 - If a squad whose weapons are better made than a set of loot can take over the enchantment alone.
 - If both throws and blows get the bonus of consecration, and what armour does against its magic.
 
-### Sets from lairs
+### Smiths
 
 **Provisional**
 
 - Weapons and armour are plain, or +1, +2 or +3 for a whole squad: well made, finely made and masterly made. Each step
   gives 5% more damage and 5 more armour. So heavy infantry still has more armour than anybody else with the same step.
+- Smiths work in the [smithing district](settlements.md#districts). A smithy makes +1, with weaponsmiths it
+  is +2, and with armourers +3. Only what stands at the very place counts. So one town with a good smithing district is
+  worth going back to, and it is worth taking.
+- They equip the army of their owner that stands there. A squad gets the best that the place can make in one visit, and
+  wears it at once. For that it needs something left of its march, and it stays for the rest of the turn. An army that
+  has just come from far away has to wait for the next turn.
+- Each step costs a tenth of what the squad is worth: the price of its troops, and 10% more for every level above the
+  first. So better weapons are worth their price to everybody, like more squads:
+
+| For one step at level 1 | Gold |
+|---|---|
+| Archer | 10 |
+| Light infantry | 11 |
+| Skirmisher | 15 |
+| Mounted archer, armoured archer | 18 |
+| Light cavalry | 19 |
+| Ranger | 25 |
+| Heavy infantry | 28 |
+| Heavy cavalry | 40 |
+
+- Infantry can go on fighting as it does, or change to shields or to both hands. After that its weapon is drawn by lot,
+  from the families that its race and its type can use. Whoever only wants to change that pays for one step. Apart
+  from a set out of a lair, nothing else changes how a squad fights.
+- The draw depends on the squad and on the turn, so loading a saved game changes nothing. All weapons are equally good.
+- What the smiths make stays with the squad until it falls. Nothing breaks, wears out or has to be put on.
+- Whoever puts on a [set from a lair](#sets-from-lairs) at the end of the turn that is as good as what the smiths make
+  gets nothing from them. If what they make is better than such a set, somebody else in the army takes it.
+- Champions, creatures and the dead get nothing.
+- One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
+  the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
+  left leads to it when an army stands at a place where smiths could make something for it that the player can pay.
+- The end of a turn never asks about it, because nobody has to do it.
+- The numbers are `stepPrice` under `equipment` in `content/base/rules.json`, and `craft` in
+  `content/base/buildings.json`.
+
+### Sets from lairs
+
+**Provisional**
+
 - Whoever beats the creatures of a lair can find such a set. The more dangerous the lair, the better it is:
 
 | Tier of the lair | How often there is a set | How good it is |

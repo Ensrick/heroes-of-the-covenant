@@ -189,7 +189,7 @@ workers. The computer lets none of its villages grow.
   | Provisions | market, bakers, granary | 75, 100, 150 | 4 food per turn from every worker, each |
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
-  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each |
+  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each, and [better weapons and armour](equipment.md#smiths): +1, +2 and +3 |
   | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 

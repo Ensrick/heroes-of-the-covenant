@@ -53,23 +53,26 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 "captives": [{ "tier": 4, "odds": 5000, "units": ["marsh:heron-knight"] }]
 ```
 
-### Better weapons and armour in lairs
+### Better weapons and armour
 
-`equipment` in `rules.json` also says how much better weapons and armour can be, and where they lie:
+`equipment` in `rules.json` also says how much better weapons and armour can be, what they cost, and where they lie:
 
 ```json
 "equipment": {
   "step": { "attack": 500, "armour": 5 },
   "best": 3,
+  "stepPrice": 1000,
   "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
 }
 ```
 
 `step` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
-is twice that. `best` is the highest step there is. `sets` says for each tier of danger how often a lair holds
-a set for a whole squad, in basis points, and how good it is. Without `sets`, or for a tier that is not in it, there never
-is one. Only units with `arms` in their record take sets. Those of `"arms": {}` just get better, and those of
-`"arms": { "hands": true }` also change their weapons and their shields.
+is twice that. `best` is the highest step there is. `stepPrice` is what smiths ask for one step, in basis points of what
+the squad is worth. Smiths work wherever a building has `craft` in its record in `buildings.json`: how many steps better
+they work with it than without. `"craft": 1` in a smithy and in what extends it makes +1 and then +2. `sets` says for
+each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without `sets`,
+or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those of
+`"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
 
 ### How far things are
 

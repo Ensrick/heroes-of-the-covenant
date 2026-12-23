@@ -7,7 +7,7 @@ namespace Covenant.Content;
 internal static class KitChecks
 {
     /// <summary>Far more than anybody could tell apart.</summary>
-    private const int MostSteps = 10;
+    public const int MostSteps = 10;
 
     public static IEnumerable<string> Run(GameContent content) =>
     [
@@ -27,6 +27,7 @@ internal static class KitChecks
         return
         [
             .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
+            .. ContentChecks.InRange("rules", "equipment.stepPrice", rules.StepPrice, 1, FixedMath.Whole),
             .. rules.Best > 0 && rules.Step is null ? (string[])["rules: equipment.best needs a 'step' that says what is better."] : [],
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),

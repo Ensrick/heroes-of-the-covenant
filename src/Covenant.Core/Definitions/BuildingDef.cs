@@ -54,6 +54,10 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
 /// <param name="Room">Squads of guards that the town has room for on top of its own, see <see cref="PlaceDef.Room"/>.</param>
 /// <param name="Mana">Mana for everyone in the realm who has any.</param>
+/// <param name="Craft">
+/// How many steps better its smiths make weapons and armour for squads that stand at this very place, on top of what the other
+/// buildings there add. See <see cref="EquipmentRules.Step"/>.
+/// </param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -66,7 +70,8 @@ public sealed record BuildingDef(
     Goods Needs = default,
     int Training = 0,
     int Room = 0,
-    int Mana = 0)
+    int Mana = 0,
+    int Craft = 0)
 {
     public const int HighestTier = 5;
 

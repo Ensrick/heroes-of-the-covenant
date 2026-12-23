@@ -104,6 +104,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 DirectFollowers order => Direct(order),
                 AssignWorkers order => Assign(order),
                 GiveSet order => Give(order),
+                ForgeKit order => Forge(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),

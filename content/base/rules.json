@@ -100,7 +100,8 @@
     "skillMarch": 2500,
     "skillHealing": 400,
     "skillSight": 500,
-    "skillLoot": 30
+    "skillLoot": 30,
+    "gearAfter": 8
   },
   "difficulties": [
     {
@@ -163,6 +164,7 @@
     "shield": { "armour": 20, "blows": -1500 },
     "step": { "attack": 500, "armour": 5 },
     "best": 3,
+    "stepPrice": 1000,
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },
       { "tier": 2, "odds": 3333, "least": 1, "most": 2 },
