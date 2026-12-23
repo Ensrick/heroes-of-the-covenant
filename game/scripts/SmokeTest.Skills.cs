@@ -60,7 +60,7 @@ internal sealed partial class SmokeTest
         const string Best = "Skills: Archery 1, Healing 1, Logistics 2";
         Check(Find<Label>(main).Any(label => label.Text == Best || label.TooltipText.StartsWith(Best + "\n", StringComparison.Ordinal)), "the panel of the army counts the best of each skill");
         SquadCard card = CardOf(lord);
-        Check(card.TooltipText.Contains("\nSpecialization: Logistics\nSkills: Archery 1, Logistics 2\n", StringComparison.Ordinal) && !card.TooltipText.Contains("Can learn", StringComparison.Ordinal), $"the card says what they know, not \"{card.TooltipText}\"");
+        Check(card.TooltipText.Contains("\nSkills: Archery 1, Logistics 2 (specialization)\n", StringComparison.Ordinal) && !card.TooltipText.Contains("Can learn", StringComparison.Ordinal), $"the card says what they know, not \"{card.TooltipText}\"");
         await RestMouseOn(card);
         await Photograph(pictures + "champion");
 

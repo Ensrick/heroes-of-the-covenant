@@ -25,9 +25,10 @@ internal static class EffectText
         string each = isOne ? string.Empty : " each";
         SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
         people = unit.Ranged is null ? people with { Range = 0 } : people;
+        string introduction = UnitText.Introduce(content, unit);
         (bool IsPresent, string Text)[] lines =
         [
-            (true, UnitText.Introduce(content, unit)),
+            (true, introduction),
             (true, $"Level {level}{now}"),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg{(isOne ? " with" : ", each with")} {AtLevel(unit.Health)} health"
@@ -41,7 +42,7 @@ internal static class EffectText
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
-            (unit.Mana > 0, "Casts spells"),
+            (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
             (unit.GripFor(owner) is not null, KitText.Describe(content, unit, owner)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),

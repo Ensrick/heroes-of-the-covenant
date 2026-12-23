@@ -12,15 +12,11 @@ internal static class SkillText
     public static string Listed(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
         string.Join(", ", campaign.SkillsOf(squads).Select(known => $"{known.Skill.Name} {known.Rank}"));
 
-    /// <summary>What a champion is best at and what else they know, on two lines. Empty for everybody else.</summary>
+    /// <summary>What a champion knows and what they are best at, on one line, because their explanation is long. Empty for everybody else.</summary>
     public static string About(CampaignView campaign, Squad squad)
     {
-        string[] lines =
-        [
-            squad.Specialization is { } own ? $"Specialization: {campaign.Content.Skills[own].Name}" : string.Empty,
-            Listed(campaign, [squad]) is { Length: > 0 } skills ? $"Skills: {skills}" : string.Empty,
-        ];
-        return string.Join('\n', lines.Where(line => line.Length > 0));
+        string[] known = [.. campaign.SkillsOf([squad]).Select(known => $"{known.Skill.Name} {known.Rank}{(known.Skill.Id == squad.Specialization ? " (specialization)" : string.Empty)}")];
+        return known.Length > 0 ? $"Skills: {string.Join(", ", known)}" : string.Empty;
     }
 
     /// <summary>What the skills of an army do, one line each. What helps champions alone has a line for each of them who knows it.</summary>
