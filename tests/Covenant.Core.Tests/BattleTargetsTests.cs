@@ -60,13 +60,14 @@ public class BattleTargetsTests
     [Fact]
     public void Nobody_joins_a_neighbour_who_strikes_at_riders_passing_by()
     {
-        Battle battle = LeadByHandTests.Start([Foot, Foot, Foot, Foot], [Riders, Bows], At(18, 9), At(14, 9), At(10, 9), At(14, 15), At(24, 8), At(36, 15));
+        Battle battle = LeadByHandTests.Start([Foot, Foot, Foot, Foot], [Riders, Foot], At(18, 9), At(14, 9), At(10, 9), At(14, 15), At(28, 8), At(37, 23));
         LeadByHandTests.Give(battle, 4, SquadOrder.MoveTo(At(3, 8)));
+        BeginToTease(battle, 4);
         bool isStruck = false;
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
         {
             isStruck |= battle.Squads.Take(3).Any(squad => squad.Figures.Any(figure => figure.Victim >= 0));
-            Assert.NotEqual(4, battle.Squads[3].Quarry);
+            Assert.NotEqual(SquadOrder.AttackSquad(4), battle.Squads[3].Order);
             return battle.Squads[4].Order.Kind == OrderKind.Move;
         });
         Assert.True(isStruck);

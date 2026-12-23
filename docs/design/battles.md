@@ -450,10 +450,11 @@ one of the player. Captains give this order too, in automatic battles and agains
 - Each squad goes for whoever does the most harm and is the soonest gone, with the way to them. So a hurt squad comes
   before a fresh one, a weak and dangerous one before a tough one, and a close one before a far one. Somebody who has
   others beside them counts less than somebody alone.
-- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster and does not come for them.
-  They can be caught while they fight, stand, or have nowhere to go. Riders who only ride around before an army neither
-  stop its line nor break it. Archers shoot at them, and riders of its own drive them away. Whoever can catch nobody
-  goes for shooters all the same, because those cannot shoot while they ride away, and otherwise waits.
+- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster, unless that one comes
+  straight at them, stands, stands in a fight, or has nowhere to go. Riders who only ride around before an army neither
+  stop its line nor break it, not even when somebody strikes at them as they pass. Archers shoot at them, and riders of
+  its own drive them away. Whoever can catch nobody goes for shooters all the same, because those cannot shoot while
+  they ride away, and otherwise waits.
 - Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who
   will have fallen before they arrive, as long as there is anybody else.
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
