@@ -43,7 +43,10 @@ public sealed partial class Battle
         BattlePoint destination = squad.Order.Destination;
         int inward = squad.Side == Attacker ? 1 : -1;
         BattlePoint place = Arena.Clamp(FormationPlace(destination, figure.Slot, squad.FigureList.Count, squad.Unit.Radius, inward));
-        if (!figure.IsCutOff && field[Arena.IndexOf(from.Cell)] <= FormingDistance && Arena.IsClearLine(from, place))
+
+        // Whoever advances may meet somebody at any moment, so they walk side by side all the way, and not one behind the other.
+        bool isForming = squad.Order.Kind == OrderKind.Advance || field[Arena.IndexOf(from.Cell)] <= FormingDistance;
+        if (!figure.IsCutOff && isForming && Arena.IsClearLine(from, place))
         {
             return place;
         }
@@ -74,19 +77,23 @@ public sealed partial class Battle
         Arena.Downhill(field, from.Cell) is { } next ? BattlePoint.CentreOf(next) : null;
 
     /// <summary>Distance that every figure of a squad covers in one tick at least.</summary>
-    private static int Stride(BattleSquad squad) => squad.Speed / TicksPerSecond;
+    private static int Stride(BattleSquad squad) => (IsInStep(squad) ? squad.Pace : squad.Speed) / TicksPerSecond;
+
+    /// <summary>Whether it walks slower than it could, to stay with others.</summary>
+    private static bool IsInStep(BattleSquad squad) => squad.Pace > 0 && squad.Pace < squad.Speed;
 
     /// <summary>The same with the momentum of a rider.</summary>
     private int Stride(BattleSquad squad, BattleFigure figure)
     {
         int extra = FixedMath.ApplyBasisPoints(_rules.Charge.Speed, MomentumShare(figure));
-        return FixedMath.ApplyBasisPoints(squad.Speed, FixedMath.Whole + extra) / TicksPerSecond;
+        return IsInStep(squad) ? Stride(squad) : FixedMath.ApplyBasisPoints(squad.Speed, FixedMath.Whole + extra) / TicksPerSecond;
     }
 
-    private BattlePoint Walk(BattleSquad squad, BattleFigure figure, BattlePoint[] before, BattlePoint? goal)
+    /// <param name="isWalking">See <see cref="IsWalking"/>.</param>
+    private BattlePoint Walk(BattleSquad squad, BattleFigure figure, bool isWalking, BattlePoint[] before, BattlePoint? goal)
     {
         BattlePoint from = before[figure.Id];
-        if (squad.Order.Kind == OrderKind.Hold)
+        if (squad.Told.Kind == OrderKind.Hold)
         {
             GatherMomentum(squad, figure, default);
             return from;
@@ -107,7 +114,7 @@ public sealed partial class Battle
 
         // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
         (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
-        BattlePoint? to = goal is not null && squad.Order.Kind is OrderKind.Move or OrderKind.Retreat
+        BattlePoint? to = goal is not null && isWalking
             ? March(figure, from, (stepX, stepY), (pushX, pushY))
             : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
         GatherMomentum(squad, figure, to is null ? default : (stepX, stepY));

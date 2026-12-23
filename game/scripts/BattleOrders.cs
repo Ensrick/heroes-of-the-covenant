@@ -28,9 +28,10 @@ internal sealed class BattleOrders(Brush brush)
     /// <summary>How many orders are being answered at the moment.</summary>
     public int Answers => _answers.Count;
 
-    /// <summary>White goes somewhere, red attacks and gold casts.</summary>
+    /// <summary>White goes somewhere, orange fights on the way there, red attacks and gold casts.</summary>
     public static Color ColorOf(OrderKind order) => order switch
     {
+        OrderKind.Advance => new Color("ff8a2a"),
         OrderKind.Attack => new Color("f0324a"),
         OrderKind.Cast => Colors.Gold,
         OrderKind.Retreat => new Color("b4b8bf"),
@@ -64,11 +65,19 @@ internal sealed class BattleOrders(Brush brush)
         Color color = ColorOf(squad.Order.Kind);
         switch (squad.Order.Kind)
         {
-            case OrderKind.Move:
+            case OrderKind.Move or OrderKind.Advance:
                 Vector2 goal = BattleActor.TileOf(squad.Order.Destination);
-                Dashes(from, goal, GoalRadius + 0.1f, color, strength);
+                bool isAdvance = squad.Order.Kind == OrderKind.Advance;
+                Dashes(from, goal, GoalRadius + 0.1f, color, strength, hasHeads: isAdvance);
                 brush.Ring(goal, GoalRadius - 0.14f, GoalRadius + 0.05f, new Color(Edge, 0.35f * strength));
                 brush.Ring(goal, GoalRadius - 0.09f, GoalRadius, new Color(color, strength));
+                if (isAdvance)
+                {
+                    // Whoever gets there has their weapons ready.
+                    Vector2 ahead = (goal - from).Normalized();
+                    Wedge(goal - (ahead * 0.22f), ahead, 0.45f, color, strength);
+                }
+
                 break;
             case OrderKind.Attack or OrderKind.Cast when battle.Squads[squad.Order.TargetSquad] is { IsActive: true } target:
                 Dashes(from, BattleActor.TileOf(target.Centre), RoomAroundASquad, color, strength, hasPoint: true);
@@ -110,7 +119,8 @@ internal sealed class BattleOrders(Brush brush)
     /// <summary>A line of the player on the ground, that moves towards its goal.</summary>
     /// <param name="room">How far before the goal it ends, in tiles.</param>
     /// <param name="hasPoint">Whether it ends with a wedge that points at the goal.</param>
-    public void Dashes(Vector2 from, Vector2 to, float room, Color color, float strength, bool hasPoint = false)
+    /// <param name="hasHeads">Whether it is a row of arrowheads instead of dashes.</param>
+    public void Dashes(Vector2 from, Vector2 to, float room, Color color, float strength, bool hasPoint = false, bool hasHeads = false)
     {
         Vector2 ahead = (to - from).Normalized();
         const float Point = 0.55f;
@@ -130,7 +140,15 @@ internal sealed class BattleOrders(Brush brush)
         for (float start = RoomAroundASquad + _wandered - DashLength - DashGap; start < end; start += DashLength + DashGap)
         {
             (float first, float last) = (Math.Max(start, RoomAroundASquad), Math.Min(start + DashLength, end));
-            if (last - first > 0.04f)
+            if (hasHeads)
+            {
+                // A dash can begin or end in the middle, an arrowhead cannot.
+                if (first == start && last < end)
+                {
+                    Wedge(from + (ahead * first), ahead, DashLength, color, strength);
+                }
+            }
+            else if (last - first > 0.04f)
             {
                 Stripe(first - 0.03f, last + 0.03f, DashWidth + 0.07f, new Color(Edge, 0.4f * strength));
                 Stripe(first, last, DashWidth, new Color(color, strength));
@@ -160,17 +178,19 @@ internal sealed class BattleOrders(Brush brush)
             View(centre + (from * (radius - half))), View(centre + (from * (radius + half))), View(centre + (to * (radius + half))), View(centre + (to * (radius - half))), paint, paint);
     }
 
-    /// <param name="back">The middle of its blunt end.</param>
-    private void Wedge(Vector2 back, Vector2 ahead, float length, Color color, float strength)
+    /// <param name="end">The middle of its blunt end.</param>
+    private void Wedge(Vector2 end, Vector2 ahead, float length, Color color, float strength)
     {
-        Triangle(back - (ahead * 0.06f), length + 0.16f, length + 0.14f, new Color(Edge, 0.45f * strength));
-        Triangle(back, length, length, new Color(color, strength));
+        Triangle(end - (ahead * 0.06f), length + 0.16f, length + 0.14f, new Color(Edge, 0.45f * strength));
+        Triangle(end, length, length, new Color(color, strength));
 
         void Triangle(Vector2 middle, float high, float wide, Color paint)
         {
-            Vector2 aside = ahead.Orthogonal() * wide * 0.42f;
+            // Flat on the tilted ground it would lean to one side, and nobody could see where it points.
+            Vector2 back = View(middle);
             Vector2 tip = View(middle + (ahead * high));
-            brush.Quad(View(middle - aside), View(middle + aside), tip, tip, paint, paint);
+            Vector2 aside = (tip - back).Orthogonal() * (wide / high * 0.42f);
+            brush.Quad(back - aside, back + aside, tip, tip, paint, paint);
         }
     }
 

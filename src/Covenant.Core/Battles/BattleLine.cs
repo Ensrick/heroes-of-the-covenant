@@ -1,0 +1,109 @@
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Battles;
+
+/// <summary>
+/// How the computer keeps the squads of one side together until they meet the enemy: they go side by side, just as they stand, and
+/// whoever is far ahead waits. Whoever arrives alone dies alone. It is drawn up anew each time that the captains think.
+/// </summary>
+internal sealed class BattleLine
+{
+    /// <summary>
+    /// Whoever is this much closer to the enemy than the slowest waits for them. That is more than there is between two rows of a
+    /// formation.
+    /// </summary>
+    private const int FarAhead = 4 * BattlePoint.Tile;
+
+    /// <summary>
+    /// Defenders go to meet an attacker who has come this close. That is before anybody charges, so that their riders do not
+    /// stand still when it happens.
+    /// </summary>
+    private const int Welcome = 14 * BattlePoint.Tile;
+
+    /// <summary>A squad stays on its way as long as it ends this close to where it should.</summary>
+    private const int CloseEnough = 2 * BattlePoint.Tile;
+
+    private readonly BattleSquad[] _enemies;
+    private readonly bool _isOpen;
+    private readonly bool _letsThemCome;
+
+    /// <summary>
+    /// Whether somebody waits for the slowest. Until those who are behind have caught up, they go straight to the enemy, because
+    /// beside a squad that stands still they would march past them.
+    /// </summary>
+    private readonly bool _isApart;
+
+    /// <summary>The way of the squad that is closest to an enemy. All others go beside it.</summary>
+    private readonly (int X, int Y) _way;
+
+    /// <summary>The slowest squad that fights hand to hand, and its way to the closest enemy.</summary>
+    private readonly BattleSquad? _slowest;
+    private readonly long _wayOfSlowest;
+
+    /// <param name="squads">All of the side who go on fighting.</param>
+    public BattleLine(Battle battle, int side, IEnumerable<BattleSquad> squads)
+    {
+        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
+        BattleSquad[] line = [.. squads];
+        _isOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
+        if (_isOpen)
+        {
+            return;
+        }
+
+        BattleSquad first = line.MinBy(WayToEnemy)!;
+        BattleSquad met = ClosestTo(first);
+        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y);
+        _letsThemCome = side == Battle.Defender && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
+        _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
+        _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
+        _isApart = IsFarAhead(first);
+    }
+
+    /// <summary>What a squad does to stay in line. Null once an enemy is near one of them, because then everybody fights.</summary>
+    public SquadOrder? OrderFor(BattleSquad squad)
+    {
+        if (_isOpen)
+        {
+            return null;
+        }
+
+        if (_letsThemCome || IsFarAhead(squad))
+        {
+            return SquadOrder.Guard;
+        }
+
+        BattlePoint goal = _isApart ? ClosestTo(squad).Centre : new(squad.Centre.X + _way.X, squad.Centre.Y + _way.Y);
+        return squad.Order.Kind == OrderKind.Advance && squad.Order.Destination.SquaredDistanceTo(goal) <= (long)CloseEnough * CloseEnough ? squad.Order : SquadOrder.AdvanceTo(goal);
+    }
+
+    /// <summary>How fast a squad goes in line: as fast as the slowest. 0 for as fast as it can.</summary>
+    public int PaceOf(BattleSquad squad) => _slowest is null || squad.Speed <= _slowest.Speed ? 0 : _slowest.Speed;
+
+    private bool IsFarAhead(BattleSquad squad) => WayToEnemy(squad) + FarAhead < _wayOfSlowest;
+
+    private BattleSquad ClosestTo(BattleSquad squad)
+    {
+        BattlePoint centre = squad.Centre;
+        return _enemies.MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre))!;
+    }
+
+    private long WayToEnemy(BattleSquad squad) => FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(ClosestTo(squad).Centre));
+
+    /// <summary>Whether the enemy shoots farther or more, so that nobody can wait for them.</summary>
+    private static bool IsOutshot(Battle battle, int side)
+    {
+        (int range, long damage) = ShotsOf(side);
+        (int theirRange, long theirDamage) = ShotsOf(1 - side);
+        return theirRange > range || theirDamage > damage;
+
+        (int Range, long Damage) ShotsOf(int side) => battle.Squads.Where(squad => squad.Side == side && squad.IsActive && Shoots(squad))
+            .Aggregate((Range: 0, Damage: 0L), (sum, squad) => (Math.Max(sum.Range, squad.Range), sum.Damage + DamageOf(squad)));
+
+        // In a second.
+        static long DamageOf(BattleSquad squad) =>
+            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Unit.Ranged!.Accuracy / FixedMath.Whole;
+    }
+
+    private static bool Shoots(BattleSquad squad) => squad.HasShotsLeft && !squad.FightsHandToHand;
+}

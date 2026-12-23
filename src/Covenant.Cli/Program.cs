@@ -22,6 +22,8 @@ const string Usage = """
                                                  far the first two players are from each other.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
+                                                 "only=none,villages" plays only the rows that have one of these words,
+                                                 for more games in less time.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
@@ -31,6 +33,8 @@ const string Usage = """
                                                  the turns go by. A change is like turnsPerLevel=5, see "wild" in the rules.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
                                                  times, and how long that takes.
+    covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
+                                                 computer, for armies of so many squads.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -53,6 +57,7 @@ try
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
+        ["orders", .. string[] rest] => LeadByHand(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
@@ -300,13 +305,16 @@ static int Play(string file, string[] options)
 
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
-    print(new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100));
+    const string Only = "only=";
+    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
+    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words));
     return 0;
 }
 
 static int PlayOpponents(int games, string[] changes)
 {
-    new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    new CampaignReport(OrAll(), games, []).PrintOpponents(changes);
     return 0;
 }
 
@@ -322,6 +330,14 @@ static int Foresee(string[] options)
     GameContent content = ContentLoader.Load(packs);
     new ForecastReport(content, MapFile.LoadAll(content, packs))
         .Print(options.Length > 0 ? int.Parse(options[0]) : 40, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [Encounter.UsualForecast]);
+    return 0;
+}
+
+static int LeadByHand(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new OrdersReport(content, [.. StandardTroops(content)])
+        .Print(options.Length > 0 ? int.Parse(options[0]) : 200, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [3, 5, 8]);
     return 0;
 }
 

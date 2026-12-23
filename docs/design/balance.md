@@ -79,8 +79,38 @@ equal price. CI prints it for every pull request and fails unless
 - the version that each race has of them is also worth the price, give or take 10%. It fights the same battles as the
   standard one for that.
 
-Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. The
-unicorn is the farthest off, worth 9% more than it costs, and all others are within 6%.
+Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
+whom somebody can recruit are within 8% of their price. The check leaves out those whom nobody recruits: outlaw archers,
+who can only be hired, are worth 13% less than their price, and restless dead 13% more.
+
+Prices hold for the way in which the computer leads, so they moved when it began to keep
+[its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
+one squad after the other, and whoever fights hand to hand is worth more, because nobody arrives alone. These were too
+far from their worth, or stood in the way of the others:
+
+| | price before | worth in line | price now | worth now |
+|---|---|---|---|---|
+| Archers | 100 | 92 | 90 | 88 |
+| Armoured archers | 180 | 166 | 170 | 161 |
+| Mounted archers | 180 | 156 | 160 | 158 |
+| Rangers | 245 | 209 | 220 | 211 |
+| Light cavalry | 185 | 220 | 205 | 221 |
+| Heavy infantry | 280 | 319 | 310 | 324 |
+| Goblins | 140 | 148 | 145 | 148 |
+| Wolf riders | 185 | 189 | 190 | 201 |
+| Wild hunters | 225 | 193 | 200 | 188 |
+| Sun riders | 280 | 251 | 260 | 253 |
+| Water horses | 270 | 304 | 300 | 310 |
+| Cave trolls | 285 | 306 | 305 | 294 |
+| Living armours | 270 | 308 | 305 | 293 |
+| Marble guardians | 270 | 308 | 310 | 302 |
+| Walking trees | 290 | 339 | 350 | 368 |
+
+Goblins and wolf riders changed only so that all starting armies still cost the same. When armoured archers cost 165,
+five of their squads met four of light cavalry in the report, and nobody of the nine beat them any more. So they strike
+with 150 instead of 200 hand to hand, and shoot with 250 instead of 234. Now riders beat them again. What a squad needs
+every turn follows its price, so heavy infantry and light cavalry need one more armament, and four creatures more
+crystal.
 
 Large margins between two types are intended. They are the reason to mix an army and to look at the enemy first.
 
@@ -103,6 +133,10 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 | humans | 3.1% | 4.7% | 4.6% | 5.0% |
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
+
+Since the computer keeps its line, the 800 battles of the balance report say 3.2% for Celtic, 2.4% for Norse and 2.0%
+for medieval European, and 4.0%, 3.7% and 3.3% for three picks of humans, elves and dwarves. All of that is still within
+the 2% that CI allows. What follows was measured before.
 
 - **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
   brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
@@ -147,6 +181,9 @@ makes a difference of 12:
 - What is left of the lead does not come from the further picks: without what they change it was 445 and 349 of 900.
   Experience did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race
   won 487 games and lost 305, with the computer as it was before.
+- Since the computer keeps its line, 100 games for each row gave between 46 and 56 won and between 35 and 43 lost.
+  Medieval Europeans against Norse were the farthest apart, 56 to 35, but in the 800 battles of the balance report the
+  Norse are the better of the two. So that is mostly chance.
 - Both sides of a game have the same faith, so they also have the same spells.
 
 ## Spells
@@ -158,9 +195,9 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 105 gold without
-any library, and 135, 160 and 180 gold with the library, the larger and the great one. The faith that gets the least is
-12 to 17% below the one that gets the most.
+goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 100 gold without
+any library, and 130, 150 and 170 gold with the library, the larger and the great one. The faith that gets the least is
+15 to 18% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
 more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
@@ -168,7 +205,13 @@ others.
 
 Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
 before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
-costs 60 instead of 65 and takes 55 armour instead of 60.
+costs 60 instead of 65.
+
+When armies began to stay together, half of all spells were worth too much or too little by more than 20%. What
+strengthens a squad for a time is worth more now, because everybody fights at once. All kept their mana, and 29 of them
+do something else for it: Kindle, Frenzy and Swift Wind add 63%, 65% and 45% damage instead of 90%, 80% and 60%, Stand
+Firm gives 28 armour instead of 55, Spring Rain heals 1,450 instead of 2,400, Storm hurts by 2,000 instead of 2,450, and
+Fire Burst by 3,200 instead of 2,250. The numbers of all of them are in `content/base/spells.json`.
 
 To stay within a few minutes, the report leaves out some things:
 
@@ -176,8 +219,8 @@ To stay within a few minutes, the report leaves out some things:
   unit. That is wrong by 2 or 3 gold.
 - One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
   levels, and two in one army are not measured.
-- The computer casts on both sides. It rarely casts some spells while it has others, above all Chill, Shelter, Gust,
-  Mend, Shield, Freeze and Stand Firm, because at that moment another one does more for its mana. Alone each of them is
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Gust, Stand Firm and
+  Shelter, because at that moment another one does more for its mana. Alone each of them is
   worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
@@ -202,20 +245,20 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-9,297 battles:
+8,396 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 8,196 | 98.3% | 1.7% | 81%, 79% | 7.7, 7.6 |
-| probably a victory | 186 | 63% | 37% | 31%, 28% | 3.9, 3.5 |
-| it can go either way | 147 | 47% | 53% | 20%, 20% | 3.2, 3.2 |
-| probably a defeat | 144 | 18% | 82% | 13%, 19% | 1.9, 2.6 |
-| a defeat | 624 | 1.0% | 99.0% | 31%, 32% | 2.9, 2.9 |
+| a victory | 7,547 | 99.0% | 1.0% | 85%, 83% | 8.5, 8.4 |
+| probably a victory | 145 | 72% | 28% | 34%, 32% | 5.3, 4.8 |
+| it can go either way | 158 | 46% | 54% | 19%, 20% | 3.3, 3.4 |
+| probably a defeat | 105 | 20% | 80% | 17%, 18% | 2.2, 2.4 |
+| a defeat | 441 | 1.6% | 98.4% | 25%, 25% | 2.9, 2.9 |
 
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 12% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
+  player saw them: 8% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
   place that its guards are probably stronger now, and an army stops when it sees that they are.
-- The lord falls in 0.7% of the battles that they expect to win, and in less than 0.2% without those guards.
+- The lord falls in 0.4% of the battles that they expect to win, and in 0.1% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
@@ -223,17 +266,17 @@ strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|
-| up to 66% | 99.5 to 100% | 73 to 95% |
-| 66 to 80% | 97% | 63% |
-| 80 to 95% | 79% | 50% |
-| 95 to 110% | 55% | 38% |
-| 110 to 150% | 24% | 35% |
-| more | 3% | 38% |
+| up to 66% | 99.4 to 100% | 75 to 96% |
+| 66 to 80% | 98% | 64% |
+| 80 to 95% | 89% | 51% |
+| 95 to 110% | 66% | 39% |
+| 110 to 150% | 20% | 28% |
+| more | 5% | 36% |
 
-It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an
-army on turn 40 knows of 31 places with somebody to fight, and all of them take 6.1 seconds on one thread. The game uses
-up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 7
-thousandths of a second. On the first turn there are 10 places, and 0.5 seconds.
+It takes a thirtieth of a second for each place on the first turn and a sixth on turn 40. In a world of 16 players an
+army on turn 40 knows of 31 places with somebody to fight, and all of them take 5.1 seconds on one thread. The game uses
+up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
+thousandths of a second. On the first turn there are 10 places, and 0.3 seconds.
 
 ## What a retreat saves
 
@@ -282,6 +325,41 @@ what costs the most and lets captains lead every battle, 100 games up to turn 21
 Hardly anybody is left without an army any more. A lord still falls in three or four of ten games, because they stand in
 front and everybody goes for them.
 
+## Leading by hand
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- orders 400
+```
+
+lets one side of a battle be led by simple orders, the kind that a player can give without much thought, and the other
+one by the computer. Both armies are drawn by lot and worth the same. The first champion comes with the starting army and
+knows the spells of the first library, and an army of eight squads has two of them. Nobody gives up. Each army is led by
+hand twice, once as the attacker and once as the defender, so whoever leads as well as the captains wins 50%. The numbers
+are battles won out of 400, so they are off by less than 5.
+
+| The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
+|---|---|---|---|---|---|---|
+| uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
+| advances into the middle of the enemies | 53% | 45% | 48% | | | |
+| sends each squad at the closest enemy | 30% | 17% | 16% | 32% | 24% | 19% |
+| sends everybody at the same enemy | 50% | 47% | 32% | 30% | 19% | 12% |
+| walks into the middle of the enemies | 0% | 1% | 1% | 0% | 0% | 0% |
+| waits until they are close, then uses "Automatic" | 31% | 41% | 43% | 73% | 83% | 83% |
+| gives no order at all | 18% | 22% | 20% | 43% | 44% | 26% |
+
+"Before" is the same report before squads could advance, when the computer sent its squads in one after the other. Then
+the best that a player could do was to wait for them. Now it keeps [its line](battles.md#how-the-computer-leads-squads),
+and to advance is about as good as what the captains do. Who sends squads one by one still loses, because they arrive
+one by one.
+
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 3% of these
+battles whatever else they do, because the other side does cast. Before, champions cast nothing unless the player aimed
+each spell, and without that the best was 31%, for five squads that waited first.
+
+Whoever attacks and only waits rarely wins any more, because the defenders wait too. Of these battles 78% end undecided
+with three squads, and about 45% with more, and then the attacker withdraws. Whoever waits as the defender wins as often
+as the captains do.
+
 ## Whole campaigns
 
 ```
@@ -295,20 +373,23 @@ every game, but not in the first turns. It does in 95 to 100 of 100, around turn
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), 200 games for each row
-of the first report and 100 for each of the second say:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays) and armies
+[keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
+of the second say:
 
-- Between equals, Order wins 208 of 400 games and Chaos 155, and 37 are still open on turn 60. In the rows in which the
-  villages of one side pay nothing, which both have in turn, Order wins 386 of 800 and Chaos 325. So Order is a little
-  stronger. Half of the games between equals end by turn 38 on First Steps and by turn 40 in random worlds.
+- Between equals, with 400 games on each world, Order wins 419 of 800 games and Chaos 309, and 72 are still open on turn
+  60. It is 207 to 154 on First Steps and 212 to 155 in random worlds. That does not come from the map: with the two
+  sides exchanged on First Steps, Order still wins 196 and Chaos 170, and with only their armies exchanged 237 and 137.
+  So Order's people are a little stronger, with their spells, creatures and culture together. Half of these games end by
+  turn 35 or 36.
 - The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
-- A player with the income of the easy level wins 20 of 100 and loses 64, with that of the hard level 76 and 18, and with
+- A player with the income of the easy level wins 17 of 100 and loses 66, with that of the hard level 73 and 21, and with
   all artifacts 85 and 13.
-- Whoever builds nothing new wins 44 and loses 48. Hardly any single district is missed, but whoever leaves out the
-  warriors' guild wins 60 and loses 35.
-- Whoever begins with two buildings that belong together, and stays with them, wins 58 to 69 and loses 26 to 35,
-  whichever they are.
-- The last two points do not come from the guards. They were about the same before.
+- Whoever builds nothing new wins 172 of 400 games and loses 207, so buildings pay off, but not by much. Whoever leaves
+  out the warriors' guild wins 219 and loses 155, so what it sells costs too much, or the computer buys too much of it.
+  Of the others, 100 games each, the mages' guild is missed the most: 34 and 55 without it.
+- Whoever begins with two buildings that belong together, and stays with them, wins 53 to 68 and loses 25 to 44. The
+  barracks help the least and the stables the most.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -369,14 +450,16 @@ alone often makes such a difference in a hundred games.
 "Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
 in a game and free 0.56 captives, about one in two games. These games do not end sooner or later than without captives:
 the middle of them ends on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes easily.
-A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game.
+A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game. Since
+guards grow, both together clear 1.7 such lairs and free 0.36 captives, and without captives it is 44 and 47 of 100.
 
 On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
 first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
 other creatures have moved in.
 
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
-games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
+games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
+like `only=none,building` it plays only the rows that have one of these words, which takes less time.
 
 ## How dangerous the wilderness stays
 
@@ -417,6 +500,10 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
   per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
 - Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
+- Both halves of the table were measured before armies [kept their line](battles.md#how-the-computer-leads-squads) and
+  before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
+  Steps and finds 3.3, 1.7, 1.7 and 1.4 matches. In random worlds it is worth 1,538, 2,251, 2,447 and 2,627 and finds
+  3.0, 2.3, 3.2 and 3.1. After turn 40, 142 of 400 games still go on.
 
 ## The computer player
 

@@ -6,7 +6,7 @@ namespace Covenant.Core.Battles;
 
 /// <content>
 /// A caster walks until the target is in range and then stands until the spell is done. Nothing is lost before that:
-/// a new order ends the attempt, and whoever is knocked down starts again.
+/// a new order ends the attempt, and whoever is knocked down starts again. Afterwards it goes on with what it was told before.
 /// </content>
 public sealed partial class Battle
 {
@@ -36,21 +36,42 @@ public sealed partial class Battle
     /// <summary>For how long a spell changes a squad. What weakens it ends the sooner, the more it resists.</summary>
     public static int DurationOf(SpellDef spell, BattleSquad squad) => spell.Target == SpellTarget.Foe ? Resisted(spell.DurationMs, spell, squad) : spell.DurationMs;
 
+    /// <summary>Whether a spell reaches a squad from where the caster stands now.</summary>
+    public static bool IsInReach(BattleSquad caster, SpellDef spell, BattleSquad target)
+    {
+        long reach = spell.Range + caster.Unit.Radius + target.Unit.Radius;
+        return caster.FigureList.Exists(from => from.IsAlive && target.FigureList.Exists(to => to.IsAlive && from.Position.SquaredDistanceTo(to.Position) <= reach * reach));
+    }
+
+    /// <summary>Ends a spell that was cast or has become impossible.</summary>
+    private static void GoOn(BattleSquad squad)
+    {
+        squad.Order = squad.Later;
+        squad.Later = SquadOrder.Guard;
+        squad.IsOwnChoice = false;
+        squad.CastingMs = 0;
+    }
+
     private BattlePoint? CastOrGo(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
     {
         SpellDef spell = squad.Spells[squad.Order.Spell];
         BattleSquad target = _squads[squad.Order.TargetSquad];
         if (squad.CastingMs == 0 && ClosestIn(target, before[figure.Id], spell.Range + squad.Unit.Radius, before).Figure < 0)
         {
+            if (squad.IsOwnChoice && squad.Later.Kind is OrderKind.Hold or OrderKind.Attack)
+            {
+                GoOn(squad);
+                return null;
+            }
+
             return ChaseGoal(figure, target.Index, before);
         }
 
         squad.CastingMs += TickMs;
         if (squad.CastingMs >= spell.CastMs)
         {
-            squad.CastingMs = 0;
             squad.Mana -= spell.Mana;
-            squad.Order = SquadOrder.Guard;
+            GoOn(squad);
             figure.Interruptions = 0;
             _casts.Add((squad, spell, target));
             _events.Add(new SpellCast(squad.Index, target.Index, spell));

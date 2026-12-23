@@ -323,7 +323,7 @@ public class CampaignTests
         Campaign campaign = Start(map with { Starts = [.. map.Starts, new MapStart(Order with { Culture = "base:celtic" }, 40, 40, [new SquadSpec("base:wolf")])] });
         campaign.Execute(new EndTurn());
         PlayOthers(campaign);
-        Assert.Contains(new PlayerDefeated(0), campaign.Execute(new FightAutomatically()).Events);
+        Assert.Contains(new PlayerDefeated(0), FightToTheEnd(campaign, Battle.Defender).Events);
         Assert.Null(campaign.State.Winner);
         Assert.Empty(PlayOthers(campaign));
     }
@@ -412,13 +412,19 @@ public class CampaignTests
         return army;
     }
 
-    /// <summary>Nobody on this side gets an order, so they stand and fight until they are all dead. Captains would retreat before that.</summary>
+    /// <summary>This side goes on attacking until they are all dead. Captains would retreat before that.</summary>
     internal static CommandResult FightToTheEnd(Campaign campaign, int side)
     {
         Battle battle = campaign.CreatePendingBattle();
         BattleAi others = new(1 - side);
         while (!battle.IsOver)
         {
+            // Nobody comes to an attacker who only stands there.
+            foreach (BattleSquad idle in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Order.Kind != OrderKind.Attack))
+            {
+                battle.Give(new BattleCommand(side, idle.Index, SquadOrder.AttackSquad(battle.Squads.First(squad => squad.Side != side && squad.IsActive).Index)));
+            }
+
             others.Act(battle);
             battle.Step();
         }

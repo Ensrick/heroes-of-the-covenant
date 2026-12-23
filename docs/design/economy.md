@@ -91,8 +91,8 @@ see [Local economies](#local-economies).
 |---|---|---|---|
 | Light infantry | 4 | 4 | 2 |
 | Skirmishers | 4 | 4 | 4 |
-| Heavy infantry | 4 | 4 | 10 |
-| Light cavalry | 8 | 5 | 4 |
+| Heavy infantry | 4 | 4 | 11 |
+| Light cavalry | 8 | 5 | 5 |
 | Mounted archers | 8 | 5 | 4 |
 | Heavy cavalry | 9 | 6 | 14 |
 | Archers | 3 | 3 | 2 |

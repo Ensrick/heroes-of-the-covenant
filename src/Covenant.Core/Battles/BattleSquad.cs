@@ -23,6 +23,9 @@ public enum OrderKind
 
     /// <summary>Go close enough to a squad, stand, and cast a spell on it.</summary>
     Cast,
+
+    /// <summary>Go to a point, but fight whoever is closest on the way, and choose again all the time.</summary>
+    Advance,
 }
 
 /// <param name="Spell">Place in <see cref="BattleSquad.Spells"/>, or -1.</param>
@@ -36,13 +39,20 @@ public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, B
 
     public static SquadOrder MoveTo(BattlePoint point) => new(OrderKind.Move, Destination: point);
 
+    public static SquadOrder AdvanceTo(BattlePoint point) => new(OrderKind.Advance, Destination: point);
+
     public static SquadOrder AttackSquad(int squad) => new(OrderKind.Attack, TargetSquad: squad);
 
     public static SquadOrder Cast(int spell, int squad) => new(OrderKind.Cast, TargetSquad: squad, Spell: spell);
 }
 
 /// <summary>An instruction from a player or an AI. Both go through the same door.</summary>
-public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Order);
+/// <param name="Pace">At most so fast the squad walks until an enemy is near, in milli-tiles per second. 0 for as fast as it can.</param>
+/// <param name="IsOwnChoice">
+/// Whether a champion whose side is led by hand has chosen the spell. For that it leaves neither a place that it was told to hold
+/// nor the way to somebody whom it was told to attack.
+/// </param>
+public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Order, int Pace = 0, bool IsOwnChoice = false);
 
 /// <summary>
 /// Tells a squad that still has shots to fight hand to hand, or to shoot again. Unlike an order it stands: the squad keeps
@@ -50,6 +60,9 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 /// </summary>
 /// <param name="HandToHand">True to close in and fight with blows, keeping the shots. False to shoot again.</param>
 public readonly record struct WeaponChoice(int Side, int Squad, bool HandToHand);
+
+/// <summary>Tells a champion whether it may choose spells by itself. That stands as well, whoever leads its side.</summary>
+public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 
 /// <param name="SquadId">Id in the campaign, so that the result can be written back.</param>
 /// <param name="FigureHealth">Current health of each living figure.</param>
@@ -74,6 +87,8 @@ public sealed class BattleSquad
     private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
+    private BattlePoint? _centre;
+    private long? _spread;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
@@ -124,6 +139,9 @@ public sealed class BattleSquad
 
     public int Speed => WithChanges(Unit.Speed, change => change.Speed);
 
+    /// <summary>How fast it is without spells, which end sooner or later.</summary>
+    public int UsualSpeed => FixedMath.ApplyBasisPoints(Unit.Speed, ShareLeft(_lasting.Speed));
+
     /// <summary>Time between two blows of one figure.</summary>
     public int MeleeInterval => WithChanges(Unit.Melee.IntervalMs, change => change.Interval);
 
@@ -152,6 +170,24 @@ public sealed class BattleSquad
     public IReadOnlyList<BattleFigure> Figures => FigureList;
 
     public SquadOrder Order { get; internal set; } = SquadOrder.Guard;
+
+    /// <summary>What it goes on with after the spell that it has been told to cast. Without such a spell it means nothing.</summary>
+    public SquadOrder Later { get; internal set; } = SquadOrder.Guard;
+
+    /// <summary>What it has been told, apart from a spell that it has chosen itself.</summary>
+    public SquadOrder Told => IsOwnChoice ? Later : Order;
+
+    /// <summary>Whether it has chosen the present spell itself. See <see cref="BattleCommand"/>.</summary>
+    public bool IsOwnChoice { get; internal set; }
+
+    /// <summary>Whether it may choose spells by itself. See <see cref="SpellChoice"/>.</summary>
+    public bool CastsAlone { get; internal set; } = true;
+
+    /// <summary>See <see cref="BattleCommand"/>.</summary>
+    public int Pace { get; internal set; }
+
+    /// <summary>The enemy squad that it went for in the last tick, or -1.</summary>
+    public int Quarry { get; internal set; } = -1;
 
     /// <summary>Whether it was told to fight hand to hand, and keeps its shots for later. See <see cref="WeaponChoice"/>.</summary>
     public bool FightsHandToHand { get; internal set; }
@@ -185,25 +221,30 @@ public sealed class BattleSquad
     internal bool HasArrived => FigureList.TrueForAll(figure => !figure.IsAlive || figure.HasArrived);
 
     /// <summary>Middle of the living figures.</summary>
-    public BattlePoint Centre
-    {
-        get
-        {
-            long x = 0;
-            long y = 0;
-            int count = 0;
-            foreach (BattleFigure figure in FigureList)
-            {
-                if (figure.IsAlive)
-                {
-                    x += figure.Position.X;
-                    y += figure.Position.Y;
-                    count++;
-                }
-            }
+    public BattlePoint Centre => _centre ??= FindCentre();
 
-            return count == 0 ? default : new BattlePoint((int)(x / count), (int)(y / count));
+    /// <summary>No living figure is farther from the middle than this.</summary>
+    internal long Spread => _spread ??= FigureList.Where(figure => figure.IsAlive).Select(figure => FixedMath.Sqrt(figure.Position.SquaredDistanceTo(Centre)) + 1).DefaultIfEmpty().Max();
+
+    /// <summary>Has to be called whenever a figure has moved or fallen. Everybody asks for the middle of everybody all the time.</summary>
+    internal void ForgetCentre() => (_centre, _spread) = (null, null);
+
+    private BattlePoint FindCentre()
+    {
+        long x = 0;
+        long y = 0;
+        int count = 0;
+        foreach (BattleFigure figure in FigureList)
+        {
+            if (figure.IsAlive)
+            {
+                x += figure.Position.X;
+                y += figure.Position.Y;
+                count++;
+            }
         }
+
+        return count == 0 ? default : new BattlePoint((int)(x / count), (int)(y / count));
     }
 
     /// <summary>

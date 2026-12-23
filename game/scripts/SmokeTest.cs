@@ -88,6 +88,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtAllCreatures();
         await LookAtEveryField();
         await FightWithEverybody(string.Empty);
+        await LeadByHand();
+        await WaitForNobody();
         await AttackAndWin();
         await RecruitAndJoin();
         await LeaveTheLordBehind();
@@ -1523,6 +1525,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.StartSession(session);
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
+
+        // Alone against a whole army that comes at once, but tough enough to get out of it again.
+        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 8));
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
@@ -2021,7 +2026,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Escape);
         await Choose("Back to the battle");
         await Press(Key.F1);
-        Check(WordsInDialog().Any(text => text.StartsWith("The selected squads move there", StringComparison.Ordinal)), "F1 shows the controls of a battle");
+        Check(WordsInDialog().Any(text => text.StartsWith("The selected squads attack them", StringComparison.Ordinal)), "F1 shows the controls of a battle");
         await Photograph("large-controls");
         await Press(Key.Escape);
         Check(!main.Dialog.Visible && view.IsPaused, "the battle waits behind them");
@@ -2450,7 +2455,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(unseen.Give(new BattleCommand(view.Side, walker.Index, SquadOrder.Cast(0, enemy.Index))) && walker.Figures.Count == 1, "one caster can cast in a battle that nobody sees");
             while (walker.CastingMs == 0)
             {
-                bool isInReach = BattleView.IsInReach(walker, walker.Spells[0], enemy);
+                bool isInReach = Battle.IsInReach(walker, walker.Spells[0], enemy);
                 unseen.Step();
                 Check(isInReach == walker.CastingMs > 0, $"the spell is in reach exactly when the caster stops for it, on tick {unseen.Tick}");
             }
@@ -2531,8 +2536,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
         await Photograph("hold");
         await Click(SpotOn(view, ours[^1]));
-        await Click(EmptiestSpot(view), MouseButton.Right);
-        Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground sends them there, and the ground answers");
+        await Click(EmptiestSpot(view), MouseButton.Right, withCtrl: true);
+        Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground with Ctrl sends them there, and the ground answers");
 
         // Somebody who still has a way to go, so that one sees it.
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive);
@@ -2901,11 +2906,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Shows a part of the town in the strip below the picture.</summary>
     private Task Open(TownPart part) => Choose(main.TownScreen.TabOf(part).Text);
 
-    private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true)
+    private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true, bool withCtrl = false)
     {
         foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
-            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, Position = at, GlobalPosition = at }, inLocalCoords: true);
+            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
         }
 
         await NextFrames();

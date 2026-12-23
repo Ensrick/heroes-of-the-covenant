@@ -19,7 +19,7 @@ public partial class Main : Node
     private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
-    internal const string BattleHint = "Drag to select, right-click to move or attack. Space pauses, Home shows all.";
+    internal const string BattleHint = "Drag to select, right-click to advance or attack (Ctrl: only walk). Space pauses.";
 
     /// <summary>What others do is seen at this pace, for each tile, and one move for at least so long.</summary>
     private const double OthersTileSeconds = 0.15;
@@ -356,6 +356,10 @@ public partial class Main : Node
             else if (@event.IsActionPressed("hand_to_hand"))
             {
                 SwapWeapons();
+            }
+            else if (@event.IsActionPressed("cast_alone"))
+            {
+                battle.SwitchCasting();
             }
             else if (@event is InputEventKey { Pressed: true, PhysicalKeycode: Key.Home })
             {
@@ -2290,6 +2294,8 @@ public partial class Main : Node
     /// <summary>The order that the interface calls Swap Weapons: the selected shooters fight hand to hand, or shoot again.</summary>
     private void SwapWeapons() => _battleView?.SwitchHandToHand();
 
+    private void SwitchCasting() => _battleView?.SwitchCasting();
+
     private void RefreshBattleBar()
     {
         _pause.Text = _battleView?.IsPaused == true ? "Start (Space)" : "Pause (Space)";
@@ -2720,7 +2726,7 @@ public partial class Main : Node
         _battleBar.AddChild(orders);
 
         // Above the orders, which stay where they are whoever is selected.
-        _actions = new ActionBar(SwapWeapons, AimSpell);
+        _actions = new ActionBar(SwapWeapons, SwitchCasting, AimSpell);
         _interface.AddChild(_actions);
         _actions.Hide();
         _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });

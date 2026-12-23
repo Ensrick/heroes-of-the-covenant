@@ -219,7 +219,7 @@ All names are working titles, and all numbers are in `content/base/spells.json`.
 | | larger | Rally | more damage and a little speed for everyone nearby |
 | | great | Judgement | damage to all enemies nearby |
 | **Chaos** rages and breaks | none | Wild Bolt | damage |
-| | library | Frenzy | nearly twice the damage, but less armour |
+| | library | Frenzy | far more damage, but less armour |
 | | library | Rust | an enemy has far less armour |
 | | larger | Panic | all enemies nearby are slower and weak |
 | | larger | Rush | much speed and more damage for everyone nearby |
@@ -237,7 +237,7 @@ All names are working titles, and all numbers are in `content/base/spells.json`.
 | | larger | Tremor | a little damage to all enemies nearby, who are weaker for a moment |
 | | great | Quake | damage in a very wide circle, and less armour. Very slow to cast |
 | **Fire** hurts most, and drives its own on | none | Flame | the most damage of its kind, only from close by |
-| | library | Kindle | nearly twice the damage for a short time |
+| | library | Kindle | far more damage for a short time |
 | | library | Fire Burst | damage to all enemies close together |
 | | larger | White Heat | very much damage to one squad |
 | | larger | Blaze | much more damage for everyone nearby, for a short time |

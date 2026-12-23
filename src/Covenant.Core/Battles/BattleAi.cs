@@ -60,6 +60,7 @@ public sealed class BattleAi(int side)
         }
 
         long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
+        BattleLine line = new(battle, side, battle.Squads.Where(squad => squad.Side == side && IsFighting(squad)));
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -67,10 +68,39 @@ public sealed class BattleAi(int side)
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad, line);
+            int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
+            if (squad.Order != order || squad.Pace != pace)
+            {
+                battle.Give(new BattleCommand(side, squad.Index, order, pace));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lets the champions of the side cast, and leaves everything else to whoever leads it. What they were told comes first: while
+    /// they walk, retreat or cast a spell of the player, they choose none, and whoever holds a place or attacks somebody only
+    /// casts on those in reach. Afterwards they go on with it.
+    /// </summary>
+    public void Cast(Battle battle)
+    {
+        if (battle.Tick % ThinkTicks != 0)
+        {
+            return;
+        }
+
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Spells.Count > 0 && squad.CastingMs == 0))
+        {
+            SquadOrder told = squad.Told;
+            if (told.Kind is OrderKind.Move or OrderKind.Retreat or OrderKind.Cast)
+            {
+                continue;
+            }
+
+            SquadOrder order = BestSpell(battle, squad, mayWalk: told.Kind is OrderKind.Guard or OrderKind.Advance) ?? told;
             if (squad.Order != order)
             {
-                battle.Give(new BattleCommand(side, squad.Index, order));
+                battle.Give(new BattleCommand(side, squad.Index, order, squad.Pace, IsOwnChoice: order != told));
             }
         }
     }
@@ -124,14 +154,14 @@ public sealed class BattleAi(int side)
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private static SquadOrder Decide(Battle battle, BattleSquad squad)
+    private static SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line)
     {
         if (squad.CastingMs > 0)
         {
             return squad.Order;
         }
 
-        if (BestSpell(battle, squad) is { } spell)
+        if (BestSpell(battle, squad, mayWalk: true) is { } spell)
         {
             return spell;
         }
@@ -152,14 +182,20 @@ public sealed class BattleAi(int side)
             return SquadOrder.MoveTo(refuge);
         }
 
+        if (line.OrderFor(squad) is { } together)
+        {
+            return together;
+        }
+
         int target = BestTarget(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
     }
 
     /// <summary>The spell that does most for its mana. Null when nothing is worth it, or while the battle is still far away.</summary>
-    private static SquadOrder? BestSpell(Battle battle, BattleSquad caster)
+    /// <param name="mayWalk">Whether the caster may leave its place for it.</param>
+    private static SquadOrder? BestSpell(Battle battle, BattleSquad caster, bool mayWalk)
     {
-        if (caster.Spells.All(spell => spell.Mana > caster.Mana))
+        if (!caster.CastsAlone || caster.Spells.All(spell => spell.Mana > caster.Mana))
         {
             return null;
         }
@@ -171,11 +207,10 @@ public sealed class BattleAi(int side)
         for (int number = 0; number < caster.Spells.Count; number++)
         {
             SpellDef spell = caster.Spells[number];
-            long reach = spell.Range + Detour;
             foreach (BattleSquad target in battle.Squads.Where(target => battle.CanCast(caster, number, target.Index)))
             {
                 SquadOrder order = SquadOrder.Cast(number, target.Index);
-                long worth = centre.SquaredDistanceTo(target.Centre) > reach * reach ? 0
+                long worth = !IsWithin(spell, target) ? 0
                     : battle.AffectedBy(spell, target).Sum(squad => WorthOf(battle, caster, spell, squad, dealt[squad.Index], taken[squad.Index])) * 100 / spell.Mana;
                 worth = caster.Order == order ? worth * 4 / 3 : worth;
                 if (worth > best)
@@ -186,6 +221,12 @@ public sealed class BattleAi(int side)
         }
 
         return found;
+
+        bool IsWithin(SpellDef spell, BattleSquad target)
+        {
+            long reach = spell.Range + Detour;
+            return mayWalk ? centre.SquaredDistanceTo(target.Centre) <= reach * reach : Battle.IsInReach(caster, spell, target);
+        }
     }
 
     /// <summary>What every squad makes others lose at the moment, and what it loses itself, in gold per 1000 seconds.</summary>
