@@ -174,7 +174,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 3400
+    "damage": 3150
   },
   {
     "id": "base:mend",
@@ -250,7 +250,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 3400
+    "damage": 3150
   },
   {
     "id": "base:frenzy",
@@ -328,7 +328,7 @@
     "castMs": 300,
     "range": 13000,
     "target": "foe",
-    "damage": 3200
+    "damage": 3050
   },
   {
     "id": "base:swift-wind",
@@ -341,7 +341,7 @@
     "range": 13000,
     "target": "friend",
     "durationMs": 22000,
-    "change": { "speed": 8000, "attack": 5500 }
+    "change": { "speed": 8000, "attack": 4500 }
   },
   {
     "id": "base:gust",
@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2300,
+    "damage": 2600,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
@@ -492,7 +492,7 @@
     "castMs": 1500,
     "range": 3000,
     "target": "foe",
-    "damage": 3400
+    "damage": 3150
   },
   {
     "id": "base:kindle",
