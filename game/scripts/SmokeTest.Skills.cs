@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -55,6 +56,14 @@ internal sealed partial class SmokeTest
         await Choose("Logistics 2 (specialization)");
         Check(IsAskedAbout("Mage, level 2") && ButtonNamed("Archery 1").Text.EndsWith("the Captain here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
         await Photograph(pictures + "choose-second-skill");
+
+        // A pack can bring a skill that helps the champion alone in another way. Then it does not matter who else knows it.
+        SkillDef calm = new("mod:calm", "Calm", Mana: 30);
+        CampaignView other = new(session.Content with { Skills = new[] { calm }.ToFrozenDictionary(skill => skill.Id) }, session.View.Map, session.View.State);
+        List<Squad> two = [.. new[] { "base:captain", "base:mage" }.Select((unit, id) => Squad.Fresh(other.Content, id, unit, level: 2))];
+        two[0].Skills.Add(calm.Id);
+        string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm);
+        Check(offer == "Calm 1\n+30 mana\nfor the Mage alone", $"mana is for whoever learns it, not \"{offer}\"");
         await Press(Key.Escape);
         Check(main.Message == "Your Captain knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
         const string Best = "Skills: Archery 1, Healing 1, Logistics 2";

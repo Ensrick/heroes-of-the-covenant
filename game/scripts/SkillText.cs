@@ -27,7 +27,7 @@ internal static class SkillText
     public static IEnumerable<string> Explain(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
         from known in campaign.SkillsOf(squads)
         from champion in squads
-        where known.Skill.Bearer is null ? champion.Id == known.Champion : campaign.RankOf(champion, known.Skill.Id) > 0
+        where known.Skill.HelpsAlone ? campaign.RankOf(champion, known.Skill.Id) > 0 : champion.Id == known.Champion
         let rank = campaign.RankOf(champion, known.Skill.Id)
         select $"{known.Skill.Name} {rank} ({campaign.Content.Units[champion.Unit].Name}): {EffectText.EffectOf(known.Skill, rank, " for them alone")}";
 
@@ -49,21 +49,24 @@ internal static class SkillText
         string alone = $"for the {content.Units[champion.Unit].Name} alone";
         int healing = content.Rules.HealingPerTurn + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
         int march = campaign.FullMovement(army.Squads);
-        (bool IsPresent, string Effect, string Compared)[] all =
+        (bool IsPresent, bool IsForArmy, string Effect, string Compared)[] all =
         [
-            (skill.Bearer is not null, more + EffectText.Describe(skill.Bearer), alone),
-            (skill.Army is not null, more + EffectText.Describe(skill.Army), skill.Army is { } forAll ? WhomItHelps(forAll) : string.Empty),
-            (skill.March > 0, $"{more}{Tiles(skill.March)} tiles farther per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
-            (skill.Healing > 0, $"{(rank > 0 ? $"another {skill.Healing / 100}%" : $"{skill.Healing / 100}% more")} health per turn", $"{(healing + skill.Healing) / 100}% instead of {healing / 100}%"),
-            (skill.Sight > 0, $"sees {more}{Tiles(skill.Sight)} tiles farther", "than before"),
-            (skill.Loot > 0, $"finds {more}{skill.Loot / 100}% more gold", "in places that you take"),
-            (skill.Mana > 0, $"{more}+{skill.Mana} mana", alone),
+            (skill.Bearer is not null, false, more + EffectText.Describe(skill.Bearer), alone),
+            (skill.Army is not null, true, more + EffectText.Describe(skill.Army), skill.Army is { } forAll ? WhomItHelps(forAll) : string.Empty),
+            (skill.March > 0, true, $"{more}{Tiles(skill.March)} tiles farther per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
+            (skill.Healing > 0, true, $"{(rank > 0 ? $"another {skill.Healing / 100}%" : $"{skill.Healing / 100}% more")} health per turn", $"{(healing + skill.Healing) / 100}% instead of {healing / 100}%"),
+            (skill.Sight > 0, true, $"sees {more}{Tiles(skill.Sight)} tiles farther", "than before"),
+            (skill.Loot > 0, true, $"finds {more}{skill.Loot / 100}% more gold", "in places that you take"),
+            (skill.Mana > 0, false, $"{more}+{skill.Mana} mana", alone),
         ];
-        (bool IsPresent, string Effect, string Compared)[] effects = [.. all.Where(effect => effect.IsPresent)];
-        Squad? other = skill.Bearer is not null ? null : army.Squads.Find(squad => squad.Id != champion.Id && campaign.RankOf(squad, skill.Id) > rank);
-        string[] lines = other is not null ? [effects[0].Effect, $"the {content.Units[other.Unit].Name} here knows it already"]
-            : effects.Length == 1 ? [effects[0].Effect, effects[0].Compared]
-            : [.. effects.Select(effect => effect.Effect)];
+        Squad? other = army.Squads.Find(squad => squad.Id != champion.Id && campaign.RankOf(squad, skill.Id) > rank);
+        (string Effect, string Compared)[] effects = [.. all.Where(effect => effect.IsPresent && !(effect.IsForArmy && other is not null)).Select(effect => (effect.Effect, effect.Compared))];
+        string[] lines = effects.Length switch
+        {
+            0 => [all.First(effect => effect.IsPresent).Effect, $"the {content.Units[other!.Unit].Name} here knows it already"],
+            1 => [effects[0].Effect, effects[0].Compared],
+            _ => [.. effects.Select(effect => effect.Effect)],
+        };
         return $"{skill.Name} {rank + 1}{own}\n{string.Join('\n', lines)}";
 
         string WhomItHelps(SquadChange change)

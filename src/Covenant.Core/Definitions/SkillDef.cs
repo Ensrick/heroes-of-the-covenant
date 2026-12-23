@@ -35,11 +35,12 @@ public interface IBenefit
 
 /// <summary>
 /// What a champion can learn when they gain a level. Its numbers are those of one rank: with two ranks it helps twice as much.
-/// Of each skill only the highest rank in an army counts, so several champions never add the same one up.
+/// Of each skill only the highest rank in an army counts, so several champions never add the same one up. Only what helps
+/// the champion alone helps each of them.
 /// </summary>
 /// <param name="Shoots">See <see cref="IBenefit.Shoots"/>.</param>
 /// <param name="Army">See <see cref="IBenefit.Army"/>.</param>
-/// <param name="Bearer">See <see cref="IBenefit.Bearer"/>. This helps every champion who has the skill.</param>
+/// <param name="Bearer">See <see cref="IBenefit.Bearer"/>.</param>
 /// <param name="March">See <see cref="IBenefit.March"/>.</param>
 /// <param name="Sight">See <see cref="IBenefit.Sight"/>.</param>
 /// <param name="Healing">See <see cref="IBenefit.Healing"/>.</param>
@@ -51,4 +52,7 @@ public sealed record SkillDef(
 {
     /// <summary>Whether it helps in battle. All others help on the way.</summary>
     public bool IsForBattle => Army is not null || Bearer is not null || Mana > 0;
+
+    /// <summary>Whether it does something for the champion alone. Then it helps everybody who knows it, whoever else in the army does.</summary>
+    public bool HelpsAlone => Bearer is not null || Mana > 0;
 }
