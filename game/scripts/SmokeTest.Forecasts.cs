@@ -72,8 +72,15 @@ internal sealed partial class SmokeTest
         Army rival = RivalOf(session);
         Meet(session, strong: rival, weak: ours);
 
-        // Alone against an army, but tough enough to get out of it again.
-        Arrange(session, () => ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 8));
+        // Alone against an army that has seen battles, but tough enough to get out of it again.
+        Arrange(session, () =>
+        {
+            ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 8);
+            for (int squad = 0; squad < rival.Squads.Count; squad++)
+            {
+                rival.Squads[squad] = Squad.Fresh(session.Content, rival.Squads[squad].Id, rival.Squads[squad].Unit, level: 5);
+            }
+        });
         await SendToArmy(rival.Position);
         await Photograph("hopeless");
         CheckTheWindowBefore(session.Truth.State.Pending!);

@@ -17,6 +17,8 @@ internal sealed class BeginnerReport(GameContent content, int games)
 
     private const string From = "from=";
 
+    private const string Wild = "wild=";
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     private static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), new("bold", Wild: 62, Places: 88, Armies: 95)];
@@ -28,11 +30,13 @@ internal sealed class BeginnerReport(GameContent content, int games)
     /// <param name="options">
     /// For every row what differs from the normal level, like "income=7000,rivalOdds=14000" or numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
+    /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         ulong first = options.FirstOrDefault(IsFrom) is { } from ? ulong.Parse(from[From.Length..]) : 0;
-        string[] changes = [.. options.Where(option => !IsFrom(option))];
+        int? wild = options.FirstOrDefault(IsWild) is { } share ? int.Parse(share[Wild.Length..]) : null;
+        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option))];
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {LastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
         Console.WriteLine("Attacks in force are those of armies worth 1000 or more. A great defeat costs a leading army worth 1200 or more at least half of it in one turn, with ten turns left in the game.");
@@ -40,7 +44,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
         (string Name, GameContent Content, DifficultyDef Level)[] rows = changes.Length == 0
             ? [.. content.Rules.Difficulties.Select(level => (level.Name, content, level))]
             : [.. changes.Select(Changed)];
-        foreach (Beginner.Habits habits in Kinds)
+        foreach (Beginner.Habits habits in Kinds.Select(kind => kind with { Wild = wild ?? kind.Wild }))
         {
             Console.WriteLine();
             Console.WriteLine($"{habits.Name}: attacks creatures and free places up to {habits.Wild}% as strong as its army, places of rivals up to {habits.Places}%, and armies up to {habits.Armies}%");
@@ -56,6 +60,8 @@ internal sealed class BeginnerReport(GameContent content, int games)
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
 
         static bool IsFrom(string option) => option.StartsWith(From, StringComparison.Ordinal);
+
+        static bool IsWild(string option) => option.StartsWith(Wild, StringComparison.Ordinal);
     }
 
     private static void Print(string name, Result[] results)

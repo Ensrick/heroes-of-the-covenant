@@ -42,7 +42,6 @@ public partial class BattleView : Node2D
     /// <summary>What a spell has done stands in letters of this size, and rises so far until it is gone.</summary>
     private const int TellingSize = 17;
     private const float Rise = 16;
-    private const float SpikeRise = 24;
 
     /// <summary>What the shield of a squad that holds its place takes up on the screen.</summary>
     internal static readonly Vector2 ShieldSize = new(18, 19);
@@ -1078,17 +1077,14 @@ public partial class BattleView : Node2D
     {
         Font font = ThemeDB.FallbackFont;
         (float rise, float strength) = BattleEffects.ShapeOf(spike);
-        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (SpikeRise * (1 - rise)));
-        _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0.16f, 0.07f, 0, strength));
-        _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(1, 0.8f, 0.28f, strength));
+        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (Rise * (1 - rise)));
+        _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
     }
 
-    /// <summary>A flash, and its damage where nothing else stands.</summary>
-    internal void ShowCritical(int figure, int byFigure, int damage)
-    {
-        BattleActor victim = _actors[figure];
-        _effects.Strike(victim, PlaceOfBlow(figure, byFigure), victim.At - _actors[byFigure].At, damage, FreePlaceFor(BattleEffects.HeadOf(victim), damage));
-    }
+    /// <summary>The damage of a critical hit stands where nothing else does.</summary>
+    internal void ShowCritical(int figure, int damage) =>
+        _effects.Tell(_actors[figure], damage, FreePlaceFor(BattleEffects.HeadOf(_actors[figure]), damage));
 
     private static string TextOf(int damage) => $"{damage}!";
 
@@ -1097,7 +1093,7 @@ public partial class BattleView : Node2D
     {
         float wide = ThemeDB.FallbackFont.GetStringSize(TextOf(spike.Damage), fontSize: TellingSize).X;
         Vector2 at = KeepInside(ToScreen(spike.At) + spike.Aside, wide / 2);
-        return new Rect2(at - new Vector2(wide / 2, TellingSize + SpikeRise + 2), new Vector2(wide, TellingSize + SpikeRise));
+        return new Rect2(at - new Vector2(wide / 2, TellingSize + Rise + 2), new Vector2(wide, TellingSize + Rise));
     }
 
     /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
@@ -1105,9 +1101,9 @@ public partial class BattleView : Node2D
     {
         Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
-        for (int row = 0; row < 5; row++)
+        for (int row = 0; row < 3; row++)
         {
-            // Farther to the side it would seem to belong to somebody else.
+            // Farther away it would seem to belong to somebody else.
             foreach (int column in (int[])[0, 1, -1])
             {
                 Vector2 aside = new(column * step.X, -row * step.Y);
@@ -1452,14 +1448,11 @@ public partial class BattleView : Node2D
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
+                        _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         if (hit.IsCritical)
                         {
-                            ShowCritical(hit.Figure, hit.ByFigure, hit.Damage);
+                            ShowCritical(hit.Figure, hit.Damage);
                             Sound(SoundCue.Critical, hit.Figure);
-                        }
-                        else
-                        {
-                            _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         }
 
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);

@@ -207,8 +207,8 @@
 - A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
   Charges, spears against a charge and spells are never critical. Before, they could be, so charges and spells do 3.75%
   more now, and on average as much as then.
-- A flash of gold, a louder blow and the damage in gold above the victim show a critical hit. The window of a unit says
-  how often it lands one, and its card says "often critical" from 20% on.
+- The damage in gold letters above the victim and a louder blow show a critical hit, a stand-in until its look is
+  designed. The window of a unit says how often it lands one, and its card says "often critical" from 20% on.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often

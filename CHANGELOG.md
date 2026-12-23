@@ -228,7 +228,7 @@ and maps carry their own format versions.
 - The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
 - Every unit now has a chance of its own to land a critical hit, with blows and with shots: 5% for soldiers in rows, 10
   to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
-  instead of 175%, and everybody sees a flash of gold with the damage above it and hears a louder blow. All other hits
+  instead of 175%, and everybody sees the damage in gold above the victim and hears a louder blow. All other hits
   do a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
   Units of a content pack can say `criticalChance`. Without it they have the usual 5%, and their hits do 6% more on
   average than before, unless their attacks are lowered, too.
