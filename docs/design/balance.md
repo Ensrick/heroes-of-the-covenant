@@ -413,8 +413,8 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   instead of 3.0 and 3.5, and with two squads 2.2 and 1.8. When only levels grow, it is 1.2 and 0.8.
 - Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
   ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule. But they beat fewer dangerous
-  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. That hardly depends on
-  how many squads there is room for, with three per tier it is 1.4.
+  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
+  per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
 - Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
 
 ## The computer player
