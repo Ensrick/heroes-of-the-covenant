@@ -216,13 +216,13 @@ and maps carry their own format versions.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
 - The computer chooses better whom it fights. It no longer runs after riders whom it cannot catch, and goes for squads
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
-  riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
-  squads when you leave them to "Automatic".
+  riders are near them. Mounted archers only ride away from those who come for them. Not all captains fight alike, so
+  the next battle may go differently. The same holds for your squads when you leave them to "Automatic".
 - Prices follow how much squads are worth against captains who choose. Whoever is tough and slow is left for last now,
-  so walking trees, ogres, cave trolls and marble guardians cost less, and lions, fire hounds, wolves, giants and living
-  armour a little less. Light cavalry, heavy infantry, goblins, wolf riders and water horses cost a little more. All
-  spells keep their mana, and many of them do more or less for it: Bind takes a tenth of the damage of a squad instead
-  of more than half.
+  so walking trees, ogres, cave trolls and marble guardians cost less, and lions, fire hounds, wolves, giants, skeletons
+  and living armour a little less. Light cavalry, heavy infantry, goblins, wolf riders and water horses cost a little
+  more. All spells keep their mana, and many of them do more or less for it: Bind takes a tenth of the damage of a squad
+  instead of more than half.
 - Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
   one folder, and a build that started could delete files of another one that ran.
 - The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
@@ -231,10 +231,11 @@ and maps carry their own format versions.
   instead of 175%, and everybody sees the damage in gold above the victim and hears a louder blow. All other hits
   do a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
   Units of a content pack can say `criticalChance`. Without it they have the usual 5%, and their hits do 6% more on
-  average than before, unless their attacks are lowered, too.
+  average than before, unless their attacks are lowered, too. Charges and spells are no longer critical, so theirs do
+  4% less, unless they are raised.
 - The first fights are a threat. The guards of a Great Temple and of the lairs of the second tier are mixed now, like a
   ghost with skeletons or an ogre with goblins and archers, and worth about half of the army that you begin with. Your
-  captains still win there and lose a quarter of their strength, but whoever runs at them without a plan loses twice as
+  captains still win there and lose a fifth of their strength, but whoever runs at them without a plan loses twice as
   much. Hamlets, villages and the smallest lairs stay as easy as they were.
 - One dangerous lair with a rich loot now lies close to every start, about two thirds as strong as your first army.
   Lairs of the second and third tier hold a little more gold.
