@@ -56,7 +56,15 @@ internal sealed class ScaleReport(GameContent content, int turns)
             do
             {
                 TimeSpan begun = watch.Elapsed;
-                _ = campaign.IsHumanAttacked ? campaign.Execute(new FightAutomatically()).Events : CampaignAi.Step(campaign);
+                int turn = campaign.State.Turn;
+                IReadOnlyList<Covenant.Core.Campaigns.CampaignEvent> did = campaign.IsHumanAttacked ? campaign.Execute(new FightAutomatically()).Events : CampaignAi.Step(campaign);
+                if ((watch.Elapsed - begun).TotalMilliseconds > 150)
+                {
+                    BattleResolved? battle = did.OfType<BattleResolved>().FirstOrDefault();
+                    string what = battle is null ? string.Join(' ', did.Select(e => e.GetType().Name).Distinct()) : $"battle of {battle.Attacking} against {battle.Defending}";
+                    Console.WriteLine($"  {players} players, turn {turn}, {(watch.Elapsed - begun).TotalMilliseconds:F0} ms: {what}");
+                }
+
                 longestStep = watch.Elapsed - begun > longestStep ? watch.Elapsed - begun : longestStep;
             }
             while (campaign.State.Winner is null && campaign.State.ActivePlayer == player);
