@@ -42,7 +42,12 @@ internal sealed partial class SmokeTest
         await ArrangeByClicks(session);
         await LeaveManyBehind(session);
         await FightWithMany(size, squads: 30);
-        await FightWithMany(size, squads: 100);
+
+        // Once is enough, because it takes long without a graphics card, and larger text changes nothing about longer lists.
+        if (size.Length == 0)
+        {
+            await FightWithMany(size, squads: 100);
+        }
     }
 
     /// <summary>A card that is dragged takes the place of the one on which it is dropped, and the others make room at once.</summary>
@@ -54,7 +59,11 @@ internal sealed partial class SmokeTest
         await Hold(CardOf(1));
         await DragTo(CardOf(8));
         Check(Order().SequenceEqual(before) && main.ArmyCards.IsArranging, $"as long as somebody holds the card, nothing has changed yet, {string.Join(", ", Order())}");
+
+        // Right above its place nobody would see in the picture that it hangs on the mouse.
+        await DragTo(CardOf(8) - new Vector2(20, 18));
         await Photograph($"{size}drag-a-squad");
+        await DragTo(CardOf(8));
         await LetGo(CardOf(8));
         int[] moved = [before[0], .. before[2..9], before[1], .. before[9..]];
         Check(Order().SequenceEqual(moved) && !main.ArmyCards.IsArranging, $"the second squad is the ninth now, {string.Join(", ", Order())}");
