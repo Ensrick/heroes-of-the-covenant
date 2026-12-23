@@ -432,7 +432,7 @@ side wins clearly less often, so villages do matter.
   | | old barrow: the restless dead, alone, with skeletons or with a ghost |
   | | wolf rider camp: wolf riders and goblins |
   | | haunted ruins: a ghost with others of the dead |
-  | 3 | raider fort: bandits and archers, some with a wolf rider, or goblins, archers and a wolf rider |
+  | 3 | raider fort: bandits and archers, some with a wolf rider and one with a goblin, too |
   | | troll cave: a troll with goblins, some with archers, or with wolves |
   | | ogre den: two ogres and a goblin, or one with goblins and archers |
   | | goblin fort: goblins with wolf riders or with archers |
@@ -441,7 +441,7 @@ side wins clearly less often, so villages do matter.
   | | cursed keep: living armour and skeletons, or one with ghosts |
 
 - Whoever lives in a lair of the second tier is worth about half of the army that everybody begins with, and in one of the
-  third 60 to 70% before they gain levels. Every group mixes those who hold the line with archers, riders or something
+  third 60 to 75% before they gain levels. Every group mixes those who hold the line with archers, riders or something
   large, or has somebody whom blows hardly hurt. A captain knows an answer to that, and whoever just runs at them loses
   far more, see [First fights](balance.md#first-fights).
 - Every turn there is a chance of 10% for each start that a band sets out from one of the guarded lairs around it. A

@@ -526,7 +526,7 @@
     "guards": [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
     "otherGuards": [
       [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }],
-      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }]
+      [{ "unit": "base:goblin" }, { "unit": "base:bandit" }, { "unit": "base:wolf-rider" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }]
     ],
     "garrison": []
   },
@@ -658,7 +658,7 @@
     "terrains": ["base:hills", "base:forest"],
     "lootMinimum": 380,
     "lootMaximum": 500,
-    "guards": [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:wolf-rider" }],
+    "guards": [{ "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }, { "unit": "base:wolf-rider" }],
     "otherGuards": [
       [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
       [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }]
