@@ -61,6 +61,9 @@ internal sealed partial class SmokeTest
         await RestMouseOn(ButtonNamed("Heavy Infantry, level 3"));
         await Photograph(pictures + "temple-hint");
 
+        // With large text the explanation lies above the buttons at the top, until the mouse goes away.
+        await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
+
         // The temple alone is cheaper, and changes nothing about how anybody fights.
         await Choose("Only the temple");
         int alone = Prices(session.View.TempleOffersAt(capital));
