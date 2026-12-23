@@ -69,7 +69,8 @@ public sealed record Kit(int Craft, WeaponShape? Weapon = null, Grip? Grip = nul
 /// <param name="Step">What every step of better made weapons and armour changes. Null if there are none.</param>
 /// <param name="Best">The most steps that there are.</param>
 /// <param name="Sets">What the creatures of lairs guard, for every tier of danger where they guard any. Null for nowhere.</param>
-public sealed record EquipmentRules(SquadChange? Shield = null, SquadChange? Step = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null);
+/// <param name="StepPrice">What smiths ask for one step, as a share of the price of the squad at its level, in basis points.</param>
+public sealed record EquipmentRules(SquadChange? Shield = null, SquadChange? Step = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000);
 
 /// <summary>Whether the lairs of one tier of danger hold weapons and armour for a whole squad, and how good they are.</summary>
 /// <param name="Tier">See <see cref="PlaceDef.Tier"/>.</param>

@@ -74,6 +74,13 @@ public sealed record HireMercenary(string Site, int Squad) : CampaignCommand;
 /// </summary>
 public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand;
 
+/// <summary>
+/// Buys weapons and armour for a whole squad from a merchant who stays at a place of one's own, for the army that stands
+/// there. Whoever gains the most takes them, and puts them on when the turn ends.
+/// </summary>
+/// <param name="Number">Which of all sets at the place it is, see <see cref="CampaignView.SetOffersAt"/>.</param>
+public sealed record BuySet(string Site, int Number) : CampaignCommand;
+
 /// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
@@ -97,6 +104,14 @@ public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
 /// </summary>
 /// <param name="From">Id of the squad that would put them on now.</param>
 public sealed record GiveSet(int From, int To) : CampaignCommand;
+
+/// <summary>
+/// Pays the smiths at a place of one's own to equip a squad of the army that stands there, as well as they can. It carries the
+/// new weapons and armour at once, and stays there for the rest of the turn. See <see cref="CampaignView.CraftAt"/>.
+/// </summary>
+/// <param name="Squad">Its id.</param>
+/// <param name="Grip">What infantry fights with from now on, a shield or both hands. Null for what it does already. It means nothing to others.</param>
+public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null) : CampaignCommand;
 
 public sealed record EndTurn : CampaignCommand;
 
@@ -216,8 +231,17 @@ public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint P
 /// <param name="Set">See <see cref="NewSet.Set"/>.</param>
 public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
+/// <summary>Smiths have equipped a squad.</summary>
+/// <param name="Squad">Its id.</param>
+/// <param name="Kit">What it carries now.</param>
+public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
+
+/// <summary>A player has bought weapons and armour for a whole squad from a merchant.</summary>
+/// <param name="Squad">Who takes them.</param>
+public sealed record SetBought(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
 /// <summary>A player has paid a merchant for better trade.</summary>
 /// <param name="Turns">For how many turns it lasts.</param>

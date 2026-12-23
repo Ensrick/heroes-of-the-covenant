@@ -45,17 +45,30 @@ internal static class KitText
         };
     }
 
+    /// <summary>What a set holds for whoever has a choice, like "swords and shields" or "great axes".</summary>
+    public static string NameOf(Kit set) => (set.Weapon, set.Grip) switch
+    {
+        (null, _) => "weapons and armour",
+        ({ } weapon, Grip.BothHands) => SeveralGreat(weapon),
+        ({ } weapon, _) => $"{Several(weapon)} and shields",
+    };
+
     /// <summary>
     /// What it changes for a squad to put on other things than it has, like "axes and shields, +5% damage, +5 armour". It only
     /// names the things if they are others than before.
     /// </summary>
     public static string Compare(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
     {
-        (SquadChange was, SquadChange then) = (SquadChange.Sum(content.KitChangesOf(unit, owner, before)), SquadChange.Sum(content.KitChangesOf(unit, owner, after)));
-        string change = EffectText.Describe(new SquadChange(
-            then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows));
         string things = NameOf(content, unit, owner, after);
-        return string.Join(", ", new[] { things == NameOf(content, unit, owner, before) ? string.Empty : things, change }.Where(part => part.Length > 0));
+        return string.Join(", ", new[] { things == NameOf(content, unit, owner, before) ? string.Empty : things, Changes(content, unit, owner, before, after) }.Where(part => part.Length > 0));
+    }
+
+    /// <summary>Only what is better and worse, like "+5% damage, +5 armour". Empty if it changes nothing.</summary>
+    public static string Changes(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
+    {
+        (SquadChange was, SquadChange then) = (SquadChange.Sum(content.KitChangesOf(unit, owner, before)), SquadChange.Sum(content.KitChangesOf(unit, owner, after)));
+        return EffectText.Describe(new SquadChange(
+            then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows));
     }
 
     /// <summary>How well something is made that is better than usual.</summary>
@@ -88,7 +101,7 @@ internal static class KitText
         static int Back(int share) => 100 * Mathf.RoundToInt((1_000_000f / Math.Max(1, 10_000 + share)) - 100);
     }
 
-    private static string Several(WeaponShape weapon) => weapon switch
+    public static string Several(WeaponShape weapon) => weapon switch
     {
         WeaponShape.None => "weapons",
         WeaponShape.Staff => "staves",

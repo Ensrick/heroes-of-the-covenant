@@ -23,6 +23,15 @@ public sealed partial record GameContent
     public IEnumerable<SquadChange> CraftOf(Kit? kit) => kit is not null && Rules.Equipment.Step is { } step ? Enumerable.Repeat(step, kit.Craft) : [];
 
     /// <summary>
+    /// The families of weapons that a type of troops can fight with hand to hand, without those that it never uses. None for whoever
+    /// belongs to no race, or to one of which the pack says nothing: they keep what they have.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<WeaponShape>> FamiliesOf(UnitDef unit) =>
+        unit.Race is { } race && Races[race].Weapons is { } own
+            ? [.. own.Blows.Select(family => family.Where(weapon => unit.Arms?.Never?.Contains(weapon) != true).ToArray()).Where(family => family.Length > 0)]
+            : [];
+
+    /// <summary>
     /// What a set becomes in the hands of a squad. It is always as well made. Whoever chooses between a shield and both hands gets
     /// the weapons and the shields of the set, or what their race and their type can use instead. Everybody else keeps the look
     /// of what they have.
