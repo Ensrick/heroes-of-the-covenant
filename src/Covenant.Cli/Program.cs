@@ -47,6 +47,8 @@ const string Usage = """
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
                                                  behind infantry are.
+    covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
+                                                 and in random worlds, and how their first turns go.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
     pack in the folder "content", the open set first.
@@ -74,6 +76,7 @@ try
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         ["fights", .. string[] rest] => Fights(rest),
+        ["starts", .. string[] rest] => Starts(rest),
         _ => Fail(Usage),
     };
 }
@@ -389,5 +392,14 @@ static int Fights(string[] options)
     IReadOnlyList<string> packs = OrAll();
     GameContent content = ContentLoader.Load(packs);
     new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
+    return 0;
+}
+
+static int Starts(string[] options)
+{
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    int[] numbers = [.. options.Select(int.Parse)];
+    new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
     return 0;
 }
