@@ -454,8 +454,8 @@ one of the player. Captains give this order too, in automatic battles and agains
   They can be caught while they fight, stand, or have nowhere to go. Riders who only ride around before an army neither
   stop its line nor break it. Archers shoot at them, and riders of its own drive them away. Whoever can catch nobody
   goes for shooters all the same, because those cannot shoot while they ride away, and otherwise waits.
-- Several squads go for the same enemy together, but not everybody after the same one, and nobody sets out for an enemy
-  who will have fallen before they arrive.
+- Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who
+  will have fallen before they arrive, as long as there is anybody else.
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
   before them.
 - While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.

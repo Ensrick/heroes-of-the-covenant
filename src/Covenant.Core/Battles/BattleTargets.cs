@@ -71,8 +71,9 @@ internal sealed class BattleTargets
         {
             bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
             bool isBusy = inMelee[squad.Index];
-            _looks[squad.Index] = new Look(
-                Battle.HarmOf(squad, shoots), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
+            bool isHeld = isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad));
+            long health = squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health));
+            _looks[squad.Index] = new Look(Battle.HarmOf(squad, shoots), health, shoots, isBusy, isHeld);
         }
 
         _after = new long[_looks.Length];
@@ -142,7 +143,7 @@ internal sealed class BattleTargets
                 }
                 else
                 {
-                    score /= 3;
+                    score = Math.Max(1, score / 3);
                 }
             }
 
@@ -186,11 +187,11 @@ internal sealed class BattleTargets
         }
 
         // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
-        score = _blows[enemy.Index] * time / 1000 >= other.Health ? Math.Max(1, score / 100) : score;
+        score = _blows[enemy.Index] * time / 1000 >= other.Health ? score / 100 : score;
         bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
         score = isAtIt ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
-        return score * _whims[enemy.Index] / FixedMath.Whole;
+        return Math.Max(1, score * _whims[enemy.Index] / FixedMath.Whole);
     }
 
     /// <summary>Whether others who are free to fight stand beside a squad.</summary>
@@ -289,7 +290,7 @@ internal sealed class BattleTargets
         return best;
     }
 
-    /// <summary>For each squad of enemy riders who are free to come for shooters or casters, somebody close stays with those.</summary>
+    /// <summary>For each squad of enemy riders who are free to come for shooters, somebody close stays with those.</summary>
     private void PostGuards()
     {
         foreach (BattleSquad riders in _enemies)
