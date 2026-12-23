@@ -643,10 +643,10 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 395 of 800 games and Chaos 328, and 77 are still open on turn
-  60. It is 195 to 162 on First Steps and 200 to 166 in random worlds. Half of these games end by turn 32 and 33. Whoever
-  moves first wins 360 and loses 363. Before captains [chose whom they fight](#captains-who-choose) it was 409 and 324,
-  and 67 open, which chance allows.
+- Between equals, with 400 games on each world, Order wins 413 of 800 games and Chaos 350, and 37 are still open on turn
+  60. It is 196 to 184 on First Steps and 217 to 166 in random worlds. Half of these games end by turn 27 and 29. Whoever
+  moves first wins 387 and loses 376. Before captains [chose whom they fight](#captains-who-choose), and before skills and
+  smiths, it was 409 and 324, and 67 open, and half of the games ended by turn 34 and 33.
 - No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
   still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
   exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
@@ -925,12 +925,17 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 183, 101, 116 | 236, 83, 81 | 27 |
-| Normal | 68, 294, 38 | 94, 276, 30 | 23 |
-| Hard | 18, 378, 4 | 34, 360, 6 | 20 |
+| Easy | 141, 167, 92 | 178, 155, 67 | 26 |
+| Normal | 64, 317, 19 | 90, 284, 26 | 20 |
+| Hard | 19, 364, 17 | 30, 359, 11 | 18 |
 
-Captains who [choose whom they fight](#captains-who-choose) lead both sides, so they made no level harder: just before,
-the careful one lost 89, 282 and 367 of these games and the bold one 79, 269 and 363, which chance allows.
+**The easy level is harder now than it should be.** The careful one loses 167 games there, and should lose 133 at most.
+Captains who [choose whom they fight](#captains-who-choose) lead both sides, and they alone made no level harder: the
+careful one lost 89, 282 and 367 of these games just before and 101, 294 and 378 with them, which chance allows. Then
+skills, smiths and merchants came, and soldiers who wait for room in a fight, and it lost 198 on the easy level. Part of
+that was the report, whose beginner learned no skill although the screen asks for it. Now it takes the first one in the
+window. Smiths are not the reason: in 200 of these worlds, rivals who waited with better weapons until they had nobody
+left to recruit won 109 games against the careful one, and 110 with today's rules. What else it is has not been found.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
