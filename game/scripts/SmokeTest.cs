@@ -2505,7 +2505,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int[] standing = [.. view.Battle.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Id)];
         for (int blow = 0; blow < 3; blow++)
         {
-            view.ShowCritical(standing[0], standing[^1], 200 + blow);
+            view.ShowCritical(standing[0], 200 + blow);
         }
 
         Rect2[] numbers = [.. view.Effects.Spikes.TakeLast(3).Select(view.RoomOf)];

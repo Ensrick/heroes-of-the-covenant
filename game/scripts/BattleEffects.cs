@@ -62,7 +62,6 @@ internal sealed class BattleEffects(Brush brush)
 
         /// <summary>A blow that hurts somebody in armour.</summary>
         Sparks,
-        Critical,
         Parry,
         Throw,
         Fall,
@@ -97,13 +96,13 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="way">Where it went, on the ground.</param>
     public void Hurt(BattleActor victim, Vector3 at, Vector2 way) => Add(victim.Look.Armoured ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
 
-    /// <summary>A blow or a shot that does several times its damage. Nobody should miss it, so its damage stands above the victim too.</summary>
-    /// <param name="at">Where it has landed, in tiles from the feet of the victim.</param>
-    /// <param name="way">Where it went, on the ground.</param>
+    /// <summary>
+    /// A blow or a shot that does several times its damage. Nobody should miss that, so its damage stands above the victim, in the
+    /// letters of a spell. That is a stand-in until somebody has designed how a critical hit looks.
+    /// </summary>
     /// <param name="aside">How far from the victim its damage has to stand so that it covers nothing else, on the screen.</param>
-    public void Strike(BattleActor victim, Vector3 at, Vector2 way, int damage, Vector2 aside)
+    public void Tell(BattleActor victim, int damage, Vector2 aside)
     {
-        Add(BurstKind.Critical, at, way, victim);
         if (_spikes.Count >= MostSpikes)
         {
             _spikes.RemoveAt(0);
@@ -259,10 +258,6 @@ internal sealed class BattleEffects(Brush brush)
                 case BurstKind.Sparks:
                     Splash(burst, at, done, new Color("ffdf80"), Colors.White);
                     break;
-                case BurstKind.Critical:
-                    Flash(burst, at, done);
-                    Splash(burst, at, done, new Color("ffb52e"), Colors.White);
-                    break;
                 case BurstKind.Parry:
                     brush.Puff(at, 15, new Color(1, 0.95f, 0.75f, 0.5f * (1 - done)));
                     brush.Star(at, 17 * (0.6f + (0.4f * done)), Mathf.Pi / 4, new Color(1, 1, 1, 1 - (done * done)));
@@ -279,18 +274,13 @@ internal sealed class BattleEffects(Brush brush)
     private static float LifeOf(BurstKind kind) => kind switch
     {
         BurstKind.Throw => 0.4f,
-        BurstKind.Critical or BurstKind.Fall => 0.5f,
+        BurstKind.Fall => 0.5f,
         _ => 0.24f,
     };
 
     private void Add(BurstKind kind, Vector3 at, Vector2 way, BattleActor? victim = null)
     {
-        if (kind == BurstKind.Critical)
-        {
-            // It takes the place of whatever else has just hit the victim.
-            _bursts.RemoveAll(burst => burst.Victim == victim && burst.Age < NextBlowSeconds);
-        }
-        else if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
+        if (victim is not null && _bursts.Exists(burst => burst.Victim == victim && burst.Age < NextBlowSeconds))
         {
             return;
         }
@@ -323,16 +313,6 @@ internal sealed class BattleEffects(Brush brush)
             Color paint = new(color, 1 - (done * done));
             brush.Quad(tail, tail, head + aside, head - aside, new Color(paint, 0), paint);
         }
-    }
-
-    /// <summary>Two large stars, one turning over the other, and a glow around them that shows on any ground.</summary>
-    private void Flash(Burst burst, Vector2 at, float done)
-    {
-        float left = (1 - done) * (1 - done);
-        float turn = 0.2f + Part(burst.Seed, 20);
-        brush.Puff(at, 18 + (16 * done), new Color(1, 0.72f, 0.2f, 0.75f * left));
-        brush.Star(at, 34 * (0.35f + (0.65f * left)), turn, new Color(1, 0.72f, 0.18f, 1 - (done * done)));
-        brush.Star(at, 25 * (0.35f + (0.65f * left)), turn + (Mathf.Pi / 4) + (0.5f * done), new Color(1, 1, 0.9f, 1 - (done * done)));
     }
 
     /// <summary>Dust that rolls away from somebody who falls or is thrown back.</summary>
