@@ -27,6 +27,9 @@ public sealed class GameSession
     /// <summary>Whether <see cref="AutoSave"/> holds this game, and not one that was played before it.</summary>
     private bool _savesItself;
 
+    /// <summary>The files into which this game has been saved since the player began or loaded it.</summary>
+    private readonly HashSet<string> _written = [];
+
     private GameSession(GameContent content, MapFile map, Campaign campaign)
     {
         Content = content;
@@ -178,16 +181,25 @@ public sealed class GameSession
     /// game, nor for a save that nobody can play.
     /// </summary>
     public SaveSummary? WouldReplace => _savesItself || View.State.Turn > _firstTurn || SaveFile.Describe(AutoSave) is not { } saved
-        || (saved.Seed == Truth.State.Seed && saved.Turn <= View.State.Turn) ? null : saved;
+        || IsBefore(saved) ? null : saved;
 
-    /// <summary>Saves the game. It goes on even if the disk is full or does not let anybody write.</summary>
+    /// <summary>Whether a save is an earlier state of this game, or the same one.</summary>
+    private bool IsBefore(SaveSummary? saved) => saved is not null && saved.Seed == Truth.State.Seed && saved.Turn <= View.State.Turn;
+
+    /// <summary>Saves the game. It goes on even if the disk is full or does not let anybody write. What it takes the place of stays in <see cref="OlderSaves"/>, unless it is an earlier state of this game.</summary>
     /// <param name="hasJustBegun">Whether the player has done nothing in this turn yet.</param>
     /// <returns>What went wrong, or null. All of it is in the log.</returns>
     public string? Save(string file, bool hasJustBegun = false)
     {
         try
         {
+            if (!_written.Contains(file) && !IsBefore(SaveFile.Describe(file)))
+            {
+                OlderSaves.Keep(file);
+            }
+
             SaveFile.Write(file, Map, Truth.State);
+            _written.Add(file);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
