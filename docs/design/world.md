@@ -433,7 +433,7 @@ side wins clearly less often, so villages do matter.
   | | wolf rider camp: wolf riders and goblins |
   | | haunted ruins: a ghost with others of the dead |
   | 3 | raider fort: bandits and archers, some with a wolf rider and one with a goblin, too |
-  | | troll cave: a troll with goblins, some with archers, or with wolves |
+  | | troll cave: a troll with goblins and archers, or with wolves |
   | | ogre den: two ogres and a goblin, or one with goblins and archers |
   | | goblin fort: goblins with wolf riders or with archers |
   | 4 | sunken crypt: the dead with trolls, or the dead alone |

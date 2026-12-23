@@ -540,7 +540,7 @@
     "lootMaximum": 500,
     "guards": [{ "unit": "base:cave-troll" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
     "otherGuards": [
-      [{ "unit": "base:cave-troll" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }],
+      [{ "unit": "base:cave-troll" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }],
       [{ "unit": "base:cave-troll" }, { "unit": "base:wolf" }, { "unit": "base:wolf" }, { "unit": "base:wolf" }]
     ],
     "garrison": []
