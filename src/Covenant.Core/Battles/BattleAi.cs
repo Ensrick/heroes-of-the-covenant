@@ -8,7 +8,11 @@ namespace Covenant.Core.Battles;
 /// Picks targets for one side, and gives up a battle that is as good as lost. It only issues orders a player could issue. It does
 /// not tell shooters to fight hand to hand yet, and leaves them as the player told them when it takes over.
 /// </summary>
-public sealed class BattleAi(int side)
+/// <param name="choice">
+/// Somebody else's way to choose the enemy whom a squad goes for, or -1 for nobody. Only reports use it, to measure the captains
+/// against others.
+/// </param>
+public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = null)
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
 
@@ -154,7 +158,7 @@ public sealed class BattleAi(int side)
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private static SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line)
     {
         if (squad.CastingMs > 0)
         {
@@ -187,7 +191,7 @@ public sealed class BattleAi(int side)
             return together;
         }
 
-        int target = BestTarget(battle, squad);
+        int target = choice is null ? BestTarget(battle, squad) : choice(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
     }
 

@@ -1,0 +1,296 @@
+using System.Diagnostics;
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Cli;
+
+/// <summary>
+/// Finds out how well captains choose whom they go for. They fight against captains who only go for whoever is closest, as all of
+/// them once did, and against riders who only want to be followed.
+/// </summary>
+internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> troops)
+{
+    /// <summary>How often each pair of armies meets: each captain leads each army once as the attacker and once as the defender.</summary>
+    private const int Swaps = 4;
+
+    /// <summary>The armies are worth the same but for this many percent.</summary>
+    private const int Tolerance = 2;
+
+    /// <summary>What a squad costs on average, for an army of so many squads.</summary>
+    private const int UsualPrice = 190;
+
+    /// <summary>Riders who are farther away than this from edge to edge are followed, and not fought.</summary>
+    private const int Touch = 3 * BattlePoint.Tile / 2;
+
+    private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
+
+    private readonly UnitDef[] _onFoot = [.. troops.Where(unit => unit.Role != UnitRole.Cavalry)];
+    private readonly UnitDef[] _mounted = [.. troops.Where(unit => unit.Role == UnitRole.Cavalry)];
+    private readonly UnitDef[] _creatures = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Creature && unit.Follows is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+    private readonly UnitDef _champion = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+
+    /// <param name="Battles">In how many battles the riders were led like this.</param>
+    /// <param name="Won">Of the side of the riders, in percent.</param>
+    /// <param name="Followed">What the enemies who follow the riders and cannot catch them are worth, in percent of the riders, on average while they live.</param>
+    /// <param name="Squads">How many squads that is.</param>
+    private readonly record struct Ride(int Won, int Lost, int Followed, double Squads, int Seconds);
+
+    public void Print(int battles, IReadOnlyList<string> parts)
+    {
+        Stopwatch watch = Stopwatch.StartNew();
+        if (IsWanted("against"))
+        {
+            PrintAgainst(battles);
+        }
+
+        if (IsWanted("riders"))
+        {
+            PrintRiders(battles);
+        }
+
+        if (IsWanted("time"))
+        {
+            PrintTime();
+        }
+
+        Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+
+        bool IsWanted(string part) => parts.Count == 0 || parts.Contains(part);
+    }
+
+    /// <summary>A captain who sends every squad at whoever is closest, a little farther at those against whom it is strong.</summary>
+    public static BattleAi Former(int side) => new(side, ClosestTarget);
+
+    private static BattleAi Present(int side) => new(side);
+
+    private void PrintAgainst(int battles)
+    {
+        int pairs = Math.Max(1, battles / Swaps);
+        (string Name, UnitDef[] One, UnitDef[] Other)[] kinds =
+        [
+            ("drawn by lot", [.. troops], [.. troops]),
+            ("infantry and archers against riders", _onFoot, _mounted),
+            ("creatures against people", _creatures, [.. troops]),
+        ];
+        (string Name, int From, int To)[] sizes = [("2 to 4 squads", 2, 4), ("6 to 8 squads", 6, 8), ("12 squads", 12, 12)];
+        Console.WriteLine($"Captains against those who only go for whoever is closest, from {pairs * Swaps} battles for each number, with a champion on both sides.");
+        Console.WriteLine("In percent: won, lost, and how much more of its health the side of the captains keeps.");
+        Console.WriteLine($"{"",-38}" + string.Concat(sizes.Select(size => $" |{size.Name,14}{"lost",6}{"keeps",7}")));
+        foreach ((string name, UnitDef[] one, UnitDef[] other) in kinds)
+        {
+            Console.WriteLine($"{name,-38}" + string.Concat(sizes.Select(size => Measure(one, other, size.From, size.To, pairs)).Select(result => $" |{result.Won,13:F1}%{result.Lost,5:F0}%{result.Margin,6:F1}%")));
+        }
+
+        Console.WriteLine();
+    }
+
+    private (double Won, double Lost, double Margin) Measure(UnitDef[] one, UnitDef[] other, int from, int to, int pairs)
+    {
+        int[] results = new int[pairs * Swaps];
+        long[] margins = new long[results.Length];
+        Parallel.For(0, results.Length, Threads, number =>
+        {
+            (int pair, int swap) = Math.DivRem(number, Swaps);
+            Rng rng = Rng.ForPurpose(2, "captains", (to * 100_000) + pair);
+            (SquadSetup[] first, SquadSetup[] second) = Draw(one, other, rng.Between(from, to), rng);
+            int side = swap % 2 == 0 ? Battle.Attacker : Battle.Defender;
+            (SquadSetup[] ours, SquadSetup[] theirs) = swap / 2 == 0 ? (first, second) : (second, first);
+            Battle battle = Begin(side, ours, theirs, pair);
+            Play(battle, side, Present(side), Former(1 - side));
+            results[number] = battle.HasLost(1 - side) ? 1 : battle.HasLost(side) ? -1 : 0;
+            margins[number] = HealthLeft(battle, side) - HealthLeft(battle, 1 - side);
+        });
+        return (100.0 * results.Count(result => result > 0) / results.Length, 100.0 * results.Count(result => result < 0) / results.Length, margins.Average() / 100);
+    }
+
+    /// <summary>One squad of riders is led by hand, or like all others. Both sides have the same kind of captains.</summary>
+    private void PrintRiders(int battles)
+    {
+        int pairs = Math.Max(1, battles / 2);
+        (string Name, Action<Battle, BattleSquad>? Lead)[] ways = [("led by the captain", null), ("led in circles", Riding.Circle), ("strike and leave", Riding.StrikeAndLeave), ("not there", null)];
+        (string Name, Func<int, BattleAi> Captain)[] captains = [("go for the closest", Former), ("choose", Present)];
+        int[] sizes = [4, 8];
+        Console.WriteLine($"One squad of riders among 4 or 8 squads against an army that is worth as much as all of them, from {pairs * 2} battles for each number. In percent: won, lost,");
+        Console.WriteLine("and what the enemies are worth who follow the riders and cannot catch them, in percent of the riders. Then how many squads that is, and how many seconds a battle takes.");
+        Console.WriteLine($"{"Captains of both sides",-24}{"riders",-18}{"",-20}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",10}{"lost",6}{"follow",8}{"squads",8}{"time",6}")));
+        foreach ((string captain, Func<int, BattleAi> captainOf) in captains)
+        {
+            foreach (UnitDef riders in _mounted.Where(unit => unit.Price < 300))
+            {
+                foreach ((string way, Action<Battle, BattleSquad>? lead) in ways)
+                {
+                    Console.WriteLine($"{captain,-24}{riders.Name,-18}{way,-20}" + string.Concat(sizes.Select(size => Ridden(riders, size, pairs, captainOf, lead, isThere: way != "not there"))
+                        .Select(ride => $" |{ride.Won,9}%{ride.Lost,5}%{ride.Followed,7}%{ride.Squads,8:F1}{ride.Seconds,4} s")));
+                }
+            }
+        }
+
+        Console.WriteLine();
+    }
+
+    private Ride Ridden(UnitDef riders, int size, int pairs, Func<int, BattleAi> captainOf, Action<Battle, BattleSquad>? lead, bool isThere)
+    {
+        Battle[] played = new Battle[pairs * 2];
+        long[] followed = new long[played.Length];
+        double[] squads = new double[played.Length];
+        Parallel.For(0, played.Length, Threads, number =>
+        {
+            (int pair, int swap) = Math.DivRem(number, 2);
+            Rng rng = Rng.ForPurpose(3, riders.Id, (size * 100_000) + pair);
+            UnitDef[] rest = [.. Enumerable.Range(0, size - 2).Select(_ => troops[rng.Next(troops.Count)])];
+            SquadSetup[] ours = Setups([.. isThere ? [riders] : Array.Empty<UnitDef>(), _champion, .. rest]);
+            SquadSetup[] theirs = Setups([_champion, .. DrawWorth(troops, rest.Sum(unit => unit.Price) + riders.Price, rng)]);
+            Battle battle = Begin(swap, ours, theirs, pair);
+            BattleSquad led = battle.Squads.First(squad => squad.Side == swap);
+            long worth = 0;
+            int ticks = 0;
+            int count = 0;
+            Play(battle, swap, captainOf(swap), captainOf(1 - swap), now =>
+            {
+                if (lead is not null && led.IsActive)
+                {
+                    lead(now, led);
+                }
+
+                if (isThere && led.IsActive && now.Tick % Battle.TicksPerSecond == 0 && now.Squads.Any(squad => squad.Side == swap && now.IsNear(squad)))
+                {
+                    BattleSquad[] after = [.. now.Squads.Where(squad => squad.Side != swap && squad.IsActive && squad.Quarry == led.Index && !squad.HasShotsLeft
+                        && squad.Speed * 5 / 4 < led.Speed && Riding.GapBetween(squad, led) > Touch)];
+                    (worth, count, ticks) = (worth + after.Sum(squad => squad.Strength), count + after.Length, ticks + 1);
+                }
+            });
+            played[number] = battle;
+            followed[number] = ticks == 0 ? 0 : worth * 100 / ticks / riders.Price;
+            squads[number] = ticks == 0 ? 0 : (double)count / ticks;
+        });
+        return new Ride(
+            Share((battle, side) => battle.HasLost(1 - side)), Share((battle, side) => battle.HasLost(side)),
+            (int)followed.Average(), squads.Average(), (int)played.Average(battle => battle.Tick / Battle.TicksPerSecond));
+
+        int Share(Func<Battle, int, bool> isCounted) => (played.Index().Count(battle => isCounted(battle.Item, battle.Index % 2)) * 200 + played.Length) / (2 * played.Length);
+    }
+
+    private void PrintTime()
+    {
+        const int Repeats = 60;
+        Console.WriteLine("Thousandths of a second for a battle on one thread, and for a forecast from nine of them");
+        foreach ((string name, Func<int, BattleAi> captain) in ((string, Func<int, BattleAi>)[])[("go for the closest", Former), ("choose", Present)])
+        {
+            string line = $"{name,-24}";
+            foreach (int size in (int[])[3, 8, 12])
+            {
+                Encounter[] encounters = [.. Enumerable.Range(0, Repeats).Select(number =>
+                {
+                    Rng rng = Rng.ForPurpose(4, "time", (size * 1000) + number);
+                    (SquadSetup[] ours, SquadSetup[] theirs) = Draw([.. troops], [.. troops], size, rng);
+                    return new Encounter(content.Rules, ours, theirs);
+                })];
+                long ticks = 0;
+                Stopwatch watch = new();
+                foreach (bool isCounted in (bool[])[false, true])
+                {
+                    ticks = 0;
+                    watch.Restart();
+                    foreach ((int number, Encounter encounter) in encounters.Index())
+                    {
+                        Battle battle = encounter.Begin(5, number);
+                        Play(battle, Battle.Attacker, captain(Battle.Attacker), captain(Battle.Defender));
+                        ticks += battle.Tick;
+                    }
+                }
+
+                double each = watch.Elapsed.TotalMilliseconds / Repeats;
+                line += $" |{size,3} squads{each,7:F1} ms{each * Encounter.UsualForecast,7:F0} ms, {ticks / Repeats / Battle.TicksPerSecond,3} s long, {watch.Elapsed.TotalMicroseconds / ticks,5:F1} us a tick";
+            }
+
+            Console.WriteLine(line);
+        }
+
+        Console.WriteLine();
+    }
+
+    private Battle Begin(int side, SquadSetup[] ours, SquadSetup[] theirs, int number) =>
+        new Encounter(content.Rules, side == Battle.Attacker ? ours : theirs, side == Battle.Attacker ? theirs : ours).Begin(seed: 2, number);
+
+    /// <param name="before">Is called before each tick, after both captains have given their orders.</param>
+    private static void Play(Battle battle, int side, BattleAi captain, BattleAi other, Action<Battle>? before = null)
+    {
+        (BattleAi attacker, BattleAi defender) = side == Battle.Attacker ? (captain, other) : (other, captain);
+        while (!battle.IsOver)
+        {
+            attacker.Act(battle);
+            defender.Act(battle);
+            before?.Invoke(battle);
+            battle.Step();
+        }
+    }
+
+    private static long HealthLeft(Battle battle, int side)
+    {
+        BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
+        return FixedMath.Whole * squads.Sum(squad => squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health))) / squads.Sum(squad => (long)squad.MaximumHealth * squad.Figures.Count);
+    }
+
+    /// <summary>Two armies that are worth the same, each with a champion.</summary>
+    private (SquadSetup[] One, SquadSetup[] Other) Draw(UnitDef[] one, UnitDef[] other, int size, Rng rng)
+    {
+        int gold = (size - 1) * UsualPrice;
+        UnitDef[] first = DrawWorth(one, gold, rng);
+        return (Setups([_champion, .. first]), Setups([_champion, .. DrawWorth(other, first.Sum(unit => unit.Price), rng)]));
+    }
+
+    /// <summary>Random squads for an amount of gold. They come as close to it as the prices allow.</summary>
+    private static UnitDef[] DrawWorth(IReadOnlyList<UnitDef> units, int gold, Rng rng)
+    {
+        for (int tolerance = Math.Max(1, gold * Tolerance / 100); ; tolerance++)
+        {
+            List<UnitDef> squads = [];
+            int left = gold;
+            while (left > tolerance)
+            {
+                squads.Add(units[rng.Next(units.Count)]);
+                left -= squads[^1].Price;
+            }
+
+            if (left >= -tolerance)
+            {
+                return [.. squads];
+            }
+        }
+    }
+
+    private SquadSetup[] Setups(UnitDef[] units)
+    {
+        FaithDef faith = content.Faiths.Values.Where(faith => content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal).First();
+        return [.. Duels.Setups(units, [.. content.SpellsOf(faith.Id).Where(spell => spell.Building is null)])];
+    }
+
+    /// <summary>Whom captains went for before they looked at what somebody is worth, how weak they are, and whether they can be caught.</summary>
+    private static int ClosestTarget(Battle battle, BattleSquad squad)
+    {
+        BattlePoint centre = squad.Centre;
+        long best = long.MaxValue;
+        int found = -1;
+        foreach (BattleSquad enemy in battle.Squads)
+        {
+            if (enemy.Side == squad.Side || !enemy.IsActive)
+            {
+                continue;
+            }
+
+            long score = FixedMath.Sqrt(centre.SquaredDistanceTo(enemy.Centre));
+            score = squad.Unit.StrongAgainst.Contains(enemy.Unit.Role) ? score * 2 / 3 : score;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces ? score * 2 : score;
+            score = squad.Order == SquadOrder.AttackSquad(enemy.Index) ? score * 3 / 4 : score;
+            if (score < best)
+            {
+                best = score;
+                found = enemy.Index;
+            }
+        }
+
+        return found;
+    }
+}
