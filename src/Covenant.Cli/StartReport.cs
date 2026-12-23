@@ -65,7 +65,10 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    /// <summary>The ready-made ones, and of every other race one that is all of it, each time with the next culture and with another faith.</summary>
+    /// <summary>
+    /// The ready-made ones, and of every other race one that is all of it, each time with the next culture and with another faith.
+    /// Those that are only there under some faiths come last, under one of these.
+    /// </summary>
     private IEnumerable<FactionDef> Peoples()
     {
         IReadOnlyList<FactionDef> known = content.ReadyMadeFactions();
@@ -74,8 +77,13 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         return
         [
             .. known,
-            .. content.Races.Keys.Order(StringComparer.Ordinal).Select((race, number) => Factions.Create(
-                content, $"report:{number}", faiths[number % faiths.Length], cultures.Where(culture => culture.Races.Contains(race)).ElementAt(number % cultures.Count(culture => culture.Races.Contains(race))), [race, race, race])),
+            .. content.Families().Concat(Branches.Of(content)).Select((race, number) =>
+            {
+                FaithDef faith = faiths.Skip(number % faiths.Length).Concat(faiths).Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal))
+                    .First(faith => cultures.Any(culture => content.RacesFor(faith, culture).Contains(race)));
+                CultureDef[] theirs = [.. cultures.Where(culture => content.RacesFor(faith, culture).Contains(race))];
+                return Factions.Create(content, $"report:{number}", faith, theirs[number % theirs.Length], [race, race, race]);
+            }),
         ];
     }
 
