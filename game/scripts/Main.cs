@@ -13,13 +13,13 @@ namespace Covenant.Game;
 /// <summary>Switches between the world map and battles, and owns the interface around both.</summary>
 public partial class Main : Node
 {
-    private const string Introduction = "Right-click a tile to see the path, again to go. Build in your capital and free your temple.";
+    private const string Introduction = "Right-click a place to march there. Build in your capital and free your temple.";
     private const string NoWayOut = "Your troops cannot get away this time.";
     private const string GuardsAreLost = "Guards who leave the field are lost.";
     private const string NothingToLoad = "You have not saved a game with F5 yet.";
 
     /// <summary>What the top bar says in battle while no spell is aimed.</summary>
-    internal const string BattleHint = "Drag to select, right-click to advance or attack (Ctrl: only walk). Space pauses.";
+    internal const string BattleHint = "Drag to select, right-click to advance or attack (Ctrl: only walk).";
 
     /// <summary>What others do is seen at this pace, for each tile, and one move for at least so long.</summary>
     private const double OthersTileSeconds = 0.15;
@@ -694,17 +694,17 @@ public partial class Main : Node
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
-    /// <param name="isBattle">Then everything makes room that nobody can use meanwhile. The panel of the place stays, at the left.</param>
-    private void KeepInView(GridPoint place, bool isBattle = false)
+    /// <param name="isAlone">Whether everything makes room that nobody can use meanwhile. The panel of the place stays, at the left.</param>
+    private void KeepInView(GridPoint place, bool isAlone = false)
     {
-        if (isBattle)
+        if (isAlone)
         {
             MakeRoomForTheWindow();
         }
 
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float across = _world.ToScreen(place).X;
-        _dialog.StandAside(isOnTheLeft: !isBattle && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>
+        _dialog.StandAside(isOnTheLeft: !isAlone && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>
         {
             Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
             float top = _topBar.Size.Y;
@@ -1575,7 +1575,8 @@ public partial class Main : Node
             ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
-        KeepInView(battle.Target, isBattle: true);
+        _dialog.AnswerSideBySide(areAlike: true);
+        KeepInView(battle.Target, isAlone: true);
     }
 
     /// <summary>Whether the player can order a retreat in the battle that waits, and what becomes of whoever follows it.</summary>
@@ -1790,7 +1791,7 @@ public partial class Main : Node
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
         _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
         NoteCaptives(result);
-        KeepInView(battle.Target, isBattle: true);
+        KeepInView(battle.Target, isAlone: true);
 
         static string Joined(string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
     }
@@ -1922,7 +1923,7 @@ public partial class Main : Node
             }),
             ("Back", Nothing));
         _dialog.AgreeByRepeating(FinishTurn);
-        KeepInView(shown.Position);
+        KeepInView(shown.Position, isAlone: true);
     }
 
     /// <summary>
@@ -2511,6 +2512,7 @@ public partial class Main : Node
             : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
             : Capitalized(NameOf(army));
         _movement.TooltipText = string.Empty;
+        _movement.Visible = Selected is not null;
         _traits.Visible = marching.Count > 0;
         if (marching.Count > 0)
         {
@@ -2680,7 +2682,7 @@ public partial class Main : Node
     private void Say(string text)
     {
         _message.Text = text;
-        _message.Visible = text.Length > 0;
+        PlaceTheMessage();
     }
 
     private static string Text(string key) => key switch
@@ -2730,17 +2732,10 @@ public partial class Main : Node
 
         _topBar = AddBar(Control.LayoutPreset.TopWide);
 
-        // With large text or in a small window the message goes to a line of its own.
         HFlowContainer topRow = new();
         topRow.AddThemeConstantOverride("h_separation", 20);
         topRow.AddThemeConstantOverride("v_separation", 0);
-        _message = new Label
-        {
-            CustomMinimumSize = new Vector2(300, 0),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
+        _message = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, HorizontalAlignment = HorizontalAlignment.Right };
         _status = new Label();
         _people.Pressed += () => AskAboutPeople(_session.HumanPlayer);
         (_gold, _food, _drink, _armaments, _crystal, _fame) = (new(SignShape.Gold), new(SignShape.Food), new(SignShape.Drink), new(SignShape.Armaments), new(SignShape.Crystal), new(SignShape.Fame));

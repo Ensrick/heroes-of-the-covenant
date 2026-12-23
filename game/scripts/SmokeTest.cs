@@ -579,8 +579,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("offer");
         CheckTheWindowBefore(state.Pending!);
         Site attacked = session.View.SiteAt(state.Pending!.Target)!;
-        CheckWhereItIs($"Battle at {attacked.Name}", attacked);
-        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
+        CheckWhereItIs($"Battle at the {attacked.Name}", attacked);
+        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("You can order a retreat during the fight. Your army then stays where it is now."), "the window before a battle says that the player can order a retreat");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
@@ -1509,7 +1509,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("raid");
-        CheckWhereItIs($"Creatures attack {session.HumanPlaces.Single().Name}!", session.HumanPlaces.Single());
+        CheckWhereItIs($"Creatures attack your {session.HumanPlaces.Single().Name}!", session.HumanPlaces.Single());
         Check(state.ActivePlayer == Player.Nobody && state.Pending is not null, "roaming creatures attack in a turn of their own");
         await SaveAndLoad();
         await Choose("Automatic");
@@ -2079,6 +2079,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FreeCaptives("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
+        CheckAllOfItShows();
         await Choose("Fight");
         await Photograph("large-battle");
         BattleView view = main.CurrentBattle!;

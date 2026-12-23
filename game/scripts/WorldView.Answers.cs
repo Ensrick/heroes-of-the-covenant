@@ -280,12 +280,25 @@ public partial class WorldView
     private Color? GoalColorOf(GridPoint tile) =>
         _plan is not { } plan || plan.Path.Destination != tile ? null : plan.EndsInBattle ? Attack : _stages.Count == 1 ? ThisTurn : LaterTurn;
 
-    /// <summary>A light on the ground below the place that the mouse points at, where the path on show ends, or of which a message has told.</summary>
+    /// <summary>
+    /// A light on the ground below the place that the mouse points at or where the path on show ends. The one below a place of which
+    /// a message has told is wider, because somebody has to find it who does not know where to look.
+    /// </summary>
     private void DrawGround(GridPoint tile, Vector2 centre)
     {
-        if ((GoalColorOf(tile) ?? (_hovered == tile ? Colors.White : _pointed == tile ? Widgets.Gilt : null)) is { } color && PlaceOn(tile) is { } shape)
+        if (PlaceOn(tile) is not { } shape)
         {
-            DrawRing(centre, Scenery.MeasuresOf(shape).Reach * 1.45f, color);
+            return;
+        }
+
+        float reach = Scenery.MeasuresOf(shape).Reach;
+        if ((GoalColorOf(tile) ?? (_hovered == tile ? Colors.White : null)) is { } color)
+        {
+            DrawRing(centre, reach * 1.45f, color);
+        }
+        else if (_pointed == tile)
+        {
+            DrawRing(centre, reach * 1.75f, Widgets.Gilt, width: 5);
         }
     }
 

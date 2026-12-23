@@ -11,20 +11,51 @@ public partial class Main
     private const string HelpButton = "Help and controls (F1)";
     private Button _menuButton = null!;
 
+    /// <summary>What stands at the left of the button: the turn, what the player has, and the message if there is room for it.</summary>
+    private Container _besideTheMenu = null!;
+
+    /// <summary>The same message, for a line of its own below all that.</summary>
+    private Label _messageBelow = null!;
+    private bool _hasMadeRoom;
+
     /// <summary>
-    /// The top line with the button of the menu at its right end, in the town and in a battle too. The button stays in the first
-    /// line, also where the message needs one of its own.
+    /// The top line with the button of the menu at its right end, in the town and in a battle too. The button stays in that
+    /// corner, also where the message needs a line of its own.
     /// </summary>
-    private HBoxContainer BesideTheMenu(Control line)
+    private VBoxContainer BesideTheMenu(Container line)
     {
         _menuButton = Widgets.LowButton(string.Empty, OpenMenuByMouse);
         _menuButton.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        _besideTheMenu = line;
         line.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        line.Resized += PlaceTheMessage;
+        line.SortChildren += () => Callable.From(PlaceTheMessage).CallDeferred();
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 16);
         row.AddChild(line);
         row.AddChild(_menuButton);
-        return row;
+        _messageBelow = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        VBoxContainer both = new();
+        both.AddThemeConstantOverride("separation", 0);
+        both.AddChild(row);
+        both.AddChild(_messageBelow);
+        return both;
+    }
+
+    /// <summary>
+    /// The message stands beside the rest if all of it fits there. Otherwise it gets a line of its own below, as wide as the
+    /// screen, and none while a window needs the room.
+    /// </summary>
+    private void PlaceTheMessage()
+    {
+        float others = _besideTheMenu.GetChildren().OfType<Control>().Where(part => part != _message && part.Visible)
+            .Sum(part => part.GetCombinedMinimumSize().X + _besideTheMenu.GetThemeConstant("h_separation"));
+        float words = _message.GetThemeFont("font").GetStringSize(_message.Text, fontSize: _message.GetThemeFontSize("font_size")).X;
+        bool isTold = _message.Text.Length > 0 && !_hasMadeRoom;
+        bool fits = others + Mathf.Ceil(words) <= _besideTheMenu.Size.X;
+        _messageBelow.Text = _message.Text;
+        _message.Visible = isTold && fits;
+        _messageBelow.Visible = isTold && !fits;
     }
 
     /// <summary>Esc leaves a town, so there the button does not promise that it opens the menu.</summary>
@@ -43,8 +74,8 @@ public partial class Main
     }
 
     /// <summary>
-    /// The list, the small map and the panel of the army are away as long as the open window. Nobody can use them behind it, and
-    /// they would cover what it is about, or lie half below it.
+    /// The list, the small map, the panel of the army and the message are away as long as the open window. Nobody can use them
+    /// behind it, and they would cover what it is about, or lie half below it.
     /// </summary>
     private void MakeRoomForTheWindow()
     {
@@ -56,6 +87,8 @@ public partial class Main
             _overview.Visible = !areAway;
             _worldBar.Visible = !areAway;
             _turnList.IsAway = areAway;
+            _hasMadeRoom = areAway;
+            PlaceTheMessage();
         }
     }
 
@@ -64,14 +97,19 @@ public partial class Main
     {
         if (attacker == _session.HumanPlayer)
         {
-            return place is null ? "Battle!" : $"Battle at {place.Name}";
+            return place is null ? "Battle!" : $"Battle at {NameIn(place)}";
         }
 
-        return $"{_session.NameOf(attacker)} {(attacker == Player.Nobody ? "attack" : "attacks")} {place?.Name ?? "you"}!";
+        return $"{_session.NameOf(attacker)} {(attacker == Player.Nobody ? "attack" : "attacks")} {(place is null ? "you" : NameIn(place))}!";
     }
 
+    /// <summary>For the middle of a sentence. A place that only has the name of all places of its kind needs a word before it, as in the journal.</summary>
+    private string NameIn(Site place) => place.Name != _session.View.PlaceOf(place).Name ? place.Name
+        : place.Owner == _session.HumanPlayer ? $"your {place.Name}"
+        : $"the {place.Name}";
+
     /// <summary>Whoever guards a place for nobody is known by the place.</summary>
-    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {place.Name}" : _session.NameOf(owner);
+    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {NameIn(place)}" : _session.NameOf(owner);
 
     /// <summary>A text inside of a window, from the left and as long as it has to be.</summary>
     private static Label Words(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };

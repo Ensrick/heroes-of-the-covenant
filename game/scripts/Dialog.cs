@@ -222,18 +222,20 @@ public partial class Dialog : Control
         MarkWhatEnterDoes();
     }
 
-    /// <summary>For the open question: its answers stand in one row, because what is above them needs the height. The last one stands apart.</summary>
-    public void AnswerSideBySide()
+    /// <summary>For the open question: its answers stand in one row, because what is above them needs the height.</summary>
+    /// <param name="areAlike">Whether all of them are as wide as each other. Otherwise they are as wide as their text, and the last one stands apart.</param>
+    public void AnswerSideBySide(bool areAlike = false)
     {
         HBoxContainer row = new() { Alignment = BoxContainer.AlignmentMode.Center };
         foreach ((Button button, _) in _choices)
         {
-            if (button == _choices[^1].Button)
+            if (button == _choices[^1].Button && !areAlike)
             {
                 row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
             }
 
             button.CustomMinimumSize = Vector2.Zero;
+            button.SizeFlagsHorizontal = areAlike ? SizeFlags.ExpandFill : button.SizeFlagsHorizontal;
             button.Reparent(row, keepGlobalTransform: false);
         }
 

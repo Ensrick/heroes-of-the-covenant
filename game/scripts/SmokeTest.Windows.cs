@@ -57,6 +57,8 @@ internal sealed partial class SmokeTest
             main.StartSession(large);
             await NextFrames();
             CheckTheMenuButton("Menu (Esc)");
+            Label message = Find<Label>(main).Single(label => label.IsVisibleInTree() && label.Text == main.Message);
+            Check(message.GetLineCount() == 1, $"\"{message.Text}\" has a line of its own, as wide as the screen");
             await LookAt(large.HumanPlaces.Single());
             await Choose("Enter town");
             CheckTheMenuButton("Menu");
@@ -99,6 +101,7 @@ internal sealed partial class SmokeTest
         string expected = string.Join('\n', ["Still open this turn:", .. open[..4], $"and {open.Length - 4} more"]);
         Check(open.Length > 5 && WordsInDialog().Contains(expected), $"the window says \"{expected}\", not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn-with-much-to-do");
+        CheckItCoversNothing();
         await Press(Key.Escape);
         Settings.AsksBeforeEndTurn = asked;
     }
@@ -148,7 +151,7 @@ internal sealed partial class SmokeTest
         main.World.Plan = null;
     }
 
-    /// <summary>A window about a battle has its part of the screen for itself. Only the panel of the place and the top line show beside it.</summary>
+    /// <summary>A window about a battle or an army has its part of the screen for itself. Only the panel of the place and the top line show beside it.</summary>
     private void CheckItCoversNothing()
     {
         Rect2 window = main.Dialog.Panel.GetGlobalRect();
@@ -159,6 +162,13 @@ internal sealed partial class SmokeTest
         bool needsItAll = window.Size.Y > main.GetViewport().GetVisibleRect().Size.Y - line.Size.Y;
         Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(other => window.Intersects(other) && !(needsItAll && other == line)),
             $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
+    }
+
+    /// <summary>Nobody has to scroll to know what they are asked.</summary>
+    private void CheckAllOfItShows()
+    {
+        ScrollContainer body = Find<ScrollContainer>(main.Dialog.Panel).Single();
+        Check(body.GetChild<Control>(0).Size.Y <= body.Size.Y + 1, $"all {body.GetChild<Control>(0).Size.Y} of the window show, not only {body.Size.Y}");
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
