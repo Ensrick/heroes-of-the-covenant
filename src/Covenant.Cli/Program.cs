@@ -51,7 +51,9 @@ const string Usage = """
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
     covenant fields [battles] [squads] ...       Report how soon battles begin on the fields that armies of so many squads get,
                                                  and whether the field helps the attacker or one kind of army. "gap=16" lets them
-                                                 start 16 tiles apart.
+                                                 start 16 tiles apart. "slots=4" looks at places instead where 4 squads of
+                                                 each side fight at once: whether strength still tells who wins there, and which
+                                                 order of an army is best.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -409,6 +411,13 @@ static int Scale(string[] options)
 static int LookAtFields(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
+    int[] slots = [.. options.Where(option => option.StartsWith("slots=", StringComparison.Ordinal)).Select(option => int.Parse(option["slots=".Length..]))];
+    if (slots.Length > 0)
+    {
+        Array.ForEach(slots, number => new SlotReport(content, [.. StandardTroops(content)], number).Print(int.TryParse(options[0], out int pairs) ? pairs : 400));
+        return 0;
+    }
+
     string[] gaps = [.. options.Where(option => option.StartsWith("gap=", StringComparison.Ordinal))];
     int[] numbers = [.. options.Except(gaps).Select(int.Parse)];
     new FieldReport(content, [.. StandardTroops(content)], gaps.Length > 0 ? int.Parse(gaps[0]["gap=".Length..]) * BattlePoint.Tile : Formation.UsualGap)
