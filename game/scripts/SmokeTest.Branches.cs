@@ -39,6 +39,7 @@ internal sealed partial class SmokeTest
     /// <summary>The lists before a game always show exactly the races that are there under the chosen elements, and whoever is chosen follows them.</summary>
     private async Task ChooseWhoIsThere(string size)
     {
+        main.StartSession(NewGame("Order"));
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
         Directory.CreateDirectory(Path.Combine(folder, "marsh"));
@@ -46,11 +47,7 @@ internal sealed partial class SmokeTest
         File.WriteAllText(Path.Combine(folder, "marsh", "races.json"), RacesOfTheMarsh);
         GameSession.ContentFolder = folder;
         GameContent content = GameSession.LoadContent();
-        if (!main.Dialog.Visible)
-        {
-            await Press(Key.Escape);
-        }
-
+        await Press(Key.Escape);
         await Choose("New game");
         await Choose("Random world");
         await Choose("Choose your rivals");
@@ -71,7 +68,11 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
         Set(row: 0, "Water", "Life", "Reedling", "Elf", "Human");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
+
+        // The other order is the same. On the way there the faith has no Water for a moment, so nobody stays a Reedling.
         Set(row: 0, "Life", "Water");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Elf", "Elf", "Human"]);
+        Set(row: 0, "Life", "Water", "Reedling", "Elf", "Human");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
         await NextFrames();
         await Photograph($"{size}races-beside-each-other");
