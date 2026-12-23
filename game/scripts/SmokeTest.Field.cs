@@ -188,6 +188,8 @@ internal sealed partial class SmokeTest
     {
         foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive))
         {
+            // The bar below changes with who is selected, and then the banners move for a moment.
+            await SeeEveryBanner(view);
             await Click(view.BannerOf(squad)!.Value.Cloth.GetCenter());
             Check(view.SelectedSquads.SequenceEqual([squad.Index]), $"a click on the banner of {squad.Unit.Name} selects that squad, and not {string.Join(", ", view.SelectedSquads.Select(index => view.Battle.Squads[index].Unit.Name))}");
         }
