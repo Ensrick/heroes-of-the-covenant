@@ -192,6 +192,8 @@ and maps carry their own format versions.
 - A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
   it gets a new one a little sooner.
 - On the easy level, places pay a rival half of what they pay you, no longer 70%.
+- With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
+  panel. Where there is no room beside the tile, they go where the least of them is covered.
 
 ### Added
 
