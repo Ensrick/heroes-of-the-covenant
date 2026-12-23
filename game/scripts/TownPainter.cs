@@ -9,17 +9,21 @@ internal enum PlotState
     /// <summary>Waits for another building.</summary>
     Waiting,
 
-    /// <summary>Can be built, but not now: there is not enough gold, or the town has built already.</summary>
+    /// <summary>Can be built, but there is not enough gold.</summary>
     Later,
 
     /// <summary>Can be built right now.</summary>
     Offered,
+
+    /// <summary>Is being built.</summary>
+    UnderWay,
     Built,
 }
 
 /// <param name="Tier">See <see cref="BuildingDef.Tier"/>.</param>
 /// <param name="Extends">Whether it extends another building.</param>
-internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends);
+/// <param name="Note">A few words that always show there. Empty for most.</param>
+internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends, string Note = "");
 
 /// <summary>
 /// Draws a town between its walls: a lot for every district, which fills with what is built there, the keep, and the people who
@@ -403,7 +407,7 @@ internal sealed class TownPainter
                 int before = _ground.Mark;
                 Color earth = plot.State switch
                 {
-                    PlotState.Offered => new Color("9a7d4c"),
+                    PlotState.Offered or PlotState.UnderWay => new Color("9a7d4c"),
                     PlotState.Later => floor.Lerp(new Color("8d7650"), 0.55f),
                     _ => floor.Darkened(0.12f),
                 };

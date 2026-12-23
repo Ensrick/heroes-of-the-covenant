@@ -141,6 +141,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitForNobody();
         await AttackAndWin();
         await RecruitAndJoin();
+        await BuildSeveralThings(string.Empty);
         await LeaveTheLordBehind();
         await RuleOtherPeople();
     }
@@ -789,20 +790,20 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Click(tower);
         Check(Lit() == "Mages' tower", $"the click opens the district with the button of the plot lit up, not '{Lit()}'");
         CheckPlateOf(picture);
-        Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
+        Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold, 4 turns\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
         main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
         await Photograph("town-plot");
-        Check(player.Gold == gold && !capital.HasBuilt, "a double click builds nothing, because nobody can have read the price");
+        Check(player.Gold == gold && capital.UnderWay.Count == 0, "a double click builds nothing, because nobody can have read the price");
         await Click(tower);
-        Check(player.Gold < gold && capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for and stands at once");
-        Check(ButtonNamed("Summoning circle").Disabled, "a town builds only once per turn");
+        Check(player.Gold < gold && !capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for when it begins");
+        Check(ButtonNamed("Summoning circle").Disabled, "what needs it waits until it stands");
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
-        Check(picture.Plate == "Library\n75 gold\nNot this turn", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
+        Check(picture.Plate == "Library\nneeds Mages' tower", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
         CheckPlateOf(picture);
         CheckNamesOf(picture);
         gold = player.Gold;
         await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
-        Check(player.Gold == gold && capital.Buildings.Count(building => session.Content.Buildings[building].District == "base:mages-guild") == 1, "another click on one of them does nothing");
+        Check(player.Gold == gold && capital.UnderWay is [{ Building: "base:mages-tower" }], "another click on one of them does nothing");
         await Photograph("town-built");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
@@ -827,7 +828,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             second.Position = temple.Position;
             army.Position = StepsFrom(campaign, temple.Position).First(point => !campaign.State.Armies.Exists(other => other.Position == point));
-            capital.Buildings.Add("base:summoning-circle");
+            capital.Buildings.AddRange(["base:mages-tower", "base:summoning-circle"]);
+            capital.UnderWay.Clear();
         });
         (UnitDef creature, int followers) = (campaign.RecruitableTroops(temple).Single(), temple.Followers);
         gold = player.Gold;
@@ -1186,6 +1188,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int before = campaign.NetIncomeOf(session.HumanPlayer);
         await Choose("Treasury");
         await Choose(house.Name);
+        Check(!main.TownScreen.Work.Fields.Any(), "and nobody works where a building is not ready");
+        LetItStand(session, capital);
+        await Press(Key.Escape);
+        await Choose("Enter town");
         Check(main.TownScreen.Work.Fields.Single() is { Value: 20 } && campaign.NetIncomeOf(session.HumanPlayer) == before + (20 * house.IncomePerWorker),
             "everyone with nothing to do works in the first building that has work for them");
 
@@ -1315,11 +1321,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             village.Guards.Clear();
         });
         await DoubleClickOn(village.Position);
-        string grow = $"Grow into a town: {EffectText.Gold(growth.Price)} gold";
+        string grow = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         Check(main.TownScreen.Town == village && ButtonNamed(grow) is { Disabled: true }, "a small village cannot become a town yet");
         BuildingDef house = session.Content.Buildings["base:counting-house"];
         await Choose("Treasury");
         await Choose(house.Name);
+        LetItStand(session, village);
+        await Press(Key.Escape);
+        await LookAt(village);
+        await Choose("Enter village");
         Check(village.Buildings.SequenceEqual([house.Id]) && campaign.WorkAt(village).Single() is { Workers: 10, Places: 10 }, $"ten followers work in the village, not \"{main.Message}\"");
         await Photograph($"{pictures}village");
         await Choose("Keep everyone here");
@@ -1332,7 +1342,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Enter village");
         string name = village.Name;
         await Choose(grow);
-        Check(village.Place == growth.Into && village.Followers == growth.Followers && main.TownScreen.Town == village && main.Message.Contains($"{name} is a town now.", StringComparison.Ordinal), $"the village is a town now, not \"{main.Message}\"");
+        Check(village.Place != growth.Into && ButtonNamed($"Growing: {growth.Turns} turns left") is { Disabled: false }, "the village stays one until everything is done");
+        await Photograph($"{pictures}village-growing");
+        await Press(Key.Escape);
+        Arrange(session, () => village.UnderWay[0] = village.UnderWay[0] with { Stands = campaign.State.Turn + 1 });
+        await EndTurn();
+        Check(village.Place == growth.Into && main.Message.Contains($"{name} is a town now.", StringComparison.Ordinal), $"the village is a town now, not \"{main.Message}\"");
+        main.TurnList.Rows.Single(row => row.Text == $"{name} is a town now.").Pressed!();
+        await NextFrames();
+        Check(main.TownScreen.Town == village, "a click on the news opens the new town");
         await Photograph($"{pictures}village-grown");
         await Press(Key.Escape);
         await SaveAndLoad();
@@ -2135,6 +2153,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");
+        await BuildSeveralThings("large-");
         await LoseAPlace(isCapital: true, "large-");
         await ReadTheStoryOfALongGame("large-");
         await FreeCaptives("large-");

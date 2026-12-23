@@ -148,7 +148,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () => (temple.Owner, session.Truth.State.Players[session.HumanPlayer].Gold) = (session.HumanPlayer, 1000));
         await LookAt(capital);
         TurnRow call = main.TurnList.Rows.Single(row => row.Text == Creatures);
-        Check(call.Detail == "Mages' tower, then Summoning circle" && call.Hint.Contains("It costs 75 gold.", StringComparison.Ordinal) && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");
+        Check(call.Detail == "Mages' tower, then Summoning circle" && call.Hint.Contains("It costs 75 gold and takes 4 turns.", StringComparison.Ordinal) && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");
         await Photograph("goal-creatures");
         foreach (string building in (string[])["Mages' tower", "Summoning circle"])
         {
@@ -161,7 +161,8 @@ internal sealed partial class SmokeTest
 
             await Choose(building);
             await Press(Key.Escape);
-            Arrange(session, () => capital.HasBuilt = false);
+            Check(main.TurnList.Rows.Single(row => row.Text == Creatures).Detail.Contains(" turns left", StringComparison.Ordinal), "the list knows that it is under way");
+            LetItStand(session, capital);
             await LookAt(capital);
         }
 

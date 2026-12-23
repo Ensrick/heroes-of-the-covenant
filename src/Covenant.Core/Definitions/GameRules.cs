@@ -40,6 +40,9 @@ public sealed record GameRules
     /// <summary>Levels that a hero who stays in a town, in an army that stands there, gives to the recruits of their guild.</summary>
     public required int HeroTraining { get; init; }
 
+    /// <summary>What comes back of the price of a building that is called off later than in the turn in which it began, in basis points.</summary>
+    public int Refund { get; init; } = FixedMath.Whole / 2;
+
     public required LordRules Lord { get; init; }
 
     public SkillRules Skills { get; init; } = new();
@@ -202,7 +205,10 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a place that nobody owns.</param>
 /// <param name="RivalOdds">The same against the armies and places of other players.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
-/// <param name="Payback">A building that pays comes first when it earns its price within this many turns. Otherwise it is never built.</param>
+/// <param name="Payback">
+/// A building that pays comes first when it has earned its price within this many turns from the one in which it begins, the turns
+/// until it stands among them. Otherwise it is never built.
+/// </param>
 /// <param name="BuildingOdds">Chance that the next thing it draws is another building instead of a squad, in basis points.</param>
 /// <param name="Patience">After this many turns it goes for its rivals first, even if its army could still grow. Each player draws a number from here to <paramref name="LatestPatience"/> for the whole campaign.</param>
 /// <param name="DangerOdds">It stays out of the reach of enemies who are this strong, as a share of its own strength.</param>
@@ -233,10 +239,11 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// So many squads are enough for one army of a computer player. No other army joins it once it would have more, and the leading
 /// army has nothing left to wait for then. Whoever stands at a place that recruits somebody gets them all the same.
 /// </param>
+/// <param name="LatePayback">The same as <paramref name="Payback"/> once its leading army has <paramref name="SquadsFirst"/> squads, because then few more squads make it stronger.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
-    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

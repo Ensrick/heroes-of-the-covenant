@@ -46,7 +46,8 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// </summary>
 /// <param name="District">Id of the <see cref="DistrictDef"/> that it belongs to.</param>
 /// <param name="Tier">The higher it is, the larger a town has to be. See <see cref="PlaceDef.Ceiling"/>.</param>
-/// <param name="Price">Gold, paid once.</param>
+/// <param name="Price">Gold, paid once, when it begins.</param>
+/// <param name="Turns">How many turns it takes until it stands. The more it is worth, the longer.</param>
 /// <param name="After">The building of a lower tier in the same district that it extends. Null if it stands on its own.</param>
 /// <param name="IncomePerWorker">Gold that every follower who works in its district makes each turn.</param>
 /// <param name="YieldsPerWorker">Goods that every follower who works in its district makes each turn.</param>
@@ -65,6 +66,7 @@ public sealed record BuildingDef(
     string District,
     int Tier,
     int Price,
+    int Turns,
     string? After = null,
     int IncomePerWorker = 0,
     Goods YieldsPerWorker = default,
@@ -76,6 +78,9 @@ public sealed record BuildingDef(
     int Blessing = 0)
 {
     public const int HighestTier = 5;
+
+    /// <summary>Nobody waits longer than this for anything. Few games last much more turns than twice as many.</summary>
+    public const int MostTurns = 20;
 
     /// <summary>Whether followers can work in it. Then it earns back its price some day.</summary>
     public bool Pays => IncomePerWorker > 0 || YieldsPerWorker != default;

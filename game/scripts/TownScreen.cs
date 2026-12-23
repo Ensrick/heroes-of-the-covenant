@@ -42,10 +42,14 @@ public partial class TownScreen : Control
     /// <summary>Two halves of the strip stand side by side when each of them can be this wide.</summary>
     private const int LeastHalf = 400;
 
-    // Beside the picture: what the town is, and what the chosen district offers.
+    /// <summary>With more than this under way, the last line of the list only counts the others.</summary>
+    private const int MostUnderWay = 4;
+
+    // Beside the picture: what the town is, what is being built there, and what the chosen district offers.
     private readonly TownPicture _picture = new();
     private readonly Label _name = Widgets.Heading(28);
     private readonly Label _about = LongLabel();
+    private readonly VBoxContainer _underWay = new();
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
 
@@ -123,6 +127,9 @@ public partial class TownScreen : Control
     /// <summary>Makes a town of a village.</summary>
     public Action<Site> Grow { get; set; } = null!;
 
+    /// <summary>Asks whether something that is under way shall stop.</summary>
+    public Action<Site, Construction> CallOff { get; set; } = null!;
+
     /// <summary>Decides if all followers of a village stay there.</summary>
     public Action<Site, bool> KeepEveryone { get; set; } = null!;
 
@@ -159,6 +166,12 @@ public partial class TownScreen : Control
 
     /// <summary>Who works in the town.</summary>
     internal WorkTable Work => _work;
+
+    /// <summary>What is being built in the town, one line each.</summary>
+    internal IReadOnlyList<Button> UnderWay => [.. _underWay.GetChildren().OfType<Button>()];
+
+    /// <summary>Makes a town of a village, or calls that off.</summary>
+    internal Button Growth => _grow;
 
     /// <summary>How many followers go on guard or elsewhere.</summary>
     internal SpinBox HowMany => _howMany;
@@ -203,6 +216,8 @@ public partial class TownScreen : Control
         VBoxContainer column = new();
         column.AddChild(_name);
         column.AddChild(_about);
+        _underWay.AddThemeConstantOverride("separation", 2);
+        column.AddChild(_underWay);
         column.AddChild(new HSeparator());
         _districtName.MouseFilter = MouseFilterEnum.Stop;
         _districtName.TooltipText = "Spells and mana are for your whole realm.\nOne town that has them is enough.";
@@ -215,7 +230,17 @@ public partial class TownScreen : Control
             "Keep everyone here",
             "Off: followers with nothing to do leave for work elsewhere, or for your closest town.\nOn: everyone stays and new ones come here first, so the village grows.",
             () => KeepEveryone(_town!, _keep.ButtonPressed));
-        _grow = Widgets.Button(string.Empty, () => Grow(_town!));
+        _grow = Widgets.Button(string.Empty, () =>
+        {
+            if (CampaignView.GrowingAt(_town!) is { } work)
+            {
+                CallOff(_town!, work);
+            }
+            else
+            {
+                Grow(_town!);
+            }
+        });
         foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
         {
             _growing.AddChild(part);
@@ -316,6 +341,7 @@ public partial class TownScreen : Control
             return (building.Name, StateOf(town, building, offers), NextFor(town, building, offers, gold));
         };
         _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
+        _picture.CallOff = (number, plot) => CallOff(town, WorkOn(town, districts[number].Buildings[plot])!);
         _picture.Points = LightUp;
         _picture.Show(
             [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
@@ -333,10 +359,12 @@ public partial class TownScreen : Control
         SmithText.Dress(_equip, campaign, town, isOurs: true);
         _equip.GetParent<Control>().Visible = _equip.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
-        _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
-            + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
-        _about.TooltipText = $"Every place can build once per turn, and the building is ready at once.\nBuildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
+        _about.Text = (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $"{visitors} " : string.Empty)
+            + (town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");
+        _about.TooltipText = "You can build as much at once as you have the gold for.\nYou pay when it begins, and it stands when one of your turns begins.\n"
+            + $"Buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
         _about.MouseFilter = MouseFilterEnum.Stop;
+        ShowUnderWay(town);
         Clear(_offers);
         _offered.Clear();
         _districtName.Text = "Nothing can be built here.";
@@ -360,6 +388,50 @@ public partial class TownScreen : Control
         Fit();
     }
 
+    /// <summary>What is being built here, whatever is done first at the beginning. A click leads to it.</summary>
+    private void ShowUnderWay(Site town)
+    {
+        Clear(_underWay);
+        Construction[] works = [.. ConstructionText.InOrder(town)];
+        int shown = works.Length <= MostUnderWay ? works.Length : MostUnderWay - 1;
+        foreach (Construction work in works[..shown])
+        {
+            BuildingDef? building = work.Building is { } id ? Session.Content.Buildings[id] : null;
+            AddLine(NameWithTime(work), building is null ? "A click asks whether to call it off." : "A click shows where.", () =>
+            {
+                if (building is null)
+                {
+                    CallOff(town, work);
+                }
+                else
+                {
+                    PointAt(building);
+                }
+            });
+        }
+
+        if (shown < works.Length)
+        {
+            BuildingDef? next = works[shown..].Select(work => work.Building).OfType<string>().Select(id => Session.Content.Buildings[id]).FirstOrDefault();
+            AddLine($"and {works.Length - shown} more", string.Join('\n', works[shown..].Select(NameWithTime)), () =>
+            {
+                if (next is not null)
+                {
+                    PointAt(next);
+                }
+            });
+        }
+
+        string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)}, {ConstructionText.Left(Session.View.TurnsLeft(work))}";
+
+        void AddLine(string text, string hint, Action press)
+        {
+            Button line = Widgets.LowButton(text, press);
+            (line.TooltipText, line.Alignment, line.ClipText) = ($"{text}\n{hint}", HorizontalAlignment.Left, true);
+            _underWay.AddChild(line);
+        }
+    }
+
     /// <summary>What the place can become, and what is still missing for it.</summary>
     private void ShowGrowth(Site place, PlaceDef now, int gold)
     {
@@ -371,10 +443,21 @@ public partial class TownScreen : Control
         }
 
         PlaceDef next = Session.Content.Places[growth.Into];
-        _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
-        _grow.Text = $"Grow into a {next.Name.ToLowerInvariant()}: {EffectText.Gold(growth.Price)} gold";
+        string into = next.Name.ToLowerInvariant();
+        if (CampaignView.GrowingAt(place) is { } work)
+        {
+            // The list above needs the room.
+            _aboutGrowth.Visible = false;
+            _grow.Text = $"Growing: {ConstructionText.Left(Session.View.TurnsLeft(work))}";
+            _grow.Disabled = false;
+            _grow.TooltipText = $"It grows into a {into}. Until then everything here goes on as it is.\nA click asks whether to call it off.\n{ConstructionText.Refund(Session.View, work)}";
+            return;
+        }
+
+        _aboutGrowth.Text = $"It can grow into a {into} with {growth.Followers} followers. {place.Followers} live here.";
+        _grow.Text = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
-            : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+            : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
         _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry, not only {now.Workplaces}.\nRoom for buildings up to tier {next.Ceiling}.\n"
             + $"Pays {EffectText.Amounts(next.Income, next.Yields)} per turn by itself, not {EffectText.Amounts(now.Income, now.Yields)}.\n"
@@ -599,32 +682,43 @@ public partial class TownScreen : Control
     private Plot[] PlotsOf(Site town, List<BuildingDef> buildings, IReadOnlyList<BuildingDef> offers, int gold) =>
         [.. buildings.Select(building => new Plot(
             town.Buildings.Contains(building.Id) ? PlotState.Built
+                : WorkOn(town, building) is not null ? PlotState.UnderWay
                 : !offers.Contains(building) ? PlotState.Waiting
-                : town.HasBuilt || building.Price > gold ? PlotState.Later : PlotState.Offered,
-            building.Tier, Session.Content.UseOf(building), building.After is not null))];
+                : building.Price > gold ? PlotState.Later : PlotState.Offered,
+            building.Tier, Session.Content.UseOf(building), building.After is not null, ConstructionText.LeftOf(Session.View, town, building) ?? string.Empty))];
+
+    /// <summary>What a building in progress still takes, or null for every other one.</summary>
+    private static Construction? WorkOn(Site town, BuildingDef building) => town.UnderWay.Find(work => work.Building == building.Id);
 
     private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        $"{building.Name}: {StateOf(town, building, offers)}\n{BuildingText.Explain(Session.View, town, building)}".TrimEnd();
+        $"{building.Name}: {StateOf(town, building, offers)}\n{Explain(town, building)}".TrimEnd();
 
-    /// <summary>A building in the list: what stands already is green, and what waits for another one is dark.</summary>
+    /// <summary>All that a building does. For one that is under way, also what comes back without it.</summary>
+    private string Explain(Site town, BuildingDef building) => BuildingText.Explain(Session.View, town, building)
+        + (WorkOn(town, building) is { } work ? $"\nA click asks whether to call it off. {ConstructionText.Refund(Session.View, work)}" : string.Empty);
+
+    /// <summary>A building in the list: what stands already is green, and what waits for another one is dark. What is being built says for how long.</summary>
     private BuildingCard Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
         UnitDef? recruit = Session.View.UnlockedBy(town, building) is [var first, ..] ? first : null;
-        Action? build = !isOffered || building.Price > gold || town.HasBuilt ? null : () => Build(town, building);
+        Construction? work = WorkOn(town, building);
+        Action? press = work is not null ? () => CallOff(town, work) : !isOffered || building.Price > gold ? null : () => Build(town, building);
         BuildingCard button = new(
             new Choice(
                 building.Name,
-                build,
-                BuildingText.Explain(Session.View, town, building),
+                press,
+                Explain(town, building),
                 recruit is null ? null : PersonOf(recruit, town.Owner),
-                isBuilt ? ChoiceState.Done : isOffered ? ChoiceState.NotNow : ChoiceState.Locked,
-                IsTooDear: isOffered && building.Price > gold),
+                isBuilt ? ChoiceState.Done : isOffered || work is not null ? ChoiceState.NotNow : ChoiceState.Locked,
+                IsTooDear: isOffered && building.Price > gold,
+                KeepsLook: work is not null),
             StateOf(town, building, offers),
             BuildingText.Of(Session.View, town, building),
             BuildingText.SignOf(Session.View, town, building),
-            () => build!());
+            () => press!(),
+            ignoresHaste: work is not null);
         int plot = _offered.Count;
         button.MouseEntered += () => _picture.PointAt((_chosen, plot));
         button.MouseExited += () => _picture.PointAt(null);
@@ -632,11 +726,14 @@ public partial class TownScreen : Control
     }
 
     private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        town.Buildings.Contains(building.Id) ? "built" : offers.Contains(building) ? $"{building.Price} gold" : $"needs {Session.Content.Buildings[building.After!].Name}";
+        town.Buildings.Contains(building.Id) ? "built"
+            : ConstructionText.LeftOf(Session.View, town, building) is { } left ? left
+            : offers.Contains(building) ? ConstructionText.CostOf(building.Price, building.Turns)
+            : $"needs {Session.Content.Buildings[building.After!].Name}";
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
     private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
-        !offers.Contains(building) ? string.Empty : town.HasBuilt ? "Not this turn" : building.Price > gold ? "Not enough gold" : "Click again to build";
+        WorkOn(town, building) is not null ? "Click again to call off" : !offers.Contains(building) ? string.Empty : building.Price > gold ? "Not enough gold" : "Click again to build";
 
     /// <summary>Lights up the button of the building under the mouse in the picture, if its district is open.</summary>
     private void LightUp((int Lot, int Plot)? at)

@@ -141,7 +141,7 @@ public static class CampaignAi
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
         bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
         string? focus = FocusOf(campaign, player);
-        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count);
+        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
         Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
@@ -156,12 +156,13 @@ public static class CampaignAi
 
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
-        Project[] offers = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
+        Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
+        Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
                 || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => !BringsTroops(project) || IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project)))];
         Project[] guilds = [];
-        if (!hasTroops)
+        if (!hasTroops && !Array.Exists(underWay, LeadsToTroops))
         {
             // The own branch comes first, even if it begins with a building that brings nobody yet. If nobody would come of it, any other does.
             Predicate<Project>[] wishes =
@@ -175,7 +176,7 @@ public static class CampaignAi
         {
             projects = guilds;
         }
-        else if (ChooseInvestment(campaign, player, projects.Where(project => project.Building.Pays)) is { } investment)
+        else if (ChooseInvestment(campaign, player, projects.Where(project => project.Building.Pays), leading.Squads.Count >= rules.SquadsFirst ? rules.LatePayback : rules.Payback) is { } investment)
         {
             return investment;
         }
@@ -190,11 +191,11 @@ public static class CampaignAi
         else
         {
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
-            if (wantsCreatures && Array.Exists(projects, LeadsToCreatures))
+            if (wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && Array.Exists(projects, LeadsToCreatures))
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
             }
-            else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && Array.Exists(projects, BringsTroops))
+            else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && !Array.Exists(underWay, BringsTroops) && Array.Exists(projects, BringsTroops))
             {
                 projects = Array.FindAll(projects, BringsTroops);
             }
@@ -231,8 +232,8 @@ public static class CampaignAi
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
         // As long as many more squads fit into the leading army, another one makes it stronger than a building, if somebody can join.
-        // Whoever wants creatures first builds what calls them, if none can come yet.
-        bool lacksCreatures = wantsCreatures && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
+        // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
+        bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
         bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
@@ -242,8 +243,14 @@ public static class CampaignAi
         if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || nobodyJoins))
         {
             Project project = projects[dice.Next(projects.Length)];
-            price = project.Building.Price;
-            perTurn = campaign.NetIncomeOf(project.Town, project.Building);
+
+            // As long as the army is small, there has to be enough left for whoever can join in the next turn.
+            int saved = lacksCreatures || leading?.Squads.Count >= rules.SquadsFirst ? 0
+                : places.Where(site => campaign.RecruitsLeftAt(site) == 0).SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Role != UnitRole.Champion).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
+            price = project.Building.Price + saved;
+
+            // Whatever is under way only pays once it stands, and until then nobody should count on it.
+            perTurn = Math.Min(campaign.NetIncomeOf(player), campaign.NetIncomeOnceBuilt(project.Town, project.Building));
             purchase = new ConstructBuilding(project.Town.Id, project.Building.Id);
         }
         else if (mercenaries.Length > 0 && heroes.Length == 0 && creatures.Length == 0)
@@ -301,9 +308,10 @@ public static class CampaignAi
 
         bool IsOfOwnBranch(Project project) => focus is null || campaign.Content.WayTo(project.Building)[0].Id == focus;
 
-        // Nobody needs training for troops that do not come yet.
-        bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
-            .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District);
+        // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
+        bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)
+            && (project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
+                .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District));
     }
 
     /// <summary>
@@ -331,11 +339,13 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// The project that pays for itself the fastest, if there is the gold for it and it takes no longer than the rules say.
-    /// Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it. Followers with nothing to
-    /// do elsewhere will come to work in it, so it counts them.
+    /// The project that pays for itself the best, if there is the gold for it and it takes no longer than the rules say. The turns
+    /// until it stands count as well, and so does everything that is under way already, because the same followers cannot work in
+    /// all of it. Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it, and it has to
+    /// last until the project stands. Followers with nothing to do elsewhere will come to work in it, so it counts them.
     /// </summary>
-    private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
+    /// <param name="payback">Within how many turns from now it has to earn its price.</param>
+    private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects, int payback)
     {
         Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
         if (offers.Length == 0)
@@ -343,12 +353,15 @@ public static class CampaignAi
             return null;
         }
 
+        int gold = campaign.State.Players[player].Gold;
+        int perTurn = Math.Min(0, campaign.NetIncomeOf(player));
         int hungry = campaign.HungerOf(player).Missing;
-        int before = campaign.NetIncomeOf(player);
-        return offers.Select(offer => (Offer: offer, Gain: (long)campaign.NetIncomeWhenManned(offer.Town, offer.Building) - before))
-            .Where(choice => choice.Gain * campaign.Content.Rules.Opponent.Payback >= choice.Offer.Building.Price)
-            .OrderByDescending(choice => choice.Gain * FixedMath.Whole / choice.Offer.Building.Price)
-            .Where(choice => campaign.HungerOf(choice.Offer.Town, choice.Offer.Building).Missing <= hungry)
+        int before = campaign.NetIncomeOnceBuilt(player);
+        return offers.Where(offer => payback > offer.Building.Turns && gold - offer.Building.Price + (perTurn * offer.Building.Turns) >= 0)
+            .Select(offer => (Offer: offer, Earned: ((long)campaign.NetIncomeOnceBuilt(offer.Town, offer.Building) - before) * (payback - offer.Building.Turns)))
+            .Where(choice => choice.Earned >= choice.Offer.Building.Price)
+            .OrderByDescending(choice => choice.Earned * FixedMath.Whole / choice.Offer.Building.Price)
+            .Where(choice => campaign.HungerAfterPaying(player, choice.Offer.Building.Price).Missing <= hungry)
             .Select(choice => new ConstructBuilding(choice.Offer.Town.Id, choice.Offer.Building.Id))
             .FirstOrDefault();
     }

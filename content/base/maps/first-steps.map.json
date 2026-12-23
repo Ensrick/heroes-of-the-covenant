@@ -877,7 +877,7 @@
         "holdsAny": "temple"
       },
       "then": {
-        "message": "The temple is yours. Now double-click your Capital with the left button to enter it, and build something: a Counting house makes gold. Every town builds once per turn, and Esc leads back to the map."
+        "message": "The temple is yours. Now double-click your Capital with the left button to enter it, and build something: a Counting house makes gold. It says how many turns it takes, and you can build as much at once as you have the gold for. Esc leads back to the map."
       },
       "isLesson": true
     },
@@ -974,7 +974,7 @@
         "holdsAny": "temple"
       },
       "then": {
-        "message": "The temple is yours. Now double-click your Capital with the left button to enter it, and build something: a Counting house makes gold. Every town builds once per turn, and Esc leads back to the map."
+        "message": "The temple is yours. Now double-click your Capital with the left button to enter it, and build something: a Counting house makes gold. It says how many turns it takes, and you can build as much at once as you have the gold for. Esc leads back to the map."
       },
       "isLesson": true
     },

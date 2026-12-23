@@ -88,12 +88,13 @@ public partial class CampaignView
     /// Chooses who gets one more follower from elsewhere, out of all that is still left to do once those have arrived who are on
     /// their way, until it is null.
     /// </param>
+    /// <param name="isBuilt">Whether everything that is under way counts as if it stood already.</param>
     private Realm RealmOf(
         int player, TradeRules rules, Goods needs, Site? place = null, BuildingDef? added = null, int leaving = 0,
-        Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null)
+        Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null, bool isBuilt = false)
     {
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
-        Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, site == place ? added : null))];
+        Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, StandingAt(site)))];
         Dictionary<string, int> idle = industries.Select(industry => industry.Site).Distinct()
             .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0) + (sendTo is null ? 0 : ArrivingAt(site)), StringComparer.Ordinal);
         int share = State.Players[player].Income;
@@ -103,7 +104,7 @@ public partial class CampaignView
         {
             if (MarketOf(hamlet, places) is { } market)
             {
-                (int gold, Goods goods) = WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market), .. added is not null && market == place ? [added] : Array.Empty<BuildingDef>()]);
+                (int gold, Goods goods) = WorkedUp(PlaceOf(hamlet).Raw, StandingAt(market));
                 income += gold;
                 yields += goods;
             }
@@ -130,6 +131,8 @@ public partial class CampaignView
         }
 
         return new Realm(Shared(income), yields.Each(Shared), needs, rules, industries);
+
+        BuildingDef[] StandingAt(Site site) => [.. BuildingsAt(site), .. isBuilt ? UnderWayAt(site) : [], .. added is not null && site == place ? [added] : Array.Empty<BuildingDef>()];
 
         // What the difficulty leaves a player of what their places make.
         int Shared(int amount) => FixedMath.ApplyBasisPoints(amount, share);
@@ -182,8 +185,8 @@ public partial class CampaignView
     }
 
     /// <summary>The districts of a place whose buildings make something, with nobody at work yet.</summary>
-    private IEnumerable<Industry> IndustriesAt(Site site, BuildingDef? added) =>
-        BuildingsAt(site).Concat(added is null ? [] : [added]).Where(building => building.Pays).GroupBy(building => building.District)
+    private IEnumerable<Industry> IndustriesAt(Site site, IEnumerable<BuildingDef> standing) =>
+        standing.Where(building => building.Pays).GroupBy(building => building.District)
             .Select(district => new Industry(
                 site,
                 district.Key,

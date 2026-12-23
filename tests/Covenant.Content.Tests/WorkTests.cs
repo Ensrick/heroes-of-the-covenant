@@ -376,8 +376,8 @@ public class WorkTests
     public void The_computer_builds_where_followers_would_come_to_work(int followers, bool builds)
     {
         (Campaign campaign, Site capital, _, _) = WithVillages(followers);
-        capital.HasBuilt = true;
-        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Pays).OfType<BuildingFinished>().Any());
+        CampaignAi.PlayTurn(campaign, building => building.Pays);
+        Assert.Equal(builds, campaign.State.Sites.Exists(site => site != capital && site.UnderWay.Count > 0));
     }
 
     /// <summary>Work comes before the defence, so the computer sends somebody itself where nobody stands guard.</summary>
@@ -409,7 +409,7 @@ public class WorkTests
     public void The_computer_builds_where_there_are_followers_to_work(int followers, bool builds)
     {
         (Campaign campaign, _) = WithCapital([], followers);
-        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Pays).OfType<BuildingFinished>().Any());
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Pays).OfType<BuildingBegan>().Any());
     }
 
     [Fact]

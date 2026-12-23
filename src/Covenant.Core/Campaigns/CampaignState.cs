@@ -207,8 +207,16 @@ public sealed class CampaignState
         }
 
         hash.Add(site.EmptyUntil ?? -1);
-        hash.Add(site.HasBuilt ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
+        hash.Add(site.UnderWay.Count);
+        foreach (Construction work in site.UnderWay)
+        {
+            hash.Add(work.Building ?? string.Empty);
+            hash.Add(work.Begun);
+            hash.Add(work.Stands);
+            hash.Add(work.Paid);
+        }
+
         AddSquads(hash, site.Guards);
     }
 
@@ -518,8 +526,8 @@ public sealed class Site
     /// <summary>Ids of every <see cref="BuildingDef"/> that stands here, the oldest first.</summary>
     public List<string> Buildings { get; init; } = [];
 
-    /// <summary>Whether its owner has built something here this turn.</summary>
-    public bool HasBuilt { get; set; }
+    /// <summary>What is being built here, in the order in which it began. Whoever takes the place gets it, and it goes on. Nobody else knows of it.</summary>
+    public List<Construction> UnderWay { get; init; } = [];
 
     public required List<Squad> Guards { get; init; }
 
@@ -649,3 +657,10 @@ public sealed class Traveller
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>
 public sealed record PendingBattle(int AttackingArmy, GridPoint Target);
+
+/// <summary>Something that is being built at a place.</summary>
+/// <param name="Building">Id of the <see cref="BuildingDef"/>, or null when the place itself becomes something larger, see <see cref="PlaceDef.Grows"/>.</param>
+/// <param name="Begun">The turn in which it began.</param>
+/// <param name="Stands">The turn that begins with it. What it does begins then, and never sooner.</param>
+/// <param name="Paid">What its owner has paid for it. Nothing if somebody else has begun it, so nobody can sell what others have paid for.</param>
+public sealed record Construction(string? Building, int Begun, int Stands, int Paid);

@@ -23,7 +23,7 @@ public class ComebackTests
     [Fact]
     public void A_small_army_does_not_stop_buildings_that_pay()
     {
-        Assert.All(Purchases(squads: 1, isRich: false), purchases => Assert.Contains(purchases, happened => happened is BuildingFinished && !IsLuxury(happened)));
+        Assert.All(Purchases(squads: 1, isRich: false), purchases => Assert.Contains(purchases, happened => happened is BuildingBegan && !IsLuxury(happened)));
     }
 
     /// <summary>Nobody can join without a follower, so the gold may as well go into walls and guilds.</summary>
@@ -35,7 +35,7 @@ public class ComebackTests
 
     private static SquadSpec[] Army(int squads) => [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-infantry"), squads - 1)];
 
-    private static bool IsLuxury(CampaignEvent happened) => happened is BuildingFinished built && !Content.Buildings[built.Building].Pays;
+    private static bool IsLuxury(CampaignEvent happened) => happened is BuildingBegan { Building: { } building } && !Content.Buildings[building].Pays;
 
     /// <summary>What it buys in one turn with more gold than it needs, in many worlds with other dice.</summary>
     /// <param name="isRich">Whether everything that pays for itself has been built already.</param>
@@ -52,6 +52,6 @@ public class ComebackTests
         }
 
         campaign.State.Players[0].Gold = 100_000;
-        return CampaignAi.PlayTurn(campaign).Where(happened => happened is BuildingFinished or SquadRecruited).ToArray();
+        return CampaignAi.PlayTurn(campaign).Where(happened => happened is BuildingBegan or SquadRecruited).ToArray();
     })];
 }

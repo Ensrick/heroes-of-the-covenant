@@ -4,7 +4,8 @@
     "name": "Barracks",
     "district": "base:warriors-guild",
     "tier": 1,
-    "price": 75
+    "price": 75,
+    "turns": 3
   },
   {
     "id": "base:light-armoury",
@@ -12,6 +13,7 @@
     "district": "base:warriors-guild",
     "tier": 2,
     "price": 75,
+    "turns": 2,
     "after": "base:barracks"
   },
   {
@@ -20,6 +22,7 @@
     "district": "base:warriors-guild",
     "tier": 3,
     "price": 150,
+    "turns": 6,
     "after": "base:barracks"
   },
   {
@@ -27,7 +30,8 @@
     "name": "Stables",
     "district": "base:warriors-guild",
     "tier": 1,
-    "price": 75
+    "price": 75,
+    "turns": 3
   },
   {
     "id": "base:coursers",
@@ -35,6 +39,7 @@
     "district": "base:warriors-guild",
     "tier": 2,
     "price": 75,
+    "turns": 2,
     "after": "base:stables"
   },
   {
@@ -43,6 +48,7 @@
     "district": "base:warriors-guild",
     "tier": 3,
     "price": 150,
+    "turns": 6,
     "after": "base:stables"
   },
   {
@@ -51,6 +57,7 @@
     "district": "base:warriors-guild",
     "tier": 2,
     "price": 100,
+    "turns": 2,
     "training": 1
   },
   {
@@ -59,6 +66,7 @@
     "district": "base:warriors-guild",
     "tier": 4,
     "price": 200,
+    "turns": 9,
     "after": "base:drill-ground",
     "training": 1
   },
@@ -67,7 +75,8 @@
     "name": "Archery range",
     "district": "base:thieves-guild",
     "tier": 1,
-    "price": 75
+    "price": 75,
+    "turns": 3
   },
   {
     "id": "base:archers-armoury",
@@ -75,6 +84,7 @@
     "district": "base:thieves-guild",
     "tier": 2,
     "price": 75,
+    "turns": 2,
     "after": "base:range"
   },
   {
@@ -83,6 +93,7 @@
     "district": "base:thieves-guild",
     "tier": 3,
     "price": 100,
+    "turns": 6,
     "after": "base:range"
   },
   {
@@ -91,6 +102,7 @@
     "district": "base:thieves-guild",
     "tier": 2,
     "price": 75,
+    "turns": 1,
     "training": 1
   },
   {
@@ -99,6 +111,7 @@
     "district": "base:thieves-guild",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:practice-yard",
     "training": 1
   },
@@ -108,6 +121,7 @@
     "district": "base:mages-guild",
     "tier": 1,
     "price": 75,
+    "turns": 4,
     "mana": 60,
     "needs": { "crystal": 5 }
   },
@@ -117,6 +131,7 @@
     "district": "base:mages-guild",
     "tier": 2,
     "price": 75,
+    "turns": 3,
     "after": "base:mages-tower"
   },
   {
@@ -125,6 +140,7 @@
     "district": "base:mages-guild",
     "tier": 3,
     "price": 125,
+    "turns": 6,
     "after": "base:library",
     "mana": 60,
     "needs": { "crystal": 5 }
@@ -135,6 +151,7 @@
     "district": "base:mages-guild",
     "tier": 5,
     "price": 200,
+    "turns": 10,
     "after": "base:larger-library",
     "mana": 60,
     "needs": { "crystal": 5 }
@@ -145,6 +162,7 @@
     "district": "base:mages-guild",
     "tier": 2,
     "price": 75,
+    "turns": 3,
     "after": "base:mages-tower"
   },
   {
@@ -153,6 +171,7 @@
     "district": "base:mages-guild",
     "tier": 3,
     "price": 125,
+    "turns": 6,
     "after": "base:summoning-circle"
   },
   {
@@ -161,6 +180,7 @@
     "district": "base:mages-guild",
     "tier": 5,
     "price": 200,
+    "turns": 10,
     "after": "base:larger-circle"
   },
   {
@@ -169,6 +189,7 @@
     "district": "base:mages-guild",
     "tier": 3,
     "price": 75,
+    "turns": 2,
     "after": "base:summoning-circle",
     "training": 1
   },
@@ -178,6 +199,7 @@
     "district": "base:mages-guild",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:tamers",
     "training": 1
   },
@@ -187,6 +209,7 @@
     "district": "base:treasury",
     "tier": 1,
     "price": 75,
+    "turns": 3,
     "incomePerWorker": 2
   },
   {
@@ -195,6 +218,7 @@
     "district": "base:treasury",
     "tier": 2,
     "price": 150,
+    "turns": 6,
     "after": "base:counting-house",
     "incomePerWorker": 1
   },
@@ -204,6 +228,7 @@
     "district": "base:treasury",
     "tier": 4,
     "price": 200,
+    "turns": 9,
     "after": "base:vaults",
     "incomePerWorker": 1
   },
@@ -213,6 +238,7 @@
     "district": "base:provisions",
     "tier": 1,
     "price": 75,
+    "turns": 3,
     "yieldsPerWorker": { "food": 4 }
   },
   {
@@ -221,6 +247,7 @@
     "district": "base:provisions",
     "tier": 2,
     "price": 100,
+    "turns": 6,
     "after": "base:market",
     "yieldsPerWorker": { "food": 4 }
   },
@@ -230,6 +257,7 @@
     "district": "base:provisions",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:bakers",
     "yieldsPerWorker": { "food": 4 }
   },
@@ -239,6 +267,7 @@
     "district": "base:brewing",
     "tier": 1,
     "price": 75,
+    "turns": 3,
     "yieldsPerWorker": { "drink": 2 }
   },
   {
@@ -247,6 +276,7 @@
     "district": "base:brewing",
     "tier": 2,
     "price": 100,
+    "turns": 6,
     "after": "base:brewery",
     "yieldsPerWorker": { "drink": 2 }
   },
@@ -256,6 +286,7 @@
     "district": "base:brewing",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:cellars",
     "yieldsPerWorker": { "drink": 2 }
   },
@@ -265,6 +296,7 @@
     "district": "base:smithing",
     "tier": 1,
     "price": 75,
+    "turns": 3,
     "yieldsPerWorker": { "armaments": 2 },
     "craft": 1
   },
@@ -274,6 +306,7 @@
     "district": "base:smithing",
     "tier": 2,
     "price": 100,
+    "turns": 6,
     "after": "base:smithy",
     "yieldsPerWorker": { "armaments": 2 },
     "craft": 1
@@ -284,6 +317,7 @@
     "district": "base:smithing",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:weaponsmiths",
     "yieldsPerWorker": { "armaments": 2 },
     "craft": 1
@@ -294,6 +328,7 @@
     "district": "base:temple-district",
     "tier": 1,
     "price": 75,
+    "turns": 5,
     "yieldsPerWorker": { "crystal": 2 },
     "blessing": 1
   },
@@ -303,6 +338,7 @@
     "district": "base:temple-district",
     "tier": 2,
     "price": 100,
+    "turns": 6,
     "after": "base:town-temple",
     "yieldsPerWorker": { "crystal": 2 },
     "blessing": 1
@@ -313,6 +349,7 @@
     "district": "base:temple-district",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:shrines",
     "yieldsPerWorker": { "crystal": 2 },
     "blessing": 1
@@ -323,6 +360,7 @@
     "district": "base:garrison",
     "tier": 1,
     "price": 50,
+    "turns": 3,
     "room": 2
   },
   {
@@ -331,6 +369,7 @@
     "district": "base:garrison",
     "tier": 2,
     "price": 100,
+    "turns": 6,
     "after": "base:guardhouse",
     "room": 2
   },
@@ -340,6 +379,7 @@
     "district": "base:garrison",
     "tier": 4,
     "price": 150,
+    "turns": 8,
     "after": "base:guards-quarters",
     "room": 2
   }

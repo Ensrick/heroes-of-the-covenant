@@ -30,14 +30,21 @@ public sealed record FightAutomatically : CampaignCommand;
 /// </summary>
 public sealed record RecruitSquad(string Site, string Unit) : CampaignCommand;
 
-/// <summary>Pays for a building in a town or a village of one's own. It stands at once.</summary>
+/// <summary>
+/// Pays for a building in a town or a village of one's own, and begins it. It stands after as many turns as it takes, see
+/// <see cref="BuildingDef.Turns"/>. Any number of them can be under way at the same place.
+/// </summary>
 public sealed record ConstructBuilding(string Site, string Building) : CampaignCommand;
 
 /// <summary>
-/// Turns a village of one's own into a town, once enough followers live there. It takes gold, and it is what the place builds this
-/// turn. Whatever stands there stays, and so does everyone who lives there.
+/// Begins to turn a village of one's own into a town, once enough followers live there. It takes gold and many turns, and until
+/// then the village stays what it is. Whatever stands there stays, and so does everyone who lives there.
 /// </summary>
 public sealed record GrowSettlement(string Site) : CampaignCommand;
+
+/// <summary>Ends what is being built at a place of one's own before it stands. See <see cref="CampaignView.RefundFor"/> for the gold that comes back.</summary>
+/// <param name="Building">Id of the building, or null for the step to something larger.</param>
+public sealed record CallOffBuilding(string Site, string? Building) : CampaignCommand;
 
 /// <summary>Decides if followers leave a village of one's own for a town by themselves, as they usually do when they have nothing to do.</summary>
 /// <param name="Everyone">Whether all of them stay from now on, so that the village grows.</param>
@@ -245,6 +252,17 @@ public sealed record FollowersFled(int Player, string From, string? To, int Foll
 /// <param name="Weakened">Squads that have lost health, guards among them.</param>
 public sealed record HungerStruck(int Player, Hunger Hunger, int Left, int Starved, int Weakened) : FollowerEvent(Player);
 
+/// <summary>A player has paid for something that is being built from now on.</summary>
+/// <param name="Building">See <see cref="Construction.Building"/>.</param>
+/// <param name="Stands">See <see cref="Construction.Stands"/>.</param>
+public sealed record BuildingBegan(int Player, string Site, string? Building, int Stands) : CampaignEvent;
+
+/// <summary>A player does not go on with something that they were building.</summary>
+/// <param name="Building">See <see cref="Construction.Building"/>.</param>
+/// <param name="Refund">Gold that they got back.</param>
+public sealed record BuildingCalledOff(int Player, string Site, string? Building, int Refund) : CampaignEvent;
+
+/// <summary>A building stands from now on, as the turn of its owner begins.</summary>
 public sealed record BuildingFinished(int Player, string Site, string Building) : CampaignEvent;
 
 /// <summary>A settlement has become something larger.</summary>

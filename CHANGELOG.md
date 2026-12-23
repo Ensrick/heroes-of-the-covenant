@@ -266,6 +266,11 @@ and maps carry their own format versions.
 - Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
   in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend much less of their time on
   the road. When you have hired a whole band, another one sets out from far away.
+- Every building takes turns: small upgrades 1 or 2, the first of a district 3 to 5, large upgrades 6, and the last of
+  every branch 8 to 10. You pay when one begins, and can have as many under way as you have the gold for, in towns and
+  villages. Before, a place built one thing per turn, and it stood at once. A village takes 12 turns to become a town.
+- Computer players count the turns until something stands, have several buildings under way, and keep enough gold for
+  food meanwhile. Once their army is large, they build what pays later, too.
 
 ### Added
 
@@ -515,3 +520,6 @@ and maps carry their own format versions.
   them to see the way, and again to go: the window opens as soon as your army stands beside them. If they walk on, your
   army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
   of your armies stand with somebody. Computer players deal with whomever they pass, too.
+- Everything that is being built says how long it still takes: in the town, in its picture, and in the list on the map for
+  all your places. The news say when it stands, and a click on them leads there. Another click on a building under way
+  calls it off. In the same turn all of the gold comes back, and later half of it.

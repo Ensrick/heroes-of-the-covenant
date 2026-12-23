@@ -23,11 +23,15 @@ const string Usage = """
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
                                                  "only=none,villages" plays only the rows that have one of these words,
-                                                 for more games in less time.
+                                                 for more games in less time. With "with:patience=20,rivalOdds=8000"
+                                                 everybody decides by these numbers. Both work for the next three, too.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
                                                  whether their infantry has shields.
+    covenant buildings [games] [packs]           Report what computer players build, when they first have new troops, spells
+                                                 and more, how much gold they do not use, and whether whoever is ahead
+                                                 early wins. "only=random" plays only that world.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
@@ -90,6 +94,7 @@ try
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
+        ["buildings", .. string[] rest] => PlayMany(rest, report => report.PrintBuildings()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["beginner", .. string[] rest] => PlayBeginner(rest),
         ["strength", .. string[] rest] => CompareStrengths(rest),
@@ -375,9 +380,11 @@ static int Play(string file, string[] options)
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
     const string Only = "only=";
+    const string With = "with:";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
-    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words));
+    string? change = options.FirstOrDefault(option => option.StartsWith(With, StringComparison.Ordinal))?[With.Length..];
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(With, StringComparison.Ordinal))];
+    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
     return 0;
 }
 

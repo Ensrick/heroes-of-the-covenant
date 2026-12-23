@@ -398,6 +398,14 @@ public class CampaignTests
         return events;
     }
 
+    /// <summary>Lets a player of a test have a building at once that could begin there, where it does not matter how long it takes.</summary>
+    internal static void Raise(Campaign campaign, Site site, string building)
+    {
+        Assert.True(campaign.Execute(new ConstructBuilding(site.Id, building)).IsDone);
+        Assert.Equal(1, site.UnderWay.RemoveAll(work => work.Building == building));
+        site.Buildings.Add(building);
+    }
+
     internal static Army Reinforcement(Campaign campaign, GridPoint position, int squads)
     {
         Army army = new()

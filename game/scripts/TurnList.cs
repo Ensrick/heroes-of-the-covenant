@@ -16,6 +16,9 @@ internal enum TurnRowKind
     /// <summary>Something that can still be done in this turn.</summary>
     Order,
 
+    /// <summary>Something that goes on by itself, and when it is done.</summary>
+    UnderWay,
+
     /// <summary>How the game is won. It always stays in sight.</summary>
     Victory,
 
@@ -189,7 +192,7 @@ internal sealed partial class TurnList : PanelContainer
         Visible = !_isAway && size.X <= _area.Size.X && size.Y <= _area.Size.Y;
     }
 
-    private static int HeightOf(TurnRow row) => RowHeight + (row.Detail.Length > 0 ? DetailHeight : 0);
+    private static int HeightOf(TurnRow row) => RowHeight + (row.Detail.Length > 0 ? DetailHeight * row.Detail.Split('\n').Length : 0);
 
     /// <summary>The numbers of the rows to show, the first ones and what is pinned. The last line then says how many more there are.</summary>
     private IEnumerable<int> RowsWithin(float room)
@@ -285,12 +288,13 @@ internal sealed partial class TurnList : PanelContainer
             }
         }
 
-        /// <summary>The second line, below the text of the button.</summary>
+        /// <summary>The second line, below the text of the button, or a few of them.</summary>
         private void AddDetail(string text)
         {
             Label detail = new() { Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             detail.AddThemeFontSizeOverride("font_size", 13);
             detail.AddThemeColorOverride("font_color", Pale);
+            detail.AddThemeConstantOverride("line_spacing", -1);
             AddChild(detail);
             detail.SetAnchorsPreset(LayoutPreset.FullRect);
             (detail.OffsetLeft, detail.OffsetTop, detail.OffsetRight, detail.OffsetBottom) = (RowHeight, RowHeight - 3, -4, -2);

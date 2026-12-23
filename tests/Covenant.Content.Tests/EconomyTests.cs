@@ -158,9 +158,9 @@ public class EconomyTests
         (BuildingDef smithy, BuildingDef market) = (Content.Buildings["base:smithy"], Content.Buildings["base:market"]);
         Assert.Equal(0, campaign.HungerOf(0).Missing);
         Assert.True(campaign.NetIncomeOf(capital, smithy) > campaign.NetIncomeOf(capital, market));
-        Assert.True(campaign.HungerOf(capital, smithy).Missing > 0);
+        Assert.True(campaign.HungerAfterPaying(0, smithy.Price).Missing > 0);
         CampaignAi.PlayTurn(campaign);
-        Assert.DoesNotContain(smithy.Id, capital.Buildings);
+        Assert.DoesNotContain(smithy, campaign.UnderWayAt(capital));
         Assert.Equal(0, campaign.HungerOf(0).Missing);
     }
 
@@ -212,7 +212,9 @@ public class EconomyTests
         led.Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         while (campaign.OffersAt(capital) is [{ } building, ..])
         {
-            Foresee(() => campaign.NetIncomeOf(capital, building), new ConstructBuilding(capital.Id, building.Id));
+            int foreseen = campaign.NetIncomeOf(capital, building);
+            CampaignTests.Raise(campaign, capital, building.Id);
+            Assert.Equal(foreseen, campaign.NetIncomeOf(0));
             if (campaign.RecruitableTroops(capital).LastOrDefault(unit => unit.Building == building.Id) is { } recruit)
             {
                 Foresee(() => campaign.NetIncomeOf(capital, recruit), new RecruitSquad(capital.Id, recruit.Id));
@@ -298,7 +300,7 @@ public class EconomyTests
         campaign.State.Sites[0].Buildings.Add("base:brewery");
         campaign.State.Sites[0].Followers = 15;
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
-        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Cellars).OfType<BuildingFinished>().Any());
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.Id == Cellars).OfType<BuildingBegan>().Any());
     }
 
     /// <summary>A capital with far more followers than it can feed, and a lord with one squad of soldiers.</summary>

@@ -94,6 +94,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
                 GrowSettlement order => Grow(order),
+                CallOffBuilding order => CallOff(order),
                 KeepFollowers order => Keep(order),
                 PromoteLord order => Promote(order),
                 LearnSkill order => Learn(order),
@@ -391,10 +392,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
         site.Owner = owner;
         site.Recruited = 0;
-        site.HasBuilt = false;
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
+        PassOnWorks(site);
     }
 
     private string? Recruit(RecruitSquad order)
@@ -462,74 +463,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         host.Squads.Add(squad);
         TakeArtifacts(host);
         return host;
-    }
-
-    private string? Construct(ConstructBuilding order)
-    {
-        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
-        {
-            return "refusal.not-your-place";
-        }
-
-        if (OffersAt(site).FirstOrDefault(offer => offer.Id == order.Building) is not { } building)
-        {
-            return "refusal.nothing-to-build";
-        }
-
-        if (site.HasBuilt)
-        {
-            return "refusal.has-built";
-        }
-
-        Player player = State.Players[site.Owner];
-        if (player.Gold < building.Price)
-        {
-            return "refusal.no-gold";
-        }
-
-        player.Gold -= building.Price;
-        site.HasBuilt = true;
-        site.Buildings.Add(building.Id);
-        _events.Add(new BuildingFinished(site.Owner, site.Id, building.Id));
-        return null;
-    }
-
-    /// <summary>The new town belongs to the people of whoever let it grow. Its guilds are still to be built.</summary>
-    private string? Grow(GrowSettlement order)
-    {
-        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
-        {
-            return "refusal.not-your-place";
-        }
-
-        if (GrowthOf(site) is not { } growth)
-        {
-            return "refusal.cannot-grow";
-        }
-
-        if (site.Followers < growth.Followers)
-        {
-            return "refusal.not-enough-followers";
-        }
-
-        if (site.HasBuilt)
-        {
-            return "refusal.has-built";
-        }
-
-        Player player = State.Players[site.Owner];
-        if (player.Gold < growth.Price)
-        {
-            return "refusal.no-gold";
-        }
-
-        player.Gold -= growth.Price;
-        string before = site.Place;
-        site.Name = site.Name == Content.Places[before].Name ? Content.Places[growth.Into].Name : site.Name;
-        (site.Place, site.HasBuilt, site.KeepsEveryone) = (growth.Into, true, false);
-        site.People ??= player.Faction;
-        _events.Add(new SettlementGrew(site.Owner, site.Id, before, growth.Into));
-        return null;
     }
 
     private string? Keep(KeepFollowers order)
@@ -922,12 +855,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private void BeginTurn(int active)
     {
         State.Players[active].Knowledge.Armies.Clear();
-        Refresh(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more, and have
         // new followers first.
         bool isFirst = State.Turn == 1;
         bool isPaid = isFirst || PayAndRest(active);
+
+        // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it lends its mana.
+        FinishWorks(active);
+        Refresh(active);
         if (!isFirst)
         {
             MoveFollowers(active);
@@ -942,7 +878,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
-            site.HasBuilt = false;
         }
 
         Player player = State.Players[active];

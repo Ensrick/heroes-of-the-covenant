@@ -19,6 +19,7 @@
   "healingPerTurn": 1500,
   "mostAvoidance": 6000,
   "heroTraining": 1,
+  "refund": 5000,
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
   "startingArmy": [
@@ -87,7 +88,7 @@
     "siteOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "payback": 8,
+    "payback": 10,
     "buildingOdds": 7000,
     "patience": 20,
     "latestPatience": 35,
@@ -105,7 +106,8 @@
     "skillSight": 500,
     "skillLoot": 30,
     "gearAfter": 8,
-    "fullArmy": 12
+    "fullArmy": 12,
+    "latePayback": 20
   },
   "difficulties": [
     {

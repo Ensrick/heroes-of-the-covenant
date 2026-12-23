@@ -5,10 +5,10 @@ namespace Covenant.Core.Campaigns;
 /// <summary>What a building would bring if it stood in a town now, so that a player can tell what is worth its price.</summary>
 public partial class CampaignView
 {
-    /// <summary>What the owner of a town would have more or less every turn if one more building stood there now.</summary>
+    /// <summary>What the owner of a town would have more or less every turn if one more building stood there now, and everything that is under way.</summary>
     public BuildingGain GainOf(Site town, BuildingDef building)
     {
-        (Realm now, Realm then) = (RealmOf(town.Owner), RealmWith(town, building));
+        (Realm now, Realm then) = (RealmOnceBuilt(town.Owner), RealmWith(town, building));
         Industry? industry = then.Industries.FirstOrDefault(industry => industry.Site == town && industry.District == building.District);
 
         // Whoever would still have nothing to do then does not go there, because it is not worth it. Only the player could send them.
@@ -17,8 +17,9 @@ public partial class CampaignView
     }
 
     /// <summary>
-    /// The district of a town whose next building would bring its owner the most right now. When several bring the same, the one
-    /// that would bring more with one more follower comes first, and then the cheaper one. Null when nothing can be built there.
+    /// The district of a town whose next building would bring its owner the most, on top of what is under way. When several bring
+    /// the same, the one that would bring more with one more follower comes first, and then the cheaper one. Null when nothing can
+    /// be built there.
     /// </summary>
     public string? BestDistrictAt(Site town) =>
         OffersAt(town).OrderByDescending(building => RealmWith(town, building).Net).ThenByDescending(building => RealmWith(town, building, coming: 1).Net)

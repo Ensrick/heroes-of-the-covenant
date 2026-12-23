@@ -158,7 +158,7 @@ public class CapturedTownTests
         string[] before = [.. campaign.RecruitableTroops(village).Select(unit => unit.Id)];
         Assert.Equal(["base:mage"], Unlocked(campaign, town, tower.Id));
         Assert.False(campaign.StandsElsewhere(town, tower) || campaign.StandsElsewhere(home, tower));
-        Assert.True(campaign.Execute(new ConstructBuilding(town.Id, tower.Id)).IsDone);
+        CampaignTests.Raise(campaign, town, tower.Id);
         Assert.Equal(["base:mage"], campaign.RecruitableTroops(village).Select(unit => unit.Id).Except(before));
         Assert.Empty(campaign.RecruitableTroops(town));
 
