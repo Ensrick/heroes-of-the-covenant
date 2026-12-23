@@ -271,6 +271,11 @@ CI fails when both are more than 2% away from what they count for. It did when a
 twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
 were found in the same battles that check them, so another draw of armies could say something slightly different.
 
+In 400 games on each world of the campaigns report, one player had 2.1 squads consecrated on First Steps and 1.2 in
+random worlds. On turn 40, 35% and 31% of all squads that could wear something better did, and 27% and 26% before there
+were temples. The games end on the same turns as before, 27 and 29 in the middle, and Order and Chaos won 214 and 167 of
+them on First Steps, and 217 and 174 in random worlds.
+
 In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
 report lets one of two equal computers go without them, and in one row nothing is different at all:
 
