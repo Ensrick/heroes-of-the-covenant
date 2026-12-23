@@ -186,7 +186,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         Plot(isLeft ? Share(24, 17, 11, 7) : Share(5.5f, 2.4f, 12, 7), isAlongX: seed % 3 == 0, CropOf(5), 42);
         Worn(Near(1, 0), 4.2f, 5, 43);
         Way([gate + new Vector2(0, -1), gate + new Vector2(-0.6f, 5), Near(1, 0), Down(9, 2.5f), Exit(0.62f)], 0.9f, Earth, hasRuts: true);
-        Way([Near(1, 0), Near(3.5f, 6), new(whole.End.X * (isLeft ? 0.5f : 0.78f), whole.End.Y + 1)], 0.6f, Earth, hasRuts: false);
+        Way([Near(1, 0), Towards.Y == 0 ? Near(3.5f, 6) : Near(6, 3.5f), SideExit(isLeft ? 0.5f : 0.78f)], 0.6f, Earth, hasRuts: false);
     }
 
     private void FarmLand()
@@ -211,7 +211,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         Worn(first, 3.6f, 6, 61);
         Worn(second, 3, 6, 62);
         Way([gate + new Vector2(0, -1), gate + new Vector2(-2, 5), first, Exit(0.6f)], 0.6f, Earth, hasRuts: false);
-        Way([first, Near(0, 1), second, new(whole.End.X * 0.8f, whole.End.Y + 1)], 0.5f, Earth, hasRuts: false);
+        Way([first, Near(0, 1), second, SideExit(0.8f)], 0.5f, Earth, hasRuts: false);
         foreach ((Vector2 middle, int number) in ((Vector2, int)[])[(first, 63), (second, 64)])
         {
             for (int print = 0; print < 26; print++)
@@ -642,6 +642,9 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     /// <param name="part">From 0 to 1, along the edge.</param>
     private Vector2 Exit(float part) => Towards.Y == 0 ? new Vector2(whole.Position.X - 1, whole.Size.Y * part)
         : new Vector2(whole.Size.X * (Towards.X == 0 ? part : 0.7f + (0.3f * part)), whole.End.Y + 1);
+
+    /// <summary>Where a smaller way leaves the field, over an edge that nobody comes from.</summary>
+    private Vector2 SideExit(float part) => Towards.Y == 0 ? new Vector2(whole.End.X * part, whole.End.Y + 1) : new Vector2(whole.End.X + 1, whole.End.Y * part);
 
     /// <summary>The ways lead to the end of the others, or to the edge on the left where that is the upper end.</summary>
     private Vector2I Towards => attackers.Y > 0 ? attackers : new Vector2I(-1, 0);

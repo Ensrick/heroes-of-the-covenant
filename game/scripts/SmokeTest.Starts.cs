@@ -16,12 +16,14 @@ internal sealed partial class SmokeTest
     private async Task StartAtTheLowerEnd()
     {
         CheckEveryTurn();
+
+        // An army before the temple would hide it from the mouse, so none of them comes from there. One behind it hides its roof.
         await AttackFrom("start-enemy-right", new GridPoint(1, -1), squads: 8);
-        await AttackFrom("start-enemy-left", new GridPoint(-1, 0), squads: 8);
-        await AttackFrom("start-enemy-above", new GridPoint(-1, -1), squads: 8);
-        await AttackFrom("start-two-squads", new GridPoint(1, 0), squads: 2);
+        await AttackFrom("start-enemy-left", new GridPoint(-1, 1), squads: 8);
+        await AttackFrom("start-enemy-straight-ahead", new GridPoint(1, 1), squads: 8);
+        await AttackFrom("start-two-squads", new GridPoint(0, 1), squads: 2);
         await AttackFrom("start-forty-squads", new GridPoint(1, -1), squads: 40);
-        await AttackFrom("start-forty-squads-above", new GridPoint(1, 1), squads: 40);
+        await AttackFrom("start-forty-squads-straight-ahead", new GridPoint(1, 1), squads: 40);
         await DefendTheCapital();
     }
 
@@ -77,8 +79,9 @@ internal sealed partial class SmokeTest
             Gather(session, army.Squads, squads);
             Gather(session, temple.Guards, squads);
         });
-        await ClickOn(temple.Position, above: 28, MouseButton.Right);
-        await ClickOn(temple.Position, above: 28, MouseButton.Right);
+        await ClickOn(temple.Position, above: 4, MouseButton.Right);
+        await ClickOn(temple.Position, above: 4, MouseButton.Right);
+        Check(campaign.State.Pending?.Target == temple.Position, $"the army at {army.Position} attacks {temple.Name} at {temple.Position}, not \"{main.Message}\"");
         await WaitUntil(() => !main.IsArriving && main.Dialog.Visible);
         await Choose("Fight");
         await LookAtTheStart(picture, Battle.Attacker, way);
