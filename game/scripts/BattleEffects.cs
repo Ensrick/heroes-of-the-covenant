@@ -111,6 +111,9 @@ internal sealed class BattleEffects(Brush brush)
         _spikes.Add(new Spike(HeadOf(victim), damage, aside, 0));
     }
 
+    /// <summary>The damage of some critical hits goes at once.</summary>
+    public void Forget(Predicate<Spike> spikes) => _spikes.RemoveAll(spikes);
+
     /// <param name="at">Where it has met the blow, in tiles from its feet.</param>
     public void Parry(BattleActor victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
 
