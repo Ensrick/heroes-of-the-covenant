@@ -1517,6 +1517,7 @@ public partial class Main : Node
         string[] offers =
         [
             can.Length > 0 ? $"You can {can} here" : string.Empty,
+            AboutSmiths(place),
             isHurt && _session.View.PlaceOf(place).Healing > 0 ? "Your wounded heal faster here" : string.Empty,
         ];
         return string.Join(". ", offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
@@ -2666,6 +2667,7 @@ public partial class Main : Node
         _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
+        SmithText.Dress(_equip, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
@@ -2733,6 +2735,12 @@ public partial class Main : Node
         "refusal.has-deal" => "You trade at better prices already.",
         "refusal.set-is-gone" => "Somebody wears them already.",
         "refusal.cannot-use-set" => "They would not be better off with these.",
+        "refusal.no-army-here" => "You need an army at this place.",
+        "refusal.no-smith" => "No smith works here.",
+        "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
+        "refusal.has-new-set" => "They put on something as good when the turn ends.",
+        "refusal.nothing-better" => "The smiths cannot make anything better for them here.",
+        "refusal.too-tired" => "They have marched too far today.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -2832,6 +2840,7 @@ public partial class Main : Node
         _build = Widgets.Button("Enter town", EnterTown);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
+        _equip = Widgets.Button("Equip", AskWhomToEquip);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("On the way (W)", Nothing);
@@ -2842,7 +2851,7 @@ public partial class Main : Node
         _theirPeople = Widgets.Button(string.Empty, () => AskAboutPeople(Place!.Owner));
         placeColumn.AddChild(_build);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
+        foreach (Button button in (Button[])[_recruit, _followers, _equip, _travellers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);
@@ -2896,6 +2905,7 @@ public partial class Main : Node
             WaysToGuard = (town, followers) => WaysToGuard(town, town, fewest: 1, followers),
             SendElsewhere = (town, followers) => AskWhereToSend(town, followers, Nothing),
             Travellers = AskAboutTravellers,
+            Equip = AskWhomToEquip,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

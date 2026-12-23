@@ -29,6 +29,7 @@ internal static class BuildingText
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
+            (building.Craft > 0, $"Makes weapons and armour up to +{CraftWith(campaign, building)}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (!isNews, $"You have its {known} already"),
@@ -62,6 +63,7 @@ internal static class BuildingText
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
+            (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.Step is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
@@ -139,6 +141,9 @@ internal static class BuildingText
         ];
         return EffectText.Listed([.. all.Where(entry => entry.IsPresent).Select(entry => entry.Name)]);
     }
+
+    /// <summary>How good weapons and armour are made with it, together with everything that has to stand before it.</summary>
+    private static int CraftWith(PlayerView campaign, BuildingDef building) => Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.WayTo(building).Sum(part => part.Craft));
 
     private static bool IsFirst(PlayerView campaign, Site town, BuildingDef building) =>
         building.After is null && !town.Buildings.Exists(id => campaign.Content.Buildings[id].District == building.District);

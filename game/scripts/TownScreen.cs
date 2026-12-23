@@ -85,6 +85,7 @@ public partial class TownScreen : Control
     private ScrollContainer _scroll = null!;
     private CheckButton _switch = null!;
     private Button _travellers = null!;
+    private Button _equip = null!;
     private Site? _town;
 
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
@@ -142,6 +143,9 @@ public partial class TownScreen : Control
 
     /// <summary>Hires mercenaries who stay in the town, or buys from a merchant there.</summary>
     public Action Travellers { get; set; } = null!;
+
+    /// <summary>Has the smiths of the town equip the army that stands there.</summary>
+    public Action Equip { get; set; } = null!;
 
     public Action NextTown { get; set; } = null!;
 
@@ -219,7 +223,15 @@ public partial class TownScreen : Control
 
         column.AddChild(_growing);
         _travellers = Widgets.Button("Travellers", () => Travellers());
-        column.AddChild(_travellers);
+        _equip = Widgets.Button("Equip", () => Equip());
+        HBoxContainer visits = new();
+        foreach (Button button in (Button[])[_equip, _travellers])
+        {
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            visits.AddChild(button);
+        }
+
+        column.AddChild(visits);
         HBoxContainer buttons = new();
         foreach (Button button in (Button[])[Widgets.Button("Next town (P)", () => NextTown()), Widgets.Button("Leave (Esc)", () => Leave())])
         {
@@ -318,6 +330,8 @@ public partial class TownScreen : Control
         PlaceDef place = campaign.PlaceOf(town);
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
+        SmithText.Dress(_equip, campaign, town, isOurs: true);
+        _equip.GetParent<Control>().Visible = _equip.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
         _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
