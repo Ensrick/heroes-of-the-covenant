@@ -316,8 +316,8 @@ that can be looted, see [Plunder](economy.md#plunder).
 - Guards who hold a place that belongs to nobody, and creatures in lairs, grow stronger until somebody beats them. After
   every 8 turns all of them gain a level. In lairs above the first tier another squad of their kind joins them on the
   same day, until 4 live together in a lair of the second tier, 8 in one of the third and 12 in one of the fourth. Their
-  gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an army
-  that is small or late should still find somebody whom it can beat close to where it began.
+  gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an
+  army that is small or late should still find somebody whom it can beat close to where it began.
 - Creatures who move into a lair later are as strong as those who were never beaten: they have the levels, and others
   have joined them. A band has the levels, too, but nobody joins it.
 - That happens everywhere on the same day, and the same creatures join in all lairs of a kind, so that no start becomes
@@ -429,8 +429,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
   strong, armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer
-  fights with creatures cost more squads than they bring. Whoever waited until it was twice as strong fell behind,
-  because the guards grow meanwhile.
+  fights with creatures cost more squads than they bring. Whoever waited until it was twice as strong lost more games.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. Each player has a patience of their own for that, from 20 to 35 turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
