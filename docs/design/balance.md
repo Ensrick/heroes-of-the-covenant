@@ -4,8 +4,8 @@ Balance should be calculated first, then measured, then judged by people. This p
 
 ## First estimate
 
-For a figure with damage per second `d` and effective health `E = health x (100 + armour) / 100 x (100 + defence) /
-100`, a squad of `N` figures is worth
+For a figure with damage per second `d` and effective health `E = health x (100 + armour) / 100 x (100 + defence) / 100`,
+a squad of `N` figures is worth
 
 ```
 value = sqrt(d x E x N x (M x N + 1) / (M + 1))        with M = 4 squads per side
@@ -15,8 +15,8 @@ This is Lanchester's square law for small numbers: a squad loses attackers as fi
 square of its size. The root turns strength into a price, so that twice the gold buys about twice the army.
 `M` is the battle size we price for, because a swarm is worth more in a large battle than in a duel.
 
-`d` is the average over a battle in which the figure fights for a while: 20 seconds in the examples below, 30 in the
-open set. Blows alone give the usual damage per second of those that land. On top of that come
+`d` is the average over a battle in which the figure fights for a while: 20 seconds in the examples below, 30 in the open
+set. Blows alone give the usual damage per second of those that land. On top of that come
 
 - two collisions at full momentum for a rider,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
@@ -242,10 +242,10 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 ## Better weapons
 
-[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The strength of
-an army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The
-balance report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies
-with plain weapons, and then armies whose health and damage are higher by just what the strength counts:
+[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The strength of an
+army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
+report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
+weapons, and then armies whose health and damage are higher by just what the strength counts:
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by |
 |---|---|---|---|
@@ -253,8 +253,8 @@ with plain weapons, and then armies whose health and damage are higher by just w
 | +2 | 9.1% | 9.5% | 9.3% |
 | +3 | 13.7% | 11.7% | 11.4% |
 
-A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins
-most battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
+A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
+battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
 
 In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
 game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
@@ -271,14 +271,14 @@ since nobody knows where they are.
 each row of the campaigns report, one player had 1.6 squads equipped by smiths on First Steps and 1.1 in random worlds,
 and bought 0.6 and 0.3 sets from merchants. On turn 40, 27% and 26% of all squads that could wear something better did,
 and only 8% and 9% where nobody had smiths. That row ended on the same turns, 27 and 29 in the middle of the games, and
-Order and Chaos won as often: 214 and 165 on First Steps with smiths and 212 and 166 without, 224 and 162 and 227 and
-162 in random worlds.
+Order and Chaos won as often: 214 and 165 on First Steps with smiths and 212 and 166 without, 224 and 162 and 227 and 162
+in random worlds.
 
 - Before the computer came back to smiths who were close, they equipped only 0.9 and 0.4 of its squads in 200 games
   each. An army that wins is seldom at home.
-- When a merchant asked 30 gold for every step, and the computer only paid a quarter more than smiths would ask, it
-  bought 0.06 and 0.07 sets. Now it is 25 gold, and it pays up to half more, because smiths are not everywhere and keep
-  the army for a day.
+- When a merchant asked 30 gold for every step, and the computer only paid a quarter more than smiths would ask, it bought
+  0.06 and 0.07 sets. Now it is 25 gold, and it pays up to half more, because smiths are not everywhere and keep the army
+  for a day.
 
 Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
 [computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
@@ -345,9 +345,9 @@ how much more army that is worth, in percent, with one, two and three ranks. 400
 | 12, four | 6, 9, 10 | 3, 5, 7 | 7, 10, 12 |
 | 12, eight | 10, 13, 15 | 3, 7, 9 | 5, 8, 11 |
 
-So Archery is best where many can shoot and Protection where few can. A single champion gets as much from Fighting only
-in a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it
-is what a second one learns.
+So Archery is best where many can shoot and Protection where few can. A single champion gets as much from Fighting only in
+a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
+what a second one learns.
 
 The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random worlds, up
 to turn 60. **The next two tables are older** than shields, great weapons and today's Logistics, which had two tiles for
@@ -389,9 +389,8 @@ The part `rush` lets one of the two never build anything, with 400 games per row
 | just Scouting | 47 | 28 |
 | just one of the others | 42 to 47 | 34 |
 
-So the computer gets out of its buildings more than they cost, with skills a little less so. With two tiles for each
-rank of Logistics, whoever never builds won 47 with all six skills and 52 with Logistics alone, more than with any
-other.
+So the computer gets out of its buildings more than they cost, with skills a little less so. With two tiles for each rank
+of Logistics, whoever never builds won 47 with all six skills and 52 with Logistics alone, more than with any other.
 
 ## Strength
 
@@ -409,8 +408,7 @@ their champions add to that. The computer decides by it, and the player sees it 
 - Skills count half of that (`pricing.skills`), so a rank of Fighting makes a captain about 11% stronger, and one of
   Archery everybody who shoots 7%. In a whole army that is about what the duels under [Skills](#skills) say about three
   ranks, and less than they say about one. Armour above 100 counts nothing, because it helps nobody.
-- What one side loses in a battle is experience for the other, and for that only the price counts, with level and
-  wounds.
+- What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- strength 300 skills=2500 skills=10000
@@ -495,12 +493,12 @@ up to 4 thousandths of a second. On the first turn there are 10 places, and 0.3 
 
 ## What a retreat saves
 
-Captains [give up a battle](battles.md#when-captains-give-up) that is as good as lost. Before, nobody who was led by
-them ever left the field.
+Captains [give up a battle](battles.md#when-captains-give-up) that is as good as lost. Before, nobody who was led by them
+ever left the field.
 
 - A side that is worth less than half of its enemy still wins one even battle in a hundred. Below 70% it is three.
-- Of a side that loses an even battle nobody came back. Now it keeps a quarter of its strength, and half of its
-  champions live. A third of them fall before anybody tells them to leave, and one in seven on the way out.
+- Of a side that loses an even battle nobody came back. Now it keeps a quarter of its strength, and half of its champions
+  live. A third of them fall before anybody tells them to leave, and one in seven on the way out.
 - Nobody wins by it. Of 5,142 battles of armies against their own mirror image, a side that may flee won 48.6%, and one
   that fights to the end 51.3%. When champions left as soon as their side was the weaker one, it won only 22%.
 - It favours no culture and no race. The edge that each of them gives moves by less than half a percent if everybody may
@@ -547,10 +545,10 @@ dotnet run --project src/Covenant.Cli -c Release -- orders 400
 ```
 
 lets one side of a battle be led by simple orders, the kind that a player can give without much thought, and the other
-one by the computer. Both armies are drawn by lot and worth the same. The first champion comes with the starting army
-and knows the spells of the first library, and an army of eight squads has two of them. Nobody gives up. Each army is
-led by hand twice, once as the attacker and once as the defender, so whoever leads as well as the captains wins 50%. The
-numbers are battles won out of 400, so they are off by less than 5.
+one by the computer. Both armies are drawn by lot and worth the same. The first champion comes with the starting army and
+knows the spells of the first library, and an army of eight squads has two of them. Nobody gives up. Each army is led by
+hand twice, once as the attacker and once as the defender, so whoever leads as well as the captains wins 50%. The numbers
+are battles won out of 400, so they are off by less than 5.
 
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
@@ -593,10 +591,10 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 of the second say:
 
 - Between equals, with 400 games on each world, Order wins 409 of 800 games and Chaos 324, and 67 are still open on turn
-  60. It is 206 to 155 on First Steps and 203 to 169 in random worlds. Half of these games end by turn 34 and 33.
-      Whoever moves first wins 355 and loses 378.
-- No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first,
-  it still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
+  60. It is 206 to 155 on First Steps and 203 to 169 in random worlds. Half of these games end by turn 34 and 33. Whoever
+  moves first wins 355 and loses 378.
+- No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
+  still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
   exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
   [cultures](#cultures-and-races) are nearly even since, 404 to 352, and Order still wins as often as before. So it is
   probably several small things together. Whoever plays First Steps begins as Order, so it makes the first game easier.
@@ -612,9 +610,9 @@ of the second say:
 
 Since Order has [shields and Chaos fights with both hands](#shields-and-both-hands), the first report with 200 games for
 each row says nearly the same. Between equals Order wins 204 of 400 games and Chaos 149, and 47 are still open. In the
-rows in which the villages of one side pay nothing it is 379 and 327 of 800. Half of the games between equals end by
-turn 38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200
-of 200 games. So the choice did not make Order stronger than it was.
+rows in which the villages of one side pay nothing it is 379 and 327 of 800. Half of the games between equals end by turn
+38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
+games. So the choice did not make Order stronger than it was.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -675,17 +673,16 @@ alone often makes such a difference in a hundred games.
 "Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
 in a game and free 0.56 captives, about one in two games. These games do not end sooner or later than without captives:
 the middle of them ends on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes easily.
-A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game.
-Since guards grow, both together clear 1.7 such lairs and free 0.36 captives, and without captives it is 44 and 47 of
-100.
+A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game. Since
+guards grow, both together clear 1.7 such lairs and free 0.36 captives, and without captives it is 44 and 47 of 100.
 
 On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
 first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
 other creatures have moved in.
 
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
-games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With
-changes like `only=none,building` it plays only the rows that have one of these words, which takes less time.
+games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
+like `only=none,building` it plays only the rows that have one of these words, which takes less time.
 
 ## How dangerous the wilderness stays
 
@@ -717,14 +714,14 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   dangerous places, two of them towns, so there are about two at most.
 - Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
   strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
-- When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7
-  with the rivals of that time.
+- When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7 with
+  the rivals of that time.
 - With room for three squads per tier instead of four, there are 2.7 and 2.2 matches on turns 30 and 40 in random worlds
   instead of 3.0 and 3.5, and with two squads 2.2 and 1.8. When only levels grow, it is 1.2 and 0.8.
 - Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
   ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule. But they beat fewer dangerous
-  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three
-  squads per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
+  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
+  per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
 - Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
 - Both halves of the table were measured before armies [kept their line](battles.md#how-the-computer-leads-squads) and
   before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
@@ -824,14 +821,14 @@ the first player without a town until the end the chase. 400 games for each numb
 In one of ten games the chase still takes more than 27 and 20 turns.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
-careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should
-last, or if a building may take 12 turns to pay for itself.
+careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
+or if a building may take 12 turns to pay for itself.
 
-There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6
-of 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
+There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
+10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
 
-The guards of nobody grow stronger with time, so it should not pay to wait long before an attack on them. It does not.
-400 games in each world with that rule, against somebody who does what stands in the second column:
+The guards of nobody grow stronger with time, so it should not pay to wait long before an attack on them. It does not. 400
+games in each world with that rule, against somebody who does what stands in the second column:
 
 | Attacks guards of nobody when it is | against | won and lost, First Steps | in random worlds |
 |---|---|---|---|
@@ -866,11 +863,11 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 ```
 
 lets somebody who follows simple rules, as a beginner might, play against one computer player. Captains lead all of
-their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody
-in one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks
-guards of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places
-of rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds
-for each row, up to turn 60:
+their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
+one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks guards
+of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places of
+rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds for
+each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
@@ -912,9 +909,9 @@ Now squads [always come first](#the-computer-player) until the leading army has 
 
 - **Decided.** Levels have no upper limit.
 - **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
-- **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on,
-  always 120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as
-  the other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
+- **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on, always
+  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as the
+  other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
 - **Provisional.** With every level, troops gain 10% of what they began with in health, damage and price, and champions
   12%.
 
@@ -974,8 +971,8 @@ them, and only Fighting depends on how well the champion fights.
   has not found them.
 - In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
   60.
-- What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything
-  else by lot.
+- What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
+  by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Nothing here measures fun.
