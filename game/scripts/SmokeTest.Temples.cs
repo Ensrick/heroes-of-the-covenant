@@ -89,7 +89,7 @@ internal sealed partial class SmokeTest
         await Click(CenterOf(ButtonNamed("Archer, level 2")));
         Check(main.Dialog.Visible && main.Message == "Archer: weapons and armour, well made +1, consecrated +1.", $"one squad can have both, too: \"{main.Message}\"");
         await Press(Key.Escape);
-        Arrange(session, () => player.Gold = 6);
+        Arrange(session, () => player.Gold = 4);
         await LookAt(capital);
         await ClickEquip();
         Check(ButtonNamed("Only the temple").ButtonPressed && Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Consecrate 1 of 9 squads: ", StringComparison.Ordinal)), "the window begins with what the player can pay");

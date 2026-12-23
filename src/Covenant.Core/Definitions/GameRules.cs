@@ -295,4 +295,4 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 /// <param name="BlessingPrice">The gold that every step costs on top by which a set is consecrated.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 10);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 5);

@@ -50,7 +50,7 @@ public sealed class ConsecrationTests : IDisposable
         Kit? kit = buildings == 0 ? null : new Kit(0, Blessing: buildings);
         Assert.Equal(kit, riders.Kit);
         Assert.Equal(kit is null ? [] : [new KitConsecrated(0, "home", riders.Id, kit)], result.Events);
-        Assert.Equal(1000 - (20 * buildings), campaign.State.Players[0].Gold);
+        Assert.Equal(1000 - (12 * buildings), campaign.State.Players[0].Gold);
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public sealed class ConsecrationTests : IDisposable
     [InlineData(Light)]
     [InlineData(Heavy)]
     [InlineData(Riders)]
-    public void A_step_costs_a_twentieth_of_the_squad(string unit)
+    public void A_step_costs_a_small_share_of_the_squad(string unit)
     {
         Campaign campaign = Start(3, [Captain, unit]);
         Squad squad = campaign.State.Armies[0].Squads[1];
@@ -67,7 +67,7 @@ public sealed class ConsecrationTests : IDisposable
         {
             (squad.Kit, squad.Level) = (null, level);
             int price = campaign.BlessingPriceOf(squad);
-            Assert.InRange(price, (campaign.WorthOf(squad) / 20) - 1, (campaign.WorthOf(squad) / 20) + 1);
+            Assert.InRange(price, (campaign.WorthOf(squad) * 3 / 100) - 1, (campaign.WorthOf(squad) * 3 / 100) + 1);
             Assert.Equal((3 * price, null), PriceOf());
             squad.Kit = new Kit(3, Blessing: 2);
             Assert.Equal((price, null), PriceOf());
@@ -113,7 +113,7 @@ public sealed class ConsecrationTests : IDisposable
         (Army army, Site home) = (campaign.State.Armies[0], campaign.State.Sites[0]);
         Squad heavy = army.Squads[1];
         KitOffer both = campaign.EquipOffersAt(home)[1];
-        Assert.Equal((31, 32, null), (both.ForSmiths, both.ForTemple, both.Refusal));
+        Assert.Equal((31, 18, null), (both.ForSmiths, both.ForTemple, both.Refusal));
         Assert.Equal((0, "refusal.takes-no-gear"), (campaign.EquipOffersAt(home)[0].Price, campaign.EquipOffersAt(home)[0].Refusal));
 
         CampaignCommand[] orders = [new ForgeKit("home", heavy.Id), new ConsecrateKit("home", heavy.Id)];
@@ -337,7 +337,7 @@ public sealed class ConsecrationTests : IDisposable
         Site home = campaign.State.Sites[0];
         campaign.State.Travellers.Add(new Traveller { Kind = TravellerKind.Merchant, Host = 0, Site = home.Id, Position = home.Position, Until = 100 });
         campaign.State.Travellers[0].Sets.AddRange([new Kit(2), new Kit(2, Blessing: 2)]);
-        Assert.Equal([50, 70], campaign.SetOffersAt(home).Select(offer => offer.Price));
+        Assert.Equal([50, 60], campaign.SetOffersAt(home).Select(offer => offer.Price));
     }
 
     [Fact]
@@ -403,7 +403,7 @@ public sealed class ConsecrationTests : IDisposable
     public void The_computer_would_rather_have_more_squads_first()
     {
         Assert.DoesNotContain(CampaignAi.PlayTurn(Computer(squads: 3, gold: 400, smiths: 0, temples: 1)), happened => happened is KitConsecrated);
-        Assert.DoesNotContain(CampaignAi.PlayTurn(Computer(squads: 9, gold: 10, smiths: 0, temples: 1)), happened => happened is KitConsecrated);
+        Assert.DoesNotContain(CampaignAi.PlayTurn(Computer(squads: 9, gold: 5, smiths: 0, temples: 1)), happened => happened is KitConsecrated);
     }
 
     [Fact]
@@ -414,9 +414,9 @@ public sealed class ConsecrationTests : IDisposable
         [
             ("rules.json", "\"blessing\": { \"attack\": 200", "\"blessing\": { \"attack\": -1", "rules: equipment.blessing.attack is -1, outside 0 to 10000"),
             ("rules.json", "\"resistance\": 500, \"worth\"", "\"resistance\": 10001, \"worth\"", "rules: equipment.blessing.resistance is 10001, outside 0 to 10000"),
-            ("rules.json", "\"price\": 500, \"odds\"", "\"price\": 0, \"odds\"", "rules: equipment.blessing.price is 0, outside 1 to 10000"),
+            ("rules.json", "\"price\": 300, \"odds\"", "\"price\": 0, \"odds\"", "rules: equipment.blessing.price is 0, outside 1 to 10000"),
             ("rules.json", "\"odds\": 2500 }", "\"odds\": 25000 }", "rules: equipment.blessing.odds is 25000, outside 0 to 10000"),
-            ("rules.json", "\"blessingPrice\": 10", "\"blessingPrice\": -10", "rules: travellers.blessingPrice is -10, outside 0 to 100000"),
+            ("rules.json", "\"blessingPrice\": 5", "\"blessingPrice\": -5", "rules: travellers.blessingPrice is -5, outside 0 to 100000"),
             ("buildings.json", "\"blessing\": 1", "\"blessing\": 11", "base:town-temple: blessing is 11, outside 0 to 10"),
         ])
         {

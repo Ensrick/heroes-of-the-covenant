@@ -43,7 +43,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button[] sets = Sets();
-        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled) && EndsWith(sets[0], " 50 gold Great swords, for an army that stands here") && EndsWith(sets[1], " 70 gold Consecrated +2, spears and shields, for an army that stands here"),
+        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled) && EndsWith(sets[0], " 50 gold Great swords, for an army that stands here") && EndsWith(sets[1], " 60 gold Consecrated +2, spears and shields, for an army that stands here"),
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
