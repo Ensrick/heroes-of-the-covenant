@@ -78,7 +78,7 @@ end, in seconds:
 
 Before, the armies stood about 27 tiles apart on a field of one size, whoever they were, and forty squads did not fit on
 it. In a battle of one squad against one, both of them often shoot, and then nobody comes to blows for long or at all.
-With a hundred squads, in 60 battles, it takes 8 or 9 seconds: everybody keeps in step with the slowest, and those may
+With a hundred squads, in 200 battles, it takes 8 or 9 seconds: everybody keeps in step with the slowest, and those may
 stand in the last of six lines.
 
 A shorter way should help those who have to come close and hurt those who shoot. The average margin of armies of one
@@ -99,10 +99,11 @@ lost is less than one hundredth of their price. No conventional unit is worth mo
 Before, that was 6%. At 14 tiles archers no longer lead at all, and at 18 it takes five seconds until somebody is hit.
 
 Up to twenty squads whoever attacks wins as often as whoever defends. With forty the attacker wins 53% of 1,600 battles
-from side to side and 55% from corner to corner. That is an edge of less than a hundredth of the army, since one of 5%
-already wins nine battles in ten. Corners help those who leave: when an army of half the strength [flees in
-time](#what-a-retreat-saves), its champion lives in 49 of 100 battles, and in 34 of 100 from side to side, because two
-edges are close to a corner.
+from side to side and 55% from corner to corner. With a hundred it is 58% and 64% of 200, on both kinds of fields for a
+reason that nobody has looked for yet. All of these are small edges, since one of 5% of an army already wins nine
+battles in ten, and more of them the larger the armies are. Corners help those who leave: when an army of half the
+strength [flees in time](#what-a-retreat-saves), its champion lives in 49 of 100 battles, and in 34 of 100 from side to
+side, because two edges are close to a corner.
 
 Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
 worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 33.
