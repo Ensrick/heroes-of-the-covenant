@@ -188,6 +188,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(last.Save(file) is null, "the game can be saved");
         }
 
+        Check(Directory.GetFiles(OlderSaves.Folder).Select(File.ReadAllText).SequenceEqual(["""{ "formatVersion": 1 }"""]), "a save that this version cannot read is kept when a new game takes its place");
+        OlderSaves.KeepThoseOfTheBuildBefore();
+        OlderSaves.KeepThoseOfTheBuildBefore();
+        Check(Directory.GetFiles(OlderSaves.Folder).Count(file => SaveFile.Describe(file) is not null) == 2, "a new build keeps both saves of the one before, and only once");
+
         File.SetLastWriteTimeUtc(GameSession.AutoSave, DateTime.UtcNow.AddDays(-1));
         await ShowFirstScreenAgain();
         Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 5", "the first screen offers the newer save, whoever made it");

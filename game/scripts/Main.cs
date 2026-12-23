@@ -190,6 +190,10 @@ public partial class Main : Node
             Settings.UseForTest();
             SmokeTest.KeepAwayFromSaves();
         }
+        else
+        {
+            OlderSaves.KeepThoseOfTheBuildBefore();
+        }
 
         Widgets.MakeExplanationsReadable();
         Widgets.MakeButtonsStandOut();
