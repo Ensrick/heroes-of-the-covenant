@@ -16,7 +16,8 @@ public class SharedExperienceTests
     [Fact]
     public void Few_squads_learn_faster_and_many_learn_more_together_but_less_and_less()
     {
-        const int Lost = 10_000_000;
+        // So much that rounding every share to a whole number does not hide the small steps of a large army.
+        const int Lost = 1_000_000_000;
         int[] each = [.. Enumerable.Range(1, 100).Select(present => Combat.ShareOf(Content.Rules, Lost, present))];
         long[] all = [.. each.Select((share, index) => (long)share * (index + 1))];
         long[] more = [.. all.Skip(1).Zip(all, (larger, smaller) => larger - smaller)];
