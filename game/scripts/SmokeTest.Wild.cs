@@ -67,6 +67,8 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         await Photograph("large-lair-out-of-sight");
+        Check(main.World.Plates is [{ } large] && !main.World.Panels().Any(panel => panel.Intersects(large)),
+            $"no panel hides a part of the plate at the mouse: it is at {string.Join(", ", main.World.Plates)}, and the panels are at {string.Join(", ", main.World.Panels())}");
         Check(main.World.ToScreen(far.Position).DistanceTo(main.GetViewport().GetVisibleRect().GetCenter()) < 50, $"the map stays where the player looks, with the lair in the middle, not at {main.World.ToScreen(far.Position)}");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);

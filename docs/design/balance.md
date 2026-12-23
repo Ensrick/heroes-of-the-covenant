@@ -439,20 +439,21 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 415 of 800 games and Chaos 323, and 62 are still open on turn
-  60. It is 212 to 159 on First Steps and 203 to 164 in random worlds. Half of these games end by turn 36 and 38.
-- That is not the map: with the two sides exchanged on First Steps, Order still won 196 and lost 170, and with only their
-  armies exchanged 237 and 137. It is not the spells either, 388 to 342 when each has those of the other, and not the
-  creatures, 425 to 310. It fits their cultures: medieval Europeans, like Order, beat the Norse, like Chaos,
-  [just as often](#cultures-and-races). What it is about these cultures is not known yet.
+- Between equals, with 400 games on each world, Order wins 393 of 800 games and Chaos 330, and 77 are still open on turn
+  60. It is 203 to 152 on First Steps and 190 to 178 in random worlds. Half of these games end by turn 34 and 33. Whoever
+  moves first wins 366 and loses 357.
+- That is not the map: before the computer filled its army first, when Order won 415 and lost 323, it still won 196 and
+  lost 170 with the two sides exchanged on First Steps, and 237 and 137 with only their armies exchanged. It is not the
+  spells either, 388 to 342 when each has those of the other, and not the creatures, 425 to 310. It fits their cultures:
+  medieval Europeans, like Order, beat the Norse, like Chaos, [just as often](#cultures-and-races). What it is about
+  these cultures is not known yet.
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
-- Whoever builds nothing new wins 170 of 400 games and loses 197, so buildings pay off, but not by much.
-- Whoever leaves out the warriors' guild wins 237 and loses 141. Its prices are not the reason: with training at half
-  the price it is 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144. The computer
-  buys too early. New troops cost what they are worth, so a building for them only makes an army stronger once it has no
-  room for more squads. A computer that first fills its leading army to 10 squads beats the usual one 323 to 223.
+- Whoever builds nothing new wins 161 of 400 games and loses 207, so buildings pay off, as they should.
+- Whoever leaves out the warriors' guild wins 197 and loses 170, which chance allows. Before the computer
+  [filled its army first](#the-computer-player), that was 237 and 141, and prices were not the reason: with training at
+  half the price it was 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144.
 - Whoever begins with two buildings that belong together, and stays with them, wins 54 to 70 of 100 and loses 24 to 35.
   The barracks help the least and the stables the most.
 
@@ -620,19 +621,19 @@ Since squads come first, as below, it wants them in four of five purchases, whic
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
 Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
-that one:
+that one, which called 3 to 4 creatures a game:
 
-| Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | creatures, its own and the other's |
+| Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
 |---|---|---|---|
-| 6 | 160 and 117 | 139 and 139 | 3.8 and 3.7 |
-| 8 | 168 and 101 | 141 and 128 | 3.1 and 3.7 |
-| 10 | 178 and 93 | 145 and 130 | 2.4 and 3.4 |
-| 12, a full army | 189 and 89 | 148 and 126 | 1.6 and 3.0 |
-| 10, and creatures in four of five purchases | 178 and 90 | 136 and 137 | 3.5 and 3.4 |
+| 6 | 160 and 117 | 139 and 139 | 3.8 |
+| 8 | 168 and 101 | 141 and 128 | 3.1 |
+| 10 | 178 and 93 | 145 and 130 | 2.4 |
+| 12, a full army | 189 and 89 | 148 and 126 | 1.6 |
+| 10, but whoever wants creatures may build before that while none can come | 162 and 106 | 151 and 132 | 2.2 |
+| the same, and it wants creatures in four of five purchases, not in half | 164 and 102 | 155 and 129 | 3.3 |
 
-The last one stayed. It is as strong as with ten squads alone on First Steps and no weaker than before in random worlds,
-and it brings as many creatures. With ten squads first, whoever leaves out the warriors' guild wins 204 of 400 games
-and loses 165, before it was 237 and 141. So it is nearly worth its price now.
+The last one stayed. It wins 319 of these 600 games and loses 231, and calls about as many creatures as before. With 10
+squads and without that exception, none of six rivals with only a capital and a temple called one within 60 turns.
 
 Rivals should also differ in their troops and in when they come. That costs strength, too. 300 games for each row,
 against somebody who does both and prefers its own troops in two of three purchases:
@@ -719,14 +720,15 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 148, 108, 144 | 204, 95, 101 | 28 |
-| Normal | 63, 316, 21 | 75, 292, 33 | 24 |
-| Hard | 20, 376, 4 | 25, 373, 2 | 21 |
+| Easy | 179, 102, 119 | 225, 84, 91 | 27 |
+| Normal | 67, 292, 41 | 97, 266, 37 | 23 |
+| Hard | 20, 371, 9 | 36, 359, 5 | 20 |
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
-both they lost 193, and 293 of 600 in other worlds. So places pay a rival half of what they pay a human there. In the
-same 400 worlds the careful one lost 46 games with 40% of the income, 108 with 50% and 129 with 55%.
+both they lost 193, and with half of the income 108. Then rivals learned to
+[fill their army first](#the-computer-player), and with half of the income they won 165 again. So places pay a rival 40%
+of what they pay a human there. In 600 other worlds the careful one loses 147 games with that and the bold one 110.
 
 ## A broken army
 

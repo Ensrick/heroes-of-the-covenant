@@ -196,6 +196,8 @@ and maps carry their own format versions.
 - Riders of medieval Europeans have 4 more armour instead of 6, so that heavy infantry has the most in every faction.
 - Light infantry has 4% less health and does 3% less damage. It was worth more than it costs, above all with shields.
   The spell Shield costs 65 mana instead of 70.
+- With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
+  panel. Where there is no room beside the tile, they go where the least of them is covered.
 
 ### Added
 
