@@ -93,7 +93,7 @@
     "creatureOdds": 5000,
     "creaturesAfter": 3,
     "ownOdds": 5000,
-    "favouredLots": 3,
+    "favouredLots": 1,
     "reserve": 3,
     "squadsFirst": 10
   },
