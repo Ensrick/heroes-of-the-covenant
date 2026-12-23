@@ -163,6 +163,9 @@ public partial class Main : Node
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<News> _news = [];
 
+    /// <summary>Which armies of the player have come to their goal by themselves since the turn began, and where.</summary>
+    private readonly List<News> _arrivals = [];
+
     /// <summary>What the player has heard of their own followers on the way since their turn ended.</summary>
     private readonly List<FollowerEvent> _heard = [];
 
@@ -514,6 +517,7 @@ public partial class Main : Node
         _isPaid = true;
         _goals.Clear();
         _news.Clear();
+        _arrivals.Clear();
         _heard.Clear();
         _told.Clear();
         _isWatching = false;
@@ -640,6 +644,7 @@ public partial class Main : Node
             News[] news =
             [
                 .. _isPaid ? (News[])[] : [new News("Your gold did not cover the upkeep, so nobody healed.")],
+                .. _arrivals,
                 .. _news,
                 .. FollowerNews.Describe(_session, _heard).Select(sentence => new News(sentence)),
             ];
@@ -649,6 +654,7 @@ public partial class Main : Node
                 _isNewTurn = false;
                 _told.Clear();
                 _told.AddRange(news);
+                _arrivals.Clear();
                 SaveQuietly(hasJustBegun: true);
             }
 
@@ -700,18 +706,26 @@ public partial class Main : Node
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
-    private void SeeWhatHappened()
+    /// <param name="then">What comes after that, or at once if nothing happened. Nothing comes after the end of the game.</param>
+    private void SeeWhatHappened(Action? then = null)
     {
-        if (_session.HasNews || _session.IsOver)
+        if (!_session.HasNews && !_session.IsOver)
         {
-            WhenArrived(() => TellNews(() =>
-            {
-                if (_session.IsOver)
-                {
-                    GoOn();
-                }
-            }));
+            then?.Invoke();
+            return;
         }
+
+        WhenArrived(() => TellNews(() =>
+        {
+            if (_session.IsOver)
+            {
+                GoOn();
+            }
+            else
+            {
+                then?.Invoke();
+            }
+        }));
     }
 
     /// <summary>Brings the map and everything around it in line with the campaign.</summary>
@@ -1448,8 +1462,55 @@ public partial class Main : Node
         }
         else
         {
-            SeeWhatHappened();
+            bool isNew = result.Events.OfType<SiteTaken>().Any(taken => taken.To == _session.HumanPlayer && taken.Site == _session.View.SiteAt(tile)?.Id);
+            SeeWhatHappened(() => Visit(tile, isNew));
         }
+    }
+
+    /// <summary>
+    /// The selected army has come to a place, if it got that far. Whoever can be dealt with there opens their window at once.
+    /// Everywhere else the map says for a while what can be done, because nothing happens by itself.
+    /// </summary>
+    /// <param name="isNew">Whether the player owns the place since this moment.</param>
+    private void Visit(GridPoint tile, bool isNew)
+    {
+        PlayerView view = _session.View;
+        if (Selected?.Position != tile || view.SiteAt(tile) is not { } place)
+        {
+            return;
+        }
+
+        bool isOurs = place.Owner == _session.HumanPlayer;
+        _world.Welcome(tile, isNew && isOurs ? $"{place.Name} is yours" : "Your army has arrived", isOurs ? WhatToDoAt(place, Selected) : "Nobody is here");
+        if (isOurs && view.TravellersAt(place).Count > 0)
+        {
+            _place = place.Id;
+            WhenArrived(AskAboutTravellers);
+        }
+    }
+
+    /// <summary>What a place of the player has to offer in this turn, in a few words.</summary>
+    private string WhatToDoAt(Site place, Army army)
+    {
+        (bool IsPossible, string Name)[] orders = [(CanBuildAt(place), "build"), (CanRecruitAt(place), "recruit")];
+        string can = string.Join(" and ", orders.Where(order => order.IsPossible).Select(order => order.Name));
+        bool isHurt = army.Squads.Exists(squad => squad.FigureHealth.Sum() < FullHealth(_session.Content.Units[squad.Unit], squad.Level));
+        string[] offers =
+        [
+            can.Length > 0 ? $"You can {can} here" : string.Empty,
+            isHurt && _session.View.PlaceOf(place).Healing > 0 ? "Your wounded heal faster here" : string.Empty,
+        ];
+        return string.Join(". ", offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
+    }
+
+    private bool CanBuildAt(Site site) =>
+        !site.HasBuilt && _session.View.OffersAt(site).Any(building => building.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
+
+    private bool CanRecruitAt(Site site)
+    {
+        PlayerView view = _session.View;
+        return view.RecruitsLeftAt(site) > 0 && view.CanGatherAt(site)
+            && view.TroopsReadyAt(site).Any(unit => view.PriceAt(site, unit) <= view.State.Players[_session.HumanPlayer].Gold);
     }
 
     private IEnumerable<string> DescribeFinds(CommandResult result) =>
@@ -1972,9 +2033,15 @@ public partial class Main : Node
         }
 
         _world.ShowMarch(result.Events);
-        if (_session.View.FindArmy(id) is not { } there || there.Position == goal)
+        Army? there = _session.View.FindArmy(id);
+        if (there is null || there.Position == goal)
         {
             _goals.Remove(id);
+        }
+
+        if (there?.Position == goal && _session.View.SiteAt(goal) is { } reached)
+        {
+            _arrivals.Add(new News($"Arrived at {reached.Name}: {NameOf(there)}.", goal));
         }
 
         ArmyHalted? halted = result.Events.OfType<ArmyHalted>().SingleOrDefault();
