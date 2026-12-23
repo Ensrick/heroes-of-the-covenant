@@ -134,6 +134,25 @@ public sealed class KitTests : IDisposable
         Assert.Equal(("base:norse", "base:elf"), (wish.Culture, wish.Races[0]));
     }
 
+    /// <summary>The window before a game remembers the last one, also from before there was a choice. Ready-made people stay as they are.</summary>
+    [Fact]
+    public void Whoever_was_chosen_before_there_was_a_choice_fights_as_ready_made_people_do()
+    {
+        Assert.Contains(ReadyMade, faction => faction.Grip == Grip.BothHands);
+        foreach (FactionDef faction in ReadyMade)
+        {
+            FactionWish now = FactionWish.For(Content, faction);
+            string line = string.Join(' ', now.ToString().Split(' ')[..^1]);
+            Assert.Equal(now.ToString(), FactionWish.Recall(Content, line).ToString());
+            Assert.Null(FactionWish.Recall(Content, $"{line} -").Grip);
+            Assert.All(Enum.GetValues<Grip>(), grip => Assert.Equal(grip, FactionWish.Recall(Content, $"{line} {grip}").Grip));
+        }
+
+        // Nobody knows how other people would fight, or those who were only described in part.
+        Assert.Null(FactionWish.Recall(Content, "base:fire base:life base:norse base:elf base:elf base:elf").Grip);
+        Assert.Null(FactionWish.Recall(Content, "- - - - - -").Grip);
+    }
+
     [Fact]
     public void Luck_gives_rivals_either_with_the_same_chance_and_changes_nothing_else_about_them()
     {

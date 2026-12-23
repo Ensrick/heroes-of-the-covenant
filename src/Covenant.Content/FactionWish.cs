@@ -32,6 +32,17 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
         return new FactionWish(parts[0], parts[1], parts[2], parts[3..AfterRaces], Enum.TryParse(parts[AfterRaces], out Grip grip) && Enum.IsDefined(grip) ? grip : null);
     }
 
+    /// <summary>
+    /// Reads a line that may be from before anybody could choose between shields and both hands. Ready-made people fight as they
+    /// always do then. For all others it stays open.
+    /// </summary>
+    public static FactionWish Recall(GameContent content, string text)
+    {
+        FactionWish wish = Parse(text);
+        return text.Split(' ').Length <= AfterRaces && wish.IsComplete && content.ReadyMadeFactions().FirstOrDefault(faction => wish.IsFulfilledBy(content, faction)) is { } known
+            ? wish with { Grip = known.Grip } : wish;
+    }
+
     /// <summary>Whether it is clear who they are.</summary>
     public bool IsComplete => Element is not null && OtherElement is not null && Culture is not null && Races.All(race => race is not null);
 

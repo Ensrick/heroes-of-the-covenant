@@ -125,7 +125,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     private static FactionWish[] Remembered(GameContent content)
     {
         IReadOnlyList<string> before = Settings.Factions;
-        FactionWish[] wishes = [.. before.Count > 0 ? before.Select(FactionWish.Parse) : content.ReadyMadeFactions().Reverse().Select(faction => FactionWish.For(content, faction))];
+        FactionWish[] wishes = [.. before.Count > 0 ? before.Select(line => FactionWish.Recall(content, line)) : content.ReadyMadeFactions().Reverse().Select(faction => FactionWish.For(content, faction))];
         return [.. wishes.Concat(Enumerable.Repeat(FactionWish.Any, MostRivals + 1)).Take(MostRivals + 1)];
     }
 
