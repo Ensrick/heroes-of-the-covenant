@@ -48,12 +48,24 @@ internal sealed class BattleSprites : IDisposable
     /// <summary>For whatever the sprites are drawn on.</summary>
     public ShaderMaterial Material { get; }
 
+    /// <summary>Whether a sheet is in memory.</summary>
+    public bool Has(SpriteSheet sheet) => _sheets.Has(sheet.File);
+
     /// <summary>Whether every sheet that somebody asked for is there.</summary>
     public bool IsReady => _sheets.IsIdle;
 
     /// <summary>Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it.</summary>
     public void Prepare(SpritePlayer player)
     {
+        // Whoever falls lies there until the end of the battle, whatever becomes of the sheet that showed how they fell.
+        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
+        {
+            foreach (SpriteSheet sheet in motion.Views)
+            {
+                _sheets.Keep(sheet, motion.Frames - 1);
+            }
+        }
+
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
         {
             for (int aside = -1; aside <= 1; aside++)
@@ -88,10 +100,19 @@ internal sealed class BattleSprites : IDisposable
     public bool Draw(CanvasItem field, ISpriteState player, Vector2 feet, Color side, float light)
     {
         SpriteSheet wanted = player.Motion.Views[player.View];
-        Texture2D? texture = _sheets.Find(wanted.File);
+        int shows = player.Frame;
+        Texture2D? kept = _sheets.FindKept(wanted.File, shows);
+        Texture2D? texture = kept ?? _sheets.Find(wanted.File);
+        if (texture is null && player is SpritePlayer { HasFallen: true })
+        {
+            // A body that has reached the ground lies as it comes to rest, rather than to stand up for a moment.
+            shows = player.Motion.Frames - 1;
+            texture = kept = _sheets.FindKept(wanted.File, shows);
+        }
+
         if (texture is not null)
         {
-            player.Shown = (wanted, player.Frame);
+            player.Shown = (wanted, shows);
         }
         else if (player.Shown is { } before)
         {
@@ -105,7 +126,7 @@ internal sealed class BattleSprites : IDisposable
 
         (SpriteSheet sheet, int frame) = shown;
         Vector2 size = new(sheet.Width, sheet.Height);
-        Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
+        Rect2 source = kept is null ? SheetPress.PlaceOf(sheet, frame) : new Rect2(Vector2.Zero, size);
         Vector2 scale = player.Size / player.Sprites.Scale;
         Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
         Color paint = player.Sprites.Dyed ? side : Colors.Black;

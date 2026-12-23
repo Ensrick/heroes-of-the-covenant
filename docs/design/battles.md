@@ -19,6 +19,7 @@
   down, and it is good against smaller, weaker units. When they group up and surround it, it can crash through them like
   cavalry, or swing and hit many of them, and knock them everywhere, see [Large creatures](#large-creatures).
 - Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
+- The dead stay where they fell. No body disappears from a battlefield for as long as the field can be seen.
 
 **Decided, not built yet**
 
@@ -49,8 +50,9 @@
   the two far edges, where nobody stands, there are houses, tents, fences, columns or trees, whatever belongs there. Two
   places of the same kind look a little different, and each of them always the same.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. The
-  rings of creatures and bandits that belong to nobody are broken. The dead stay where they fell. Rest the mouse on
-  somebody to read who it is.
+  rings of creatures and bandits that belong to nobody are broken. Rest the mouse on somebody to read who it is.
+- The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
+  They lie flat, so whoever stands or walks there covers them for that long.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the

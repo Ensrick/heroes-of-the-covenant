@@ -97,9 +97,11 @@ show it without asking. `SpritePlayer` picks the frame: the battle says when a b
 the ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops
 those that nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes
 them a quarter as large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or
-the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. `Stills` cuts a
-single frame out of the sheets for cards and buttons. On the world map `MapFigures` shows the leaders of armies with the
-same sheets, on a layer between the map and its signs. In a town the guards are single frames, and the people are figures.
+the figure of `FigureModel`. The dead must not depend on that. So the last frame of a death is cut out of its sheet as
+soon as that is read, and that small picture stays in memory until the battle ends. `BattleSprites` draws them and gives
+clear blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the world
+map `MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a town
+the guards are single frames, and the people are figures.
 
 ## How it sounds
 

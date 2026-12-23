@@ -84,6 +84,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
+        main.GetTree().ProcessFrame += WatchTheDead;
         Func<Task>[] parts = [PlayTheFirstTurns, PlayBattles, PlayWithPeopleAndHeroes, PlayToTheEnd];
         string? wanted = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPart, StringComparison.Ordinal))?[OfAPart.Length..];
         int[] numbers = [.. Enumerable.Range(1, parts.Length).Where(number => wanted is null || wanted == $"{number}/{parts.Length}")];
@@ -97,6 +98,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
 
             await parts[number - 1]();
+            CheckTheDead();
             GD.Print($"Part {number} of {parts.Length} took {(Time.GetTicksMsec() - start) / 1000} s.");
         }
     }
@@ -2415,6 +2417,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.CurrentBattle is null);
         Check(!players.Any(player => player.IsDown), "whoever lay on the ground at the last blow has got up again");
         await Choose("Continue");
+        await LookBackAtTheDead(folder);
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(

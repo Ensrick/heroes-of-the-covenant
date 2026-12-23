@@ -266,6 +266,11 @@ and maps carry their own format versions.
 - Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
   in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend much less of their time on
   the road. When you have hired a whole band, another one sets out from far away.
+- The dead stay where they fell for as long as one sees the battlefield, whole and to be recognized. They are a fifth
+  darker than the living, no longer more than half. With pictures out of a content pack, a body no longer changes into
+  something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
+  whoever falls no longer slips behind others while they still stand, if the pack does not say when a body hits the
+  ground.
 
 ### Added
 

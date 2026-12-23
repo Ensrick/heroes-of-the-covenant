@@ -87,6 +87,9 @@ public partial class BattleView : Node2D
     private BattlePoint[] _previous = [];
     private BattleActor[] _actors = [];
     private Vector2[] _places = [];
+
+    /// <summary>What shows everybody in the picture that is on the screen. Null for whoever is too far away from it.</summary>
+    private Appearance?[] _seen = [];
     private Crowd _crowd = null!;
     private GridPoint[] _rocks = [];
     private BattleGround _land = null!;
@@ -257,7 +260,7 @@ public partial class BattleView : Node2D
             LookOf(battle.SquadOf(figure.Id)), PicturesOf(battle.SquadOf(figure.Id))))];
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
-            _sprites = new BattleSprites();
+            _sprites = new BattleSprites(RoomForSheets);
             foreach (SpritePlayer sprite in SpritePlayers)
             {
                 _sprites.Prepare(sprite);
@@ -266,6 +269,7 @@ public partial class BattleView : Node2D
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
         _places = [.. battle.Figures.Select(figure => BattleActor.TileOf(figure.Position))];
+        _seen = new Appearance?[_actors.Length];
         _crowd = new Crowd(
             [.. _actors.Select(actor => actor.Squad.Side)], [.. _actors.Select(actor => (float)actor.Squad.Unit.Radius / BattlePoint.Tile)],
             _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], new Vector2(battle.Arena.Width, battle.Arena.Height));
@@ -697,7 +701,7 @@ public partial class BattleView : Node2D
     }
 
     /// <param name="by">In points of the screen.</param>
-    private void MoveCamera(Vector2 by)
+    internal void MoveCamera(Vector2 by)
     {
         _shown = null;
         Vector2 tile = Ground.FromView(_camera + (by / _zoom));
@@ -722,6 +726,7 @@ public partial class BattleView : Node2D
     private void DrawField()
     {
         _brush.Clear();
+        Array.Clear(_seen);
         _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
         _effects.Pixel = 1 / _zoom;
         DrawOrders();
@@ -806,17 +811,21 @@ public partial class BattleView : Node2D
     private void DrawFigure(FigureModel model, BattleActor actor)
     {
         Color color = ColorOf(actor.Squad);
+        Vector2 feet = Ground.ToView(actor.At.X, actor.At.Y);
+        float light = 1 - (BattleActor.Darkness * actor.Pose.Shade) + (0.15f * actor.Pose.Flash);
         if (_sprites is not null && actor.Sprite is { } sprite)
         {
             // What the brush has painted so far lies behind the picture.
             _brush.DrawOn(_field);
             _brush.Clear();
-            if (_sprites.Draw(_field, sprite, Ground.ToView(actor.At.X, actor.At.Y), color, 1 - (0.55f * actor.Pose.Shade) + (0.15f * actor.Pose.Flash)))
+            if (_sprites.Draw(_field, sprite, feet, color, light))
             {
+                _seen[actor.Figure.Id] = new Appearance(sprite.Shown, feet, light);
                 return;
             }
         }
 
+        _seen[actor.Figure.Id] = new Appearance(null, feet, light);
         model.Draw(actor.Look, actor.Pose, actor.At, color);
     }
 
@@ -1394,6 +1403,18 @@ public partial class BattleView : Node2D
 
     /// <summary>For the test: where the banner of a squad is seen, or null.</summary>
     internal SquadBanners.Shown? BannerOf(BattleSquad squad) => _banners.Of(squad.Index);
+
+    /// <summary>For the test: how much memory the sheets of the next battle may take, in bytes. See <see cref="SpriteStore"/>.</summary>
+    internal static long RoomForSheets { get; set; } = SpriteStore.UsualRoom;
+
+    /// <summary>For the test: whether a sheet is in memory.</summary>
+    internal bool HasSheet(SpriteSheet sheet) => _sprites is not null && _sprites.Has(sheet);
+
+    /// <summary>For the test: everybody who has fallen for good.</summary>
+    internal IEnumerable<BattleActor> Dead => _actors.Where(actor => actor.IsDead);
+
+    /// <summary>For the test: what shows somebody in the last picture, or null if they are too far away from it.</summary>
+    internal Appearance? AppearanceOf(BattleFigure figure) => _seen[figure.Id];
 
     /// <summary>For the test: where somebody is drawn, and where the rules say that they are.</summary>
     internal (Vector2 Drawn, Vector2 Real) PlaceOf(BattleFigure figure) => (_crowd.PlaceOf(figure.Id), _places[figure.Id]);
