@@ -61,6 +61,12 @@ internal sealed partial class SmokeTest
             return _fallen.ContainsKey(body) ? "they have got up again" : null;
         }
 
+        // Whoever was struck down before may still be on the last bit of their way when they die.
+        if (view.PlaceOf(actor.Figure).Real != BattleActor.TileOf(actor.Figure.Position))
+        {
+            return null;
+        }
+
         if (!_fallen.TryGetValue(body, out Appearance before))
         {
             _bodies++;
