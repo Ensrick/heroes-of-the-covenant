@@ -28,8 +28,14 @@ internal sealed class BattleTargets
     private const int Flight = 6 * BattlePoint.Tile;
     private const int Safe = 4 * BattlePoint.Tile;
 
+    /// <summary>Whoever goes for a squad that others stand beside has those against them too. So it counts only this share.</summary>
+    private const int Covered = 7000;
+
+    /// <summary>Those who go for somebody already are enough once they are worth this many times as much.</summary>
+    private const int Enough = 4;
+
     /// <summary>Riders who are closer to shooters than this threaten them, and guards stand this far in front of the shooters.</summary>
-    private const int Threat = 12 * BattlePoint.Tile;
+    private const int Threat = 8 * BattlePoint.Tile;
     private const int Reaction = 5 * BattlePoint.Tile;
     private const int Post = 2 * BattlePoint.Tile;
 
@@ -77,10 +83,7 @@ internal sealed class BattleTargets
         }
 
         _whims = [.. _looks.Select(_ => FixedMath.Whole + dice.Between(-_plan.Whim, _plan.Whim))];
-        if (_plan.Guards > 0)
-        {
-            PostGuards();
-        }
+        PostGuards();
     }
 
     /// <summary>What a squad does now that everybody fights. The others know it at once.</summary>
@@ -132,14 +135,14 @@ internal sealed class BattleTargets
             SquadOrder order = SquadOrder.AttackSquad(enemy.Index);
             if (!_looks[squad.Index].Shoots && IsBlocked(squad, squad.Centre, enemy.Centre, enemy))
             {
-                if (_plan.Detours > 0 && WayAround(squad, enemy) is { } corner)
+                if (WayAround(squad, enemy) is { } corner)
                 {
                     long longer = FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(corner)) + FixedMath.Sqrt(corner.SquaredDistanceTo(enemy.Centre)) - FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre));
                     (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner));
                 }
                 else
                 {
-                    score /= _plan.Blocked;
+                    score /= 3;
                 }
             }
 
@@ -180,15 +183,15 @@ internal sealed class BattleTargets
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Worth / other.Health * _plan.Patience / (_plan.Patience + time);
         if (!own.Shoots)
         {
-            score = HasCover(enemy) ? score * _plan.Cover / FixedMath.Whole : score;
-            score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / _plan.Brace : score;
+            score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
         }
 
-        score = other.Shoots ? score * _plan.Soft / FixedMath.Whole : enemy.Spells.Count > 0 ? score * _plan.Casters / FixedMath.Whole : score;
+        score = other.Shoots ? score * _plan.Shooters / FixedMath.Whole : score;
         bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
         long after = _after[enemy.Index];
-        score = after > (long)enemy.Strength * _plan.Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
-        score = isAtIt ? score * (own.IsBusy ? _plan.Busy : _plan.Stay) / FixedMath.Whole : score;
+        score = after > (long)enemy.Strength * Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
+        score = isAtIt ? score * _plan.Stay / FixedMath.Whole : score;
         return score * _whims[enemy.Index] / FixedMath.Whole;
     }
 
@@ -300,7 +303,7 @@ internal sealed class BattleTargets
             BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
                     && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
                 .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
-            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)_plan.Threat * _plan.Threat)
+            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
             {
                 continue;
             }
