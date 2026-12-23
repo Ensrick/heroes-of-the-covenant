@@ -102,7 +102,7 @@ far from their worth, or stood in the way of the others:
 | Sun riders | 280 | 251 | 260 | 253 |
 | Water horses | 270 | 304 | 300 | 310 |
 | Cave trolls | 285 | 306 | 305 | 294 |
-| Living armours | 270 | 308 | 305 | 293 |
+| Living armours | 270 | 308 | 305 | 292 |
 | Marble guardians | 270 | 308 | 310 | 302 |
 | Walking trees | 290 | 339 | 350 | 368 |
 
@@ -180,8 +180,8 @@ makes a difference of 15:
 - What is left of the lead does not come from the further picks: without what they change it is 445 and 349. Experience
   did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race won 487
   games and lost 305, with the computer as it was before.
-- Since the computer keeps its line, 100 games for each row gave between 46 and 56 won and between 35 and 43 lost.
-  Medieval Europeans against Norse were the farthest apart, 56 to 35, but in the 800 battles of the balance report the
+- Since the computer keeps its line, 100 games for each row gave between 47 and 55 won and between 36 and 44 lost.
+  Medieval Europeans against Norse were the farthest apart, 55 to 38, but in the 800 battles of the balance report the
   Norse are the better of the two. So that is mostly chance.
 - All the rest was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
   have the same spells.
@@ -243,15 +243,15 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts
 
 lets the computer play campaigns, asks its captains again and again [what they expect](battles.md#what-captains-expect) of
 a battle against somebody whom that player knows of, and then really fights that battle eight times. In 40 games on First
-Steps and random worlds, up to turn 40, that made 6,116 battles:
+Steps and random worlds, up to turn 40, that made 6,094 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 5,549 | 100% | 0% | 90%, 90% | 8.7, 8.7 |
-| probably a victory | 70 | 84% | 16% | 39%, 35% | 5.1, 4.7 |
-| it can go either way | 97 | 46% | 54% | 21%, 22% | 3.3, 3.6 |
-| probably a defeat | 72 | 23% | 77% | 19%, 20% | 2.5, 3.0 |
-| a defeat | 328 | 3% | 97% | 24%, 23% | 3.2, 3.0 |
+| a victory | 5,523 | 100% | 0% | 90%, 90% | 8.8, 8.7 |
+| probably a victory | 67 | 82% | 18% | 39%, 37% | 5.4, 5.0 |
+| it can go either way | 91 | 47% | 53% | 25%, 22% | 3.7, 3.4 |
+| probably a defeat | 79 | 21% | 79% | 18%, 20% | 2.6, 3.1 |
+| a defeat | 334 | 3% | 97% | 24%, 23% | 3.3, 3.1 |
 
 ## Leading by hand
 
@@ -271,7 +271,7 @@ are battles won out of 400, so they are off by less than 5.
 | advances into the middle of the enemies | 53% | 45% | 48% | | | |
 | sends each squad at the closest enemy | 30% | 17% | 16% | 32% | 24% | 19% |
 | sends everybody at the same enemy | 50% | 47% | 32% | 30% | 19% | 12% |
-| walks into the middle of the enemies | 0% | 1% | 1% | 0% | 0% | 0% |
+| walks into the middle of the enemies | 0% | 1% | 0% | 0% | 0% | 0% |
 | waits until they are close, then uses "Automatic" | 31% | 41% | 43% | 73% | 83% | 83% |
 | gives no order at all | 18% | 22% | 20% | 43% | 44% | 26% |
 
@@ -303,17 +303,17 @@ times and sight stayed the same, but no single game is the same as before, so th
 the older ones. These are the newest, since the computer keeps its [line](battles.md#how-the-computer-leads-squads) and
 prices moved with that. "Before" is the report of the rules just before. A row has 100 games, and 400 where it says so:
 
-- Between equals, Order and Chaos win 201 and 146 of 400 on First Steps, and 187 and 171 on random worlds. Before it was
-  34 and 43, and 47 and 38, of 100. Half of these games end by turn 40.
-- Whoever moves first wins 388 of the 705 decided games between equals, or 55%. Before it was 76 of 162. Players also
-  meet earlier, half of them by turn 19 and 21 instead of 22 and 24.
+- Between equals, Order and Chaos win 200 and 147 of 400 on First Steps, which is more than chance, and 189 and 168 on
+  random worlds. Before it was 34 and 43, and 47 and 38, of 100. Half of these games end by turn 40.
+- Whoever moves first wins 375 of the 704 decided games between equals, or 53%, which can be chance. Before it was 76 of
+  162. Players also meet earlier, half of them by turn 19 and 21 instead of 22 and 24.
 - The computer beats a rival who only ends the turn in 99 or 100 of 100 games, as before.
-- A player with the income of the easy level wins 27 and loses 64, before 15 and 72. With that of the hard level it is 86
-  and 9, before 78 and 12, and with all artifacts 80 and 16, before 82 and 17.
-- Whoever builds nothing new wins 193 of 400 and loses 157, before 37 and 51 of 100. That is more than the 40 of 100
-  that it should be, so buildings pay off too little now. Whoever does without the warriors' guild wins 210 of 400 and
-  loses 158, so it is hardly worth its price. Doing without the mages' guild costs the most, 40 won and 43 lost.
-- Beginning with the barracks wins 55, with the mages' tower 63, with the archery range 64 and with the stables 73.
+- A player with the income of the easy level wins 28 and loses 62, before 15 and 72. With that of the hard level it is 86
+  and 11, before 78 and 12, and with all artifacts 80 and 16, before 82 and 17.
+- Whoever builds nothing new wins 187 of 400 and loses 161, before 37 and 51 of 100. That is more than the 40 of 100
+  that it should be, so buildings pay off too little now. Whoever does without the warriors' guild wins 209 of 400 and
+  loses 153, so it is hardly worth its price. Doing without the mages' guild costs the most, 42 won and 44 lost.
+- Beginning with the barracks wins 55, with the mages' tower 65, with the archery range 62 and with the stables 73.
   Before it was 58, 65, 69 and 69.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
