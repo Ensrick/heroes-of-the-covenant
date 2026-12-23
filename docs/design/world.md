@@ -447,7 +447,7 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes what the same places pay it: half of what they pay
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 40% of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
   attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
@@ -455,12 +455,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
-  Then squads come first until its leading army has ten of them, as long as somebody can join. After that it draws
-  lots: in seven of ten cases it wants another building and otherwise a squad. For both, its gold has to last for ten
-  more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it, or
-  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
-  once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
-  would stand in its way.
+  Then squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots:
+  in seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
+  none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. New squads march
+  to the army of their lord when the way is safe. Those who find no room in it, or no way to it, take whatever nobody
+  defends, gather in its town with the most fame, and set out as an army of their own once they are three. While its
+  leading army is full, nobody joins at a place where an artifact lies, because they would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.

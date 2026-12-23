@@ -90,7 +90,7 @@
     "dangerOdds": 11000,
     "focusOdds": 10000,
     "guards": 1,
-    "creatureOdds": 5000,
+    "creatureOdds": 8000,
     "creaturesAfter": 3,
     "ownOdds": 5000,
     "favouredLots": 3,
@@ -101,7 +101,7 @@
     {
       "id": "easy",
       "name": "Easy",
-      "income": 5000,
+      "income": 4000,
       "rivalOdds": 14000
     },
     {
