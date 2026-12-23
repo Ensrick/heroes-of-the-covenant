@@ -203,7 +203,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1,
-    int SkillMarch = 1700, int SkillHealing = 600, int SkillSight = 500, int SkillLoot = 30);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

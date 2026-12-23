@@ -1,6 +1,7 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -114,7 +115,15 @@ internal sealed partial class SmokeTest
         Army army = session.Truth.ArmyOfLord(session.HumanPlayer)!;
         Army rival = RivalOf(session);
         Meet(session, strong: army, weak: rival);
-        Arrange(session, () => army.Squads.Single(squad => squad.Id == player.Lord).Experience = Combat.ExperienceFor(session.Content.Rules, 2) - 1);
+        Arrange(session, () =>
+        {
+            army.Squads.Single(squad => squad.Id == player.Lord).Experience = Combat.ExperienceFor(session.Content.Rules, 2) - 1;
+
+            // With another army the rival is still in the game after this battle.
+            CampaignState state = session.Truth.State;
+            GridPoint free = StepsFrom(session.Truth, capital.Position).First(tile => session.Truth.ArmyAt(tile) is null && session.Truth.SiteAt(tile) is null);
+            state.Armies.Add(new Army { Id = state.TakeId(), Owner = rival.Owner, Position = free, Squads = [Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)] });
+        });
         await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith("Your Captain", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),

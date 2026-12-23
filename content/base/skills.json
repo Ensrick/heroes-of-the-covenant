@@ -18,7 +18,7 @@
   {
     "id": "base:healing",
     "name": "Healing",
-    "healing": 1500
+    "healing": 2000
   },
   {
     "id": "base:logistics",
