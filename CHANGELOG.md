@@ -218,6 +218,9 @@ and maps carry their own format versions.
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
   riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
   squads when you leave them to "Automatic".
+- Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
+  one folder, and a build that started could delete files of another one that ran.
+- The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
 
 ### Added
 
