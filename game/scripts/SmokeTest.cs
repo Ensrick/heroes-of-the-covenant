@@ -952,9 +952,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Send followers");
         await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
         await Photograph("send-followers");
+        Check(WordsInDialog().Contains($"Send followers from {capital.Name}"), "the window says where they come from");
+        ChoiceButton[] others = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>().Where(button => button.Text.Contains("\nlost to you, ", StringComparison.Ordinal))];
+        Check(others.Length > 0 && others.All(button => button is { State: ChoiceState.NotNow, Disabled: false }) && ButtonsNamed($"{temple.Name}, yours").Single().Text.Split('\n')[1].EndsWith(" away", StringComparison.Ordinal),
+            "a place of others says at once that whoever goes there is lost");
         Check(ButtonNamed($"{capital.Name}, as guards") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody is offered to stand guard where there is no room");
         await Choose($"{temple.Name}, yours");
         await Photograph("send-how");
+        Check(WordsInDialog().Contains($"Send 2 followers to {temple.Name}"), "the next window says where they go");
         await Choose($"Stand guard as {guard.Name}");
         Check(capital.Followers == followers - 2 && campaign.GuardsComingTo(temple).SequenceEqual([guard.Id, guard.Id]),
             $"two followers of the capital set out to guard the temple, not \"{main.Message}\"");

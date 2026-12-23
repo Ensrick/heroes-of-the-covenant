@@ -10,7 +10,7 @@ namespace Covenant.Game;
 /// What it looks like while it is not possible: whether it waits for something else, or is done. Without this and without a
 /// person, it looks like every other button. That is for menus, where no colours have to say what the player can have.
 /// </param>
-/// <param name="IsTooDear">Whether there is too little gold for the price in the second line.</param>
+/// <param name="IsTooDear">Whether the second line is a warning: mostly, that there is too little gold for the price in it.</param>
 /// <param name="KeepsLook">Whether it looks like that even though a click does something, because the click is not what the player wants in the end.</param>
 public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null, ChoiceState? Look = null, bool IsTooDear = false, bool KeepsLook = false)
 {

@@ -1155,7 +1155,7 @@ public partial class Main : Node
         SpinBox count = Widgets.NumberField(followers, 1, from.Followers);
         int idle = campaign.IdleAt(from);
         _dialog.Ask(
-            $"Send followers: {from.Name}",
+            $"Send followers from {from.Name}",
             $"Followers here: {from.Followers}. {(idle == 0 ? "Whoever goes leaves their work. " : idle < from.Followers ? $"The {idle} with nothing to do go first. " : string.Empty)}"
                 + "At your own places they can live or stand guard. "
                 + "At any other place they are lost to you, and help whoever holds it.",
@@ -1176,10 +1176,12 @@ public partial class Main : Node
             // Whoever cannot live there needs room to stand guard.
             bool isFull = to.Owner == player && (to == from || !campaign.PlaceOf(to).IsSettled) && campaign.FreeRoomAt(to) == 0;
             string when = $"{turns} {(turns == 1 ? "turn" : "turns")}";
-            return new Choice(
-                (to == from ? $"{to.Name}, as guards\n" : $"{to.Name}, {WhoseIs(to)}\n") + (isFull ? "not enough room" : to == from ? $"ready in {when}" : $"{when} away"),
-                isFull ? null : () => AskHowToSend(from, to, Widgets.NumberIn(count), back),
-                to.Owner == player ? string.Empty : "Nobody sees them on the way, not even you.");
+            void AskHow() => AskHowToSend(from, to, Widgets.NumberIn(count), back);
+            return to.Owner == player
+                ? new Choice(
+                    (to == from ? $"{to.Name}, as guards\n" : $"{to.Name}, {WhoseIs(to)}\n") + (isFull ? WhyNoRoomAt(to, fewest: 1) : to == from ? $"ready in {when}" : $"{when} away"),
+                    isFull ? null : AskHow)
+                : new Choice($"{to.Name}, {WhoseIs(to)}\nlost to you, {when} away", AskHow, "Nobody sees them on the way, not even you.", Look: ChoiceState.NotNow, IsTooDear: true, KeepsLook: true);
         }
     }
 
@@ -1192,7 +1194,7 @@ public partial class Main : Node
         if (to.Owner != _session.HumanPlayer)
         {
             _dialog.Ask(
-                $"Send away: {to.Name}",
+                $"Send away to {to.Name}",
                 $"{who} of {from.Name} leave your side for good, and will help whoever holds {to.Name}.",
                 AskAgain,
                 ("Send them away", () => Send(from, to, followers, null)),
@@ -1201,7 +1203,7 @@ public partial class Main : Node
         }
 
         _dialog.Ask(
-            $"Send {who}: {to.Name}",
+            $"Send {who} to {to.Name}",
             $"Each follower who stands guard is one squad. There is room for {campaign.FreeRoomAt(to)} more.",
             AskAgain,
             [
