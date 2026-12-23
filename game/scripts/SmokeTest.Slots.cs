@@ -33,7 +33,7 @@ internal sealed partial class SmokeTest
         await ClickOn(den.Position, above: 4, MouseButton.Right);
         Check(main.World.GoalNote is { } note && note.Detail.StartsWith("4 of your 8 squads fight at once\n", StringComparison.Ordinal), $"the map says how many of the army can fight there, not \"{main.World.GoalNote?.Detail}\"");
         await ClickOn(den.Position, above: 4);
-        Check(main.Place == den && main.PlacePanel.Words.Contains("4 squads of each side fight here at once.", StringComparison.Ordinal), $"the panel of a place says how many fight there at once, not \"{main.PlacePanel.Words}\"");
+        Check(main.Place?.Id == den.Id && main.PlacePanel.Words.Contains("4 squads of each side fight here at once.", StringComparison.Ordinal), $"the panel of a place says how many fight there at once, not \"{main.PlacePanel.Words}\"");
         await ClickOn(den.Position, above: 4, MouseButton.Right);
         await Photograph($"{size}slots-map");
         await ClickOn(den.Position, above: 4, MouseButton.Right);
