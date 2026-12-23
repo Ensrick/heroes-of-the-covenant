@@ -115,7 +115,7 @@ public sealed partial class Campaign
 
                 case CaptiveFreed freed when freed.Player == player:
                     Site lair = State.Sites.Single(site => site.Id == freed.Site);
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(lair)], Units: [Content.Units[freed.Unit].Name]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [Content.Units[freed.Unit].Name]));
                     break;
             }
         }
