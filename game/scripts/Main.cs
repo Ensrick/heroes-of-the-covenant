@@ -196,7 +196,7 @@ public partial class Main : Node
         GetTree().Root.SizeChanged += () =>
         {
             FitToWindow();
-            Callable.From(FillTheScreenAgain).CallDeferred();
+            // Callable.From(FillTheScreenAgain).CallDeferred();
         };
         GoOn();
         if (isTest)
@@ -2271,11 +2271,6 @@ public partial class Main : Node
     /// </remarks>
     private void ShowWindowMode()
     {
-        if (!Settings.IsFullScreen && _fillsScreen)
-        {
-            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
-        }
-
         _fillsScreen = Settings.IsFullScreen;
         DisplayServer.WindowSetMode(_fillsScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
         _screen = DisplayServer.WindowGetCurrentScreen();
@@ -2285,7 +2280,7 @@ public partial class Main : Node
     /// Somebody else has moved the window that fills the screen. On another screen it fills that one, but only once, so that it
     /// never fights with a program that arranges windows. Whatever size it gets then, all of it shows.
     /// </summary>
-    private void FillTheScreenAgain()
+    internal void FillTheScreenAgain()
     {
         if (!_fillsScreen || DisplayServer.WindowGetMode() is not DisplayServer.WindowMode.Windowed)
         {
