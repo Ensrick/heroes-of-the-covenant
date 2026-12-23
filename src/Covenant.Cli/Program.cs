@@ -42,8 +42,9 @@ const string Usage = """
     covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
                                                  computer, for armies of so many squads.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
-                                                 is closest ("against"), what riders are worth who ride in circles before them
-                                                 ("riders"), and how long that takes ("time"). Without any part it is all of them.
+                                                 is closest ("against", and "same" for the same army on both sides), what riders are
+                                                 worth who ride in circles before them ("riders"), how often they change their
+                                                 minds ("habits"), and how long that takes ("time"). Without any part it is all.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
