@@ -175,6 +175,7 @@ its people yet.
   whoever is hit lowers it like the rest of the blow, and then their [resistance](battles.md#resistance) to that element
   takes its share, or adds to it. So weapons of Order do 4% more to people who do not care, and 4.8% to those of Chaos.
 - The horses of a charge gain nothing. A spear that stops a charge does.
+- A critical hit multiplies all of its damage, the part of the consecration as well.
 - Each step spares the squad 5% of all harm from spells, whatever their element. That adds up with what its faith gives
   it, and 80% is still the most.
 - The elements are those of the faith that a squad fights for, whoever has consecrated its things. So a set from
