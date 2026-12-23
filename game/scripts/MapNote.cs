@@ -27,8 +27,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
     /// <summary>All that goes below the title.</summary>
     private IEnumerable<(string Text, Color Color)> Lines =>
-        ForecastText.Broken(Expected, WidestLine, line => WidthOf(line, DetailSize)).Split('\n').Select(line => (line, Color))
-            .Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
+        ForecastText.Broken(Expected, WidestLine, line => WidthOf(line, DetailSize)).Split('\n').Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
 
     private static Font Font => ThemeDB.FallbackFont;
 
