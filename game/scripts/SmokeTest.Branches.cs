@@ -76,7 +76,7 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
         await NextFrames();
         await Photograph($"{size}races-beside-each-other");
-        CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
+        CheckRoom();
         Set(row: 0, "Life", "Fire");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
 
@@ -105,8 +105,7 @@ internal sealed partial class SmokeTest
             Set(row: 0, "Water", "Life");
             await NextFrames();
             await Photograph("small-races-beside-each-other");
-            Rect2 panel = main.Dialog.Panel.GetGlobalRect();
-            Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the smallest screen has room for the lists of five races");
+            CheckRoom();
             window.Size = usual;
             await NextFrames();
         }
@@ -126,6 +125,14 @@ internal sealed partial class SmokeTest
         await Choose("Back");
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
+
+        // The names of cultures are too long for the largest text, and the list says all of them as soon as it opens.
+        void CheckRoom()
+        {
+            CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
+            Rect2 panel = main.Dialog.Panel.GetGlobalRect();
+            Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
+        }
 
         void CheckRaces(int row, string[] there, string[] chosen)
         {

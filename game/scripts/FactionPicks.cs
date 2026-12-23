@@ -28,12 +28,18 @@ internal sealed class FactionPicks
     /// <summary>With large text there is no room for the whole name of every culture. The list and its explanation still have it.</summary>
     private const int NarrowCulture = 110;
 
+    /// <summary>So much wider the lists of the races can be, because packs have races with longer names. The culture makes room for them with large text.</summary>
+    private const int MostForRaces = 12;
+
     private readonly GameContent _content;
     private readonly bool _canStayOpen;
 
     /// <summary>The id behind every entry of every list. Null leaves it open.</summary>
     private readonly string?[][] _ids;
     private readonly OptionButton[] _lists;
+
+    /// <summary>How much wider than usual the lists of the races are. It counts all races there are, so that no column moves when others stand in for them.</summary>
+    private readonly int _moreForRaces;
 
     /// <param name="canStayOpen">Whether every list can be left to luck.</param>
     /// <param name="changed">Called whenever somebody chooses something.</param>
@@ -46,9 +52,10 @@ internal sealed class FactionPicks
         (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([]), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
+        _moreForRaces = Math.Clamp(Mathf.CeilToInt(content.Races.Values.Max(race => WidthFor(_lists[FirstRace], race.Name))) - Widths[FirstRace], 0, MostForRaces);
         foreach ((int number, OptionButton list) in _lists.Index())
         {
-            list.CustomMinimumSize = new Vector2(Widths[number], 0);
+            list.CustomMinimumSize = new Vector2(Widths[number] + (number is >= FirstRace and < Culture ? _moreForRaces : 0), 0);
             list.TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis;
             list.TooltipText = number == Fighting ? KitText.AboutGrips : Names[number];
             list.ItemSelected += _ =>
@@ -90,7 +97,8 @@ internal sealed class FactionPicks
     }
 
     /// <summary>Makes the lists as narrow as they can be read, or as wide as usual.</summary>
-    public void Squeeze(bool isNarrow) => _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture : Widths[Culture], 0);
+    public void Squeeze(bool isNarrow) =>
+        _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * _moreForRaces) : Widths[Culture], 0);
 
     private string[] ElementsChosen => [.. Enumerable.Range(0, FirstRace).Select(number => _ids[number][_lists[number].Selected]).OfType<string>()];
 
@@ -146,6 +154,11 @@ internal sealed class FactionPicks
             chosen[number] = _ids[number][list.Selected];
         }
     }
+
+    /// <summary>How wide a list has to be so that one can read all of an entry.</summary>
+    private static float WidthFor(OptionButton list, string entry) =>
+        list.GetThemeFont("font").GetStringSize(entry, fontSize: list.GetThemeFontSize("font_size")).X
+            + list.GetThemeStylebox("normal").GetMinimumSize().X + list.GetThemeIcon("arrow").GetWidth() + list.GetThemeConstant("h_separation");
 
     private static FactionWish WishOf(string?[] chosen) =>
         new(chosen[0], chosen[1], chosen[Culture], chosen[2..Culture], chosen[Fighting] is { } grip ? Enum.Parse<Grip>(grip) : null);
