@@ -509,6 +509,11 @@ public static class CampaignAi
             }
         }
 
+        if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
+        {
+            yield return smiths.Position;
+        }
+
         if (LeaderOf(campaign, army) is { } leader)
         {
             yield return leader.Position;

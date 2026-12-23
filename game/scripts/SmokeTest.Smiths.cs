@@ -99,12 +99,12 @@ internal sealed partial class SmokeTest
         await Choose("Both hands");
         Squad chosen = session.Truth.FindSquad(infantry)!;
         Check(ButtonNamed("Both hands").ButtonPressed && NamedInDialog(chosen).Text.Contains("\nboth hands, weapon by lot", StringComparison.Ordinal), $"infantry can change how it fights, not only \"{NamedInDialog(chosen).Text}\"");
+        await ScrollTo(NamedInDialog(chosen));
         await RestMouseOn(NamedInDialog(chosen));
         Check(NamedInDialog(chosen).TooltipText.Contains("Which weapons they get is drawn by lot, from ", StringComparison.Ordinal), $"it says from what they draw, not \"{NamedInDialog(chosen).TooltipText}\"");
         await Photograph(pictures + "smiths-both-hands");
         int before = player.Gold;
         int one = session.View.SmithOfferFor(chosen, capital, Grip.BothHands).Price;
-        await ScrollTo(NamedInDialog(chosen));
         await Click(CenterOf(NamedInDialog(chosen)));
         Check(main.Dialog.Visible && chosen.Kit is { Craft: 2, Grip: Grip.BothHands } && player.Gold == before - one && chosen.Movement == 0 && ButtonNamed("Both hands").ButtonPressed,
             $"one more click equips one squad, and the window stays for the next: {chosen.Kit}, {before - player.Gold} gold");

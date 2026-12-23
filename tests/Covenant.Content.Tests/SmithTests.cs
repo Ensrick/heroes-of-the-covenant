@@ -312,6 +312,26 @@ public sealed class SmithTests : IDisposable
         Assert.Contains(CampaignAi.PlayTurn(campaign), happened => happened is KitImproved);
     }
 
+    /// <summary>An army that wins is seldom at home. It comes back for better weapons if it can be there today.</summary>
+    [Theory]
+    [InlineData(4, 9, true)]
+    [InlineData(20, 9, false)]
+    [InlineData(4, 5, false)]
+    public void The_computer_goes_to_its_smiths_when_they_are_close(int tiles, int squads, bool goes)
+    {
+        Campaign campaign = Computer(squads, gold: 400);
+        Army army = campaign.State.Armies[1];
+        Site home = campaign.State.Sites[1];
+        (home.Followers, army.Position) = (0, new GridPoint(home.Position.X - tiles, home.Position.Y));
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+        Assert.Equal(goes, events.Any(happened => happened is KitImproved));
+        if (goes)
+        {
+            Assert.Equal(home.Position, army.Position);
+            Assert.All(army.Squads.Where(squad => squad.Unit == Light), squad => Assert.Equal(1, squad.Kit?.Craft));
+        }
+    }
+
     [Fact]
     public void Rules_for_smiths_that_make_no_sense_say_what_is_wrong()
     {

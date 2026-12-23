@@ -532,7 +532,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It has [smiths](equipment.md#smiths) equip its leading army when that stands with them and has eight squads, or when
   nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before, and its gold has to
   last for ten more turns. The army stays for that, so it only begins when there is gold for half of those who could get
-  something, or when it has no march left. It never goes to a smith only for that.
+  something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
+  of its squads would get something better and it can be there in the same turn.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
