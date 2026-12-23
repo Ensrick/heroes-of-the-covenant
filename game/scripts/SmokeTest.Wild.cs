@@ -57,14 +57,17 @@ internal sealed partial class SmokeTest
         Window window = main.GetTree().Root;
         Settings.InterfaceScale = 2;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
+
+        // For larger text the screen counts fewer points, so where the mouse was is now a corner, which moves the map away.
+        await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
         await ClickOn(far.Position);
         await Photograph("large-lair");
         Check(main.PlacePanel.Cards.Count() == session.Content.Rules.ArmyMaximumSquads && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
             && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, not {main.PlacePanel.Cards.Count()} squads and \"{main.PlacePanel.Words}\" at {main.PlacePanel.GetGlobalRect()}");
-        await LookAt(far.Position);
         await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         await Photograph("large-lair-out-of-sight");
+        Check(main.World.ToScreen(far.Position).DistanceTo(main.GetViewport().GetVisibleRect().GetCenter()) < 50, $"the map stays where the player looks, with the lair in the middle, not at {main.World.ToScreen(far.Position)}");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
