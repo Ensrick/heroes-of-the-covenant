@@ -57,6 +57,13 @@ internal sealed partial class SmokeTest
         // The best of all, for somebody who has none yet, and a temple has consecrated it.
         await FindWhatIsIn(session, lair, keep, [], isBlessed: true, pictures + "set-of-masters");
         Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +12% damage of Order, -15% harm from spells", StringComparison.Ordinal)), $"the window says what consecration does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
+
+        // Whoever wears the first one keeps it, so that one can see both.
+        if (session.View.NewSetsOf(session.HumanPlayer).Single().Squad == set.Squad)
+        {
+            await Click(CenterOf(CardsIn(PickerInDialog()).First(card => !card.ButtonPressed)));
+        }
+
         await Choose("Continue");
         await RestAndEndTurn(session);
         await ClickOn(army.Position);

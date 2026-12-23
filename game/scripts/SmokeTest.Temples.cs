@@ -32,8 +32,9 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await Choose(session.Content.Districts["base:temple-district"].Name);
         Button temple = ButtonNamed("Town temple");
-        Check(temple.Text.Contains("Consecrates weapons, up to +1", StringComparison.Ordinal) && temple.TooltipText.Contains("up to +1. Every + is +4% damage of Order, -5% harm from spells", StringComparison.Ordinal),
-            $"the temple says that it consecrates, not \"{temple.Text}\" and \"{temple.TooltipText}\"");
+        IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, session.Content.Buildings["base:town-temple"]);
+        Check(lines.Contains("Consecrates weapons, up to +1") && temple.TooltipText.Contains("up to +1. Every + is +4% damage of Order, -5% harm from spells", StringComparison.Ordinal),
+            $"the temple says that it consecrates, not \"{string.Join(" | ", lines)}\" and \"{temple.TooltipText}\"");
         await Photograph(pictures + "temple-to-build");
         await Press(Key.Escape);
         Arrange(session, () => capital.Buildings.AddRange(["base:smithy", "base:town-temple"]));

@@ -118,7 +118,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "smiths-one-done");
 
         // Whoever has marched too far has to wait for the next turn.
-        Arrange(session, () => army.Squads.ForEach(squad => squad.Movement = 0));
+        Arrange(session, () => army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday) = (0, false)));
         await LookAt(capital);
         Check(!SmithRows().Any(), "nobody is led to smiths who cannot do anything today");
         await ClickEquip();
