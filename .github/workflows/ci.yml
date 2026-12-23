@@ -60,7 +60,7 @@ jobs:
         report: [balance, campaigns, peoples]
     runs-on: ubuntu-latest
     # The campaigns take 37 to 50 minutes, depending on the runner.
-    timeout-minutes: 70
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

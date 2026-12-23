@@ -281,8 +281,8 @@ and to advance is about as good as what the captains do. Who sends squads one by
 one by one.
 
 In both columns champions choose their spells alone. Without that a player who never casts wins at most 3% of these
-battles whatever else they do, because the other side does cast. Before, every battle that was led by hand was like that
-unless the player aimed each spell.
+battles whatever else they do, because the other side does cast. Before, champions cast nothing unless the player aimed
+each spell, and without that the best was 31%, for five squads that waited first.
 
 Whoever attacks and only waits rarely wins any more, because the defenders wait too. Of these battles 78% end undecided
 with three squads, and about 45% with more, and then the attacker withdraws. Whoever waits as the defender wins as often
