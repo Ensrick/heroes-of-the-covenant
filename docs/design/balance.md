@@ -135,9 +135,9 @@ the medieval Europeans are from the time when their riders had 6 more armour ins
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
-Since the computer keeps its line, three picks of humans, elves and dwarves are worth 4.0%, 3.7% and 3.3% in the 800
-battles of the balance report, still within the 2% on either side that CI allows. What follows was measured before, but
-for the cultures.
+Since the computer keeps its line, three picks of humans, elves and dwarves are worth 3.9%, 3.7% and 3.3% in the 800
+battles of the balance report, and Celtic, Norse and medieval European customs 3.3%, 2.4% and 1.3%. All of that is still
+within the 2% that CI allows between any two of them. What follows was measured before.
 
 - **Cultures.** Alone Celtic and Norse customs are worth 1.8% each and medieval European ones 1.2%, in 800 battles. With
   6 more armour for riders it was 2.2%, but then heavy cavalry had more armour than heavy infantry, who should have the
@@ -199,11 +199,11 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 | | Price | Both hands | Shields |
 |---|---|---|---|
-| Light infantry | 110 | 112 | 117 |
-| Skirmishers | 150 | 141 | 149 |
-| Heavy infantry | 280 | 273 | 276 |
+| Light infantry | 110 | 115 | 119 |
+| Skirmishers | 150 | 146 | 155 |
+| Heavy infantry | 310 | 323 | 329 |
 
-- A whole army, drawn from all nine types, is 1.3% better if its infantry has shields. These numbers come from 800
+- A whole army, drawn from all nine types, is 1.7% better if its infantry has shields. These numbers come from 800
   battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
 - In whole campaigns it is the other way round. `peoples 400` lets Order and Chaos take turns in who has shields, because
   nobody can meet their own people. Whoever has them wins 169 games and loses 197, and 34 stay open. That is 46% of the
