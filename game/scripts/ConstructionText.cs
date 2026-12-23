@@ -9,6 +9,8 @@ internal static class ConstructionText
     /// <summary>How many letters fit beside each other in the list at the left.</summary>
     private const int LongestLine = 38;
 
+    private const int MostLines = 3;
+
     public static string Turns(int turns) => turns == 1 ? "1 turn" : $"{turns} turns";
 
     /// <summary>What it takes to have something, like "75 gold, 3 turns".</summary>
@@ -35,12 +37,23 @@ internal static class ConstructionText
         return string.Join(", ", works.Select((work, number) => $"{NameOf(campaign, site, work)} in {(number == works.Length - 1 ? Turns(campaign.TurnsLeft(work)) : $"{campaign.TurnsLeft(work)}")}"));
     }
 
-    /// <summary>The same in two lines for a narrow list, if one is too short. The second has all the rest.</summary>
-    public static string InTwoLines(PlayerView campaign, Site site)
+    /// <summary>The same for a narrow list, in a few lines if one is too short. The last of them has all the rest.</summary>
+    public static string InShortLines(PlayerView campaign, Site site)
     {
-        string all = Listed(campaign, site);
-        int end = all.Length <= LongestLine ? -1 : all.LastIndexOf(", ", LongestLine - 1, StringComparison.Ordinal);
-        return end < 0 ? all : $"{all[..(end + 1)]}\n{all[(end + 2)..]}";
+        List<string> lines = [];
+        foreach (string work in Listed(campaign, site).Split(", "))
+        {
+            if (lines.Count > 0 && (lines.Count == MostLines || lines[^1].Length + work.Length + 3 <= LongestLine))
+            {
+                lines[^1] += $", {work}";
+            }
+            else
+            {
+                lines.Add(work);
+            }
+        }
+
+        return string.Join(",\n", lines);
     }
 
     /// <summary>What a player gets back for something that they do not go on with.</summary>

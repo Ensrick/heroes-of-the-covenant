@@ -67,7 +67,7 @@ public partial class Main
             EnterTown();
         })
         {
-            Detail = ConstructionText.InTwoLines(_session.View, site),
+            Detail = ConstructionText.InShortLines(_session.View, site),
         });
 
     /// <summary>One line for everything that stands at the same place since this turn.</summary>

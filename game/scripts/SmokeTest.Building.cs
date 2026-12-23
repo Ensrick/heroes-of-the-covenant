@@ -86,7 +86,7 @@ internal sealed partial class SmokeTest
         Check(player.Gold == 2000 - yard.Price - tower.Price && capital.UnderWay.Count == 2 && WordsOf(house).StartsWith($"{house.Price} gold, ", StringComparison.Ordinal), "all of the gold is back in the same turn");
         await Choose(house.Name);
         await Press(Key.Escape);
-        Check(Row(build) is null && Row(underWay)?.Detail == $"{yard.Name} in 1,\n{house.Name} in {house.Turns}, {tower.Name} in {tower.Turns} turns", $"the list says what is under way and asks for nothing more: {Listed()}");
+        Check(Row(build) is null && Row(underWay)?.Detail == $"{yard.Name} in 1,\n{house.Name} in {house.Turns},\n{tower.Name} in {tower.Turns} turns", $"the list says what is under way and asks for nothing more: {Listed()}");
         await Photograph($"{pictures}under-way");
 
         // Each stands when it said so, and the news lead to it.

@@ -288,7 +288,7 @@ internal sealed partial class TurnList : PanelContainer
             }
         }
 
-        /// <summary>The second line, below the text of the button, or two of them.</summary>
+        /// <summary>The second line, below the text of the button, or a few of them.</summary>
         private void AddDetail(string text)
         {
             Label detail = new() { Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
