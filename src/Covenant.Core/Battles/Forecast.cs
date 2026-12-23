@@ -20,6 +20,9 @@ public enum Outlook
     Defeat,
 }
 
+/// <summary>From the worst to the best of several battles.</summary>
+public readonly record struct Span(int Worst, int Best);
+
 /// <summary>What captains expect of a battle, because they have played it ahead a few times.</summary>
 /// <param name="Battles">How many times that was.</param>
 /// <param name="Won">How many of these battles their side won.</param>
@@ -28,7 +31,9 @@ public enum Outlook
 /// <param name="Left">How many of them are left when the battle ends in the most common way, in hundredths and on average.</param>
 /// <param name="Strength">What is left of the strength of the side then, in basis points and on average.</param>
 /// <param name="LordFalls">In how many of all these battles the lord of the side falls.</param>
-public sealed record Forecast(int Battles, int Won, int Lost, int Squads, int Left, int Strength, int LordFalls)
+/// <param name="SquadsLeft">How many squads are left at least and at most when the battle ends in the most common way.</param>
+/// <param name="StrengthLeft">What is left of the strength of the side then, in basis points.</param>
+public sealed record Forecast(int Battles, int Won, int Lost, int Squads, int Left, int Strength, int LordFalls, Span SquadsLeft, Span StrengthLeft)
 {
     /// <summary>Only what happens every time is certain, as far as anybody can tell. One in three has to be reckoned with.</summary>
     public Outlook Outlook => Won == Battles ? Outlook.Victory
@@ -49,6 +54,8 @@ public sealed record Forecast(int Battles, int Won, int Lost, int Squads, int Le
             endings.Count, won, lost, endings[0].Squads,
             FixedMath.MulDiv(most.Sum(ending => ending.Left), 100, most.Length),
             FixedMath.MulDiv(most.Sum(ending => ending.Strength), 1, most.Length),
-            endings.Count(ending => ending.HasLordFallen));
+            endings.Count(ending => ending.HasLordFallen),
+            new Span(most.Min(ending => ending.Left), most.Max(ending => ending.Left)),
+            new Span(most.Min(ending => ending.Strength), most.Max(ending => ending.Strength)));
     }
 }

@@ -1482,9 +1482,10 @@ public partial class Main : Node
         _fighters = SidesOf(battle);
         _paid = campaign.SiteAt(battle.Target) is { } place && place.Owner == _session.HumanPlayer ? BattleNews.Brings(campaign, place) : string.Empty;
         _sounds.Play(SoundCue.Battle);
+        string warning = GuardText.Warning(campaign, isOurAttack ? campaign.DefendersAt(battle.Target) : attacker.Squads);
         _dialog.Ask(
             isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            $"Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
+            $"Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}{(warning.Length > 0 ? $"\n{warning}" : string.Empty)}",
             null,
             Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),

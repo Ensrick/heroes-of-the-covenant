@@ -1,5 +1,4 @@
 using Covenant.Core.Battles;
-using Covenant.Core.Numerics;
 using Godot;
 
 namespace Covenant.Game;
@@ -11,15 +10,18 @@ internal static class ForecastText
 
     /// <summary>What the swords on the map mean, for whoever asks.</summary>
     public const string Swords = "Swords beside the name of a place say what your captains expect if this army attacks it: "
-        + "one for a victory that costs little, two if it costs much or can go either way, three for a defeat.";
+        + "one for a victory that costs little, two if it can cost much or go either way, three for a defeat.";
 
     /// <summary>A victory is cheap if this much of the strength is left, in basis points.</summary>
     private const int Cheap = 7000;
 
-    /// <summary>One sword for a victory that costs little, two for one that is dear or that nobody can be sure of, three for a defeat.</summary>
+    /// <summary>Losses are hardly worth a word if this much of the strength is left, in basis points.</summary>
+    private const int Untouched = 9000;
+
+    /// <summary>One sword for a victory that costs little even with bad luck, two for one that can be dear or that nobody can be sure of, three for a defeat.</summary>
     public static Danger DangerOf(Forecast forecast) => forecast.Outlook switch
     {
-        Outlook.Victory => forecast.Strength >= Cheap ? Danger.Weaker : Danger.Even,
+        Outlook.Victory => forecast.StrengthLeft.Worst >= Cheap ? Danger.Weaker : Danger.Even,
         Outlook.LikelyVictory or Outlook.Open => Danger.Even,
         _ => Danger.Stronger,
     };
@@ -34,7 +36,7 @@ internal static class ForecastText
 
         string words = forecast.Outlook switch
         {
-            Outlook.Victory => $"Your captains expect: a victory, {Losses(forecast)}",
+            Outlook.Victory => $"Your captains expect: a victory, {Losses(forecast)}{WithBadLuck(forecast)}",
             Outlook.LikelyVictory => $"Your captains expect: probably a victory, {Losses(forecast)}",
             Outlook.LikelyDefeat => $"Your captains expect: probably a defeat, {Survivors(forecast)}",
             Outlook.Defeat => $"Your captains expect: a defeat, {Survivors(forecast)}",
@@ -43,21 +45,50 @@ internal static class ForecastText
         return forecast.LordFalls == 0 ? words : $"{words}\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} fall";
     }
 
-    /// <summary>The same words, and a line that is too wide goes on in the next one after its comma, not anywhere.</summary>
+    /// <summary>The same words, and a line that is too wide goes on in the next one after a comma, not anywhere.</summary>
     public static string Broken(string words, float widest, Func<string, float> widthOf) => string.Join('\n', words.Split('\n').Select(line =>
     {
-        int comma = widthOf(line) > widest ? line.LastIndexOf(", ", StringComparison.Ordinal) : -1;
-        return comma < 0 ? line : $"{line[..(comma + 1)]}\n{line[(comma + 2)..]}";
+        List<string> lines = [];
+        foreach (string part in line.Split(", "))
+        {
+            if (lines.Count > 0 && widthOf($"{lines[^1]}, {part}") <= widest)
+            {
+                lines[^1] = $"{lines[^1]}, {part}";
+            }
+            else
+            {
+                lines.Add(part);
+            }
+        }
+
+        return string.Join(",\n", lines);
     }));
 
+    /// <summary>What a victory costs most of the time. If whole squads fall, it is never the same number, so it says between which numbers.</summary>
     private static string Losses(Forecast forecast)
     {
-        int lost = Rounded((forecast.Squads * 100) - forecast.Left);
-        return lost > 0 ? $"about {(lost == 1 ? "one squad" : $"{lost} of {forecast.Squads} squads")} lost"
-            : forecast.Strength >= FixedMath.Whole * 9 / 10 ? "hardly any losses"
-            : forecast.Strength >= Cheap ? "some losses"
-            : "heavy losses";
+        (int most, int fewest) = (forecast.Squads - forecast.SquadsLeft.Worst, forecast.Squads - forecast.SquadsLeft.Best);
+        return SquadsUsuallyLost(forecast) == 0 ? InWords(forecast.Strength)
+            : most == 1 ? fewest == 1 ? "one squad lost" : "up to one squad lost"
+            : fewest == most ? $"{most} of {forecast.Squads} squads lost"
+            : $"{(fewest == 0 ? "up to" : $"{fewest} to")} {most} of {forecast.Squads} squads lost";
     }
+
+    /// <summary>What a victory that usually costs no squad can cost too. Nothing if that is hardly worse.</summary>
+    private static string WithBadLuck(Forecast forecast)
+    {
+        int most = forecast.Squads - forecast.SquadsLeft.Worst;
+        return SquadsUsuallyLost(forecast) > 0 ? string.Empty
+            : most > 0 ? $", with bad luck {(most == 1 ? "a whole squad" : $"{most} of {forecast.Squads} squads")}"
+            : InWords(forecast.StrengthLeft.Worst) == InWords(forecast.Strength) ? string.Empty
+            : forecast.StrengthLeft.Worst >= Cheap ? ", with bad luck some"
+            : ", with bad luck heavy ones";
+    }
+
+    private static int SquadsUsuallyLost(Forecast forecast) => Rounded((forecast.Squads * 100) - forecast.Left);
+
+    /// <param name="strength">What is left of it, in basis points.</param>
+    private static string InWords(int strength) => strength >= Untouched ? "hardly any losses" : strength >= Cheap ? "some losses" : "heavy losses";
 
     private static string Survivors(Forecast forecast)
     {

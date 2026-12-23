@@ -147,7 +147,7 @@
 - A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
   Charges, spears against a charge and spells are never critical.
 - A flash of gold, a louder blow and the damage in gold above the victim show a critical hit. The window of a unit says
-  how often it lands one, and its card says "often critical" from 15% on.
+  how often it lands one, and its card says "often critical" from 20% on.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -454,10 +454,15 @@ automatic battles, and the prices that they measure, stay as they were.
   that one goes.
 - If a side wins all nine battles, they expect a victory. If it wins seven or eight, they expect one "probably", and the
   same goes for defeats. Everything between that can go either way.
-- Behind it stands what the end that came most often costs: how many squads are lost, or how many get away. If the lord
-  of the player fell in any of the nine, they say that they could fall, and in most of them, that they would.
-- One sword is a victory that leaves at least 70% of the strength of the army. Two swords are one that costs more, or
-  nothing certain, three a defeat. Swords and words come from the same nine battles, so they always agree.
+- Behind it stands what the end that came most often costs. No battle costs the same as the last one, so of a victory
+  they say what can go wrong too: "some losses, with bad luck a whole squad", or "1 to 3 of 5 squads lost". That is the
+  worst of the nine. Of a defeat they say how many get away. If the lord of the player fell in any of the nine, they say
+  that they could fall, and in most of them, that they would.
+- One sword is a victory that leaves at least 70% of the strength of the army, even in the worst of the nine. Two swords
+  are one that can cost more, or nothing certain, three a defeat. Swords and words come from the same nine battles, so
+  they always agree.
+- If at least a quarter of the strength of the enemy hardly ever gets hit, like ghosts, the window before a battle and
+  the panel of the place say so in one line, and that spells do not miss.
 - The captains think in the background, and first about what the mouse points at. They remember what they have found out
   until somebody is hurt, comes or goes. If the same two sides are still there, the old swords stay until then.
 - They do not know how the player leads. Whoever leads well does better than they say. [How far simple orders

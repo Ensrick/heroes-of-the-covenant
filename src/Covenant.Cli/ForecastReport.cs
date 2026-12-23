@@ -50,7 +50,7 @@ internal sealed class ForecastReport(GameContent content, IReadOnlyList<MapFile>
 
     private static void PrintTable(Sample[] samples, Func<Sample, string> kind, int number)
     {
-        Console.WriteLine($"{"",-28}{"battles",9}{"won",8}{"lost",8}{"strength left, expected",25}{"and real",10}{"squads left, expected",23}{"and real",10}{"lord falls, expected",22}{"and real",10}");
+        Console.WriteLine($"{"",-28}{"battles",9}{"won",8}{"lost",8}{"strength left, expected",25}{"and real",10}{"squads left, expected",23}{"and real",10}{"lord falls, expected",22}{"and real",10}{"worse than the worst",22}");
         foreach (IGrouping<string, Sample> group in samples.GroupBy(kind).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
             Ending[] real = [.. group.SelectMany(sample => sample.Endings)];
@@ -58,9 +58,13 @@ internal sealed class ForecastReport(GameContent content, IReadOnlyList<MapFile>
                 $"{group.Key,-28}{group.Count(),9}{Share(real, ending => ending.Result > 0),8}{Share(real, ending => ending.Result < 0),8}"
                 + $"{group.Average(sample => sample.Expected[number].Strength) / 100,24:F0}%{real.Average(ending => ending.Strength) / 100,9:F0}%"
                 + $"{group.Average(sample => sample.Expected[number].Left / 100.0),23:F1}{real.Average(ending => ending.Left),10:F1}"
-                + $"{group.Average(sample => 100.0 * sample.Expected[number].LordFalls / sample.Expected[number].Battles),21:F0}%{Share(real, ending => ending.HasLordFallen),10}");
+                + $"{group.Average(sample => 100.0 * sample.Expected[number].LordFalls / sample.Expected[number].Battles),21:F0}%{Share(real, ending => ending.HasLordFallen),10}"
+                + $"{100.0 * group.Sum(sample => sample.Endings.Count(ending => IsWorse(ending, sample.Expected[number]))) / real.Length,21:F1}%");
         }
     }
+
+    /// <summary>Whether a battle cost more squads than any of those that the captains played ahead, or was lost although they won them all.</summary>
+    private static bool IsWorse(Ending real, Forecast expected) => real.Left < expected.SquadsLeft.Worst || (real.Result < 0 && expected.Outlook == Outlook.Victory);
 
     private static string Share(Ending[] endings, Predicate<Ending> what) => $"{100.0 * endings.Count(ending => what(ending)) / endings.Length:F1}%";
 

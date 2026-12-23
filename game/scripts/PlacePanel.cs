@@ -209,6 +209,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add("Its guards grow stronger with time.");
         }
 
+        if (!isOurs && GuardText.Warning(campaign, site.Guards) is { Length: > 0 } warning)
+        {
+            lines.Add(warning);
+        }
+
         if (site.People is { } people && !people.IsSamePeopleAs(campaign.State.Players[campaign.Viewer].Faction))
         {
             string? why = FollowerText.WhyNobodyJoins(content, people, campaign.State.Players[campaign.Viewer].Faction, wouldBe: !isOurs);
