@@ -20,6 +20,7 @@ internal sealed partial class SquadCard : Button
     private const int FontSize = 13;
     private const float Inset = 4;
     private static readonly Color Gold = new("f2c94c");
+    private static readonly Color Silver = new("dfe6ee");
     private static readonly Color ManaColor = new("5b8def");
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
     private readonly PortraitPainter _painter = new();
@@ -128,6 +129,12 @@ internal sealed partial class SquadCard : Button
         if (_squad.Level > 1)
         {
             Write($"{_squad.Level}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
+        }
+
+        // Better weapons and armour than usual. Only champions can be lords, and those never carry any, so nothing lies under the crown.
+        if (_squad.Person.Look.Craft > 0)
+        {
+            Write($"+{_squad.Person.Look.Craft}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Left, Silver, scale);
         }
 
         if (_squad.IsLord)

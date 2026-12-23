@@ -1021,11 +1021,12 @@ public partial class Main : Node
     /// <summary>What someone looks like in the colour of the player.</summary>
     private Person PersonOf(UnitDef unit) => PersonOf(unit, _session.HumanPlayer);
 
-    private Person PersonOf(UnitDef unit, int owner)
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null)
     {
         Color side = _session.ColorOf(owner);
         FactionDef? faction = _session.FactionOf(owner);
-        return new Person(_session.Content.LookOf(unit, faction), side, _stills.Of(_session.Content.PicturesOf(unit, faction), side));
+        return new Person(_session.Content.LookOf(unit, faction, kit), side, _stills.Of(_session.Content.PicturesOf(unit, faction, kit), side));
     }
 
     private void Recruit(Site place, UnitDef unit)
@@ -1518,8 +1519,8 @@ public partial class Main : Node
             int fullMana = _session.View.FullMana(owner, squad);
             bool isLord = IsLord(squad, owner);
             return new Fighter(SquadLeft.Of(squad), now => (
-                StateOf(unit, now, owner, fullMana, isLord),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))));
+                StateOf(unit, now, owner, fullMana, isLord, squad.Kit),
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), kit: squad.Kit)));
         }
     }
 
@@ -1527,8 +1528,9 @@ public partial class Main : Node
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
     /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?)"/>.</param>
-    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
-        _session.Content, unit, level, needs, now, _session.FactionOf(owner));
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", Kit? kit = null) => EffectText.Describe(
+        _session.Content, unit, level, needs, now, _session.FactionOf(owner), kit);
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -1555,6 +1557,7 @@ public partial class Main : Node
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
+            Kits = KitsAt(view.State.Pending!),
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
@@ -1673,13 +1676,14 @@ public partial class Main : Node
         string title = BattleView.ResultOf(battle.Outcome, side);
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
 
-        PlayResult(BattleView.CueOf(battle.Outcome, side));
+        PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : BattleView.CueOf(battle.Outcome, side));
 
         int risen = _fighters[0].RisenWith(left);
         string[] news =
         [
             .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
             .. DescribeCaptives(result),
+            .. DescribeSets(result),
             .. result.Events.Select(Rumour).OfType<string>(),
             BattleNews.WhatNow(_session, result.Events, _fighters[0]),
         ];
@@ -1694,9 +1698,9 @@ public partial class Main : Node
             .. FollowerNews.Describe(_session, result.Events),
         ];
 
-        // Whoever is freed comes first, because nobody expects them.
+        // Whatever nobody expects comes first.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart }] : [];
-        _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
+        _dialog.Ask(title, Joined(news), GoOn, Above([.. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
         NoteCaptives(result);
         KeepInView(battle.Target);
 
@@ -2403,7 +2407,7 @@ public partial class Main : Node
                 card.SetPressedNoSignal(isMarching);
                 card.Show(StateOf(squad, _session.HumanPlayer));
                 string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
-                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
+                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now, squad.Kit)
                     + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
@@ -2414,10 +2418,10 @@ public partial class Main : Node
     private bool IsLord(Squad squad, int owner) => owner != Player.Nobody && squad.Id == _session.View.State.Players[owner].Lord;
 
     private SquadState StateOf(Squad squad, int owner) =>
-        StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner));
+        StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner), squad.Kit);
 
-    private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord) => new(
-        PersonOf(unit, owner),
+    private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord, Kit? kit) => new(
+        PersonOf(unit, owner, kit),
         now.Level,
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),
@@ -2575,6 +2579,8 @@ public partial class Main : Node
         "refusal.not-for-sale" => "Nobody here sells that.",
         "refusal.no-merchant" => "No merchant is here.",
         "refusal.has-deal" => "You trade at better prices already.",
+        "refusal.set-is-gone" => "Somebody wears them already.",
+        "refusal.cannot-use-set" => "They would not be better off with these.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -2729,7 +2735,7 @@ public partial class Main : Node
         _townScreen = new TownScreen
         {
             FreeArea = AreaBelowTopBar,
-            PersonOf = PersonOf,
+            PersonOf = (unit, owner) => PersonOf(unit, owner),
             Build = Build,
             Grow = Grow,
             KeepEveryone = KeepEveryone,

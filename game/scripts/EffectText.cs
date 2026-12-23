@@ -17,7 +17,8 @@ internal static class EffectText
     /// The faction that it fights for, or null for nobody. What it carries and what its culture and races change has lines of its
     /// own, and the other numbers do not count that.
     /// </param>
-    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null)
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, Kit? kit = null)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
@@ -40,7 +41,7 @@ internal static class EffectText
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
-            (unit.GripFor(owner) is not null, KitText.Describe(content, unit, owner)),
+            (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),

@@ -163,6 +163,9 @@ public partial class BattleView : Node2D
     /// <summary>How the people of the place build.</summary>
     public HouseShape Houses { get; set; }
 
+    /// <summary>What squads carry instead of the usual things of their faction, by their ids.</summary>
+    public IReadOnlyDictionary<int, Kit> Kits { get; set; } = new Dictionary<int, Kit>();
+
     /// <summary>Told what can be heard, and where on the screen.</summary>
     public Action<SoundCue, Vector2>? Heard { get; set; }
 
@@ -254,9 +257,9 @@ public partial class BattleView : Node2D
         ShowEveryone();
     }
 
-    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
+    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
 
-    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)));
+    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
 
     public override void _Ready()
     {

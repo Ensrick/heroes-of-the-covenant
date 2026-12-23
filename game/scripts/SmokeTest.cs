@@ -105,6 +105,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await FreeCaptives(string.Empty);
+        await LookAtBetterWeapons();
+        await FindASet(string.Empty);
         await SeeALairGrow();
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
@@ -2008,6 +2010,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LoseAPlace(isCapital: true, "large-");
         await ReadTheStoryOfALongGame("large-");
         await FreeCaptives("large-");
+        await FindASet("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");
