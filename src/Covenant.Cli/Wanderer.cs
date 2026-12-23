@@ -13,7 +13,12 @@ namespace Covenant.Cli;
 /// </summary>
 /// <param name="player">Number of the player, who has no other army.</param>
 /// <param name="resolve">Fights the battle that waits.</param>
-internal sealed class Wanderer(Campaign campaign, int player, Action resolve)
+/// <param name="fightsAlone">Whether the champion fights alone, and so only counts on themselves.</param>
+/// <param name="raids">
+/// Whether it also attacks guards whom it cannot beat, as long as the champion should get away. The guards heal every turn, and then
+/// there is something to learn from them again.
+/// </param>
+internal sealed class Wanderer(Campaign campaign, int player, Action resolve, bool fightsAlone = false, bool raids = false)
 {
     /// <summary>It gives no more orders than this in a turn.</summary>
     private const int MostOrders = 8;
@@ -23,6 +28,9 @@ internal sealed class Wanderer(Campaign campaign, int player, Action resolve)
 
     /// <summary>With less than this share of its full health, in percent, it rests instead of walking into the unknown.</summary>
     private const int Rested = 90;
+
+    /// <summary>Nobody raids guards who are more than so many times as strong.</summary>
+    private const int BoldestRaid = 3;
 
     /// <summary>What the captains said about the battles of this turn, by the hash of the encounter.</summary>
     private readonly Dictionary<ulong, bool> _answers = [];
@@ -35,7 +43,7 @@ internal sealed class Wanderer(Campaign campaign, int player, Action resolve)
     {
         _answers.Clear();
         Learn();
-        for (int order = 0; order < MostOrders && Own is { } army && CampaignView.MovementLeft(army.Squads) > 0; order++)
+        for (int order = 0; order < MostOrders && Own is { } army && FightersOf(army).Length > 0 && CampaignView.MovementLeft(army.Squads) > 0; order++)
         {
             GridPoint from = army.Position;
             if (GoalOf(army) is not { } goal || goal == from || !campaign.Execute(new MoveArmy(army.Id, goal)).IsDone)
@@ -73,17 +81,19 @@ internal sealed class Wanderer(Campaign campaign, int player, Action resolve)
     {
         PlayerView view = campaign.ViewOf(player);
         TravelField costs = view.TravelCosts(army);
-        int ours = view.StrengthOf(army.Squads);
+        int boldest = view.StrengthOf(FightersOf(army)) * (raids ? BoldestRaid : 1);
         GridPoint? prey = view.State.Sites
-            .Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && costs.CostOf(site.Position) < Pathfinder.Unreachable && view.StrengthOf(site.Guards) <= ours)
+            .Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && costs.CostOf(site.Position) < Pathfinder.Unreachable && view.StrengthOf(site.Guards) <= boldest)
             .OrderBy(site => costs.CostOf(site.Position)).Take(MostAsked).FirstOrDefault(site => IsSure(view, army, site.Position))?.Position;
 
         // Rest first. With all of its people it may be a match for somebody whom it leaves alone now.
         return prey ?? (ShareLeft(army) < Rested ? null : view.WhereToLook(army.Position));
     }
 
-    /// <summary>Health of an army in percent.</summary>
-    private long ShareLeft(Army army) => army.Squads.Sum(squad => 100L * squad.FigureHealth.Sum()) / army.Squads.Sum(squad =>
+    private Squad[] FightersOf(Army army) => [.. army.Squads.Where(squad => !fightsAlone || squad.Id == State.Players[player].Lord)];
+
+    /// <summary>Health of those who fight in percent.</summary>
+    private long ShareLeft(Army army) => FightersOf(army).Sum(squad => 100L * squad.FigureHealth.Sum()) / FightersOf(army).Sum(squad =>
     {
         UnitDef unit = campaign.Content.Units[squad.Unit];
         return (long)unit.Figures * Combat.AtLevel(campaign.Content.Rules, unit, unit.Health, squad.Level);
@@ -91,12 +101,12 @@ internal sealed class Wanderer(Campaign campaign, int player, Action resolve)
 
     private bool IsSure(PlayerView view, Army army, GridPoint target)
     {
-        Encounter encounter = view.EncounterAt(target, army.Squads, player);
+        Encounter encounter = view.EncounterAt(target, FightersOf(army), player);
         ulong hash = encounter.Hash();
         if (!_answers.TryGetValue(hash, out bool isSure))
         {
             Forecast forecast = encounter.Foresee(Battle.Attacker, State.Players[player].Lord, view.State.Seed, Encounter.UsualForecast);
-            _answers[hash] = isSure = forecast is { Outlook: Outlook.Victory, LordFalls: 0 };
+            _answers[hash] = isSure = forecast.LordFalls == 0 && (raids || forecast.Outlook == Outlook.Victory);
         }
 
         return isSure;
