@@ -84,6 +84,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ChooseNothingYet();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
+        await ChooseWhoIsThere(string.Empty);
         await ClickOnWhatOverlaps();
         await ReadTheBanners();
         await AskTheMap();
@@ -149,6 +150,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Continue");
         await FightWithEverybody("large-");
         await LeadLargeArmies("large-");
+        await ChooseWhoIsThere("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -2309,14 +2311,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// </summary>
     private async Task FightWithPictures()
     {
-        string folder = Directory.CreateTempSubdirectory("covenant-sprites-").FullName;
         string own = GameSession.ContentFolder;
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(own, "base"), "*", SearchOption.AllDirectories))
-        {
-            string copy = Path.Combine(folder, Path.GetRelativePath(own, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
+        string folder = FolderWithBase();
 
         // Whoever leads the army of the player shows on the world map.
         GameSession first = NewGame("Order");
