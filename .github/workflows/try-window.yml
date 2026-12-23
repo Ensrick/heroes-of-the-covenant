@@ -1,0 +1,26 @@
+name: Try the window
+
+on:
+  push:
+    branches: [try/window]
+
+permissions:
+  actions: read
+
+jobs:
+  window:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: heroes-of-the-covenant-windows
+          path: game
+          run-id: 51384111061
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $output = & ./game/HeroesOfTheCovenant.exe --rendering-driver dummy --audio-driver Dummy '--' --window-test 2>&1 | Out-String
+          Write-Host $output
+          if ($LASTEXITCODE -ne 0) { throw "Exit code $LASTEXITCODE." }
