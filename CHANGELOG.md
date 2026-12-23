@@ -225,6 +225,9 @@ and maps carry their own format versions.
   instead of more than half.
 - Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
   one folder, and a build that started could delete files of another one that ran.
+- A saved game no longer gets lost when another one takes its place, or when a new build cannot read it. The game keeps
+  copies of the last five in the folder `older` beside the saves, and also copies both saves when a new build starts for
+  the first time. `covenant save <file>` checks if a save can be loaded and played on.
 - The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
 - Every unit now has a chance of its own to land a critical hit, with blows and with shots: 5% for soldiers in rows, 10
   to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
