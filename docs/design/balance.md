@@ -175,17 +175,19 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 ## Better weapons
 
-[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The balance report
-lets whole armies in which everybody has the same step fight armies with plain weapons, 800 battles each. The strength
-of an army counts half of what is added to the damage, and half of how much longer somebody lives with the armour:
+[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The strength of an
+army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
+report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
+weapons, and then armies whose health and damage are higher by just what the strength counts:
 
-| Everybody has | Better in battle | Counts for the strength |
-|---|---|---|
-| +1 | 5.8% | 4.6% |
-| +2 | 9.3% | 9.1% |
-| +3 | 11.4% | 13.7% |
+| Everybody has | Counts for the strength | An army that much better leads by | They lead by |
+|---|---|---|---|
+| +1 | 4.6% | 6.0% | 5.8% |
+| +2 | 9.1% | 9.5% | 9.3% |
+| +3 | 13.7% | 11.7% | 11.4% |
 
-CI fails when the two are more than 3% apart.
+A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
+battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
 
 In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
 game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
