@@ -829,6 +829,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Rect2 plate = picture.PlaceOfPlate;
         Check(picture.Plate.Length > 0 && picture.GetGlobalRect().Encloses(plate), $"the plate at {plate} is inside of the picture");
+        Check(!plate.HasPoint(picture.Asked!.Value), $"the plate at {plate} does not hide its plot at {picture.Asked}");
         foreach (Button name in picture.Names)
         {
             Check(!plate.Intersects(name.GetGlobalRect()), $"the plate at {plate} does not hide the name '{name.Text}' at {name.GetGlobalRect()}");
@@ -911,7 +912,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("wary-town");
         await Choose("Recruit");
         UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
-        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains($"\n{campaign.PriceAt(wary, dwarves)} gold, no follower\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
+        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains($"\nno followers: {campaign.PriceAt(wary, dwarves)} gold\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
         await Photograph("no-followers");
         await Press(Key.Escape);
         Arrange(session, () => wary.Followers = 1);
@@ -2626,6 +2627,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.H);
         Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
         await Photograph("hold");
+        CheckShields(view);
         await Click(SpotOn(view, ours[^1]));
         await Click(EmptiestSpot(view), MouseButton.Right, withCtrl: true);
         Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground with Ctrl sends them there, and the ground answers");

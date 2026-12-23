@@ -43,6 +43,9 @@ public partial class BattleView : Node2D
     private const int TellingSize = 17;
     private const float Rise = 16;
 
+    /// <summary>What the shield of a squad that holds its place takes up on the screen.</summary>
+    internal static readonly Vector2 ShieldSize = new(18, 19);
+
     /// <summary>From the upper edge of the field to the foot of the highest line of text.</summary>
     private const float FirstLine = 18;
 
@@ -900,7 +903,14 @@ public partial class BattleView : Node2D
             DrawHealth(squad);
         }
 
-        // Whatever comes first stays closest to its squad, and the player waits for the name.
+        // Whatever comes first stays closest to its squad. A shield says nothing about who holds, so it never leaves the banner.
+        foreach (BattleSquad squad in Battle.Squads.Where(IsHolding))
+        {
+            Vector2 place = PlaceAbove(squad, line: 0, 9) - new Vector2(0, 5);
+            DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 9), ShieldSize), squad, "shield"), StrengthOf(squad));
+        }
+
+        // The player waits for the name.
         if (_dragStart is null && Pointed is { } pointed)
         {
             DrawName(pointed);
@@ -918,16 +928,6 @@ public partial class BattleView : Node2D
         foreach (BattleEffects.Telling telling in _effects.Tellings)
         {
             DrawTelling(telling);
-        }
-
-        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad is { IsActive: true, Order.Kind: OrderKind.Hold }))
-        {
-            if (StrengthOf(squad) is > 0 and var strength)
-            {
-                int lines = NotesOf(squad).Count + (squad == Pointed ? 1 : 0) + _effects.Tellings.Count(telling => telling.Squad == squad);
-                Vector2 place = PlaceAbove(squad, lines, 9) - new Vector2(0, 5);
-                DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 10), new Vector2(18, 20)), squad, "shield"), strength);
-            }
         }
 
         if (IsTooFar && OnCard is null)
@@ -1072,7 +1072,7 @@ public partial class BattleView : Node2D
     {
         float half = WidthOf(telling.Text, TellingSize) / 2;
         Vector2 middle = telling.Squad.IsActive
-            ? PlaceAbove(telling.Squad, NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
+            ? PlaceAbove(telling.Squad, Shields(telling.Squad) + NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
             : KeepInside(ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14), half);
         return middle - new Vector2(half, 4);
     }
@@ -1086,6 +1086,12 @@ public partial class BattleView : Node2D
         Vector2 at = new(Math.Clamp(mouse.X + 16, area.Position.X + 4, area.End.X - wide - 4), mouse.Y + (mouse.Y + 40 > area.End.Y ? -14 : 32));
         Write(text, at, Size, Colors.White);
     }
+
+    /// <summary>Whether a squad shows the shield of those who have been told to hold their place.</summary>
+    private bool IsHolding(BattleSquad squad) => squad.Order.Kind == OrderKind.Hold && StrengthOf(squad) > 0;
+
+    /// <summary>How many lines a shield takes away from the words above a squad.</summary>
+    private int Shields(BattleSquad squad) => IsHolding(squad) ? 1 : 0;
 
     /// <summary>The sign of a squad that has been told to hold its place.</summary>
     private void DrawShield(Vector2 middle, float strength)
@@ -1214,11 +1220,11 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>A line of text right above or beside the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
-    /// <param name="line">How many other lines are below it.</param>
+    /// <param name="line">How many other lines of words are below it.</param>
     private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
     {
         float wide = WidthOf(text, size);
-        Vector2 at = PlaceAbove(squad, line, wide / 2) - new Vector2(wide / 2, 0);
+        Vector2 at = PlaceAbove(squad, Shields(squad) + line, wide / 2) - new Vector2(wide / 2, 0);
         Write(text, at + MakeRoom(Captions.PlateOf(at, wide, size), squad, text), size, color);
     }
 

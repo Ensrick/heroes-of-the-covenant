@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -133,6 +134,16 @@ internal sealed partial class SmokeTest
         Check(rooms.Length > 0 && rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"no words above squads cover others, at {string.Join(", ", rooms)}");
     }
 
+    /// <summary>The shield of a squad that holds its place touches its banner, whatever else is written above it.</summary>
+    private static void CheckShields(BattleView view)
+    {
+        foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad is { IsActive: true, Order.Kind: OrderKind.Hold } && view.SelectedSquads.Contains(squad.Index)))
+        {
+            Rect2 banner = view.BannerOf(squad)!.Value.Flag;
+            Check(view.Written.Any(room => room.Size == BattleView.ShieldSize && room.Intersects(banner.Grow(8))), $"the shield of {squad.Unit.Name} is right at its banner at {banner}, among {string.Join(", ", view.Written)}");
+        }
+    }
+
     /// <summary>Words in the way of each other, or of a banner, move line by line, and only move back again where there is room to spare.</summary>
     private static void CheckTheRoomForWords()
     {
@@ -217,7 +228,9 @@ internal sealed partial class SmokeTest
         Check(main.TownScreen.Marked!.Text == building.Name, $"the list marks the {building.Name}, not '{main.TownScreen.Marked.Text}'");
         if (main.TownScreen.Picture.IsVisibleInTree())
         {
-            Check(main.TownScreen.Picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{main.TownScreen.Picture.Plate}\"");
+            TownPicture picture = main.TownScreen.Picture;
+            Check(picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{picture.Plate}\"");
+            Check(!picture.PlaceOfPlate.HasPoint(picture.Asked!.Value), $"the plate at {picture.PlaceOfPlate} does not hide the plot at {picture.Asked}");
         }
     }
 }

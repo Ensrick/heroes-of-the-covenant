@@ -7,25 +7,26 @@ namespace Covenant.Game;
 public partial class Main
 {
     /// <summary>
-    /// What the card of somebody who can join says about gold. Every turn counts as on the march, where nobody needs less. So it
-    /// is the same wherever the armies stand right now, and the player can compare and plan with it.
+    /// What the card of somebody who can join says about gold. Every turn counts as on the march, and without what a lord would
+    /// save them there. So it is the same wherever the armies stand right now, and the player can compare and plan with it.
     /// </summary>
-    /// <param name="onTheMarch">What the player would have every turn with them, and with all armies on the march.</param>
-    private string PriceAndUpkeep(int price, int onTheMarch) => $"{price} gold, {Signed(Math.Min(0, ChangeOnTheMarch(onTheMarch)))} per turn";
+    /// <param name="change">What they change on the march, see <see cref="ChangeOnTheMarch"/>.</param>
+    private static string PriceAndUpkeep(int price, int change) => $"{price} gold, {Signed(Math.Min(0, change))} per turn";
 
     /// <summary>The same for the explanation, with what they change right now.</summary>
     /// <param name="now">What the player would have every turn with them, and with all armies where they are.</param>
-    private string AboutUpkeep(int onTheMarch, int now) => ChangeOnTheMarch(onTheMarch) is < 0 and int change
+    private string AboutUpkeep(int change, int now) => change < 0
         ? $"\nGold per turn: {Signed(change)} on the march, {Change(now)} right now"
         : "\nYour goods cover what this squad needs, so it costs no gold per turn now";
 
+    /// <param name="income">What the player would have every turn with one more squad, and with all armies on the march.</param>
     private int ChangeOnTheMarch(int income) => income - _session.View.NetIncomeWithArmies(_session.HumanPlayer, areAway: true);
 
-    /// <summary>Why so many more guards do not fit into a place: all places are taken, or promised to those who are on their way.</summary>
-    private string WhyNoRoomAt(Site place, int fewest)
+    /// <summary>Why more guards do not fit into a place: every place is taken or promised to those who are on their way, or there are too few.</summary>
+    private string WhyNoRoomAt(Site place)
     {
         PlayerView view = _session.View;
-        return view.RoomAt(place) - place.Guards.Count >= fewest ? $"full, {view.GuardsComingTo(place).Count} on the way" : "not enough room";
+        return view.FreeRoomAt(place) == 0 && view.GuardsComingTo(place) is { Count: > 0 } coming ? $"full, {coming.Count} on the way" : "not enough room";
     }
 
     /// <summary>The building that somebody waits for. Any building of a guild is enough for its champion, and the first one is what a town offers to build.</summary>
@@ -45,7 +46,7 @@ public partial class Main
         bool isTown = view.PlaceOf(place).HasGuilds;
         Site? town = (isTown ? [place] : _session.HumanPlaces).Where(site => view.BuildingsFor(site).Contains(goal)).MinBy(site => StillToBuild(unit, site).Count);
         return town is null
-            ? card with { Hint = $"{card.Hint}\n{(isTown ? "This town has no" : "No town of yours has")} room for the {goal.Name}" }
+            ? card with { Hint = $"{card.Hint}\n{(isTown ? "This town has no room" : "You have no town with room")} for the {goal.Name}" }
             : card with
             {
                 Pressed = () => ShowWhatToBuild(town, unit, goal),
