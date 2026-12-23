@@ -103,6 +103,9 @@ needs.
   is the same for all races.
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - Its lord and its heroes look like the leading race, too, but they are equally strong in every race.
+- Each race has weapons of its own, see [Equipment](equipment.md#who-carries-what). One tells them apart by their
+  bodies too: elves are slender, with pointed ears and long fair hair, and dwarves short and broad, with large heads and
+  red beards. All of these looks stand in until the art of the finished game replaces them.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
@@ -131,9 +134,8 @@ needs.
 **Provisional**
 
 - Prices come from simulated battles, see [Balance](balance.md).
-- All light infantry carries spears, which stop a charge. **Decided, not built yet**: it starts with a spear only where
-  its race may use one, see [Equipment](equipment.md). If spears stop a charge at all is open, see
-  [Battles](battles.md).
+- Light infantry stops a charge. It carries spears where its race uses them, see
+  [Equipment](equipment.md#who-carries-what). If it stops a charge at all is open, see [Battles](battles.md).
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Outsiders come
   with the guild of the troops that they are most like.
 

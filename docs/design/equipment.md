@@ -1,8 +1,8 @@
 # Equipment
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. The choice between a shield and both hands is built, and the rest is not. How weapons and armour look is left to the
-art of the finished game.
+it. The choice between a shield and both hands is built, and everybody can see it. Better weapons are not built yet. How
+weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
 
 ## Shields or both hands
 
@@ -32,15 +32,15 @@ art of the finished game.
 - The numbers in the unit files are those of both hands. What a shield changes stands under `equipment` in
   `content/base/rules.json`.
 
-## All the rest
+## Who carries what
 
-**Decided, not built yet**
+**Decided**
 
 - All figures of a squad start with the same kit. The race, the faction and the culture of the squad fix it. The
   culture gives the weapons their shapes, and the faction decides between a kit for defence and one for attack.
 - The race of a squad decides which families of weapons it can use: what it starts with, what is made for it and what
   it takes from loot, also in an army of several races. Each race has its families for melee, for shooting and for
-  throwing. Which ones belongs to the content of a game. The open set will get stand-ins when this is built.
+  throwing. Which ones belongs to the content of a game.
 - The family of a weapon mostly changes its look. Races make troops better and give them abilities, weapons alone do
   not. After every upgrade it still shows which role a squad has.
 - Roles limit weapons too:
@@ -49,6 +49,35 @@ art of the finished game.
     never fight with a spear.
   - Heavy infantry fights with one hand and a shield, or with a great weapon. It has the most armour of its faction.
   - Great weapons belong to the same families as the others.
+
+**Provisional**
+
+- These are the families of the open set, stand-ins until a game brings its own:
+
+| Race | Hand to hand | Shoots with | Throws |
+|---|---|---|---|
+| Human | swords, spears, axes, blunt weapons (maces and hammers) | bows | javelins |
+| Elf | swords, spears | bows | javelins |
+| Dwarf | axes, blunt weapons (hammers and maces) | crossbows | throwing axes |
+
+- A squad starts with the weapon of its type if its race can use that. Otherwise it takes the first one of its race that
+  its type may use. So light infantry has spears, and skirmishers and heavy infantry have swords, but all three of the
+  dwarves have axes. The same goes for riders and archers with swords. Daggers and lances belong to no family, and every
+  race has them.
+- A family changes nothing but the look and the name. Dwarven light infantry stops a charge with its axes too, because
+  that belongs to the type, and crossbows shoot as the bows of the same race would.
+- Shields have the shape of the culture: medieval Europeans have pointed ones, Norse round ones, and Celts long ovals.
+  Later the culture can shape the weapons as well.
+- Lords and heroes with a sword, an axe or a spear carry what their infantry carries: a shield, or a great weapon. That
+  can only be seen, and they are as strong as before.
+- Whoever throws and fights with both hands has the great weapon on the back until the last javelin is gone.
+- The game draws weapons and shields larger than in life, and turns the broad side of every blade to whoever looks on. So
+  one tells people with shields from those with both hands in a crowd as well. Great weapons rise above the heads.
+
+## Better weapons
+
+**Decided, not built yet**
+
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
   gave it stay. Armour gets better the same way and protects more.

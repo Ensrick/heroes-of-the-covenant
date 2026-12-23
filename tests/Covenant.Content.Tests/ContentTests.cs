@@ -228,7 +228,7 @@ public sealed class ContentTests : IDisposable
         """,
         "mod:squire: color 'pink' must be six hex digits.",
         "mod:squire: look.mount must be an animal.",
-        "mod:squire: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot.",
+        "mod:squire: look.weapon is for hand to hand. What shoots or is thrown belongs to look.shot.",
         "mod:squire: look.shot belongs to units that shoot.")]
     [InlineData(
         "units/giant.json",
@@ -564,7 +564,7 @@ public sealed class ContentTests : IDisposable
         {
             LookDef[] looks = [.. content.Races.Values.Select(race => content.Units[race.VersionOf(type.Id)].Look!)];
             Assert.Equal(looks.Length, looks.Select(look => look.Size).Distinct().Count());
-            Assert.All(looks, look => Assert.Equal((type.Look!.Weapon, type.Look.Shield, type.Look.Mount), (look.Weapon, look.Shield, look.Mount)));
+            Assert.All(looks, look => Assert.Equal((type.Look!.Shield, type.Look.Mount), (look.Shield, look.Mount)));
         }
     }
 

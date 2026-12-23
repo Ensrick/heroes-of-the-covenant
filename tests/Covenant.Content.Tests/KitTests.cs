@@ -56,7 +56,7 @@ public sealed class KitTests : IDisposable
         foreach (UnitDef unit in Content.Units.Values.Where(unit => !choosing.Contains(unit.Id)))
         {
             Assert.Empty(Content.KitChangesOf(unit, Shields));
-            Assert.Equal(Content.LookOf(unit, Shields), Content.LookOf(unit, BothHands));
+            Assert.True(unit.Role == UnitRole.Champion || Content.LookOf(unit, Shields) == Content.LookOf(unit, BothHands));
         }
     }
 

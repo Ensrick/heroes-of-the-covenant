@@ -30,7 +30,8 @@
   sparks if they wear armour. A narrow parry flashes white. Dust rolls away from whoever is thrown back, and rises where
   somebody falls. An attack that misses, or is easily avoided, shows nothing. In a fast battle all of this still passes
   at most three times as fast as usual.
-- Arrows and javelins are light, with a trail and a shadow. Those that hit nobody stay in the ground, up to 80 of them.
+- Arrows, bolts and javelins are light, with a trail and a shadow. Those that hit nobody stay in the ground, up to 80 of
+  them.
 - After the last blow the field stays for two and a half seconds. Whoever falls gets to the ground, the winners raise
   their arms, and large letters say how it ended. Once they stand there, a click, Enter or Esc goes on at once.
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it

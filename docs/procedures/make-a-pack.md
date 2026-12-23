@@ -222,6 +222,27 @@ A ready-made faction in `factions.json`, or one on a map, fights with both hands
 otherwise with shields. A pack without any of this plays as its units say. `balance` shows if shields are as good as both
 hands.
 
+### Who carries which weapons
+
+`weapons` in `races.json` says what the people of a race can use. It changes only how they look and what the game calls
+it, never how well they fight:
+
+```json
+"weapons": { "blows": [["axe"], ["hammer", "mace"]], "shot": "crossbow", "throw": "throwingAxe" }
+```
+
+- `blows` lists the families for fighting hand to hand, with the weapons of each: `sword`, `spear`, `axe`, `mace` and
+  `hammer`. Whoever has one of these in the `look` of their type keeps it if the race has it here. Otherwise they take the
+  first one of this list. Everybody can have other weapons, like a `dagger` or a `lance`.
+- `shot` stands in for a bow and can be a `crossbow`, and `throw` stands in for a javelin and can be a `throwingAxe`.
+- `"arms": { "hands": true, "never": ["spear"] }` in the record of a unit forbids a weapon for its type, whatever the race
+  can use.
+- `shield` in `cultures.json` is the shape of the shields of a culture: `round`, `tall` or `oval`. Without it they are
+  those of the units.
+
+Champions with one of these five weapons follow the race and the choice of their faction too. A race without `weapons`
+uses what its units have.
+
 ### What a unit looks like
 
 The game draws simple figures itself, unless a pack has [pictures](#pictures-for-a-unit) for them. `look` in the record
@@ -234,17 +255,20 @@ of a unit says how:
 | Part | What it can be |
 |---|---|
 | `body` | `person`, `horse`, `hound` or `cat` |
-| `weapon` | `none`, `sword`, `spear`, `lance`, `axe`, `club`, `dagger` or `staff` |
-| `shot` | `bow` or `javelin`, for units that shoot |
-| `shield` | `none`, `round` or `tall` |
+| `weapon` | `none`, `sword`, `spear`, `lance`, `axe`, `mace`, `hammer`, `club`, `dagger` or `staff` |
+| `great` | `true` for a large one in both hands. Then there is no hand left for a shield |
+| `shot` | `bow`, `crossbow`, `javelin` or `throwingAxe`, for units that shoot |
+| `shield` | `none`, `round`, `tall` or `oval` |
 | `mount` | `horse`, `hound` or `cat` |
 | `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal. With a mount they are those of the rider |
 | `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `skin` is also the coat of an animal, `hide` is that of the mount. Without `cloth` it wears the colour of its side |
 | `helmet`, `armoured`, `cape`, `horn`, `mane` | `true` or `false`. The mane of a person is a beard |
+| `ears`, `longHair` | `true` or `false`, for a person: long pointed ears, and hair that falls over the shoulders |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
-out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth` and
-a `beard`, for all of its troops.
+out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`, a
+`beard`, `ears`, `longHair` and a colour for the `hair`, for all of its troops. Whoever has a colour of their own keeps
+it.
 
 ### Pictures for a unit
 

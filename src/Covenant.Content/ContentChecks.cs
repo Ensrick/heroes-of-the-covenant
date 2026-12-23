@@ -24,6 +24,7 @@ internal static class ContentChecks
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
+            .Concat(KitChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
@@ -537,8 +538,10 @@ internal static class ContentChecks
         .. IsColor(unit.Id, look.Hair),
         .. look.Cloth is { } cloth ? IsColor(unit.Id, cloth) : [],
         .. look.Mount == BodyShape.Person ? (string[])[$"{unit.Id}: look.mount must be an animal."] : [],
-        .. look.Weapon is WeaponShape.Bow or WeaponShape.Javelin ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot."] : [],
-        .. look.Shot is WeaponShape.None or WeaponShape.Bow or WeaponShape.Javelin ? (string[])[] : [$"{unit.Id}: look.shot must be a bow or a javelin."],
+        .. look.Weapon.IsShot() || look.Weapon.IsThrown() ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. What shoots or is thrown belongs to look.shot."] : [],
+        .. look.Shot == WeaponShape.None || look.Shot.IsShot() || look.Shot.IsThrown() ? (string[])[] : [$"{unit.Id}: look.shot must be a bow, a crossbow, a javelin or a throwing axe."],
+        .. look.Great && look.Shield != ShieldShape.None ? (string[])[$"{unit.Id}: look.great needs both hands, so there is none left for a look.shield."] : [],
+        .. unit.Arms?.Never is { } never && never.Contains(look.Weapon) ? (string[])[$"{unit.Id}: look.weapon is one that arms.never forbids."] : [],
         .. look.Shot != WeaponShape.None && unit.Ranged is null ? (string[])[$"{unit.Id}: look.shot belongs to units that shoot."] : [],
     ];
 

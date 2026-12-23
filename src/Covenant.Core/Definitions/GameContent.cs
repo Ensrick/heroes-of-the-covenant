@@ -89,14 +89,25 @@ public sealed partial record GameContent
     }
 
     /// <summary>
-    /// What somebody looks like who serves a faction. Its captains are of its leading race, like its first army and its
-    /// garrisons. That can only be seen: they are as strong in every race.
+    /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
+    /// Its captains are of its leading race, like its first army and its garrisons, and carry what its infantry carries. That
+    /// can only be seen: they are as strong in every race, and with everything.
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
     public LookDef LookOf(UnitDef unit, FactionDef? owner)
     {
-        LookDef look = IsCaptainOf(owner, unit) ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
-        return unit.GripFor(owner) == Grip.BothHands ? look with { Shield = ShieldShape.None } : look;
+        bool isCaptain = IsCaptainOf(owner, unit);
+        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+        if (owner is null || !(unit.Conventional || isCaptain))
+        {
+            return look;
+        }
+
+        bool hasChoice = unit.GripFor(owner) is not null || (isCaptain && look.Weapon.HasFamily());
+        ShieldShape shield = Cultures[owner.Culture].Shield ?? (look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield);
+        return hasChoice && owner.Grip == Grip.BothHands ? look with { Shield = ShieldShape.None, Great = true }
+            : hasChoice || look.Shield != ShieldShape.None ? look with { Shield = shield }
+            : look;
     }
 
     private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };

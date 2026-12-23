@@ -58,8 +58,8 @@
     "mass": 75,
     "march": 650,
     "strongAgainst": [],
-    "look": { "weapon": "dagger", "shot": "javelin", "shield": "round" },
-    "arms": { "hands": true },
+    "look": { "weapon": "sword", "shot": "javelin", "shield": "round" },
+    "arms": { "hands": true, "never": ["spear"] },
     "glyph": "Sk",
     "conventional": true
   },
@@ -89,7 +89,7 @@
       "infantry"
     ],
     "look": { "weapon": "sword", "shield": "tall", "girth": 11000, "helmet": true, "armoured": true },
-    "arms": { "hands": true },
+    "arms": { "hands": true, "never": ["spear"] },
     "glyph": "Hi",
     "conventional": true
   },

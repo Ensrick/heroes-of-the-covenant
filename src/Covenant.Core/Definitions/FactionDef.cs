@@ -66,8 +66,9 @@ public enum Attitude
 /// <param name="Races">Races that fit this culture.</param>
 /// <param name="Houses">What its villages and towns look like.</param>
 /// <param name="Customs">What it changes in battle, or null. More kinds of things that a culture changes can stand beside them.</param>
+/// <param name="Shield">What the shields of its people look like. Null for those that the units have.</param>
 public sealed record CultureDef(
-    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null);
+    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null, ShieldShape? Shield = null);
 
 /// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>
@@ -78,12 +79,13 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 /// What a faction that has picked it twice changes in battle about its troops of this race, and then, instead of that, what one
 /// changes that has picked it three times. Null if further picks change nothing.
 /// </param>
-public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null)
+/// <param name="Weapons">Null if its people can use all that the units have.</param>
+public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null)
 {
     public string Adjective => Traits?.Adjective ?? Name;
 
     /// <summary>The version of a conventional type that this race has.</summary>
-    public UnitDef VersionOf(UnitDef type) => Traits is not { } traits ? type with { Race = Id } : type with
+    public UnitDef VersionOf(UnitDef type) => Traits is not { } traits ? type with { Race = Id, Look = LookOf(type) } : type with
     {
         Id = VersionOf(type.Id),
         Name = $"{Adjective} {type.Name}",
@@ -110,12 +112,20 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
     /// What somebody of this race looks like. It holds for those as well who are no better or worse in it, like the lord of
     /// its people.
     /// </summary>
-    public LookDef LookOf(UnitDef unit) => (unit.Look ?? LookDef.Of(unit.Role)) is var look && Traits is not { } traits ? look : look with
+    public LookDef LookOf(UnitDef unit)
     {
-        Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
-        Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
-        Mane = look.Mane || traits.Beard,
-    };
+        LookDef look = unit.Look ?? LookDef.Of(unit.Role);
+        look = Weapons?.Arm(look, unit.Arms) ?? look;
+        return Traits is not { } traits ? look : look with
+        {
+            Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
+            Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
+            Mane = look.Mane || traits.Beard,
+            Hair = look.Hair == LookDef.UsualHair ? traits.Hair ?? look.Hair : look.Hair,
+            Ears = look.Ears || traits.Ears,
+            LongHair = look.LongHair || traits.LongHair,
+        };
+    }
 }
 
 /// <summary>
@@ -126,9 +136,12 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
 /// <param name="Blow">Damage of one hit in melee.</param>
 /// <param name="Interval">Time between two hits in melee.</param>
 /// <param name="Shot">Damage of one shot.</param>
-/// <param name="Size">Height of its placeholder figures. Like the girth and the beard it changes only how they are drawn.</param>
+/// <param name="Size">Height of its placeholder figures. Like everything that follows it changes only how they are drawn.</param>
+/// <param name="Hair">As RRGGBB, for everybody without a colour of their own. Null if it is the usual one.</param>
+/// <param name="Ears">See <see cref="LookDef.Ears"/>, like the last one.</param>
 public sealed record RaceTraits(
-    string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false);
+    string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false,
+    string? Hair = null, bool Ears = false, bool LongHair = false);
 
 /// <summary>Who a player is: a faith, a culture and three picks of a race. It never changes during a campaign.</summary>
 /// <param name="Color">Colour on the map and in battles as RRGGBB.</param>

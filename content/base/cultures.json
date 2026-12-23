@@ -3,6 +3,7 @@
     "id": "base:celtic",
     "name": "Celtic",
     "houses": "roundhouse",
+    "shield": "oval",
     "races": [
       "base:human",
       "base:elf",
@@ -16,6 +17,7 @@
     "id": "base:norse",
     "name": "Norse",
     "houses": "longhouse",
+    "shield": "round",
     "races": [
       "base:human",
       "base:elf",
@@ -28,6 +30,7 @@
   {
     "id": "base:medieval-european",
     "name": "Medieval European",
+    "shield": "tall",
     "races": [
       "base:human",
       "base:elf",
