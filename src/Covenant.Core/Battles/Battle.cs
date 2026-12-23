@@ -22,6 +22,16 @@ public sealed partial class Battle
     private const int GuardRadius = 6 * BattlePoint.Tile;
     private const int FormationSpacing = 900;
 
+    /// <summary>Nobody keeps in step with others any more once an enemy is this close.</summary>
+    private const int NearRadius = 8 * BattlePoint.Tile;
+
+    /// <summary>
+    /// Whoever was told to attack somebody first fights those who are this close, unless the way that is left to the target is
+    /// shorter than the other number. Both count from edge to edge.
+    /// </summary>
+    private const int BesideGap = 3 * BattlePoint.Tile / 2;
+    private const int FarGap = 3 * BattlePoint.Tile;
+
     /// <summary>For this long after being shot at, a guarding squad goes for the shooters.</summary>
     private const int UnderFireTicks = 5 * TicksPerSecond;
 
@@ -99,22 +109,43 @@ public sealed partial class Battle
                 return false;
             }
         }
-        else if (order.Kind == OrderKind.Move)
+        else if (order.Kind is OrderKind.Move or OrderKind.Advance)
         {
             BattlePoint destination = Arena.Clamp(order.Destination);
             GridPoint start = squad.FigureList.Find(figure => figure.IsAlive)!.Position.Cell;
-            GridPoint goal = Arena.NearestReachable(start, destination.Cell);
-            order = SquadOrder.MoveTo(goal == destination.Cell ? destination : BattlePoint.CentreOf(goal));
-            _fieldsToPoints[squad.Index] = Arena.DistancesTo([goal]);
+            int[] field = Arena.DistancesTo([destination.Cell]);
+            if (field[Arena.IndexOf(start)] == int.MaxValue)
+            {
+                destination = BattlePoint.CentreOf(Arena.NearestReachable(start, destination.Cell));
+                field = Arena.DistancesTo([destination.Cell]);
+            }
+
+            order = order with { Destination = destination };
+            _fieldsToPoints[squad.Index] = field;
         }
 
+        // After a spell a squad goes on with what it was told before that, and not with another spell.
+        squad.Later = order.Kind != OrderKind.Cast ? SquadOrder.Guard : squad.Order.Kind == OrderKind.Cast ? squad.Later : squad.Order;
         squad.Order = order;
+        squad.Pace = command.Pace;
+        squad.IsOwnChoice = command.IsOwnChoice && order.Kind == OrderKind.Cast;
         squad.CastingMs = 0;
-        foreach (BattleFigure figure in squad.FigureList)
+        StartWalking(squad);
+        return true;
+    }
+
+    /// <returns>False for a squad that knows no spells, and where an order would be refused.</returns>
+    public bool Give(SpellChoice choice)
+    {
+        if (Commanded(choice.Side, choice.Squad) is not { Spells.Count: > 0 } squad)
         {
-            figure.HasArrived = false;
-            figure.Place = null;
-            figure.IsCutOff = false;
+            return false;
+        }
+
+        squad.CastsAlone = choice.CastsAlone;
+        if (squad.IsOwnChoice && !choice.CastsAlone)
+        {
+            GoOn(squad);
         }
 
         return true;
@@ -155,7 +186,15 @@ public sealed partial class Battle
         }
 
         EndSpells();
+
+        // Each choice rests only on where everybody was before, and on whom they fought then.
         int[] quarries = [.. _squads.Select(squad => squad.IsActive ? FindQuarry(squad) : -1)];
+        foreach (BattleSquad squad in _squads)
+        {
+            squad.Quarry = quarries[squad.Index];
+            squad.Pace = squad.Pace > 0 && squad.IsActive && IsNear(squad) ? 0 : squad.Pace;
+        }
+
         BattlePoint[] after = [.. before];
         foreach (BattleSquad squad in _squads)
         {
@@ -172,6 +211,8 @@ public sealed partial class Battle
         {
             _figures[id].Position = after[id];
         }
+
+        _squads.ForEach(squad => squad.ForgetCentre());
 
         LetSquadsEscape();
         Tick++;
@@ -203,6 +244,13 @@ public sealed partial class Battle
             hash.Add(squad.Mana);
             hash.Add(squad.CastingMs);
             hash.Add(squad.FightsHandToHand ? 1 : 0);
+            hash.Add((long)squad.Later.Kind);
+            hash.Add(squad.Later.TargetSquad);
+            hash.Add(squad.Later.Destination.X);
+            hash.Add(squad.Later.Destination.Y);
+            hash.Add(squad.IsOwnChoice ? 1 : 0);
+            hash.Add(squad.CastsAlone ? 1 : 0);
+            hash.Add(squad.Pace);
             foreach ((SpellDef spell, int endsAt) in squad.Changes)
             {
                 hash.Add(spell.Id);
@@ -321,6 +369,13 @@ public sealed partial class Battle
 
     private void Act(BattleSquad squad, int quarry, BattlePoint[] before, BattlePoint[] after)
     {
+        bool isWalking = IsWalking(squad, quarry);
+        if (squad.Order.Kind == OrderKind.Advance && !isWalking)
+        {
+            // Wherever the fight leads them, they look for their way again afterwards.
+            StartWalking(squad);
+        }
+
         foreach (BattleFigure figure in squad.FigureList)
         {
             if (!figure.IsAlive)
@@ -340,12 +395,12 @@ public sealed partial class Battle
             figure.DownMs = Math.Max(0, figure.DownMs - TickMs);
             figure.ReelingMs = Math.Max(0, figure.ReelingMs - TickMs);
             figure.Victim = -1;
-            BattlePoint? goal = isInterrupted ? null : FightOrGo(squad, figure, quarry, before);
+            BattlePoint? goal = isInterrupted ? null : FightOrGo(squad, figure, quarry, isWalking, before);
             figure.StandingMs = isInterrupted || goal is not null ? 0 : figure.StandingMs + TickMs;
-            after[figure.Id] = Fly(figure, Walk(squad, figure, before, goal));
+            after[figure.Id] = Fly(figure, Walk(squad, figure, isWalking, before, goal));
         }
 
-        if (squad.Order.Kind == OrderKind.Move && squad.HasArrived)
+        if (squad.Order.Kind is OrderKind.Move or OrderKind.Advance && squad.HasArrived)
         {
             // Whoever was led out of a rain of arrows does not run back into it.
             squad.Order = SquadOrder.Guard;
@@ -353,13 +408,32 @@ public sealed partial class Battle
         }
     }
 
-    /// <summary>Lets a figure fight, or tells where it goes instead.</summary>
-    private BattlePoint? FightOrGo(BattleSquad squad, BattleFigure figure, int quarry, BattlePoint[] before)
+    /// <summary>
+    /// Whether a squad is on its way to a place or to the edge. On an advance only as long as there is nobody to fight, and
+    /// spearmen stop there for a charge.
+    /// </summary>
+    private bool IsWalking(BattleSquad squad, int quarry) => squad.Order.Kind is OrderKind.Move or OrderKind.Retreat
+        || (squad.Order.Kind == OrderKind.Advance && quarry < 0 && !(squad.Unit.Braces && IsCharged(squad)));
+
+    private static void StartWalking(BattleSquad squad)
     {
-        if (squad.Order.Kind is OrderKind.Move or OrderKind.Retreat && !figure.HasArrived)
+        foreach (BattleFigure figure in squad.FigureList)
+        {
+            figure.HasArrived = false;
+            figure.Place = null;
+            figure.IsCutOff = false;
+        }
+    }
+
+    /// <summary>Lets a figure fight, or tells where it goes instead.</summary>
+    private BattlePoint? FightOrGo(BattleSquad squad, BattleFigure figure, int quarry, bool isWalking, BattlePoint[] before)
+    {
+        if (isWalking && !figure.HasArrived)
         {
             RideDown(squad, figure, before);
-            return WalkingGoal(squad, figure, before[figure.Id]);
+
+            // Whoever advances shoots at those who are too far away to go for them.
+            return squad.Order.Kind == OrderKind.Advance && TryFight(squad, figure, quarry, before) ? null : WalkingGoal(squad, figure, before[figure.Id]);
         }
 
         if (squad.Order.Kind == OrderKind.Cast)
@@ -379,21 +453,83 @@ public sealed partial class Battle
     /// <summary>The enemy squad that a squad goes for, or -1.</summary>
     private int FindQuarry(BattleSquad squad)
     {
-        if (squad.Order.Kind is OrderKind.Attack or OrderKind.Cast && !IsActive(squad.Order.TargetSquad))
+        if (squad.Order.Kind == OrderKind.Cast && !IsActive(squad.Order.TargetSquad))
+        {
+            GoOn(squad);
+        }
+
+        if (squad.Order.Kind == OrderKind.Attack && !IsActive(squad.Order.TargetSquad))
         {
             squad.Order = SquadOrder.Guard;
-            squad.CastingMs = 0;
         }
 
         return squad.Order.Kind switch
         {
-            OrderKind.Attack => squad.Order.TargetSquad,
+            OrderKind.Attack => AttackQuarry(squad),
 
             // Only who stands still can stop a charge.
             OrderKind.Guard when !(squad.Unit.Braces && IsCharged(squad)) => GuardQuarry(squad),
+            OrderKind.Advance when !(squad.Unit.Braces && IsCharged(squad)) => NearestEnemySquad(squad, GuardRadius),
             _ => -1,
         };
     }
+
+    /// <summary>
+    /// Whom a squad fights that was told to attack another one. Nobody runs past somebody who strikes at them, or who stands right
+    /// beside them while the target is still far away. Only riders in the middle of a charge do.
+    /// </summary>
+    private int AttackQuarry(BattleSquad squad)
+    {
+        BattleSquad target = _squads[squad.Order.TargetSquad];
+        long way = LeastGap(squad, target) > FarGap ? long.MaxValue : GapBetween(squad, target);
+        if (way <= BesideGap || squad.FigureList.Exists(figure => figure.IsAlive && IsCharging(figure)))
+        {
+            return target.Index;
+        }
+
+        (int found, long closest) = (target.Index, BesideGap);
+        BattlePoint centre = squad.Centre;
+        foreach (BattleSquad other in _squads)
+        {
+            if (other.Side != squad.Side && other != target && other.IsActive && centre.SquaredDistanceTo(other.Centre) <= (long)GuardRadius * GuardRadius
+                && LeastGap(squad, other) < closest && GapBetween(squad, other) is var gap && gap < closest && (way > FarGap || Strikes(other, squad)))
+            {
+                (found, closest) = (other.Index, gap);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The gap between two squads is at least this. Measuring everybody against everybody takes much longer.</summary>
+    private static long LeastGap(BattleSquad squad, BattleSquad other) =>
+        FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(other.Centre)) - squad.Spread - other.Spread - squad.Unit.Radius - other.Unit.Radius - 1;
+
+    /// <summary>Between the closest two figures of two squads, from edge to edge.</summary>
+    private static long GapBetween(BattleSquad squad, BattleSquad other)
+    {
+        long closest = long.MaxValue;
+        foreach (BattleFigure figure in squad.FigureList)
+        {
+            foreach (BattleFigure enemy in other.FigureList)
+            {
+                closest = figure.IsAlive && enemy.IsAlive ? Math.Min(closest, figure.Position.SquaredDistanceTo(enemy.Position)) : closest;
+            }
+        }
+
+        return FixedMath.Sqrt(closest) - squad.Unit.Radius - other.Unit.Radius;
+    }
+
+    /// <summary>Whether anybody of a squad fights somebody of the other one hand to hand.</summary>
+    private bool Strikes(BattleSquad squad, BattleSquad other)
+    {
+        long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + other.Unit.Radius;
+        return squad.FigureList.Exists(figure => figure.IsAlive && figure.Victim >= 0 && _squadOfFigure[figure.Victim] == other
+            && figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach);
+    }
+
+    /// <summary>Whether an enemy is so close that a squad no longer keeps in step with others.</summary>
+    public bool IsNear(BattleSquad squad) => NearestEnemySquad(squad, NearRadius) >= 0;
 
     /// <summary>Whom a guarding squad goes for: whoever comes close, otherwise whoever shoots at it from afar.</summary>
     private int GuardQuarry(BattleSquad squad)

@@ -177,6 +177,15 @@ and maps carry their own format versions.
   gold grows as well. So late in a game there is still somebody who is a match for your main army. The panel of a place
   and the page "How to play" say so, and a place that you have not seen for a while says that its guards are probably
   stronger now. Rivals no longer wait until they are twice as strong as such guards.
+- A squad that you send at somebody no longer runs past others who strike at it: it fights them first, and then goes on.
+  Squads that you send out together stay together until an enemy is near. After a spell, a champion goes on with what
+  you told them before.
+- In battle the computer keeps its squads together instead of sending them in one after the other, and defenders let you
+  come, unless you shoot farther or more than they do.
+- Archers cost less, and light cavalry and heavy infantry more, because an army that stays together is hard to shoot
+  down piece by piece. Some creatures cost more or less, too. Armoured archers strike less hard hand to hand and shoot a
+  little harder, and more than half of the spells do a little more or less for the same mana. Heavy infantry and light
+  cavalry need one more armament every turn.
 
 ### Added
 
@@ -370,3 +379,9 @@ and maps carry their own format versions.
   places you held, how strong your strongest army was, and what will be remembered. After a defeat it says what decided
   it. From there you can read the journal, or look at the whole world without anything hidden.
 - The creatures of a strong lair now and then hold a squad or a champion captive, who joins whoever beats them.
+- Your champions cast spells by themselves while you lead a battle, as well as your captains would. What you tell them
+  comes first. The switch Cast Alone beside their spells, or C, turns that off and on.
+- Squads can advance: a right-click on the ground towards an enemy sends them there, and they fight whoever is closest
+  on the way. Away from the enemy, or with Ctrl held down, they only walk. A sign beside the mouse shows which it will
+  be, and the ground shows an advance as an orange row of arrowheads.
+- A report measures how far simple ways to lead a battle by hand get against the computer.

@@ -200,6 +200,7 @@ public sealed partial class Battle
                 _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind));
                 if (!victim.IsAlive)
                 {
+                    target.ForgetCentre();
                     _events.Add(new FigureDied(victim.Id, target.Index));
                     victim = isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }

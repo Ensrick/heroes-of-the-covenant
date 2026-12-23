@@ -95,7 +95,7 @@ public class WorkTests
         }
 
         towns[0].Buildings.AddRange(["base:counting-house", "base:vaults"]);
-        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 7).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
+        campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)));
         Assert.Equal((0, 20), (campaign.WorkAt(towns[0]).Single(industry => industry.District == Smithing).Workers, campaign.WorkAt(towns[0]).Single(industry => industry.District == Treasury).Workers));
         Assert.True(campaign.YieldsOf(0).Armaments >= campaign.NeedsOf(0).Armaments);
 

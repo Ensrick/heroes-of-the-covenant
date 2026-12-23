@@ -114,7 +114,6 @@ internal sealed partial class BattleCards : Control
     /// <summary>A squad with a sign for its order, and with a frame while it is selected or something is about to happen to it.</summary>
     private sealed partial class Card : Control
     {
-        private static readonly Color Dark = new("14151a");
         private readonly BattleView _view;
         private readonly Func<SquadLeft, (SquadState State, string Hint)> _describe;
         private readonly SquadCard _card = new(isChoice: false, isLarge: false) { IsGrowing = true, MouseFilter = MouseFilterEnum.Ignore };
@@ -219,25 +218,8 @@ internal sealed partial class BattleCards : Control
             if (_marks.Order != OrderKind.Guard)
             {
                 float scale = _card.Scaling;
-                _over.DrawSetTransform(Size - (new Vector2(11, 19) * scale), 0, new Vector2(scale, scale));
-                _over.DrawCircle(Vector2.Zero, 8, Dark, antialiased: true);
-                DrawOrder(Vector2.Zero, BattleOrders.ColorOf(_marks.Order));
-                _over.DrawSetTransform(Vector2.Zero);
+                OrderSign.Draw(_over, _marks.Order, Size - (new Vector2(11, 19) * scale), scale);
             }
-        }
-
-        /// <summary>An arrow, a sword, a shield, a star, or an arrow back.</summary>
-        private void DrawOrder(Vector2 middle, Color color)
-        {
-            Vector2[] shape = _marks.Order switch
-            {
-                OrderKind.Attack => [new(4, -5), new(5, -4), new(-0.5f, 2), new(1, 3.5f), new(0, 4.5f), new(-1.5f, 3), new(-4, 5.5f), new(-5.5f, 4), new(-3, 1.5f), new(-4.5f, 0), new(-3.5f, -1), new(-2, 0.5f)],
-                OrderKind.Hold => [new(-4, -4.5f), new(0, -3.5f), new(4, -4.5f), new(4, 0), new(2.5f, 3), new(0, 5), new(-2.5f, 3), new(-4, 0)],
-                OrderKind.Cast => [.. Enumerable.Range(0, 8).Select(corner => Vector2.FromAngle(corner * Mathf.Tau / 8) * (corner % 2 == 0 ? 6 : 2.2f))],
-                OrderKind.Retreat => [new(-5.5f, 0), new(-0.5f, -4.5f), new(-0.5f, -1.6f), new(5, -1.6f), new(5, 1.6f), new(-0.5f, 1.6f), new(-0.5f, 4.5f)],
-                _ => [new(5.5f, 0), new(0.5f, 4.5f), new(0.5f, 1.6f), new(-5, 1.6f), new(-5, -1.6f), new(0.5f, -1.6f), new(0.5f, -4.5f)],
-            };
-            _over.DrawColoredPolygon([.. shape.Select(corner => middle + corner)], color);
         }
     }
 }

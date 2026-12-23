@@ -7,14 +7,14 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, handicaps, peoples, balance, spells, opponents, wilderness, forecasts, scale, mapcheck]
+        options: [campaigns, handicaps, peoples, balance, spells, opponents, wilderness, forecasts, orders, scale, mapcheck]
         default: campaigns
       games:
         description: Games or battles for every row, turns for scale, or maps for mapcheck
         type: number
         default: 400
       changes:
-        description: Other numbers for the computer, like patience=20 rivalOdds=8000, or for the wilderness, like turnsPerLevel=5. For scale and mapcheck numbers of players, for spells ids like base:fire, for forecasts how many battles captains play ahead
+        description: Other numbers for the computer, like patience=20 rivalOdds=8000, or for the wilderness, like turnsPerLevel=5. For scale and mapcheck numbers of players, for orders numbers of squads, for spells ids like base:fire, for forecasts how many battles captains play ahead, for campaigns, handicaps and peoples which rows, like only=none,building
         type: string
         default: ""
 
@@ -47,6 +47,7 @@ jobs:
           set -o pipefail
           arguments=("$REPORT")
           if [ "$REPORT" != balance ]; then arguments+=("$GAMES"); fi
-          if [ "$REPORT" != campaigns ] && [ "$REPORT" != handicaps ] && [ "$REPORT" != peoples ]; then read -ra changes <<< "$CHANGES"; arguments+=("${changes[@]}"); fi
+          read -ra changes <<< "$CHANGES"
+          arguments+=("${changes[@]}")
           dotnet run --project src/Covenant.Cli -c Release -- "${arguments[@]}" | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
