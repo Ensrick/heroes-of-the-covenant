@@ -46,7 +46,7 @@ internal static class PriceReport
         // The version of a race has the id of its type here, and so the same battles as in the balance report.
         Parallel.For(0, units.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, number =>
             worth[number] = Appraiser.WorthOf(content.Rules, units[number] with { Id = TypeOf(units[number]).Id }, troops, battles, edge, seed: 1));
-        Console.WriteLine($"Worth: from {battles} battles between mixed armies of equal price. The value is what the rules reckon from the numbers of a unit.");
+        Console.WriteLine($"Worth: gold, from {battles} battles between mixed armies of equal price. The value is a first estimate from the numbers of a unit. It is no gold and only tells units from each other.");
         Console.WriteLine($"{"unit",-34}{"figures",8}{"price",7}{"value",7}{"worth",7}{"off",7}");
         for (int number = 0; number < units.Length; number++)
         {
