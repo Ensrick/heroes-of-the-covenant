@@ -99,6 +99,13 @@ public static class Settings
         set => Set("game", "difficulty", value);
     }
 
+    /// <summary>The build of the game that ran here last, or nothing at first. See <see cref="OlderSaves"/>.</summary>
+    public static string LastBuild
+    {
+        get => File.GetValue("game", "last_build", string.Empty).AsString();
+        set => Set("game", "last_build", value);
+    }
+
     /// <summary>Forgets and never writes the player's options, so a test is the same everywhere and leaves them alone.</summary>
     public static void UseForTest()
     {

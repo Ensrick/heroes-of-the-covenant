@@ -193,6 +193,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(last.Save(file) is null, "the game can be saved");
         }
 
+        Check(Directory.GetFiles(OlderSaves.Folder).Select(File.ReadAllText).SequenceEqual(["""{ "formatVersion": 1 }"""]), "a save that this version cannot read is kept when a new game takes its place");
+        OlderSaves.KeepThoseOfTheBuildBefore();
+        OlderSaves.KeepThoseOfTheBuildBefore();
+        Check(Directory.GetFiles(OlderSaves.Folder).Count(file => SaveFile.Describe(file) is not null) == 2, "a new build keeps both saves of the one before, and only once");
+
         File.SetLastWriteTimeUtc(GameSession.AutoSave, DateTime.UtcNow.AddDays(-1));
         await ShowFirstScreenAgain();
         Check(ButtonNamed("Continue").Text == "Continue\nOrder, turn 5", "the first screen offers the newer save, whoever made it");
@@ -2099,9 +2104,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EquipAnArmy("large-");
         await ConsecrateAnArmy("large-");
         await BuyASet("large-");
-        await WalkIntoBattle("large-world");
+        await WalkIntoBattle("large-world", LetNobodyBeHitEasily);
         await Photograph("large-offer");
         CheckAllOfItShows();
+        Label ways = Find<Label>(main.Dialog).Single(label => label.Text.StartsWith("Automatic: ", StringComparison.Ordinal));
+        Check(!ways.Visible && Find<Label>(main.Dialog).Any(label => label.Visible && label.Text.Contains("of blows and shots miss", StringComparison.Ordinal)), "a warning about the guards needs the room of what never changes");
+        await RestMouseOn(ButtonNamed("Fight"));
+        await RestMouseOn(ButtonNamed("Automatic"));
+        Check(ways.Text.Contains(ButtonNamed("Fight").TooltipText, StringComparison.Ordinal) && ways.Text.Contains(ButtonNamed("Automatic").TooltipText[1..], StringComparison.Ordinal), "the buttons still say it");
         CheckItCoversNothing(leavesTheLine: true);
         await Choose("Fight");
         await Photograph("large-battle");
@@ -2221,6 +2231,19 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Vector2 at = main.World.ToScreen(tile);
         Rect2 window = main.Dialog.Panel.GetGlobalRect();
         Check(main.GetViewport().GetVisibleRect().HasPoint(at) && !window.Grow(20).HasPoint(at), $"{what} at {at} can be seen beside the window at {window}");
+    }
+
+    /// <summary>Lets guards stand at the temple of whom half of all blows miss somebody, instead of those whom chance has picked.</summary>
+    private void LetNobodyBeHitEasily(GameSession session)
+    {
+        Site temple = TempleOf(session);
+        GameContent content = session.Content;
+        IReadOnlyList<SquadSpec> few = session.Truth.PlaceOf(temple).OtherGuards!.First(guards => guards.Any(guard => content.Units[guard.Unit].Avoidance >= 5000));
+        Arrange(session, () =>
+        {
+            temple.Guards.Clear();
+            temple.Guards.AddRange(few.Select(guard => Squad.Fresh(content, session.Truth.State.TakeId(), guard.Unit, guard.Level)));
+        });
     }
 
     private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();

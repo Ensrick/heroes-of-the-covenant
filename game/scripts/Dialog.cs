@@ -74,6 +74,9 @@ public partial class Dialog : Control
     private Control? _gap;
     private MarginContainer? _answers;
     private readonly List<(Button Button, Action Pressed)> _choices = [];
+
+    /// <summary>See <see cref="SpareFirst"/>.</summary>
+    private Control? _spare;
     private Action? _onEscape;
     private Action? _onEnter;
     private Action? _onRepeat;
@@ -250,6 +253,17 @@ public partial class Dialog : Control
         FitLater();
     }
 
+    /// <summary>For the open question: this part of its body leaves for good where the window would not fit below the bar at the top otherwise.</summary>
+    /// <param name="explanations">What the buttons say about themselves, in their order. That is how the player still learns what was in it.</param>
+    public void SpareFirst(Control part, params string[] explanations)
+    {
+        _spare = part;
+        foreach (((Button button, _), string explanation) in _choices.Zip(explanations))
+        {
+            button.TooltipText = explanation;
+        }
+    }
+
     /// <summary>For the open question: something else has made room for it, and comes back when it is answered or another one takes its place.</summary>
     public void PutBackAfterwards(Action putBack) => _putBack = putBack;
 
@@ -333,6 +347,7 @@ public partial class Dialog : Control
 
         _content.AddChild(_gap = new Control { MouseFilter = MouseFilterEnum.Ignore });
         _body = body;
+        _spare = null;
         _content.AddChild(body);
         _content.AddChild(_answers = new MarginContainer());
         AddAnswers(_answers, onEscape, choices);
@@ -444,7 +459,12 @@ public partial class Dialog : Control
         }
 
         float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;
-        float inside = (body is ScrollContainer ? body.GetChild<Control>(0) : body).GetCombinedMinimumSize().Y;
+        float inside = Inside();
+        if (_spare is { Visible: true } spare && others + inside > Size.Y - _top)
+        {
+            spare.Hide();
+            inside = Inside();
+        }
 
         // It only covers the bar at the top where nobody has to scroll then, or where too little of it would show otherwise.
         if (others + inside > Size.Y - _top && (others + inside <= Size.Y || Needed().Y > Size.Y - _top))
@@ -459,6 +479,8 @@ public partial class Dialog : Control
         }
 
         Place();
+
+        float Inside() => (body is ScrollContainer ? body.GetChild<Control>(0) : body).GetCombinedMinimumSize().Y;
 
         // Whatever can be scrolled needs no more than a few lines. All of the first screen should show, though.
         Vector2 Needed()

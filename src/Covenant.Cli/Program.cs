@@ -67,6 +67,9 @@ const string Usage = """
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
 
+    covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
+                                                 for a turn. The file stays as it is.
+
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
     pack in the folder "content", the open set first.
     """;
@@ -95,6 +98,7 @@ try
         ["scale", .. string[] rest] => Scale(rest),
         ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
+        ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
@@ -120,6 +124,21 @@ static int Validate(IReadOnlyList<string> packs)
     GameContent content = ContentLoader.Load(packs);
     int maps = MapFile.LoadAll(content, packs).Count;
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
+    return 0;
+}
+
+static int GoOnWith(string file, IReadOnlyList<string> packs)
+{
+    (_, Campaign campaign) = SaveFile.Load(file, ContentLoader.Load(packs));
+    int turn = campaign.State.Turn;
+    int player = campaign.State.ActivePlayer;
+    Console.WriteLine($"Loaded: turn {turn}, player {player + 1} of {campaign.State.Players.Count}, {campaign.State.Armies.Count} armies, {campaign.State.Sites.Count} places.");
+    while (campaign.State.Winner is null && (campaign.State.Turn == turn || campaign.State.ActivePlayer != player))
+    {
+        _ = campaign.IsHumanAttacked ? campaign.Execute(new FightAutomatically()).Events : CampaignAi.Step(campaign);
+    }
+
+    Console.WriteLine($"OK: it went on to turn {campaign.State.Turn}.");
     return 0;
 }
 

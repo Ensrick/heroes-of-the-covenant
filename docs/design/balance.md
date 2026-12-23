@@ -285,6 +285,26 @@ The computer weighs guards by the same strength, and in 60 games on each world i
 as before: 9.2 against 9.2 in the first ten turns on First Steps, 8.0 against 8.0 in random worlds, and 4.3 against 4.4
 there in the ten after that.
 
+All of this was measured before there were [critical hits](#critical-hits), captains who
+[choose whom they fight](#captains-who-choose) and the mixed guards of the [first fights](#first-fights). With them 800
+battles each still agree with the prices: ogres are worth 230, walking trees 232, cave trolls 244, marble guardians 243,
+giants 326 and fire giants 338. In whole armies the side that has one of them wins 46 to 53 of 100. Swings hit as many as
+before. These are the lairs as they are now, from 1,000 battles each:
+
+| Lair | Guards | Strength | First army, 910 gold | With three more squads, 1,405 gold |
+|---|---|---|---|---|
+| Great Temple | 1 ogre, 1 goblin, 1 outlaw archer | 485 | wins always, 57 | always, 84 |
+| Ogre den | 2 ogres, 1 goblin | 620 | 88%, 20 | always, 68 |
+| Ogre den | 1 ogre, 1 goblin, 2 outlaw archers | 585 | always, 51 | always, 80 |
+| Ogre den | 1 ogre, 2 goblins, 1 outlaw archer | 635 | always, 42 | always, 77 |
+| Troll cave | 1 cave troll, 1 goblin, 2 outlaw archers | 605 | always, 45 | always, 78 |
+| Troll cave | 1 cave troll, 2 goblins, 1 outlaw archer | 655 | 99%, 37 | always, 75 |
+| Troll cave | 1 cave troll, 3 wolves | 600 | always, 40 | always, 79 |
+| Giants' ring | 2 giants, 1 ogre | 865 | never, -56 | always, 35 |
+| Giants' ring | 1 giant, 3 boars | 975 | 1%, -56 | always, 47 |
+| Sunken crypt | 3 restless dead, 2 cave trolls | 840 | never, -29 | always, 51 |
+| Sunken crypt | 2 ghosts, 1 restless dead, 1 cave troll | 835 | 24%, -14 | always, 65 |
+
 ## Cultures and races
 
 What a [culture](factions.md#culture) and a second and third pick of a [race](factions.md#race) change has no price. So
@@ -1287,11 +1307,12 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 192, 101, 107 | 255, 62, 83 | 28 |
-| Normal | 43, 334, 23 | 80, 281, 39 | 22 |
-| Hard | 18, 380, 2 | 21, 373, 6 | 20 |
+| Easy | 197, 105, 98 | 230, 92, 78 | 28 |
+| Normal | 33, 353, 14 | 43, 349, 8 | 20 |
+| Hard | 11, 388, 1 | 17, 379, 4 | 17 |
 
-Right before the guards of the [first fights](#first-fights) and [critical hits](#critical-hits) it was this:
+Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
+[choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
 
 | Level | careful: won, lost, open | bold: won, lost, open |
 |---|---|---|
@@ -1299,19 +1320,21 @@ Right before the guards of the [first fights](#first-fights) and [critical hits]
 | Normal | 71, 301, 28 | 91, 276, 33 |
 | Hard | 26, 369, 5 | 31, 366, 3 |
 
-So the easy level stays as it should be, with a quarter of the games lost, and the bold one even does better there. On the
-normal level the careful one wins only 43 games instead of 71, which is more than chance does. One reason is that they
-only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now, so it has
-to wait for the first recruits. With `beginner 400 wild=60 income=4000,rivalOdds=14000 income=10000` they attack guards up
-to 60%, so the temple at once. Then the careful one wins 211 games on the easy level and loses only 71, and on the normal
-one it wins 57. The bold one wins 258 and 67. So waiting is no help: whoever follows their captains to the temple in the
-first turns does better.
+All of these together made the game harder for beginners. With 40% the careful one won only 127 games on the easy level
+now and lost 202, and the bold one 151 and 183. With 25% they lose 58 and 51. So places pay a rival 30% there, and the
+careful one loses a quarter of the games again. On the normal level the careful one wins only 33 games instead of 71,
+and the bold one 43 instead of 91. That is where somebody has to play better than these rules do.
+
+One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
+worth a little more now, so it has to wait for the first recruits. Before captains chose whom they fight, it won 211 games
+on the easy level and lost only 71 if it attacked guards up to 60%, so the temple at once, instead of 192 and 101. So
+waiting is no help: whoever follows their captains to the temple in the first turns does better.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
-they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
-both they lost 193, and with half of the income 108. Then rivals learned to
-[fill their army first](#the-computer-player), and with half of the income they won 165 again. So places pay a rival 40%
-of what they pay a human there. In 600 other worlds the careful one loses 147 games with that and the bold one 110.
+they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With both
+they lost 193, and with half of the income 108. Then rivals learned to [fill their army first](#the-computer-player),
+and with half of the income they won 165 again. So places paid a rival 40% of what they pay a human there, until
+December 2026. In 600 other worlds the careful one loses 147 games with that and the bold one 110.
 
 ## A broken army
 
