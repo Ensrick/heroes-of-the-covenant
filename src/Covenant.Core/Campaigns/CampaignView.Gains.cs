@@ -48,6 +48,10 @@ public partial class CampaignView
     /// <summary>Whether another town of the same owner has a building. Then whatever it does for the whole realm is there already, and does not count twice.</summary>
     public bool StandsElsewhere(Site town, BuildingDef building) =>
         State.Sites.Exists(site => site != town && site.Owner == town.Owner && site.Buildings.Contains(building.Id));
+
+    /// <summary>Whether another town of the same owner is building it. Then it is not worth paying twice for what the whole realm gets.</summary>
+    public bool IsUnderWayElsewhere(Site town, BuildingDef building) =>
+        State.Sites.Exists(site => site != town && site.Owner == town.Owner && site.UnderWay.Exists(work => work.Building == building.Id));
 }
 
 /// <summary>What one more building would change for the owner of its town.</summary>

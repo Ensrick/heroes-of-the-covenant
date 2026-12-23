@@ -26,12 +26,15 @@ public partial class CampaignView
     /// has sent there. A village keeps a few more, or all of them while it is to grow. Nobody goes from a town whose people join
     /// nobody.
     /// </summary>
-    public int FreeToGoFrom(Site site)
+    public int FreeToGoFrom(Site site) => FreeToGoFrom(site, IdleAt(site));
+
+    /// <param name="idle">How many of its followers have nothing to do.</param>
+    private int FreeToGoFrom(Site site, int idle)
     {
         PlaceKind kind = PlaceOf(site).Kind;
         return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone
             || (kind == PlaceKind.Town && AttitudeAt(site, site.Owner) == Attitude.Hostile) ? 0
-            : Math.Max(0, Math.Min(site.Followers - site.Settled, IdleAt(site)) - (kind == PlaceKind.Village ? Content.Rules.Followers.VillageKeeps : 0));
+            : Math.Max(0, Math.Min(site.Followers - site.Settled, idle) - (kind == PlaceKind.Village ? Content.Rules.Followers.VillageKeeps : 0));
     }
 
     /// <summary>
