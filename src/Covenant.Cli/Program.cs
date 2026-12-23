@@ -49,6 +49,8 @@ const string Usage = """
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against"), what riders are worth who ride in circles before them
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
+    covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
+                                                 look for guards whom they can beat, and everybody in whole games.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -77,6 +79,7 @@ try
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
+        ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         _ => Fail(Usage),
     };
@@ -392,6 +395,12 @@ static int TestCaptains(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int Learn(string[] options)
+{
+    new LearningReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

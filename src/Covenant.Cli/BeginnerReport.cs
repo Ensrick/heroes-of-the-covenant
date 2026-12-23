@@ -19,7 +19,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    private static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), new("bold", Wild: 62, Places: 88, Armies: 95)];
+    internal static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), new("bold", Wild: 62, Places: 88, Armies: 95)];
 
     /// <param name="Winner">Null while nobody has won by the last turn.</param>
     /// <param name="FirstAttack">The first turn on which the computer attacked the beginner, or null.</param>
