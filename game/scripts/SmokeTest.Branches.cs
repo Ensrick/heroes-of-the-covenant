@@ -97,6 +97,9 @@ internal sealed partial class SmokeTest
         Check(army.All(figure => figure.GetChild<Portrait>(0).Person.Look is { Skin: "b9b9a8", Hair: "1c1c1c" }), "and they have the colours of their faith");
         await RestMouseOn(army[0]);
         await Photograph($"{size}people-of-a-faith");
+
+        // Away from the figure, or its explanation would lie over whatever comes next.
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         if (size.Length == 0)
         {
             Window window = main.GetTree().Root;
