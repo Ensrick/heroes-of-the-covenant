@@ -407,7 +407,9 @@ public sealed class TravellerTests : IDisposable
     [InlineData(true)]
     public void Travellers_set_out_even_while_the_next_player_has_no_settlement(bool hasOneAgain)
     {
-        Campaign campaign = Start();
+        // Chance gives them more time than the way across this map takes, wherever they turn.
+        TravellerRules slow = Rules with { RoamLeast = 4, RoamMost = 10 };
+        Campaign campaign = Map().StartCampaign(Content with { Rules = Content.Rules with { Travellers = slow } }, seed: 1, humanStart: 0);
         PlayUntil(campaign, Rules.First);
         Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
         east.Owner = 0;
@@ -417,7 +419,7 @@ public sealed class TravellerTests : IDisposable
         Assert.All(leaving, traveller =>
         {
             Assert.NotNull(traveller.Goal);
-            Assert.InRange(traveller.Until, campaign.State.Turn + Rules.RoamLeast, campaign.State.Turn + Rules.RoamMost);
+            Assert.InRange(traveller.Until, campaign.State.Turn + slow.RoamLeast, campaign.State.Turn + slow.RoamMost);
         });
 
         int[] due = [.. leaving.Select(traveller => traveller.Until)];

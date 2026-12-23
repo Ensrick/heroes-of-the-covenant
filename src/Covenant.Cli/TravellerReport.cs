@@ -59,19 +59,26 @@ internal sealed class TravellerReport(GameContent content, int games)
 
     /// <param name="Winner">Null while nobody has won by the last turn.</param>
     /// <param name="Beginner">Who plays by simple rules of thumb instead of like a computer player, or null.</param>
-    private sealed record Game(int? Winner, int End, int? Beginner, List<Note> Notes);
+    /// <param name="Shift">By how many places in the turn order the peoples have moved.</param>
+    private sealed record Game(int? Winner, int End, int? Beginner, int Shift, List<Note> Notes);
 
-    /// <param name="options">"players=2" or "players=4", "only=computers" or "only=beginner", and for every other row numbers of the travellers that differ, like "stay=5,roamMost=6".</param>
+    /// <param name="options">
+    /// "players=2" or "players=4", "only=computers" or "only=beginner", "swap" to let the same peoples play every world once in every
+    /// place of the turn order, and for every other row numbers of the travellers that differ, like "stay=5,roamMost=6".
+    /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         const string Players = "players=";
         const string Only = "only=";
+        const string Swap = "swap";
+        bool areSwapped = options.Contains(Swap);
         Stopwatch watch = Stopwatch.StartNew();
         int[] worlds = [.. options.Where(option => option.StartsWith(Players, StringComparison.Ordinal)).Select(option => int.Parse(option[Players.Length..]))];
         string? only = options.FirstOrDefault(option => option.StartsWith(Only, StringComparison.Ordinal))?[Only.Length..];
-        string[] changes = [.. options.Where(option => !option.StartsWith(Players, StringComparison.Ordinal) && !option.StartsWith(Only, StringComparison.Ordinal))];
+        string[] changes = [.. options.Where(option => !option.StartsWith(Players, StringComparison.Ordinal) && !option.StartsWith(Only, StringComparison.Ordinal) && option != Swap)];
         Console.WriteLine($"{games} random worlds for every row. Numbers with a slash between them are for the players in the order in which they move.");
         Console.WriteLine("\"Band\" is the share of their turns that players began with squads for hire at a place of theirs, \"nearby\" with mercenaries in sight on the road, no farther than a march from an army, and \"merchant\" with one at a place.");
+        Console.WriteLine(areSwapped ? "Every world is played once for every place in the turn order, with the peoples moved on by one each time." : "Without \"swap\", the first players always lead the ready-made factions, so what looks like the turn order can also be the people.");
         Console.WriteLine("All other numbers are for one player and one game. The beginner plays by simple rules of thumb, like a person, and moves first, second and so on in turn.");
         foreach (string change in changes.DefaultIfEmpty(string.Empty))
         {
@@ -81,7 +88,9 @@ internal sealed class TravellerReport(GameContent content, int games)
                 foreach (bool hasBeginner in ((bool[])[false, true]).Where(hasBeginner => only is null || only == (hasBeginner ? "beginner" : "computers")))
                 {
                     Game[] played = new Game[games];
-                    Parallel.For(0, games, Threads, game => played[game] = Play(rules, players, (ulong)game, hasBeginner ? game % players : null));
+                    Parallel.For(0, games, Threads, game => played[game] = areSwapped
+                        ? Play(rules, players, (ulong)(game / players), game % players, hasBeginner ? game / players % players : null)
+                        : Play(rules, players, (ulong)game, shift: 0, hasBeginner ? game % players : null));
                     Console.WriteLine();
                     Console.WriteLine($"{players} players, {(hasBeginner ? "one of them a beginner" : "all of them computers")}{(change.Length == 0 ? string.Empty : $", {change}")}");
                     foreach (int turn in Turns)
@@ -120,6 +129,11 @@ internal sealed class TravellerReport(GameContent content, int games)
             + $"Travellers spend {stays * 100 / Math.Max(1, stays + walks):F0}% of their time at places, {stays / visits:F1} turns at each, with {walks / visits:F1} on the road between two. "
             + $"Where they come live {followers[followers.Length / 10]}, {followers[followers.Length / 2]}, {followers[followers.Length * 9 / 10]} followers.");
         PrintRow("everybody", [.. Enumerable.Range(0, players).Select(player => (Func<Game, int, bool>)((_, mover) => mover == player))]);
+        if (played.Any(game => game.Shift > 0))
+        {
+            PrintRow("by people", [.. Enumerable.Range(0, players).Select(people => (Func<Game, int, bool>)((game, mover) => (mover + game.Shift) % players == people))]);
+        }
+
         if (played[0].Beginner is not null)
         {
             PrintRow("beginner/others", [(game, mover) => mover == game.Beginner, (game, mover) => mover != game.Beginner]);
@@ -144,9 +158,10 @@ internal sealed class TravellerReport(GameContent content, int games)
         static double Sum(Note[] notes, What what) => notes.Where(note => note.What == what).Sum(note => what == What.Visit ? 1.0 : note.Value);
     }
 
-    private static Game Play(GameContent content, int players, ulong seed, int? beginner)
+    private static Game Play(GameContent content, int players, ulong seed, int shift, int? beginner)
     {
-        IReadOnlyList<FactionDef> factions = Factions.ForGame(content, players, seed);
+        IReadOnlyList<FactionDef> peoples = Factions.ForGame(content, players, seed);
+        FactionDef[] factions = [.. peoples.Skip(shift), .. peoples.Take(shift)];
         Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players), factions), seed).StartCampaign(content, seed, beginner);
         CampaignState state = campaign.State;
         List<Note> notes = [];
@@ -182,7 +197,7 @@ internal sealed class TravellerReport(GameContent content, int games)
             }
         }
 
-        return new Game(state.Winner, state.Turn, beginner, notes);
+        return new Game(state.Winner, state.Turn, beginner, shift, notes);
 
         void Watch(IEnumerable<CampaignEvent> events) => notes.AddRange(events.Select(happened => happened switch
         {
