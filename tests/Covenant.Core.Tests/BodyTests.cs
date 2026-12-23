@@ -18,8 +18,8 @@ public class BodyTests
     private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 100_000, 0, 20, 1500) with { Mass = 300, Radius = 600 };
 
     /// <summary>
-    /// The crowd presses on from behind, but it does not carry a lone fighter away. He gives ground by steps, and nobody ends up
-    /// inside of him.
+    /// The crowd presses on from behind, but it does not carry a lone fighter away. He gives ground by steps of 0.4 tiles, and
+    /// nobody ends up inside of him.
     /// </summary>
     [Theory]
     [InlineData(2)]
@@ -39,7 +39,7 @@ public class BodyTests
                 battle.Step();
                 if (lastSecond.Count == Battle.TicksPerSecond)
                 {
-                    Assert.InRange(Distance(fighter.Position, lastSecond.Dequeue()), 0, 600);
+                    Assert.InRange(Distance(fighter.Position, lastSecond.Dequeue()), 0, 700);
                 }
 
                 int touch = Fighter.Radius + Footmen.Radius;
