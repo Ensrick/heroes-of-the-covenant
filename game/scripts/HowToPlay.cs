@@ -20,7 +20,7 @@ internal static class HowToPlay
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
         ("Followers", "More places bring more followers to your villages. They work, guard and become recruits."),
         ("Champions", "You choose a skill for them with every level. Of each, only the best in an army counts."),
-        ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click to send them. They fight whoever is in their way. Space stops the time. Everybody on the field learns from it: the fewer, the faster, but many learn more together."),
+        ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click to send them. They fight whoever is in their way. Space stops the time. Everybody on the field learns: the fewer, the faster, but many learn more together."),
     ];
 
     /// <summary>All of it below each other, which can be scrolled if the screen is too small.</summary>
