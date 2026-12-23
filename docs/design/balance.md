@@ -193,9 +193,10 @@ player sees it before a battle. **Provisional**:
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
   mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
   larger and the great one 126, 168 and 210. That is close to what the [spells](#spells) of a champion are worth.
-- An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer somebody
-  lives with more armour, because prices are the root of both together. The War Banner makes its army 5% stronger and the
-  Enchanted Armour its bearer about 20%. The Mana Crystal counts as mana. What only helps on the march counts nothing.
+- An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
+  somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
+  The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
+  mana. What only helps on the march counts nothing.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
@@ -215,8 +216,9 @@ Close pairs are those in which nobody is more than 1.3 times as strong:
 | the same with 0.9 gold | 5% | 26% | 67% | 91% | 86.7% | 77.4% |
 | only level and wounds, if nobody had any mana or artifacts | 3% | 20% | 66% | 94% | 87.6% | 80.0% |
 
-Before, whoever had more magic won half of the battles in which they looked weaker. Now the number says as much about
-armies with mana as it always did about those without.
+Before, whoever had more magic won half of the battles in which they looked up to 15% weaker. Now the number says as much
+about armies with mana as it always did about those without. It also helps the computer to choose its fights: of 600 games
+(`opponents 300 mana=0`), whoever left out the mana won 216 and lost 274.
 
 It says nothing about which troops beat which. It also leaves out cultures and races. They make a usual army 2 to 5%
 better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more than 10%
@@ -458,8 +460,8 @@ Most of those that are left are for places in which a single squad stands guard.
 dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 ```
 
-lets somebody play against one computer player who follows simple rules, as a beginner might, and lets captains lead
-every battle. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
+lets somebody who follows simple rules, as a beginner might, play against one computer player. Captains lead all of
+their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
 one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks guards
 of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places of
 rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds for
@@ -472,15 +474,22 @@ each row, up to turn 60:
 | Hard | 18, 370, 12 | 28, 366, 6 | 23 |
 
 A careful beginner should lose no more than a third of the games on the easy level. With 70% of the income for the rival
-it was 155 of 400, so it is 65% now, and in 600 other random worlds the careful one lost 178 then, or 30%.
+they lost 155 of 400, so it is 65% now. That was chosen in these worlds, so it was tried in 600 others too:
+`beginner 600 from=1000`. There the careful one lost 178 on the easy level, or 30%.
 
 ## A broken army
 
-A rival who loses at least half of a great army within one turn seldom comes back, because it goes on buying buildings.
-So while its leading army is smaller than six squads, after turn 15, squads come first. The bold beginner played 600
-other random worlds on the easy level. Those who had lost such an army, with ten turns left:
+A rival who loses at least half of a great army within one turn seldom comes back. One reason is that it goes on buying
+buildings. So while its leading army is smaller than six squads, after turn 15, squads come first.
 
-| | came back with an attack in force | the leading army ten turns later | the beginner won and lost |
+```
+dotnet run --project src/Covenant.Cli -c Release -- beginner 600 from=1000 income=6500,rivalOdds=14000,rearm=0 income=6500,rivalOdds=14000
+```
+
+lets the beginners play 600 other random worlds on the easy level, without the rule and with it. These are the rivals of
+the bold one who had lost such an army, with ten turns left:
+
+| | came back with an attack in force | what the leading army was worth ten turns later | the beginner won and lost |
 |---|---|---|---|
 | without the rule | 51 of 143, 36% | 725 | 248 and 140 |
 | with it | 66 of 162, 41% | 822 | 249 and 137 |
@@ -488,7 +497,7 @@ other random worlds on the easy level. Those who had lost such an army, with ten
 That is a small step, and both differences could still be luck, though 400 other games said much the same, 37% and 42%.
 Between two computer players on the normal level it does not show: of 600 games, 60% came back with the rule and 69%
 without it, but two players with the same rules came out just as far apart, at 59% and 69%. Whoever had the rule won 257
-of those games and lost 230, so it costs nothing.
+of those games and lost 230, so there is no sign that it costs anything.
 
 Eleven other rules were tried in 200 to 600 games each: more squads, earlier, first going to meet the others, waiting at
 home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it

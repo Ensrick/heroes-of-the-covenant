@@ -389,10 +389,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
   Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
-  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it take
-  whatever nobody defends, gather in its town with the most fame, and set out as an army of their own once they are
-  three. While its leading army is full, nobody joins at a place where an artifact lies, because they would stand in its
-  way.
+  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it, or
+  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
+  once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
+  would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
