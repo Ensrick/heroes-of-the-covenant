@@ -47,7 +47,7 @@ Seconds from the first blow to the end, on average of 24 battles that the comput
 
 | Battle | Before, at 2x | Now, at 1x |
 |---|---|---|
-| The starting army against the guards of its temple | 6 | 17 |
+| The starting army against the guards that its temple had then | 6 | 17 |
 | Two starting armies | 31 | 83 |
 | Eight squads against eight, all types of troops | 25 | 64 |
 | Twelve against twelve | 31 | 74 |
@@ -429,7 +429,7 @@ aims, and tests hold the first three (`FirstFightTests`):
 
 - The guards of a Great Temple are worth about half of the first army, 40 to 62%. Captains win there in at least nine of
   ten battles, but lose 15 to 35% of the strength of the army. That is always about the same: in nine of ten battles less
-  than 1.8 times the average.
+  than 1.6 times the average.
 - Somebody without any care loses at least half as much again there, and at least 35%. That is whoever sends their
   champion ahead and every squad at whoever is closest, and casts no spell.
 - Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
@@ -464,8 +464,48 @@ ten stays below and one in ten goes beyond:
 - What the guards are worth says little about how hard they are. Mixed ones take away far more from whoever just runs at
   them: an ogre with two goblins and archers beats two careless armies of three, and costs captains 44%. A troll with
   three wolves is worth more, and costs captains 34% and the careless 57%.
+- The hardest are a troll, a goblin and two groups of archers, in a cave of the third tier. Captains win there in 99 of
+  100 battles and lose 42%. The careless win only 30.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
-  temples hardly any, instead of one in ten battles.
+  temples hardly any, instead of one in ten battles. In the third tier it is a mistake. At that last cave they win only 79
+  of 100 battles, and in 15 their lord falls.
+
+### What lies around a start
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
+```
+
+lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
+even in the worst battle that captains play ahead 70% of the army is left. One to seven cost more, and at most two would
+be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
+
+| People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
+|---|---|---|---|---|
+| Chaos, Norse humans | 27% | 46% | 43%, 99% | 74%, 68% |
+| Order, medieval humans | 25% | 44% | 44%, 98% | 72%, 78% |
+| Air, Celtic dwarves | 26% | 45% | 48%, 98% | 78%, 75% |
+| Death, medieval elves | 20% | 43% | 33%, 100% | 67%, 84% |
+| Earth, Norse humans | 22% | 44% | 37%, 100% | 70%, 78% |
+
+So nobody is stuck, and no people suffers much more than the others. Before, the temple cost captains 13 to 16% and the
+careless 21 to 23%.
+
+Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns, 300 games in random worlds
+each. This is how strong all of their armies are, and the one of the computer player beside them:
+
+| | turn 5, before and now | turn 10 | turn 20 |
+|---|---|---|---|
+| captains lead | 1395, 1356 | 1842, 1827 | 2611, 2334 |
+| nobody takes care | 1203, 1079 | 1658, 1478 | 1987, 1786 |
+| the computer player | 1478, 1441 | 2075, 2052 | 2689, 2702 |
+
+- Without care an army is a fifth smaller now after five turns instead of a seventh, and it stays behind.
+- Computer players grow as they did. But in 9 of 100 worlds one of two had not taken its own temple by turn 25, instead
+  of in 3. It takes whatever is closest first, and comes back late.
+- None of these places ever ended the lord of the beginner. The rival did, on average on turn 16. If captains lead, that
+  happened in 26% of the games in random worlds, and before in 17%.
 
 ## Critical hits
 
@@ -866,9 +906,12 @@ Right before the guards of the [first fights](#first-fights) and [critical hits]
 | Hard | 26, 369, 5 | 31, 366, 3 |
 
 So the easy level stays as it should be, with a quarter of the games lost, and the bold one even does better there. On the
-normal level the careful one wins only 43 games instead of 71, which is more than chance does. One reason is probably
-that they only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now,
-so it has to wait for the first recruits.
+normal level the careful one wins only 43 games instead of 71, which is more than chance does. One reason is that they
+only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now, so it has
+to wait for the first recruits. With `beginner 400 wild=60 income=4000,rivalOdds=14000 income=10000` they attack guards up
+to 60%, so the temple at once. Then the careful one wins 211 games on the easy level and loses only 71, and on the normal
+one it wins 57. The bold one wins 258 and 67. So waiting is no help: whoever follows their captains to the temple in the
+first turns does better.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With

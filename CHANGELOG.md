@@ -210,7 +210,8 @@ and maps carry their own format versions.
   instead of 175%, and everybody sees the damage in gold above the victim and hears a louder blow. All other hits
   do a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
   Units of a content pack can say `criticalChance`. Without it they have the usual 5%, and their hits do 6% more on
-  average than before, unless their attacks are lowered, too.
+  average than before, unless their attacks are lowered, too. Charges and spells are no longer critical, so theirs do
+  4% less, unless they are raised.
 - The first fights are a threat. The guards of a Great Temple and of the lairs of the second tier are mixed now, like a
   ghost with skeletons or an ogre with goblins and archers, and worth about half of the army that you begin with. Your
   captains still win there and lose a quarter of their strength, but whoever runs at them without a plan loses twice as
