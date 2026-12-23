@@ -102,7 +102,8 @@ internal sealed partial class SmokeTest
         session.RenewView();
         await Choose("Both hands");
         Squad chosen = session.Truth.FindSquad(infantry)!;
-        Check(ButtonNamed("Both hands").ButtonPressed && NamedInDialog(chosen).Text.Contains("\nboth hands, any weapon", StringComparison.Ordinal), $"infantry can change how it fights, not only \"{NamedInDialog(chosen).Text}\"");
+        Check(ButtonNamed("Both hands").ButtonPressed && NamedInDialog(chosen).Text.Contains("\nboth hands, weapon by lot", StringComparison.Ordinal), $"infantry can change how it fights, not only \"{NamedInDialog(chosen).Text}\"");
+        Check(chosen.Kit is { Grip: Grip.Shield } && NamedInDialog(chosen).GetChildren().OfType<Portrait>().Single().Person.Look is { Great: true, Shield: ShieldShape.None }, "and its figure shows it, although it still has its shields");
         await ScrollTo(NamedInDialog(chosen));
         await RestMouseOn(NamedInDialog(chosen));
         Check(NamedInDialog(chosen).TooltipText.Contains("Which weapons they get is drawn by lot, from ", StringComparison.Ordinal), $"it says from what they draw, not \"{NamedInDialog(chosen).TooltipText}\"");

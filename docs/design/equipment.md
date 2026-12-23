@@ -201,7 +201,8 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 - A set costs 25 gold for every step: 25, 50 or 75. For heavy cavalry and heavy infantry that is less than smiths would
   ask, for rangers and light cavalry it is about the same, and for everybody else it is dearer.
 - Only an army that stands at the place can buy one, because somebody has to take it along. The window says who that is
-  before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). From then on it is one.
+  before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). It also names the weapons
+  that infantry would get, because riders and archers keep the kind that they have. Once bought, it is such a set.
   They put it on when the turn ends, and until then the player can give it to others. Nobody has to stay for it.
 - Without an army there, or when nobody in it would be better off, the window says so and nobody can buy.
 - Only the owner of the place knows what a merchant sells.

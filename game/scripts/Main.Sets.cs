@@ -75,10 +75,14 @@ public partial class Main
         {
             UnitDef? taker = offer.Taker is { } squad ? content.Units[squad.Unit] : null;
             bool isTooDear = offer.Refusal is null && offer.Price > campaign.State.Players[player].Gold;
-            string things = $"{Capitalized(KitText.NameOf(offer.Set))}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
+
+            // Only infantry fights with these weapons, or with what its race has instead. Riders and archers keep the kind that they have.
+            string things = KitText.NameOf(taker is { Arms.Hands: true } ? content.Fit(offer.Set, taker)! : offer.Set);
+            string what = taker is { Arms.Hands: false } ? $"for your {taker.Name}, or {things} for infantry"
+                : $"{things}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
             string about = $"{SetPicker.TitleFor(offer.Set.Craft)}, for a whole squad.\n";
             return new Choice(
-                $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(things, Letters)}",
+                $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(Capitalized(what), Letters)}",
                 offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
                     : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
