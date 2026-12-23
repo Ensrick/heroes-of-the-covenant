@@ -215,6 +215,8 @@ and maps carry their own format versions.
   find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
 - Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
+- Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
+  one folder, and a build that started could delete files of another one that ran.
 
 ### Added
 
