@@ -216,13 +216,13 @@ and maps carry their own format versions.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
 - The computer chooses better whom it fights. It no longer runs after riders whom it cannot catch, and goes for squads
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
-  riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
-  squads when you leave them to "Automatic".
+  riders are near them. Mounted archers only ride away from those who come for them. Not all captains fight alike, so
+  the next battle may go differently. The same holds for your squads when you leave them to "Automatic".
 - Prices follow how much squads are worth against captains who choose. Whoever is tough and slow is left for last now,
-  so walking trees, ogres, cave trolls and marble guardians cost less, and lions, fire hounds, wolves, giants and living
-  armour a little less. Light cavalry, heavy infantry, goblins, wolf riders and water horses cost a little more. All
-  spells keep their mana, and many of them do more or less for it: Bind takes a tenth of the damage of a squad instead
-  of more than half.
+  so walking trees, ogres, cave trolls and marble guardians cost less, and lions, fire hounds, wolves, giants, skeletons
+  and living armour a little less. Light cavalry, heavy infantry, goblins, wolf riders and water horses cost a little
+  more. All spells keep their mana, and many of them do more or less for it: Bind takes a tenth of the damage of a squad
+  instead of more than half.
 
 ### Added
 
