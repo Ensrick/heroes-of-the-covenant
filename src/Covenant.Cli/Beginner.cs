@@ -61,7 +61,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         {
             if (!IsOver && campaign.FindArmy(other) is { } army && Leading() is { } leader && army != leader && CampaignView.MovementLeft(army.Squads) > 0)
             {
-                if (leader.Squads.Count + army.Squads.Count <= Content.Rules.ArmyMaximumSquads)
+                if (leader.Squads.Count + army.Squads.Count <= Content.Rules.Opponent.FullArmy)
                 {
                     Do(new MoveArmy(army.Id, leader.Position));
                 }
@@ -160,7 +160,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         Player buyer = State.Players[player];
         foreach (Site site in Settlements.ToArray())
         {
-            foreach (Squad squad in campaign.MercenariesAt(site).Where(_ => campaign.CanGatherAt(site)).ToArray())
+            foreach (Squad squad in campaign.MercenariesAt(site).ToArray())
             {
                 if (campaign.WorthOf(squad) <= buyer.Gold && campaign.NetIncomeOnTheMarch(player, squad) >= 0)
                 {
@@ -192,7 +192,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         {
             // With gold to spare it feeds more than it earns.
             int least = buyer.Gold > 400 ? -12 : 0;
-            (Site Site, UnitDef Unit)[] offers = [.. Settlements.Where(site => campaign.RecruitsLeftAt(site) > 0 && campaign.CanGatherAt(site))
+            (Site Site, UnitDef Unit)[] offers = [.. Settlements.Where(site => campaign.RecruitsLeftAt(site) > 0)
                 .SelectMany(site => campaign.TroopsReadyAt(site), (site, unit) => (site, unit))
                 .Where(offer => campaign.PriceAt(offer.site, offer.unit) <= buyer.Gold && (offer.unit.Role != UnitRole.Champion || buyer.Lord is null)
                     && campaign.NetIncomeOnTheMarch(offer.site, offer.unit) >= least)];

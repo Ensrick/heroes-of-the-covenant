@@ -50,7 +50,7 @@ internal sealed partial class SmokeTest
         Check(main.World.Plates is [{ Size.X: < 400 }], $"and leaves room beside it: {string.Join(", ", main.World.Plates)}");
 
         // Even as many creatures as fit into a lair, and all that can be said about them, fit beside the largest text.
-        Arrange(session, () => far.Guards.AddRange(Enumerable.Range(0, session.Content.Rules.ArmyMaximumSquads - far.Guards.Count)
+        Arrange(session, () => far.Guards.AddRange(Enumerable.Range(0, session.Content.Rules.Opponent.FullArmy - far.Guards.Count)
             .Select(_ => Squad.Fresh(session.Content, campaign.State.TakeId(), far.Guards[0].Unit, level: 10)).ToArray()));
         campaign.State.Turn = 10 * days;
         session.RenewView();
@@ -62,7 +62,7 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
         await ClickOn(far.Position);
         await Photograph("large-lair");
-        Check(main.PlacePanel.Cards.Count() == session.Content.Rules.ArmyMaximumSquads && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
+        Check(main.PlacePanel.Cards.Count() == session.Content.Rules.Opponent.FullArmy && main.PlacePanel.Words.Contains("By now its guards are probably stronger.", StringComparison.Ordinal)
             && main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a full lair shows with the largest text, too, not {main.PlacePanel.Cards.Count()} squads and \"{main.PlacePanel.Words}\" at {main.PlacePanel.GetGlobalRect()}");
         await MoveMouse(main.World.ToScreen(far.Position), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);

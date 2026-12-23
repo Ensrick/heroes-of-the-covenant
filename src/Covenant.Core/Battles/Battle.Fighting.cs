@@ -75,17 +75,32 @@ public sealed partial class Battle
             }
         }
 
-        (int Figure, long Distance) best = (-1, long.MaxValue);
-        foreach (BattleSquad other in _squads)
+        // Whoever is found close by needs to look no farther. Otherwise they look twice as far, up to the end of their reach.
+        reach += squad.Unit.Radius;
+        long most = (long)reach + _widest;
+        long within = Math.Min(most, 2 * BattlePoint.Tile);
+        while (true)
         {
-            if (other.Side != squad.Side && other.IsActive)
+            (int found, long closest) = (-1, long.MaxValue);
+            foreach (int id in _grid.Near(from, within, 1 - squad.Side))
             {
-                (int Figure, long Distance) candidate = ClosestIn(other, from, reach + squad.Unit.Radius, before);
-                best = candidate.Distance < best.Distance ? candidate : best;
-            }
-        }
+                long distance = from.SquaredDistanceTo(before[id]);
+                long limit = reach + _squadOfFigure[id].Unit.Radius;
 
-        return best.Figure;
+                // Of two who are equally close, the first one in the list.
+                if (distance <= limit * limit && (distance < closest || (distance == closest && id < found)))
+                {
+                    (found, closest) = (id, distance);
+                }
+            }
+
+            if (within == most || (found >= 0 && closest <= within * within))
+            {
+                return found;
+            }
+
+            within = Math.Min(most, within * 2);
+        }
     }
 
     private static (int Figure, long Distance) ClosestIn(BattleSquad enemies, BattlePoint from, int reach, BattlePoint[] before)

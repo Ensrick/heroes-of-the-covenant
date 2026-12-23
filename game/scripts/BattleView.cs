@@ -67,6 +67,7 @@ public partial class BattleView : Node2D
     private readonly SquadBanners _banners;
     private readonly Captions _captions = new();
     private readonly FigureModel _model;
+    private readonly FigurePainters _painters = new();
 
     /// <summary>Only there if a content pack has pictures of somebody.</summary>
     private BattleSprites? _sprites;
@@ -724,7 +725,10 @@ public partial class BattleView : Node2D
         _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
         _effects.Pixel = 1 / _zoom;
         DrawOrders();
-        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+
+        // Whoever is close to its edge may still reach into the picture, but nobody is as large as this.
+        Rect2 seen = (_field.GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect()).Grow(5 * Ground.Unit);
+        foreach (BattleActor actor in _actors.Where(actor => IsInTheBattle(actor) && IsSeen(actor)))
         {
             DrawUnder(actor);
         }
@@ -733,11 +737,7 @@ public partial class BattleView : Node2D
 
         // The fallen lie flat, so everybody who stands covers them.
         InOrder(number => _actors[number].LiesDead);
-        foreach ((_, int number) in _order)
-        {
-            DrawFigure(_actors[number]);
-        }
-
+        DrawAll();
         InOrder(number => _actors[number].IsShown && !_actors[number].LiesDead);
         for (int rock = 0; rock < _rocks.Length; rock++)
         {
@@ -745,18 +745,7 @@ public partial class BattleView : Node2D
         }
 
         _order.Sort();
-        foreach ((_, int number) in _order)
-        {
-            if (number < 0)
-            {
-                DrawRock(_rocks[-1 - number]);
-            }
-            else
-            {
-                DrawFigure(_actors[number]);
-            }
-        }
-
+        DrawAll();
         _effects.DrawAbove();
         foreach (BattleActor actor in _actors.Where(actor => actor.Squad == Pointed && IsInTheBattle(actor)))
         {
@@ -767,12 +756,14 @@ public partial class BattleView : Node2D
 
         _brush.DrawOn(_field);
 
+        bool IsSeen(BattleActor actor) => seen.HasPoint(Ground.ToView(actor.At.X, actor.At.Y));
+
         void InOrder(Predicate<int> isWanted)
         {
             _order.Clear();
             for (int number = 0; number < _actors.Length; number++)
             {
-                if (isWanted(number))
+                if (isWanted(number) && IsSeen(_actors[number]))
                 {
                     _order.Add((_actors[number].At.X + _actors[number].At.Y, number));
                 }
@@ -782,7 +773,37 @@ public partial class BattleView : Node2D
         }
     }
 
-    private void DrawFigure(BattleActor actor)
+    /// <summary>Everybody in the order in which they cover each other, and the rocks among them.</summary>
+    private void DrawAll()
+    {
+        if (_sprites is null)
+        {
+            _brush.DrawOn(_field);
+            _brush.Clear();
+            _painters.Draw(_field, _order.Count, _model.Outline, (place, brush, model) => Draw(_order[place].Number, brush, model));
+            return;
+        }
+
+        // Pictures lie between what the brush paints, so everything has to be painted one after the other.
+        foreach ((_, int number) in _order)
+        {
+            Draw(number, _brush, _model);
+        }
+
+        void Draw(int number, Brush brush, FigureModel model)
+        {
+            if (number < 0)
+            {
+                DrawRock(brush, _rocks[-1 - number]);
+            }
+            else
+            {
+                DrawFigure(model, _actors[number]);
+            }
+        }
+    }
+
+    private void DrawFigure(FigureModel model, BattleActor actor)
     {
         Color color = ColorOf(actor.Squad);
         if (_sprites is not null && actor.Sprite is { } sprite)
@@ -796,7 +817,7 @@ public partial class BattleView : Node2D
             }
         }
 
-        _model.Draw(actor.Look, actor.Pose, actor.At, color);
+        model.Draw(actor.Look, actor.Pose, actor.At, color);
     }
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
@@ -848,21 +869,21 @@ public partial class BattleView : Node2D
         static Vector2 View(Vector2 tile) => Ground.ToView(tile.X, tile.Y);
     }
 
-    private void DrawRock(GridPoint cell)
+    private void DrawRock(Brush brush, GridPoint cell)
     {
         // Each one looks a little different, but always the same.
         int kind = ((cell.X * 7) + (cell.Y * 13)) % 5;
         Vector3 middle = new(cell.X + 0.5f, cell.Y + 0.5f, 0);
         Color color = Rock.Lerp(_land.Color, 0.12f).Darkened(0.05f * (kind % 3));
-        _brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
+        brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
         Stone(new Vector3(-0.12f, -0.1f, 0.2f), 0.32f, new Vector3(0.1f, 0.05f, 0.55f + (0.08f * kind)), 0.2f);
         Stone(new Vector3(0.2f, 0.12f, 0.12f), 0.22f, new Vector3(0.22f, 0.2f, 0.3f + (0.04f * kind)), 0.13f);
 
         void Stone(Vector3 low, float wide, Vector3 high, float narrow)
         {
             ReadOnlySpan<Ball> balls = [new Ball(middle + low, wide), new Ball(middle + high, narrow)];
-            _brush.Hull(balls, Colors.Black.Lerp(color, 0.25f), _model.Outline, 9, isFlat: true);
-            _brush.Hull(balls, color, 0, 9);
+            brush.Hull(balls, Colors.Black.Lerp(color, 0.25f), _model.Outline, 9, isFlat: true);
+            brush.Hull(balls, color, 0, 9);
         }
     }
 

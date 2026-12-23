@@ -40,7 +40,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
 
     private static bool HasRisen(Fighter fighter, SquadLeft now) => now.Figures > 0 && now.Level > fighter.Before.Level;
 
-    /// <summary>A row of cards below a heading.</summary>
+    /// <summary>Cards below a heading. Those of a large army scroll, so that both sides are in sight at once.</summary>
     public static VBoxContainer Show(string heading, IEnumerable<(SquadState State, string Hint)> squads)
     {
         GridContainer cards = new() { Columns = Columns };
@@ -51,9 +51,17 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
             cards.AddChild(card);
         }
 
+        Control list = cards;
+        if (CardRows.AreLong(cards.GetChildCount(), Columns))
+        {
+            ScrollContainer scroll = CardRows.Of(cards);
+            CardRows.Fit(scroll, cards.GetChildCount(), Columns, height: 72);
+            list = scroll;
+        }
+
         VBoxContainer side = new();
         side.AddChild(new Label { Text = heading, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        side.AddChild(cards);
+        side.AddChild(list);
         return side;
     }
 }

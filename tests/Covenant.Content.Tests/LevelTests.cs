@@ -37,7 +37,7 @@ public class LevelTests
         Assert.InRange(Appraiser.SquadsMatchedBy(Content.Rules, champion, level: 10, infantry, most: 7, battles: 20, seed: 1), 300, 600);
 
         UnitDef[] troops = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.Race == infantry.Race).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
-        UnitDef[] army = [.. troops, .. troops[..(Content.Rules.ArmyMaximumSquads - troops.Length)]];
+        UnitDef[] army = [.. troops, .. troops[..(12 - troops.Length)]];
         Assert.Equal(20, Duels.Play(Content.Rules, [Appraiser.AtLevel(Content.Rules, champion, 30)], army, battles: 20, seed: 1).Losses);
 
         // Not even with everything that Fighting can teach. A level that somebody can reach is enough to say that.

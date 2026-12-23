@@ -59,6 +59,7 @@ public sealed partial class Battle
         _seed = rng.Save().State;
         Arena = arena;
         _fieldsToEdges = [EdgeField(0), EdgeField(arena.Width - 1)];
+        _grid = new FigureGrid(arena.Width, arena.Height);
         Deploy(Attacker, attackers);
         Deploy(Defender, defenders);
         _stands = new bool[_figures.Count];
@@ -194,6 +195,7 @@ public sealed partial class Battle
             figure.IsBraced = IsReadyForCharge(figure);
         }
 
+        FillGrid(before);
         EndSpells();
 
         // Each choice rests only on where everybody was before, and on whom they fought then.

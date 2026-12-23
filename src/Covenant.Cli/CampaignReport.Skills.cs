@@ -137,14 +137,15 @@ internal sealed partial class CampaignReport
     private void PrintLoneChampions(UnitDef champion, UnitDef infantry)
     {
         const int Battles = 40;
+        const int Most = 12;
         GameRules rules = _content.Rules;
         int[] levels = [1, 3, 5, 10, 20, 30];
         foreach (SkillDef skill in Skills.Where(skill => skill.Bearer is not null))
         {
-            Console.WriteLine($"How many squads of {infantry.Name} of level 1 a single {champion.Name} is as strong as, from {Battles} battles each, without {skill.Name} and with the ranks 1 to {rules.Skills.OwnRanks}. An army has {rules.ArmyMaximumSquads}.");
+            Console.WriteLine($"How many squads of {infantry.Name} of level 1 a single {champion.Name} is as strong as, from {Battles} battles each, without {skill.Name} and with the ranks 1 to {rules.Skills.OwnRanks}. It looks no further than {Most}.");
             string[] rows = new string[levels.Length];
             Parallel.For(0, levels.Length, Threads, row => rows[row] = $"level {levels[row],-4}" + string.Concat(Enumerable.Range(0, rules.Skills.OwnRanks + 1)
-                .Select(rank => Appraiser.SquadsMatchedBy(rules, champion, levels[row], infantry, rules.ArmyMaximumSquads, Battles, seed: 1, [.. Enumerable.Repeat(skill.Bearer!, rank)]))
+                .Select(rank => Appraiser.SquadsMatchedBy(rules, champion, levels[row], infantry, Most, Battles, seed: 1, [.. Enumerable.Repeat(skill.Bearer!, rank)]))
                 .Select(hundredths => $"{hundredths / 100m,8:F1}")));
             Array.ForEach(rows, Console.WriteLine);
         }

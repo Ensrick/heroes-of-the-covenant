@@ -188,11 +188,20 @@ internal sealed class Brush
     {
         Vector2[] circle = Circles[MostCorners];
         int steps = Mathf.CeilToInt(Math.Clamp(part, 0, 1) * circle.Length);
-        for (int step = 0; step < steps; step++)
+        int last = 0;
+        for (int step = 0; step <= steps && steps > 0; step++)
         {
-            Vector2 from = circle[step];
-            Vector2 to = circle[(step + 1) % circle.Length];
-            Quad(On(from, inner), On(from, outer), On(to, outer), On(to, inner), color, color);
+            // Two pieces beside each other share two corners, because everybody in a battle has such rings.
+            Vector2 way = circle[step % circle.Length];
+            int next = Add(On(way, inner), color);
+            Add(On(way, outer), color);
+            if (step > 0)
+            {
+                Triangle(last, last + 1, next + 1);
+                Triangle(last, next + 1, next);
+            }
+
+            last = next;
         }
 
         Vector2 On(Vector2 way, float radius)

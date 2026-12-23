@@ -54,6 +54,9 @@ internal sealed class BattleTargets
     private readonly long[] _blows;
     private readonly int[] _whims;
 
+    /// <summary>For enemies of whom somebody has asked: whether others stand beside them.</summary>
+    private readonly Dictionary<BattleSquad, bool> _covers = [];
+
     /// <summary>For squads who look after shooters: whom they protect, and from whom.</summary>
     private readonly Dictionary<BattleSquad, (BattleSquad Protected, BattleSquad Riders)> _guards = [];
 
@@ -199,8 +202,17 @@ internal sealed class BattleTargets
     }
 
     /// <summary>Whether others who are free to fight stand beside a squad.</summary>
-    private bool HasCover(BattleSquad enemy) => Array.Exists(
-        _enemies, other => other != enemy && !_looks[other.Index].IsBusy && !_looks[other.Index].Shoots && other.Centre.SquaredDistanceTo(enemy.Centre) < (long)Beside * Beside);
+    private bool HasCover(BattleSquad enemy)
+    {
+        if (!_covers.TryGetValue(enemy, out bool isCovered))
+        {
+            BattlePoint centre = enemy.Centre;
+            isCovered = Array.Exists(_enemies, other => other != enemy && !_looks[other.Index].IsBusy && !_looks[other.Index].Shoots && other.Centre.SquaredDistanceTo(centre) < (long)Beside * Beside);
+            _covers[enemy] = isCovered;
+        }
+
+        return isCovered;
+    }
 
     /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
     private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>

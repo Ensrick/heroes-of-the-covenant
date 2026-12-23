@@ -37,8 +37,6 @@ public sealed record GameRules
     /// <summary>Nobody parries or dodges more often than this, in basis points.</summary>
     public required int MostAvoidance { get; init; }
 
-    public required int ArmyMaximumSquads { get; init; }
-
     /// <summary>Levels that a hero who stays in a town, in an army that stands there, gives to the recruits of their guild.</summary>
     public required int HeroTraining { get; init; }
 
@@ -216,7 +214,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="FavouredLots">How often a branch is in the draw for which the customs of its culture are made. Every other one is in it once.</param>
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
 /// <param name="Reserve">
-/// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
+/// Squads whom the leading army does not want any more gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
 /// <param name="SquadsFirst">
@@ -231,10 +229,14 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
+/// <param name="FullArmy">
+/// So many squads are enough for one army of a computer player. No other army joins it once it would have more, and the leading
+/// army has nothing left to wait for then. Whoever stands at a place that recruits somebody gets them all the same.
+/// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
-    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

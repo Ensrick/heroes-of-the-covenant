@@ -38,17 +38,11 @@ public sealed partial class Campaign
         return new SquadSpec(unit, lair.Guards.Max(squad => squad.Level));
     }
 
-    /// <summary>A captive joins the army that has won here, or forms a new one beside it. Without any room they go their own way, and nobody hears of them.</summary>
+    /// <summary>A captive joins the army that has won here.</summary>
     private void Free(SquadSpec captive, Site lair)
     {
-        Army? host = HostAt(lair);
-        if (GatheringPoint(lair, host) is not { } position)
-        {
-            return;
-        }
-
         Squad squad = Squad.Fresh(Content, State.TakeId(), captive.Unit, captive.Level);
-        Army army = Gather(lair, host, position, squad);
+        Army army = Gather(lair, squad);
         _events.Add(new CaptiveFreed(lair.Owner, lair.Id, army.Id, army.Position, squad.Id, squad.Unit, squad.Level));
     }
 }

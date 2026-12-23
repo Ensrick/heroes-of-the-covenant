@@ -254,6 +254,9 @@ and maps carry their own format versions.
   learn faster than many, but all together learn more, the more of them there are. A champion alone now learns less than
   half of what they did, and still more than twice as much as each of six squads. What the fallen would have learned is
   lost. The window after a battle says how many shared the experience, and each card what its squad got and still needs.
+- Armies have no largest size any more. What limits them is what their squads eat and cost. Recruits, mercenaries and
+  freed prisoners always join the army at their place, and two armies can always become one.
+- Large battles take the computer far less time.
 
 ### Added
 
@@ -488,6 +491,9 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- You arrange the order of your army: drag the card of a squad to another place, or right-click on it and click on the
+  place. A click with Shift leaves behind everybody up to the last squad that you clicked, or takes them along. Large
+  armies scroll, on the map, in windows and in battle, so that every card stays as large as it was.
 - Temples consecrate weapons and armour of an army that stands at their place: a town temple up to +1, shrines up to +2
   and magic workshops up to +3. With each step weapons do 2% more damage of each element of the faith, and spells hurt the
   squad 5% less. The button Equip asks smiths and temple together, and one card says what both do for a squad. A second

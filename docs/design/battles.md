@@ -23,8 +23,8 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
-- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
-  once, see [Battlefields](#battlefields).
+- The player always stands at the bottom of the field, and places let only so many in at once, see
+  [Battlefields](#battlefields).
 
 **Provisional**
 
@@ -62,12 +62,13 @@
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
 - Every squad has a card, those of the player at the left of the orders and the others at the right. The cards are as
-  large as there is room, and many squads stand in two rows. With large text, when there is no room beside the orders,
-  they stand above them. A card shows how many are left, their health and mana, and for squads of the player a sign for
-  what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is pale. A click on a
-  card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks, and an aimed spell
-  can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the
-  other way round.
+  large as there is room, and many squads stand in two rows. Of a side with more than 16 squads as many are in sight,
+  those who can still fight first, and the wheel or a bar shows the others. With large text, when there is no room
+  beside the orders, they stand above them. A card shows how many are left, their health and mana, and for squads of the
+  player a sign for what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is
+  pale. A click on a card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks,
+  and an aimed spell can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad
+  on the field, and the other way round.
 - A right-click on the ground towards an enemy tells the selected squads to advance: they go there, fight whoever is
   closest on the way, and choose again all the time. Away from the enemy it tells them to walk, and then they fight
   nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
@@ -108,19 +109,24 @@
 
 ## Battlefields
 
+**Decided**
+
+- An army can be as large as its player can feed and pay.
+- The player arranges the order in which the squads of an army stand, see
+  [The world](world.md).
+
 **Decided, not built yet**
 
 - The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
   their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
   The enemy stands opposite.
 - Both armies begin close to each other, so that a battle begins soon.
-- An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
-  on the size of the armies.
+- In the open, everybody fights, and the size of the field depends on the size of the armies.
 - A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
   side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
   has the most, about 30.
 - When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
-  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+  of the field on its own side. They come in the order in which the army is arranged.
 
 **Provisional**
 
@@ -589,7 +595,8 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
   everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills, peoples and what
-  squads carry.
+  squads carry. With more than 60 squads on both sides together they play it five times, and with more than 120 three
+  times, because such a battle takes a computer longer. Everything below then holds for five or three instead of nine.
 - They know what the player knows, and no more. Guards are those that the player saw last, even if they have
   [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
   sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how

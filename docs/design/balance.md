@@ -58,6 +58,43 @@ Seconds from the first blow to the end, on average of 24 battles that the comput
 Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
 still loses nearly everybody, unless they [flee in time](#what-a-retreat-saves).
 
+## How long large battles take the computer
+
+An army has [no largest size](world.md). This report shows what that costs the computer on which the game runs:
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- armies 12 30 60 100
+```
+
+Two armies of any troops, with a champion for every ten squads, fight four times for each row, on one thread of a
+desktop computer that also had other things to do. Before, everybody looked at everybody else on the field to find out
+who is close. Now they only look at the tiles around them. Not a single battle ends in another way because of that: the
+report prints a fingerprint of all of them, and it stayed the same.
+
+| Squads on each side | people on the field | a battle, before | now | one step, before | now | longest step, now | a forecast, before | now |
+|---|---|---|---|---|---|---|---|---|
+| 12 | 89 | 0.10 s | 0.07 s | 0.08 ms | 0.06 ms | 2 ms | 0.7 s | 0.7 s |
+| 30 | 248 | 0.27 s | 0.12 s | 0.20 ms | 0.09 ms | 2 ms | 2.2 s | 1.0 s |
+| 60 | 485 | 0.70 s | 0.20 s | 0.75 ms | 0.21 ms | 4 ms | 6.0 s | 0.9 s |
+| 100 | 800 | 2.3 s | 0.55 s | 1.36 ms | 0.32 ms | 9 ms | 20 s | 1.5 s |
+
+- A battle makes 20 steps in a second, so even a hundred squads on each side take less than a hundredth of the time that
+  a computer has for them. Even the longest step fits between two pictures at 60 pictures in a second.
+- Forecasts for more than 60 squads [play fewer battles](battles.md#what-captains-expect). They run in the background,
+  and nobody waits for them.
+- The game also has to paint everybody. The self-test tells how long it needs to work out one picture in the thick of a
+  fight, without a graphics card. On the Windows computers of GitHub, in two runs, that is 7 and 8 ms with 30 squads on
+  each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
+  that work are the people themselves, so several threads paint them. How long a graphics card needs for them has not
+  been measured.
+- Computer players still want no more than twelve squads in their leading army, but squads who are hired where it stands
+  now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
+  end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
+  404 and 356 before.
+- A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
+  random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
+  [battlefields with few places](battles.md#battlefields) may change it again.
+
 ## Measured prices
 
 The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
@@ -382,8 +419,8 @@ in random worlds.
 Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
 [computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
 matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
-weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
-more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+weapons are one good use for gold among others. They are worth the most to a large army: if all of 12 squads have +1,
+that counts like half a squad more, but needs nothing every turn.
 
 ## Consecrated weapons
 
@@ -612,6 +649,10 @@ which is what they [warn of](battles.md#what-captains-expect):
   when it sees that they are.
 - The lord falls in 0.6% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
+- Fewer do little harm, which counts for [large armies](#how-long-large-battles-take-the-computer). In a later run of 60
+  games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
+  1.4% after 3. Of the defeats 0.5%, 1.2% and 3.6% were won. After 3 battles they only know victory, defeat and "it can
+  go either way".
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
 [counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because
@@ -1146,8 +1187,8 @@ none would be somewhat harder to beat, but all of them would look alike.
 Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
-Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
-that one, which called 3 to 4 creatures a game:
+Back then twelve were the most, and the computer still wants no more. Before, the computer drew lots between buildings
+and squads from the first turn on. 300 games in each world against that one, which called 3 to 4 creatures a game:
 
 | Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
 |---|---|---|---|
@@ -1420,9 +1461,9 @@ and 199, and 161 and 169.
 
 ## Known gaps
 
-- Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
-  squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
-  squads on turn 21, all their armies together, so a full army has hardly been put to the test.
+- An army has no largest size, and one of expensive squads is far stronger than one of as many cheap squads. The answer
+  is what they need every turn, about a twentieth of their price. Computer players have about eleven squads on turn 21,
+  all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it

@@ -62,8 +62,18 @@
   [temple](equipment.md#consecration) equip the army, or heal the wounded faster. Nothing happens there by itself, so it
   also says when nothing is left to do. It goes away with the next order. The list at the left tells which armies have
   come to a place by themselves at the end of the turn.
-- An army has at most 12 squads, and the slowest of them sets its pace. **Decided, not built yet**: there is no such
-  limit, see [Battlefields](battles.md#battlefields).
+- **Decided.** An army has no largest size. What limits it is what its squads eat and cost. The slowest of them sets its
+  pace.
+- **Decided.** The squads of an army have an order, which the player can change at any time in their turn, for nothing.
+  Whoever stands first comes first where not everybody finds room to [fight](battles.md#battlefields).
+- **Provisional.** Whoever joins an army stands at its end: recruits, other armies in their own order, and squads who come
+  back from an attack in vain. Computer players leave their armies in that order.
+- **Provisional.** To change the order, the player drags the card of a squad to another place in the panel of the army.
+  It takes the place of the card on which it is dropped, and the others make room at once. A right-click on a card and a
+  click on the place do the same. Whoever drops it anywhere else, clicks anywhere else or presses a key changes nothing.
+- **Provisional.** Wherever squads have cards, on the map and in the windows before and after a battle, two rows of them
+  are in sight, and the rest scrolls. So a hundred squads hide no more of the map than twelve, and their cards are as
+  large. A click with Shift leaves behind or takes along everybody up to the last squad that was clicked.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
@@ -123,7 +133,7 @@
   away.
 - Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
   the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
-- Armies join by moving onto each other, if there is room for everyone.
+- Armies join by moving onto each other.
 - Part of an army can march off and leave the others behind. That way a lord can stay at home, riders can hurry ahead,
   and armies can exchange squads. Each squad has its own movement, so changing armies never gives any back.
 - Two armies never stand on one tile, so nobody attacks from where a friend stands. Attackers go around their friends
@@ -194,9 +204,8 @@ ground costs 50 of them, and a diagonal one 71.
   - from how close even the best hidden army is seen, and after how many tiles the computer thinks again,
   - in random worlds, how much land there is for each player and each lair, how far places are apart, and how large
     woods, hills and lakes are.
-- One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees,
-  and a new army forms that far from a place where a full one stands. In reports there were about as many battles as
-  before.
+- One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees.
+  In reports there were about as many battles as before.
 
 ## Victory and defeat
 
@@ -353,7 +362,7 @@ much each is worth is told under [Balance](balance.md#skills).
 - Each town and village recruits one squad per turn for its price: one of the nine types, or a creature or outsider that
   follows the faction, as far as the [guilds](settlements.md#guilds) unlock them. A temple recruits one squad per turn
   too, but only magical creatures. [Captured towns](settlements.md#captured-towns) have their own people. The squad
-  joins the army at that place or forms a new one. If the army there is full, it forms the new one on the next tile.
+  joins the army at that place or forms a new one.
   Every squad and hero takes one of the [followers](settlements.md#followers) who live there, except magical creatures.
   A guard who joins the army there instead counts as that squad.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
@@ -361,7 +370,7 @@ much each is worth is told under [Balance](balance.md#skills).
   capital and at a temple, 3 in a smaller town and 2 in a village. Whoever starts in a capital finds two squads of light
   infantry and two of archers on guard there. Guards leave their place only to join an army there, so those who flee
   from a battle are gone.
-- An army at its own place and the garrison there fight side by side, even if that is more than twelve squads.
+- An army at its own place and the garrison there fight side by side.
 - Nobody pays or earns in the first turn, so whoever moves first gets no gold for it.
 
 CI plays games in which the villages of one side pay nothing, and games in which one side has no villages at all. That
@@ -468,8 +477,7 @@ says who can join and whether a place may hint at it:
 - They have the level of the strongest creature there. So they are worth more the farther out the lair is, and gain
   levels while the creatures [grow stronger](#lairs-and-roaming-creatures).
 - They cost no gold and no follower, but need goods every turn like everybody else.
-- They join the army that has won. If it is full, they form a new one on a free tile beside the lair. Without such a
-  tile they go their own way, and nobody hears of them.
+- They join the army that has won.
 - Who is there depends on the lair and on the creatures that moved in, not on the turn or on who comes. It stays the same
   while more creatures join them. When others have moved in, they may hold somebody again.
 
@@ -519,9 +527,11 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   Then squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots:
   in seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
   none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. New squads march
-  to the army of their lord when the way is safe. Those who find no room in it, or no way to it, take whatever nobody
-  defends, gather in its town with the most fame, and set out as an army of their own once they are three. While its
-  leading army is full, nobody joins at a place where an artifact lies, because they would stand in its way.
+  to the army of their lord when the way is safe, as long as it has no more than twelve squads with them. That is all
+  that a computer wants in one army, and it calls such an army full. Those whom it does not want any more, or who find
+  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
+  once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
+  would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.

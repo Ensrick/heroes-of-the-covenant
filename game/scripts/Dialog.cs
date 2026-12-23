@@ -454,7 +454,8 @@ public partial class Dialog : Control
 
         if (body is ScrollContainer)
         {
-            body.CustomMinimumSize = new Vector2(0, Math.Min(inside, Size.Y - _top - others));
+            // Sizes are whole numbers in the end, and one that is rounded up would reach beyond the screen.
+            body.CustomMinimumSize = new Vector2(0, Math.Min(inside, MathF.Floor(Size.Y - _top - others)));
         }
 
         Place();

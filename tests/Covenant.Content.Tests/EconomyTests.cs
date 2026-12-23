@@ -204,8 +204,8 @@ public class EconomyTests
         Campaign campaign = WithCapital(Content);
         Site capital = campaign.State.Sites[0];
 
-        // The first recruits join their lord, who stays at the capital, and the others gather beside the town when there is
-        // no more room. Without villages no new followers come, so the town has enough for all of them from the start.
+        // The recruits join their lord, who stays at the capital. Without villages no new followers come, so the town has enough
+        // for all of them from the start.
         capital.Followers = Content.Units.Count;
         Army led = campaign.State.Armies[0];
         led.Position = capital.Position;
@@ -222,7 +222,8 @@ public class EconomyTests
         }
 
         Assert.Equal(Content.Buildings.Count, capital.Buildings.Count);
-        Assert.Contains(campaign.State.Armies, army => army.Owner == 0 && !campaign.IsAtHome(army));
+        Assert.Equal(led, Assert.Single(campaign.State.Armies, army => army.Owner == 0));
+        Assert.True(led.Squads.Count > 12);
 
         // Once the lord has gone, the next recruit forms an army that stays at the capital, and a guard joins it a turn later.
         led.Position = new GridPoint(24, 24);

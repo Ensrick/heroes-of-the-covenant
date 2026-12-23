@@ -8,9 +8,12 @@ namespace Covenant.Game;
 /// </summary>
 /// <param name="Card">The size of one of them.</param>
 /// <param name="Columns">How many stand beside each other.</param>
-/// <param name="Rows">How many rows there are.</param>
+/// <param name="Rows">How many rows are in sight.</param>
 internal readonly record struct CardLayout(Vector2 Card, int Columns, int Rows)
 {
+    /// <summary>So many cards of a side are in sight at once. Everybody else scrolls, so that nobody becomes too small to be known.</summary>
+    public const int Most = 16;
+
     /// <summary>Between two cards.</summary>
     public const float Gap = 3;
 
@@ -41,7 +44,7 @@ internal readonly record struct CardLayout(Vector2 Card, int Columns, int Rows)
     /// <param name="beside">The room between the orders and the edge of the screen.</param>
     public static bool FitsBeside(float beside) => beside >= LeastBeside;
 
-    /// <param name="count">Of the squads on that side.</param>
+    /// <param name="count">Of the squads on that side, or <see cref="Most"/> if there are more.</param>
     /// <param name="width">What the cards of the side get at least.</param>
     /// <param name="height">What the bars leave them in any case. Several rows can take more.</param>
     /// <param name="screen">How high all of it is.</param>

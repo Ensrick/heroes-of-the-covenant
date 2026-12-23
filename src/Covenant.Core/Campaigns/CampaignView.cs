@@ -185,9 +185,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>The merchants who stay at a place.</summary>
     public IReadOnlyList<Traveller> MerchantsAt(Site site) => [.. TravellersAt(site).Where(traveller => traveller.Kind == TravellerKind.Merchant)];
 
-    /// <summary>Whether a new squad of a place, a recruit or a mercenary, finds room there or on a free tile next to it.</summary>
-    public bool CanGatherAt(Site site) => GatheringPoint(site, HostAt(site)) is not null;
-
     /// <summary>Whose troops someone recruits at a place. Towns keep their own people, and everywhere else those of the owner come.</summary>
     public FactionDef PeopleOf(Site site) => site.People ?? State.Players[site.Owner].Faction;
 
@@ -405,9 +402,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public bool CanGoOn(int player) => State.Armies.Exists(army => army.Owner == player)
         || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Town && AttitudeAt(site, player) != Attitude.Hostile);
 
-    /// <summary>The army that new squads of a place join. Null when there is none, or no room in it.</summary>
-    public Army? HostAt(Site site) => ArmyAt(site.Position) is { } army && army.Squads.Count < Content.Rules.ArmyMaximumSquads ? army : null;
-
     /// <summary>
     /// Whether an army stays at a place of its owner, where its squads need less. Only where it stands counts, not since when,
     /// as for healing. Nobody lives in a lair, so it is no place to defend.
@@ -588,15 +582,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Where a beaten army flees to. Leaving a battle at once costs nothing, so nobody gets away twice between two turns of their own.</summary>
     private protected GridPoint? RefugeOf(Army army, Army winner) => army.HasFled ? null : FreeTileBeside(army.Position, winner.Position);
 
-    /// <summary>
-    /// Where a new squad of a place gathers: with the army there, if it has room. A full army does not close its place, even if
-    /// it cannot move away, so the squad forms a new army next to it then.
-    /// </summary>
-    /// <param name="host">See <see cref="HostAt"/>.</param>
-    /// <returns>Null when no tile next to the full army is free.</returns>
-    private protected GridPoint? GatheringPoint(Site site, Army? host) =>
-        host is null && ArmyAt(site.Position) is not null ? FreeTileBeside(site.Position, site.Position) : site.Position;
-
     /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
     private protected HashSet<GridPoint> HostileTo(int owner)
     {
@@ -628,14 +613,14 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     }
 
     /// <param name="recruit">What someone needs who would come on top.</param>
-    /// <param name="place">Where they would come, if anyone would. They gather there as <see cref="GatheringPoint"/> says.</param>
+    /// <param name="place">Where they would come, if anyone would. They join the army there, or form a new one.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
     /// <param name="areAway">Whether to count every army as away from home, or none. Null when each counts as it stands.</param>
     /// <param name="leaving">Followers who would become that someone.</param>
     private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool? areAway = null, int leaving = 0)
     {
         Army? led = ArmyOfLord(player);
-        Army? host = place is null ? null : HostAt(place);
+        Army? host = place is null ? null : ArmyAt(place.Position);
         Goods atHome = default;
         Goods away = default;
         foreach (Army army in State.Armies.Where(army => army.Owner == player))
@@ -647,8 +632,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
         if (place is not null && host is null)
         {
-            // A new army stays at the place, unless it has to form beside a full one.
-            (atHome, away) = GatheringPoint(place, host) == place.Position && IsHomeOf(place, player) ? (atHome + recruit, away) : (atHome, away + recruit);
+            (atHome, away) = IsHomeOf(place, player) ? (atHome + recruit, away) : (atHome, away + recruit);
         }
 
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];

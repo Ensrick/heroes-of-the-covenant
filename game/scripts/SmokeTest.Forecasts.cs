@@ -149,7 +149,7 @@ internal sealed partial class SmokeTest
             rival.Position = StepsFrom(campaign, target.Position).First();
 
             // A full army goes for the capital and leaves villages for later. With room for one more squad it takes the closest place.
-            int squads = session.Content.Rules.ArmyMaximumSquads - (isCapital ? 0 : 1);
+            int squads = session.Content.Rules.Opponent.FullArmy - (isCapital ? 0 : 1);
             while (rival.Squads.Count < squads)
             {
                 rival.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", level: 5));
