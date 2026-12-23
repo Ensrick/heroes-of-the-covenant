@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -20 }
+    "change": { "speed": -8000, "armour": -22 }
   },
   {
     "id": "base:shelter",
@@ -423,7 +423,7 @@
     "range": 6000,
     "target": "friend",
     "durationMs": 45000,
-    "change": { "speed": -4000, "armour": 100 }
+    "change": { "speed": -4000, "armour": 105 }
   },
   {
     "id": "base:mud",
@@ -451,7 +451,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 18000,
-    "change": { "speed": -3000, "armour": 42 }
+    "change": { "speed": -3000, "armour": 46 }
   },
   {
     "id": "base:tremor",
@@ -544,7 +544,7 @@
     "target": "friend",
     "radius": 4000,
     "durationMs": 15000,
-    "change": { "attack": 4400 }
+    "change": { "attack": 4200 }
   },
   {
     "id": "base:fire-rain",

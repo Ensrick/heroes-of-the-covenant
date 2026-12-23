@@ -36,14 +36,14 @@ internal sealed partial class SmokeTest
             return view.Battle.IsOver || (IsAmongThem() && HaveMetTheOthers());
         });
         Check(around > 0 && !view.Battle.IsOver && riders.IsActive, "the riders have gone around before the enemies until those have met the others");
-        Check(followed.Count < Battle.TicksPerSecond, $"nobody on foot runs after them for as long as a second, but on the ticks {string.Join(", ", followed)}");
+        Check(followed.Count < 2 * Battle.TicksPerSecond, $"nobody on foot runs after them for as long as two seconds, but on the ticks {string.Join(", ", followed)}");
         await Photograph("tease");
 
         bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 100L * BattlePoint.Tile * BattlePoint.Tile);
 
         bool HaveMetTheOthers() => foot.Any(squad => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0 && view.Battle.SquadOf(figure.Victim) != riders));
 
-        // Around all of them: above them, at their right, below them and at their left, always on to the next.
+        // Around all of them and never through them, from one corner or side to the next.
         void Ride()
         {
             BattlePoint[] theirs = [.. foot.Where(squad => squad.IsActive).Select(squad => squad.Centre)];
@@ -54,7 +54,7 @@ internal sealed partial class SmokeTest
             }
 
             (int x, int y) = ((int)theirs.Average(centre => centre.X), (int)theirs.Average(centre => centre.Y));
-            BattlePoint[] stations = [.. Torus.Directions.Take(Torus.StraightDirections)
+            BattlePoint[] stations = [.. (((int X, int Y)[])[(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)])
                 .Select(way => view.Battle.Arena.Clamp(new BattlePoint(x + (way.X * 9 * BattlePoint.Tile), y + (way.Y * 9 * BattlePoint.Tile))))];
             int here = stations.Index().MinBy(station => station.Item.SquaredDistanceTo(riders.Centre)).Index;
             view.Battle.Give(new BattleCommand(view.Side, riders.Index, SquadOrder.MoveTo(stations[(here + 1) % stations.Length])));

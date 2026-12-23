@@ -71,7 +71,7 @@ internal sealed class BattleTargets
         {
             bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
             bool isBusy = inMelee[squad.Index];
-            bool isHeld = isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad));
+            bool isHeld = (isBusy && StandsToFight(squad)) || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad));
             long health = squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health));
             _looks[squad.Index] = new Look(Battle.HarmOf(squad, shoots), health, shoots, isBusy, isHeld);
         }
@@ -204,6 +204,9 @@ internal sealed class BattleTargets
 
     /// <summary>Shooters only stop to shoot.</summary>
     private static bool Stands(BattleSquad squad, bool shoots) => !shoots && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);
+
+    /// <summary>Riders who gallop past somebody can be struck, too, but that does not hold them.</summary>
+    private static bool StandsToFight(BattleSquad squad) => squad.FigureList.Exists(figure => figure.IsAlive && figure.StandingMs >= StandingMs);
 
     private bool IsCornered(BattleSquad enemy)
     {
