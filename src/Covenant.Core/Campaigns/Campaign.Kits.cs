@@ -44,26 +44,32 @@ public sealed partial class Campaign
     /// <summary>Whoever gains the most takes a set that the army has found. If nobody would gain anything, nobody hears of it.</summary>
     private void Find(Kit set, Site lair, Army army)
     {
-        if (Offer(set, army))
+        if (Offer(set, army) is { } squad)
         {
-            NewSet found = State.Players[army.Owner].NewSets[^1];
-            _events.Add(new SetFound(army.Owner, lair.Id, found.Squad, set));
+            _events.Add(new SetFound(army.Owner, lair.Id, squad.Id, set));
         }
     }
 
-    /// <returns>Whether anybody takes it.</returns>
-    private bool Offer(Kit set, Army army)
+    /// <returns>Who takes it, or null for nobody.</returns>
+    private Squad? Offer(Kit set, Army army)
     {
         List<NewSet> taken = State.Players[army.Owner].NewSets;
         if (TakerOf(set, army) is not { } squad)
         {
-            return false;
+            return null;
         }
 
-        // Somebody who has something new already only comes here if nobody else gains anything, so nobody misses the other set.
+        NewSet? before = taken.Find(other => other.Squad == squad.Id);
         taken.RemoveAll(other => other.Squad == squad.Id);
         taken.Add(new NewSet(squad.Id, set));
-        return true;
+
+        // What they were going to put on may still be better than what somebody else has. It is always the lesser of two, so this ends.
+        if (before is not null)
+        {
+            Offer(before.Set, army);
+        }
+
+        return squad;
     }
 
     /// <summary>After a battle: what the fallen had not put on yet goes to others of their army, as long as there are any.</summary>
