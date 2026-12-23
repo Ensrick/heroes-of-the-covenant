@@ -55,8 +55,8 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
                 courses[number] = Play(battle);
                 last = battle;
             });
-            Console.WriteLine($"{size,8}{layout.ToString().ToLowerInvariant(),10}{$"{last.Arena.Width}x{last.Arena.Height}",9}{Usual(courses.Select(course => course.Shot), 50),8:F1}{Usual(courses.Select(course => course.Blow), 50),8:F1}"
-                + $"{Usual(courses.Select(course => course.Blow), 90),8:F1}{courses.Average(course => (double)course.End / Battle.TicksPerSecond),7:F0}{Share(courses, BattleOutcome.AttackerWins),9}%{Share(courses, BattleOutcome.Stalemate),7}%");
+            Console.WriteLine($"{size,8}{layout.ToString().ToLowerInvariant(),10}{$"{last.Arena.Width}x{last.Arena.Height}",9}{Usual(courses.Select(course => course.Shot), 50),8}{Usual(courses.Select(course => course.Blow), 50),8}"
+                + $"{Usual(courses.Select(course => course.Blow), 90),8}{courses.Average(course => (double)course.End / Battle.TicksPerSecond),7:F0}{Share(courses, BattleOutcome.AttackerWins),9}%{Share(courses, BattleOutcome.Stalemate),7}%");
         }
 
         Console.WriteLine();
@@ -159,11 +159,11 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
     }
 
     /// <summary>What so many percent of them are at most, in seconds. Those that never happened count as the latest.</summary>
-    private static double Usual(IEnumerable<int?> ticks, int percent)
+    private static string Usual(IEnumerable<int?> ticks, int percent)
     {
         int[] sorted = [.. ticks.Select(tick => tick ?? int.MaxValue).Order()];
         int found = sorted[Math.Min(sorted.Length - 1, sorted.Length * percent / 100)];
-        return found == int.MaxValue ? double.NaN : (double)found / Battle.TicksPerSecond;
+        return found == int.MaxValue ? "never" : $"{(double)found / Battle.TicksPerSecond:F1}";
     }
 
     /// <summary>Random squads for an amount of gold. They come as close to it as the prices allow.</summary>

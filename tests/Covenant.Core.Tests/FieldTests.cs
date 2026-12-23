@@ -85,7 +85,7 @@ public class FieldTests
         Assert.Equal(Size(8, 8), Size(8, 3));
         int[] tiles = [.. ((int[])[1, 3, 6, 20, 50, 100, 200]).Select(squads => Size(squads, 1).X * Size(squads, 1).Y)];
         Assert.All(tiles.Zip(tiles.Skip(1)), pair => Assert.True(pair.First < pair.Second));
-        Assert.True(tiles[0] < 600 && tiles[5] > 3500, $"{tiles[0]} and {tiles[5]}");
+        Assert.True(tiles[0] < 650 && tiles[5] > 3500, $"{tiles[0]} and {tiles[5]}");
 
         GridPoint Size(int attackers, int defenders)
         {

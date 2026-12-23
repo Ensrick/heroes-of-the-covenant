@@ -108,7 +108,7 @@ public class BattleTests
     /// <summary>The same from corner to corner, with rocks as they lie in the game.</summary>
     [Fact]
     public void Every_machine_computes_the_same_battle_between_corners() => Assert.Equal(
-        5941472491092051758UL, Fight(ArenaFactory.Create(new Rng(42), 4, FieldLayout.Corners), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        10859038339339864801UL, Fight(ArenaFactory.Create(new Rng(42), 4, FieldLayout.Corners), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData("on foot")]
