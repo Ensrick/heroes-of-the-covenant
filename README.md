@@ -7,7 +7,8 @@ This repository holds the open engine of the game, with a small open set of cont
 maps and mods, or to build something of your own. The story, art and music of the finished game will not be open. See
 [what is open and what is not](docs/licensing.md).
 
-![The world around a capital between hills and mountains, with a temple, a village, hamlets and camps](docs/pictures/world.webp)
+![The world around a capital between hills and mountains, with a temple, a village, hamlets and
+camps](docs/pictures/world.webp)
 
 **Status: early prototype.** Whole games can be played. All graphics are placeholders, which the game draws itself.
 
@@ -70,8 +71,9 @@ walk, H tells the selected squads to hold their place, F swaps the weapons of th
 hand or to shoot again, 1 to 9 aim the spells of a selected caster, C lets selected champions choose spells alone or
 stops that, Space pauses. The view moves as on the world map, but the right button gives orders, so the middle one drags
 it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc or the button at the
-upper right opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The game
-fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
+upper right opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The
+game fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back. The
+mouse stays inside until you open a menu or switch to another program, and the options can turn that off.
 
 ## How it is built
 

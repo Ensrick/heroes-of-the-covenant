@@ -40,6 +40,80 @@ internal sealed partial class SmokeTest
             Check(!Settings.IsFullScreen, "F11 goes back to the window");
             await BeAnOrdinaryWindow($"after round {round}");
         }
+
+        await KeepTheMouse();
+    }
+
+    /// <summary>The mouse stays inside while an edge moves the view, in a window and on a full screen, and is free everywhere else.</summary>
+    private async Task KeepTheMouse()
+    {
+        // Smaller than any screen, so that it is plain whether the mouse may leave it.
+        Check(SetWindowPos(Handle, 0, 60, 60, 900, 600, flags: 0x0014), "the window can be small");
+        await Settle();
+        Check(IsMouseFree(), $"the tests leave the mouse alone, and it can go to all of {Kept()}, not only to {Inside()}");
+        Settings.KeepsMouse = true;
+        main.StartSession(NewGame("Order"));
+        main.GetWindow().GrabFocus();
+        await WaitUntil(() => main.GetWindow().HasFocus() && !main.Dialog.Visible, "the player is in the game");
+        await PutMouse(DisplayServer.WindowGetPosition() + new Vector2I(50, -10));
+        await Settle();
+        Check(IsMouseFree(), $"the mouse can move the window by its title, not only go to {Kept()}");
+        await BeCaught("in a window");
+
+        Rect2I area = Outside();
+        Check(SetWindowPos(Handle, 0, area.Position.X + 40, area.Position.Y + 30, area.Size.X, area.Size.Y, flags: 0x0014), "the window can move");
+        await WaitUntil(IsMouseKept, "the mouse stays in a window that has moved");
+
+        // Any program may do that, and Windows does it now and then.
+        Check(ClipCursor(0), "the computer forgets the hold");
+        await PutMouse(DisplayServer.WindowGetPosition() - new Vector2I(20, 20));
+        await Settle();
+        await BeCaught("after it got out");
+
+        await Press(Key.Escape);
+        await WaitUntil(() => main.Dialog.Visible && IsMouseFree(), "a menu sets the mouse free");
+        await Press(Key.Escape);
+        await BeCaught("after the menu");
+        await Press(Key.F11);
+        await Settle();
+        await BeCaught("on a full screen");
+        await Press(Key.F11);
+        await Settle();
+        Settings.KeepsMouse = false;
+        await WaitUntil(IsMouseFree, "the option turns it off");
+    }
+
+    /// <summary>The mouse comes into the game and does not get out any more.</summary>
+    private async Task BeCaught(string when)
+    {
+        await PutMouse(DisplayServer.WindowGetPosition() + (DisplayServer.WindowGetSize() / 2));
+        await WaitUntil(IsMouseKept, $"the mouse stays inside {when}");
+        await PutMouse(DisplayServer.WindowGetPosition() + new Vector2I(-200, 100));
+        Check(GetCursorPos(out Spot at) && Inside().HasPoint(at.Place), $"nothing gets the mouse out {when}, not even to {at.Place}");
+    }
+
+    private async Task PutMouse(Vector2I at)
+    {
+        Check(SetCursorPos(at.X, at.Y), $"the mouse goes to {at}");
+        await NextFrames();
+    }
+
+    /// <summary>What the game draws on, without the frame.</summary>
+    private static Rect2I Inside() => new(DisplayServer.WindowGetPosition(), DisplayServer.WindowGetSize());
+
+    /// <summary>The engine may leave out the pixels by which its full screen is larger than the screen.</summary>
+    private static bool IsMouseKept()
+    {
+        Rect2I kept = Kept();
+        return Inside().Encloses(kept) && (Inside().Size - kept.Size).Length() < 4;
+    }
+
+    private static bool IsMouseFree() => !Inside().Encloses(Kept());
+
+    private static Rect2I Kept()
+    {
+        Check(GetClipCursor(out Edges edges), "Windows says where the mouse can go");
+        return edges.Area;
     }
 
     /// <summary>Windows draws the usual frame only around a window that nobody has cut.</summary>
@@ -78,6 +152,31 @@ internal sealed partial class SmokeTest
 
         public Rect2I Area => new(_left, _top, _right - _left, _bottom - _top);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct Spot
+    {
+        private readonly int _x;
+        private readonly int _y;
+
+        public Vector2I Place => new(_x, _y);
+    }
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool GetClipCursor(out Edges edges);
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool ClipCursor(nint edges);
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool GetCursorPos(out Spot at);
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool SetCursorPos(int x, int y);
 
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

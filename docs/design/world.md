@@ -7,7 +7,8 @@
 - A left click selects an army or a place, and never sends anybody anywhere. A double click enters a town or a village of
   the player. A right-click shows the path of the selected army and how far this turn reaches. A second right-click on
   the same tile goes.
-- The mouse at an edge of the screen moves the view.
+- The mouse at an edge of the screen moves the view. So it stays inside of the game, in a window as well as on a full
+  screen, until a menu or a message opens or the player switches to another program. The options can turn that off.
 - Space ends the turn. The game asks first while an army of yours can still move. An army that cannot get any closer to
   its marked goal does not count. The question can be turned off in the options.
 - Nobody is ever locked in: a rested army can always take one step, however rough the ground.
