@@ -195,6 +195,8 @@ and maps carry their own format versions.
 - On the easy level, places pay a rival 40% of what they pay you, no longer 70%.
 - With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
   panel. Where there is no room beside the tile, they go where the least of them is covered.
+- Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
+  at the bottom left.
 
 ### Added
 

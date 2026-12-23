@@ -59,6 +59,8 @@
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- **Decided.** The selected army and the end of the turn are at the bottom right, with the end of the turn in the corner.
+  The place that is selected is at the bottom left.
 - A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
   in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
   into one button.

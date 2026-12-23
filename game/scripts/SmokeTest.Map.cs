@@ -250,6 +250,9 @@ internal sealed partial class SmokeTest
         Check(Has(Move) && Has(build) && Has("Free a temple: ") && Has("Win: "), $"the list names what a new player can do, not \"{Listed()}\"");
         Check(ButtonNamed("End turn (Space)").ThemeTypeVariation.IsEmpty, "nothing asks for the end of the turn while there is something left to do");
         await Photograph("to-do");
+        (Rect2 screen, Rect2 end, Rect2 place) = (main.GetViewport().GetVisibleRect(), ButtonNamed("End turn (Space)").GetGlobalRect(), main.PlacePanel.GetGlobalRect());
+        Check(screen.End.X - end.End.X < 30 && screen.End.Y - end.End.Y < 30, $"the end of the turn is in the corner at the bottom right, not at {end}");
+        Check(main.PlacePanel.IsVisibleInTree() && place.Position.X < 30 && place.End.X < end.Position.X, $"and the place that is selected is at the left, not at {place}");
 
         await Pick(build);
         Check(!main.World.Visible && main.Place?.Id == capital.Id && !main.TurnList.Visible, "a click on what can be built enters the town");
