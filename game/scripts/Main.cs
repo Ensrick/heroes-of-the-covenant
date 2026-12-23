@@ -2487,6 +2487,7 @@ public partial class Main : Node
             : marching.Count == 0 ? "Everyone stays."
             : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
             : Capitalized(NameOf(army));
+        _movement.TooltipText = string.Empty;
         _traits.Visible = marching.Count > 0;
         if (marching.Count > 0)
         {
