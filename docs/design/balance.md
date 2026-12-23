@@ -324,8 +324,8 @@ the older ones. The report with 100 games per row says that little has changed:
 - Between equals, Order and Chaos win 42 games each on First Steps, and 33 and 43 on random worlds. Half of these games
   end by turn 35 and 44.
 - The computer beats a rival who only ends the turn in 97 to 100 of 100 games.
-- A player with the income of the easy level wins 18 and loses 66, with that of the hard level 79 and 11, and with all
-  artifacts 78 and 20.
+- A player with the income of the easy level, 70% then, wins 18 and loses 66, with that of the hard level 79 and 11, and
+  with all artifacts 78 and 20.
 - Whoever builds nothing new wins 39 and loses 41. Doing without the mages' guild or the treasury costs the most, 31 and
   32 won and 47 and 48 lost.
 - Beginning with the barracks or the stables wins 50, with the mages' tower 44, and with the archery range still the most,
@@ -339,8 +339,8 @@ human size. Between equals, about a fifth of the games have no winner by turn 60
 
 The second plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts
 from the start. Both should decide most of the games between equals, but not all of them. A player with the income of
-the easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A
-player whose villages pay nothing wins about 26 of 100 and loses about 52.
+the easy level, 70% then, wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76
+and 19. A player whose villages pay nothing wins about 26 of 100 and loses about 52.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
 followers. That player wins about 20 of 100 and loses about 59, clearly worse than one whose villages pay nothing.
@@ -435,6 +435,64 @@ if a building may take 12 turns to pay for itself, or if being 1.5 times as stro
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
+
+## Single squads
+
+Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
+nobody defends. The report `opponents` counts the battles that two equal computer players fight against each other. Half
+of the games are in random worlds. Before, in 200 games, the strength of an army also left out mana and artifacts, and
+nobody cared about a broken army, so not all of the difference comes from this rule. Now is from 600 games:
+
+| In a game | before | now |
+|---|---|---|
+| attacks by a single squad, of both players together | 3.8 | 0.5 |
+| battles with an army of one squad, attacking or caught | 5.4 | 2.6 |
+| battles with a side of one squad | 10.6 | 8.6 |
+| battles between the two | 15.2 | 14.4 |
+
+Most of those that are left are for places in which a single squad stands guard.
+
+## A beginner on every level
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- beginner 400
+```
+
+lets somebody play against one computer player who follows simple rules, as a beginner might, and lets captains lead
+every battle. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
+one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks guards
+of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places of
+rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds for
+each row, up to turn 60:
+
+| Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
+|---|---|---|---|
+| Easy | 100, 127, 173 | 146, 92, 162 | 30 |
+| Normal | 54, 288, 58 | 81, 264, 55 | 26 |
+| Hard | 18, 370, 12 | 28, 366, 6 | 23 |
+
+A careful beginner should lose no more than a third of the games on the easy level. With 70% of the income for the rival
+it was 155 of 400, so it is 65% now, and in 600 other random worlds the careful one lost 178 then, or 30%.
+
+## A broken army
+
+A rival who loses at least half of a great army within one turn seldom comes back, because it goes on buying buildings.
+So while its leading army is smaller than six squads, after turn 15, squads come first. The bold beginner played 600
+other random worlds on the easy level. Those who had lost such an army, with ten turns left:
+
+| | came back with an attack in force | the leading army ten turns later | the beginner won and lost |
+|---|---|---|---|
+| without the rule | 51 of 143, 36% | 725 | 248 and 140 |
+| with it | 66 of 162, 41% | 822 | 249 and 137 |
+
+That is a small step, and both differences could still be luck, though 400 other games said much the same, 37% and 42%.
+Between two computer players on the normal level it does not show: of 600 games, 60% came back with the rule and 69%
+without it, but two players with the same rules came out just as far apart, at 59% and 69%. Whoever had the rule won 257
+of those games and lost 230, so it costs nothing.
+
+Eleven other rules were tried in 200 to 600 games each: more squads, earlier, first going to meet the others, waiting at
+home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it
+was only 76 of 182, or 42%, and the beginner lost fewer games against it, 105 instead of 137. So none of them stayed.
 
 ## How far levels reach
 

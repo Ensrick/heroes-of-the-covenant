@@ -170,7 +170,8 @@ and maps carry their own format versions.
 - The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
   you and for the computer. So it says more truly who will win. The window before a battle tells who carries an artifact.
 - A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
-  it comes back more often.
+  it gets a new one a little sooner.
+- On the easy level, places pay a rival 65% of what they pay you, no longer 70%.
 
 ### Added
 
