@@ -142,11 +142,11 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 
 - Infantry can go on fighting as it does, or change to shields or to both hands. After that its weapon is drawn by lot,
   from the families that its race and its type can use. Whoever only wants to change that pays for one step. Apart
-  from a set out of a lair, nothing else changes how a squad fights.
+  from a set out of a lair or of a merchant, nothing else changes how a squad fights.
 - The draw depends on the squad and on the turn, so loading a saved game changes nothing. All weapons are equally good.
 - What the smiths make stays with the squad until it falls. Nothing breaks, wears out or has to be put on.
-- Whoever puts on a [set from a lair](#sets-from-lairs) at the end of the turn that is as good as what the smiths make
-  gets nothing from them. If what they make is better than such a set, somebody else in the army takes it.
+- Whoever has a new set to put on at the end of the turn that is as good as what the smiths make gets nothing from them.
+  If what they make is better than such a set, somebody else in the army takes it.
 - Champions, creatures and the dead get nothing.
 - One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
   the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
