@@ -400,13 +400,13 @@ says who can join and whether a place may hint at it:
   ends. The journal remembers them.
 - The squad is of one of the better [conventional types](factions.md#troops), as any of the races has it. The champion
   is a warrior, a rogue or a mage, like those of the guild, and leads nobody until the player chooses them as a lord.
-- They have the level of the strongest creature there, so they are worth more the farther out the lair is and the later
-  it is.
+- They have the level of the strongest creature there. So they are worth more the farther out the lair is, and gain
+  levels while the creatures [grow stronger](#lairs-and-roaming-creatures).
 - They cost no gold and no follower, but need goods every turn like everybody else.
 - They join the army that has won. If it is full, they form a new one on a free tile beside the lair. Without such a
   tile they go their own way, and nobody hears of them.
-- Who is there depends on the lair and on its creatures, not on the turn or on who comes. So nobody gains anything by
-  waiting. When other creatures have moved in, they may hold somebody again.
+- Who is there depends on the lair and on the creatures that moved in, not on the turn or on who comes. It stays the same
+  while more creatures join them. When others have moved in, they may hold somebody again.
 
 The numbers and the types are `captives` in `content/base/rules.json`.
 

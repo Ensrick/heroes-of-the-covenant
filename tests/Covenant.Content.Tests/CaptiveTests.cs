@@ -53,7 +53,7 @@ public class CaptiveTests
         Assert.True(with < campaign.NetIncomeOf(0), "They should need goods like everybody else.");
     }
 
-    /// <summary>The captains, the player and the computer lead other battles, but whoever is in the lair stays the same. So nobody gains anything by waiting.</summary>
+    /// <summary>The captains, the player and the computer lead other battles, but whoever is in the lair stays the same.</summary>
     [Fact]
     public void Neither_who_fights_nor_when_changes_who_is_there()
     {
@@ -83,6 +83,23 @@ public class CaptiveTests
         computer.Execute(new EndTurn());
         CaptiveFreed freed = Assert.Single(FreedIn(Attack(computer, theirs)));
         Assert.Equal((1, theirs.Id, expected.Unit), (freed.Player, freed.Army, freed.Unit));
+    }
+
+    /// <summary>A lair becomes more dangerous with time, and more creatures join those who caught somebody.</summary>
+    [Fact]
+    public void While_the_creatures_grow_stronger_the_same_captive_gains_levels()
+    {
+        Campaign campaign = Start(Cave, Always);
+        Site lair = campaign.State.Sites[0];
+        SquadSpec captive = campaign.CaptiveOf(lair)!;
+        int squads = lair.Guards.Count;
+        while (campaign.State.Turn <= Content.Rules.Wild.TurnsPerLevel)
+        {
+            CampaignTests.PlayRound(campaign);
+        }
+
+        Assert.True(lair.Guards.Count > squads, "Nobody has joined the creatures.");
+        Assert.Equal(captive with { Level = captive.Level + 1 }, campaign.CaptiveOf(lair));
     }
 
     /// <summary>A save does not name them. So whoever loads one before the battle has to meet the same ones.</summary>
