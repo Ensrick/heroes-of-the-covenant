@@ -658,27 +658,29 @@ dotnet run --project src/Covenant.Cli -c Release -- travellers 800 players=2 onl
 The report counts what travellers bring to each player in random worlds. With `swap` every world is played once for
 every place in the turn order, with the peoples moved on by one, so that nobody takes the people for the turn order.
 "Before" are the old numbers, `stay=3,stayMost=3,roamLeast=4,roamMost=10`: 3 turns at every place, and 4 to 10 between
-two of them. Both columns are the same 800 games with all other rules of now, so armies deal with travellers on the road
-in both. All players are computers, and the games go up to turn 80:
+two of them. Both play the same games with all other rules of now, so armies deal with travellers on the road in both:
+800 with two players and 120 with four. All players are computers, and the games go up to turn 80:
 
-| For each player | before | now |
-|---|---|---|
-| Time that travellers spend at places | 30% | 51% |
-| Turns at each place, and on the road between two | 2.8 and 6.6 | 3.9 and 3.7 |
-| Turns that begin with mercenaries for hire at a place | 28% | 46% |
-| Turns that begin with a merchant at a place | 28% | 49% |
-| Visits in a game | 6.7 | 8.5 |
-| Mercenaries hired, and how many of them on the road | 4.3 and 0.7 | 6.1 and 0.5 |
-| Squads recruited | 12.3 | 11.2 |
-| Better trade, artifacts and sets bought | 1.4, 0.8 and 1.0 | 1.7, 0.9 and 1.0 |
-| Turn on which a tenth, half and nine tenths of the games are over | 19, 29 and 48 | 19, 29 and 49 |
+| For each player | two players, before | now | four players, before | now |
+|---|---|---|---|---|
+| Time that travellers spend at places | 30% | 51% | 27% | 42% |
+| Turns at each place, and on the road between two | 2.8 and 6.6 | 3.9 and 3.7 | 2.9 and 7.6 | 4.3 and 6.0 |
+| Turns that begin with mercenaries for hire at a place | 28% | 46% | 31% | 42% |
+| Turns that begin with a merchant at a place | 28% | 49% | 31% | 44% |
+| Visits in a game | 6.7 | 8.5 | 13.2 | 13.2 |
+| Mercenaries hired, and how many of them on the road | 4.3 and 0.7 | 6.1 and 0.5 | 6.9 and 1.0 | 8.9 and 0.8 |
+| Squads recruited | 12.3 | 11.2 | 27.8 | 26.0 |
+| Better trade, artifacts and sets bought | 1.4, 0.8 and 1.0 | 1.7, 0.9 and 1.0 | 3.0, 0.8 and 1.3 | 3.3, 0.8 and 1.2 |
+| Games that are over by turn 80 | 796 of 800 | 790 of 800 | 69 of 120 | 79 of 120 |
+| Turn on which half of the games are over | 29 | 29 | 73 | 71 |
 
 Nobody gains from their place in the turn order, as far as 1,600 games can tell. With the numbers of now, whoever moves
 first wins 756 of them and whoever moves second 819, and chance alone makes a difference of up to 80 in 19 of 20 such
 reports. In the first 800 games it is 363 to 427, and in the other 800 it is 393 to 392. With the numbers from before it
 was 398 to 398. Both begin 46 and 45% of their turns with mercenaries for hire, have 8.4 and 8.5 visits and hire 6.1 and
 6.2 squads. The ready-made Chaos wins more of these games than Order, 464 to 326 now and 448 to 348 before, so the
-longer stays did not bring that.
+longer stays did not bring that. With four players it is 20, 22, 12 and 25 of the 79 decided games, and 18, 20, 14 and
+17 of 69 before, which is chance as well.
 
 A beginner who follows simple rules against one computer player hires 7.1 squads in a game instead of 4.2, and wins 46 of
 400 games instead of 42. Those games were played before and after all of it was built, on the same worlds.
@@ -687,7 +689,10 @@ A beginner who follows simple rules against one computer player hires 7.1 squads
   are short, and only few are long. That is why 4 turns at the least instead of 3 changes little: 55% of the time at
   places, and 6.1 squads hired.
 - Most ways take longer than the 1 to 3 turns of chance, because a traveller walks 14 tiles of open ground in a turn. So
-  the shares hardly depend on that chance any more.
+  the shares hardly depend on that chance any more. With four players the ways between them are longer, which is why
+  travellers there still spend more than half of their time on the road.
+- Since merchants set out with sets, and sell them on the road as well, a computer player buys about one in a game with
+  two players. That was 0.3 in random worlds before.
 
 ## How dangerous the wilderness stays
 

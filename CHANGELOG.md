@@ -216,8 +216,8 @@ and maps carry their own format versions.
 - Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
 - Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
-  in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend more of their time at places
-  than on the road. When you have hired a whole band, another one sets out from far away.
+  in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend much less of their time on
+  the road. When you have hired a whole band, another one sets out from far away.
 
 ### Added
 

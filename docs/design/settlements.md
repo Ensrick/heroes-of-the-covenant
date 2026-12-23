@@ -631,7 +631,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   in a town with 100, and 12 in a city with 800. A band leaves as soon as everybody is hired. Merchants stay as long as
   mercenaries, because one rule is easier to remember than two.
 - Between two stays they walk. Chance gives them 1 to 3 turns for it, but most ways across the map need more than that.
-  So they spend more of their time at places than on the road.
+  With two players they spend half of their time at places, and with four, whose lands lie farther apart, two fifths. It
+  was less than a third before, see [Balance](balance.md#mercenaries-and-merchants).
 - They walk. Every band and every merchant stands on a tile, on the way and while it stays, and walks the cheapest way to
   its goal, with the same costs of the land and the same water as an army. The goal is drawn when they set out, and they
   set out on the turn their stay ends. They walk about the same share of what is left of the way every turn, so that they
