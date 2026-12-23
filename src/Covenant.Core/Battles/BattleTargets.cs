@@ -272,6 +272,11 @@ internal sealed class BattleTargets
             }
         }
 
+        if (between.Count == 0)
+        {
+            return null;
+        }
+
         BattlePoint? best = null;
         long shortest = long.MaxValue;
         foreach ((bool isLeft, (long outermost, long along)) in ((bool, (long, long))[])[(true, between.Min()), (false, between.Max())])

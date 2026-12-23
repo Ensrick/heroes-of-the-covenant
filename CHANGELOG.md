@@ -200,6 +200,10 @@ and maps carry their own format versions.
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
+- The computer chooses better whom it fights. It no longer runs after riders whom it cannot catch, and goes for squads
+  that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
+  riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
+  squads when you leave them to "Automatic".
 
 ### Added
 

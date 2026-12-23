@@ -447,15 +447,32 @@ one of the player. Captains give this order too, in automatic battles and agains
 
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
-- It attacks whoever is near and easy to beat, and stays with a target once chosen.
+- Each squad goes for whoever does the most harm and is the soonest gone, with the way to them. So a hurt squad comes
+  before a fresh one, a weak and dangerous one before a tough one, and a close one before a far one. Somebody who has
+  others beside them counts less than somebody alone.
+- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster and does not come for them.
+  They can be caught while they fight, stand, or have nowhere to go. Riders who only ride around before an army neither
+  stop its line nor break it. Archers shoot at them, and riders of its own drive them away. Whoever can catch nobody
+  goes for shooters all the same, because those cannot shoot while they ride away, and otherwise waits.
+- Several squads go for the same enemy together, but not everybody after the same one, and nobody sets out for an enemy
+  who will have fallen before they arrive.
+- Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
+  before them.
+- While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.
+- A squad changes its target only for one that is twice as good.
+- Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
+  shooters, one finishes one squad after the other, and one takes the closest first, and goes to meet an attacker
+  instead of waiting. It also says whether the line goes straight at the enemy or 4 tiles to one side, and which enemies
+  a captain likes a little more or less than others. All sorts are about equally good, and the same battle always has
+  the same captains. A forecast is made of battles with all sorts of them.
 - It keeps its squads together until one of them has an enemy within 8 tiles. Then everybody fights. Until then they go
   side by side as they stand, as fast as the slowest of those who fight hand to hand, and whoever is more than 4 tiles
   closer to the enemy than that squad waits for it. As long as somebody waits, those behind take the shortest way to the
   enemy, because beside a squad that stands still they would march past them. Archers go with the others, on foot and
   mounted: alone in front they would have the whole enemy army after them.
-- Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
-  is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
-  farther or do more damage in the same time.
+- Most defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once
+  somebody is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker
+  shoot farther or do more damage in the same time.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
