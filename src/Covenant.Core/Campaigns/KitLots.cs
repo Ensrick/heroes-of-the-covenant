@@ -10,7 +10,7 @@ internal static class KitLots
     private const int DearestSet = 12_500;
 
     /// <summary>
-    /// The set of a merchant that is worth the most to a squad of the player for its price, wherever an army stands with one.
+    /// The set of a merchant that makes the most of a squad of the player, wherever an army stands with one.
     /// The gold has to last, and smiths must not make the same for much less.
     /// </summary>
     /// <returns>Null for none.</returns>
@@ -20,7 +20,7 @@ internal static class KitLots
         return places.SelectMany(campaign.SetOffersAt, (site, offer) => (Site: site, Offer: offer))
             .Where(ware => ware.Offer is { Refusal: null, Taker: { } taker } && ware.Offer.Price <= FixedMath.ApplyBasisPoints(StepsFor(taker, ware.Offer) * campaign.StepPriceOf(taker), DearestSet)
                 && CampaignAi.CanAfford(campaign, player, ware.Offer.Price, perTurn))
-            .OrderByDescending(ware => campaign.GainFrom(ware.Offer.Set, ware.Offer.Taker!) - ware.Offer.Price).ThenBy(ware => ware.Site.Id, StringComparer.Ordinal).ThenBy(ware => ware.Offer.Number)
+            .OrderByDescending(ware => campaign.GainFrom(ware.Offer.Set, ware.Offer.Taker!)).ThenBy(ware => ware.Offer.Price).ThenBy(ware => ware.Site.Id, StringComparer.Ordinal).ThenBy(ware => ware.Offer.Number)
             .Select(ware => new BuySet(ware.Site.Id, ware.Offer.Number)).FirstOrDefault();
 
         int StepsFor(Squad taker, SetOffer offer) => offer.Set.Craft - Math.Max(taker.Kit?.Craft ?? 0, campaign.NewSetsOf(player).Where(set => set.Squad == taker.Id).Select(set => set.Set.Craft).DefaultIfEmpty().Max());
