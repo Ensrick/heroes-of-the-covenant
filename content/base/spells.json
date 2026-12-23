@@ -133,7 +133,7 @@
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
-    "damage": 2000,
+    "damage": 2300,
     "durationMs": 20000,
     "change": { "speed": -8000, "attack": -4000 }
   },
@@ -174,7 +174,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2850
+    "damage": 3100
   },
   {
     "id": "base:mend",
@@ -250,7 +250,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2850
+    "damage": 3100
   },
   {
     "id": "base:frenzy",
@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2700,
+    "damage": 2300,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
