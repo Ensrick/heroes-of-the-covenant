@@ -75,9 +75,6 @@ internal sealed partial class SmokeTest
         int usual = SquadChange.Sum(session.Content.KitChangesOf(unit, session.FactionOf(session.HumanPlayer), best.Kit! with { Craft = 0 })).Armour;
         Check(view.Kits[best.Id] == best.Kit && fighting.Armour >= unit.Armour + usual + (3 * session.Content.Rules.Equipment.Step!.Armour), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
         await Photograph(pictures + "set-battle");
-        await Choose("Automatic");
-        await WaitUntil(() => main.CurrentBattle is null);
-        await Choose("Continue");
 
         string NameOf(NewSet set) => session.Content.Units[session.View.FindSquad(set.Squad)!.Unit].Name;
 
@@ -99,7 +96,7 @@ internal sealed partial class SmokeTest
         int fighters = CardsInDialog();
         Check(!WordsInDialog().Any(text => text.Contains("weapons and armour", StringComparison.OrdinalIgnoreCase)), $"nobody knows of it before the battle, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Choose("Automatic");
-        Check(SaidInDialog($"You find weapons and armour for a whole squad: {KitText.Made(set.Craft)}, +{set.Craft}."), $"the window after the battle says what the army has found, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(SaidInDialog("You find weapons and armour for a whole squad.") && WordsIn(PickerInDialog()).Contains(SetPicker.TitleFor(set.Craft)), $"the window after the battle says what the army has found, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(CardsInDialog() == fighters + CardsIn(PickerInDialog()).Length, "and shows who can take it");
         await Photograph(picture);
     }

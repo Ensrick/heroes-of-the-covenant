@@ -16,6 +16,9 @@ internal sealed partial class FigureModel
     private static readonly Color Brass = new("c99b3f");
     private static readonly Color Gilt = new("f0c04a");
 
+    /// <summary>For the rim of a shield, which may be yellow itself.</summary>
+    private static readonly Color OldGold = new("b9821f");
+
     /// <summary>One sees by the edges of a weapon and by the rim of a shield that both are finely made, and by the helmet, too, that nobody has better ones.</summary>
     private const int FinelyMade = 2;
     private const int MasterlyMade = 3;
@@ -298,7 +301,7 @@ internal sealed partial class FigureModel
         Vector3 ahead = new(0.94f, -0.35f, 0);
         Vector3 across = new(-0.35f, -0.94f, 0);
         Vector3 up = Vector3.Back;
-        Color rim = _craft >= FinelyMade ? Gilt : Metal.Darkened(0.15f);
+        Color rim = _craft >= FinelyMade ? OldGold : Metal.Darkened(0.15f);
         Color mark = color.Lightened(0.55f);
         Part(centre + new Vector3(0.1f, -0.05f, 0), () =>
         {

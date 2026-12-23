@@ -13,11 +13,11 @@ public partial class Main
 
     /// <summary>For the window after the battle.</summary>
     private IEnumerable<string> DescribeSets(CommandResult result) =>
-        SetsIn(result).Select(found => $"You find weapons and armour for a whole squad: {KitText.Made(found.Set.Craft)}, +{found.Set.Craft}.");
+        SetsIn(result).Select(_ => "You find weapons and armour for a whole squad.");
 
     /// <summary>Who takes them, above everything else in that window.</summary>
     private IEnumerable<Control> PickersOf(CommandResult result) =>
-        SetsIn(result).SelectMany(found => _session.View.NewSetsOf(_session.HumanPlayer).Where(set => set.Squad == found.Squad)).Select(PickerFor);
+        SetsIn(result).SelectMany(found => _session.View.NewSetsOf(_session.HumanPlayer).Where(set => set.Squad == found.Squad)).Select(set => PickerFor(set, hasTitle: true));
 
     /// <summary>One line in the list at the left until the turn ends. Nothing has to be done about it.</summary>
     private IEnumerable<TurnRow> NewSets() => _session.View.NewSetsOf(_session.HumanPlayer).Select(set => new TurnRow(
@@ -26,13 +26,14 @@ public partial class Main
         "They put on new weapons and armour when the turn ends. A click shows what they are, and who else could take them.",
         () => ShowSet(set)));
 
-    private void ShowSet(NewSet set) => _dialog.Ask("New weapons and armour", string.Empty, Nothing, Above([PickerFor(set)]), ("Back", Nothing));
+    private void ShowSet(NewSet set) => _dialog.Ask(SetPicker.TitleFor(set.Set.Craft), string.Empty, Nothing, Above([PickerFor(set, hasTitle: false)]), ("Back", Nothing));
 
-    private SetPicker PickerFor(NewSet set)
+    /// <param name="hasTitle">See <see cref="SetPicker"/>.</param>
+    private SetPicker PickerFor(NewSet set, bool hasTitle)
     {
         int player = _session.HumanPlayer;
-        SetPicker picker = new(set.Set.Craft);
-        picker.Chosen += squad =>
+        SetPicker picker = new(set.Set.Craft, hasTitle);
+        picker.Given += squad =>
         {
             if (squad != set.Squad && _session.Execute(new GiveSet(set.Squad, squad)).IsDone)
             {

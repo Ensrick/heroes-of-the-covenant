@@ -17,11 +17,16 @@ internal sealed partial class SetPicker : PanelContainer
     /// <summary>The most cards beside each other.</summary>
     private const int Columns = 7;
 
+    /// <summary>With no more than so many there is room for larger ones, on which one sees what they wear.</summary>
+    private const int MostLarge = 5;
+    private static readonly Vector2 Large = new(70, 97);
+
     private readonly GridContainer _cards = new() { Columns = Columns };
     private readonly Label _about = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Label _hint = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
-    public SetPicker(int craft)
+    /// <param name="hasTitle">Whether it says itself what the player has found.</param>
+    public SetPicker(int craft, bool hasTitle)
     {
         // It is the best news in the window, so it has a light frame of its own.
         StyleBoxFlat frame = new() { BgColor = new Color(0.93f, 0.84f, 0.61f, 0.08f), BorderColor = Widgets.Gilt };
@@ -31,17 +36,38 @@ internal sealed partial class SetPicker : PanelContainer
         AddThemeStyleboxOverride("panel", frame);
         _hint.AddThemeColorOverride("font_color", new Color("b4b9c4"));
         VBoxContainer column = new();
-        column.AddChild(Widgets.Heading(20, $"{Capitalized(KitText.Made(craft))} weapons and armour, +{craft}"));
+        if (hasTitle)
+        {
+            column.AddChild(Widgets.Heading(20, TitleFor(craft)));
+        }
+
         column.AddChild(_cards);
         column.AddChild(_about);
         column.AddChild(_hint);
         AddChild(column);
-
-        static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];
     }
 
     /// <summary>Somebody else shall take them.</summary>
-    public event Action<int>? Chosen;
+    public event Action<int>? Given;
+
+    /// <summary>The frame of whoever gets them.</summary>
+    private static StyleBoxFlat Chosen
+    {
+        get
+        {
+            StyleBoxFlat box = new() { BgColor = new Color("4b5a73"), BorderColor = Widgets.Gilt };
+            box.SetBorderWidthAll(2);
+            box.SetCornerRadiusAll(3);
+            return box;
+        }
+    }
+
+    /// <summary>What it is that somebody puts on, like "Well made weapons and armour, +1".</summary>
+    public static string TitleFor(int craft)
+    {
+        string made = KitText.Made(craft);
+        return $"{char.ToUpperInvariant(made[0])}{made[1..]} weapons and armour, +{craft}";
+    }
 
     /// <param name="taker">Id of the squad that gets them.</param>
     /// <param name="about">What that means for it.</param>
@@ -56,15 +82,21 @@ internal sealed partial class SetPicker : PanelContainer
         foreach (SetTaker squad in squads)
         {
             // A single one is no choice, so nothing about it looks like a button.
-            SquadCard card = new(isChoice: squads.Count > 1, isLarge: true) { TooltipText = squad.Hint };
+            SquadCard card = new(isChoice: squads.Count > 1, isLarge: true) { TooltipText = squad.Hint, StaysLit = true, IsGrowing = true };
+            card.AddThemeStyleboxOverride("pressed", Chosen);
+            card.AddThemeStyleboxOverride("hover_pressed", Chosen);
             card.SetPressedNoSignal(squad.Squad == taker);
-            card.Pressed += () => Chosen?.Invoke(squad.Squad);
+            card.Pressed += () => Given?.Invoke(squad.Squad);
             card.Show(squad.State);
-            _cards.AddChild(card);
+
+            // It grows as large as what is around it.
+            MarginContainer around = new() { CustomMinimumSize = squads.Count > MostLarge ? Vector2.Zero : Large };
+            around.AddChild(card);
+            _cards.AddChild(around);
         }
 
         _about.Text = about;
-        _hint.Text = "A click on another squad gives them to that one instead.";
+        _hint.Text = "A click on another squad gives them to that one.";
         _hint.Visible = squads.Count > 1;
     }
 }
