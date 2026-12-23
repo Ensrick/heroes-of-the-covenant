@@ -109,7 +109,10 @@ internal sealed partial class ArmyCards : ScrollContainer
         }
     }
 
-    /// <summary>A click anywhere else, or Esc, puts a card back that the player has taken up.</summary>
+    /// <summary>
+    /// A click anywhere else, or any key, puts a card back that the player has taken up. Keys open windows and end the turn, and
+    /// nobody should come back from there with a card in the hand. Esc does nothing else then.
+    /// </summary>
     public override void _Input(InputEvent @event)
     {
         _mouse = @event is InputEventMouse mouse ? mouse.Position : _mouse;
@@ -118,9 +121,13 @@ internal sealed partial class ArmyCards : ScrollContainer
             return;
         }
 
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        if (@event is InputEventKey { Pressed: true } key)
         {
-            GetViewport().SetInputAsHandled();
+            if (key.Keycode == Key.Escape)
+            {
+                GetViewport().SetInputAsHandled();
+            }
+
             PutBack();
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } && !GetGlobalRect().HasPoint(_mouse))
@@ -138,8 +145,7 @@ internal sealed partial class ArmyCards : ScrollContainer
         // Whoever still drags it then has not put it down in this list.
         if (_moved is not null && ((what == NotificationDragEnd && _isDragged) || (what == NotificationVisibilityChanged && !IsVisibleInTree())))
         {
-            LetGo();
-            Refresh();
+            PutBack();
         }
     }
 
@@ -207,17 +213,19 @@ internal sealed partial class ArmyCards : ScrollContainer
             return default;
         }
 
-        LetGo();
+        // Whoever has taken up a card with a right-click goes on with that one, and not with whoever stood there before.
+        int held = _moved is { } taken ? _squads.Index().First(squad => squad.Item.Id == taken).Index : number;
+        PutBack();
         _isDragged = true;
-        TakeUp(number);
+        TakeUp(held);
 
         // The card itself hangs on the mouse, where the player has taken hold of it.
         SquadCard card = new(isChoice: false, isLarge: true) { Position = -at, Size = new Vector2(Width, Height), MouseFilter = MouseFilterEnum.Ignore };
-        card.Show(_squads[number].State);
-        Control held = new() { MouseFilter = MouseFilterEnum.Ignore };
-        held.AddChild(card);
-        SetDragPreview(held);
-        return _squads[number].Id;
+        card.Show(_squads[held].State);
+        Control preview = new() { MouseFilter = MouseFilterEnum.Ignore };
+        preview.AddChild(card);
+        SetDragPreview(preview);
+        return _squads[held].Id;
     }
 
     private void TakeUp(int number)
@@ -235,9 +243,14 @@ internal sealed partial class ArmyCards : ScrollContainer
 
     private void PutBack()
     {
+        // Nothing has been said about a card that is dragged.
+        bool isTold = _moved is not null && !_isDragged;
         LetGo();
         Refresh();
-        TakenUp(null);
+        if (isTold)
+        {
+            TakenUp(null);
+        }
     }
 
     private void PutDown()

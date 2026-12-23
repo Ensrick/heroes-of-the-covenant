@@ -29,6 +29,10 @@ internal sealed partial class SmokeTest
             Check(main.Squads.All(card => card.GetGlobalRect().End.X <= right), $"no card of {squads} stands beside the list");
             await Photograph($"{size}army-of-{squads}");
             await MeasureAClick(squads);
+            if (squads == 1)
+            {
+                await LeaveTheOnlySquad();
+            }
         }
 
         Check(heights[30] <= heights[12] && heights[100] <= heights[12], $"a hundred squads take no more of the screen than twelve, {heights[100]} and {heights[12]}");
@@ -68,6 +72,14 @@ internal sealed partial class SmokeTest
         int[] moved = [before[0], .. before[2..9], before[1], .. before[9..]];
         Check(Order().SequenceEqual(moved) && !main.ArmyCards.IsArranging, $"the second squad is the ninth now, {string.Join(", ", Order())}");
 
+        // Dropped on its own place again, it has only been in the way for a moment.
+        await Hold(CardOf(2));
+        await DragTo(CardOf(4));
+        await DragTo(CardOf(2));
+        await LetGo(CardOf(2));
+        Check(Order().SequenceEqual(moved) && !main.ArmyCards.IsArranging, "a card that is dropped where it was changes nothing");
+        Check(main.Squads.All(card => card.ButtonPressed), "whoever is dragged does not stay behind");
+
         // A drop on the map means nothing.
         await Hold(CardOf(0));
         await DragTo(CardOf(3));
@@ -82,7 +94,7 @@ internal sealed partial class SmokeTest
         await DragTo(new Vector2(list.GetCenter().X, list.End.Y - 5));
         await WaitUntil(() => main.ArmyCards.ScrollVertical + list.Size.Y >= main.ArmyCards.GetVScrollBar().MaxValue - 1);
         await LetGo(CardOf(29));
-        Check(Order()[^1] == moved[0], "the first squad can be dragged to the end of a long list");
+        Check(Order()[^1] == moved[0] && session.Truth.State.Players[session.HumanPlayer].Lord == moved[0], "the lord can be dragged to the end of a long list");
         await SaveAndLoad();
         await ClickOnArmy(main.Session!.HumanArmies.Single().Position);
         Check(main.Session!.HumanArmies.Single().Squads[^1].Id == moved[0], "the order is part of a saved game");
@@ -107,6 +119,58 @@ internal sealed partial class SmokeTest
         int[] after = [.. army.Squads.Select(squad => squad.Id)];
         Check(after.SequenceEqual([.. before[..2], before[4], .. before[2..4], .. before[5..]]), "the squad stands where the player has clicked");
         Check(main.Squads.All(card => card.ButtonPressed), "that click leaves nobody behind");
+        await TakeUpAndDoSomethingElse(army);
+        await ArrangeWithAPathOnShow(session, army);
+    }
+
+    /// <summary>With a card in the hand, somebody presses a key that opens a window, and somebody else drags it from another place.</summary>
+    private async Task TakeUpAndDoSomethingElse(Army army)
+    {
+        int[] before = [.. army.Squads.Select(squad => squad.Id)];
+        await Click(CardOf(4), MouseButton.Right);
+        await Press(Key.F1);
+        Check(main.Dialog.Visible && !main.ArmyCards.IsArranging, "a key puts the squad back and does what it always does");
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible && !main.Message.Contains("click on the place", StringComparison.Ordinal), $"one Esc closes the window, and nobody is told any more to put down a squad, not \"{main.Message}\"");
+
+        // The others have made room for it, so another squad belongs where the mouse takes hold of it.
+        await Click(CardOf(4), MouseButton.Right);
+        await MoveMouse(CardOf(2), by: Vector2.One, held: 0);
+        await Hold(CardOf(2));
+        await DragTo(CardOf(7));
+        await LetGo(CardOf(7));
+        Check(army.Squads.Select(squad => squad.Id).SequenceEqual([.. before[..4], .. before[5..8], before[4], .. before[8..]]), "whoever has been taken up is the one who is dragged");
+        Check(!main.ArmyCards.IsArranging && !main.Message.Contains("click on the place", StringComparison.Ordinal), $"nobody is told any more to put down a squad, not \"{main.Message}\"");
+    }
+
+    /// <summary>What the game has said about the way of the army still holds, whoever stands first.</summary>
+    private async Task ArrangeWithAPathOnShow(GameSession session, Army army)
+    {
+        await ClickOn(TempleOf(session).Position, with: MouseButton.Right);
+        (string words, TravelPlan? plan) = (main.Message, main.World.Plan);
+        Check(words.Length > 0 && plan is not null, "a right-click shows the way");
+        int second = army.Squads[1].Id;
+        foreach (int place in (int[])[1, 0])
+        {
+            await Click(CardOf(1), MouseButton.Right);
+            Check(main.Message != words, "a squad is on its way");
+            await MoveMouse(CardOf(place), by: Vector2.One, held: 0);
+            await Click(CardOf(place));
+            Check(army.Squads[place].Id == second && main.Message == words && main.World.Plan?.Path.Destination == plan!.Path.Destination, $"the way is still on show with its words, not \"{main.Message}\"");
+        }
+    }
+
+    /// <summary>There is no order without a second squad, so nobody can take up the only one.</summary>
+    private async Task LeaveTheOnlySquad()
+    {
+        await Click(CardOf(0), MouseButton.Right);
+        Check(!main.ArmyCards.IsArranging, "the only squad has no other place");
+        Vector2 card = CardOf(0);
+        await Hold(card);
+        await DragTo(card + new Vector2(20, 0));
+        Check(!main.ArmyCards.IsArranging, "nobody drags the only squad");
+        await LetGo(card);
+        Check(main.Squads.Single().ButtonPressed, "the only squad marches");
     }
 
     /// <summary>With Shift, a click leaves everybody behind up to the last squad that was clicked.</summary>

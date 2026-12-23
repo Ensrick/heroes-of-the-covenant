@@ -31,13 +31,42 @@ public partial class Main
         if (Selected is { } army)
         {
             CommandResult result = _session.Execute(new ArrangeArmy(army.Id, squad, place));
-            Say(result.IsDone ? string.Empty : Text(result.Refusal!));
+            if (result.IsDone)
+            {
+                SayWhatShows();
+            }
+            else
+            {
+                Say(Text(result.Refusal!));
+            }
+
+            // The captains weigh every battle up again, because those who stand first may be others now.
+            _world.QueueRedraw();
             RefreshStatus();
         }
     }
 
     /// <summary>For those who cannot drag a card.</summary>
     /// <param name="squad">Whom the player has taken up with a right-click, or null once they are back where they were.</param>
-    private void TellHowToArrange(int? squad) => Say(Selected?.Squads.Find(other => other.Id == squad) is { } taken
-        ? $"{NameOf(taken)}: click on the place in the army where this squad should stand, or right-click to put it back." : string.Empty);
+    private void TellHowToArrange(int? squad)
+    {
+        if (Selected?.Squads.Find(other => other.Id == squad) is { } taken)
+        {
+            Say($"{NameOf(taken)}: click on the place in the army where this squad should stand, or right-click to put it back.");
+        }
+        else
+        {
+            SayWhatShows();
+        }
+    }
+
+    /// <summary>Nothing is said about cards any more. A path on show has its words back.</summary>
+    private void SayWhatShows()
+    {
+        Say(string.Empty);
+        if (Selected is { } army && _world.Plan is { } plan)
+        {
+            ShowPath(army, plan.Path.Destination);
+        }
+    }
 }
