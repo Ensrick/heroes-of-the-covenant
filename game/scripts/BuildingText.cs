@@ -35,7 +35,7 @@ internal static class BuildingText
             (building.Craft > 0, $"Equips armies, up to +{CraftWith(campaign, building)}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
-            (!isNews, $"You have its {known} already"),
+            (!isNews, $"You {(campaign.StandsElsewhere(town, building) ? "have" : "get")} its {known} already"),
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
@@ -70,7 +70,7 @@ internal static class BuildingText
             (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.Step is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
-            (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
+            (known.Length > 0, campaign.StandsElsewhere(town, building) ? $"You have its {known} already, because another town of yours has one" : $"You get its {known} already, because another town of yours is building one"),
             (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
             (change != 0, $"If it stood already, you would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn"),
             (isOffered, $"It costs {EffectText.Gold(building.Price)} gold now, and stands in {ConstructionText.Turns(building.Turns)}"),
@@ -128,10 +128,10 @@ internal static class BuildingText
         static int Only(int more, int made) => made > 0 ? Math.Max(0, more) : 0;
     }
 
-    /// <summary>What another building of the same kind does already for the whole realm, like "spells and mana". Empty when all of it would be new.</summary>
+    /// <summary>What another building of the same kind does for the whole realm, or will do once it stands, like "spells and mana". Empty when all of it would be new.</summary>
     private static string KnownOf(PlayerView campaign, Site town, BuildingDef building)
     {
-        if (town.Buildings.Contains(building.Id) || !campaign.StandsElsewhere(town, building))
+        if (town.Buildings.Contains(building.Id) || (!campaign.StandsElsewhere(town, building) && !campaign.IsUnderWayElsewhere(town, building)))
         {
             return string.Empty;
         }

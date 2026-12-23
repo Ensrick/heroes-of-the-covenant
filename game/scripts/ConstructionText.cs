@@ -31,17 +31,16 @@ internal static class ConstructionText
     public static IEnumerable<Construction> InOrder(Site site) => site.UnderWay.OrderBy(work => work.Stands);
 
     /// <summary>All of it in one line, like "Barracks in 1, Market in 3 turns".</summary>
-    public static string Listed(PlayerView campaign, Site site)
-    {
-        Construction[] works = [.. InOrder(site)];
-        return string.Join(", ", works.Select((work, number) => $"{NameOf(campaign, site, work)} in {(number == works.Length - 1 ? Turns(campaign.TurnsLeft(work)) : $"{campaign.TurnsLeft(work)}")}"));
-    }
+    public static string Listed(PlayerView campaign, Site site) => string.Join(", ", WithTimes(campaign, site));
 
-    /// <summary>The same for a narrow list, in a few lines if one is too short. The last of them has all the rest.</summary>
-    public static string InShortLines(PlayerView campaign, Site site)
+    /// <summary>The same for a narrow list.</summary>
+    public static string InShortLines(PlayerView campaign, Site site) => InShortLines(WithTimes(campaign, site));
+
+    /// <summary>Names for a narrow list, in a few lines if one is too short. The last of them has all the rest.</summary>
+    public static string InShortLines(IEnumerable<string> works)
     {
         List<string> lines = [];
-        foreach (string work in Listed(campaign, site).Split(", "))
+        foreach (string work in works)
         {
             if (lines.Count > 0 && (lines.Count == MostLines || lines[^1].Length + work.Length + 3 <= LongestLine))
             {
@@ -56,8 +55,14 @@ internal static class ConstructionText
         return string.Join(",\n", lines);
     }
 
+    private static IEnumerable<string> WithTimes(PlayerView campaign, Site site)
+    {
+        Construction[] works = [.. InOrder(site)];
+        return works.Select((work, number) => $"{NameOf(campaign, site, work)} in {(number == works.Length - 1 ? Turns(campaign.TurnsLeft(work)) : $"{campaign.TurnsLeft(work)}")}");
+    }
+
     /// <summary>What a player gets back for something that they do not go on with.</summary>
-    public static string Refund(PlayerView campaign, Construction work) => work.Paid == 0 ? "Nothing comes back, because somebody else paid for it."
+    public static string Refund(PlayerView campaign, Construction work) => work.Paid == 0 ? "Nothing comes back, because this place has had another owner since it began."
         : campaign.RefundFor(work) == work.Paid ? $"All of the {EffectText.Gold(work.Paid)} gold comes back, because it began this turn."
         : $"{EffectText.Gold(campaign.RefundFor(work))} of the {EffectText.Gold(work.Paid)} gold comes back.";
 }

@@ -514,16 +514,16 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   would not last until they stand. Once its leading army has ten squads, twenty turns are soon enough, so then it builds
   the largest ones, too. It counts how much more its realm would have every turn with the followers that it has now,
   less what they would no longer make in their old work, and as if everything under way stood already, because nobody
-  can work in two places. Followers with nothing to do at its other places count as well, because they would come to
-  work there. So it builds in its villages when its towns are full. Then squads come first until its leading army has
-  ten of them, as long as somebody can join. After that it draws lots: in seven of ten cases it wants another building
-  and otherwise a squad. Whenever it wants creatures, as told below, and none can come yet, it draws lots before that,
-  too. For both, its gold has to last for ten more turns. Any number of buildings can be under way, but with a smaller
-  army it begins one that brings no gold only if enough is left for whoever can join in the next turn. It makes more
-  room for guards only where all of it is taken. New squads march to the army of their lord when the way is safe. Those
-  who find no room in it, or no way to it, take whatever nobody defends, gather in its town with the most fame, and set
-  out as an army of their own once they are three. While its leading army is full, nobody joins at a place where an
-  artifact lies, because they would stand in its way.
+  can work in two places. Followers with nothing to do at its other places count as well, each of them once, because
+  they would come to work wherever they bring the most. So it builds in its villages when its towns are full. Then
+  squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots: in
+  seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
+  none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. Any number of
+  buildings can be under way, but with a smaller army it begins one that brings no gold only if enough is left for
+  whoever can join in the next turn. It makes more room for guards only where all of it is taken. New squads march to
+  the army of their lord when the way is safe. Those who find no room in it, or no way to it, take whatever nobody
+  defends, gather in its town with the most fame, and set out as an army of their own once they are three. While its
+  leading army is full, nobody joins at a place where an artifact lies, because they would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.

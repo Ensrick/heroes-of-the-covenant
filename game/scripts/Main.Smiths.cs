@@ -131,16 +131,18 @@ public partial class Main
         if (_session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
             || _session.Content.Buildings.Values.Where(building => building is { Craft: > 0, After: null }).MinBy(building => (building.Tier, building.Price)) is not { } first
 
-            // Where the largest buildings fit in, the smiths can become the best.
-            || _session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(first)).MaxBy(site => view.PlaceOf(site).Ceiling) is not { } town)
+            // Where the largest buildings fit in, the smiths can become the best. But one that is under way comes first.
+            || _session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(first)).MaxBy(site => (IsUnderWay(site, first), view.PlaceOf(site).Ceiling)) is not { } town)
         {
             yield break;
         }
 
+        string? left = ConstructionText.LeftOf(view, town, first);
+
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"Smiths make them for squads that stand at the same place. The {first.Name} costs {EffectText.Gold(first.Price)} gold and takes {ConstructionText.Turns(first.Turns)}.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
+            $"Smiths make them for squads that stand at the same place. The {first.Name} {(left is null ? $"costs {EffectText.Gold(first.Price)} gold and takes {ConstructionText.Turns(first.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -148,7 +150,7 @@ public partial class Main
                 _townScreen.PointAt(first);
             })
         {
-            Detail = ConstructionText.LeftOf(view, town, first) is { } left ? $"{first.Name}: {left}" : $"Build: {first.Name}",
+            Detail = left is null ? $"Build: {first.Name}" : $"{first.Name}: {left}",
         };
     }
 

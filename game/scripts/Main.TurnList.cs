@@ -22,12 +22,12 @@ public partial class Main
         /// <summary>What a click does, if there is more to see than where it happened.</summary>
         public Action? Open { get; init; }
 
-        /// <summary>All of it, for the line at the top.</summary>
-        public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
-    }
+        /// <summary>The names of buildings that stand since this turn, all of them at the same place.</summary>
+        public string[] Built { get; init; } = [];
 
-    /// <summary>How the news of a new building begins.</summary>
-    private const string Built = "Built:";
+        /// <summary>All of it, for the line at the top.</summary>
+        public string Sentence { get; init; } = Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+    }
 
     /// <summary>For the test.</summary>
     internal TurnList TurnList => _turnList;
@@ -70,15 +70,22 @@ public partial class Main
             Detail = ConstructionText.InShortLines(_session.View, site),
         });
 
-    /// <summary>One line for everything that stands at the same place since this turn.</summary>
+    /// <summary>
+    /// One line for everything that stands at the same place since this turn. Several names would be cut off in it, so they
+    /// stand below the name of the place, like while they were being built.
+    /// </summary>
     private void TellOfBuilding(BuildingFinished finished)
     {
         Site site = _session.View.State.Sites.Single(site => site.Id == finished.Site);
         BuildingDef building = _session.Content.Buildings[finished.Building];
-        string where = $"at {site.Name}";
-        int earlier = _news.FindIndex(news => news.Text.StartsWith(Built, StringComparison.Ordinal) && news.Detail == where);
-        News news = new($"{(earlier < 0 ? Built : $"{_news[earlier].Text},")} {building.Name}", site.Position, where)
+
+        // Two places can have the same name, but not the same position.
+        int earlier = _news.FindIndex(news => news.Built.Length > 0 && news.Place == site.Position);
+        string[] built = [.. earlier < 0 ? [] : _news[earlier].Built, building.Name];
+        News news = new($"Built: {(earlier < 0 ? building.Name : site.Name)}", site.Position, earlier < 0 ? $"at {site.Name}" : ConstructionText.InShortLines(built))
         {
+            Built = built,
+            Sentence = $"Built: {string.Join(", ", built)}, at {site.Name}.",
             Open = () =>
             {
                 OpenPlace(site);

@@ -151,7 +151,7 @@ public partial class Main
     /// <param name="town">Null when it does not matter in which town something stands.</param>
     private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
     [
-        .. _session.Content.WayTo(BuildingFor(unit)!)
+        .. _session.Content.WayTo(BuildingFor(unit, town is not null ? [town] : _session.HumanPlaces)!)
             .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
     ];
 
@@ -167,7 +167,7 @@ public partial class Main
 
         UnitDef first = creatures[0];
         BuildingDef goal = _session.Content.Buildings[first.Building!];
-        if (_session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(goal)).MinBy(site => StillToBuild(first, site).Count) is not { } town)
+        if (TownFor(first, goal, _session.HumanPlaces) is not { } town)
         {
             return null;
         }
@@ -197,11 +197,10 @@ public partial class Main
     /// <summary>What a recruit waits for at a place of the player. Few come to a temple, so there is room to say where that has to stand.</summary>
     private string MissingFor(Site place, UnitDef unit)
     {
-        BuildingDef? building = BuildingFor(unit);
-        string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
-
         // Another town can have it only for creatures, who come to a temple.
         Site[] towns = _session.View.PlaceOf(place).HasGuilds ? [place] : [.. _session.HumanPlaces];
+        BuildingDef? building = BuildingFor(unit, towns);
+        string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
         bool isAtTemple = _session.View.PlaceOf(place).Kind == PlaceKind.Temple;
         if (building is not null && towns.SelectMany(town => town.UnderWay).Where(work => work.Building == building.Id).MinBy(work => work.Stands) is { } work)
         {
