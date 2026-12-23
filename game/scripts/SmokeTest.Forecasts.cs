@@ -150,7 +150,7 @@ internal sealed partial class SmokeTest
         // The plate on the map speaks of an attack by the player, so it says nothing about this one.
         string warning = WarningInDialog();
         Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and guards never come back, not \"{warning}\"");
-        string wayOut = isCapital ? "You can order a retreat during the fight. Your army then moves to a tile beside this one. Guards who leave the field are lost." : "Your troops cannot get away this time.";
+        string wayOut = isCapital ? "If you retreat, your army moves one tile away. Guards who leave the field are lost." : "Your troops cannot get away this time.";
         Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
         string brought = BattleNews.Brings(session.View, target);
         await Choose("Automatic");

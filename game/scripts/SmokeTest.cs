@@ -581,7 +581,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Site attacked = session.View.SiteAt(state.Pending!.Target)!;
         CheckWhereItIs($"Battle at the {attacked.Name}", attacked);
         Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
-        Check(SaidInDialog("You can order a retreat during the fight. Your army then stays where it is now."), "the window before a battle says that the player can order a retreat");
+        Check(SaidInDialog("If you retreat, your army stays where it is."), "the window before a battle says what a retreat means");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
@@ -1465,7 +1465,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CheckWhereItIs("Battle!", place: null);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
-        Check(SaidInDialog("Recruit a champion in one of your towns, who can then become your lord."), $"the window says how to get a new lord, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(SaidInDialog("You need a new lord: recruit a champion in one of your towns."), $"the window says how to get a new lord, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("lord-fallen");
         await Choose("Continue");
         Check(!ButtonsNamed("Choose a lord").Any(), "nobody is left who could be the new lord");
@@ -2080,6 +2080,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         CheckAllOfItShows();
+        CheckItCoversNothing(leavesTheLine: true);
         await Choose("Fight");
         await Photograph("large-battle");
         BattleView view = main.CurrentBattle!;
@@ -2785,6 +2786,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         GameSession saved = main.Session!;
         await Press(Key.F5);
+        CheckTheMessageShows("Saved.");
         await Press(Key.F9);
         Check(main.Session != saved && main.Session!.Truth.State.Hash() == saved.Truth.State.Hash(), "a loaded game equals the saved one");
     }

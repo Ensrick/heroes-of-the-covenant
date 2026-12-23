@@ -96,12 +96,17 @@ internal sealed partial class SmokeTest
             }
         });
         await ClickOnArmy(session.HumanArmies.Single().Position);
+
+        // The mouse rests on a place, and the map moves below it when the window opens.
+        await MoveMouse(main.World.ToScreen(TempleOf(session).Position, above: 28), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
         string[] open = [.. main.TurnList.Rows.Where(row => row.Kind == TurnRowKind.Order).Select(row => row.Text)];
         await Press(Key.Space);
         string expected = string.Join('\n', ["Still open this turn:", .. open[..4], $"and {open.Length - 4} more"]);
         Check(open.Length > 5 && WordsInDialog().Contains(expected), $"the window says \"{expected}\", not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn-with-much-to-do");
         CheckItCoversNothing();
+        Check(main.World.HoverNote is null, "nothing is said about a place that the mouse has left without a move");
         await Press(Key.Escape);
         await WithTheLargestText(async () =>
         {
@@ -145,7 +150,7 @@ internal sealed partial class SmokeTest
         Check(words[0] == title && main.Place?.Id == place?.Id, $"the window says \"{title}\", and the panel is about it, not \"{words[0]}\" and {main.Place?.Name}");
         int sides = Array.FindIndex(words, text => text.StartsWith("Your side: ", StringComparison.Ordinal));
         CheckItCoversNothing();
-        Check(sides >= 0 && sides < Array.FindIndex(words, text => text.StartsWith("Fight: you lead.", StringComparison.Ordinal)), "it says who fights before it explains the answers");
+        Check(sides >= 0 && sides < Array.FindIndex(words, text => text.StartsWith("Automatic: the computer leads", StringComparison.Ordinal)), "it says who fights before it explains the answers");
     }
 
     /// <summary>A ring on the map marks the place of which a text has just told, until the player shows that they have found it.</summary>
@@ -161,16 +166,18 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>A window about a battle or an army has its part of the screen for itself. Only the panel of the place and the top line show beside it.</summary>
-    private void CheckItCoversNothing()
+    /// <param name="leavesTheLine">Whether it is small enough for the line at the top to show too, whatever the size of the text.</param>
+    private void CheckItCoversNothing(bool leavesTheLine = false)
     {
         Rect2 window = main.Dialog.Panel.GetGlobalRect();
         Rect2[] others = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
 
         // The line at the top is the first of them. Only a window that needs the whole height covers it.
         Rect2 line = others[0];
-        bool needsItAll = window.Size.Y > main.GetViewport().GetVisibleRect().Size.Y - line.Size.Y;
+        bool needsItAll = !leavesTheLine && window.Size.Y > main.GetViewport().GetVisibleRect().Size.Y - line.Size.Y;
         Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(other => window.Intersects(other) && !(needsItAll && other == line)),
             $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
+        Check(!main.World.Plates.Any(plate => plate.Intersects(window)), $"and none of the plates on the map at {string.Join(", ", main.World.Plates)}");
     }
 
     /// <summary>Nobody has to scroll to know what they are asked.</summary>
@@ -190,6 +197,10 @@ internal sealed partial class SmokeTest
 
         static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
     }
+
+    /// <summary>What the game has to say shows at once, also beside an open window that has the rest of the screen for itself.</summary>
+    private void CheckTheMessageShows(string text) =>
+        Check(main.Message == text && Find<Label>(main).Any(label => label.IsVisibleInTree() && label.Text == text), $"the line at the top says \"{text}\", not \"{main.Message}\" where nobody sees it");
 
     private void CheckTheMenuButton(string text)
     {

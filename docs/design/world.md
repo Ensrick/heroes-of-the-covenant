@@ -90,15 +90,16 @@
   nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - The window before a battle says in its heading who attacks and where, then what the captains expect, and who fights.
-  What the answers mean comes last, and in one line if the player can order a retreat during the fight and where the
-  army would go. The panel at the lower left is about the place of the battle, too.
+  Last come one line about the automatic battle, and one about where the army goes if the player orders a retreat, or
+  that nobody can get away. The panel at the lower left is about the place of the battle, too.
 - The window after a battle says first what was won: the place that is theirs now with what it brings per turn, then who
   got away and with how much. After a defeat it says what is lost and one thing to do now. A place that was taken
   without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
   room. The small map is away as long as the window is open. So are the list and the panel of the army before and after
-  a battle, and before a turn ends. All other windows stand in the middle, and the game is darker behind them.
+  a battle, before a turn ends, and always with large text. All other windows stand in the middle, and the game is
+  darker behind them.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front

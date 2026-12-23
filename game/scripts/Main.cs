@@ -548,7 +548,7 @@ public partial class Main : Node
             Captains = _captains,
             Marching = () => Marching,
             FreeArea = AreaBelowTopBar,
-            Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
+            Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList, _dialog.Panel }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
             ShowsWays = _ways.ButtonPressed,
         };
         _world.TileClicked += (tile, isOrder) => ClickTile(new GridPoint(tile.X, tile.Y), isOrder);
@@ -694,9 +694,13 @@ public partial class Main : Node
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
-    /// <param name="isAlone">Whether everything makes room that nobody can use meanwhile. Only the panel of the place stays, at the left.</param>
+    /// <param name="isAlone">
+    /// Whether everything makes room that nobody can use meanwhile. Only the panel of the place stays, at the left. With large text
+    /// there is never room for more.
+    /// </param>
     private void KeepInView(GridPoint place, bool isAlone = false)
     {
+        isAlone |= _dialog.IsCrowded;
         MakeRoomForTheWindow(isAlone);
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float across = _world.ToScreen(place).X;
@@ -706,6 +710,7 @@ public partial class Main : Node
             float top = _topBar.Size.Y;
             float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
             _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
+            _world.QueueRedraw();
         });
     }
 
@@ -1567,7 +1572,7 @@ public partial class Main : Node
             [
                 new ForecastLabel(ExpectationOf(battle)),
                 .. _fighters.Select(side => side.Show()),
-                Words($"Fight: you lead. Automatic: the computer leads, by the same rules and for the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
+                Words($"Automatic: the computer leads, by the same rules.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
             ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
@@ -1577,8 +1582,8 @@ public partial class Main : Node
 
     /// <summary>Whether the player can order a retreat in the battle that waits, and what becomes of whoever follows it.</summary>
     private string WayOut(int side) => !_session.View.CanFlee(side) ? NoWayOut
-        : side == Battle.Attacker ? "You can order a retreat during the fight. Your army then stays where it is now."
-        : $"You can order a retreat during the fight. Your army then moves to a tile beside this one.{(HasGuards(side) ? $" {GuardsAreLost}" : string.Empty)}";
+        : side == Battle.Attacker ? "If you retreat, your army stays where it is."
+        : $"If you retreat, your army moves one tile away.{(HasGuards(side) ? $" {GuardsAreLost}" : string.Empty)}";
 
     /// <summary>Whether somebody fights for the player there who never leaves the place.</summary>
     private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 };
@@ -2678,6 +2683,7 @@ public partial class Main : Node
     private void Say(string text)
     {
         _message.Text = text;
+        _isMessageAway = false;
         PlaceTheMessage();
     }
 
@@ -2882,6 +2888,7 @@ public partial class Main : Node
 
         // Last, so that it lies in front of everything else.
         _interface.AddChild(_dialog);
+        MindTheWindow();
     }
 
     /// <summary>A bar along an edge of the screen. Hidden until it is needed, and it grows away from its edge.</summary>
