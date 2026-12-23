@@ -619,13 +619,14 @@ wins 59. The stables won 68 before mercenaries came. With 200 games per row they
 to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
 troops in one branch only.
 
-Mercenaries and merchants visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and
-8.9 times on random worlds, and with 200 games per row no row differs by more than 0.4. In a game between equals each
-computer player hires 3 or 4 squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade
-about once and an artifact about once. Games between equals end sooner: on First Steps a tenth of them by turn 17
-instead of 26, and only 17 of 100 stay open instead of 32. With 200 games per row the second hundred stayed close to
-before, 21 open instead of 23, so part of that is chance. Whoever moves first won 46 of the 83 decided games on First
-Steps and 35 of 78 on random worlds, which is chance as well.
+The next two paragraphs are from before mercenaries and merchants [stayed longer](#mercenaries-and-merchants). They
+visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and 8.9 times on random worlds,
+and with 200 games per row no row differs by more than 0.4. In a game between equals each computer player hires 3 or 4
+squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade about once and an artifact
+about once. Games between equals end sooner: on First Steps a tenth of them by turn 17 instead of 26, and only 17 of 100
+stay open instead of 32. With 200 games per row the second hundred stayed close to before, 21 open instead of 23, so
+part of that is chance. Whoever moves first won 46 of the 83 decided games on First Steps and 35 of 78 on random worlds,
+which is chance as well.
 
 Since mercenaries and merchants walk the map, a way that is too long for the time that chance gave them takes longer, on
 average a tenth of a turn on First Steps and a fifth on random worlds. The report shows 8.2 and 8.2 visits on First
@@ -647,6 +648,46 @@ other creatures have moved in.
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
 like `only=none,building` it plays only the rows that have one of these words, which takes less time.
+
+## Mercenaries and merchants
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- travellers 800 players=2 only=computers swap
+```
+
+The report counts what travellers bring to each player in random worlds. With `swap` every world is played once for
+every place in the turn order, with the peoples moved on by one, so that nobody takes the people for the turn order.
+"Before" are the old numbers, `stay=3,stayMost=3,roamLeast=4,roamMost=10`: 3 turns at every place, and 4 to 10 between
+two of them. Both columns are the same 800 games with all other rules of now, so armies deal with travellers on the road
+in both. All players are computers, and the games go up to turn 80:
+
+| For each player | before | now |
+|---|---|---|
+| Time that travellers spend at places | 30% | 51% |
+| Turns at each place, and on the road between two | 2.8 and 6.6 | 3.9 and 3.7 |
+| Turns that begin with mercenaries for hire at a place | 28% | 46% |
+| Turns that begin with a merchant at a place | 28% | 49% |
+| Visits in a game | 6.7 | 8.5 |
+| Mercenaries hired, and how many of them on the road | 4.3 and 0.7 | 6.1 and 0.5 |
+| Squads recruited | 12.3 | 11.2 |
+| Better trade, artifacts and sets bought | 1.4, 0.8 and 1.0 | 1.7, 0.9 and 1.0 |
+| Turn on which a tenth, half and nine tenths of the games are over | 19, 29 and 48 | 19, 29 and 49 |
+
+Nobody gains from their place in the turn order, as far as 1,600 games can tell. With the numbers of now, whoever moves
+first wins 756 of them and whoever moves second 819, and chance alone makes a difference of up to 80 in 19 of 20 such
+reports. In the first 800 games it is 363 to 427, and in the other 800 it is 393 to 392. With the numbers from before it
+was 398 to 398. Both begin 46 and 45% of their turns with mercenaries for hire, have 8.4 and 8.5 visits and hire 6.1 and
+6.2 squads. The ready-made Chaos wins more of these games than Order, 464 to 326 now and 448 to 348 before, so the
+longer stays did not bring that.
+
+A beginner who follows simple rules against one computer player hires 7.1 squads in a game instead of 4.2, and wins 46 of
+400 games instead of 42. Those games were played before and after all of it was built, on the same worlds.
+
+- Travellers go to a place drawn by lot, and half of the places where they come have 3 followers or fewer. So most stays
+  are short, and only few are long. That is why 4 turns at the least instead of 3 changes little: 55% of the time at
+  places, and 6.1 squads hired.
+- Most ways take longer than the 1 to 3 turns of chance, because a traveller walks 14 tiles of open ground in a turn. So
+  the shares hardly depend on that chance any more.
 
 ## How dangerous the wilderness stays
 
