@@ -223,9 +223,10 @@ of an army counts half of what is added to the damage, and half of how much long
 CI fails when the two are more than 3% apart.
 
 In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
-game, from 200 games each. They are good to have and decide no games:
+game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
+difference of ten games in a hundred, but not one of five:
 
-- A player who never finds any wins 96 and loses 84 of 200 games against one who finds 2.0. That is chance.
+- A player who never finds any wins 96 and loses 84 of 200 games against one who finds 2.0.
 - With sets, Order wins 99 and Chaos 79 of 200 games on First Steps, and without any it is 103 and 77. In random worlds
   it is 101 and 72 with them, and 102 and 71 without. The middle of the games ends on the same turn, give or take one.
 

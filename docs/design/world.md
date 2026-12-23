@@ -215,7 +215,7 @@ ground costs 50 of them, and a diagonal one 71.
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
   - the first champion that they recruited, creatures of a kind that never joined before, everybody whom they freed from
-    a lair, and villages that became towns,
+    a lair, better weapons that they found in one, and villages that became towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
 - A battle is as large as its weaker side. So a great army that meets a few wolves makes no history.
 - It holds only what the player knew then. That a rival is out of the game is heard everywhere, but where their lord fell
@@ -366,16 +366,15 @@ side wins clearly less often, so villages do matter.
 
 - Lairs stay for the whole game, and no new ones appear. Some are empty at first, so that there is not too much to fear.
 - Whoever beats the creatures in a lair gets its loot.
+- Loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types, see
+  [Sets from lairs](equipment.md#sets-from-lairs). Gold is the only resource that can be looted, see
+  [Plunder](economy.md#plunder). Enchanted sets are not built yet.
 - Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
-- Now and then there are better weapons and armour for a whole squad, see [Equipment](equipment.md#sets-from-lairs).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
 - Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.
 - Now and then, creatures set out from a lair in a band. Every start has to fear about as many of them, however many
   lairs there are around it, and a large world does not fill up with them.
-
-**Decided, not built yet**: loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types,
-see [Equipment](equipment.md). Gold is the only resource that can be looted, see [Plunder](economy.md#plunder).
 
 **Provisional**
 
