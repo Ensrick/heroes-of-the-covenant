@@ -1590,7 +1590,7 @@ public partial class Main : Node
             [
                 new ForecastLabel(ExpectationOf(battle)),
                 .. _fighters.Select(side => side.Show()),
-                Words($"Automatic: the computer leads. Same rules, same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
+                Words($"Automatic: the computer leads, by the same rules.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
             ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
@@ -2871,7 +2871,12 @@ public partial class Main : Node
         orders.AddChild(hold);
         _retreat = Widgets.Button("Retreat", () => _battleView?.Order(SquadOrder.Retreat));
         orders.AddChild(_retreat);
-        _automatic = new CheckButton { Text = "Automatic", FocusMode = Control.FocusModeEnum.None };
+        _automatic = new CheckButton
+        {
+            Text = "Automatic",
+            FocusMode = Control.FocusModeEnum.None,
+            TooltipText = "Your captains lead, by the same rules as you and for\nthe same experience. Take over again when you like.",
+        };
         _automatic.Toggled += isOn =>
         {
             if (_battleView is not null)
