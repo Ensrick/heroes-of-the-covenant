@@ -925,6 +925,44 @@ the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#
 [skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
 them, and only Fighting depends on how well the champion fights.
 
+## How fast armies learn
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- learning 200
+```
+
+sends a lord of level 1 alone and with 3, 6 and 12 squads through 200 random worlds. They only look for the closest
+guards whom they can beat. They have all the food they need, nobody joins them, and their rival never moves, so only
+bands of creatures may attack them. Since
+[everybody who was on the field shares the experience](battles.md#who-learns-from-a-battle), a small army still learns
+faster, but a champion alone is no longer the quickest way through a world. Before, those who had survived shared all that
+the enemy had lost. The same 200 worlds with the old rule and with the new one:
+
+| | level of the champion on turn 10, 20, 30, 40, before | now | strength on turn 40 | places beaten by then |
+|---|---|---|---|---|
+| alone | 6.8, 9.8, 13.0, 16.1 | 3.8, 5.3, 6.7, 8.0 | 1785, now 976 | 32.1, now 25.0 |
+| with 3 squads | 3.8, 5.6, 7.4, 9.4 | 3.2, 4.7, 5.7, 7.0 | 1403, now 1164 | 26.5, now 25.2 |
+| with 6 squads | 3.0, 4.7, 6.2, 8.0 | 2.9, 4.3, 5.6, 6.7 | 1426, now 1306 | 27.7, now 27.4 |
+| with 12 squads | 2.0, 3.1, 4.1, 5.3 | 2.1, 3.3, 4.3, 5.4 | 2449, now 2595 | 30.1, now 30.2 |
+
+- All together had learned 16,597 alone and 12,248 with twelve squads by turn 40. Now it is 4,215 and 13,958.
+- Nobody replaces the fallen here. Of the three squads and their champion only two are left by turn 40, and of the six
+  less than three. So these two learn almost equally fast.
+- The number of absent squads decides how much it helps to be few. With three of them instead of two a champion alone
+  reached level 6.7 by turn 40 and one with three squads 6.4, in 400 worlds, which is hardly a difference. With two it was
+  7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
+  9.8 and 7.6, in 200 worlds.
+
+Whole games go on as before, because armies in them have about ten squads. The same 200 worlds again, up to turn 40:
+
+| | levels on turn 10, 20, 30, 40, before | now | won and lost, before | now |
+|---|---|---|---|---|
+| the best champion of a computer player, against another | 2.6, 3.1, 3.0, 3.0 | 2.6, 3.0, 3.0, 3.0 | 91, 76 | 94, 75 |
+| a careful beginner | 2.3, 2.5, 1.9, 1.6 | 2.4, 2.6, 1.9, 1.9 | 6, 154 | 4, 155 |
+| a bold beginner | 2.5, 2.9, 2.0, 2.1 | 2.5, 2.9, 2.1, 1.9 | 10, 142 | 9, 143 |
+
+Whoever has no champion left counts as level 0. The beginners play against the normal level.
+
 ## Known gaps
 
 - Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap

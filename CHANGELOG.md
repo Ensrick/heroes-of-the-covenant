@@ -456,3 +456,4 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- A report measures how fast armies of all sizes gain levels, alone in the wilderness and in whole games.
