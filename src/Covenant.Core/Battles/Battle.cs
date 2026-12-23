@@ -59,6 +59,7 @@ public sealed partial class Battle
         _fieldsToEdges = [EdgeField(0), EdgeField(arena.Width - 1)];
         Deploy(Attacker, attackers);
         Deploy(Defender, defenders);
+        _footing = new int[_figures.Count];
         Outcome = DecideOutcome();
     }
 
@@ -185,6 +186,7 @@ public sealed partial class Battle
         foreach (BattleFigure figure in _figures)
         {
             before[figure.Id] = figure.Position;
+            _footing[figure.Id] = FootingOf(figure);
             figure.IsBraced = IsReadyForCharge(figure);
         }
 
