@@ -15,11 +15,8 @@ namespace Covenant.Cli;
 /// <param name="map">Any world with two starts. The report only borrows its places and armies.</param>
 internal sealed class FightReport(GameContent content, MapFile map)
 {
-    /// <summary>Whoever leads without any care looks after their squads this often.</summary>
-    private const int LookTicks = Battle.TicksPerSecond;
-
-    /// <summary>Everybody but the champion sets out this much later.</summary>
-    private const int LeadTicks = 2 * Battle.TicksPerSecond;
+    /// <summary>Somebody careful looks after their squads this often.</summary>
+    private const int LookTicks = Battle.TicksPerSecond / 2;
 
     /// <summary>Somebody careful sends a squad away that has less than this share of its health, in percent.</summary>
     private const int Spared = 35;
@@ -32,7 +29,7 @@ internal sealed class FightReport(GameContent content, MapFile map)
     private static readonly Way[] Ways =
     [
         new("captains", HasSpells: true, side => new BattleAi(side).Act),
-        new("careless", HasSpells: false, Rush),
+        new("careless", HasSpells: false, side => battle => Careless.Act(battle, side)),
         new("careful", HasSpells: true, side => Spare(new BattleAi(side), side)),
     ];
 
@@ -266,34 +263,11 @@ internal sealed class FightReport(GameContent content, MapFile map)
 
     private static IEnumerable<string> Times(int count, string unit) => Enumerable.Repeat(unit, count);
 
-    /// <summary>Everybody runs at whoever is closest, the champion first, and goes on until that squad is gone.</summary>
-    private static Action<Battle> Rush(int side) => battle =>
-    {
-        if (battle.Tick % LookTicks != 0)
-        {
-            return;
-        }
-
-        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive).ToArray())
-        {
-            bool isBusy = squad.Told.Kind == OrderKind.Attack && battle.Squads[squad.Told.TargetSquad].IsActive;
-            if (isBusy || (squad.Unit.Role != UnitRole.Champion && battle.Tick < LeadTicks))
-            {
-                continue;
-            }
-
-            if (battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive).MinBy(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre)) is { } closest)
-            {
-                battle.Give(new BattleCommand(side, squad.Index, SquadOrder.AttackSquad(closest.Index)));
-            }
-        }
-    };
-
     /// <summary>Captains lead, but a squad that is nearly gone leaves the field while the others are strong enough without it.</summary>
     private static Action<Battle> Spare(BattleAi captains, int side) => battle =>
     {
         captains.Act(battle);
-        if (battle.Tick % (LookTicks / 2) != 0)
+        if (battle.Tick % LookTicks != 0)
         {
             return;
         }

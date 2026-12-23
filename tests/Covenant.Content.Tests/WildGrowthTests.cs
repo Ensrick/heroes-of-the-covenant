@@ -149,7 +149,10 @@ public class WildGrowthTests
         Assert.Contains(twins, pair => pair[0].Guards.Count > campaign.PlaceOf(pair[0]).Guards.Count);
     }
 
-    /// <summary>Somebody who is slow needs places that the army they began with can still take: those who are worth no more than two thirds of it.</summary>
+    /// <summary>
+    /// Somebody who is slow needs places that the army they began with can still take: those who are worth no more than two thirds of
+    /// it. The guards of the temple are half as strong as that army from the first turn on, and never become stronger than all of it.
+    /// </summary>
     [Fact]
     public void Whoever_never_grows_still_beats_what_is_close_to_their_start()
     {
@@ -158,7 +161,7 @@ public class WildGrowthTests
         Campaign campaign = CampaignTests.Start(CampaignTests.Map([.. close.Select((place, number) => SiteFor(place.Id, number, KinOf(place).MaxBy(WorthOf)!))]));
         PlayUntil(campaign, 41);
         Assert.All(campaign.State.Sites, site => Assert.True(
-            campaign.StrengthOf(site.Guards) * 3 <= ours * 2, $"{site.Place}: {campaign.StrengthOf(site.Guards)} against {ours}"));
+            campaign.StrengthOf(site.Guards) * 3 <= ours * (campaign.PlaceOf(site).Kind == PlaceKind.Temple ? 3 : 2), $"{site.Place}: {campaign.StrengthOf(site.Guards)} against {ours}"));
     }
 
     /// <summary>Nobody reads anywhere that it happened, and what they saw long ago stays on their map as it was.</summary>
@@ -174,7 +177,8 @@ public class WildGrowthTests
 
         PlayerView view = campaign.ViewOf(0);
         Assert.True(view.IsInSight(near.Position) && !view.IsInSight(far.Position));
-        Assert.Equal((4, 3), (GuardsAt(near).Count, GuardsAt(far).Count));
+        int before = Content.Places["base:troll-cave"].Guards.Count;
+        Assert.Equal((before + 1, before), (GuardsAt(near).Count, GuardsAt(far).Count));
         Assert.Equal((2, 1), (GuardsAt(near)[0].Level, GuardsAt(far)[0].Level));
 
         // Whoever knows the rule can tell how old that is.

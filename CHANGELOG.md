@@ -209,6 +209,17 @@ and maps carry their own format versions.
   to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
   instead of 175%, and everybody sees a flash of gold with the damage above it and hears a louder blow. All other hits do
   a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
+- The first fights are a threat. The guards of a Great Temple and of the lairs of the second tier are mixed now, like a
+  ghost with skeletons or an ogre with goblins and archers, and worth about half of the army that you begin with. Your
+  captains still win there and lose a quarter of their strength, but whoever runs at them without a plan loses twice as
+  much. Hamlets, villages and the smallest lairs stay as easy as they were.
+- One dangerous lair with a rich loot now lies close to every start, about two thirds as strong as your first army.
+  Lairs of the second and third tier hold a little more gold.
+- Guards of nobody gain a level every 6 turns instead of every 8, and those far away from every start begin with a higher
+  one.
+- Your captains no longer say as if they knew it what a battle costs. They name what can go wrong too, like "some losses,
+  with bad luck a whole squad" or "1 to 3 of 5 squads lost", and one sword stands only for a victory that stays cheap
+  even then. If half of all blows miss somebody there, like a ghost, one line says so.
 
 ### Added
 

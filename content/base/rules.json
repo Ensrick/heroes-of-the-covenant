@@ -120,12 +120,12 @@
     "bandOdds": 1000,
     "bandsPerStart": 2,
     "turnsPerTier": 5,
-    "turnsPerLevel": 8,
+    "turnsPerLevel": 6,
     "levels": [
       { "distance": 0, "lowest": 1, "highest": 1 },
-      { "distance": 800, "lowest": 1, "highest": 2 },
-      { "distance": 1500, "lowest": 2, "highest": 3 },
-      { "distance": 2200, "lowest": 2, "highest": 4 }
+      { "distance": 900, "lowest": 1, "highest": 2 },
+      { "distance": 1400, "lowest": 2, "highest": 3 },
+      { "distance": 2000, "lowest": 3, "highest": 4 }
     ],
     "fightOdds": 11000,
     "range": 1500,
