@@ -187,3 +187,8 @@ jobs:
           $output = & ./game/HeroesOfTheCovenant.exe --rendering-driver dummy --audio-driver Dummy '--' --window-test 2>&1 | Out-String
           Write-Host $output
           if ($LASTEXITCODE -ne 0) { throw "The window of the Windows build failed with exit code $LASTEXITCODE." }
+      - name: See that it keeps to its own folder
+        shell: pwsh
+        run: |
+          # If .NET is packed into the program, all builds unpack it into this folder, and one that starts empties it for one that runs.
+          if (Test-Path "$env:LOCALAPPDATA/data_Covenant.Game_*") { throw "This build shares a folder with every other one." }
