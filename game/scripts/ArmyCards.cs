@@ -131,7 +131,7 @@ internal sealed partial class ArmyCards : ScrollContainer
 
     public override bool _CanDropData(Vector2 atPosition, Variant data) => _isDragged;
 
-    public override void _DropData(Vector2 atPosition, Variant data) => PutDown(GlobalPosition + atPosition);
+    public override void _DropData(Vector2 atPosition, Variant data) => PutDown();
 
     public override void _Notification(int what)
     {
@@ -173,7 +173,7 @@ internal sealed partial class ArmyCards : ScrollContainer
         card.SetDragForwarding(
             Callable.From((Vector2 at) => Drag(number, at)),
             Callable.From((Vector2 _, Variant _) => _isDragged),
-            Callable.From((Vector2 at, Variant _) => PutDown(card.GlobalPosition + at)));
+            Callable.From((Vector2 _, Variant _) => PutDown()));
         _grid.AddChild(card);
     }
 
@@ -186,7 +186,7 @@ internal sealed partial class ArmyCards : ScrollContainer
         }
         else
         {
-            PutDown(null);
+            PutDown();
         }
     }
 
@@ -240,14 +240,9 @@ internal sealed partial class ArmyCards : ScrollContainer
         TakenUp(null);
     }
 
-    /// <param name="at">Where the mouse is, or null for the place that shows.</param>
-    private void PutDown(Vector2? at)
+    private void PutDown()
     {
-        if (at is { } mouse)
-        {
-            MoveTo(mouse);
-        }
-
+        MoveTo(_mouse);
         if (_moved is { } moved && _squads[_place].Id != moved)
         {
             LetGo();

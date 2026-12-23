@@ -46,9 +46,10 @@ internal sealed partial class SmokeTest
     {
         Army army = session.HumanArmies.Single();
         int[] before = Order();
+        await ScrollTo(main.Squads.First());
         await Hold(CardOf(1));
         await DragTo(CardOf(8));
-        Check(Order().SequenceEqual(before) && main.ArmyCards.IsArranging, $"as long as somebody holds the card, nothing has changed yet, dragged {main.GetViewport().GuiIsDragging()}, on its way {main.ArmyCards.IsArranging}");
+        Check(Order().SequenceEqual(before) && main.ArmyCards.IsArranging, $"as long as somebody holds the card, nothing has changed yet, {string.Join(", ", Order())}");
         await Photograph($"{size}drag-a-squad");
         await LetGo(CardOf(8));
         int[] moved = [before[0], .. before[2..9], before[1], .. before[9..]];
@@ -121,7 +122,7 @@ internal sealed partial class SmokeTest
             Resize(session, session.HumanArmies.Single().Squads, squads);
             Resize(session, session.Truth.SiteAt(TempleOf(session).Position)!.Guards, squads);
         }));
-        SquadCard[] cards = [.. Find<SquadCard>(main.Dialog)];
+        SquadCard[] cards = CardsIn(main.Dialog);
         Check(cards.Length == 2 * squads && cards.All(card => card.Size.Y >= 72), $"the window before the battle shows both sides, {cards.Length} squads");
         await Photograph($"{name}-before");
         await Choose("Fight");
@@ -190,7 +191,11 @@ internal sealed partial class SmokeTest
     /// <summary>The middle of a card in the panel of the army.</summary>
     private Vector2 CardOf(int number) => main.Squads.ElementAt(number).GetGlobalRect().GetCenter();
 
-    private Task Hold(Vector2 at) => Click(at, release: false);
+    private Task Hold(Vector2 at)
+    {
+        Check(main.ArmyCards.GetGlobalRect().HasPoint(at), "only what is in sight can be held");
+        return Click(at, release: false);
+    }
 
     /// <summary>On the way there the mouse is somewhere else, too.</summary>
     private async Task DragTo(Vector2 at)
