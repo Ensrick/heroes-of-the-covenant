@@ -19,6 +19,7 @@ public class StrengthTests
         Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:light-infantry")]);
         Army army = campaign.State.Armies[0];
         Squad captain = army.Squads[0];
+        captain.Specialization = null;
         int worth = campaign.WorthLeftOf(army.Squads);
         Assert.Equal(Content.Units["base:captain"].Price + Content.Units["base:light-infantry"].Price, worth);
         int rested = campaign.StrengthOf(army.Squads);
@@ -53,6 +54,56 @@ public class StrengthTests
             Assert.InRange(gain, 0, artifact.Army is null ? captain / 2 : strength / 10);
             Assert.Equal(without, campaign.StrengthOf(others));
         }
+    }
+
+    /// <summary>Of each skill the best in the army counts, for those whom it helps. What only helps on the way does not count.</summary>
+    [Fact]
+    public void Skills_count_for_what_they_do_in_battle()
+    {
+        Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry"), new SquadSpec("base:archer")]);
+        Army army = campaign.State.Armies[0];
+        army.Squads.ForEach(squad => (squad.Specialization, squad.Mana) = (null, 0));
+        (Squad first, Squad second) = (army.Squads[0], army.Squads[1]);
+        int without = campaign.StrengthOf(army.Squads);
+        Assert.Equal(campaign.WorthLeftOf(army.Squads), without);
+        foreach (SkillDef skill in Content.Skills.Values)
+        {
+            Teach([skill.Id], []);
+            int gain = campaign.StrengthOf(army.Squads) - without;
+            int expected = army.Squads.Where(squad => skill.Shoots is null || skill.Shoots == Content.Units[squad.Unit].Ranged is not null).Sum(squad => GainOf(squad, skill.Army))
+                + GainOf(first, skill.Bearer);
+            Assert.Equal(expected, gain);
+            Assert.Equal(skill.Army is not null || skill.Bearer is not null, gain > 0);
+            Assert.InRange(gain, 0, without / 5);
+
+            // Somebody else with the same skill adds only what it does for them alone.
+            Teach([skill.Id], [skill.Id]);
+            Assert.Equal(skill.Bearer is null ? gain : 2 * gain, campaign.StrengthOf(army.Squads) - without);
+            Teach([skill.Id, skill.Id], []);
+            Assert.InRange(campaign.StrengthOf(army.Squads) - without, (2 * gain) - army.Squads.Count, (2 * gain) + army.Squads.Count);
+        }
+
+        int GainOf(Squad squad, SquadChange? change) =>
+            change is null ? 0 : FixedMath.ApplyBasisPoints(campaign.WorthLeftOf([squad]), Combat.GainFrom(Content.Units[squad.Unit], change));
+
+        void Teach(string[] one, string[] other)
+        {
+            first.Skills.Clear();
+            first.Skills.AddRange(one);
+            second.Skills.Clear();
+            second.Skills.AddRange(other);
+        }
+    }
+
+    /// <summary>More armour than counts in battle does not count here either.</summary>
+    [Fact]
+    public void Armour_counts_only_as_far_as_it_helps()
+    {
+        UnitDef unit = Content.Units.Values.MaxBy(unit => unit.Armour)!;
+        int most = Combat.GainFrom(unit, new SquadChange(Armour: Combat.MostArmour - unit.Armour));
+        Assert.True(most > 0);
+        Assert.Equal(most, Combat.GainFrom(unit, new SquadChange(Armour: Combat.MostArmour)));
+        Assert.True(Combat.GainFrom(unit, new SquadChange(Armour: -10)) < 0);
     }
 
     /// <summary>No artifact of the game makes blows faster, but one of another pack can.</summary>

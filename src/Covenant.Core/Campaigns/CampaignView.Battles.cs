@@ -38,9 +38,13 @@ public partial class CampaignView
     /// <param name="benefits">What helps those with whom it fights, see <see cref="BenefitsOf"/>.</param>
     public IReadOnlyList<SquadChange> ChangesFor(Squad squad, IReadOnlyList<IBenefit> benefits, int owner) =>
     [
-        .. benefits.Where(benefit => benefit.Shoots is null || benefit.Shoots == Content.Units[squad.Unit].Ranged is not null).Select(benefit => benefit.Army).OfType<SquadChange>(),
-        .. BenefitsOf([squad]).Select(benefit => benefit.Bearer).OfType<SquadChange>(),
+        .. HelpFor(squad, benefits),
         .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
         .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction, squad.Kit),
     ];
+
+    /// <summary>What artifacts and skills do for a squad in battle: those that help everybody, and its own.</summary>
+    private IEnumerable<SquadChange> HelpFor(Squad squad, IReadOnlyList<IBenefit> benefits) =>
+        benefits.Where(benefit => benefit.Shoots is null || benefit.Shoots == Content.Units[squad.Unit].Ranged is not null).Select(benefit => benefit.Army)
+            .Concat(BenefitsOf([squad]).Select(benefit => benefit.Bearer)).OfType<SquadChange>();
 }

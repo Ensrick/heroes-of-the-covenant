@@ -324,8 +324,7 @@ of the champion, and the numbers in `opponent` say how much it cares for what do
 | 27 to 60 | 18 | 30 | 15 | 15 | 11 | 8 |
 | all | 16 | 27 | 14 | 12 | 11 | 17 |
 
-The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
-of an army does not count skills.
+The computer gets less out of Healing than a player can, because it never waits until its wounds have healed.
 
 Games between equals end sooner with skills, says the part `pace`: half of them by turn 29 instead of turn 33 in a world
 without skills, and 12 of 400 have no winner by turn 60, instead of 28. That leaves less time for buildings to pay back.
@@ -345,8 +344,8 @@ of Logistics, whoever never builds won 47 with all six skills and 52 with Logist
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in
-battle and lowered by their wounds, and what the mana that they have left and the artifacts of their champions add to
-that. The computer decides by it, and the player sees it before a battle. **Provisional**:
+battle and lowered by their wounds, and what the mana that they have left, and the artifacts and [skills](#skills) of
+their champions add to that. The computer decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
   mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
@@ -355,6 +354,8 @@ that. The computer decides by it, and the player sees it before a battle. **Prov
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
   The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
   mana. What only helps on the march counts nothing.
+- Skills count in the same way. So Fighting makes a champion about 20% stronger with every rank, Archery everybody who
+  shoots 15%, and Protection light infantry 6%. Armour above 100 counts nothing, because it helps nobody.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
