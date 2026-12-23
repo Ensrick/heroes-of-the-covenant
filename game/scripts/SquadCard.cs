@@ -164,6 +164,12 @@ internal sealed partial class SquadCard : Button
             Write($"+{_squad.Person.Look.Craft}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Left, Silver, scale);
         }
 
+        // Consecrated ones have a number of their own below it. It stays there without the other one, so that nobody has to go by the colour.
+        if (_squad.Person.Look.Blessing > 0)
+        {
+            Write($"+{_squad.Person.Look.Blessing}", new Vector2(clear.Position.X, clear.Position.Y + (22 * scale)), HorizontalAlignment.Left, ManaColor, scale);
+        }
+
         if (_squad.IsLord)
         {
             // On a narrow card a crown of the usual size would hide the face.

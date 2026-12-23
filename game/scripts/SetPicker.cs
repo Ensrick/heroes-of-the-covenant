@@ -26,7 +26,7 @@ internal sealed partial class SetPicker : PanelContainer
     private readonly Label _hint = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     /// <param name="hasTitle">Whether it says itself what the player has found.</param>
-    public SetPicker(int craft, bool hasTitle)
+    public SetPicker(Kit set, bool hasTitle)
     {
         // It is the best news in the window, so it has a light frame of its own.
         StyleBoxFlat frame = new() { BgColor = new Color(0.93f, 0.84f, 0.61f, 0.08f), BorderColor = Widgets.Gilt };
@@ -38,7 +38,7 @@ internal sealed partial class SetPicker : PanelContainer
         VBoxContainer column = new();
         if (hasTitle)
         {
-            column.AddChild(Widgets.Heading(20, TitleFor(craft)));
+            column.AddChild(Widgets.Heading(20, TitleFor(set)));
         }
 
         column.AddChild(_cards);
@@ -62,11 +62,11 @@ internal sealed partial class SetPicker : PanelContainer
         }
     }
 
-    /// <summary>What it is that somebody puts on, like "Well made weapons and armour, +1".</summary>
-    public static string TitleFor(int craft)
+    /// <summary>What it is that somebody puts on, like "Well made weapons and armour, +1, consecrated +1".</summary>
+    public static string TitleFor(Kit set)
     {
-        string made = KitText.Made(craft);
-        return $"{char.ToUpperInvariant(made[0])}{made[1..]} weapons and armour, +{craft}";
+        string made = KitText.Made(set.Craft);
+        return $"{char.ToUpperInvariant(made[0])}{made[1..]} weapons and armour, +{set.Craft}{(set.Blessing > 0 ? $", {BlessingText.NameOf(set.Blessing)}" : string.Empty)}";
     }
 
     /// <param name="taker">Id of the squad that gets them.</param>

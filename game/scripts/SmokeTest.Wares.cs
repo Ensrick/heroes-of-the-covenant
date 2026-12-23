@@ -35,7 +35,7 @@ internal sealed partial class SmokeTest
                 (guest.Host, guest.Site, guest.Goal, guest.Position, guest.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, state.Turn + 3);
             }
 
-            merchant.Sets.AddRange([great, new Kit(2, WeaponShape.Spear, Grip.Shield)]);
+            merchant.Sets.AddRange([great, new Kit(2, WeaponShape.Spear, Grip.Shield, Blessing: 2)]);
             band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
         });
 
@@ -43,7 +43,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button[] sets = Sets();
-        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled && set.Text.Replace('\n', ' ').Contains("50 gold", StringComparison.Ordinal)) && sets[1].Text.Replace('\n', ' ').EndsWith("Spears and shields, for an army that stands here", StringComparison.Ordinal),
+        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled) && EndsWith(sets[0], " 50 gold Great swords, for an army that stands here") && EndsWith(sets[1], " 70 gold Consecrated +2, spears and shields, for an army that stands here"),
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
@@ -51,7 +51,7 @@ internal sealed partial class SmokeTest
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
-        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "For your Heavy Cavalry, or spears and shields for infantry")
+        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Consecrated +2, for your Heavy Cavalry, or spears and shields for infantry")
             && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" Smiths can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, and that riders keep their lances, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
@@ -72,7 +72,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button left = Sets().Single();
-        Check(left.Disabled && EndsWith(left, "Swords and shields, for your Heavy Infantry"), $"the other set is for the next squad, not \"{left.Text}\"");
+        Check(left.Disabled && EndsWith(left, "Consecrated +2, swords and shields, for your Heavy Infantry"), $"the other set is for the next squad, not \"{left.Text}\"");
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 

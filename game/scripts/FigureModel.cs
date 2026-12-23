@@ -208,7 +208,7 @@ internal sealed partial class FigureModel(Brush brush)
         _ahead = Vector2.FromAngle(pose.Facing);
         _tilt = pose.Fall * Mathf.Pi / 2;
         (_size, _girth, _lift, _lean) = (Share(look.Size), Share(look.Girth), 0, 0);
-        _craft = look.Craft;
+        (_craft, _glow) = (look.Craft, look.Glow is { } color ? new Color(color) : null);
         _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
     }
 
