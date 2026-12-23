@@ -18,6 +18,8 @@ It happens once to every player, unless it is only for one of them, or only for 
 land around it, and end the game: the player wins at once, or has lost.
 
 - An army stops as soon as its player is told something. The same order again goes on.
+- What it tells is about the closest place, if there is one at most two tiles away. A ring marks that place on the map
+  until the player clicks it or plans a way there, or the turn ends.
 - Armies appear on the tile of the event or one step beside it. If there is no room, the event waits.
 - Troops who join come from the leading race, like those of the first army. They need goods like all others.
 - Creatures belong to nobody. Nobody is told that they have appeared, but an army stops when it sees them.

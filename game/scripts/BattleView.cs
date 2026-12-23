@@ -62,6 +62,7 @@ public partial class BattleView : Node2D
     private readonly BattleOrders _orders;
     private readonly BattleEffects _effects;
     private readonly SquadBanners _banners;
+    private readonly Captions _captions = new();
     private readonly FigureModel _model;
 
     /// <summary>Only there if a content pack has pictures of somebody.</summary>
@@ -874,13 +875,14 @@ public partial class BattleView : Node2D
         float wide = 34;
         Vector2 at = Ground.ToView(actor.At.X, actor.At.Y, FigureModel.HeightOf(actor.Look) + 0.12f) - new Vector2(wide / 2, 0);
         _brush.Bar(new Rect2(at - new Vector2(1, 1), new Vector2(wide + 2, 6)), new Color(Colors.Black, Fading));
-        _brush.Bar(new Rect2(at, new Vector2(wide * health, 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
+        _brush.Bar(new Rect2(at, new Vector2(SquadCard.FilledOf(wide, health), 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
     }
 
     /// <summary>Text and signs that are as large at every distance.</summary>
     private void DrawMarks()
     {
         DrawBanners();
+        _captions.Clear();
         if (Battle.IsOver)
         {
             // The last blow may have been that of a spell.
@@ -896,29 +898,36 @@ public partial class BattleView : Node2D
         foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
         {
             DrawHealth(squad);
+        }
+
+        // Whatever comes first stays closest to its squad, and the player waits for the name.
+        if (_dragStart is null && Pointed is { } pointed)
+        {
+            DrawName(pointed);
+        }
+
+        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
+        {
             List<(string Text, Color Color)> notes = NotesOf(squad);
             foreach ((int line, (string text, Color color)) in notes.Index())
             {
                 DrawAbove(squad, line, text, 14, color);
-            }
-
-            if (squad.Order.Kind == OrderKind.Hold && StrengthOf(squad) is > 0 and var strength)
-            {
-                int lines = notes.Count + (squad == Pointed ? 1 : 0) + _effects.Tellings.Count(telling => telling.Squad == squad);
-                Vector2 place = PlaceAbove(squad, lines, 9) - new Vector2(0, 5);
-                foreach (Rect2 text in _effects.Tellings.Select(RoomOf).Where(text => text.Grow(10).HasPoint(place)))
-                {
-                    // In a close fight what a spell has done may stand there already, above another squad.
-                    place.Y = Math.Max(Stage().Position.Y + 14, text.Position.Y - 12);
-                }
-
-                DrawShield(place, strength);
             }
         }
 
         foreach (BattleEffects.Telling telling in _effects.Tellings)
         {
             DrawTelling(telling);
+        }
+
+        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad is { IsActive: true, Order.Kind: OrderKind.Hold }))
+        {
+            if (StrengthOf(squad) is > 0 and var strength)
+            {
+                int lines = NotesOf(squad).Count + (squad == Pointed ? 1 : 0) + _effects.Tellings.Count(telling => telling.Squad == squad);
+                Vector2 place = PlaceAbove(squad, lines, 9) - new Vector2(0, 5);
+                DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 10), new Vector2(18, 20)), squad, "shield"), strength);
+            }
         }
 
         if (IsTooFar && OnCard is null)
@@ -935,10 +944,6 @@ public partial class BattleView : Node2D
         if (_dragStart is { } start)
         {
             _marks.DrawRect(new Rect2(start, _dragEnd - start).Abs(), Colors.White, filled: false, width: 2);
-        }
-        else if (Pointed is { } pointed)
-        {
-            DrawName(pointed);
         }
 
         DrawNotice();
@@ -1036,40 +1041,50 @@ public partial class BattleView : Node2D
     /// <summary>What a spell has done, above the squad that it was cast on. It rises a little.</summary>
     private void DrawTelling(BattleEffects.Telling telling)
     {
-        Font font = ThemeDB.FallbackFont;
         (float rise, float strength) = BattleEffects.ShapeOf(telling);
-        Vector2 at = PlaceOf(telling) - new Vector2(0, Rise * rise);
-        _marks.DrawStringOutline(font, at, telling.Text, fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
-        _marks.DrawString(font, at, telling.Text, fontSize: TellingSize, modulate: new Color(telling.Color, strength));
+        Vector2 at = PlaceOf(telling);
+
+        // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
+        at += MakeRoom(Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise), telling.Squad, telling.Text);
+        at.Y = Math.Max(at.Y - (Rise * rise), Stage().Position.Y + FirstLine);
+        Write(telling.Text, at, TellingSize, telling.Color, strength);
     }
+
+    /// <summary>How far a text or a sign has to move so that it lies on nothing else. See <see cref="Captions.Take"/>.</summary>
+    private Vector2 MakeRoom(Rect2 wanted, BattleSquad squad, string text) =>
+        _captions.Take(wanted, squad.Index, text, Stage().Position.Y, (room, isBelow) => _banners.CoveredBy(room, except: isBelow ? null : squad.Index));
+
+    /// <summary>A line of text on a dark plate, so that it can be read on any ground.</summary>
+    /// <param name="at">The left end of the line on which the letters stand.</param>
+    /// <param name="strength">From 0 to 1.</param>
+    private void Write(string text, Vector2 at, int size, Color color, float strength = 1)
+    {
+        Font font = ThemeDB.FallbackFont;
+        _marks.DrawRect(Captions.PlateOf(at, WidthOf(text, size), size), new Color(Dark, 0.7f * strength));
+        _marks.DrawStringOutline(font, at, text, fontSize: size, size: 4, modulate: new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, text, fontSize: size, modulate: new Color(color, strength));
+    }
+
+    private static float WidthOf(string text, int size) => ThemeDB.FallbackFont.GetStringSize(text, fontSize: size).X;
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>
     private Vector2 PlaceOf(BattleEffects.Telling telling)
     {
-        float half = ThemeDB.FallbackFont.GetStringSize(telling.Text, fontSize: TellingSize).X / 2;
+        float half = WidthOf(telling.Text, TellingSize) / 2;
         Vector2 middle = telling.Squad.IsActive
             ? PlaceAbove(telling.Squad, NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
             : KeepInside(ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14), half);
         return middle - new Vector2(half, 4);
     }
 
-    /// <summary>All of the screen that it covers until it is gone.</summary>
-    private Rect2 RoomOf(BattleEffects.Telling telling)
-    {
-        Vector2 size = ThemeDB.FallbackFont.GetStringSize(telling.Text, fontSize: TellingSize);
-        return new Rect2(PlaceOf(telling) - new Vector2(0, TellingSize + Rise), new Vector2(size.X, TellingSize + Rise));
-    }
-
     /// <summary>A few words right below the mouse, or above it at the lower end of the field.</summary>
     private void DrawBeside(Vector2 mouse, string text)
     {
         const int Size = 14;
-        Font font = ThemeDB.FallbackFont;
         Rect2 area = Stage();
-        float wide = font.GetStringSize(text, fontSize: Size).X;
+        float wide = WidthOf(text, Size);
         Vector2 at = new(Math.Clamp(mouse.X + 16, area.Position.X + 4, area.End.X - wide - 4), mouse.Y + (mouse.Y + 40 > area.End.Y ? -14 : 32));
-        _marks.DrawStringOutline(font, at, text, fontSize: Size, size: 5, modulate: Colors.Black);
-        _marks.DrawString(font, at, text, fontSize: Size, modulate: Colors.White);
+        Write(text, at, Size, Colors.White);
     }
 
     /// <summary>The sign of a squad that has been told to hold its place.</summary>
@@ -1121,7 +1136,7 @@ public partial class BattleView : Node2D
 
         float health = HealthOf(squad);
         _marks.DrawRect(bar.Grow(1), Colors.Black);
-        _marks.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * health, bar.Size.Y)), SquadCard.ColorOf(health));
+        _marks.DrawRect(new Rect2(bar.Position, new Vector2(SquadCard.FilledOf(bar.Size.X, health), bar.Size.Y)), SquadCard.ColorOf(health));
     }
 
     /// <summary>From 0 to 1, together with those who have fallen.</summary>
@@ -1202,11 +1217,9 @@ public partial class BattleView : Node2D
     /// <param name="line">How many other lines are below it.</param>
     private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
     {
-        Font font = ThemeDB.FallbackFont;
-        float half = font.GetStringSize(text, fontSize: size).X / 2;
-        Vector2 at = PlaceAbove(squad, line, half) - new Vector2(half, 0);
-        _marks.DrawStringOutline(font, at, text, fontSize: size, size: 5, modulate: Colors.Black);
-        _marks.DrawString(font, at, text, fontSize: size, modulate: color);
+        float wide = WidthOf(text, size);
+        Vector2 at = PlaceAbove(squad, line, wide / 2) - new Vector2(wide / 2, 0);
+        Write(text, at + MakeRoom(Captions.PlateOf(at, wide, size), squad, text), size, color);
     }
 
     /// <summary>Where something stands that belongs to a squad: above its banner, or beside it where there is no room above.</summary>
@@ -1214,7 +1227,7 @@ public partial class BattleView : Node2D
     /// <param name="half">Half of how wide it is, whatever stands there.</param>
     internal Vector2 PlaceAbove(BattleSquad squad, int line, float half)
     {
-        const int LineHeight = 16;
+        const int LineHeight = Captions.LineHeight;
         if (_banners.Of(squad.Index) is not { } banner)
         {
             return KeepInside(ToScreen(BattleActor.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14 + (line * LineHeight)), half);
@@ -1281,6 +1294,9 @@ public partial class BattleView : Node2D
 
     /// <summary>The cloth is cut in the way of those who carry it. Nobody has one of their own.</summary>
     private HouseShape? CutOf(int side) => Session.FactionOf(OwnerOf(side)) is { } faction ? Session.Content.Cultures[faction.Culture].Houses : null;
+
+    /// <summary>For the test: the places of all texts and signs above squads.</summary>
+    internal IReadOnlyList<Rect2> Written => _captions.Rooms;
 
     /// <summary>For the test: where the banner of a squad is seen, or null.</summary>
     internal SquadBanners.Shown? BannerOf(BattleSquad squad) => _banners.Of(squad.Index);

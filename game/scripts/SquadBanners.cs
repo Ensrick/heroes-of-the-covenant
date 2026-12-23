@@ -57,8 +57,10 @@ internal sealed class SquadBanners(Brush brush)
     public int? At(Vector2 screen, Predicate<int> isWanted, float near = 0) =>
         InOrder.Reverse().Where(squad => isWanted(squad) && _banners[squad].Place.Flag.Grow(near).HasPoint(screen)).Select(squad => (int?)squad).FirstOrDefault();
 
-    /// <summary>How much of a part of the screen the banners of other squads cover, in points.</summary>
-    public float CoveredBy(Rect2 box, int except) => _banners.Where(pair => pair.Key != except).Sum(pair => pair.Value.Place.Flag.Intersection(box).Area);
+    /// <summary>How much of a part of the screen the banners cover with their bars, in points.</summary>
+    /// <param name="except">The squad whose banner does not count, or null.</param>
+    public float CoveredBy(Rect2 box, int? except) => _banners.Where(pair => pair.Key != except).Select(pair => pair.Value.Place)
+        .Sum(banner => banner.Flag.Intersection(box).Area + (banner.Bar?.Intersection(box).Area ?? 0));
 
     /// <summary>Finds places for all banners, each above somebody of its squad and none on another one.</summary>
     /// <param name="squads">The heads of whoever is left of each squad, on the screen, how it is ranked, and whether it has lost health.</param>

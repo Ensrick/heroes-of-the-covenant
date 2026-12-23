@@ -57,11 +57,18 @@ public partial class Main
             columns,
             ("Later", Nothing));
 
-        Choice Offer(SkillDef skill) => new(
-            SkillText.Offer(view, army, champion, skill),
-            view.RankOf(champion, skill.Id) < view.HighestRankOf(champion, skill.Id) ? () => Learn(champion, skill) : null,
-            SkillText.Explain(view, champion, skill),
-            Look: ChoiceState.Done);
+        // What brings this army nothing is less bright. A click still works, because the champion may join another one later.
+        Choice Offer(SkillDef skill)
+        {
+            string text = SkillText.Offer(view, army, champion, skill, out bool helps);
+            bool canLearn = view.RankOf(champion, skill.Id) < view.HighestRankOf(champion, skill.Id);
+            return new Choice(
+                text,
+                canLearn ? () => Learn(champion, skill) : null,
+                SkillText.Explain(view, champion, skill),
+                Look: canLearn ? ChoiceState.NotNow : ChoiceState.Done,
+                KeepsLook: !helps);
+        }
     }
 
     /// <summary>Whoever else can learn something comes next, because the player has just begun to think about that.</summary>

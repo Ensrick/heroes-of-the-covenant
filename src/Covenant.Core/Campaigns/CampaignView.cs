@@ -114,6 +114,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
     public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, TakenBy(recruit));
 
+    /// <summary>The same when one of the guards of a place, or mercenaries who stay there, have joined an army of its owner.</summary>
+    public int NetIncomeOnTheMarch(Site place, Squad guard)
+    {
+        int player = place.Owner;
+        return RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, guard, areAway: true) + NeedsOf(player, guard)).Net;
+    }
+
     private int NetIncomeOnTheMarch(int player, Goods joining, Site? place, int leaving) =>
         RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, areAway: true, leaving: leaving) + joining, place, leaving: leaving).Net;
 

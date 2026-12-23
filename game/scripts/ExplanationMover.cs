@@ -5,7 +5,7 @@ namespace Covenant.Game;
 /// <summary>
 /// Keeps explanations from opening under the mouse. Close to the edge of the screen the engine moves them until all of them
 /// can be read, even if that is on top of what they explain. The next click would then end in the explanation and be lost.
-/// The explanation of a card opens beside its list, so that the cards next to it can still be read and compared. This also
+/// The explanation of a card opens beside its list or its panel, so that whatever stands there can still be read. This also
 /// breaks the lines, because the engine writes every sentence on one line, however wide the screen is.
 /// </summary>
 public sealed partial class ExplanationMover : Node
@@ -13,9 +13,16 @@ public sealed partial class ExplanationMover : Node
     /// <summary>Whatever is in this group keeps the explanations of all that is inside of it on its left.</summary>
     public const string OnTheLeft = "explains on the left";
 
+    /// <summary>The same, but on its right.</summary>
+    public const string OnTheRight = "explains on the right";
+
     /// <summary>The same, but above it.</summary>
     public const string Above = "explains above";
     private const int Gap = 8;
+
+    /// <summary>A screen that is less wide has large text. Shorter lines leave room for an explanation beside a panel there.</summary>
+    private const int WideScreen = 900;
+    private const int LettersOfShortLines = 46;
 
     private Vector2I _mouse;
 
@@ -37,11 +44,26 @@ public sealed partial class ExplanationMover : Node
         if (node is PopupPanel { ThemeTypeVariation: { } type } explanation && type == "TooltipPanel")
         {
             explanation.AboutToPopup += () => Callable.From(() => Place(explanation)).CallDeferred();
+            bool isNarrow = GetViewport().GetVisibleRect().Size.X < WideScreen;
             foreach (Label words in explanation.GetChildren().OfType<Label>())
             {
-                words.Text = Widgets.Wrapped(words.Text);
+                words.Text = isNarrow ? string.Join('\n', words.Text.Split('\n').Select(Shortened)) : Widgets.Wrapped(words.Text);
             }
         }
+    }
+
+    /// <summary>A line of an explanation in short lines. Many are only a little too long, and no single word should be left over.</summary>
+    private static string Shortened(string line)
+    {
+        int letters = LettersOfShortLines;
+        string broken = Widgets.Wrapped(line, letters);
+        while (letters > LettersOfShortLines / 2 && broken.Contains('\n') && broken.LastIndexOf(' ') < broken.LastIndexOf('\n'))
+        {
+            letters--;
+            broken = Widgets.Wrapped(line, letters);
+        }
+
+        return broken;
     }
 
     private void Place(PopupPanel explanation)
@@ -70,7 +92,7 @@ public sealed partial class ExplanationMover : Node
     {
         Control? card = explanation.GetParent() as Control;
         Control? list = card;
-        while (list is not null && !list.IsInGroup(OnTheLeft) && !list.IsInGroup(Above))
+        while (list is not null && !list.IsInGroup(OnTheLeft) && !list.IsInGroup(OnTheRight) && !list.IsInGroup(Above))
         {
             list = list.GetParent() as Control;
         }
@@ -80,11 +102,12 @@ public sealed partial class ExplanationMover : Node
             return null;
         }
 
-        (Vector2 at, Vector2 around) = (card.GetGlobalRect().Position, list.GetGlobalRect().Position);
+        (Vector2 at, Rect2 around) = (card.GetGlobalRect().Position, list.GetGlobalRect());
         Vector2 last = (card.GetViewportRect().Size - explanation.Size).Max(Vector2.Zero);
         Vector2 place = list.IsInGroup(OnTheLeft)
-            ? new Vector2(around.X - Gap - explanation.Size.X, Math.Min(at.Y, last.Y))
-            : new Vector2(Math.Min(at.X, last.X), around.Y - Gap - explanation.Size.Y);
-        return place.X < 0 || place.Y < 0 ? null : (Vector2I)place;
+            ? new Vector2(around.Position.X - Gap - explanation.Size.X, Math.Min(at.Y, last.Y))
+            : list.IsInGroup(OnTheRight) ? new Vector2(around.End.X + Gap, Math.Min(at.Y, last.Y))
+            : new Vector2(Math.Min(at.X, last.X), around.Position.Y - Gap - explanation.Size.Y);
+        return place.X < 0 || place.Y < 0 || place.X > last.X ? null : (Vector2I)place;
     }
 }

@@ -127,6 +127,13 @@ internal sealed partial class TownPicture : Control
     /// <summary>Forgets on which plot the player has clicked, because this is another town.</summary>
     public void Forget() => (_asked, _pointedPlot) = (null, null);
 
+    /// <summary>Marks a plot and says what it costs to build there, as if the player had clicked on it once.</summary>
+    public void Ask((int Lot, int Plot) plot)
+    {
+        _asked = plot;
+        Fit();
+    }
+
     /// <summary>Shows where something stands or would stand, while the mouse is on its button in the list.</summary>
     public void PointAt((int Lot, int Plot)? plot)
     {

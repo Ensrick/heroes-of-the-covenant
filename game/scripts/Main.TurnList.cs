@@ -11,8 +11,14 @@ public partial class Main
     /// <summary>What the player has heard since the last turn and has not put away yet.</summary>
     private readonly List<News> _told = [];
 
+    /// <param name="Text">What has happened. The list has one line for it, so without a detail it is a whole sentence.</param>
     /// <param name="Place">Where it happened, if that is worth a look.</param>
-    private sealed record News(string Text, GridPoint? Place = null);
+    /// <param name="Detail">What would be cut off in that line, like "until turn 11".</param>
+    private sealed record News(string Text, GridPoint? Place = null, string Detail = "")
+    {
+        /// <summary>All of it, for the line at the top.</summary>
+        public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+    }
 
     /// <summary>For the test.</summary>
     internal TurnList TurnList => _turnList;
@@ -20,7 +26,7 @@ public partial class Main
     /// <summary>It is only of use while the player can do something about it.</summary>
     private void RefreshTurnList()
     {
-        bool isOpen = _worldBar.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
+        bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
         _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Lessons(), .. orders, .. Goals()] : []);
 
@@ -38,12 +44,27 @@ public partial class Main
         {
             _told.Remove(news);
             RefreshTurnList();
-        }));
+        })
+    {
+        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
+    });
+
+    /// <summary>What is lost for the player if the turn ends now, one line each.</summary>
+    private string StillOpen()
+    {
+        const int Most = 5;
+        string[] open = [.. Orders().Select(order => order.Text)];
+        return string.Join('\n', ["Still open this turn:", .. open.Length <= Most ? open : [.. open.Take(Most - 1), $"and {open.Length - Most + 1} more"]]);
+    }
 
     /// <summary>What the player can still do in this turn.</summary>
     private IEnumerable<TurnRow> Orders()
     {
-        PlayerView view = _session.View;
+        if (FindALord() is { } first)
+        {
+            yield return first;
+        }
+
         foreach (Army army in _session.HumanArmies.Where(IsIdle))
         {
             yield return new TurnRow(TurnRowKind.Order, $"Move: {NameOf(army)}", "This army can still go somewhere. Press S if it should stay where it is.", () => ShowArmy(army));
@@ -96,13 +117,14 @@ public partial class Main
         RefreshStatus();
     }
 
-    /// <summary>At the left below the top bar, as far as the small map and the panels at the bottom leave room.</summary>
+    /// <summary>At the left below the top bar, as far as the small map and the panels at the bottom leave room. One that is beside the list takes none.</summary>
     private Rect2 AreaForTurnList()
     {
         const float Margin = 8;
         Rect2 area = AreaBelowTopBar().Grow(-Margin);
         float right = _overview.IsVisibleInTree() ? _overview.Position.X - Margin : area.End.X;
-        float bottom = new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.Position.Y - Margin).Append(area.End.Y).Min();
+        float side = area.Position.X + _turnList.LeastWidth;
+        float bottom = new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree() && bar.Position.X < side + Margin).Select(bar => bar.Position.Y - Margin).Append(area.End.Y).Min();
         return new Rect2(area.Position, Math.Max(0, right - area.Position.X), Math.Max(0, bottom - area.Position.Y));
     }
 
