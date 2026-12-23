@@ -33,7 +33,7 @@ const string Usage = """
                                                  times, and how long that takes.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
-                                                 only, never and own. Without any it is all of them, which takes hours.
+                                                 only, never, own and rush. Without any it is all of them, which takes hours.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every

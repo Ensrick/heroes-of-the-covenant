@@ -206,7 +206,7 @@ So Archery is best where many can shoot and Protection where few can. A single c
 a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
 what a second one learns.
 
-The other parts, `levels`, `none`, `only`, `never` and `own`, play whole games between two computer players in random
+The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random
 worlds, up to turn 60. A lord is of level 2.7 on turn 10, 3.5 on turn 20 and 4.0 on turn 40, and each player chooses 5
 or 6 times in a game. With 400 games per row, one that is wrong by 5 of 100 is nothing unusual:
 
@@ -233,6 +233,21 @@ of the champion, and the numbers in `opponent` say how much it cares for what do
 
 The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
 of an army does not count skills.
+
+Games between equals end sooner with skills: half of them by turn 28 on First Steps and by turn 33 in random worlds,
+instead of turn 35 and 39, and 13 of 400 have no winner by turn 60, instead of 36. That leaves less time for buildings to
+pay back. The part `rush` lets one of the two never build anything, with 400 games per row:
+
+| Skills in the world | Whoever never builds wins, of 100 decided games | Half of the games end by turn |
+|---|---|---|
+| none | 50 | 37 |
+| all six | 62 | 30 |
+| just Logistics | 58 | 28 |
+| just Scouting | 55 | 29 |
+| just one of the others | 45 to 54 | 35 to 37 |
+
+So the computer hardly gets out of its buildings what they cost, even without skills, and with them it gets less. Most of
+that seems to come from the longer march, which ends games sooner.
 
 ## Strength
 

@@ -9,7 +9,7 @@
    can run on GitHub instead of your own computer: start the workflow "Simulate" on your branch. Numbers of the computer
    player are compared with `opponents`, in the same way. For spells use `spells`, with a number of battles behind it
    and the names of spells, elements or faiths if you want only those. For the skills of champions use `skills`, with a
-   number of games and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never` and
-   `own`.
+   number of games and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never`,
+   `own` and `rush`.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
 5. Say in the pull request what felt wrong and what the table showed.
