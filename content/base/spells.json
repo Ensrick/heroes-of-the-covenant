@@ -50,7 +50,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2180,
+    "damage": 2400,
     "durationMs": 20000,
     "change": { "speed": -6000 }
   },

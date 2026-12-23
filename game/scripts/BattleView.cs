@@ -1079,9 +1079,10 @@ public partial class BattleView : Node2D
     {
         Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _effects.Tellings.Select(RoomOf)];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
-        for (int row = 0; row < 3; row++)
+        for (int row = 0; row < 5; row++)
         {
-            foreach (int column in (int[])[0, 1, -1, 2, -2])
+            // Farther to the side it would seem to belong to somebody else.
+            foreach (int column in (int[])[0, 1, -1])
             {
                 Vector2 aside = new(column * step.X, -row * step.Y);
                 Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, aside, 0));

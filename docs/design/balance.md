@@ -496,6 +496,9 @@ from the average. "Dice" is what remains of it on one and the same field:
   fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
 - No critical hit turns a battle. The shares of battles won differ by no more than chance allows.
 
+Spells and charges could be critical too before, for 3.75% of their damage. They do that much more now instead. Thorns
+do 14% more than before, because one cast was worth only 52 gold for its 60 mana even then. It is worth 54 now.
+
 Archers behind a wall of infantry gain nothing from them. The same report lets such armies fight 400 battles against
 armies of the same price, drawn by lot from the nine types of troops. A lead of 10% is as much as if all of their
 figures were 10% better, and chance alone makes about 1%:
