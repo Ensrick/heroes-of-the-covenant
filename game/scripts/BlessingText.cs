@@ -22,11 +22,11 @@ internal static class BlessingText
         return string.Join(", ", [.. damage, $"-{steps * blessing.Resistance / 100}% harm from spells"]);
     }
 
-    /// <summary>The same for one step in a sentence, like "do 2% more damage of Order and 2% of Life, and spells hurt them 5% less".</summary>
+    /// <summary>The same for one step in a sentence, like "do 2% more damage of Order and 2% of Life, and spells hurt 5% less".</summary>
     public static string Does(GameContent content, FactionDef owner)
     {
         IEnumerable<string> damage = Damage(content, owner, 1).Select((of, number) => $"{of.Percent}% {(number == 0 ? "more damage " : string.Empty)}of {of.Element}");
-        return $"do {string.Join(" and ", damage)}, and spells hurt them {(content.Rules.Equipment.Blessing?.Resistance ?? 0) / 100}% less";
+        return $"do {string.Join(" and ", damage)}, and spells hurt {(content.Rules.Equipment.Blessing?.Resistance ?? 0) / 100}% less";
     }
 
     /// <summary>How often weapons and armour are consecrated with a building, together with everything that has to stand before it.</summary>

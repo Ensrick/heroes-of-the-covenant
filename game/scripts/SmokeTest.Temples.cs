@@ -54,7 +54,7 @@ internal sealed partial class SmokeTest
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
         string card = ButtonNamed("Heavy Infantry, level 3").Text;
         Check(ButtonNamed("Smiths and temple").ButtonPressed && ButtonsNamed(all).Any() && card.Contains(" gold\n+0 to +1, consecrated +1\nshields, weapon by lot", StringComparison.Ordinal)
-            && WordsInDialog().Any(words => words.Contains("Temple, up to +1: with every + your squads do 4% more damage of Order, and spells hurt them 5% less.", StringComparison.Ordinal)),
+            && WordsInDialog().Any(words => words.Contains("Temple, up to +1: with every + your squads do 4% more damage of Order, and spells hurt 5% less.", StringComparison.Ordinal)),
             $"the window says what both of them do and what it costs together, not \"{card}\" and \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "temple-and-smiths");
         await ScrollTo(ButtonNamed("Heavy Infantry, level 3"));
