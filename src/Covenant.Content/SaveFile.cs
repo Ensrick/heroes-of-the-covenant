@@ -74,7 +74,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
         Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
-        return problems.Count == 0 ? (save.Map, campaign) : throw new ContentException(problems);
+        if (problems.Count > 0)
+        {
+            throw new ContentException(problems);
+        }
+
+        // Nobody has any in a save that is older than skills. Their champions choose now what they could have learned until today.
+        campaign.NameSpecializations();
+        return (save.Map, campaign);
     }
 
     /// <summary>
@@ -253,6 +260,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             else if (squad.Faith is { } faith && !campaign.Content.Faiths.ContainsKey(faith))
             {
                 yield return $"squad {squad.Id} has an unknown faith, '{faith}'.";
+            }
+            else if (squad.Skills.Append(squad.Specialization).OfType<string>().FirstOrDefault(skill => !campaign.Content.Skills.ContainsKey(skill)) is { } skill)
+            {
+                yield return $"no loaded pack provides the skill '{skill}'.";
+            }
+            else if (unit.Role != UnitRole.Champion && (squad.Specialization is not null || squad.Skills.Count > 0))
+            {
+                yield return $"squad {squad.Id} has skills, and only champions learn any.";
             }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {

@@ -201,6 +201,9 @@ public sealed class CampaignState
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
             hash.Add(squad.Mana);
+            hash.Add(squad.Specialization ?? string.Empty);
+            hash.Add(squad.Skills.Count);
+            squad.Skills.ForEach(hash.Add);
             foreach (int health in squad.FigureHealth)
             {
                 hash.Add(health);
@@ -347,6 +350,15 @@ public sealed class Squad
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
 
+    /// <summary>
+    /// The skill that is a champion's own: they know its first rank from the day they join, and can learn more of it than others.
+    /// Null for everyone who is no champion of a player.
+    /// </summary>
+    public string? Specialization { get; set; }
+
+    /// <summary>Ids of what a champion has learned, one for every choice, the oldest first. Who chose the same skill twice has two ranks of it.</summary>
+    public List<string> Skills { get; init; } = [];
+
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
 
@@ -359,6 +371,8 @@ public sealed class Squad
         Experience = Experience,
         Movement = Movement,
         Mana = Mana,
+        Specialization = Specialization,
+        Skills = [.. Skills],
         FigureHealth = [.. FigureHealth],
     };
 

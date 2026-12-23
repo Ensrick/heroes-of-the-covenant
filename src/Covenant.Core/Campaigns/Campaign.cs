@@ -32,6 +32,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             lair.EmptyUntil = State.Turn + Wild.DrawRefillTurns(this, lair);
         }
 
+        // Whoever moves first begins as rested as those who move later. Their armies get what helps them when their turn begins.
+        NameSpecializations();
+        foreach (Army army in State.Armies.Where(army => army.Owner == State.ActivePlayer))
+        {
+            int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
+            army.Squads.ForEach(squad => squad.Movement += gained);
+        }
+
         for (int player = 0; player < State.Players.Count; player++)
         {
             foreach (Army army in State.Armies.Where(army => army.Owner == player))
@@ -95,6 +103,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 GrowSettlement order => Grow(order),
                 KeepFollowers order => Keep(order),
                 PromoteLord order => Promote(order),
+                LearnSkill order => Learn(order),
                 SendFollowers order => Send(order),
                 EnlistGuard order => Enlist(order),
                 HireMercenary order => Hire(order),
@@ -141,9 +150,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return new CommandResult(null, [.. _events]);
     }
 
-    /// <summary>After everything that happens, all players learn what they can see of it. Word of a loss always reaches the last owner.</summary>
+    /// <summary>After everything that happens, whoever has joined shows what they are best at, and all players learn what they can see. Word of a loss always reaches the last owner.</summary>
     private void LookAround()
     {
+        NameSpecializations();
         foreach (CampaignEvent happened in _events)
         {
             (string? lost, int from) = happened switch
@@ -373,7 +383,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return 0;
         }
 
-        int loot = site.Loot;
+        int loot = site.Loot + FixedMath.ApplyBasisPoints(site.Loot, BenefitsOf(army.Squads).Sum(benefit => benefit.Loot));
         State.Players[army.Owner].Gold += loot;
         site.Loot = 0;
         site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
@@ -877,7 +887,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Army army in State.Armies.Where(army => army.Owner == owner))
         {
             army.HasFled = false;
-            int gained = ArtifactsOf(army.Squads).Sum(artifact => artifact.March);
+            int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
             army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March + gained, FullMana(owner, squad)));
         }
     }
@@ -926,7 +936,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Army army in State.Armies.Where(army => army.Owner == active))
         {
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
-            int gained = ArtifactsOf(army.Squads).Sum(artifact => artifact.Healing);
+            int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
             army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
         }
 

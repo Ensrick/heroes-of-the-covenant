@@ -31,6 +31,9 @@ const string Usage = """
                                                  the turns go by. A change is like turnsPerLevel=5, see "wild" in the rules.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
                                                  times, and how long that takes.
+    covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
+                                                 how often computer players choose them. The parts are duels, levels, none,
+                                                 only, never and own. Without any it is all of them, which takes hours.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -53,6 +56,7 @@ try
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
         ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
+        ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
@@ -307,6 +311,12 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    return 0;
+}
+
+static int PlayWithSkills(string[] options)
+{
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 

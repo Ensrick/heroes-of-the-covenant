@@ -39,6 +39,8 @@ public sealed record GameRules
 
     public required LordRules Lord { get; init; }
 
+    public SkillRules Skills { get; init; } = new();
+
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
     public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
 
@@ -86,6 +88,11 @@ public sealed record LevelRules(int First, int Step);
 /// <param name="Experience">How much more they learn than other champions.</param>
 /// <param name="Relief">The share that the squads in their army do without.</param>
 public sealed record LordRules(int Experience, int Relief);
+
+/// <summary>How much champions can learn.</summary>
+/// <param name="Ranks">How often a champion can choose the same skill.</param>
+/// <param name="OwnRanks">How many ranks there are of the skill that is their own. They know the first one from the day they join.</param>
+public sealed record SkillRules(int Ranks = 2, int OwnRanks = 3);
 
 /// <summary>What goods are worth. The first units trade one for one. Shares are in basis points of a gold piece.</summary>
 /// <param name="SurplusStep">After each of these many units that are left over, the next ones bring less.</param>
@@ -189,9 +196,14 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
+/// <param name="SkillMarch">What twice as long a march is worth when it chooses a skill, as a share of the worth of the army, in basis points.</param>
+/// <param name="SkillHealing">The same for twice as much healing every turn.</param>
+/// <param name="SkillSight">The same for seeing twice as far.</param>
+/// <param name="SkillLoot">Gold that it expects to find in every turn until its patience ends.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1,
+    int SkillMarch = 1700, int SkillHealing = 600, int SkillSight = 500, int SkillLoot = 30);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

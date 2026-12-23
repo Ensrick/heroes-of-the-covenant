@@ -12,7 +12,7 @@ using Covenant.Core.World;
 namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
-internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
+internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games)
 {
     private const int LastTurn = 60;
 
@@ -33,9 +33,12 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Content">The player acts by this content, or by the usual one if it is null. Where nobody has a handicap, everybody does.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
+    /// <param name="Learns">What the player's champions are willing to learn, or null for everything.</param>
+    /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
-        GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false);
+        GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
+        Predicate<SkillDef>? Learns = null, string? Specialization = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -274,6 +277,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                 state.Artifacts.ForEach(artifact => (artifact.Site, artifact.Bearer) = (null, state.Players[handicapped].Lord));
             }
 
+            if (handicap.Specialization is { } own && campaign.ArmyOfLord(handicapped) is { } led)
+            {
+                led.Squads.Single(squad => squad.Id == state.Players[handicapped].Lord).Specialization = own;
+            }
+
             if (handicap.Opening is { } opening)
             {
                 List<string> capital = state.Sites.Single(site => site.Owner == handicapped).Buildings;
@@ -307,7 +315,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             int turn = state.Turn;
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
-            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds) : CampaignAi.PlayTurn(campaign);
+            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds, handicap.Learns) : CampaignAi.PlayTurn(campaign);
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),

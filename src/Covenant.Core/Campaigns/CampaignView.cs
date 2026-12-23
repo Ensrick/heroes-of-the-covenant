@@ -329,12 +329,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         return [.. Content.SpellsOf(State.Players[player].Faction.Faith).Where(spell => spell.Building is not { } building || standing.Contains(building))];
     }
 
-    /// <summary>Mana of a rested squad. Buildings and artifacts give more to those who have any, whatever their faith.</summary>
+    /// <summary>Mana of a rested squad. Buildings, artifacts and skills give more to those who have any, whatever their faith.</summary>
     public int FullMana(int player, Squad squad)
     {
         int lent = player == Player.Nobody ? 0 : BuildingsOf(player).Sum(building => Content.Buildings[building].Mana);
         int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent);
-        return mana == 0 ? 0 : mana + ArtifactsOf([squad]).Sum(artifact => artifact.Mana);
+        return mana == 0 ? 0 : mana + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
     }
 
     /// <summary>What the champions among these squads carry.</summary>
@@ -406,7 +406,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
     public int FullMovement(IReadOnlyCollection<Squad> squads) =>
-        squads.Min(squad => Content.Units[squad.Unit].March) + ArtifactsOf(squads).Sum(artifact => artifact.March);
+        squads.Min(squad => Content.Units[squad.Unit].March) + BenefitsOf(squads).Sum(benefit => benefit.March);
 
     /// <summary>How far squads can still march together in this turn.</summary>
     public static int MovementLeft(IEnumerable<Squad> squads) => squads.Min(squad => squad.Movement);
@@ -642,7 +642,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         public IReadOnlyList<(GridPoint Position, int Sight)> Watchers { get; } =
         [
             .. campaign.State.Armies.Where(army => army.Owner == player)
-                .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.ArtifactsOf(army.Squads).Sum(artifact => artifact.Sight))),
+                .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Sight))),
             .. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Sight > 0).Select(site => (site.Position, campaign.PlaceOf(site).Sight)),
         ];
 
