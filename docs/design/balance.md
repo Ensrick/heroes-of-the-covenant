@@ -583,6 +583,24 @@ Two equal players came out as far apart as 79 and 93, so only the first row is m
 wants them in half of its purchases, so none has an advantage, and rivals bring about four creatures. A rival who called
 none would be somewhat harder to beat, but all of them would look alike.
 
+Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
+
+New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
+Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
+that one:
+
+| Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | creatures, its own and the other's |
+|---|---|---|---|
+| 6 | 160 and 117 | 139 and 139 | 3.8 and 3.7 |
+| 8 | 168 and 101 | 141 and 128 | 3.1 and 3.7 |
+| 10 | 178 and 93 | 145 and 130 | 2.4 and 3.4 |
+| 12, a full army | 189 and 89 | 148 and 126 | 1.6 and 3.0 |
+| 10, and creatures in four of five purchases | 178 and 90 | 136 and 137 | 3.5 and 3.4 |
+
+The last one stayed. It is as strong as with ten squads alone on First Steps and no weaker than before in random worlds,
+and it brings as many creatures. With ten squads first, whoever leaves out the warriors' guild wins 204 of 400 games
+and loses 165, before it was 237 and 141. So it is nearly worth its price now.
+
 Rivals should also differ in their troops and in when they come. That costs strength, too. 300 games for each row,
 against somebody who does both and prefers its own troops in two of three purchases:
 
@@ -679,15 +697,10 @@ same 400 worlds the careful one lost 46 games with 40% of the income, 108 with 5
 
 ## A broken army
 
-A rival who loses at least half of a great army within one turn seldom comes back. One reason is that it goes on buying
-buildings. So while its leading army is smaller than six squads, after turn 15, squads come first.
-
-```
-dotnet run --project src/Covenant.Cli -c Release -- beginner 600 from=1000 income=6500,rivalOdds=14000,rearm=0 income=6500,rivalOdds=14000
-```
-
-lets the beginners play 600 other random worlds on the easy level, without the rule and with it. These are the rivals of
-the bold one who had lost such an army, with ten turns left:
+A rival who loses at least half of a great army within one turn seldom comes back. One reason was that it went on buying
+buildings. At first squads only came before them while its leading army was smaller than six squads, after turn 15. The
+report `beginner 600 from=1000` let the beginners play 600 other random worlds on the easy level, without that rule and
+with it. These are the rivals of the bold one who had lost such an army, with ten turns left:
 
 | | came back with an attack in force | what the leading army was worth ten turns later | the beginner won and lost |
 |---|---|---|---|
@@ -703,6 +716,8 @@ of those games and lost 230, so there is no sign that it costs anything.
 Eleven other rules were tried in 200 to 600 games each: more squads, earlier, first going to meet the others, waiting at
 home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it
 was only 76 of 182, or 42%, and the beginner lost fewer games against it, 105 instead of 137. So none of them stayed.
+
+Now squads [always come first](#the-computer-player) until the leading army has ten of them.
 
 ## How far levels reach
 

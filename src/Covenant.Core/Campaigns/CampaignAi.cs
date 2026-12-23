@@ -211,14 +211,15 @@ public static class CampaignAi
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
-        // Whoever has lost most of the leading army needs another one before anything else, if somebody can join.
-        bool isBroken = state.Turn > rules.RearmAfter && leading?.Squads.Count < rules.Rearm && (place is not null || mercenaries.Length > 0);
+        // As long as many more squads fit into the leading army, another one makes it stronger than a building, if somebody can join.
+        // Whoever wants creatures builds what calls them, because they are squads as well.
+        bool needsSquads = !wantsCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && !isBroken && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
+        if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;

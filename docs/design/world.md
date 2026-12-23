@@ -455,8 +455,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
-  Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
-  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it, or
+  Then squads come first until its leading army has ten of them, as long as somebody can join. After that it draws
+  lots: in seven of ten cases it wants another building and otherwise a squad. For both, its gold has to last for ten
+  more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it, or
   no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
   once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
   would stand in its way.
@@ -468,7 +469,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
   of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
-  buildings of that branch stand, it wants nothing but the creatures of its people in half of its purchases, and
+  buildings of that branch stand, it wants nothing but the creatures of its people in four of five purchases, and
   builds what calls them. Then they come before mercenaries, too.
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
@@ -486,8 +487,6 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
-- After turn 15 a leading army with fewer than six squads counts as broken. As long as somebody can join, squads come
-  before all buildings then that do not soon pay for themselves.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
   strong, armies and places of rivals when it has at least 90% of their strength. Closer fights with creatures cost more
   squads than they bring. Whoever waited until it was twice as strong lost more games. [Strength](balance.md#strength)
