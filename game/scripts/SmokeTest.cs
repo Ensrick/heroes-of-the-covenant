@@ -2099,11 +2099,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WalkIntoBattle("large-world", isElusive: true);
         await Photograph("large-offer");
         CheckAllOfItShows();
-        Label ways = Find<Label>(main.Dialog).Single(label => label.Text.StartsWith("Automatic: ", StringComparison.Ordinal));
-        Check(!ways.Visible && Find<Label>(main.Dialog).Any(label => label.Visible && label.Text.Contains("of blows and shots miss", StringComparison.Ordinal)), "a warning about the guards needs the room of what never changes");
+        string ways = WordsInDialog().Single(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)).ReplaceLineEndings(" ");
+        string[] seen = [.. Find<Label>(main.Dialog).Select(label => label.Text)];
+        Check(!seen.Any(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)) && seen.Any(words => words.Contains("of blows and shots miss", StringComparison.Ordinal)),
+            $"a warning about the guards needs the room of what never changes, and the window says \"{string.Join(" | ", seen)}\"");
         await RestMouseOn(ButtonNamed("Fight"));
         await RestMouseOn(ButtonNamed("Automatic"));
-        Check(ways.Text.Contains(ButtonNamed("Fight").TooltipText, StringComparison.Ordinal) && ways.Text.Contains(ButtonNamed("Automatic").TooltipText[1..], StringComparison.Ordinal), "the buttons still say it");
+        Check(ways.Contains(ButtonNamed("Fight").TooltipText.ReplaceLineEndings(" "), StringComparison.Ordinal) && ways.Contains(ButtonNamed("Automatic").TooltipText[1..], StringComparison.Ordinal), $"the buttons still say \"{ways}\"");
         CheckItCoversNothing(leavesTheLine: true);
         await Choose("Fight");
         await Photograph("large-battle");
