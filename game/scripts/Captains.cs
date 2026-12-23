@@ -98,9 +98,9 @@ internal sealed partial class Captains : Node
             (Question question, Task<Forecast> answer) = _thinking[number];
             if (answer.IsCompleted)
             {
-                // A fault in a battle shows here, and not only once somebody fights it.
-                question.About.Forecast = answer.GetAwaiter().GetResult();
+                // A fault in a battle shows here, and not only once somebody fights it. But only once, and all others still get their answers.
                 _thinking.RemoveAt(number);
+                question.About.Forecast = answer.GetAwaiter().GetResult();
                 _hasNews = true;
             }
         }

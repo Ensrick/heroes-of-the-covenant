@@ -30,7 +30,7 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 | `Numerics` | Rounding, square root, random generator, state hash |
 | `World` | Wrapped grid, terrain, pathfinding |
 | `Definitions` | Records that content files fill in |
-| `Battles` | Arena, squads, the simulation, the battle AI |
+| `Battles` | Arena, squads, the simulation, the battle AI, what captains expect |
 | `Campaigns` | World state, commands, rules, events of the map, what each player knows, the world AI |
 | `Balance` | Combat formulas, unit prices, simulated duels |
 
@@ -39,6 +39,16 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 A squad chasing another shares one distance field over the arena, and each figure walks downhill on it. Figures push
 each other gently but never block. So if a route exists, every figure finds it, and nobody waits behind a comrade on a
 bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to keep it so.
+
+## How captains look ahead
+
+An `Encounter` holds both sides of a battle before it begins. It never changes and knows nothing of the world around it,
+so it can be played as often as anybody likes, on any thread. `Campaign` begins the real battle from one. `PlayerView`
+makes one from what a player knows, with a seed of its own, so nothing that comes of it can betray the real dice.
+
+In the game `Captains` plays a few battles for each of them in the background and sums them up in a `Forecast`. It
+remembers every answer under the hash of the encounter. So whatever can change a battle belongs into that hash, and a test
+counts the parts of a squad to make sure of it.
 
 ## How the world is drawn
 
