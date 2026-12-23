@@ -34,6 +34,12 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <param name="Armies">Armies of rivals nearby.</param>
     public sealed record Habits(string Name, int Wild, int Places, int Armies);
 
+    /// <summary>It takes more risks than a careful one.</summary>
+    public static Habits Bold { get; } = new("bold", Wild: 62, Places: 88, Armies: 95);
+
+    /// <summary>What came of its orders. Whoever reads it empties it.</summary>
+    public List<CampaignEvent> Events { get; } = [];
+
     private GameContent Content => campaign.Content;
 
     private CampaignState State => campaign.State;
@@ -83,13 +89,14 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <summary>Carries out an order, and fights at once if it leads to a battle.</summary>
     private bool Do(CampaignCommand command)
     {
-        bool isDone = campaign.Execute(command).IsDone;
+        CommandResult result = campaign.Execute(command);
+        Events.AddRange(result.Events);
         if (State.Pending is not null)
         {
             resolve();
         }
 
-        return isDone;
+        return result.IsDone;
     }
 
     private Army? Leading() => campaign.ArmyOfLord(player) ?? State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
