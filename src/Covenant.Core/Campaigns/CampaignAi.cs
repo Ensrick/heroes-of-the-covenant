@@ -188,16 +188,16 @@ public static class CampaignAi
         {
             return artifact;
         }
-        else if (underWay.Count(project => !project.Building.Pays) >= rules.Projects)
-        {
-            projects = [];
-        }
         else
         {
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
-            if (wantsCreatures && Array.Exists(projects, LeadsToCreatures))
+            if (wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && Array.Exists(projects, LeadsToCreatures))
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
+            }
+            else if (underWay.Count(project => !project.Building.Pays) >= rules.Projects)
+            {
+                projects = [];
             }
             else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && !Array.Exists(underWay, BringsTroops) && Array.Exists(projects, BringsTroops))
             {
@@ -305,9 +305,10 @@ public static class CampaignAi
 
         bool IsOfOwnBranch(Project project) => focus is null || campaign.Content.WayTo(project.Building)[0].Id == focus;
 
-        // Nobody needs training for troops that do not come yet.
-        bool IsWorthIt(Project project) => project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
-            .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District);
+        // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
+        bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)
+            && (project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
+                .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District));
     }
 
     /// <summary>

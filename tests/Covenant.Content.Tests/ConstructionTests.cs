@@ -315,7 +315,7 @@ public sealed class ConstructionTests : IDisposable
     [Fact]
     public void The_computer_has_several_buildings_under_way_and_stays_fed()
     {
-        (Campaign campaign, Site capital, _) = WithVillage();
+        (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Payback = 15 }));
         (capital.Followers, campaign.State.Players[0].Gold) = (60, 400);
         CampaignAi.PlayTurn(campaign, building => building.Pays);
         Assert.InRange(capital.UnderWay.Count, 2, 4);
@@ -332,6 +332,40 @@ public sealed class ConstructionTests : IDisposable
         CampaignAi.PlayTurn(campaign, building => building is { Pays: true, Tier: 1 });
         Assert.InRange(capital.UnderWay.Count, 1, 2);
     }
+
+    /// <summary>What brings no gold helps no army before it stands, so most of the gold goes into squads meanwhile.</summary>
+    [Fact]
+    public void The_computer_begins_few_buildings_at_once_that_bring_no_gold()
+    {
+        int MostUnderWay(int projects)
+        {
+            (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Projects = projects, SquadsFirst = 0, BuildingOdds = FixedMath.Whole }));
+            CampaignAi.PlayTurn(campaign, building => !building.Pays);
+            return capital.UnderWay.Count;
+        }
+
+        Assert.Equal(0, MostUnderWay(0));
+        Assert.Equal(2, MostUnderWay(2));
+        Assert.InRange(MostUnderWay(100), 3, 100);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_computer_makes_more_room_for_guards_only_where_all_of_it_is_taken(bool isFull)
+    {
+        (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Projects = 100, SquadsFirst = 0, BuildingOdds = FixedMath.Whole }));
+        if (isFull)
+        {
+            capital.Guards.AddRange(Enumerable.Range(0, campaign.FreeRoomAt(capital)).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
+        }
+
+        CampaignAi.PlayTurn(campaign, building => building.Room > 0);
+        Assert.Equal(isFull, capital.UnderWay.Exists(work => work.Building == Quarters));
+    }
+
+    private static GameContent WithOpponent(Func<OpponentRules, OpponentRules> change) =>
+        Content with { Rules = Content.Rules with { Opponent = change(Content.Rules.Opponent) } };
 
     private string Save(Campaign campaign)
     {
