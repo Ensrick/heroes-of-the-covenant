@@ -35,7 +35,7 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
     public bool IsPinned => Kind is TurnRowKind.Danger or TurnRowKind.Victory;
 
     /// <summary>Whether it can be done now. The first of them shows while the list is folded away, if there is room for it.</summary>
-    public bool IsToDo => Kind is TurnRowKind.Order;
+    public bool IsToDo => Kind is TurnRowKind.Skill or TurnRowKind.Order;
 
     /// <summary>The same in one line. Its explanation says what the second one did.</summary>
     public TurnRow Shortened => Detail.Length == 0 ? this : this with { Detail = string.Empty, Hint = $"{Text}\n{Detail}\n{Hint}" };
