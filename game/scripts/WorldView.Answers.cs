@@ -27,6 +27,9 @@ public partial class WorldView
 
     /// <summary>Where the last picture has its plates.</summary>
     private readonly List<Rect2> _plates = [];
+
+    /// <summary>The room that the plates had when they were drawn. A panel can grow meanwhile, like the top line with a message.</summary>
+    private (Rect2 Free, Rect2[] Panels) _room = (default, []);
     private TravelPlan? _plan;
     private GridPoint? _pointed;
 
@@ -156,6 +159,7 @@ public partial class WorldView
             _isStale |= _answer is null;
         }
 
+        _isStale |= _plates.Count > 0 && (FreeArea() != _room.Free || !Panels().SequenceEqual(_room.Panels));
         if (_isStale)
         {
             _isStale = false;
@@ -307,6 +311,7 @@ public partial class WorldView
     {
         Pen.DrawSetTransform(Vector2.Zero);
         _plates.Clear();
+        _room = (FreeArea(), [.. Panels()]);
         if (GoalNote is { } goal)
         {
             DrawNoteOn(_plan!.Path.Destination, goal);

@@ -62,6 +62,7 @@ internal sealed partial class SmokeTest
             $"a click buys it for whoever gains the most: \"{main.Message}\"");
         Check(main.TurnList.Rows.Any(row => row.Text == "New weapons +2: Heavy Cavalry"), "and the list tells it until the turn ends");
         await Photograph(pictures + "ware-bought");
+        Check(main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate)), "the line at the top has grown, and the plate over the town has made room for it");
 
         // The next one is for somebody else, who does not have to change how they fight, and it is too dear by now.
         player.Gold = 49;

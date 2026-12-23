@@ -53,7 +53,11 @@ internal sealed partial class SmokeTest
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
         Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Smiths can equip your army, up to +1", StringComparison.Ordinal), $"the map says what the smiths can do, not \"{main.World.Answer}\"");
-        await Photograph(pictures + "smiths-arrived");
+
+        // It only stays for a while, so this does not wait until the captains have looked at everything around.
+        await NextFrames();
+        Check(main.World.Plates is [{ } plate] && !main.World.Panels().Any(panel => panel.Intersects(plate)), $"no panel hides any of it: {string.Join(", ", main.World.Plates)}");
+        await SavePicture(pictures + "smiths-arrived");
         await WaitUntil(() => main.World.Answer is null);
         await LookAt(capital);
         Check(SmithRows().Single() is { } row && row.Text == $"Equip: {capital.Name}" && row.Hint.StartsWith("10 squads here ", StringComparison.Ordinal), $"the list leads to them, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
