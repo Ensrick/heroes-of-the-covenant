@@ -276,38 +276,43 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,396 battles:
+8,569 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 7,547 | 99.0% | 1.0% | 85%, 83% | 8.5, 8.4 |
-| probably a victory | 145 | 72% | 28% | 34%, 32% | 5.3, 4.8 |
-| it can go either way | 158 | 46% | 54% | 19%, 20% | 3.3, 3.4 |
-| probably a defeat | 105 | 20% | 80% | 17%, 18% | 2.2, 2.4 |
-| a defeat | 441 | 1.6% | 98.4% | 25%, 25% | 2.9, 2.9 |
+| a victory | 7,393 | 98.8% | 1.2% | 86%, 84% | 8.6, 8.5 |
+| probably a victory | 186 | 64% | 36% | 34%, 29% | 5.9, 5.1 |
+| it can go either way | 195 | 35% | 65% | 19%, 22% | 3.0, 3.4 |
+| probably a defeat | 100 | 17% | 83% | 19%, 19% | 2.6, 2.8 |
+| a defeat | 695 | 1.1% | 98.9% | 27%, 28% | 3.0, 3.0 |
 
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 8% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
-  place that its guards are probably stronger now, and an army stops when it sees that they are.
+  player saw them: 10% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
+  place that its guards are probably stronger now, and an army stops when it sees that they are. These places are also
+  why an open battle is lost more often than won. Without them it is 44% and 56%.
 - The lord falls in 0.4% of the battles that they expect to win, and in 0.1% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
-The strength alone, which the swords used to stand for, says much less. It did not count mana and artifacts then. Two
-swords meant defenders with 66 to 110% of the strength of the army:
+The strength alone, which the swords used to stand for, says less. It is much closer since it
+[counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because
+their magic was missing from the number:
 
-| Strength of the defenders | won | strength left |
-|---|---|---|
-| up to 66% | 99.4 to 100% | 75 to 96% |
-| 66 to 80% | 98% | 64% |
-| 80 to 95% | 89% | 51% |
-| 95 to 110% | 66% | 39% |
-| 110 to 150% | 20% | 28% |
-| more | 5% | 36% |
+| Strength of the defenders | won, without magic | won, now | strength left, now |
+|---|---|---|---|
+| up to 66% | 99.4 to 100% | 98 to 100% | 70 to 96% |
+| 66 to 80% | 98% | 90% | 54% |
+| 80 to 95% | 89% | 58% | 36% |
+| 95 to 110% | 66% | 22% | 28% |
+| 110 to 150% | 20% | 4% | 25% |
+| more | 5% | 1% | 28% |
 
-It takes a thirtieth of a second for each place on the first turn and a sixth on turn 40. In a world of 16 players an
-army on turn 40 knows of 31 places with somebody to fight, and all of them take 5.1 seconds on one thread. The game uses
-up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
-thousandths of a second. On the first turn there are 10 places, and 0.3 seconds.
+Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
+grown since the player saw them. In even battles between two known armies nobody has such an edge.
+
+It takes a thirtieth of a second for each place on the first turn and an eighth from turn 20 on. In a world of 16
+players an army on turn 40 knows of 22 places with somebody to fight, and all of them take 2.6 seconds on one thread.
+The game uses up to four in the background and begins with what the mouse points at, and asking takes the game itself
+up to 4 thousandths of a second. On the first turn there are 10 places, and 0.3 seconds.
 
 ## What a retreat saves
 
