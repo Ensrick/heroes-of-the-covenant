@@ -65,6 +65,13 @@ internal sealed partial class SmokeTest
         }
 
         await Choose("Continue");
+
+        // Its name is the longest that a set can have, and the window has to show all of it.
+        RowOfSet().Pressed!();
+        await NextFrames();
+        await Photograph(pictures + "set-window-consecrated");
+        CheckAllOfItShows();
+        await Press(Key.Escape);
         await RestAndEndTurn(session);
         await ClickOn(army.Position);
         await NextFrames();
