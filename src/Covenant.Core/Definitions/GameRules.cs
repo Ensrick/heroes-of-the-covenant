@@ -185,29 +185,36 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="OwnOdds">Chance that the next thing it draws has to do with the troops of its own branch that nobody has from the beginning, if it can: a building that brings the first of them, or one of them.</param>
 /// <param name="FavouredLots">How often a branch is in the draw for which the customs of its culture are made. Every other one is in it once.</param>
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
-/// <param name="LairOdds">What <paramref name="SiteOdds"/> is for lairs, because they pay more than other places.</param>
 /// <param name="Reserve">
 /// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int LairOdds = 20_000, int Reserve = 1);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
 /// <param name="BandOdds">Chance per turn that a band sets out from one of the guarded lairs around a start, in basis points.</param>
 /// <param name="BandsPerStart">No more bands set out around a start while there are this many, nor anywhere while there are as many for every start.</param>
 /// <param name="TurnsPerTier">A lair sends out bands only after this many turns for each tier of danger it has.</param>
-/// <param name="TurnsPerLevel">After each of these, new creatures have one more level.</param>
+/// <param name="TurnsPerLevel">
+/// After each of these, everybody who holds a place that belongs to nobody gains a level, one more squad joins those in every
+/// lair that has room for it, and new creatures come as strong as that.
+/// </param>
 /// <param name="Levels">What levels new creatures have at first, by how far their lair is from the closest start. The closest come first.</param>
 /// <param name="FightOdds">How strong a band wants to be, as a share of the strength of its prey.</param>
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn to each side, in movement points over open ground.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
+/// <param name="SquadsPerTier">Room for squads in a lair, for each tier of danger above the first. So nobody joins those closest to a start.</param>
 public sealed record WildRules(
     int RefillTurns, int BandOdds, int BandsPerStart, int TurnsPerTier, int TurnsPerLevel, IReadOnlyList<LevelRange> Levels, int FightOdds, int Range, int Roam,
-    int ArtifactTier);
+    int ArtifactTier, int SquadsPerTier)
+{
+    /// <summary>How many squads of creatures come together in a lair as time goes by. A map can put more of them there from the beginning.</summary>
+    public int RoomIn(PlaceDef lair) => SquadsPerTier * (lair.Tier - 1);
+}
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>
 public sealed record LevelRange(int Distance, int Lowest, int Highest);

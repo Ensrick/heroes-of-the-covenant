@@ -136,8 +136,9 @@
   who looks out for you.
 - Everyone knows the land within 20 tiles of where they start, and so their first temple. All other land is unknown
   until you have seen it. From then on it stays on your map.
-- You remember places as you last saw them, and the game tells you when that was. Armies, mercenaries and merchants are
-  only on your map while you see them.
+- You remember places as you last saw them, and the game tells you when that was, and whether their guards have probably
+  [grown stronger](#lairs-and-roaming-creatures) since. Armies, mercenaries and merchants are only on your map while you
+  see them.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
 - The smaller an army, the closer others have to be to see it: six tiles for a single squad, and two more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
@@ -334,8 +335,7 @@ see [Equipment](equipment.md). Gold is the only resource that can be looted, see
 **Provisional**
 
 - It takes between 1 and 40 turns until creatures move in, and follows a bell curve, so about 20 turns is most common.
-- Their levels depend on how far it is from their lair to the closest start, as the crow flies. After every 10 turns,
-  newcomers have one level more:
+- Their levels depend on how far it is from their lair to the closest start, as the crow flies:
 
   | Tiles to the closest start | Levels at first |
   |---|---|
@@ -345,6 +345,18 @@ see [Equipment](equipment.md). Gold is the only resource that can be looted, see
   | 44 and more | 2 to 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
+- Guards who hold a place that belongs to nobody, and creatures in lairs, grow stronger until somebody beats them. After
+  every 8 turns all of them gain a level. In lairs above the first tier another squad of their kind joins them on the
+  same day, until 4 live together in a lair of the second tier, 8 in one of the third and 12 in one of the fourth. Their
+  gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an
+  army that is small or late should still find somebody whom it can beat close to where it began.
+- Creatures who move into a lair later are as strong as those who were never beaten: they have the levels, and others
+  have joined them. A band has the levels, too, but nobody joins it.
+- That happens everywhere on the same day, and the same creatures join in all lairs of a kind, so that no start becomes
+  better than others.
+- No news tell of it. Only whoever sees the place knows how strong they are. The panel of a place says that its guards
+  grow, and its explanation how fast. If they have grown since the player last saw them, the panel and the plate at the
+  mouse say that they are probably stronger now.
 - Fifteen kinds of lairs stand in until the designer has decided them. Chance picks one of a few groups of about the
   same strength for most of them, whenever creatures move in, and also for the places that wait to be freed in a random
   world. There every start finds the same groups. So no two games begin with the same fights:
@@ -388,13 +400,13 @@ says who can join and whether a place may hint at it:
   ends. The journal remembers them.
 - The squad is of one of the better [conventional types](factions.md#troops), as any of the races has it. The champion
   is a warrior, a rogue or a mage, like those of the guild, and leads nobody until the player chooses them as a lord.
-- They have the level of the strongest creature there, so they are worth more the farther out the lair is and the later
-  it is.
+- They have the level of the strongest creature there. So they are worth more the farther out the lair is, and gain
+  levels while the creatures [grow stronger](#lairs-and-roaming-creatures).
 - They cost no gold and no follower, but need goods every turn like everybody else.
 - They join the army that has won. If it is full, they form a new one on a free tile beside the lair. Without such a
   tile they go their own way, and nobody hears of them.
-- Who is there depends on the lair and on its creatures, not on the turn or on who comes. So nobody gains anything by
-  waiting. When other creatures have moved in, they may hold somebody again.
+- Who is there depends on the lair and on the creatures that moved in, not on the turn or on who comes. It stays the same
+  while more creatures join them. When others have moved in, they may hold somebody again.
 
 The numbers and the types are `captives` in `content/base/rules.json`.
 
@@ -470,9 +482,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
-- An army goes for the closest fight worth taking: creatures that roam and the guards of free places when it is twice as
-  strong, lairs when it is 1.6 times as strong because they pay more, armies and places of rivals when it has at least
-  90% of their strength. Wounds count as lost strength. Closer fights with creatures cost more squads than they bring.
+- An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
+  strong, armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer
+  fights with creatures cost more squads than they bring. Whoever waited until it was twice as strong lost more games.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35

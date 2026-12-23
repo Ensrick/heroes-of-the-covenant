@@ -142,7 +142,9 @@ public class CampaignTests
         int[][] full = [.. guards.Select(squad => squad.FigureHealth.ToArray())];
         guards.ForEach(squad => squad.FigureHealth[0] = 1);
         guards[1].FigureHealth.RemoveRange(1, guards[1].FigureHealth.Count - 1);
-        for (int turn = 0; turn < 8; turn++)
+
+        // Seven times 15% is everything. One turn later they also gain a level.
+        for (int turn = 0; turn < 7; turn++)
         {
             PlayRound(campaign);
         }

@@ -79,8 +79,7 @@
     "collisions": 2
   },
   "opponent": {
-    "siteOdds": 20000,
-    "lairOdds": 16000,
+    "siteOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "payback": 8,
@@ -119,7 +118,7 @@
     "bandOdds": 1000,
     "bandsPerStart": 2,
     "turnsPerTier": 5,
-    "turnsPerLevel": 10,
+    "turnsPerLevel": 8,
     "levels": [
       { "distance": 0, "lowest": 1, "highest": 1 },
       { "distance": 800, "lowest": 1, "highest": 2 },
@@ -129,7 +128,8 @@
     "fightOdds": 11000,
     "range": 1500,
     "roam": 500,
-    "artifactTier": 3
+    "artifactTier": 3,
+    "squadsPerTier": 4
   },
   "sight": {
     "army": 600,

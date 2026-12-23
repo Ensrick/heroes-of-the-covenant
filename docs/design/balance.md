@@ -120,34 +120,34 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
   keep only 80% of their experience, which this comparison leaves out.
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- peoples
+dotnet run --project src/Covenant.Cli -c Release -- peoples 200
 ```
 
 lets the computer play whole campaigns in random worlds, in which the two players are the same people but for their
-culture or their races. They meet twice in every world and swap places. In 300 games for each row, chance alone often
-makes a difference of 15:
+culture or their races. They meet twice in every world and swap places. In 200 games for each row, chance alone often
+makes a difference of 12:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 138 | 136 | 26 |
-| Celtic | Norse | 139 | 125 | 36 |
-| medieval European | Norse | 142 | 118 | 40 |
-| three picks of dwarves | three of humans | 128 | 133 | 39 |
-| three picks of elves | three of humans | 142 | 125 | 33 |
-| three picks of dwarves | one of each race | 146 | 119 | 35 |
-| three picks of elves | one of each race | 146 | 113 | 41 |
-| three picks of humans | one of each race | 137 | 134 | 29 |
+| Celtic | medieval European | 89 | 75 | 36 |
+| Celtic | Norse | 66 | 83 | 51 |
+| medieval European | Norse | 84 | 73 | 43 |
+| three picks of dwarves | three of humans | 81 | 82 | 37 |
+| three picks of elves | three of humans | 82 | 65 | 53 |
+| three picks of dwarves | one of each race | 83 | 62 | 55 |
+| three picks of elves | one of each race | 92 | 64 | 44 |
+| three picks of humans | one of each race | 84 | 69 | 47 |
 
 - No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
-  creatures that follow only some of them, too.
-- Three picks of one race win 429 of these 900 games against one of each, and lose 366. Before, it was 485 and 295,
-  because the computer drew one of all versions of its troops at once. A people of three races has three versions of
-  every conventional type, so fewer creatures and heroes joined it. Now it draws the race first.
-- What is left of the lead does not come from the further picks: without what they change it is 445 and 349. Experience
-  did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race won 487
-  games and lost 305, with the computer as it was before.
-- All of this was measured before every faith had its own spells. Both sides of a game have the same faith, so they also
-  have the same spells.
+  creatures that follow only some of them, and the branches of troops that some of them prefer, too.
+- Three picks of one race win 259 of these 600 games against one of each, and lose 195. In 900 games before the guards
+  of nobody [grew stronger](#how-dangerous-the-wilderness-stays) it was 429 and 366, and 485 and 295 while the computer
+  drew one of all versions of its troops at once. A people of three races has three versions of every conventional type,
+  so fewer creatures and heroes joined it. Now it draws the race first.
+- What is left of the lead does not come from the further picks: without what they change it was 445 and 349 of 900.
+  Experience did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race
+  won 487 games and lost 305, with the computer as it was before.
+- Both sides of a game have the same faith, so they also have the same spells.
 
 ## Spells
 
@@ -190,7 +190,8 @@ The strength of an army is the price of its squads, raised by their level as in 
 computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
 nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
 also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
-10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is twice as strong.
+10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is 1.6 times as
+strong.
 
 ## How often captains are right
 
@@ -201,19 +202,20 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-9,051 battles:
+9,297 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 8,243 | 99.7% | 0.3% | 88%, 87% | 8.2, 8.2 |
-| probably a victory | 127 | 79% | 21% | 37%, 33% | 5.3, 4.5 |
-| it can go either way | 107 | 40% | 60% | 22%, 22% | 3.3, 3.1 |
-| probably a defeat | 94 | 18% | 82% | 15%, 20% | 2.6, 3.2 |
-| a defeat | 480 | 1.4% | 98.6% | 31%, 30% | 3.5, 3.3 |
+| a victory | 8,196 | 98.3% | 1.7% | 81%, 79% | 7.7, 7.6 |
+| probably a victory | 186 | 63% | 37% | 31%, 28% | 3.9, 3.5 |
+| it can go either way | 147 | 47% | 53% | 20%, 20% | 3.2, 3.2 |
+| probably a defeat | 144 | 18% | 82% | 13%, 19% | 1.9, 2.6 |
+| a defeat | 624 | 1.0% | 99.0% | 31%, 32% | 2.9, 2.9 |
 
-- They are least sure of armies of rivals, whose spells the player does not know: 3.8% of the victories that they expect
-  there are lost.
-- The lord falls in 0.2% of the battles that they expect to win.
+- They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
+  player saw them: 12% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
+  place that its guards are probably stronger now, and an army stops when it sees that they are.
+- The lord falls in 0.7% of the battles that they expect to win, and in less than 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
@@ -221,17 +223,17 @@ strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|
-| up to 66% | 100% | 79 to 96% |
-| 66 to 80% | 98% | 65% |
-| 80 to 95% | 83% | 50% |
-| 95 to 110% | 50% | 41% |
-| 110 to 150% | 22% | 37% |
-| more | 7% | 40% |
+| up to 66% | 99.5 to 100% | 73 to 95% |
+| 66 to 80% | 97% | 63% |
+| 80 to 95% | 79% | 50% |
+| 95 to 110% | 55% | 38% |
+| 110 to 150% | 24% | 35% |
+| more | 3% | 38% |
 
-It takes about a tenth of a second for each place. In a world of 16 players an army on turn 40 knows of 59 places with
-somebody to fight, and all of them take 6.7 seconds on one thread. The game uses up to four in the background and begins
-with what the mouse points at, and asking takes the game itself 2 to 4 thousandths of a second. On the first turn there
-are 8 places, and 0.3 seconds.
+It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an
+army on turn 40 knows of 31 places with somebody to fight, and all of them take 6.1 seconds on one thread. The game uses
+up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 7
+thousandths of a second. On the first turn there are 10 places, and 0.5 seconds.
 
 ## What a retreat saves
 
@@ -283,27 +285,30 @@ front and everybody goes for them.
 ## Whole campaigns
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- campaigns
-dotnet run --project src/Covenant.Cli -c Release -- handicaps
+dotnet run --project src/Covenant.Cli -c Release -- campaigns 200
+dotnet run --project src/Covenant.Cli -c Release -- handicaps 200
 ```
 
-The first lets the computer play a hundred games on every world and sums up how often the players meet, when, at what
+The first lets the computer play whole campaigns on every world and sums up how often the players meet, when, at what
 odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
 every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. The report with 100 games per row says that little has changed:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), 200 games for each row
+of the first report and 100 for each of the second say:
 
-- Between equals, Order and Chaos win 42 games each on First Steps, and 33 and 43 on random worlds. Half of these games
-  end by turn 35 and 44.
-- The computer beats a rival who only ends the turn in 97 to 100 of 100 games.
-- A player with the income of the easy level wins 18 and loses 66, with that of the hard level 79 and 11, and with all
-  artifacts 78 and 20.
-- Whoever builds nothing new wins 39 and loses 41. Doing without the mages' guild or the treasury costs the most, 31 and
-  32 won and 47 and 48 lost.
-- Beginning with the barracks or the stables wins 50, with the mages' tower 44, and with the archery range still the most,
-  56.
+- Between equals, Order wins 208 of 400 games and Chaos 155, and 37 are still open on turn 60. In the rows in which the
+  villages of one side pay nothing, which both have in turn, Order wins 386 of 800 and Chaos 325. So Order is a little
+  stronger. Half of the games between equals end by turn 38 on First Steps and by turn 40 in random worlds.
+- The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
+- A player with the income of the easy level wins 20 of 100 and loses 64, with that of the hard level 76 and 18, and with
+  all artifacts 85 and 13.
+- Whoever builds nothing new wins 44 and loses 48. Hardly any single district is missed, but whoever leaves out the
+  warriors' guild wins 60 and loses 35.
+- Whoever begins with two buildings that belong together, and stays with them, wins 58 to 69 and loses 26 to 35,
+  whichever they are.
+- The last two points do not come from the guards. They were about the same before.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -373,6 +378,46 @@ other creatures have moved in.
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
 
+## How dangerous the wilderness stays
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- wilderness 200 turnsPerLevel=10 squadsPerTier=3
+```
+
+lets the computer play whole campaigns. Every ten turns it takes the player with the strongest army and counts the
+places of nobody that this army could reach within five turns of marching. A place is a match for it when its guards are
+worth 60 to 90% of the army. Against that many an army wins [most battles](#how-often-captains-are-right), but loses a
+third to a half of its strength. Without the last two words the report only measures the rules as they are.
+
+Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Now everybody
+[grows stronger](world.md#lairs-and-roaming-creatures) after every 8 turns, and computers
+[attack them sooner](#the-computer-player). 200 games for each row, places on average:
+
+| World | Turn | Army, before | weaker | a match | stronger | Army, now | weaker | a match | stronger |
+|---|---|---|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,120 | 8.3 | 2.7 | 0.5 | 1,105 | 7.4 | 2.4 | 1.8 |
+| | 20 | 1,694 | 5.4 | 0.5 | 0.2 | 1,675 | 3.3 | 2.2 | 0.7 |
+| | 30 | 2,213 | 7.8 | 0.1 | 0.1 | 2,293 | 6.3 | 1.5 | 0.4 |
+| | 40 | 2,571 | 11.6 | 0.0 | 0.0 | 2,573 | 10.0 | 1.6 | 0.6 |
+| random | 10 | 1,313 | 12.9 | 2.9 | 0.5 | 1,310 | 10.6 | 3.8 | 2.0 |
+| | 20 | 2,042 | 10.9 | 0.5 | 0.1 | 2,064 | 8.2 | 2.5 | 1.1 |
+| | 30 | 2,314 | 14.9 | 0.5 | 0.2 | 2,302 | 10.2 | 3.0 | 2.5 |
+| | 40 | 2,562 | 19.4 | 0.1 | 0.0 | 2,606 | 14.2 | 3.5 | 2.8 |
+
+- Three or four matches on every turn were the aim. Random worlds come close to three. First Steps has only eight
+  dangerous places, two of them towns, so there are about two at most.
+- Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
+  strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
+- When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7 with
+  the rivals of that time.
+- With room for three squads per tier instead of four, there are 2.7 and 2.2 matches on turns 30 and 40 in random worlds
+  instead of 3.0 and 3.5, and with two squads 2.2 and 1.8. When only levels grow, it is 1.2 and 0.8.
+- Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
+  ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule. But they beat fewer dangerous
+  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
+  per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
+- Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
+
 ## The computer player
 
 ```
@@ -430,10 +475,6 @@ won 345 and lost 319 against the same rival, and in a third of them 356 and 303.
 hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
 whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
 
-A rival attacks a lair when it is 1.6 times as strong. In 800 games, half of them in random worlds, whoever waited until
-it was twice as strong won 340 and lost 391 against that: 153 and 207 on First Steps, and as many as the other in random
-worlds. So the gold in there is worth the squads that a closer fight costs.
-
 Squads that find no room in the largest army used to wander the world one by one, until somebody met them. Now they
 gather at home first and only take what nobody defends. That costs strength as well, because meanwhile they beat nobody.
 Again in 800 games for each number, whoever let them set out alone won 366 and lost 285 against a rival whose squads
@@ -453,10 +494,23 @@ In one of ten games the chase still takes more than 27 and 20 turns.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
-if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.
+or if a building may take 12 turns to pay for itself.
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.
+
+The guards of nobody grow stronger with time, so it should not pay to wait long before an attack on them. It does not. 400
+games in each world with that rule, against somebody who does what stands in the second column:
+
+| Attacks guards of nobody when it is | against | won and lost, First Steps | in random worlds |
+|---|---|---|---|
+| 2.5 times as strong | twice as strong | 98 and 174 | 113 and 178 |
+| 1.6 times as strong | twice as strong | 185 and 112 | 163 and 137 |
+| 1.4 times as strong | 1.6 times as strong | 151 and 150 | 180 and 130 |
+| 1.25 times as strong | 1.6 times as strong | 158 and 136 | 168 and 130 |
+
+So it is 1.6 times now and not twice. Less than that wins a little more often, but hardly more than luck can do: two
+equal players came out at 148 and 145, and at 159 and 145.
 
 ## How far levels reach
 
@@ -499,11 +553,10 @@ that again when heroes learn skills.
   squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
   squads on turn 21, all their armies together, so a full army has hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
-  percent in battle is enough for that. Now both win 42 of 100 games on First Steps, and in random worlds Chaos wins 43
-  and Order 33.
+  percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 14 of 100 games between computer players on First Steps, and in 10 of 100 in random worlds, nobody has won by turn
+- In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

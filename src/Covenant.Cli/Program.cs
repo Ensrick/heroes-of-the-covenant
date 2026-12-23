@@ -27,6 +27,8 @@ const string Usage = """
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+    covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
+                                                 the turns go by. A change is like turnsPerLevel=5, see "wild" in the rules.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
                                                  times, and how long that takes.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
@@ -49,6 +51,7 @@ try
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
+        ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
@@ -304,6 +307,12 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    return 0;
+}
+
+static int LookIntoTheWilderness(string[] options)
+{
+    new WildernessReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

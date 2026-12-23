@@ -143,24 +143,6 @@ public class DefenceTests
         Assert.Equal(isWorthIt ? free : lost, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
     }
 
-    /// <summary>Lairs pay more than other places, so somebody who is not quite twice as strong already dares to attack them.</summary>
-    [Theory]
-    [InlineData("base:troll-cave", true)]
-    [InlineData("base:village", false)]
-    public void Lairs_are_worth_a_closer_fight(string place, bool isWorthIt)
-    {
-        GridPoint position = new(12, 8);
-        SquadSpec[] ours = [.. Weak, .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 2)];
-        Campaign campaign = Enumerable.Range(1, Content.Rules.ArmyMaximumSquads)
-            .Select(guards => Start(ours, new GridPoint(8, 8), Weak, new GridPoint(28, 28), Temple(8, 8),
-                new MapSite("place", place, "Place", position.X, position.Y, 0, [.. Enumerable.Repeat(new SquadSpec("base:light-infantry"), guards)])))
-            .First(start => OddsAt(start) < Content.Rules.Opponent.SiteOdds);
-        Assert.InRange(OddsAt(campaign), Content.Rules.Opponent.LairOdds, Content.Rules.Opponent.SiteOdds - 1);
-        Assert.Equal(isWorthIt, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == position));
-
-        int OddsAt(Campaign start) => start.StrengthOf(start.State.Armies[0].Squads) * FixedMath.Whole / start.StrengthOf(start.DefendersAt(position));
-    }
-
     /// <summary>A village more or less does not end a war.</summary>
     [Fact]
     public void A_full_army_takes_the_town_of_a_rival_before_a_closer_village()

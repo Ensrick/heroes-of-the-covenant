@@ -228,7 +228,6 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.favouredLots", rules.Opponent.FavouredLots, 1, 100),
         .. InRange("rules", "opponent.latestPatience", rules.Opponent.LatestPatience, 0, 1000),
         .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, rules.ArmyMaximumSquads),
-        .. InRange("rules", "opponent.lairOdds", rules.Opponent.LairOdds, 0, 10 * FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -244,6 +243,7 @@ internal static class ContentChecks
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
+        .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, rules.ArmyMaximumSquads / (PlaceDef.HighestTier - 1)),
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),

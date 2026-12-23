@@ -22,7 +22,7 @@ internal sealed class ForecastReport(GameContent content, IReadOnlyList<MapFile>
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    /// <param name="Kind">Who defends the place.</param>
+    /// <param name="Kind">Who defends the place. It is "grown" if it belongs to nobody, and its guards are stronger by now than the player knows.</param>
     /// <param name="Ratio">Strength of the defenders in percent of the attacker's, as far as the player knows.</param>
     /// <param name="Expected">Forecasts from more and more battles.</param>
     private sealed record Sample(string Kind, int Ratio, Forecast[] Expected, Ending[] Endings);
@@ -104,7 +104,8 @@ internal sealed class ForecastReport(GameContent content, IReadOnlyList<MapFile>
         Encounter known = view.EncounterAt(target, army.Squads, army.Owner);
         Encounter real = campaign.EncounterAt(target, army.Squads, army.Owner);
         return new Sample(
-            view.OwnerAt(target) == Player.Nobody ? "wild" : view.ArmyAt(target) is null ? "guards" : "army",
+            view.OwnerAt(target) != Player.Nobody ? view.ArmyAt(target) is null ? "guards" : "army"
+                : view.SiteAt(target) is { } place && view.HaveGrownSince(place, view.SeenOn(place)) ? "grown" : "wild",
             view.StrengthOf(view.DefendersAt(target)) * 100 / Math.Max(1, view.StrengthOf(army.Squads)),
             [.. battles.Select(count => known.Foresee(Battle.Attacker, lord, view.State.Seed, count))],
             [.. Enumerable.Range(campaign.State.BattleCount, Real).Select(number =>

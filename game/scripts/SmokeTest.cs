@@ -103,6 +103,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await FreeCaptives(string.Empty);
+        await SeeALairGrow();
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
         await TakeAnOpenPlace();
