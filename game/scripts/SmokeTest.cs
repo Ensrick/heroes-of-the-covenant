@@ -19,6 +19,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>The options of the command line that ask for a test.</summary>
     private const string OfTheGame = "--smoke-test";
     private const string OfTheWindow = "--window-test";
+
+    /// <summary>With <c>--part=2/4</c> it plays only the second of its four parts, so that several computers can share the work.</summary>
+    private const string OfAPart = "--part=";
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
 
@@ -81,6 +84,26 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
+        Func<Task>[] parts = [PlayTheFirstTurns, PlayBattles, PlayWithPeopleAndHeroes, PlayToTheEnd];
+        string? wanted = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPart, StringComparison.Ordinal))?[OfAPart.Length..];
+        int[] numbers = [.. Enumerable.Range(1, parts.Length).Where(number => wanted is null || wanted == $"{number}/{parts.Length}")];
+        Check(numbers.Length > 0, $"there is a part {wanted}, and all {parts.Length} of them are played");
+        foreach (int number in numbers)
+        {
+            ulong start = Time.GetTicksMsec();
+            if (number > 1)
+            {
+                main.StartSession(NewGame("Order"));
+            }
+
+            await parts[number - 1]();
+            GD.Print($"Part {number} of {parts.Length} took {(Time.GetTicksMsec() - start) / 1000} s.");
+        }
+    }
+
+    /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>
+    private async Task PlayTheFirstTurns()
+    {
         await ChooseNothingYet();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
@@ -100,6 +123,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
+    }
+
+    private async Task PlayBattles()
+    {
         await FightWithPictures();
         await LookAtAllCreatures();
         await TeaseAnArmy();
@@ -116,6 +143,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RecruitAndJoin();
         await LeaveTheLordBehind();
         await RuleOtherPeople();
+    }
+
+    private async Task PlayWithPeopleAndHeroes()
+    {
         await SendFollowersByHand();
         await ReadWhatIsMissing(string.Empty);
         await LeadThePeopleOfATown(string.Empty);
@@ -136,6 +167,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ConsecrateAnArmy(string.Empty);
         await BuyASet(string.Empty);
         await SeeALairGrow();
+    }
+
+    private async Task PlayToTheEnd()
+    {
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
         await TakeAnOpenPlace();
@@ -3148,6 +3183,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(pictures, name + ".png"));
         Check(error == Error.Ok, $"picture '{name}' could be saved");
+        GD.Print($"{Time.GetTicksMsec() / 1000} s: {name}");
     }
 
     private async Task WaitUntil(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "")
