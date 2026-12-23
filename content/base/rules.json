@@ -193,6 +193,9 @@
       "shortageStep": 10,
       "surcharge": 4000,
       "foodPrice": 5000
-    }
+    },
+    "sets": 2,
+    "setPrice": 30,
+    "setTurns": 12
   }
 }

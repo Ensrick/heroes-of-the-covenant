@@ -1,3 +1,4 @@
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
@@ -5,6 +6,26 @@ namespace Covenant.Core.Campaigns;
 /// <summary>How a computer player buys better weapons and armour.</summary>
 internal static class KitLots
 {
+    /// <summary>A set of a merchant may cost this much more than smiths would ask for the same steps, in basis points. They are not everywhere.</summary>
+    private const int DearestSet = 12_500;
+
+    /// <summary>
+    /// The set of a merchant that is worth the most to a squad of the player for its price, wherever an army stands with one.
+    /// The gold has to last, and smiths must not make the same for much less.
+    /// </summary>
+    /// <returns>Null for none.</returns>
+    public static BuySet? ChooseSet(CampaignView campaign, int player, Site[] places)
+    {
+        int perTurn = campaign.NetIncomeOf(player);
+        return places.SelectMany(campaign.SetOffersAt, (site, offer) => (Site: site, Offer: offer))
+            .Where(ware => ware.Offer is { Refusal: null, Taker: { } taker } && ware.Offer.Price <= FixedMath.ApplyBasisPoints(StepsFor(taker, ware.Offer) * campaign.StepPriceOf(taker), DearestSet)
+                && CampaignAi.CanAfford(campaign, player, ware.Offer.Price, perTurn))
+            .OrderByDescending(ware => campaign.GainFrom(ware.Offer.Set, ware.Offer.Taker!) - ware.Offer.Price).ThenBy(ware => ware.Site.Id, StringComparer.Ordinal).ThenBy(ware => ware.Offer.Number)
+            .Select(ware => new BuySet(ware.Site.Id, ware.Offer.Number)).FirstOrDefault();
+
+        int StepsFor(Squad taker, SetOffer offer) => offer.Set.Craft - Math.Max(taker.Kit?.Craft ?? 0, campaign.NewSetsOf(player).Where(set => set.Squad == taker.Id).Select(set => set.Set.Craft).DefaultIfEmpty().Max());
+    }
+
     /// <summary>
     /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands at a place where
     /// they work. Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when

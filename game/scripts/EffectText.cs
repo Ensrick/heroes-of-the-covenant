@@ -162,8 +162,12 @@ internal static class EffectText
         {
             TravellerKind.Mercenaries when traveller.Squads.Count > 0 =>
                 $"Mercenaries stay until turn {traveller.Until - 1}: {Squads(content, traveller.Squads.Select(squad => squad.Unit))}.",
-            TravellerKind.Merchant => $"A merchant stays until turn {traveller.Until - 1}, with "
-                + (traveller.Artifact is { } artifact ? $"the {content.Artifacts[artifact].Name} and better trade." : "better trade."),
+            TravellerKind.Merchant => $"A merchant stays until turn {traveller.Until - 1}, with " + Listed(
+            [
+                .. traveller.Artifact is { } artifact ? (string[])[$"the {content.Artifacts[artifact].Name}"] : [],
+                .. traveller.Sets.Count > 0 ? (string[])["weapons and armour"] : [],
+                "better trade",
+            ]) + ".",
             _ => string.Empty,
         })
         .Where(sentence => sentence.Length > 0);

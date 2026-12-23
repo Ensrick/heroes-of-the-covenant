@@ -237,6 +237,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a traveller visits a player or a place that does not exist, or brings what they cannot.";
         }
 
+        if (state.Travellers.Exists(traveller => traveller.Sets.Count > KitChecks.MostWares || (traveller.Sets.Count > 0 && (traveller.Kind != TravellerKind.Merchant || traveller.Site is null))
+            || !traveller.Sets.TrueForAll(set => IsMade(set, campaign.Content))))
+        {
+            yield return "somebody sells weapons and armour that cannot exist, or that they cannot have.";
+        }
+
         // Those who stay stand at their place, and those on the way walk to one that exists.
         if (!state.Travellers.TrueForAll(traveller => IsPlace(traveller.Position) && (traveller.Site is null
                 ? traveller.Goal is null || IsSite(traveller.Goal)

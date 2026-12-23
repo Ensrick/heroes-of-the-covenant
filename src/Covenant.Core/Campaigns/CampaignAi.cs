@@ -187,6 +187,10 @@ public static class CampaignAi
         {
             return artifact;
         }
+        else if (KitLots.ChooseSet(campaign, player, places) is { } set)
+        {
+            return set;
+        }
         else
         {
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];

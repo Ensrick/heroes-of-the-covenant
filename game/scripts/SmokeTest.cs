@@ -129,6 +129,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtBetterWeapons();
         await FindASet(string.Empty);
         await EquipAnArmy(string.Empty);
+        await BuyASet(string.Empty);
         await SeeALairGrow();
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
@@ -2085,6 +2086,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ChooseSkills("large-");
         await FindASet("large-");
         await EquipAnArmy("large-");
+        await BuyASet("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         CheckAllOfItShows();

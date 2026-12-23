@@ -1291,9 +1291,10 @@ public partial class Main : Node
         _dialog.Ask(
             $"Travellers: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
-                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty),
+                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
+                + (AboutSmiths(place) is { Length: > 0 } smiths ? $" {smiths}." : string.Empty),
             Nothing,
-            [[.. mercenaries.Select(Hire)], wares],
+            [.. ((Choice[][])[[.. mercenaries.Select(Hire)], [.. wares], [.. SetsForSale(place)]]).Where(column => column.Length > 0)],
             ("Back", Nothing));
 
         Choice Hire(Squad squad)
@@ -2735,6 +2736,7 @@ public partial class Main : Node
         "refusal.has-deal" => "You trade at better prices already.",
         "refusal.set-is-gone" => "Somebody wears them already.",
         "refusal.cannot-use-set" => "They would not be better off with these.",
+        "refusal.nobody-better-off" => "Nobody in your army here would be better off with that.",
         "refusal.no-army-here" => "You need an army at this place.",
         "refusal.no-smith" => "No smith works here.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",

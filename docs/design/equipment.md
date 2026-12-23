@@ -2,8 +2,8 @@
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
 it. The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
-[smiths](#smiths) and [lie in lairs](#sets-from-lairs). Merchants with sets and the temple are not built yet. How weapons
-and armour look is left to the art of the finished game, and until then the game draws them itself.
+[smiths](#smiths), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants). The temple is not
+built yet. How weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
 
 ## Shields or both hands
 
@@ -79,7 +79,7 @@ and armour look is left to the art of the finished game, and until then the game
 
 ## Better weapons
 
-**Decided.** Of this, craftsmanship and loot are built, without enchantments.
+**Decided.** Of this, craftsmanship, loot and what merchants sell are built, without enchantments.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
@@ -186,3 +186,21 @@ and armour look is left to the art of the finished game, and until then the game
 - The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
   not.
 - The numbers are `step`, `best` and `sets` under `equipment` in `content/base/rules.json`.
+
+### Sets from merchants
+
+**Provisional**
+
+- A [merchant](settlements.md#travellers) who comes to a place has two sets for a whole squad with them: one with shields
+  and one with great weapons, so that one of them always fits how a faction fights. What nobody has bought goes along
+  when the merchant leaves, and the next stay brings others.
+- Before turn 12 both are +1, before turn 24 they are +2, and from then on +3. So for the first towns a merchant is a way
+  to better weapons without a smithy, and later one to better weapons than most smiths make.
+- A set costs 30 gold for every step: 30, 60 or 90. For heavy cavalry that is less than smiths would ask, for heavy
+  infantry it is about the same, and for everybody else it is dearer.
+- Only an army that stands at the place can buy one, because somebody has to take it along. The window says who that is
+  before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). From then on it is one.
+  They put it on when the turn ends, and until then the player can give it to others. Nobody has to stay for it.
+- Without an army there, or when nobody in it would be better off, the window says so and nobody can buy.
+- Only the owner of the place knows what a merchant sells.
+- The numbers are `sets`, `setPrice` and `setTurns` under `travellers` in `content/base/rules.json`.

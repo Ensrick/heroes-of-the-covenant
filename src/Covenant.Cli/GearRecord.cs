@@ -12,6 +12,9 @@ internal sealed class GearRecord(GameContent content, int players)
     /// <summary>Squads that the smiths of each player have equipped. Whoever comes twice counts twice.</summary>
     public int[] Forged { get; } = new int[players];
 
+    /// <summary>Sets for a whole squad that each player has bought from merchants.</summary>
+    public int[] Bought { get; } = new int[players];
+
     /// <summary>For each player on turn <see cref="Late"/>: how many squads wear something better, of all who could. Nobody if the game is over by then.</summary>
     public (int Better, int All)[] Worn { get; } = new (int, int)[players];
 
@@ -22,6 +25,11 @@ internal sealed class GearRecord(GameContent content, int players)
         foreach (KitImproved improved in events.OfType<KitImproved>())
         {
             Forged[improved.Player]++;
+        }
+
+        foreach (SetBought set in events.OfType<SetBought>())
+        {
+            Bought[set.Player]++;
         }
 
         if (turn == Late && mover != Player.Nobody)

@@ -9,6 +9,9 @@ internal static class KitChecks
     /// <summary>Far more than anybody could tell apart.</summary>
     public const int MostSteps = 10;
 
+    /// <summary>The most sets that one merchant can have to sell. More would not fit into a window.</summary>
+    public const int MostWares = 10;
+
     public static IEnumerable<string> Run(GameContent content) =>
     [
         .. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).SelectMany(race => race.Weapons is { } weapons ? CheckRace(race.Id, weapons, content) : []),

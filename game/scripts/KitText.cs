@@ -45,6 +45,14 @@ internal static class KitText
         };
     }
 
+    /// <summary>What a set holds for whoever has a choice, like "swords and shields" or "great axes".</summary>
+    public static string NameOf(Kit set) => (set.Weapon, set.Grip) switch
+    {
+        (null, _) => "weapons and armour",
+        ({ } weapon, Grip.BothHands) => SeveralGreat(weapon),
+        ({ } weapon, _) => $"{Several(weapon)} and shields",
+    };
+
     /// <summary>
     /// What it changes for a squad to put on other things than it has, like "axes and shields, +5% damage, +5 armour". It only
     /// names the things if they are others than before.

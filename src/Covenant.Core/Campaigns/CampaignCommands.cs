@@ -74,6 +74,13 @@ public sealed record HireMercenary(string Site, int Squad) : CampaignCommand;
 /// </summary>
 public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand;
 
+/// <summary>
+/// Buys weapons and armour for a whole squad from a merchant who stays at a place of one's own, for the army that stands
+/// there. Whoever gains the most takes them, and puts them on when the turn ends.
+/// </summary>
+/// <param name="Number">Which of all sets at the place it is, see <see cref="CampaignView.SetOffersAt"/>.</param>
+public sealed record BuySet(string Site, int Number) : CampaignCommand;
+
 /// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
@@ -231,6 +238,10 @@ public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : 
 
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
+
+/// <summary>A player has bought weapons and armour for a whole squad from a merchant.</summary>
+/// <param name="Squad">Who takes them.</param>
+public sealed record SetBought(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
 /// <summary>A player has paid a merchant for better trade.</summary>
 /// <param name="Turns">For how many turns it lasts.</param>

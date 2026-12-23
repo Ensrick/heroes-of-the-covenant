@@ -100,6 +100,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 EnlistGuard order => Enlist(order),
                 HireMercenary order => Hire(order),
                 BuyArtifact order => Buy(order),
+                BuySet order => Buy(order),
                 BuyTrade order => Deal(order),
                 DirectFollowers order => Direct(order),
                 AssignWorkers order => Assign(order),
