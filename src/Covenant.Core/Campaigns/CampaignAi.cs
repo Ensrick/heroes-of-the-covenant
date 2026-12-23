@@ -187,10 +187,6 @@ public static class CampaignAi
         {
             return artifact;
         }
-        else if (KitLots.ChooseSet(campaign, player, places) is { } set)
-        {
-            return set;
-        }
         else
         {
             projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
@@ -220,7 +216,7 @@ public static class CampaignAi
         (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
         bool nobodyJoins = (!hasTroops || lacksFollowers) && mercenaries.Length == 0;
-        if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.ChooseGear(campaign, player, leading) is { } gear)
+        if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
         {
             return gear;
         }

@@ -6,42 +6,48 @@ namespace Covenant.Core.Campaigns;
 /// <summary>How a computer player buys better weapons and armour.</summary>
 internal static class KitLots
 {
-    /// <summary>A set of a merchant may cost this much more than smiths would ask for the same steps, in basis points. They are not everywhere.</summary>
-    private const int DearestSet = 12_500;
+    /// <summary>
+    /// A set of a merchant may cost this much more than smiths would ask for the same steps, in basis points. Smiths are not
+    /// everywhere, and the army has to stay with them.
+    /// </summary>
+    private const int DearestSet = 15_000;
 
     /// <summary>
-    /// The set of a merchant that makes the most of a squad of the player, wherever an army stands with one.
-    /// The gold has to last, and smiths must not make the same for much less.
+    /// What the leading army of the player should buy next where it stands. Merchants come first, because whoever takes their
+    /// sets can march on.
+    /// </summary>
+    /// <returns>Null for nothing.</returns>
+    public static CampaignCommand? Choose(CampaignView campaign, int player, Army leading) =>
+        campaign.SiteAt(leading.Position) is not { } site || site.Owner != player ? null
+            : (CampaignCommand?)ChooseSet(campaign, player, site) ?? ChooseGear(campaign, player, leading, site);
+
+    /// <summary>
+    /// The set of a merchant at a place that makes the most of a squad there. The gold has to last, and smiths must not make the
+    /// same for much less.
     /// </summary>
     /// <returns>Null for none.</returns>
-    public static BuySet? ChooseSet(CampaignView campaign, int player, Site[] places)
+    private static BuySet? ChooseSet(CampaignView campaign, int player, Site site)
     {
         int perTurn = campaign.NetIncomeOf(player);
-        return places.SelectMany(campaign.SetOffersAt, (site, offer) => (Site: site, Offer: offer))
-            .Where(ware => ware.Offer is { Refusal: null, Taker: { } taker } && ware.Offer.Price <= FixedMath.ApplyBasisPoints(StepsFor(taker, ware.Offer) * campaign.StepPriceOf(taker), DearestSet)
-                && CampaignAi.CanAfford(campaign, player, ware.Offer.Price, perTurn))
-            .OrderByDescending(ware => campaign.GainFrom(ware.Offer.Set, ware.Offer.Taker!)).ThenBy(ware => ware.Offer.Price).ThenBy(ware => ware.Site.Id, StringComparer.Ordinal).ThenBy(ware => ware.Offer.Number)
-            .Select(ware => new BuySet(ware.Site.Id, ware.Offer.Number)).FirstOrDefault();
+        return campaign.SetOffersAt(site)
+            .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(StepsFor(taker, offer) * campaign.StepPriceOf(taker), DearestSet)
+                && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn))
+            .OrderByDescending(offer => campaign.GainFrom(offer.Set, offer.Taker!)).ThenBy(offer => offer.Price).ThenBy(offer => offer.Number)
+            .Select(offer => new BuySet(site.Id, offer.Number)).FirstOrDefault();
 
         int StepsFor(Squad taker, SetOffer offer) => offer.Set.Craft - Math.Max(taker.Kit?.Craft ?? 0, campaign.NewSetsOf(player).Where(set => set.Squad == taker.Id).Select(set => set.Set.Craft).DefaultIfEmpty().Max());
     }
 
     /// <summary>
-    /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands at a place where
-    /// they work. Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when
-    /// the gold is enough for at least half of those who could get something better. If somebody has to stay anyway, every
-    /// single one is worth it.
+    /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands where they work.
+    /// Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when the gold
+    /// is enough for at least half of those who could get something better. If somebody has to stay anyway, every single one is
+    /// worth it.
     /// </summary>
     /// <returns>Null when nobody can be equipped, or it is not worth the time.</returns>
-    public static ForgeKit? ChooseGear(CampaignView campaign, int player, Army leading)
-    {
-        if (campaign.SiteAt(leading.Position) is not { } site || site.Owner != player || campaign.CraftAt(site) == 0)
-        {
-            return null;
-        }
-
-        return NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway: CampaignView.MovementLeft(leading.Squads) == 0) is { } next ? new ForgeKit(site.Id, next.Squad.Id) : null;
-    }
+    private static ForgeKit? ChooseGear(CampaignView campaign, int player, Army leading, Site site) =>
+        campaign.CraftAt(site) > 0 && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway: CampaignView.MovementLeft(leading.Squads) == 0) is { } next
+            ? new ForgeKit(site.Id, next.Squad.Id) : null;
 
     /// <summary>
     /// The place of the player where smiths could equip most of the leading army today, for gold that is there. Armies that win

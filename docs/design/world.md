@@ -533,13 +533,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before, and its gold has to
   last for ten more turns. The army stays for that, so it only begins when there is gold for half of those who could get
   something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
-  of its squads would get something better and it can be there in the same turn.
+  of its squads would get something better and it can be there in the same turn. Before it turns to smiths, it buys the
+  [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
-  lasts for ten more turns. After that come the [sets](equipment.md#sets-from-merchants) that merchants sell where one
-  of its armies stands, unless smiths would ask much less for the same. Whenever it wants a squad, mercenaries at its
-  places come before recruits. It counts their needs as if all its armies were away from home, because a whole band can
-  join at once and march. An army with a champion first fetches any artifact that waits at a place of its own.
+  lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
+  needs as if all its armies were away from home, because a whole band can join at once and march. An army with a
+  champion first fetches any artifact that waits at a place of its own.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,

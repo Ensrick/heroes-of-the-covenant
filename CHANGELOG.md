@@ -441,6 +441,6 @@ and maps carry their own format versions.
   armourers up to +3. The button Equip shows what everybody gets for how much gold, and one click equips the whole army.
   Infantry can change to shields or to both hands there. Whoever is equipped stays for the rest of the turn.
 - Merchants sell weapons and armour for a whole squad, too: +1 at first, +2 from turn 12 on and +3 from turn 24 on, for
-  30 gold a step. The window says who in the army there would take them.
+  25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.

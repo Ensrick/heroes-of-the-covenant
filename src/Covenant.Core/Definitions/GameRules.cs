@@ -209,8 +209,8 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SkillSight">The same for seeing twice as far.</param>
 /// <param name="SkillLoot">Gold that it expects to find in every turn until its patience ends.</param>
 /// <param name="GearAfter">
-/// Smiths equip the leading army once it has this many squads. With fewer of them, only if nobody is there to join it, because
-/// another squad is worth more than better weapons for the same gold.
+/// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
+/// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,

@@ -43,7 +43,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button[] sets = Sets();
-        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled && set.Text.Replace('\n', ' ').Contains("60 gold", StringComparison.Ordinal)) && sets[1].Text.Replace('\n', ' ').EndsWith("Axes and shields, for an army that stands here", StringComparison.Ordinal),
+        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled && set.Text.Replace('\n', ' ').Contains("50 gold", StringComparison.Ordinal)) && sets[1].Text.Replace('\n', ' ').EndsWith("Axes and shields, for an army that stands here", StringComparison.Ordinal),
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
@@ -51,20 +51,20 @@ internal sealed partial class SmokeTest
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
-        Check(Array.TrueForAll(sets, set => !set.Disabled && set.Text.Replace('\n', ' ').EndsWith("for your Heavy Cavalry", StringComparison.Ordinal)) && WordsInDialog().Any(words => words.Contains("weapons and armour and better trade.", StringComparison.Ordinal) && words.Contains(" Smiths can equip your army here, up to +1.", StringComparison.Ordinal)),
+        Check(Array.TrueForAll(sets, set => !set.Disabled && set.Text.Replace('\n', ' ').EndsWith("for your Heavy Cavalry", StringComparison.Ordinal)) && WordsInDialog().Any(words => words.Contains("weapons and armour and better trade.", StringComparison.Ordinal) && words.Contains(" Smiths can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
         await RestMouseOn(sets[0]);
         await Photograph(pictures + "wares");
         await Click(CenterOf(sets[0]));
         NewSet bought = session.View.NewSetsOf(session.HumanPlayer).Single();
-        Check(player.Gold == 500 - 60 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == "Bought: weapons and armour, +2. Your Heavy Cavalry puts them on when the turn ends.",
+        Check(player.Gold == 500 - 50 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == "Bought: weapons and armour, +2. Your Heavy Cavalry puts them on when the turn ends.",
             $"a click buys it for whoever gains the most: \"{main.Message}\"");
         Check(main.TurnList.Rows.Any(row => row.Text == "New weapons +2: Heavy Cavalry"), "and the list tells it until the turn ends");
         await Photograph(pictures + "ware-bought");
 
         // The next one is for somebody else, who does not have to change how they fight, and it is too dear by now.
-        player.Gold = 59;
+        player.Gold = 49;
         session.RenewView();
         await LookAt(capital);
         await Choose("Travellers");

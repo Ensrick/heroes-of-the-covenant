@@ -81,12 +81,12 @@ public sealed class WareTests : IDisposable
         Campaign campaign = Visited([Captain, Light, Riders, Archers], Swords, Axes);
         (Player player, Army army, Site west) = (campaign.State.Players[0], campaign.State.Armies[0], campaign.State.Sites[0]);
         IReadOnlyList<SetOffer> offers = campaign.SetOffersAt(west);
-        Assert.Equal([(0, Swords, 30, Riders, null), (1, Axes, 60, Riders, null)], offers.Select(offer => (offer.Number, offer.Set, offer.Price, offer.Taker?.Unit, offer.Refusal)));
+        Assert.Equal([(0, Swords, 25, Riders, null), (1, Axes, 50, Riders, null)], offers.Select(offer => (offer.Number, offer.Set, offer.Price, offer.Taker?.Unit, offer.Refusal)));
 
         CommandResult result = campaign.Execute(new BuySet(West.Id, 1));
         Squad riders = army.Squads[2];
         Assert.Equal(new SetBought(0, West.Id, riders.Id, Axes), Assert.Single(result.Events));
-        Assert.Equal((1000 - 60, Swords), (player.Gold, Assert.Single(campaign.MerchantsAt(west)[0].Sets)));
+        Assert.Equal((1000 - 50, Swords), (player.Gold, Assert.Single(campaign.MerchantsAt(west)[0].Sets)));
 
         // Like a set out of a lair, it is put on when the turn ends, and until then somebody else can have it. They can still march.
         Assert.Null(riders.Kit);
@@ -114,7 +114,7 @@ public sealed class WareTests : IDisposable
         Refuse("refusal.not-for-sale", West.Id, -1);
         Assert.Equal(before, campaign.State.Hash());
 
-        campaign.State.Players[0].Gold = 29;
+        campaign.State.Players[0].Gold = 24;
         Refuse("refusal.no-gold", West.Id, 0);
         army.Squads[1].Kit = new Kit(1, WeaponShape.Axe, Grip.Shield);
         Refuse("refusal.nobody-better-off", West.Id, 0);
@@ -122,7 +122,7 @@ public sealed class WareTests : IDisposable
         army.Position = new GridPoint(6, 4);
         Refuse("refusal.no-army-here", West.Id, 0);
         Assert.Null(Assert.Single(campaign.SetOffersAt(campaign.State.Sites[0])).Taker);
-        Assert.Equal((29, 0), (campaign.State.Players[0].Gold, campaign.State.Players[0].NewSets.Count));
+        Assert.Equal((24, 0), (campaign.State.Players[0].Gold, campaign.State.Players[0].NewSets.Count));
 
         void Refuse(string refusal, string site, int number) => Assert.Equal(refusal, campaign.Execute(new BuySet(site, number)).Refusal);
     }
@@ -203,7 +203,7 @@ public sealed class WareTests : IDisposable
         foreach ((string before, string after, string problem) in ((string, string, string)[])
         [
             ("\"sets\": 2", "\"sets\": 11", "rules: travellers.sets is 11, outside 0 to 10"),
-            ("\"setPrice\": 30", "\"setPrice\": 0", "rules: travellers.setPrice is 0, outside 1 to 100000"),
+            ("\"setPrice\": 25", "\"setPrice\": 0", "rules: travellers.setPrice is 0, outside 1 to 100000"),
             ("\"setTurns\": 12", "\"setTurns\": 0", "rules: travellers.setTurns is 0, outside 1 to 1000"),
         ])
         {
