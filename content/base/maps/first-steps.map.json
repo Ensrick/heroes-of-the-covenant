@@ -128,23 +128,23 @@
       "y": 24,
       "squads": [
         {
-          "unit": "base:captain",
+          "unit": "base:warlord",
           "level": 1
         },
         {
-          "unit": "base:light-infantry",
+          "unit": "base:goblin",
           "level": 1
         },
         {
-          "unit": "base:light-infantry",
+          "unit": "base:skirmisher",
           "level": 1
         },
         {
-          "unit": "base:armoured-archer",
+          "unit": "base:archer",
           "level": 1
         },
         {
-          "unit": "base:light-cavalry",
+          "unit": "base:wolf-rider",
           "level": 1
         }
       ]
@@ -166,23 +166,23 @@
       "y": 72,
       "squads": [
         {
-          "unit": "base:warlord",
+          "unit": "base:captain",
           "level": 1
         },
         {
-          "unit": "base:goblin",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:skirmisher",
+          "unit": "base:light-infantry",
           "level": 1
         },
         {
-          "unit": "base:archer",
+          "unit": "base:armoured-archer",
           "level": 1
         },
         {
-          "unit": "base:wolf-rider",
+          "unit": "base:light-cavalry",
           "level": 1
         }
       ]
