@@ -99,7 +99,7 @@ internal sealed class LearningReport(GameContent content, int games)
                     + $"{seen.Average(look => look.Strength):F0}, experience {seen.Average(look => look.Learned):F0}, beaten {seen.Average(look => look.Beaten):F1}";
         });
         Console.WriteLine($"{name,-19} {string.Join(" | ", columns)}"
-            + $" | no champion left at the end in {results.Count(game => player is { } wanted && game.Looks.TakeLast(2).ElementAt(wanted).Champion == 0)}, won {results.Count(game => game.Winner == (player ?? 0))}, lost {results.Count(game => game.Winner is { } winner && winner != (player ?? 0))}, "
+            + $" | no champion left at the end in {results.Count(game => player is { } wanted && game.Looks.TakeLast(2).Skip(wanted).Take(1).Any(look => look.Champion == 0))}, won {results.Count(game => game.Winner == (player ?? 0))}, lost {results.Count(game => game.Winner is { } winner && winner != (player ?? 0))}, "
             + $"{results.Average(game => game.Battles):F1} battles, half end by turn {results.Select(game => game.End).Order().ElementAt(games / 2)}");
     }
 
