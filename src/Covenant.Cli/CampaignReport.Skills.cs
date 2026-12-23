@@ -12,7 +12,7 @@ namespace Covenant.Cli;
 internal sealed partial class CampaignReport
 {
     /// <summary>The parts of the report on skills, in the order in which they are printed.</summary>
-    private static readonly string[] SkillParts = ["duels", "levels", "none", "only", "never", "own"];
+    private static readonly string[] SkillParts = ["duels", "levels", "none", "only", "never", "own", "rush"];
 
     private IReadOnlyList<SkillDef> Skills => [.. _content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal)];
 
@@ -46,6 +46,14 @@ internal sealed partial class CampaignReport
                 case "never":
                     PrintLearners("The champions of one side never choose a skill. If they win about half of the games, nobody has to have it.",
                         [.. Skills.Select(skill => ($"never {skill.Name}", new Handicap(Learns: other => other != skill)))]);
+                    break;
+                case "rush":
+                    PrintLearners("One side never builds anything and spends all its gold on troops. Skills help the larger army more, but buildings should still pay. In the first row everybody learns as usual, then nobody does, and then everybody only the skill that the row names.",
+                        [
+                            ("everybody learns", new Handicap(Builds: _ => false)),
+                            ("nobody learns", new Handicap(Builds: _ => false, Learns: _ => false, OthersLearn: _ => false)),
+                            .. Skills.Select(skill => ($"all only {skill.Name}", new Handicap(Builds: _ => false, Learns: other => other == skill, OthersLearn: other => other == skill))),
+                        ]);
                     break;
                 default:
                     PrintLearners("The first lord of one side has this specialization, and that of the other side has any.",
