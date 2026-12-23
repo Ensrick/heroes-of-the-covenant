@@ -1118,7 +1118,7 @@ public partial class BattleView : Node2D
 
         float health = HealthOf(squad);
         _marks.DrawRect(bar.Grow(1), Colors.Black);
-        _marks.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * health, bar.Size.Y)), SquadCard.ColorOf(health));
+        _marks.DrawRect(new Rect2(bar.Position, new Vector2(SquadCard.FilledOf(bar.Size.X, health), bar.Size.Y)), SquadCard.ColorOf(health));
     }
 
     /// <summary>From 0 to 1, together with those who have fallen.</summary>

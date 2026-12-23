@@ -19,6 +19,9 @@ internal sealed partial class SquadCard : Button
 {
     private const int FontSize = 13;
     private const float Inset = 4;
+
+    /// <summary>So much of a bar can be seen at a glance.</summary>
+    private const float LeastFilled = 3;
     private static readonly Color Gold = new("f2c94c");
     private static readonly Color ManaColor = new("5b8def");
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
@@ -143,10 +146,14 @@ internal sealed partial class SquadCard : Button
     /// <summary>The colour of a bar for so much health, from 0 to 1.</summary>
     public static Color ColorOf(float health) => new(health > 0.66f ? "6cc24a" : health > 0.33f ? "e0b13a" : "d8523f");
 
+    /// <summary>How much of a bar is filled. Whoever still has something left has a bar that shows it.</summary>
+    /// <param name="part">From 0 to 1.</param>
+    public static float FilledOf(float width, float part) => part <= 0 ? 0 : Math.Clamp(width * part, Math.Min(LeastFilled, width), width);
+
     private void DrawBar(Rect2 box, float part, Color color)
     {
         DrawRect(box, Colors.Black);
-        DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(box.Size.X * Math.Clamp(part, 0, 1), box.Size.Y - 1)), color);
+        DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(FilledOf(box.Size.X, part), box.Size.Y - 1)), color);
     }
 
     private void Write(string text, Vector2 at, HorizontalAlignment side, Color color, float scale)

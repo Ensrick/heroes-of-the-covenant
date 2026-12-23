@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -72,6 +74,20 @@ internal sealed partial class SmokeTest
         Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith($"\nThis town has no room for the {circle.Name}", StringComparison.Ordinal),
             $"a card that leads nowhere says why, not \"{ButtonNamed(creature.Name).TooltipText}\"");
         await Press(Key.Escape);
+    }
+
+    /// <summary>
+    /// Whoever comes out of a battle alive but wounded reads how much weaker the army is now, with the same number as in its
+    /// panel, and a bar never looks empty while there is something left.
+    /// </summary>
+    private void ReadWhatItCost(GameSession session, Army army)
+    {
+        string line = WordsInDialog().Single(text => text.StartsWith("Your side: ", StringComparison.Ordinal));
+        int now = session.View.StrengthOf(army.Squads);
+        Match numbers = Regex.Match(line, @"^Your side: no losses\. Strength (\d+), now (\d+)$");
+        Check(numbers.Success && int.Parse(numbers.Groups[2].Value, CultureInfo.InvariantCulture) == now && int.Parse(numbers.Groups[1].Value, CultureInfo.InvariantCulture) > now,
+            $"the window after a battle says what it cost beside the dead, with {now} left, not \"{line}\"");
+        Check(SquadCard.FilledOf(44, 0.001f) >= 3 && SquadCard.FilledOf(44, 0) == 0 && SquadCard.FilledOf(44, 0.5f) == 22 && SquadCard.FilledOf(44, 1) == 44, "a bar only looks empty when nothing is left");
     }
 
     /// <summary>The town is open at this building, which catches the eye in the list, and in the picture if that is in sight.</summary>

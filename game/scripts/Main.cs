@@ -1776,7 +1776,7 @@ public partial class Main : Node
 
         // Whoever is freed comes first, because nobody expects them.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart }] : [];
-        _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
+        _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left)))]), ("Continue", GoOn));
         NoteCaptives(result);
         KeepInView(battle.Target);
 

@@ -37,6 +37,15 @@ public partial class Main
         return expectation;
     }
 
+    /// <summary>How strong those are who are left of one side after a battle, or null when nobody is, or when the player does not see all of them any more.</summary>
+    private int? StrengthNow(Fighters side, IReadOnlyDictionary<int, SquadLeft> left)
+    {
+        HashSet<int> alive = [.. side.Squads.Select(fighter => fighter.Before.Squad).Where(squad => left[squad].Figures > 0)];
+        CampaignState state = _session.View.State;
+        Squad[] seen = [.. state.Armies.SelectMany(army => army.Squads).Concat(state.Sites.SelectMany(site => site.Guards)).Where(squad => alive.Contains(squad.Id))];
+        return seen.Length > 0 && seen.Length == alive.Count ? _session.View.StrengthOf(seen) : null;
+    }
+
     /// <summary>
     /// Every place that would be taken at little cost. It ends where the captains still have to weigh one up, so nothing moves up
     /// in between.
