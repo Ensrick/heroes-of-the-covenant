@@ -63,7 +63,7 @@ public class TraitTests
     public void Even_a_unit_without_any_other_has_words()
     {
         UnitDef archer = Content.Units["base:archer"];
-        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], new UnitTraits([archer]).Of(archer));
-        Assert.NotEmpty(new UnitTraits([]).Of(Content.Units["base:light-cavalry"]));
+        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], new UnitTraits([archer], Content.Rules).Of(archer));
+        Assert.NotEmpty(new UnitTraits([], Content.Rules).Of(Content.Units["base:light-cavalry"]));
     }
 }

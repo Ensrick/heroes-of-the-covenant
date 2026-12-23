@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
@@ -63,7 +64,8 @@ public enum UnitTrait
 /// every unit, it stays true when numbers change, and it holds for the units of any content pack. No rule asks for it.
 /// </summary>
 /// <param name="units">All to compare with, each of them once.</param>
-public sealed class UnitTraits(IEnumerable<UnitDef> units)
+/// <param name="rules">Those that say what a wide swing is worth.</param>
+public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
 {
     /// <summary>In percent of what is usual. Whatever is less far away from it does not stand out.</summary>
     private const int Much = 125;
@@ -149,9 +151,9 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units)
             : UnitTrait.Shoots;
     }
 
-    /// <summary>Damage that a squad does hand to hand for its price.</summary>
-    private static long MeleeOf(UnitDef unit) =>
-        (long)unit.Figures * unit.Melee.Attack * unit.Melee.Accuracy * 100 / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
+    /// <summary>Damage that a squad does hand to hand for its price, to everybody whom a wide swing hits.</summary>
+    private long MeleeOf(UnitDef unit) =>
+        (long)unit.Figures * unit.Melee.Attack * PointValue.WhomASwingHits(rules, unit) / FixedMath.Whole * unit.Melee.Accuracy * 100 / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
 
     /// <summary>Damage that a squad takes for its price before all of it is dead.</summary>
     private static long ToughnessOf(UnitDef unit) =>
