@@ -570,8 +570,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchThemStandApart(view);
         int played = main.Sounds.Played;
 
-        // It may take a while until the armies meet again, and then it can be heard.
-        await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        // It may take a while until the armies meet again, and then it can be heard. In the crowd some may hide a whole squad for a moment.
+        await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond
+            && view.Battle.Squads.Where(squad => squad.IsActive).All(squad => squad.Figures.Any(figure => figure.IsAlive && view.SpotOn(figure) is not null)));
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);

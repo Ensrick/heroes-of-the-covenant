@@ -177,12 +177,6 @@ internal sealed class BattleTargets
         long way = Math.Max(0, FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) - reach - squad.Unit.Radius - enemy.Unit.Radius) + longer;
         long time = way * 1000 / Math.Max(1, squad.Speed);
 
-        // Whoever has fallen before the squad arrives needs no more enemies.
-        if (_blows[enemy.Index] * time / 1000 >= other.Health)
-        {
-            return 0;
-        }
-
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * _plan.Patience / (_plan.Patience + time);
         score = other.Shoots ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
@@ -191,6 +185,8 @@ internal sealed class BattleTargets
             score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
         }
 
+        // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
+        score = _blows[enemy.Index] * time / 1000 >= other.Health ? Math.Max(1, score / 100) : score;
         bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
         score = isAtIt ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;

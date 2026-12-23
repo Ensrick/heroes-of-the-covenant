@@ -245,15 +245,17 @@ public class BattleTargetsTests
     private static void Tease(Battle battle, int riders)
     {
         const int Distance = 8 * BattlePoint.Tile;
-
-        // As long as they need from one side to the next.
-        const int Side = 4 * Battle.TicksPerSecond;
-        if (battle.Tick % (Battle.TicksPerSecond / 2) == 0)
+        (BattlePoint at, SquadOrder order) = (battle.Squads[riders].Centre, battle.Squads[riders].Order);
+        if (order.Kind == OrderKind.Move && at.SquaredDistanceTo(order.Destination) > 4L * BattlePoint.Tile * BattlePoint.Tile)
         {
-            (int x, int y) = Torus.Directions[battle.Tick / Side % Torus.StraightDirections];
-            BattlePoint[] squads = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Centre)];
-            BattlePoint goal = new((int)squads.Average(centre => centre.X) + (x * Distance), (int)squads.Average(centre => centre.Y) + (y * Distance));
-            LeadByHandTests.Give(battle, riders, SquadOrder.MoveTo(battle.Arena.Clamp(goal)));
+            return;
         }
+
+        // Above them, at their right, below them and at their left. From the closest of these they go on to the next.
+        BattlePoint[] squads = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Centre)];
+        (int x, int y) = ((int)squads.Average(centre => centre.X), (int)squads.Average(centre => centre.Y));
+        BattlePoint[] stations = [.. Torus.Directions.Take(Torus.StraightDirections).Select(way => battle.Arena.Clamp(new BattlePoint(x + (way.X * Distance), y + (way.Y * Distance))))];
+        int closest = stations.Index().MinBy(station => station.Item.SquaredDistanceTo(at)).Index;
+        LeadByHandTests.Give(battle, riders, SquadOrder.MoveTo(stations[(closest + 1) % stations.Length]));
     }
 }

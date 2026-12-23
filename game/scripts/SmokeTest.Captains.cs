@@ -41,17 +41,19 @@ internal sealed partial class SmokeTest
 
         bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 64L * BattlePoint.Tile * BattlePoint.Tile);
 
-        // Six tiles away from whoever is closest, for three seconds on each side.
+        // Around whoever is closest: above them, at their right, below them and at their left, always on to the next.
         void Ride()
         {
-            if (foot.Where(squad => squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre)) is not { } closest)
+            bool isOnTheWay = riders.Order.Kind == OrderKind.Move && riders.Centre.SquaredDistanceTo(riders.Order.Destination) > 4L * BattlePoint.Tile * BattlePoint.Tile;
+            if (isOnTheWay || foot.Where(squad => squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre)) is not { } closest)
             {
                 return;
             }
 
-            (int x, int y) = Torus.Directions[view.Battle.Tick / (3 * Battle.TicksPerSecond) % Torus.StraightDirections];
-            BattlePoint goal = view.Battle.Arena.Clamp(new BattlePoint(closest.Centre.X + (x * 6 * BattlePoint.Tile), closest.Centre.Y + (y * 6 * BattlePoint.Tile)));
-            view.Battle.Give(new BattleCommand(view.Side, riders.Index, SquadOrder.MoveTo(goal)));
+            BattlePoint[] stations = [.. Torus.Directions.Take(Torus.StraightDirections)
+                .Select(way => view.Battle.Arena.Clamp(new BattlePoint(closest.Centre.X + (way.X * 7 * BattlePoint.Tile), closest.Centre.Y + (way.Y * 7 * BattlePoint.Tile))))];
+            int here = stations.Index().MinBy(station => station.Item.SquaredDistanceTo(riders.Centre)).Index;
+            view.Battle.Give(new BattleCommand(view.Side, riders.Index, SquadOrder.MoveTo(stations[(here + 1) % stations.Length])));
         }
 
         IEnumerable<Squad> Fresh(params string[] units) => [.. units.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1))];
