@@ -60,7 +60,7 @@ internal sealed partial class SmokeTest
         // A pack can bring a skill that helps the champion alone in another way. Then it does not matter who else knows it.
         SkillDef calm = new("mod:calm", "Calm", Mana: 30);
         CampaignView other = new(session.Content with { Skills = new[] { calm }.ToFrozenDictionary(skill => skill.Id) }, session.View.Map, session.View.State);
-        List<Squad> two = [.. new[] { "base:captain", "base:mage" }.Select((unit, id) => Squad.Fresh(other.Content, id, unit, level: 2))];
+        List<Squad> two = [Squad.Fresh(other.Content, 1, "base:captain", level: 2), Squad.Fresh(other.Content, 2, "base:mage", level: 2)];
         two[0].Skills.Add(calm.Id);
         string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm);
         Check(offer == "Calm 1\n+30 mana\nfor the Mage alone", $"mana is for whoever learns it, not \"{offer}\"");
