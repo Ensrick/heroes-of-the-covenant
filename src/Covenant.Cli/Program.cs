@@ -43,6 +43,9 @@ const string Usage = """
                                                  computer, for armies of so many squads.
     covenant crowds [battles]                    Report how far bodies move those who stand and fight, and how close
                                                  everybody stands to each other.
+    covenant giants [battles] [parts] ...        Report how many squads a large creature is a match for ("squads"), what it does to
+                                                 those who surround it ("crowd"), what it is worth in whole armies ("armies"),
+                                                 and how long a tick with it takes ("time"). Without any part it is all of them.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
@@ -78,6 +81,7 @@ try
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
+        ["giants", .. string[] rest] => TestGiants(rest),
         _ => Fail(Usage),
     };
 }
@@ -385,6 +389,13 @@ static int LeadByHand(string[] options)
 static int Crowds(string[] options)
 {
     new CrowdReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 100);
+    return 0;
+}
+
+static int TestGiants(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new GiantReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 100, [.. options.Skip(1)]);
     return 0;
 }
 
