@@ -234,7 +234,7 @@ and maps carry their own format versions.
   average than before, unless their attacks are lowered, too.
 - The first fights are a threat. The guards of a Great Temple and of the lairs of the second tier are mixed now, like a
   ghost with skeletons or an ogre with goblins and archers, and worth about half of the army that you begin with. Your
-  captains still win there and lose a quarter of their strength, but whoever runs at them without a plan loses twice as
+  captains still win there and lose a fifth of their strength, but whoever runs at them without a plan loses twice as
   much. Hamlets, villages and the smallest lairs stay as easy as they were.
 - One dangerous lair with a rich loot now lies close to every start, about two thirds as strong as your first army.
   Lairs of the second and third tier hold a little more gold.

@@ -451,25 +451,25 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,241 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+8,137 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
 which is what they [warn of](battles.md#what-captains-expect):
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
 |---|---|---|---|---|---|---|
-| a victory | 6,747 | 98.4% | 1.6% | 86%, 84% | 8.9, 8.7 | 5.2% |
-| probably a victory | 202 | 63% | 37% | 34%, 33% | 6.0, 5.4 | 20% |
-| it can go either way | 221 | 48% | 52% | 20%, 22% | 3.7, 3.9 | 16% |
-| probably a defeat | 167 | 13% | 87% | 17%, 22% | 3.0, 3.8 | 5% |
-| a defeat | 904 | 1.0% | 99.0% | 31%, 32% | 3.8, 4.0 | 4% |
+| a victory | 7,111 | 98.4% | 1.6% | 86%, 84% | 9.0, 8.8 | 6.5% |
+| probably a victory | 143 | 79% | 21% | 38%, 36% | 5.5, 5.0 | 16% |
+| it can go either way | 169 | 43% | 57% | 23%, 27% | 3.4, 3.8 | 13% |
+| probably a defeat | 102 | 12% | 88% | 19%, 26% | 2.5, 3.4 | 3% |
+| a defeat | 612 | 1.0% | 99.0% | 27%, 29% | 3.1, 3.3 | 3% |
 
 - They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
-  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.4% of those against
+  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.5% of those against
   armies.
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 12% of the victories that they expect there are lost, 32% cost more than their warning, and of all
+  player saw them: 8% of the victories that they expect there are lost, 27% cost more than their warning, and of all
   others only 0.2% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
   when it sees that they are.
-- The lord falls in 0.8% of the battles that they expect to win, and in 0.2% without those guards.
+- The lord falls in 0.6% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
@@ -478,12 +478,12 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 96 to 100% | 67 to 96% |
-| 66 to 80% | 98% | 77% | 47% |
-| 80 to 95% | 89% | 47% | 35% |
-| 95 to 110% | 66% | 15% | 32% |
-| 110 to 150% | 20% | 7% | 35% |
-| more | 5% | 0.2% | 29% |
+| up to 66% | 99.4 to 100% | 97 to 100% | 69 to 96% |
+| 66 to 80% | 98% | 87% | 55% |
+| 80 to 95% | 89% | 65% | 40% |
+| 95 to 110% | 66% | 25% | 34% |
+| 110 to 150% | 20% | 5% | 27% |
+| more | 5% | 1% | 28% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
@@ -653,24 +653,26 @@ ten stays below and one in ten goes beyond:
 
 | Guards | worth | captains lose | the careless lose | and win |
 |---|---|---|---|---|
-| lairs of the first tier, on average | 26% | 6% (2 to 12) | 10% (6 to 19) | always |
-| hamlets | 17% | 5% (1 to 10) | 7% (1 to 18) | always |
-| villages | 24% | 6% (2 to 10) | 11% (6 to 18) | always |
+| lairs of the first tier, on average | 24% | 6% (3 to 11) | 10% (6 to 17) | always |
+| hamlets | 16% | 5% (1 to 10) | 7% (1 to 15) | always |
+| villages | 23% | 5% (2 to 10) | 10% (6 to 17) | always |
 | **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
-| **temples** now | 53% | 24% (15 to 33) | 44% (36 to 53) | always |
-| 2 bandits, goblin, outlaw archers | 52% | 27% (20 to 35) | 44% (37 to 52) | always |
-| ogre, goblin, outlaw archers | 52% | 24% (17 to 32) | 45% (37 to 56) | always |
-| ghost, skeleton, restless dead | 56% | 19% (13 to 26) | 47% (36 to 56) | always |
-| 2 skeletons, restless dead | 52% | 25% (17 to 34) | 41% (36 to 47) | always |
+| **temples** now | 48% | 20% (13 to 28) | 37% (30 to 45) | always |
+| 2 bandits, goblin, outlaw archers | 50% | 22% (16 to 30) | 36% (29 to 42) | always |
+| ogre, goblin, outlaw archers | 44% | 19% (12 to 27) | 38% (28 to 47) | always |
+| ghost, skeleton, restless dead | 52% | 17% (12 to 23) | 40% (34 to 47) | always |
+| 2 skeletons, restless dead | 48% | 21% (14 to 29) | 35% (31 to 40) | always |
 | **lairs of the second tier** before | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
-| **lairs of the second tier** now | 51% | 20% (12 to 29) | 36% (29 to 45) | always |
+| **lairs of the second tier** now | 49% | 19% (11 to 27) | 33% (25 to 41) | always |
 | **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
-| **lairs of the third tier** now | 66% | 38% (25 to 53) | 69% (46 to 100) | 84% |
-| a smaller town | 90% | 80% (65 to 94), and win 58% | everybody | never |
+| **lairs of the third tier** now | 60% | 31% (21 to 42) | 58% (38 to 94) | 91% |
+| a smaller town | 86% | 75% (57 to 93), and win 75% | everybody | never |
 
-- What the guards are worth says little about how hard they are. Mixed ones take away far more from whoever just runs at
-  them: an ogre with two goblins and archers beats two careless armies of three, and costs captains 44%. A troll with
-  three wolves is worth more, and costs captains 34% and the careless 57%.
+- "Now" is with captains who [choose whom they fight](#captains-who-choose), on both sides, and with the prices that
+  follow from it. With the captains and prices before, a temple cost 24% and the careless 44%.
+- What the guards are worth says little about how hard they are. An ogre with two goblins and archers is worth 59% of the
+  army and never beats anybody. A cave troll with three wolves is worth 57% and costs captains no more, but it beats three
+  careless armies of five.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
   temples hardly any, instead of one in ten battles.
 
@@ -704,8 +706,11 @@ from the average. "Dice" is what remains of it on one and the same field:
 - Over a whole battle hundreds of hits even out. Where everybody meets differs from battle to battle and counts for more
   than the dice, so both together have only grown by 8%. How hard the guards are and how healthy the army is counts
   most: a fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
-- Hardly any battle ends the other way because of them. The shares of battles won stay the same but for one: an army
-  with 40% of its health beats the goblins and archers in 42% of the battles instead of 31%.
+- Since captains [choose whom they fight](#captains-who-choose), they do not choose the same in every battle, so the same
+  field no longer means nearly the same battle. The goblins and archers cost a healthy army 19%, +- 4.5 on other fields
+  and 4.2 on the same one.
+- Hardly any battle ends the other way because of critical hits. The shares of battles won stay the same but for one: an
+  army with 40% of its health beats the goblins and archers in 42% of the battles instead of 31%.
 
 Spells and charges could be critical too before, for 3.75% of their damage. They do that much more now instead. Thorns
 do 14% more than before, because one cast was worth only 52 gold for its 60 mana even then. It is worth 54 now.
