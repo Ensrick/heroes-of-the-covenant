@@ -107,6 +107,25 @@ public static class Appraiser
         IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people, kit is null ? null : content.Fit(kit, unit))];
     }
 
+    /// <summary>
+    /// What <see cref="LeadOf"/> says about an army whose figures all have as much more health and do as much more damage, in the
+    /// same battles. A small edge already wins most battles, so the margin grows ever more slowly, and only an army that is
+    /// 10% better leads by just that much. Anything else has to be compared with this.
+    /// </summary>
+    /// <param name="share">How much better they are, in basis points.</param>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int LeadOfBetter(GameRules rules, IReadOnlyList<UnitDef> types, int share, int battles, int edge, ulong seed)
+    {
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            List<UnitDef> army = Draw(types, 3 * Stake, Rng.ForPurpose(seed, "people", number));
+            margin += Duels.Play(rules, [.. army.Select(unit => Change(unit, value => value + FixedMath.ApplyBasisPoints(value, share)))], army, 2, seed + (ulong)number).Margin;
+        }
+
+        return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
+    }
+
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
     public static int MarginAtEqualPrice(GameRules rules, UnitDef unit, UnitDef other, int battles, ulong seed)
     {

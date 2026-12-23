@@ -55,20 +55,34 @@ internal static class KitReport
     /// <param name="edge">See <see cref="Appraiser.EdgeOfTenPercent"/>.</param>
     public static void PrintCraft(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
     {
-        const int Tolerance = 300;
+        const int Tolerance = 200;
         GameContent plain = WithoutCustoms(content);
         FactionDef people = PeopleWith(content, Grip.BothHands);
-        int[] leads = new int[content.Rules.Equipment.Best];
-        Parallel.For(0, leads.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, step =>
-            leads[step] = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, new Kit(step + 1)));
-        for (int craft = 1; craft <= leads.Length; craft++)
+
+        // Everybody in the same army costs about as much, so the usual gain of a type is that of the army.
+        int[] counted = [.. Enumerable.Range(1, content.Rules.Equipment.Best).Select(craft => (int)troops.Average(type => Combat.GainFrom(type, SquadChange.Sum(content.CraftOf(new Kit(craft))))))];
+        int[] leads = new int[counted.Length];
+        int[] expected = new int[counted.Length];
+        Parallel.For(0, 2 * counted.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
         {
-            // Everybody in the same army costs about as much, so the usual gain of a type is that of the army.
-            int counted = (int)troops.Average(type => Combat.GainFrom(type, SquadChange.Sum(content.CraftOf(new Kit(craft)))));
-            Console.WriteLine($"An army whose weapons and armour are all +{craft} is {leads[craft - 1] / 100m:F1}% better, from {Battles} battles, and counts for {counted / 100m:F1}% more.");
-            if (Math.Abs(leads[craft - 1] - counted) > Tolerance)
+            int step = row / 2;
+            if (row % 2 == 0)
             {
-                problems.Add($"Weapons and armour of +{craft} make an army {leads[craft - 1] / 100m:F1}% better, but it counts for {counted / 100m:F1}% more.");
+                leads[step] = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, new Kit(step + 1));
+            }
+            else
+            {
+                expected[step] = Appraiser.LeadOfBetter(content.Rules, troops, counted[step], Battles, edge, seed: 1);
+            }
+        });
+        Console.WriteLine($"Better weapons and armour for a whole army, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them.");
+        Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"counts for",12}{"which leads by",16}");
+        for (int step = 0; step < leads.Length; step++)
+        {
+            Console.WriteLine($"{$"+{step + 1}",-15}{leads[step] / 100m,9:F1}%{counted[step] / 100m,11:F1}%{expected[step] / 100m,15:F1}%");
+            if (Math.Abs(leads[step] - expected[step]) > Tolerance)
+            {
+                problems.Add($"Weapons and armour of +{step + 1} count for {counted[step] / 100m:F1}% more strength. An army that much better leads by {expected[step] / 100m:F1}%, but they lead by {leads[step] / 100m:F1}%.");
             }
         }
     }
