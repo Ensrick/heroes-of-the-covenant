@@ -67,6 +67,15 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
             PrintArmies(battles);
         }
 
+        if (IsWanted("captains"))
+        {
+            foreach (string part in parts.Where(part => part.StartsWith("v=", StringComparison.Ordinal)))
+            {
+                Console.WriteLine(part);
+                PrintCaptains(battles, int.Parse(part[2..], System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
         if (IsWanted("time"))
         {
             PrintTime();
@@ -227,6 +236,58 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
         Console.WriteLine($"{"creature",-24}{"won",8}{"lost",8}{"keeps more",15}{"time",10}");
         Console.WriteLine(string.Join(Environment.NewLine, lines));
         Console.WriteLine();
+    }
+
+    /// <summary>The same battles once with captains who know what wide swings do, and once with captains who do not. The other side always has the usual ones.</summary>
+    private void PrintCaptains(int battles, int variant)
+    {
+        Console.WriteLine($"How often the side wins whose captain minds wide swings, and one who does not, and by how much more health it keeps, from {battles} battles each. In percent.");
+        Console.WriteLine($"{"who has a large creature",-28} |{"minds",8}{"",8} |{"does not",8}{"",8} |{"difference",12}");
+        foreach ((string name, bool ours, bool theirs) in ((string, bool, bool)[])[("only the others", false, true), ("only this side", true, false), ("both", true, true)])
+        {
+            (int Won, long Kept)[][] results = [.. ((int[])[variant, 0]).Select(minds => Play(battles, ours, theirs, minds))];
+            double[] differences = [.. results[0].Zip(results[1], (one, other) => (one.Kept - other.Kept) / 100.0)];
+            double mean = differences.Average();
+            double error = Math.Sqrt(differences.Average(difference => (difference - mean) * (difference - mean)) / battles);
+            Console.WriteLine($"{name,-28}" + string.Concat(results.Select(row => $" |{100.0 * row.Sum(one => one.Won) / battles,7:F1}%{row.Average(one => one.Kept) / 100,7:F1} ")) + $" |{mean,6:F1} +-{error,4:F1}");
+        }
+
+        Console.WriteLine();
+    }
+
+    private (int Won, long Kept)[] Play(int battles, bool haveOurs, bool haveTheirs, int minds)
+    {
+        (int, long)[] results = new (int, long)[battles];
+        Parallel.For(0, battles, Threads, number =>
+        {
+            (int pair, int side) = Math.DivRem(number, 2);
+            Rng rng = Rng.ForPurpose(14, "captains", pair);
+            UnitDef creature = _large[rng.Next(_large.Length)];
+            SquadSetup[] ours = Army(haveOurs, creature, rng);
+            SquadSetup[] theirs = Army(haveTheirs, creature, rng);
+            Battle battle = new Encounter(content.Rules, side == Battle.Attacker ? ours : theirs, side == Battle.Attacker ? theirs : ours).Begin(seed: 15, pair);
+            BattlePlan plan = BattlePlan.All[pair % BattlePlan.All.Count] with { MindsSwings = minds };
+            BattleAi captain = new(side, plan: plan);
+            BattleAi other = new(1 - side);
+            while (!battle.IsOver)
+            {
+                (side == Battle.Attacker ? captain : other).Act(battle);
+                (side == Battle.Attacker ? other : captain).Act(battle);
+                battle.Step();
+            }
+
+            results[number] = (battle.HasLost(1 - side) ? 1 : 0, Share(battle, side) - Share(battle, 1 - side));
+        });
+        return results;
+
+        SquadSetup[] Army(bool hasCreature, UnitDef creature, Rng rng) =>
+            [.. Duels.Setups(hasCreature ? [creature, .. Appraiser.Draw(troops, ArmyPrice - creature.Price, rng)] : Appraiser.Draw(troops, ArmyPrice, rng))];
+
+        static long Share(Battle battle, int side)
+        {
+            BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
+            return FixedMath.Whole * squads.Sum(squad => squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health))) / squads.Sum(squad => (long)squad.MaximumHealth * squad.Figures.Count);
+        }
     }
 
     private void PrintTime()

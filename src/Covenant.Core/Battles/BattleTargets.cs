@@ -73,7 +73,7 @@ internal sealed class BattleTargets
             bool isBusy = inMelee[squad.Index];
             bool isHeld = (isBusy && StandsToFight(squad)) || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad));
             long health = squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health));
-            _looks[squad.Index] = new Look(Battle.HarmOf(squad, shoots), health, shoots, isBusy, isHeld);
+            _looks[squad.Index] = new Look((plan.MindsSwings & 1) != 0 ? SwingSense.HarmOf(battle, squad, shoots) : Battle.HarmOf(squad, shoots), health, shoots, isBusy, isHeld);
         }
 
         _after = new long[_looks.Length];
@@ -185,6 +185,8 @@ internal sealed class BattleTargets
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
             score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
         }
+
+        score = SwingSense.Weigh(_battle, squad, enemy, own.Shoots, _after[enemy.Index], score, _plan.MindsSwings);
 
         // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
         score = _blows[enemy.Index] * time / 1000 >= other.Health ? score / 100 : score;
