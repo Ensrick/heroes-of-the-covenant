@@ -210,6 +210,9 @@ and maps carry their own format versions.
   you are marked in red, and the window after a battle shows how much strength it cost.
 - The options show how everything is set. The explanation of a squad opens beside the panel of its army, and the words
   above squads in a battle stand on dark plates, out of the way of banners and of each other.
+- A crowd no longer pushes a lone fighter across the field. Whoever comes makes room for whoever stands and fights, and
+  only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step.
+- Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 
 ### Added
 
