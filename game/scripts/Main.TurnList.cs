@@ -49,6 +49,14 @@ public partial class Main
         Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
     });
 
+    /// <summary>What is lost for the player if the turn ends now, one line each.</summary>
+    private string StillOpen()
+    {
+        const int Most = 5;
+        string[] open = [.. Orders().Select(order => order.Text)];
+        return string.Join('\n', ["Still open this turn:", .. open.Length <= Most ? open : [.. open.Take(Most - 1), $"and {open.Length - Most + 1} more"]]);
+    }
+
     /// <summary>What the player can still do in this turn.</summary>
     private IEnumerable<TurnRow> Orders()
     {

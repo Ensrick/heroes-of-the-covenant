@@ -1890,7 +1890,7 @@ public partial class Main : Node
         Army shown = idle.Find(army => army.Id == Selected?.Id) ?? idle[0];
         _dialog.Ask(
             "End the turn?",
-            idle.Count == 1 ? "One army can still move." : $"{idle.Count} armies can still move.",
+            StillOpen(),
             Nothing,
             ("End the turn (Space)", FinishTurn),
             ("Show me", () => ShowArmy(shown)),

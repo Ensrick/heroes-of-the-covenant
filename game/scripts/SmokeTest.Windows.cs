@@ -1,5 +1,7 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -72,6 +74,31 @@ internal sealed partial class SmokeTest
         Check(movement.TooltipText.StartsWith("Movement: ", StringComparison.Ordinal) && ((StyleBoxFlat)movement.GetThemeStylebox("fill")).BgColor != SquadCard.ColorOf(health: 1),
             $"the bar beside the army is no bar of health, and says so: \"{movement.TooltipText}\"");
         await Photograph("army-chosen");
+    }
+
+    /// <summary>A realm can have more to do than a small window can say. All of it stands in the list at the left.</summary>
+    private async Task EndATurnWithMuchToDo()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        (CampaignState state, bool asked) = (session.Truth.State, Settings.AsksBeforeEndTurn);
+        Settings.AsksBeforeEndTurn = true;
+        Arrange(session, () =>
+        {
+            state.Players[session.HumanPlayer].Gold = 5000;
+            foreach (Site village in state.Sites.Where(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Village))
+            {
+                (village.Owner, village.Followers) = (session.HumanPlayer, 5);
+            }
+        });
+        await ClickOnArmy(session.HumanArmies.Single().Position);
+        string[] open = [.. main.TurnList.Rows.Where(row => row.Kind == TurnRowKind.Order).Select(row => row.Text)];
+        await Press(Key.Space);
+        string expected = string.Join('\n', ["Still open this turn:", .. open[..4], $"and {open.Length - 4} more"]);
+        Check(open.Length > 5 && WordsInDialog().Contains(expected), $"the window says \"{expected}\", not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph("end-turn-with-much-to-do");
+        await Press(Key.Escape);
+        Settings.AsksBeforeEndTurn = asked;
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>

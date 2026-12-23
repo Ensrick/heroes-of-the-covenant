@@ -96,6 +96,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ZoomAllTheWayOut();
         await FindTheMenu();
         await ClickOnTheFirstArmy();
+        await EndATurnWithMuchToDo();
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
@@ -478,6 +479,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Settings.AsksBeforeEndTurn = true;
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
+        Check(SaidInDialog("Move: your lord's army") && SaidInDialog("Build: Capital") && SaidInDialog("Recruit: Capital"), $"it names everything that is still open, not only the army: \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn");
         CheckIsInSight(army.Position, "the army that can still move");
         Check(ButtonNamed("End the turn (Space)").ThemeTypeVariation == Widgets.UsualButton && ButtonNamed("Back").ThemeTypeVariation.IsEmpty, "a frame marks the answer that Enter gives");
