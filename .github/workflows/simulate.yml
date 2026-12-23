@@ -7,10 +7,10 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, handicaps, peoples, balance, spells, opponents, beginner, strength, wilderness, forecasts, orders, crowds, giants, skills, captains, scale, mapcheck, fights, starts, learning]
+        options: [campaigns, handicaps, peoples, balance, spells, opponents, beginner, strength, wilderness, forecasts, orders, crowds, giants, skills, captains, scale, mapcheck, fights, starts, learning, lairs]
         default: campaigns
       games:
-        description: Games or battles for every row, turns for scale, or maps for mapcheck
+        description: Games or battles for every row, turns for scale, maps for mapcheck, or worlds for lairs
         type: number
         default: 400
       changes:

@@ -511,3 +511,5 @@ and maps carry their own format versions.
   trick is faster.
 - A record of a pack can be like another one with `like`, and then it only writes what is different: a new creature that
   is a stronger boar, or a lair of the open set with one more group of guards. `validate` prints what each new one keeps.
+- `covenant lairs` tells whoever makes a pack if a group of guards is too strong, if a lair never turns up in random
+  worlds, and if every start still has weak and dangerous places. `covenant fights` and `covenant starts` take packs, too.

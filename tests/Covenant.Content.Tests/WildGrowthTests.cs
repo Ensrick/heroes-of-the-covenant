@@ -152,16 +152,16 @@ public class WildGrowthTests
     /// <summary>
     /// Somebody who is slow needs places that the army they began with can still take: those who are worth no more than two thirds of
     /// it. The guards of the temple are half as strong as that army from the first turn on, and never become stronger than all of it.
+    /// The check only counts levels, so here they really grow, and come out as strong as it says.
     /// </summary>
     [Fact]
     public void Whoever_never_grows_still_beats_what_is_close_to_their_start()
     {
-        int ours = WorthOf(Content.Rules.StartingArmy);
+        Assert.Empty(LairChecks.OfGrowth(Content));
         PlaceDef[] close = [.. Content.Places.Values.Where(place => place is { Tier: 1, Kind: not PlaceKind.Town })];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map([.. close.Select((place, number) => SiteFor(place.Id, number, KinOf(place).MaxBy(WorthOf)!))]));
-        PlayUntil(campaign, 41);
-        Assert.All(campaign.State.Sites, site => Assert.True(
-            campaign.StrengthOf(site.Guards) * 3 <= ours * (campaign.PlaceOf(site).Kind == PlaceKind.Temple ? 3 : 2), $"{site.Place}: {campaign.StrengthOf(site.Guards)} against {ours}"));
+        PlayUntil(campaign, LairChecks.LastTurn + 1);
+        Assert.Equal(close.Select(place => LairChecks.WorthOf(Content, KinOf(place).MaxBy(WorthOf)!, LairChecks.LastTurn / Rules.TurnsPerLevel)), campaign.State.Sites.Select(site => campaign.StrengthOf(site.Guards)));
     }
 
     /// <summary>Nobody reads anywhere that it happened, and what they saw long ago stays on their map as it was.</summary>

@@ -22,7 +22,8 @@ what is there. It cannot contain code.
    [Like another one](#like-another-one). The last pack with an id wins. `rules.json` holds the numbers of the game
    itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
-   what your units and spells are worth, and `campaigns` lets the computer play with them.
+   what your units and spells are worth, `lairs` looks at your lairs and whoever lives there, and `campaigns` lets the
+   computer play with them.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
@@ -196,6 +197,18 @@ all of them. They [grow stronger with time](../design/world.md#lairs-and-roaming
 squads join them, each of them drawn from one of these groups. A pack with a `rules.json` from before that needs
 `squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
 pack does not load.
+
+`lairs 30` prints what every group is worth and how many of 100 starts have a unit close by on the first turn, in 30
+random worlds. It fails and says where when
+
+- a group is worth less than 70% or more than 130% of the usual one,
+- the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
+  40, or those of a temple more than all of it,
+- a lair or a group never turns up in these worlds. One that is only rare does in more of them, like `lairs 100`,
+- a start has fewer than four weak places close by, or none that is worth half of its army, or no dangerous one.
+
+Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
+`lairs 30 content/base content/marsh`.
 
 ### Who knows a spell
 

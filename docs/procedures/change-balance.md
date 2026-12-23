@@ -13,7 +13,8 @@
    of spells, elements or faiths if you want only those. For the skills of champions use `skills`, with a number of games
    and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never`, `own`, `pace` and
    `rush`. `learning` tells how fast armies of all sizes gain levels, also with other numbers like `absent=2,usual=8`, and
-   with `only=trick` what somebody gets out of it who wants nothing else.
+   with `only=trick` what somebody gets out of it who wants nothing else. After any change to lairs or guards, `lairs`
+   [names what is wrong](make-a-pack.md#who-guards-a-place) with them within a few seconds.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
 5. To see it in the game, start the program again. It reads the content only once.
 6. Say in the pull request what felt wrong and what the table showed.

@@ -60,12 +60,17 @@ const string Usage = """
                                                  look for guards whom they can beat, whoever tries to learn faster than that
                                                  ("only=trick"), and everybody in whole games.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
-    covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
+    covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
                                                  behind infantry are.
-    covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
+    covenant starts [battles] [games] [worlds] [packs]
+                                                 Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant lairs [worlds] [packs]              Print who guards places of nobody, and how often each unit stands close to a
+                                                 start of a random world. Fails when a group is much stronger or weaker than
+                                                 the usual guards, when weak places become too strong with time, when a lair
+                                                 or a group never turns up, or when a start has no weak or no dangerous places.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -103,6 +108,7 @@ try
         ["starts", .. string[] rest] => Starts(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
+        ["lairs", .. string[] rest] => LookIntoLairs(rest),
         _ => Fail(Usage),
     };
 }
@@ -464,7 +470,7 @@ static int Scale(string[] options)
 
 static int Fights(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    IReadOnlyList<string> packs = OrAll([.. options.Skip(1)]);
     GameContent content = ContentLoader.Load(packs);
     new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
     return 0;
@@ -472,12 +478,15 @@ static int Fights(string[] options)
 
 static int Starts(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    int[] numbers = [.. options.TakeWhile(option => int.TryParse(option, out _)).Select(int.Parse)];
+    IReadOnlyList<string> packs = OrAll([.. options.Skip(numbers.Length)]);
     GameContent content = ContentLoader.Load(packs);
-    int[] numbers = [.. options.Select(int.Parse)];
     new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
     return 0;
 }
+
+static int LookIntoLairs(string[] options) =>
+    new LairReport(ContentLoader.Load(OrAll([.. options.Skip(1)])), options.Length > 0 ? int.Parse(options[0]) : 30).Print() ? 0 : 1;
 
 static int TimeArmies(string[] options)
 {
