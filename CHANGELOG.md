@@ -201,8 +201,8 @@ and maps carry their own format versions.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
 - A crowd no longer pushes a lone fighter across the field. Whoever comes makes room for whoever stands and fights, and
-  only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step. The spell
-  Grave Hands does 15% more damage, because it was worth less than its mana.
+  only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step.
+- Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 
 ### Added
 
