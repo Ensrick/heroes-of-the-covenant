@@ -690,14 +690,15 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 148, 108, 144 | 204, 95, 101 | 28 |
-| Normal | 63, 316, 21 | 75, 292, 33 | 24 |
-| Hard | 20, 376, 4 | 25, 373, 2 | 21 |
+| Easy | 179, 102, 119 | 225, 84, 91 | 27 |
+| Normal | 67, 292, 41 | 97, 266, 37 | 23 |
+| Hard | 20, 371, 9 | 36, 359, 5 | 20 |
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
-both they lost 193, and 293 of 600 in other worlds. So places pay a rival half of what they pay a human there. In the
-same 400 worlds the careful one lost 46 games with 40% of the income, 108 with 50% and 129 with 55%.
+both they lost 193, and with half of the income 108. Then rivals learned to
+[fill their army first](#the-computer-player), and with half of the income they won 165 again. So places pay a rival 40%
+of what they pay a human there. In 600 other worlds the careful one loses 147 games with that and the bold one 110.
 
 ## A broken army
 
