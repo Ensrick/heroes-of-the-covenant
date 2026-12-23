@@ -200,6 +200,8 @@ and maps carry their own format versions.
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
+- A crowd no longer pushes a lone fighter across the field. Whoever comes makes room for whoever stands and fights, and
+  only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step.
 
 ### Added
 

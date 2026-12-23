@@ -253,6 +253,27 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - The mass of every unit.
 - If a heavy stagger stops a spell, as a fall does. For now it only holds it up.
 
+### Bodies and weight
+
+**Provisional**. The numbers are in `Battle.Bodies.cs`. `covenant crowds` measures what they do.
+
+- Whoever comes has to stand elsewhere. Walking into somebody who stands and fights does not move them, however many
+  press on from behind. Before, every body pushed every other one the same way, and a crowd carried a lone warrior
+  across the field.
+- Mass decides between two who are not about as heavy: whoever weighs half as much again as the other does not move for
+  them, and the lighter one makes all of the room. So an ogre shoulders a man aside, a man a goblin, and no man moves an
+  ogre.
+- Of two enemies who both stand too close to each other, the one who got there later makes room. Two friends share it.
+- Nobody who fights is pushed out of reach of their enemy, so nobody runs back and forth between two blows.
+- Whoever is swarmed gives ground, but by steps. With three enemies in reach for everybody of their own side there,
+  themselves included, they step back every two seconds, 0.4 tiles for a man, with the face to the enemy, and strike on.
+  Nobody does that for enemies who are much lighter, or when told to hold, and nobody can who is surrounded or has
+  somebody behind them. A lone warrior gives about a tile in ten seconds to three squads that come at him.
+- Bodies only slow whoever walks and never stop them. So squads never jam, friends pass each other, everybody arrives
+  where they were sent, and whoever is surrounded can still retreat.
+- Charges and whatever [force](#force-and-poise) does to somebody stay as they are: riders ride people down, and giants
+  throw them.
+
 ## Charges
 
 **Provisional**. The numbers are in `content/base/rules.json` and in the units.
