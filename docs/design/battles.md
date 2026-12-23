@@ -157,15 +157,15 @@
 - Whoever has fallen for good learns nothing, and their share is lost. A champion who is
   [carried off the field](world.md#lords) is alive and learns like the others.
 - Whoever has left the field alive was there, and learns too.
-- What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if three more squads had
-  been there, whose shares nobody gets, and all shares are half as large again. So six squads together learn exactly
-  as much as the enemy has lost, fewer less, and more of them more. The two numbers, three and six, are `sharing` in
+- What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
+  been there, whose shares nobody gets, and all shares are a third larger again. So six squads together learn exactly
+  as much as the enemy has lost, fewer less, and more of them more. The two numbers, two and six, are `sharing` in
   `content/base/rules.json`:
 
   | Squads on the field | 1 | 2 | 4 | 6 | 8 | 10 | 13 | 30 |
   |---|---|---|---|---|---|---|---|---|
-  | each of them learns, of what the enemy has lost | 38% | 30% | 21% | 17% | 14% | 12% | 9% | 5% |
-  | all of them together | 38% | 60% | 86% | 100% | 109% | 115% | 122% | 136% |
+  | each of them learns, of what the enemy has lost | 44% | 33% | 22% | 17% | 13% | 11% | 9% | 4% |
+  | all of them together | 44% | 67% | 89% | 100% | 107% | 111% | 116% | 125% |
 
 - The window after a battle says how many shared the experience, how much each of them has learned, and which shares were
   lost. The mouse on a card says how much this squad still needs for its next level.
