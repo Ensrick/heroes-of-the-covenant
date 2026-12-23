@@ -20,8 +20,8 @@ public class TraitTests
     [InlineData("base:heavy-cavalry", UnitTrait.ChargesHard, UnitTrait.HeavyArmour)]
     [InlineData("base:walking-tree", UnitTrait.Tough, UnitTrait.HitsHard, UnitTrait.Slow)]
     [InlineData("base:warrior", UnitTrait.Spells, UnitTrait.HitsHard)]
-    [InlineData("base:rogue", UnitTrait.Spells, UnitTrait.ShootsFar, UnitTrait.OftenCritical)]
-    [InlineData("base:ranger", UnitTrait.ShootsVeryFar, UnitTrait.HardToSee, UnitTrait.OftenCritical)]
+    [InlineData("base:rogue", UnitTrait.Spells, UnitTrait.OftenCritical)]
+    [InlineData("base:ranger", UnitTrait.ShootsVeryFar, UnitTrait.HardToSee)]
     public void A_unit_says_first_what_it_is_there_for(string unit, params UnitTrait[] expected) => Assert.Equal(expected, Content.TraitsOf(Content.Units[unit]));
 
     [Fact]

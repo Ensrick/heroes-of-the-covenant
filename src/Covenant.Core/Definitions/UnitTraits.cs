@@ -69,11 +69,8 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
     private const int Little = 75;
     private const int VeryMuch = 200;
 
-    /// <summary>More of them would not fit on a card.</summary>
-    private const int Most = 3;
-
-    /// <summary>How many times as often as usual somebody lands critical hits of whom it is worth saying.</summary>
-    private const int Often = 3;
+    /// <summary>How many times as often as usual somebody lands critical hits who lives by them.</summary>
+    private const int Often = 4;
 
     /// <summary>Armour below this is not heavy, even where nobody else has any.</summary>
     private const int Heavy = 30;
@@ -85,10 +82,12 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
     public IReadOnlyList<UnitTrait> Of(UnitDef unit)
     {
         IReadOnlyList<UnitTrait> traits = Without(unit);
-        return traits.Count < Most && rules.CriticalChance > 0 && Combat.CriticalChanceOf(rules, unit) >= Often * rules.CriticalChance ? [.. traits, UnitTrait.OftenCritical] : traits;
+
+        // Whoever lives by them is known for that before all but the first of the others. A card has no room for one more.
+        return rules.CriticalChance > 0 && Combat.CriticalChanceOf(rules, unit) >= Often * rules.CriticalChance ? [traits[0], UnitTrait.OftenCritical] : traits;
     }
 
-    /// <summary>The same without the last one, which stands behind all others.</summary>
+    /// <summary>All of them but critical hits.</summary>
     private IReadOnlyList<UnitTrait> Without(UnitDef unit)
     {
         long blows = Percent(MeleeOf(unit), Usual(_troops.Where(other => other.Ranged is null), MeleeOf));
