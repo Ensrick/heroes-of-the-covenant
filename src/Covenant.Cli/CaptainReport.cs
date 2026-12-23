@@ -72,6 +72,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             PrintTime();
         }
 
+        if (parts.Contains("why"))
+        {
+            CaptainProbe.Print(content, troops, _champion, battles);
+        }
+
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
 
         bool IsWanted(string part) => parts.Length == 0 || parts.Contains(part);
