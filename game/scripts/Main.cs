@@ -221,10 +221,6 @@ public partial class Main : Node
         {
             SaveQuietly();
         }
-        else if ((long)what == NotificationWMMouseExit)
-        {
-            _hasLostMouse = true;
-        }
     }
 
     public override void _Process(double delta)
@@ -2428,9 +2424,12 @@ public partial class Main : Node
             return;
         }
 
-        Rect2I inside = new(DisplayServer.WindowGetPosition(), DisplayServer.WindowGetSize());
-        if ((Input.MouseMode != Input.MouseModeEnum.Confined || _hasLostMouse)
-            && DisplayServer.MouseGetButtonState() == 0 && inside.HasPoint(DisplayServer.MouseGetPosition()))
+        // The engine does not always say when the mouse leaves, so this looks where it is.
+        if (!new Rect2I(DisplayServer.WindowGetPosition(), DisplayServer.WindowGetSize()).HasPoint(DisplayServer.MouseGetPosition()))
+        {
+            _hasLostMouse = true;
+        }
+        else if ((Input.MouseMode != Input.MouseModeEnum.Confined || _hasLostMouse) && DisplayServer.MouseGetButtonState() == 0)
         {
             // The engine does nothing when the mode stays the same.
             Input.MouseMode = Input.MouseModeEnum.Visible;
