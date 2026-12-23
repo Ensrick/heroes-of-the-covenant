@@ -274,28 +274,30 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 
 /// <summary>
 /// Mercenaries and merchants, who walk across the map from the places of one player to those of the next. Whoever sees their
-/// tile sees them, but only the owner of a place knows who stays there and what they offer.
+/// tile sees them, but only the owner of the place where they stay, or an army that stands with them on the road, knows what
+/// they offer and can deal with them.
 /// </summary>
 /// <param name="Bands">Bands of mercenaries who travel at the same time, for every player who begins the game.</param>
 /// <param name="Merchants">
 /// The same for merchants. Each of them sets out with an artifact, but all of them together with at most half of those that
 /// merchants sell.
 /// </param>
-/// <param name="First">The turn in which the first of them arrive.</param>
-/// <param name="Stay">How many turns they stay.</param>
+/// <param name="First">The turn in which the first of them arrive. A new band in place of one that has been hired takes as long.</param>
+/// <param name="Stay">How many turns they stay where nobody lives. It is more the more people live there, see <see cref="Campaigns.CampaignView.StayAt"/>.</param>
 /// <param name="RoamLeast">The shortest time on the way between two stays, in turns. Chance decides each time.</param>
 /// <param name="RoamMost">The longest.</param>
 /// <param name="March">
 /// How far they could walk in a turn, in movement points, like an army. A way that is too long for the time that chance gave
 /// them takes as long as it takes at this pace.
 /// </param>
-/// <param name="Squads">Squads in a band of mercenaries when it arrives.</param>
+/// <param name="Squads">Squads in a band of mercenaries when it sets out.</param>
 /// <param name="TradeTurns">For how many turns better trade with a merchant lasts.</param>
 /// <param name="TradePrice">What it costs.</param>
 /// <param name="Trade">What goods are worth meanwhile.</param>
-/// <param name="Sets">Sets of weapons and armour for a whole squad that a merchant has to sell at every place.</param>
+/// <param name="Sets">Sets of weapons and armour for a whole squad with which a merchant sets out.</param>
 /// <param name="SetPrice">The gold that such a set costs for every step above plain things.</param>
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
+/// <param name="StayMost">They never stay longer than this, however many people live there.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 25, int SetTurns = 12);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int StayMost = 12);

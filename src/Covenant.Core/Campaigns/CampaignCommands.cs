@@ -85,6 +85,22 @@ public sealed record BuySet(string Site, int Number) : CampaignCommand;
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
 /// <summary>
+/// Hires a squad of a band of mercenaries on the road, with an army of one's own that stands with them, for the same price as at
+/// a place. It joins that army, which needs room for it. See <see cref="CampaignView.TravellersWith"/>.
+/// </summary>
+public sealed record HireOnTheRoad(int Army, int Squad) : CampaignCommand;
+
+/// <summary>Buys the artifact of a merchant on the road. There is no place where it could wait, so a champion in the army has to take it.</summary>
+public sealed record BuyArtifactOnTheRoad(int Army, string Artifact) : CampaignCommand;
+
+/// <summary>Buys weapons and armour for a whole squad from a merchant on the road, like <see cref="BuySet"/>.</summary>
+/// <param name="Number">Which of all sets there it is, see <see cref="CampaignView.SetOffersFor"/>.</param>
+public sealed record BuySetOnTheRoad(int Army, int Number) : CampaignCommand;
+
+/// <summary>Pays a merchant on the road for better trade, like <see cref="BuyTrade"/>.</summary>
+public sealed record BuyTradeOnTheRoad(int Army) : CampaignCommand;
+
+/// <summary>
 /// Decides how many followers work in a district of a town of one's own. They stay until the owner decides something else, or
 /// loses the town. Recruits take those with nothing to do first.
 /// </summary>
@@ -219,8 +235,9 @@ public sealed record SettlementGrew(int Player, string Site, string From, string
 /// <param name="Leaves">The turn in which they leave again.</param>
 public sealed record TravellerArrived(int Player, string Site, TravellerKind Kind, int Leaves) : CampaignEvent;
 
+/// <param name="Site">The place where they stayed, or null on the road.</param>
 /// <param name="Army">The army it belongs to now, which may be new.</param>
-public sealed record MercenaryHired(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
+public sealed record MercenaryHired(int Player, string? Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
 
 /// <summary>Somebody whom the creatures of a lair held captive joins the player who has beaten them.</summary>
 /// <param name="Army">The army they belong to now, which may be new.</param>
@@ -237,15 +254,18 @@ public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : Cam
 public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
 
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
-public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
+/// <param name="Site">The place where the merchant stayed, or null on the road.</param>
+public sealed record ArtifactBought(int Player, string? Site, string Artifact) : CampaignEvent;
 
 /// <summary>A player has bought weapons and armour for a whole squad from a merchant.</summary>
+/// <param name="Site">The place where the merchant stayed, or null on the road.</param>
 /// <param name="Squad">Who takes them.</param>
-public sealed record SetBought(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
+public sealed record SetBought(int Player, string? Site, int Squad, Kit Set) : CampaignEvent;
 
 /// <summary>A player has paid a merchant for better trade.</summary>
+/// <param name="Site">The place where the merchant stayed, or null on the road.</param>
 /// <param name="Turns">For how many turns it lasts.</param>
-public sealed record TradeImproved(int Player, string Site, int Turns) : CampaignEvent;
+public sealed record TradeImproved(int Player, string? Site, int Turns) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

@@ -232,12 +232,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         if (!state.Travellers.TrueForAll(traveller => IsPlayer(traveller.Host) && (traveller.Site is null || IsSite(traveller.Site)))
-            || state.Travellers.Exists(traveller => traveller.Kind == TravellerKind.Merchant ? traveller.Squads.Count > 0 : traveller.Artifact is not null || (traveller.Site is null && traveller.Squads.Count > 0)))
+            || state.Travellers.Exists(traveller => traveller.Kind == TravellerKind.Merchant ? traveller.Squads.Count > 0 : traveller.Artifact is not null))
         {
             yield return "a traveller visits a player or a place that does not exist, or brings what they cannot.";
         }
 
-        if (state.Travellers.Exists(traveller => traveller.Sets.Count > KitChecks.MostWares || (traveller.Sets.Count > 0 && (traveller.Kind != TravellerKind.Merchant || traveller.Site is null))
+        if (state.Travellers.Exists(traveller => traveller.Sets.Count > KitChecks.MostWares || (traveller.Sets.Count > 0 && traveller.Kind != TravellerKind.Merchant)
             || !traveller.Sets.TrueForAll(set => IsMade(set, campaign.Content))))
         {
             yield return "somebody sells weapons and armour that cannot exist, or that they cannot have.";

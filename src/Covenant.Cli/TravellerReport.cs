@@ -32,6 +32,9 @@ internal sealed class TravellerReport(GameContent content, int games)
         /// <summary>A turn that a player began with mercenaries in sight on the road, no farther than a march from an army of theirs.</summary>
         HasBandNearby,
 
+        /// <summary>A squad that was hired on the road. It counts as <see cref="Hired"/> too.</summary>
+        HiredOnTheRoad,
+
         /// <summary>The same for a merchant at a place.</summary>
         HasMerchant,
 
@@ -125,7 +128,7 @@ internal sealed class TravellerReport(GameContent content, int games)
         void PrintRow(string name, Func<Game, int, bool>[] columns)
         {
             Console.WriteLine($"    {name}: wins {Each(column => played.Count(game => game.Winner is { } winner && game.End <= turn && column(game, winner)), "F0")}, "
-                + $"band {Share(What.HasBand)}, nearby {Share(What.HasBandNearby)}, merchant {Share(What.HasMerchant)}, visits {Mean(What.Visit, isCount: true)}, hired {Mean(What.Hired)}, recruited {Mean(What.Recruited)}, "
+                + $"band {Share(What.HasBand)}, nearby {Share(What.HasBandNearby)}, merchant {Share(What.HasMerchant)}, visits {Mean(What.Visit, isCount: true)}, hired {Mean(What.Hired)}, of them on the road {Mean(What.HiredOnTheRoad)}, recruited {Mean(What.Recruited)}, "
                 + $"deals {Mean(What.Deal)}, artifacts {Mean(What.Artifact)}, sets {Mean(What.Set)}");
 
             string Each(Func<Func<Game, int, bool>, double> value, string format) => string.Join(" / ", columns.Select(column => value(column).ToString(format)));
@@ -190,7 +193,7 @@ internal sealed class TravellerReport(GameContent content, int games)
             SetBought bought => new Note(seen.Turn, bought.Player, What.Set),
             TravellerArrived arrived => new Note(seen.Turn, arrived.Player, What.Visit, state.Sites.Single(site => site.Id == arrived.Site).Followers),
             _ => (Note?)null,
-        }).OfType<Note>());
+        }).OfType<Note>().Concat(events.OfType<MercenaryHired>().Where(hired => hired.Site is null).Select(hired => new Note(seen.Turn, hired.Player, What.HiredOnTheRoad))));
     }
 
     /// <summary>What a player finds at the beginning of their turn.</summary>
@@ -209,9 +212,7 @@ internal sealed class TravellerReport(GameContent content, int games)
             notes.Add(new Note(view.State.Turn, player, What.HasMerchant));
         }
 
-        // Whoever stays at the place of somebody else is not on the road.
-        GridPoint[] bands = [.. view.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Mercenaries && traveller.Site is null
-            && !campaign.State.Travellers.Exists(other => other.Position == traveller.Position && other.Site is not null)).Select(traveller => traveller.Position)];
+        GridPoint[] bands = [.. view.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Mercenaries && traveller.Site is null).Select(traveller => traveller.Position)];
         if (bands.Length > 0 && view.State.Armies.Where(army => army.Owner == player).Any(army => bands.Any(band => view.TravelCosts(army).CostOf(band) <= CampaignView.MovementLeft(army.Squads))))
         {
             notes.Add(new Note(view.State.Turn, player, What.HasBandNearby));
