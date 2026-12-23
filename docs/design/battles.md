@@ -86,8 +86,10 @@
   on the way, and whoever stands within one and a half tiles of it while its target is still more than three tiles away.
   Then it goes on. Riders in the middle of a charge do not stop.
 - Squads that are sent out together to advance or to attack stay together: they go as fast as the slowest of them who
-  fights hand to hand, until an enemy is within 8 tiles. Whoever only walks goes as fast as they can.
-- After 60 seconds without damage the battle ends undecided and the attacker withdraws. It also ends undecided when
+  fights hand to hand, until an enemy is within 8 tiles. Spells do not count for that. Whoever goes alone or only walks
+  goes as fast as they can.
+- After 60 seconds without damage the battle ends undecided and the attacker withdraws. A line over the field warns the
+  player for the last 20 of them, and the window after the battle says why nobody has won. It also ends undecided when
   both sides lose their last squad at the same moment.
 - At speeds above 2x, the battle pauses once when the first blow falls.
 - With weapons, no faith has a built-in advantage over another. Against spells, each of them has its own small
@@ -286,10 +288,10 @@ automatic battles, and the prices that they measure, stay as they were.
 **Provisional**
 
 - It is a standing order of the squad, not a part of each order. Whoever is told to fight hand to hand does so until it
-  is told to shoot again, whatever else it is told in the meantime: to wait, hold, move or attack.
+  is told to shoot again, whatever else it is told in the meantime: to wait, hold, walk, advance or attack.
 - Whoever fights hand to hand keeps its shots and fights with its blows, like a squad that has none left: it closes in
   on the squad that it attacks, goes for enemies within 6 tiles or for those who shoot at it while it waits, and hits
-  only what comes into reach while it holds. On the move nobody fights, as always.
+  only what comes into reach while it holds. While it only walks, it fights nobody, as always.
 - Told to shoot again, it shoots for as long as it has shots. Archers without shots fight hand to hand whatever they
   were told.
 - Only a squad that still has shots can be given the order. The button only shows when one of the selected squads has
@@ -443,10 +445,11 @@ one of the player. Captains give this order too, in automatic battles and agains
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
 - It attacks whoever is near and easy to beat, and stays with a target once chosen.
-- It keeps its squads together until one of them has an enemy within 8 tiles. They go side by side as they stand, as fast
-  as the slowest of those who fight hand to hand, and whoever is more than 4 tiles closer to the enemy than that squad
-  waits for it. Then everybody fights. Archers go with them, on foot and mounted: alone in front they would have the whole
-  enemy army after them.
+- It keeps its squads together until one of them has an enemy within 8 tiles. Then everybody fights. Until then they go
+  side by side as they stand, as fast as the slowest of those who fight hand to hand, and whoever is more than 4 tiles
+  closer to the enemy than that squad waits for it. As long as somebody waits, those behind take the shortest way to the
+  enemy, because beside a squad that stands still they would march past them. Archers go with the others, on foot and
+  mounted: alone in front they would have the whole enemy army after them.
 - Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
   is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
   farther or do more damage in the same time.
