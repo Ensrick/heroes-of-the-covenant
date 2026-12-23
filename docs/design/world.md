@@ -71,8 +71,8 @@
   The place that is selected is at the bottom left.
 - A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions can
   choose a [skill](#heroes), what is left to do in this turn, and what is worth doing next. A click on a line shows what
-  it is about. In a small window it is folded into one button. Below it
-  stand only an army of a rival, the first thing that is left to do, and how to win.
+  it is about. In a small window it is folded into one button. Below it stand only an army of a rival, a skill to choose
+  or else the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -99,8 +99,9 @@
   of an army. A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
-  room. The small map is away as long as the window is open. So are the list and the panel of the army before and after
-  a battle, and before a turn ends. All other windows stand in the middle, and the game is darker behind them.
+  room. The small map is away as long as the window is open. So are the list and the panel of the army: with large text
+  always, otherwise before and after a battle and before a turn ends. All other windows stand in the middle, and the
+  game is darker behind them.
 - The explanation of a squad, or of anything else in the panel of an army or a place, opens beside that panel.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.

@@ -16,7 +16,9 @@ public partial class Main
 
     /// <summary>The same message, for a line of its own below all that.</summary>
     private Label _messageBelow = null!;
-    private bool _hasMadeRoom;
+
+    /// <summary>Whether the message is older than the open window, which needs its room.</summary>
+    private bool _isMessageAway;
 
     /// <summary>
     /// The top line with the button of the menu at its right end, in the town and in a battle too. The button stays in that
@@ -44,14 +46,15 @@ public partial class Main
 
     /// <summary>
     /// The message stands beside the rest if all of it fits there. Otherwise it gets a line of its own below, as wide as the
-    /// screen, and none while a window needs the room.
+    /// screen, and none while a window needs the room. What comes while that window is open is news, like that the game is saved,
+    /// so it shows.
     /// </summary>
     private void PlaceTheMessage()
     {
         float others = _besideTheMenu.GetChildren().OfType<Control>().Where(part => part != _message && part.Visible)
             .Sum(part => part.GetCombinedMinimumSize().X + _besideTheMenu.GetThemeConstant("h_separation"));
         float words = _message.GetThemeFont("font").GetStringSize(_message.Text, fontSize: _message.GetThemeFontSize("font_size")).X;
-        bool isTold = _message.Text.Length > 0 && !_hasMadeRoom;
+        bool isTold = _message.Text.Length > 0 && !_isMessageAway;
         bool fits = others + Mathf.Ceil(words) <= _besideTheMenu.Size.X;
         _messageBelow.Text = _message.Text;
         _message.Visible = isTold && fits;
@@ -73,6 +76,24 @@ public partial class Main
             .OrderBy(site => grid.Distance(site.Position, tile)).FirstOrDefault()?.Position;
     }
 
+    /// <summary>What the map and the line at the top have to do with any window in front of them.</summary>
+    private void MindTheWindow()
+    {
+        // The line gets higher or lower with its message, and windows begin below it.
+        _topBar.Resized += _dialog.Reconsider;
+
+        // The notes on the map stay out of the way of the window, and go back when it closes.
+        _dialog.VisibilityChanged += () =>
+        {
+            if (_dialog.Visible)
+            {
+                _world?.LeaveTheMouse();
+            }
+
+            _world?.QueueRedraw();
+        };
+    }
+
     /// <summary>
     /// The small map is away as long as the open window, and so are the list, the panel of the army and the message if it stands
     /// alone. Nobody can use them behind it, and they would cover what it is about, or lie half below it. An explanation can speak
@@ -91,7 +112,7 @@ public partial class Main
             {
                 _worldBar.Visible = !areAway && _world.Visible;
                 _turnList.IsAway = areAway;
-                _hasMadeRoom = areAway;
+                _isMessageAway = areAway;
                 PlaceTheMessage();
             }
         }
