@@ -62,6 +62,7 @@ public class CaptiveTests
         Campaign byHand = Start(Cave, Always);
         Assert.True(byHand.Execute(new MoveArmy(byHand.State.Armies[0].Id, Lair)).IsDone);
         Battle battle = byHand.CreatePendingBattle();
+        GroupOrder.Advance(battle, [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker)], battle.Squads.First(squad => squad.Side == Battle.Defender).Centre);
         BattleAi others = new(Battle.Defender);
         while (!battle.IsOver)
         {
