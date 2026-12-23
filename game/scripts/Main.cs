@@ -979,14 +979,16 @@ public partial class Main : Node
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
         bool takesFollowers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower);
         Choice[] waiting = [.. recruits.Troops.SelectMany(group => group).Concat(recruits.Heroes).Where(choice => choice.State == ChoiceState.Locked)];
-        bool isInATown = _session.View.PlaceOf(place).HasGuilds;
+
+        // The cards of a temple say it themselves.
+        string where = !takesFollowers || _session.View.PlaceOf(place).HasGuilds ? string.Empty : " in a town of yours";
         _dialog.Ask(
             $"Recruit: {place.Name}",
             $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
                 + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
                 + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}")
-                + (Array.Exists(waiting, choice => choice.Pressed is not null) ? $" A click on a dark card shows what to build{(isInATown ? string.Empty : " in a town of yours")}."
-                    : waiting.Length > 0 && takesFollowers && !isInATown ? " What the others need has to stand in a town of yours." : string.Empty),
+                + (Array.Exists(waiting, choice => choice.Pressed is not null) ? $" A click on a dark card shows what to build{where}."
+                    : waiting.Length > 0 && where.Length > 0 ? $" What the others need has to stand{where}." : string.Empty),
             Nothing,
             recruits.Troops,
             recruits.Heroes,
