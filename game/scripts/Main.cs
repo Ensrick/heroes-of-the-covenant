@@ -54,6 +54,9 @@ public partial class Main : Node
 
     /// <summary>What lies behind the first menu, until a game begins.</summary>
     private StartPicture? _picture;
+
+    /// <summary>Whether the mouse has left the window since the game took hold of it.</summary>
+    private bool _hasLostMouse;
     private readonly SoundPlayer _sounds = new();
     private BattleView? _battleView;
 
@@ -217,6 +220,10 @@ public partial class Main : Node
         if (what == NotificationWMCloseRequest)
         {
             SaveQuietly();
+        }
+        else if ((long)what == NotificationWMMouseExit)
+        {
+            _hasLostMouse = true;
         }
     }
 
@@ -2395,15 +2402,40 @@ public partial class Main : Node
     }
 
     /// <summary>
-    /// On a full screen the mouse stays inside while the player looks at the map or a battle, because it would leave for a second
-    /// screen where it should move the view. Any message or menu sets it free, and so does switching to another program.
+    /// The mouse stays inside of the game while the player looks at the map or a battle, because it would leave for a second screen
+    /// or another window where it should move the view. Any message or menu sets it free, and so does switching to another program.
     /// </summary>
+    /// <remarks>
+    /// The engine takes hold of the mouse again whenever the window moves, also while somebody works with another program. So it is
+    /// told to let go as soon as the window is not in use. Other programs can make the computer forget the hold, and then the mouse
+    /// gets out once and is caught when it comes back. It is only caught inside and with no button down, or nobody could move the
+    /// window by its title.
+    /// </remarks>
     private void KeepMouse()
     {
-        Input.MouseModeEnum wanted = Settings.IsFullScreen && !_dialog.Visible ? Input.MouseModeEnum.Confined : Input.MouseModeEnum.Visible;
-        if (Input.MouseMode != wanted && DisplayServer.HasFeature(DisplayServer.Feature.Mouse))
+        if (!DisplayServer.HasFeature(DisplayServer.Feature.Mouse))
         {
-            Input.MouseMode = wanted;
+            return;
+        }
+
+        if (!Settings.KeepsMouse || _dialog.Visible || _picture is { Visible: true } || !GetWindow().HasFocus())
+        {
+            if (Input.MouseMode != Input.MouseModeEnum.Visible)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+            }
+
+            return;
+        }
+
+        Rect2I inside = new(DisplayServer.WindowGetPosition(), DisplayServer.WindowGetSize());
+        if ((Input.MouseMode != Input.MouseModeEnum.Confined || _hasLostMouse)
+            && DisplayServer.MouseGetButtonState() == 0 && inside.HasPoint(DisplayServer.MouseGetPosition()))
+        {
+            // The engine does nothing when the mode stays the same.
+            Input.MouseMode = Input.MouseModeEnum.Visible;
+            Input.MouseMode = Input.MouseModeEnum.Confined;
+            _hasLostMouse = false;
         }
     }
 

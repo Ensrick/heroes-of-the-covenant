@@ -263,8 +263,8 @@ and maps carry their own format versions.
 - Armies whose goal is farther than one turn keep it marked and march on by themselves when the turn ends. They never
   begin a battle that way, and stop when they meet something.
 - A double click on a town or a village of your own enters it.
-- The mouse at an edge of the screen moves the view of the world. On a full screen it stays inside, until a menu or a
-  message opens or the player switches to another program.
+- The mouse at an edge of the screen moves the view of the world. It stays inside of the game, in a window as well as on
+  a full screen, until a menu or a message opens or the player switches to another program. The options can turn that off.
 - Battles in real time with pause, from 0.5x to 10x speed, with box selection, orders to hold or retreat, and limited
   shots.
 - Automatic battles that follow exactly the same rules and give the same experience.

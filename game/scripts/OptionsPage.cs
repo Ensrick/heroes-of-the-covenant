@@ -36,9 +36,11 @@ internal sealed partial class OptionsPage : VBoxContainer
         }
 
         FullScreen = Switch("Full screen (F11)", toggleFullScreen);
+        KeepsMouse = Switch("Keep the mouse in the game", () => Settings.KeepsMouse = !Settings.KeepsMouse);
+        KeepsMouse.TooltipText = "So that every edge moves the view, with a second screen too.\nA menu, a message or Alt+Tab sets it free.";
         Asks = Switch("Ask before a turn ends while armies can move", () => Settings.AsksBeforeEndTurn = !Settings.AsksBeforeEndTurn);
         Explains = Switch("Explain the game while you play", () => Settings.Explains = !Settings.Explains);
-        foreach (Control part in (Control[])[steps, FullScreen, Asks, Explains])
+        foreach (Control part in (Control[])[steps, FullScreen, KeepsMouse, Asks, Explains])
         {
             AddChild(part);
         }
@@ -64,6 +66,8 @@ internal sealed partial class OptionsPage : VBoxContainer
     internal Button Louder { get; }
 
     internal CheckButton FullScreen { get; }
+
+    internal CheckButton KeepsMouse { get; }
 
     internal CheckButton Asks { get; }
 
@@ -106,6 +110,7 @@ internal sealed partial class OptionsPage : VBoxContainer
         Quieter.Disabled = Settings.Volume == 0;
         Louder.Disabled = Settings.Volume == 100;
         FullScreen.SetPressedNoSignal(Settings.IsFullScreen);
+        KeepsMouse.SetPressedNoSignal(Settings.KeepsMouse);
         Asks.SetPressedNoSignal(Settings.AsksBeforeEndTurn);
         Explains.SetPressedNoSignal(Settings.Explains);
     }
