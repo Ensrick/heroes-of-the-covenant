@@ -27,6 +27,8 @@ path = [
     "game/*.csproj",
     "game/*.godot",
     "game/*.sln",
+    "game/*.svg",
+    "game/*.svg.import",
     "game/*.tscn",
     "game/scripts/**.cs",
     "game/scripts/**.uid",

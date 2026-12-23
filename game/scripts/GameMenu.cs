@@ -17,6 +17,8 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     private const string FirstMap = "base:first-steps";
     private const string CannotStart = "The game could not start";
     private const string CannotRead = "The maps could not be opened";
+    private const string Starting = "Starting the game";
+    private const string MakingAWorld = "Making a world";
 
     /// <summary>The first screen: go on with a game, begin one, or do something else.</summary>
     /// <param name="resume">Goes on with the game that was saved last, or null if there is none.</param>
@@ -70,10 +72,16 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
     [
         new Choice(
             isFirstGame ? $"{map.Name}\nStart here, it explains the game" : map.Name,
-            () => dialog.Try(CannotStart, () => GameSession.OnMap(content, map, start: 0, GameSession.NewSeed(), NewGameForm.UsualDifficulty(content)), start, back),
+            () => dialog.Load(Starting, CannotStart, () => Begin(content, map), start, back),
             $"You lead {map.Starts[0].Faction.Name}, and the game begins at once."),
         new Choice($"{map.Name} with other factions", () => Prepare(content, map, back), "Choose who you are and whom you meet, and how hard it is."),
     ];
+
+    private static Func<GameSession> Begin(GameContent content, MapFile map)
+    {
+        (ulong seed, DifficultyDef difficulty) = (GameSession.NewSeed(), NewGameForm.UsualDifficulty(content));
+        return () => GameSession.OnMap(content, map, start: 0, seed, difficulty);
+    }
 
     /// <summary>Asks which map of their own the player wants to play or to change.</summary>
     /// <param name="back">What to do when they want neither.</param>
@@ -94,7 +102,7 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
             ("Back", back));
         dialog.AgreeByRepeating(Start);
 
-        void Start() => dialog.Try(CannotStart, form.Start, start, () => Prepare(content, map, back, form.Chosen));
+        void Start() => dialog.Load(map is null ? MakingAWorld : Starting, CannotStart, form.Start, start, () => Prepare(content, map, back, form.Chosen));
     }
 
     private void ChooseMap(GameContent content, Action back)
@@ -145,18 +153,22 @@ internal sealed class GameMenu(Dialog dialog, Action<GameSession> start, Action<
             back,
             [
                 [.. MapEditor.Sizes.Select(size => new Choice($"Open grass, {size} by {size}", () => Begin(() => MapEditor.Blank("New map", size))))],
-                [.. MapEditor.Sizes.Select(size => new Choice($"Random world, {size} by {size}", () => Begin(() => RandomWorld(size))))],
+                [.. MapEditor.Sizes.Select(size => new Choice($"Random world, {size} by {size}", () => Begin(RandomWorld(size))))],
                 [.. GameSession.LoadMaps(content).Select(map => new Choice($"Copy of {map.Name}", () => Begin(() => map)))],
             ],
             ("Back", back));
 
-        void Begin(Func<MapFile> create) => dialog.Try(
+        void Begin(Func<MapFile> create) => dialog.Load(
+            MakingAWorld,
             CannotRead,
-            create,
+            () => create,
             map => edit(content, folder, map.WithName(folder.FreeName(map.Name)), null),
             () => CreateMap(content, folder, back));
 
-        MapFile RandomWorld(int size) =>
-            MapGenerator.Generate(content, new MapSettings(size, content.ReadyMadeFactions()), GameSession.NewSeed()).WithName("New map");
+        Func<MapFile> RandomWorld(int size)
+        {
+            ulong seed = GameSession.NewSeed();
+            return () => MapGenerator.Generate(content, new MapSettings(size, content.ReadyMadeFactions()), seed).WithName("New map");
+        }
     }
 }

@@ -156,6 +156,10 @@ public partial class Main : Node
 
     private readonly Stills _stills = new();
 
+    /// <summary>Whether the window is meant to fill the screen, as it does when the program starts, and which screen that was.</summary>
+    private bool _fillsScreen = true;
+    private int _screen;
+
     /// <summary>What the player has to know about the turns of the others.</summary>
     private readonly List<News> _news = [];
 
@@ -173,7 +177,7 @@ public partial class Main : Node
             return;
         }
 
-        bool isTest = OS.GetCmdlineUserArgs().Contains("--smoke-test");
+        bool isTest = SmokeTest.IsWanted;
         if (isTest)
         {
             Settings.UseForTest();
@@ -189,7 +193,11 @@ public partial class Main : Node
         BuildInterface();
         ShowWindowMode();
         FitToWindow();
-        GetTree().Root.SizeChanged += FitToWindow;
+        GetTree().Root.SizeChanged += () =>
+        {
+            FitToWindow();
+            Callable.From(FillTheScreenAgain).CallDeferred();
+        };
         GoOn();
         if (isTest)
         {
@@ -1798,7 +1806,7 @@ public partial class Main : Node
         }
     }
 
-    private void Load(string file) => _dialog.Try("Loading failed", () => GameSession.Load(file), StartSession, GoOn);
+    private void Load(string file) => _dialog.Load("Loading the game", "Loading failed", () => () => GameSession.Load(file), StartSession, GoOn);
 
     /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
@@ -2249,15 +2257,53 @@ public partial class Main : Node
 
     private void Click() => _sounds.Play(SoundCue.Button);
 
-    private static void ToggleFullScreen()
+    private void ToggleFullScreen()
     {
         Settings.IsFullScreen = !Settings.IsFullScreen;
         ShowWindowMode();
     }
 
     /// <summary>This full screen is a window without a frame. The other kind, which the computer calls exclusive, makes switching to other programs slow.</summary>
-    private static void ShowWindowMode() =>
-        DisplayServer.WindowSetMode(Settings.IsFullScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+    /// <remarks>
+    /// When another program moves a window that fills the screen, as tiling window managers do, the engine takes it for an
+    /// ordinary one, but still cuts it to the size that it had. Then part of the game is missing, and Windows draws the frame of
+    /// a cut window as it did decades ago. Filling the screen once more before leaving it lets the engine forget the cut.
+    /// </remarks>
+    private void ShowWindowMode()
+    {
+        if (!Settings.IsFullScreen && _fillsScreen)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+        }
+
+        _fillsScreen = Settings.IsFullScreen;
+        DisplayServer.WindowSetMode(_fillsScreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+        _screen = DisplayServer.WindowGetCurrentScreen();
+    }
+
+    /// <summary>
+    /// Somebody else has moved the window that fills the screen. On another screen it fills that one, but only once, so that it
+    /// never fights with a program that arranges windows. Whatever size it gets then, all of it shows.
+    /// </summary>
+    private void FillTheScreenAgain()
+    {
+        if (!_fillsScreen || DisplayServer.WindowGetMode() is not DisplayServer.WindowMode.Windowed)
+        {
+            return;
+        }
+
+        int screen = DisplayServer.WindowGetCurrentScreen();
+        if (screen != _screen)
+        {
+            _screen = screen;
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+        }
+        else if (DisplayServer.GetName() == "Windows")
+        {
+            // This also cuts the window anew, to the size that it has now.
+            DisplayServer.WindowSetMousePassthrough([]);
+        }
+    }
 
     /// <summary>
     /// On a full screen the mouse stays inside while the player looks at the map or a battle, because it would leave for a second
