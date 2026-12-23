@@ -263,6 +263,9 @@ and maps carry their own format versions.
 - Armies have no largest size any more. What limits them is what their squads eat and cost. Recruits, mercenaries and
   freed prisoners always join the army at their place, and two armies can always become one.
 - Large battles take the computer far less time.
+- What the cards of troops say they are good for no longer depends on creatures that only live in lairs, however many a
+  pack adds. Several units that share a name are counted together, and a creature that gets another name while a game
+  runs is not told of as the first of its kind again.
 
 ### Added
 

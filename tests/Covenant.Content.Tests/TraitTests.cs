@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content.Tests;
@@ -58,6 +59,25 @@ public class TraitTests
         UnitDef sweeping = plain with { Melee = plain.Melee with { Sweep = new SweepDef(90, 3, 5000) } };
         Assert.Equal([UnitTrait.HitsSeveral, UnitTrait.HitsHard], Content.TraitsOf(sweeping));
         Assert.Equal([UnitTrait.HitsSeveral, UnitTrait.Tough, UnitTrait.Slow], Content.TraitsOf(sweeping with { Health = plain.Health * 2, Speed = plain.Speed / 2 }));
+    }
+
+    /// <summary>However strange they are and however many: what the cards of troops say does not depend on who lives in lairs.</summary>
+    [Fact]
+    public void Creatures_that_nobody_can_have_change_no_word_about_others()
+    {
+        UnitDef wolf = Content.Units["base:wolf"] with { Follows = null, Building = null };
+        UnitDef[] strange =
+        [
+            .. Enumerable.Range(0, 30).Select(number => wolf with { Id = $"mod:snail-{number}", Speed = 100, Health = 90_000, Armour = 90 }),
+            .. Enumerable.Range(0, 30).Select(number => wolf with { Id = $"mod:spark-{number}", Mana = 900, Ranged = new RangedDef(900, 500, 20_000, 90, 9000, 9000) }),
+        ];
+        Assert.All(Content.Units.Values, unit => Assert.Equal(Content.TraitsOf(unit), With(strange).TraitsOf(unit)));
+
+        // They have words of their own, and count as soon as somebody can recruit or hire them.
+        Assert.Equal([UnitTrait.Tough, UnitTrait.HeavyArmour, UnitTrait.Slow], With(strange).TraitsOf(strange[0]));
+        Assert.Contains(Content.Units.Values, unit => !Content.TraitsOf(unit).SequenceEqual(With([.. strange.Select(one => one with { Mercenary = true })]).TraitsOf(unit)));
+
+        static GameContent With(UnitDef[] others) => Content with { Units = Content.Units.Values.Concat(others).ToFrozenDictionary(unit => unit.Id) };
     }
 
     /// <summary>A pack without anybody to compare with still has words for everyone.</summary>
