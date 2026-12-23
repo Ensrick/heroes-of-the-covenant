@@ -72,6 +72,11 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
             PrintCaptains(battles);
         }
 
+        if (IsWanted("lairs"))
+        {
+            PrintLairs(battles);
+        }
+
         if (IsWanted("time"))
         {
             PrintTime();
@@ -284,6 +289,33 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
             BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
             return FixedMath.Whole * squads.Sum(squad => squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health))) / squads.Sum(squad => (long)squad.MaximumHealth * squad.Figures.Count);
         }
+    }
+
+    /// <summary>The first army of a game against everybody in a lair who has a large creature with them. Nobody casts a spell.</summary>
+    private void PrintLairs(int battles)
+    {
+        UnitDef[] first = [.. content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit])];
+        UnitDef[] more = [.. first, .. ((string[])["heavy-infantry", "archer", "archer"]).Select(id => content.Units[$"base:{id}"])];
+        (string Name, UnitDef[] Units)[] armies = [("first army", first), ("and 3 more", more), ("two of them", [.. first, .. first])];
+        (PlaceDef Place, UnitDef[] Guards)[] lairs = [.. content.Places.Values.OrderBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal)
+            .SelectMany(place => (place.OtherGuards ?? []).Prepend(place.Guards).Select(guards => (place, guards.Select(guard => content.Units[guard.Unit]).ToArray())))
+            .Where(lair => lair.Item2.Any(_large.Contains))];
+        string[] lines = new string[lairs.Length];
+        Parallel.For(0, lairs.Length, Threads, row =>
+        {
+            (PlaceDef place, UnitDef[] guards) = lairs[row];
+            string names = string.Join(", ", guards.GroupBy(unit => unit.Name).Select(group => $"{group.Count()} {group.Key}"));
+            lines[row] = $"{place.Name,-14}{names,-34}{guards.Sum(unit => unit.Price),6}" + string.Concat(armies.Select(army =>
+            {
+                DuelResult result = Duels.Play(content.Rules, army.Units, guards, battles, seed: 16);
+                return $" |{100.0 * result.Wins / battles,5:F0}% {result.Margin / 100,6} ";
+            }));
+        });
+        Console.WriteLine($"Armies against lairs with a large creature, from {battles} battles each. How many they win, and by how much more of its health the army keeps, both in percent.");
+        Console.WriteLine($"{"lair",-14}{"guards",-34}{"price",6}" + string.Concat(armies.Select(army => $" | {army.Name,-13}")));
+        Console.WriteLine($"{"",-48}{"",6}" + string.Concat(armies.Select(army => $" | {army.Units.Sum(unit => unit.Price),-13}")));
+        Console.WriteLine(string.Join(Environment.NewLine, lines));
+        Console.WriteLine();
     }
 
     private void PrintTime()
