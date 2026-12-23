@@ -49,12 +49,14 @@ public sealed partial class Battle
     private readonly Dictionary<int, int[]> _fieldsToSquads = [];
     private readonly Dictionary<int, int[]> _fieldsToPoints = [];
     private readonly int[][] _fieldsToEdges;
+    private readonly ulong _seed;
     private int _lastDamageTick;
 
     public Battle(GameRules rules, Arena arena, IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders, Rng rng)
     {
         _rules = rules;
         _rng = rng;
+        _seed = rng.Save().State;
         Arena = arena;
         _fieldsToEdges = [EdgeField(0), EdgeField(arena.Width - 1)];
         Deploy(Attacker, attackers);
@@ -234,6 +236,7 @@ public sealed partial class Battle
         StateHash hash = new();
         hash.Add(Tick);
         hash.Add(_lastDamageTick);
+        hash.Add(unchecked((long)_seed));
         foreach (BattleSquad squad in _squads)
         {
             hash.Add((long)squad.Order.Kind);

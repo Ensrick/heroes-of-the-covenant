@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
@@ -37,12 +39,17 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     /// <param name="Squads">How many squads that is.</param>
     private readonly record struct Ride(int Won, int Lost, int Followed, double Squads, int Seconds);
 
-    public void Print(int battles, IReadOnlyList<string> parts)
+    public void Print(int battles, IReadOnlyList<string> options)
     {
         Stopwatch watch = Stopwatch.StartNew();
+        string[] parts = [.. options.Where(option => !option.Contains('='))];
+        BattlePlan?[] plans = [.. options.Where(option => option.Contains('=')).Select(Changed).DefaultIfEmpty(null)];
         if (IsWanted("against"))
         {
-            PrintAgainst(battles);
+            foreach (BattlePlan? plan in plans)
+            {
+                PrintAgainst(battles, plan);
+            }
         }
 
         if (IsWanted("riders"))
@@ -57,7 +64,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
 
-        bool IsWanted(string part) => parts.Count == 0 || parts.Contains(part);
+        bool IsWanted(string part) => parts.Length == 0 || parts.Contains(part);
     }
 
     /// <summary>A captain who sends every squad at whoever is closest, a little farther at those against whom it is strong.</summary>
@@ -65,7 +72,20 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
 
     private static BattleAi Present(int side) => new(side);
 
-    private void PrintAgainst(int battles)
+    /// <summary>A plan with other numbers, like "risk=0,soft=12000".</summary>
+    private static BattlePlan Changed(string change)
+    {
+        JsonObject plan = JsonSerializer.SerializeToNode(new BattlePlan(), JsonSerializerOptions.Web)!.AsObject();
+        foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
+        {
+            plan[pair[0]] = int.Parse(pair[1]);
+        }
+
+        plan["name"] = change;
+        return plan.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
+    }
+
+    private void PrintAgainst(int battles, BattlePlan? plan)
     {
         int pairs = Math.Max(1, battles / Swaps);
         (string Name, UnitDef[] One, UnitDef[] Other)[] kinds =
@@ -77,16 +97,21 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         (string Name, int From, int To)[] sizes = [("2 to 4 squads", 2, 4), ("6 to 8 squads", 6, 8), ("12 squads", 12, 12)];
         Console.WriteLine($"Captains against those who only go for whoever is closest, from {pairs * Swaps} battles for each number, with a champion on both sides.");
         Console.WriteLine("In percent: won, lost, and how much more of its health the side of the captains keeps.");
-        Console.WriteLine($"{"",-38}" + string.Concat(sizes.Select(size => $" |{size.Name,14}{"lost",6}{"keeps",7}")));
+        Console.WriteLine($"{plan?.Name ?? string.Empty,-38}" + string.Concat(sizes.Select(size => $" |{size.Name,14}{"lost",6}{"keeps",7}")));
+        List<(double Won, double Lost, double Margin)> all = [];
         foreach ((string name, UnitDef[] one, UnitDef[] other) in kinds)
         {
-            Console.WriteLine($"{name,-38}" + string.Concat(sizes.Select(size => Measure(one, other, size.From, size.To, pairs)).Select(result => $" |{result.Won,13:F1}%{result.Lost,5:F0}%{result.Margin,6:F1}%")));
+            (double Won, double Lost, double Margin)[] row = [.. sizes.Select(size => Measure(one, other, size.From, size.To, pairs, plan))];
+            all.AddRange(row);
+            Console.WriteLine($"{name,-38}" + string.Concat(row.Select(result => $" |{result.Won,13:F1}%{result.Lost,5:F0}%{result.Margin,6:F1}%")));
         }
+
+        Console.WriteLine($"{"all together",-38} |{all.Average(result => result.Won),13:F1}%{all.Average(result => result.Lost),5:F0}%{all.Average(result => result.Margin),6:F1}%");
 
         Console.WriteLine();
     }
 
-    private (double Won, double Lost, double Margin) Measure(UnitDef[] one, UnitDef[] other, int from, int to, int pairs)
+    private (double Won, double Lost, double Margin) Measure(UnitDef[] one, UnitDef[] other, int from, int to, int pairs, BattlePlan? plan)
     {
         int[] results = new int[pairs * Swaps];
         long[] margins = new long[results.Length];
@@ -98,7 +123,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             int side = swap % 2 == 0 ? Battle.Attacker : Battle.Defender;
             (SquadSetup[] ours, SquadSetup[] theirs) = swap / 2 == 0 ? (first, second) : (second, first);
             Battle battle = Begin(side, ours, theirs, pair);
-            Play(battle, side, Present(side), Former(1 - side));
+            Play(battle, side, new BattleAi(side, plan: plan), Former(1 - side));
             results[number] = battle.HasLost(1 - side) ? 1 : battle.HasLost(side) ? -1 : 0;
             margins[number] = HealthLeft(battle, side) - HealthLeft(battle, 1 - side);
         });

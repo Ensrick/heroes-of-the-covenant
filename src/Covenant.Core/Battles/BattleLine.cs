@@ -24,7 +24,6 @@ internal sealed class BattleLine
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
     private readonly BattleSquad[] _enemies;
-    private readonly bool _isOpen;
     private readonly bool _letsThemCome;
 
     /// <summary>
@@ -45,8 +44,8 @@ internal sealed class BattleLine
     {
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
         BattleSquad[] line = [.. squads];
-        _isOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
-        if (_isOpen)
+        IsOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
+        if (IsOpen)
         {
             return;
         }
@@ -60,10 +59,13 @@ internal sealed class BattleLine
         _isApart = IsFarAhead(first);
     }
 
+    /// <summary>Whether an enemy is near one of them. Then everybody fights.</summary>
+    public bool IsOpen { get; }
+
     /// <summary>What a squad does to stay in line. Null once an enemy is near one of them, because then everybody fights.</summary>
     public SquadOrder? OrderFor(BattleSquad squad)
     {
-        if (_isOpen)
+        if (IsOpen)
         {
             return null;
         }

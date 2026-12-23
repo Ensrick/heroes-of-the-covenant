@@ -1,0 +1,334 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Battles;
+
+/// <summary>
+/// Whom the squads of one side go for: whoever costs the enemy the most gold in the least time, and hurts them least meanwhile.
+/// Nobody runs after somebody whom they cannot catch. It is drawn up anew each time that the captains think.
+/// </summary>
+internal sealed class BattleTargets
+{
+    /// <summary>Whoever is faster than this share of the speed of somebody else can keep away from them.</summary>
+    private const int MuchFaster = 12_500;
+
+    /// <summary>Whoever has kept their place for this long is not on the way to anybody.</summary>
+    private const int StandingMs = 500;
+
+    /// <summary>Enemies who are this close to a squad help it.</summary>
+    private const int Beside = 7 * BattlePoint.Tile / 2;
+
+    /// <summary>Whoever passes a squad closer than this has to fight it.</summary>
+    private const int InTheWay = 5 * BattlePoint.Tile / 2;
+
+    /// <summary>Riders keep this far away from the enemies whom they ride around.</summary>
+    private const int Around = 4 * BattlePoint.Tile;
+
+    /// <summary>Somebody who runs away looks this far for a place that is this far away from everybody.</summary>
+    private const int Flight = 6 * BattlePoint.Tile;
+    private const int Safe = 4 * BattlePoint.Tile;
+
+    /// <summary>Riders who are closer to shooters than this threaten them, and guards stand this far in front of the shooters.</summary>
+    private const int Threat = 12 * BattlePoint.Tile;
+    private const int Reaction = 5 * BattlePoint.Tile;
+    private const int Post = 2 * BattlePoint.Tile;
+
+    private readonly Battle _battle;
+    private readonly BattlePlan _plan;
+    private readonly BattleSquad[] _ours;
+    private readonly BattleSquad[] _enemies;
+    private readonly Look[] _looks;
+
+    /// <summary>What the others of the side who go for each squad are worth, and what damage they do to it every second.</summary>
+    private readonly long[] _after;
+    private readonly long[] _harm;
+    private readonly int[] _whims;
+
+    /// <summary>For squads who look after shooters: whom they protect, and from whom.</summary>
+    private readonly Dictionary<BattleSquad, (BattleSquad Protected, BattleSquad Riders)> _guards = [];
+
+    /// <param name="Worth">See <see cref="Battle.WorthOfLiving"/>.</param>
+    /// <param name="Shoots">Whether it shoots as long as nobody is close.</param>
+    /// <param name="IsBusy">Whether it fights hand to hand.</param>
+    /// <param name="IsHeld">Whether it stays where it is, because it fights, waits or has nowhere to go.</param>
+    private readonly record struct Look(long Worth, long Health, bool Shoots, bool IsBusy, bool IsHeld);
+
+    /// <param name="squads">All of the side who go on fighting.</param>
+    public BattleTargets(Battle battle, int side, BattlePlan plan, IEnumerable<BattleSquad> squads)
+    {
+        (_battle, _plan) = (battle, plan);
+        _ours = [.. squads];
+        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
+        bool[] inMelee = battle.InMelee();
+        _looks = new Look[battle.Squads.Count];
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive))
+        {
+            bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
+            bool isBusy = inMelee[squad.Index];
+            _looks[squad.Index] = new Look(
+                battle.WorthOfLiving(squad), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
+        }
+
+        _after = new long[_looks.Length];
+        _harm = new long[_looks.Length];
+        foreach (BattleSquad squad in _ours.Where(squad => squad.Order.Kind == OrderKind.Attack))
+        {
+            Join(squad, squad.Order.TargetSquad, 1);
+        }
+
+        _whims = new int[_looks.Length];
+        Rng dice = battle.DiceOfCaptain(side);
+        for (int index = 0; index < _whims.Length; index++)
+        {
+            _whims[index] = FixedMath.Whole + (plan.Whim == 0 ? 0 : dice.Between(-plan.Whim, plan.Whim));
+        }
+
+        if (plan.Guards > 0)
+        {
+            PostGuards();
+        }
+    }
+
+    /// <summary>What a squad does now that everybody fights. The others know it at once.</summary>
+    public SquadOrder OrderFor(BattleSquad squad)
+    {
+        if (squad.Order.Kind == OrderKind.Attack)
+        {
+            Join(squad, squad.Order.TargetSquad, -1);
+        }
+
+        SquadOrder order = _guards.TryGetValue(squad, out (BattleSquad Protected, BattleSquad Riders) duty) ? Guard(squad, duty.Protected, duty.Riders) : Best(squad);
+        if (order.Kind == OrderKind.Attack)
+        {
+            Join(squad, order.TargetSquad, 1);
+        }
+
+        return order;
+    }
+
+    private void Join(BattleSquad squad, int target, int sign)
+    {
+        if (_battle.Squads[target].IsActive)
+        {
+            _after[target] += sign * squad.Strength;
+            _harm[target] += sign * _battle.DamagePerSecond(squad, _battle.Squads[target], _looks[squad.Index].Shoots);
+        }
+    }
+
+    private SquadOrder Best(BattleSquad squad)
+    {
+        long best = 0;
+        SquadOrder found = SquadOrder.Guard;
+        foreach (BattleSquad enemy in _enemies)
+        {
+            long score = ScoreOf(squad, enemy, 0);
+            if (score <= best)
+            {
+                continue;
+            }
+
+            // Only now it is worth to look who stands between them.
+            SquadOrder order = SquadOrder.AttackSquad(enemy.Index);
+            if (!_looks[squad.Index].Shoots && IsBlocked(squad, squad.Centre, enemy.Centre, enemy))
+            {
+                if (_plan.Detours > 0 && WayAround(squad, enemy) is { } corner)
+                {
+                    long longer = FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(corner)) + FixedMath.Sqrt(corner.SquaredDistanceTo(enemy.Centre)) - FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre));
+                    (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner));
+                }
+                else
+                {
+                    score /= 3;
+                }
+            }
+
+            if (score > best)
+            {
+                (best, found) = (score, order);
+            }
+        }
+
+        return best > 0 ? found : Fallback(squad);
+    }
+
+    /// <summary>Nobody is left whom the squad can catch. Shooters are chased all the same, because they cannot shoot meanwhile. Otherwise it waits for whoever comes.</summary>
+    private SquadOrder Fallback(BattleSquad squad) =>
+        _enemies.Where(enemy => _looks[enemy.Index].Shoots).MinBy(enemy => squad.Centre.SquaredDistanceTo(enemy.Centre)) is { } shooters ? SquadOrder.AttackSquad(shooters.Index) : SquadOrder.Hold;
+
+    /// <summary>Gold that the enemy loses for every second of an attack and of the way to it, and more for whatever else speaks for it. 0 for nobody whom the squad can catch.</summary>
+    /// <param name="longer">How much longer the way is than the straight one.</param>
+    private long ScoreOf(BattleSquad squad, BattleSquad enemy, long longer)
+    {
+        Look own = _looks[squad.Index];
+        Look other = _looks[enemy.Index];
+        if (!own.Shoots && KeepsAway(enemy, squad))
+        {
+            return 0;
+        }
+
+        int reach = own.Shoots ? squad.Range : squad.Unit.Melee.Reach;
+        long way = Math.Max(0, FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) - reach - squad.Unit.Radius - enemy.Unit.Radius) + longer;
+        long time = way * 1000 / Math.Max(1, squad.Speed);
+
+        // Whoever has fallen before the squad arrives needs no more enemies.
+        if (_harm[enemy.Index] * time / 1000 >= other.Health)
+        {
+            return 0;
+        }
+
+        // In gold per 1000 seconds.
+        long gain = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Worth / other.Health;
+        long score = gain * _plan.Patience / (_plan.Patience + time);
+        if (!own.Shoots)
+        {
+            long loss = 0;
+            foreach (BattleSquad striker in _enemies)
+            {
+                if (striker == enemy || (!_looks[striker.Index].IsBusy && !_looks[striker.Index].Shoots && striker.Centre.SquaredDistanceTo(enemy.Centre) < (long)Beside * Beside))
+                {
+                    long harm = _battle.DamagePerSecond(striker, squad, shoots: false) * 1000 * own.Worth / own.Health;
+                    loss += striker == enemy ? harm : harm * _plan.Uncovered / FixedMath.Whole;
+                }
+            }
+
+            score = score * (FixedMath.Whole - _plan.Risk + (_plan.Risk * 2 * gain / Math.Max(1, gain + loss))) / FixedMath.Whole;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
+        }
+
+        score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;
+        long after = _after[enemy.Index];
+        score = after > other.Worth * _plan.Crowd / FixedMath.Whole ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
+        score = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0) ? score * _plan.Stay / FixedMath.Whole : score;
+        return score * _whims[enemy.Index] / FixedMath.Whole;
+    }
+
+    /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
+    private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>
+        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || enemy.Quarry < 0);
+
+    /// <summary>Shooters only stop to shoot.</summary>
+    private static bool Stands(BattleSquad squad, bool shoots) => !shoots && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);
+
+    private bool IsCornered(BattleSquad enemy)
+    {
+        BattlePoint centre = enemy.Centre;
+        return !World.Torus.Directions.Any(direction =>
+        {
+            BattlePoint refuge = _battle.Arena.Clamp(new BattlePoint(centre.X + (direction.X * Flight), centre.Y + (direction.Y * Flight)));
+            return Array.TrueForAll(_ours, squad => refuge.SquaredDistanceTo(squad.Centre) > (long)Safe * Safe);
+        });
+    }
+
+    /// <summary>Whether somebody who fights hand to hand stands on a straight way, close enough to stop whoever takes it.</summary>
+    private bool IsBlocked(BattleSquad squad, BattlePoint from, BattlePoint to, BattleSquad goal)
+    {
+        long wayX = to.X - from.X;
+        long wayY = to.Y - from.Y;
+        long squared = (wayX * wayX) + (wayY * wayY);
+        return squared > 0 && Array.Exists(_enemies, enemy =>
+        {
+            if (enemy == goal || _looks[enemy.Index].Shoots)
+            {
+                return false;
+            }
+
+            BattlePoint centre = enemy.Centre;
+            long along = ((centre.X - from.X) * wayX) + ((centre.Y - from.Y) * wayY);
+            long across = ((centre.X - from.X) * wayY) - ((centre.Y - from.Y) * wayX);
+
+            // Whoever stands beside the goal protects it, but does not bar the way to it.
+            return along > 0 && along < squared && across / FixedMath.Sqrt(squared) is > -InTheWay and < InTheWay && centre.SquaredDistanceTo(goal.Centre) > (long)InTheWay * InTheWay;
+        });
+    }
+
+    /// <summary>
+    /// A point beside the enemies in the way, from which the rest of the way is free. Null for whoever is not fast enough to get
+    /// around them, or when there is no room.
+    /// </summary>
+    private BattlePoint? WayAround(BattleSquad squad, BattleSquad goal)
+    {
+        BattlePoint from = squad.Centre;
+        BattlePoint to = goal.Centre;
+        long wayX = to.X - from.X;
+        long wayY = to.Y - from.Y;
+        long length = Math.Max(1, FixedMath.Sqrt((wayX * wayX) + (wayY * wayY)));
+        (long left, long leftAlong, long right, long rightAlong) = (0, 0, 0, 0);
+        foreach (BattleSquad enemy in _enemies)
+        {
+            if (enemy == goal || _looks[enemy.Index].Shoots)
+            {
+                continue;
+            }
+
+            if ((long)squad.Speed * FixedMath.Whole <= (long)enemy.Speed * MuchFaster && !_looks[enemy.Index].IsBusy)
+            {
+                return null;
+            }
+
+            long along = (((enemy.Centre.X - from.X) * wayX) + ((enemy.Centre.Y - from.Y) * wayY)) / length;
+            long across = (((enemy.Centre.X - from.X) * wayY) - ((enemy.Centre.Y - from.Y) * wayX)) / length;
+            if (along <= 0 || along >= length)
+            {
+                continue;
+            }
+
+            (left, leftAlong) = across < left ? (across, along) : (left, leftAlong);
+            (right, rightAlong) = across > right ? (across, along) : (right, rightAlong);
+        }
+
+        BattlePoint? best = null;
+        long shortest = long.MaxValue;
+        foreach ((long across, long along) in ((long, long)[])[(left - Around, leftAlong == 0 ? rightAlong : leftAlong), (right + Around, rightAlong == 0 ? leftAlong : rightAlong)])
+        {
+            BattlePoint corner = new((int)(from.X + (((along * wayX) + (across * wayY)) / length)), (int)(from.Y + (((along * wayY) - (across * wayX)) / length)));
+            long way = from.SquaredDistanceTo(corner) + corner.SquaredDistanceTo(to);
+            if (way < shortest && _battle.Arena.IsOpen(corner) && !IsBlocked(squad, from, corner, goal) && !IsBlocked(squad, corner, to, goal))
+            {
+                (best, shortest) = (corner, way);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>For each squad of enemy riders who are free to come for shooters or casters, somebody close stays with those.</summary>
+    private void PostGuards()
+    {
+        foreach (BattleSquad riders in _enemies)
+        {
+            Look look = _looks[riders.Index];
+            if (look.IsBusy || look.Shoots)
+            {
+                continue;
+            }
+
+            BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
+                .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
+            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
+            {
+                continue;
+            }
+
+            BattleSquad? guard = _ours.Where(squad => !_looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && !_guards.ContainsKey(squad) && squad.Centre.SquaredDistanceTo(soft.Centre) < (long)Threat * Threat)
+                .MinBy(squad => squad.Centre.SquaredDistanceTo(soft.Centre) / (squad.Unit.Braces ? 4 : 1));
+            if (guard is not null)
+            {
+                _guards[guard] = (soft, riders);
+            }
+        }
+    }
+
+    private SquadOrder Guard(BattleSquad squad, BattleSquad soft, BattleSquad riders)
+    {
+        BattlePoint centre = soft.Centre;
+        long distance = FixedMath.Sqrt(centre.SquaredDistanceTo(riders.Centre));
+        if (distance < Reaction && !KeepsAway(riders, squad))
+        {
+            return SquadOrder.AttackSquad(riders.Index);
+        }
+
+        BattlePoint post = distance <= Post ? centre : new(
+            (int)(centre.X + ((riders.Centre.X - centre.X) * (long)Post / distance)), (int)(centre.Y + ((riders.Centre.Y - centre.Y) * (long)Post / distance)));
+        return squad.Centre.SquaredDistanceTo(post) <= (long)Post * Post ? SquadOrder.Hold : SquadOrder.MoveTo(post);
+    }
+}
