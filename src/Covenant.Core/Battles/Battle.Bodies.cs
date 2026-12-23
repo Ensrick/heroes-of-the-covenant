@@ -121,7 +121,7 @@ public sealed partial class Battle
         if (figure.StandingMs % GroundMs >= GroundMs - StepBackMs)
         {
             (int X, int Y) back = StepBack(squad, figure, before);
-            if (new BattlePoint(from.X + back.X, from.Y + back.Y).SquaredDistanceTo(enemy) <= reach * reach)
+            if (back != default && new BattlePoint(from.X + back.X, from.Y + back.Y).SquaredDistanceTo(enemy) <= reach * reach)
             {
                 return back;
             }
