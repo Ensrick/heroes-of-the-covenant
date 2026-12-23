@@ -95,7 +95,7 @@ internal sealed partial class SmokeTest
         CheckIsBeside(main.PlacePanel.Cards.Last());
         string words = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().First().Text;
-        Check(words.Split('\n').Any(line => line.StartsWith("Hand to hand: ", StringComparison.Ordinal) && line.EndsWith("% hit", StringComparison.Ordinal)), $"no word of a line is left over, as in \"{words}\"");
+        Check(words.Split('\n').All(line => line.Contains(' ')), $"no single word is left over on a line of its own, as in \"{words}\"");
         await Photograph($"{pictures}guard-explained");
         await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
 
