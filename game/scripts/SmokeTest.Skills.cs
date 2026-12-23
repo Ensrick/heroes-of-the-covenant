@@ -37,6 +37,7 @@ internal sealed partial class SmokeTest
         const string Both = "Choose skills: 2 champions";
         Check(main.TurnList.Rows.Count(row => row.Kind == TurnRowKind.Skill && row.Text == Both) == 1, $"the list says who can learn, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
         Check(ButtonNamed("End turn (Space)").ThemeTypeVariation == Widgets.UsualButton, "a choice can wait, so nothing but the end of the turn is left to do");
+        Check(main.TurnList.Visible, "the list stays in sight above an army with two rows of squads, even with the largest text");
         await Photograph(pictures + "can-learn");
 
         // The plus on the card opens the window, and leaves the squad where it is.
@@ -56,7 +57,8 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "choose-second-skill");
         await Press(Key.Escape);
         Check(main.Message == "Your Captain knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
-        Check(Find<Label>(main).Any(label => label.Text == "Skills: Archery 1, Healing 1, Logistics 2"), "the panel of the army counts the best of each skill");
+        const string Best = "Skills: Archery 1, Healing 1, Logistics 2";
+        Check(Find<Label>(main).Any(label => label.Text == Best || label.TooltipText.StartsWith(Best + "\n", StringComparison.Ordinal)), "the panel of the army counts the best of each skill");
         SquadCard card = CardOf(lord);
         Check(card.TooltipText.Contains("\nSpecialization: Logistics\nSkills: Archery 1, Logistics 2\n", StringComparison.Ordinal) && !card.TooltipText.Contains("Can learn", StringComparison.Ordinal), $"the card says what they know, not \"{card.TooltipText}\"");
         await RestMouseOn(card);

@@ -86,6 +86,7 @@ public partial class Main : Node
     private readonly SignLabel _strength = new(SignShape.Strength);
     private readonly SignLabel _march = new(SignShape.March);
     private readonly SignLabel _noticed = new(SignShape.Noticed);
+    private Label _skills = null!;
     private Label _artifacts = null!;
     private GridContainer _squads = null!;
     private Label _message = null!;
@@ -2278,6 +2279,7 @@ public partial class Main : Node
         Window window = GetTree().Root;
         float most = Math.Min(window.Size.X / SmallestLayout.X, window.Size.Y / SmallestLayout.Y);
         window.ContentScaleFactor = Math.Min((float)Settings.InterfaceScale, most);
+        FitSkills();
     }
 
     private void ChangeSpeed(double by)
@@ -2390,14 +2392,9 @@ public partial class Main : Node
         }
 
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
-        string skills = SkillText.Listed(_session.View, squads);
-        _artifacts.Visible = artifacts.Count > 0 || skills.Length > 0;
-        _artifacts.Text = string.Join(' ', ((string[])
-        [
-            skills.Length > 0 ? $"Skills: {skills}{(artifacts.Count > 0 ? "." : string.Empty)}" : string.Empty,
-            artifacts.Count > 0 ? $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}" : string.Empty,
-        ]).Where(part => part.Length > 0));
-        _artifacts.TooltipText = string.Join('\n', SkillText.Explain(_session.View, squads).Concat(artifacts.Select(EffectText.Describe)));
+        _artifacts.Visible = artifacts.Count > 0;
+        _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
+        _artifacts.TooltipText = string.Join('\n', artifacts.Select(EffectText.Describe));
         while (_squads.GetChildCount() < squads.Count)
         {
             AddSquadCard();
@@ -2422,6 +2419,7 @@ public partial class Main : Node
             }
         }
 
+        ShowSkills(squads);
         RefreshTurnList();
     }
 
@@ -2655,6 +2653,7 @@ public partial class Main : Node
         _details = Widgets.Heading(18);
         _details.CustomMinimumSize = new Vector2(330, 0);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _details.MouseFilter = Control.MouseFilterEnum.Stop;
         _traits.AddThemeConstantOverride("separation", 18);
         foreach (SignLabel trait in (SignLabel[])[_strength, _march, _noticed])
         {
@@ -2665,6 +2664,8 @@ public partial class Main : Node
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         sideColumn.AddChild(_traits);
+        _skills = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
+        sideColumn.AddChild(_skills);
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
         sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);

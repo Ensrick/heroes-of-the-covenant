@@ -6,6 +6,9 @@ namespace Covenant.Game;
 // How the player decides what a champion learns who has gained a level. Nothing ever waits for that.
 public partial class Main
 {
+    /// <summary>On a screen lower than this, which it is with the largest text, the panel of an army with two rows of squads needs all the room it can get.</summary>
+    private const float RoomForSkills = 500;
+
     /// <summary>One line in the list at the left as long as somebody can learn something. It stays there from turn to turn.</summary>
     private IEnumerable<TurnRow> Lessons()
     {
@@ -49,7 +52,7 @@ public partial class Main
         _dialog.Ask(
             $"{NameOf(champion)}, level {champion.Level}: choose a skill",
             (columns.Length == 2 ? "Those on the left help in battle, those on the right on the way. " : string.Empty) + "Of each skill, only the best in an army counts."
-                + (left > 1 ? $" You can choose {left} times." : string.Empty),
+                + (left > 1 ? $" You can choose {(left == 2 ? "twice" : $"{left} times")}." : string.Empty),
             Nothing,
             columns,
             ("Later", Nothing));
@@ -75,6 +78,23 @@ public partial class Main
         {
             AskWhatToLearn(next.Id);
         }
+    }
+
+    /// <summary>What the champions of the army on show know, below its numbers.</summary>
+    private void ShowSkills(IReadOnlyCollection<Squad> squads)
+    {
+        string skills = SkillText.Listed(_session.View, squads);
+        _skills.Text = skills.Length > 0 ? $"Skills: {skills}" : string.Empty;
+        _skills.TooltipText = string.Join('\n', SkillText.Explain(_session.View, squads));
+        FitSkills();
+    }
+
+    /// <summary>Where that line would leave no room for the list at the left, the name of the army tells it to the mouse instead.</summary>
+    private void FitSkills()
+    {
+        bool isCrowded = _squads.GetChildren().OfType<SquadCard>().Count(card => card.Visible) > SquadsInARow && GetViewport().GetVisibleRect().Size.Y < RoomForSkills;
+        _skills.Visible = _skills.Text.Length > 0 && !isCrowded;
+        _details.TooltipText = _skills.Text.Length > 0 && isCrowded ? $"{_skills.Text}\n{_skills.TooltipText}" : string.Empty;
     }
 
     private string NameOf(Squad squad) => _session.Content.Units[squad.Unit].Name;
