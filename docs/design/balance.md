@@ -556,6 +556,20 @@ rows in which the villages of one side pay nothing it is 379 and 327 of 800. Hal
 38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
 games. So the choice did not make Order stronger than it was.
 
+Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly change whole campaigns. Two
+equal computer players, 400 games on each world, right before both and now:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 41.0 | 41.9 | 39.4 | 39.6 |
+| squads recruited | 28.1 | 26.8 | 27.1 | 28.1 |
+| lairs of the third tier taken | 0.06 | 0.07 | 1.59 | 1.70 |
+| half of the games end by turn | 33 | 33 | 33 | 32 |
+| Order wins, Chaos wins | 202, 152 | 202, 160 | 199, 174 | 217, 156 |
+| still open on turn 60 | 46 | 38 | 27 | 27 |
+
+So computers grow as fast as before. They still attack guards who are worth up to 62% of their army.
+
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
 human size. Between equals, about a fifth of the games have no winner by turn 60, half of them are decided by turn 40 or
@@ -637,8 +651,8 @@ places of nobody that this army could reach within five turns of marching. A pla
 worth 60 to 90% of the army. Against that many an army wins [most battles](#how-often-captains-are-right), but loses a
 third to a half of its strength. Without the last two words the report only measures the rules as they are.
 
-Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Now everybody
-[grows stronger](world.md#lairs-and-roaming-creatures) after every 8 turns, and computers
+Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Then everybody
+began to [grow stronger](world.md#lairs-and-roaming-creatures), after every 8 turns at first, and computers to
 [attack them sooner](#the-computer-player). 200 games for each row, places on average:
 
 | World | Turn | Army, before | weaker | a match | stronger | Army, now | weaker | a match | stronger |
@@ -669,6 +683,27 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
   Steps and finds 3.3, 1.7, 1.7 and 1.4 matches. In random worlds it is worth 1,538, 2,251, 2,447 and 2,627 and finds
   3.0, 2.3, 3.2 and 3.1. After turn 40, 142 of 400 games still go on.
+
+With the guards of the [first fights](#first-fights) everybody grows after every 6 turns, and those far from every start
+begin with higher levels. Before and now, 200 games for each row, on average for every player and not only the strongest:
+
+| World | Turn | Army | weaker | a match | stronger | beaten in ten turns |
+|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,727, 1,741 | 10.0, 10.5 | 1.6, 1.1 | 0.0, 0.1 | 8.9, 8.9 |
+| | 20 | 1,994, 2,075 | 4.8, 4.4 | 0.9, 1.2 | 1.3, 1.1 | 3.7, 3.9 |
+| | 30 | 2,180, 2,214 | 7.0, 6.3 | 1.4, 1.3 | 1.8, 2.1 | 0.6, 0.7 |
+| | 40 | 2,404, 2,557 | 10.1, 9.2 | 1.8, 1.5 | 1.9, 2.4 | 0.3, 0.3 |
+| random | 10 | 1,822, 1,838 | 13.5, 13.3 | 2.1, 2.2 | 0.8, 0.8 | 7.9, 7.9 |
+| | 20 | 2,338, 2,432 | 9.3, 9.2 | 2.0, 2.2 | 1.7, 2.6 | 3.8, 3.9 |
+| | 30 | 2,409, 2,511 | 11.5, 10.9 | 2.7, 2.4 | 3.7, 4.5 | 1.3, 1.1 |
+| | 40 | 2,478, 2,416 | 14.0, 12.7 | 3.0, 2.8 | 4.7, 7.3 | 0.4, 0.4 |
+
+- Computers take as many places as before, and their armies grow as fast.
+- There are no more matches than before, but in random worlds more places stay out of reach for a while. For the strongest
+  player that is one place more on turns 20 and 30, and two more on turn 40. The strongest guards in reach are worth
+  2,475, 3,082 and 4,352 then instead of 1,945, 2,485 and 3,029, so there is always somebody whom not even a great army
+  should attack.
+- After turn 40, 120 of 400 games still go on, 119 before.
 
 ## The computer player
 
@@ -813,9 +848,22 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 179, 102, 119 | 225, 84, 91 | 27 |
-| Normal | 67, 292, 41 | 97, 266, 37 | 23 |
-| Hard | 20, 371, 9 | 36, 359, 5 | 20 |
+| Easy | 192, 101, 107 | 255, 62, 83 | 28 |
+| Normal | 43, 334, 23 | 80, 281, 39 | 22 |
+| Hard | 18, 380, 2 | 21, 373, 6 | 20 |
+
+Right before the guards of the [first fights](#first-fights) and [critical hits](#critical-hits) it was this:
+
+| Level | careful: won, lost, open | bold: won, lost, open |
+|---|---|---|
+| Easy | 179, 88, 133 | 230, 86, 84 |
+| Normal | 71, 301, 28 | 91, 276, 33 |
+| Hard | 26, 369, 5 | 31, 366, 3 |
+
+So the easy level stays as it should be, with a quarter of the games lost, and the bold one even does better there. On the
+normal level the careful one wins only 43 games instead of 71, which is more than chance does. One reason is probably
+that they only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now,
+so it has to wait for the first recruits.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
