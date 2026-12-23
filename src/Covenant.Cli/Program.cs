@@ -335,7 +335,7 @@ static int PlayOpponents(int games, string[] changes)
 
 static int PlayWithSkills(string[] options)
 {
-    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100).PrintSkills([.. options.Skip(1)]);
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, []).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 
