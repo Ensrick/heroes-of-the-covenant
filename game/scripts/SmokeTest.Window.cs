@@ -47,14 +47,17 @@ internal sealed partial class SmokeTest
     /// <summary>The mouse stays inside while an edge moves the view, in a window and on a full screen, and is free everywhere else.</summary>
     private async Task KeepTheMouse()
     {
-        Check(IsMouseFree(), "the tests leave the mouse alone");
+        // Smaller than any screen, so that it is plain whether the mouse may leave it.
+        Check(SetWindowPos(Handle, 0, 60, 60, 900, 600, flags: 0x0014), "the window can be small");
+        await Settle();
+        Check(IsMouseFree(), $"the tests leave the mouse alone, and it can go to all of {Kept()}, not only to {Inside()}");
         Settings.KeepsMouse = true;
         main.StartSession(NewGame("Order"));
         main.GetWindow().GrabFocus();
         await WaitUntil(() => main.GetWindow().HasFocus() && !main.Dialog.Visible, "the player is in the game");
         await PutMouse(DisplayServer.WindowGetPosition() + new Vector2I(50, -10));
         await Settle();
-        Check(IsMouseFree(), "the mouse can move the window by its title");
+        Check(IsMouseFree(), $"the mouse can move the window by its title, not only go to {Kept()}");
         await BeCaught("in a window");
 
         Rect2I area = Outside();
@@ -105,7 +108,7 @@ internal sealed partial class SmokeTest
         return Inside().Encloses(kept) && (Inside().Size - kept.Size).Length() < 4;
     }
 
-    private static bool IsMouseFree() => Kept().Size > Inside().Size && !IsMouseKept();
+    private static bool IsMouseFree() => !Inside().Encloses(Kept());
 
     private static Rect2I Kept()
     {
