@@ -74,21 +74,30 @@ public sealed class MapEditor(GameContent content, MapFile map)
     /// </summary>
     public void PutStart(GridPoint point, FactionDef faction)
     {
-        if (StartAt(point) is { } there && IsTheirs(there) && there.Faction.Grip == faction.Grip)
+        if (StartAt(point) is { } there && IsTheirs(there))
         {
+            if (there.Faction.Grip != faction.Grip)
+            {
+                BeginStep();
+                Change(Map with { Starts = [.. Map.Starts.Select(start => IsTheirs(start) ? Moved(start) : start)] });
+            }
+
             return;
         }
 
         MapFile others = Without(point, place: SiteAt(point) is { } site && content.Places[site.Place].Kind == PlaceKind.Lair);
         BeginStep();
 
-        // Those who move keep their number, because events speak of it. They can be the same people with other weapons.
+        // Those who move keep their number, because events speak of it.
         Change(others with
         {
             Starts = others.Starts.Any(IsTheirs)
-                ? [.. others.Starts.Select(start => IsTheirs(start) ? start with { X = point.X, Y = point.Y, Faction = start.Faction with { Grip = faction.Grip } } : start)]
+                ? [.. others.Starts.Select(start => IsTheirs(start) ? Moved(start) : start)]
                 : [.. others.Starts, new MapStart(faction, point.X, point.Y, content.StartingArmyOf(faction))],
         });
+
+        // The same people can carry other things now.
+        MapStart Moved(MapStart start) => start with { X = point.X, Y = point.Y, Faction = start.Faction with { Grip = faction.Grip } };
 
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }
