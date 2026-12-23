@@ -6,6 +6,28 @@ namespace Covenant.Game;
 // What the cards of those who can join the player say, and how somebody who waits for a building leads to it.
 public partial class Main
 {
+    /// <summary>
+    /// What the card of somebody who can join says about gold. Every turn counts as on the march, where nobody needs less. So it
+    /// is the same wherever the armies stand right now, and the player can compare and plan with it.
+    /// </summary>
+    /// <param name="onTheMarch">What the player would have every turn with them, and with all armies on the march.</param>
+    private string PriceAndUpkeep(int price, int onTheMarch) => $"{price} gold, {Signed(Math.Min(0, ChangeOnTheMarch(onTheMarch)))} per turn";
+
+    /// <summary>The same for the explanation, with what they change right now.</summary>
+    /// <param name="now">What the player would have every turn with them, and with all armies where they are.</param>
+    private string AboutUpkeep(int onTheMarch, int now) => ChangeOnTheMarch(onTheMarch) is < 0 and int change
+        ? $"\nGold per turn: {Signed(change)} on the march, {Change(now)} right now"
+        : "\nYour goods cover what this squad needs, so it costs no gold per turn now";
+
+    private int ChangeOnTheMarch(int income) => income - _session.View.NetIncomeWithArmies(_session.HumanPlayer, areAway: true);
+
+    /// <summary>Why so many more guards do not fit into a place: all places are taken, or promised to those who are on their way.</summary>
+    private string WhyNoRoomAt(Site place, int fewest)
+    {
+        PlayerView view = _session.View;
+        return view.RoomAt(place) - place.Guards.Count >= fewest ? $"full, {view.GuardsComingTo(place).Count} on the way" : "not enough room";
+    }
+
     /// <summary>The building that somebody waits for. Any building of a guild is enough for its champion, and the first one is what a town offers to build.</summary>
     private BuildingDef? BuildingFor(UnitDef unit) => unit.Building is { } id ? _session.Content.Buildings[id]
         : _session.Content.Buildings.Values.Where(house => house.District == unit.District).OrderBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault();

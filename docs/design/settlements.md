@@ -76,17 +76,19 @@ take turns and the picture comes first.
 - **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
   for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
   the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
-  squad changes every turn, or with what is missing, and with a few words about what they are good for, like "Shoots far,
-  weak hand to hand". A gilt frame means that a click recruits at once, a price in red that there is too little gold, and
-  a dark picture that a building is missing. A click on a dark card opens the district and marks the building, or the
-  first one that has to stand before it. From the recruits of a village or a temple it leads into the town that needs the
-  fewest buildings for it. A town of several races shows one of them at a time.
+  squad costs every turn on the march, or with what is missing, and with a few words about what they are good for, like
+  "Shoots far, weak hand to hand". On the march nobody saves anything, so that number is the same wherever the armies
+  are. The explanation also says what the squad changes right now. Whoever can only join in the next turn, or once there
+  is a follower, still shows the price. A gilt frame means that a click recruits at once, a price in red that there is
+  too little gold, and a dark picture that a building is missing. A click on a dark card opens the district and marks
+  the building, or the first one that has to stand before it. From the recruits of a village or a temple it leads into
+  the town that needs the fewest buildings for it. A town of several races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
-- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
-  A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
-  that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
-  for followers who go by themselves is there too.
+- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is, like "3+1 of
+  4" while one more is on the way. A click on a guard lets them join the army. The player writes how many followers go,
+  and a click on one of the troops that the town trains sets them on guard there. Only for other places the game asks
+  where to and what for. The switch for followers who go by themselves is there too.
 
 Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
 

@@ -495,8 +495,9 @@ public partial class TownScreen : Control
     private void ShowFollowers(Site town, FollowerChoices followers)
     {
         Button tab = _tabs[TownPart.Guards];
-        tab.Text = $"Guards: {town.Guards.Count} of {Session.View.RoomAt(town)}";
-        tab.TooltipText = followers.Rules;
+        int coming = Session.View.GuardsComingTo(town).Count;
+        tab.Text = $"Guards: {town.Guards.Count}{(coming > 0 ? $"+{coming}" : string.Empty)} of {Session.View.RoomAt(town)}";
+        tab.TooltipText = followers.Rules + (coming > 0 ? $"\n{coming} more {(coming == 1 ? "is" : "are")} on the way." : string.Empty);
         _aboutFollowers.Text = followers.Text;
         _choices.Add((Fill(_guards, followers.Guards), true));
 

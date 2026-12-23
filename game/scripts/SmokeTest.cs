@@ -907,7 +907,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("wary-town");
         await Choose("Recruit");
         UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
-        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains("\nneeds a follower\n", StringComparison.Ordinal), "nobody joins without a follower");
+        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains($"\n{campaign.PriceAt(wary, dwarves)} gold, no follower\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
         await Photograph("no-followers");
         await Press(Key.Escape);
         Arrange(session, () => wary.Followers = 1);
@@ -1013,7 +1013,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             "whoever cannot join yet says what has to be built for them");
         Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen nobody has to scroll to see all recruits");
         (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
-        Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
+        int perTurn = campaign.NetIncomeOnTheMarch(capital, recruit) - campaign.NetIncomeWithArmies(session.HumanPlayer, areAway: true);
+        Check(perTurn < 0 && ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, {perTurn} per turn\n", StringComparison.Ordinal) && ButtonNamed(recruit.Name).TooltipText.Contains($"\nGold per turn: {perTurn} on the march, ", StringComparison.Ordinal),
+            $"a recruit shows the price, and what the squad costs every turn on the march, not \"{ButtonNamed(recruit.Name).Text}\"");
         await RestMouseOn(ButtonNamed(recruit.Name));
         await Photograph($"{pictures}town-recruit-hint");
         ScrollContainer strip = main.TownScreen.Strip;
@@ -1022,8 +1024,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
             $"a click in the town recruits at once, not \"{main.Message}\"");
         Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
-            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.Contains("\ncan join next turn\n", StringComparison.Ordinal),
-            "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
+            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.Contains($"\nnext turn: {price} gold\n", StringComparison.Ordinal),
+            "the player stays in the town, which shows the gold that is left, and what the next squad costs in the next turn");
         Check(strip.ScrollVertical == scrolled && main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", "the strip stays where the player has scrolled to, and says that this was all for now");
         await Photograph($"{pictures}town-recruited");
         await Open(TownPart.Guards);
@@ -1062,7 +1064,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose($"Stand guard as {recruit.Name}");
         Check(capital.Followers == followers - 1 && campaign.GuardsComingTo(capital).SequenceEqual([recruit.Id]) && InTown(capital),
             $"a click in the town sets a follower on guard, not \"{main.Message}\"");
-        Check(ButtonNamed($"Stand guard as {recruit.Name}").Disabled, "the room is promised to them");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } promised && promised.Text.EndsWith("\nfull, 1 on the way", StringComparison.Ordinal)
+            && main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count}+1 of {campaign.RoomAt(capital)}", "the room is promised to them, and the town says so");
         await Photograph($"{pictures}town-on-guard");
 
         // Only for other places there is a question, and it leads back to the town.
@@ -1219,7 +1222,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         await Open(TownPart.Work);
         Label[] about = [.. Find<Label>(main.TownScreen.Work)];
-        Check(about.Any(words => words.Text.EndsWith("workers wanted", StringComparison.Ordinal)), "the town says how many the player wants where there are too few");
+        Industry[] tooFew = [.. campaign.WorkAt(capital).Where(industry => industry.Workers < industry.Wanted)];
+        Check(tooFew.Length > 0 && tooFew.All(industry => about.Any(words => words.Text.StartsWith(session.Content.Districts[industry.District].Name, StringComparison.Ordinal) && words.Text.EndsWith($"\n{industry.Wanted - industry.Workers} workers missing", StringComparison.Ordinal))),
+            "the town says how many are missing where there are fewer than the player wants");
         Check(about.All(words => words.GetThemeFont("font").GetMultilineStringSize(words.Text, fontSize: words.GetThemeFontSize("font_size")).X <= words.Size.X + 1), "and nothing of that is cut off");
         await Photograph($"{pictures}work-short");
         await Press(Key.Escape);

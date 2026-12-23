@@ -1032,16 +1032,17 @@ public partial class Main : Node
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
                 + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
+            (int onTheMarch, int now) = (campaign.NetIncomeOnTheMarch(place, unit), campaign.NetIncomeOf(place, unit));
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
 
             // The few cards of a temple are wide, those of a town are not.
             string goodFor = campaign.PlaceOf(place).Kind == PlaceKind.Temple ? UnitText.GoodFor(_session.Content, unit) : UnitText.GoodForInLines(_session.Content, unit);
             Person person = PersonOf(unit);
             return !campaign.RecruitableTroops(place).Contains(unit) ? LeadToBuilding(place, unit, new Choice($"{name}\n{MissingFor(place, unit)}\n{goodFor}", null, hint, person, ChoiceState.Locked))
-                : left == 0 ? new Choice($"{name}\ncan join next turn\n{goodFor}", null, hint, person)
-                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nneeds a follower\n{goodFor}", null, hint, person)
-                : new Choice($"{name}\n{price} gold, {Change(campaign.NetIncomeOf(place, unit))} per turn\n{goodFor}",
-                    price > gold ? null : () => Recruit(place, unit), hint, person, IsTooDear: price > gold);
+                : left == 0 ? new Choice($"{name}\nnext turn: {price} gold\n{goodFor}", null, hint + AboutUpkeep(onTheMarch, now), person)
+                : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\n{price} gold, no follower\n{goodFor}", null, hint + AboutUpkeep(onTheMarch, now), person)
+                : new Choice($"{name}\n{PriceAndUpkeep(price, onTheMarch)}\n{goodFor}",
+                    price > gold ? null : () => Recruit(place, unit), hint + AboutUpkeep(onTheMarch, now), person, IsTooDear: price > gold);
         }
     }
 
@@ -1119,10 +1120,11 @@ public partial class Main : Node
         {
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
-            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit";
+            int onTheMarch = campaign.NetIncomeOnTheMarch(place, guard);
+            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit" + AboutUpkeep(onTheMarch, campaign.NetIncomeOf(place, guard));
             string name = $"{unit.Name}, level {guard.Level}";
-            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\ncan join an army next turn", null, hint, PersonOf(unit))
-                : new Choice($"{name}\njoins the army: {price} gold, {Change(campaign.NetIncomeOf(place, guard))} per turn", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
+            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, PersonOf(unit))
+                : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, onTheMarch)}", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
         }
     }
 
@@ -1132,7 +1134,7 @@ public partial class Main : Node
     private IEnumerable<Choice> WaysToGuard(Site from, Site to, int fewest, Func<int> followers)
     {
         PlayerView campaign = _session.View;
-        string missing = from.Followers < fewest ? "\nneeds a follower" : campaign.FreeRoomAt(to) < fewest ? "\nnot enough room" : string.Empty;
+        string missing = from.Followers < fewest ? "\nneeds a follower" : campaign.FreeRoomAt(to) < fewest ? $"\n{WhyNoRoomAt(to, fewest)}" : string.Empty;
         return campaign.GuardsOffered(from, to).Select(unit => new Choice(
             $"Stand guard as {unit.Name}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
@@ -1282,11 +1284,11 @@ public partial class Main : Node
         Choice Hire(Squad squad)
         {
             UnitDef unit = _session.Content.Units[squad.Unit];
-            int price = campaign.WorthOf(squad);
+            (int price, int onTheMarch) = (campaign.WorthOf(squad), campaign.NetIncomeOnTheMarch(place, squad));
             return new Choice(
-                $"{unit.Name}, level {squad.Level}\n{price} gold, {Change(campaign.NetIncomeOf(place, squad))} per turn\n{UnitText.GoodForInLines(_session.Content, unit)}",
+                $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, onTheMarch)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one",
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one" + AboutUpkeep(onTheMarch, campaign.NetIncomeOf(place, squad)),
                 PersonOf(unit),
                 IsTooDear: price > gold);
         }
