@@ -3,7 +3,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Cli;
 
-/// <summary>Who gets better weapons and armour from smiths in one campaign, and how many wear any later in the game.</summary>
+/// <summary>Who gets better weapons and armour from smiths and temples in one campaign, and how many wear any later in the game.</summary>
 internal sealed class GearRecord(GameContent content, int players)
 {
     /// <summary>On this turn it counts who wears something better. Most games still go on then, and armies are full.</summary>
@@ -11,6 +11,9 @@ internal sealed class GearRecord(GameContent content, int players)
 
     /// <summary>Squads that the smiths of each player have equipped. Whoever comes twice counts twice.</summary>
     public int[] Forged { get; } = new int[players];
+
+    /// <summary>Squads whose weapons and armour the temples of each player have consecrated, in the same way.</summary>
+    public int[] Consecrated { get; } = new int[players];
 
     /// <summary>Sets for a whole squad that each player has bought from merchants.</summary>
     public int[] Bought { get; } = new int[players];
@@ -25,6 +28,11 @@ internal sealed class GearRecord(GameContent content, int players)
         foreach (KitImproved improved in events.OfType<KitImproved>())
         {
             Forged[improved.Player]++;
+        }
+
+        foreach (KitConsecrated consecrated in events.OfType<KitConsecrated>())
+        {
+            Consecrated[consecrated.Player]++;
         }
 
         foreach (SetBought set in events.OfType<SetBought>())
