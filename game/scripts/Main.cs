@@ -680,6 +680,7 @@ public partial class Main : Node
         if (news.Place is { } place)
         {
             KeepInView(place);
+            PointAt(place);
         }
 
         void Next() => TellNews(goOn);
@@ -687,6 +688,7 @@ public partial class Main : Node
         void StopExplaining()
         {
             Settings.Explains = false;
+            _world.Pointed = null;
             Next();
         }
     }
@@ -782,6 +784,7 @@ public partial class Main : Node
         PlayerView view = _session.View;
         _place = view.SiteAt(tile)?.Id;
         _world.Plan = null;
+        _world.Pointed = _world.Pointed == tile ? null : _world.Pointed;
         string found = string.Empty;
         if (view.ArmyAt(tile) is { } army)
         {
@@ -1987,6 +1990,7 @@ public partial class Main : Node
         if (_session.Execute(new EndTurn()).IsDone)
         {
             _world.Plan = null;
+            _world.Pointed = null;
             _news.Clear();
             _heard.Clear();
             _told.Clear();

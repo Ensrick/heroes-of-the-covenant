@@ -132,6 +132,18 @@ internal sealed partial class SmokeTest
         Check(sides >= 0 && sides < Array.FindIndex(words, text => text.StartsWith("Fight: you lead.", StringComparison.Ordinal)), "it says who fights before it explains the answers");
     }
 
+    /// <summary>A ring on the map marks the place of which a text has just told, until the player shows that they have found it.</summary>
+    private async Task FindWhatTheTextSpokeOf(Site place)
+    {
+        Check(main.World.Pointed == place.Position, $"a ring marks {place.Name}, not {main.World.Pointed}");
+        await Photograph("pointed-place");
+        await ClickOn(main.World.Selected!.Position);
+        Check(main.World.Pointed == place.Position, "it stays while the player looks at something else");
+        await ClickOn(place.Position, above: 28, MouseButton.Right);
+        Check(main.World.Plan?.Path.Destination == place.Position && main.World.Pointed is null, "it goes away once the player has found the place");
+        main.World.Plan = null;
+    }
+
     /// <summary>A window about a battle has its part of the screen for itself. Only the panel of the place and the top line show beside it.</summary>
     private void CheckItCoversNothing()
     {

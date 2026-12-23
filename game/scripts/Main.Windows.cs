@@ -1,4 +1,5 @@
 using Covenant.Core.Campaigns;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -28,6 +29,18 @@ public partial class Main
 
     /// <summary>Esc leaves a town, so there the button does not promise that it opens the menu.</summary>
     private void RefreshMenuButton() => _menuButton.Text = _townScreen.Town is null ? "Menu (Esc)" : "Menu";
+
+    /// <summary>
+    /// Whoever does not know yet what a temple looks like finds the one that a message speaks of. The event does not have to be on
+    /// the tile of a place itself: several of them can be about the same one, each on a tile of its own right beside it.
+    /// </summary>
+    private void PointAt(GridPoint tile)
+    {
+        const int Beside = 2;
+        Torus grid = _session.View.Map.Grid;
+        _world.Pointed = _session.View.State.Sites.Where(site => grid.StepsBetween(site.Position, tile) <= Beside)
+            .OrderBy(site => grid.Distance(site.Position, tile)).FirstOrDefault()?.Position;
+    }
 
     /// <summary>
     /// The list, the small map and the panel of the army are away as long as the open window. Nobody can use them behind it, and

@@ -192,6 +192,7 @@ internal sealed partial class SmokeTest
         await Photograph("lesson-march");
         await Press(Key.Enter);
         Check(!main.Dialog.Visible && main.IsPlayersTurn && main.World.Selected is not null, "Enter passes over a text, and the player can go on");
+        await FindWhatTheTextSpokeOf(TempleOf(session));
         await SaveAndLoad();
         Check(!main.Dialog.Visible, "nobody reads the same text twice");
 
