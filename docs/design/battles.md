@@ -414,6 +414,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 - Swings and runs belong to creatures of 300 kg and more who go on foot. Riders, and beasts who charge, keep their
   charge.
+- Whoever swings reaches as far as the longest spear, 0.7 tiles. Otherwise spearmen could kill one that holds its place
+  from where it cannot hit them.
 - The arc is as wide on both sides of the one that the creature aims at. Whoever is closest is hit first, until the most
   that one swing can hit are.
 - Nothing is left of a blow for somebody who was not hit, however much more it does than was needed. So troops who stand
@@ -424,12 +426,15 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   moment stops it.
 - It looks in 16 directions. Everybody in the way counts two, and everybody who stands around the place where the run
   would end one less. Of two that are as good it takes the one towards the enemy that it is after. It never runs for
-  fewer than two enemies, into a rock, over the edge of the field, or where somebody stands who is not much lighter.
+  fewer than two enemies, into a rock, over the edge of the field, over its own friends, or where somebody stands who
+  is not much lighter.
 - It hits everybody whom it touches on the way once, with the damage in the table and the force of a full charge. They
   go to the sides, and everybody takes some of the way that is left, as from the
-  [momentum of riders](#charges). Then it cannot do it again for the pause in the table.
-- With an order of the player to go somewhere it does not wait until it has had enough, and one enemy in the way is
-  enough. It goes there, or a little to one side of it, or not at all.
+  [momentum of riders](#charges). However the run ends, it cannot do it again for the pause in the table.
+- With an order to walk somewhere or to retreat, from the player or from a captain, it does not wait until it has had
+  enough, and one enemy in the way is enough. It goes there, or a little to one side of it, or not at all. It does not
+  run past the place, and for less than half a run it walks. An advance is different: on it, as always, it fights
+  whoever is near.
 - It strikes as soon as it is through, so a crash costs it one blow at the most.
 
 ## Charges
