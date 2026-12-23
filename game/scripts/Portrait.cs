@@ -49,6 +49,13 @@ internal sealed class PortraitPainter
     /// <summary>It looks a little past whoever looks at it, so that its weapon and shield show.</summary>
     private const float Facing = 0.3f;
 
+    /// <summary>Whoever has a shield or a great weapon turns so that it takes less room, and hides neither the body nor the face.</summary>
+    private const float ShieldFacing = 0.5f;
+    private const float GreatFacing = -0.25f;
+
+    /// <summary>So much closer to the edge than people their shields and great weapons may come.</summary>
+    private const float Spare = 3;
+
     /// <summary>Animals and riders are seen more from the side.</summary>
     private const float LongFacing = -0.2f;
 
@@ -80,15 +87,29 @@ internal sealed class PortraitPainter
         bool isLong = look.Mount is not null || look.Body != BodyShape.Person;
         float high = -Ground.ToView(0, 0, FigureModel.HeightOf(look)).Y;
         float wide = Ground.Unit * (isLong ? Length : 0.9f) * (look.Mount is null ? look.Size / 10000f : 1);
-        float scale = Math.Min(usual, Math.Min(box.Size.Y / (high + 8), box.Size.X / wide));
-        Vector2 feet = new(box.GetCenter().X, box.End.Y - (8 * scale));
+        bool hasShield = !isLong && look.Shield != ShieldShape.None;
+        bool isGreat = !isLong && look.Great && look.Weapon != WeaponShape.Spear;
+        FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None };
+        (float aside, float spare) = (0, 0);
+        if (person.Still is null && (hasShield || isGreat))
+        {
+            // They reach out at one side, so the middle of the picture is not where the feet are.
+            _brush.Clear();
+            _brush.Move(Vector2.Zero, 1);
+            _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
+            Rect2 all = _brush.BoundsOf((0, _brush.Mark));
+            (aside, spare, wide, high) = (-all.GetCenter().X, Spare, all.Size.X, isGreat ? Math.Max(high, -all.Position.Y) : high);
+        }
+
+        float scale = Math.Min(usual, Math.Min((box.Size.Y + spare) / (high + 8), (box.Size.X + (2 * spare)) / wide));
+        Vector2 feet = new(box.GetCenter().X + (aside * scale), box.End.Y - (8 * scale));
         _still = person.Still is { } still ? (still.Texture, new Rect2(feet - (still.Feet * scale), still.Size * scale)) : null;
         _brush.Clear();
         _brush.Move(feet, scale);
         _brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
         if (_still is null)
         {
-            _figures.Draw(look, new FigurePose { Facing = isLong ? LongFacing : Facing, Shoots = look.Shot != WeaponShape.None }, Vector2.Zero, person.Cloth);
+            _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
         }
     }
 }

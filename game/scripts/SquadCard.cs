@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
@@ -23,6 +24,7 @@ internal sealed partial class SquadCard : Button
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
     private readonly PortraitPainter _painter = new();
     private SquadState _squad;
+    private (float Left, float Right) _covered;
 
     private readonly bool _isChoice;
     private readonly bool _isLarge;
@@ -54,6 +56,23 @@ internal sealed partial class SquadCard : Button
     /// <summary>How much larger everything on it is than on a card of the usual size.</summary>
     public float Scaling => IsGrowing ? Math.Max(0.8f, Math.Min(Size.X / CustomMinimumSize.X, Size.Y / CustomMinimumSize.Y)) : 1;
 
+    /// <summary>How much of its left and of its right side lies under other cards. The figure, numbers and signs stay clear of that.</summary>
+    public (float Left, float Right) Covered
+    {
+        get => _covered;
+        set
+        {
+            if (_covered != value)
+            {
+                _covered = value;
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>The part of it that can be seen, without its frame.</summary>
+    public Rect2 Clear => new Rect2(Vector2.Zero, Size).Grow(-Inset).GrowIndividual(-_covered.Left, 0, -_covered.Right, 0);
+
     /// <summary>Whether it has a picture that a content pack brought.</summary>
     public bool HasStill => _squad.Person.Still is not null;
 
@@ -70,9 +89,13 @@ internal sealed partial class SquadCard : Button
     public override void _Draw()
     {
         Rect2 inside = new Rect2(Vector2.Zero, Size).Grow(-Inset);
+        Rect2 clear = Clear;
         float scale = Scaling;
         float bars = (_squad.Mana is null ? 5 : 9) * scale;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), (_isLarge ? 0.54f : 0.4f) * scale);
+
+        // Whoever has a shield stands farther to the left, where a lord has the crown. It may lie on the helmet, but not on the face.
+        float crown = _squad.IsLord && _squad.Person.Look.Shield != ShieldShape.None ? 6 * scale : 0;
+        _painter.Paint(_squad.Person, new Rect2(clear.Position + new Vector2(0, crown), clear.Size - new Vector2(0, bars + 1 + crown)), (_isLarge ? 0.54f : 0.4f) * scale);
         _painter.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
@@ -83,7 +106,7 @@ internal sealed partial class SquadCard : Button
         if (_squad.Health <= 0)
         {
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.45f));
-            Vector2 middle = inside.GetCenter() - new Vector2(0, bars / 2);
+            Vector2 middle = clear.GetCenter() - new Vector2(0, bars / 2);
             foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6 * scale), (new Color("d8523f"), 3 * scale)])
             {
                 DrawLine(middle - (new Vector2(10, 10) * scale), middle + (new Vector2(10, 10) * scale), color, width, antialiased: true);
@@ -99,19 +122,19 @@ internal sealed partial class SquadCard : Button
 
         if (_squad.Figures > 0)
         {
-            Write($"{_squad.Figures}", new Vector2(inside.Position.X, inside.End.Y - bars - (4 * scale)), HorizontalAlignment.Left, Colors.White, scale);
+            Write($"{_squad.Figures}", new Vector2(clear.Position.X, clear.End.Y - bars - (4 * scale)), HorizontalAlignment.Left, Colors.White, scale);
         }
 
         if (_squad.Level > 1)
         {
-            Write($"{_squad.Level}", new Vector2(inside.Position.X, inside.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
+            Write($"{_squad.Level}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
         }
 
         if (_squad.IsLord)
         {
             // On a narrow card a crown of the usual size would hide the face.
             scale *= _isLarge ? 1 : 0.74f;
-            Vector2 foot = inside.Position + (new Vector2(9, 11) * scale);
+            Vector2 foot = clear.Position + (new Vector2(9, 11) * scale);
             DrawColoredPolygon([.. Crown.Select(point => foot + (point * 1.22f * scale))], Colors.Black);
             DrawColoredPolygon([.. Crown.Select(point => foot + ((new Vector2(0, -1) + point) * scale))], Gold);
         }
@@ -129,7 +152,7 @@ internal sealed partial class SquadCard : Button
     private void Write(string text, Vector2 at, HorizontalAlignment side, Color color, float scale)
     {
         Font font = GetThemeDefaultFont();
-        float width = Size.X - (2 * Inset);
+        float width = Clear.Size.X;
         int size = Mathf.RoundToInt(FontSize * scale);
         DrawStringOutline(font, at, text, side, width, size, 5, Colors.Black);
         DrawString(font, at, text, side, width, size, color);

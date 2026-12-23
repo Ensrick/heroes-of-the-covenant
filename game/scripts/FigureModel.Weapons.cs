@@ -51,7 +51,11 @@ internal sealed partial class FigureModel
         (Vector3 Hand, Vector3 Along) rest = weapon switch
         {
             WeaponShape.Spear when isGreat => (new Vector3(0.18f, 0.21f, 0.78f), new Vector3(0.05f, 0, 1)),
-            _ when isGreat => (new Vector3(0.17f, 0.2f, 0.86f), new Vector3(0.1f, 0.2f, 0.975f)),
+
+            // It leans to the left, away from the crown on a card and from the flag on the map. A broad head stands beside the face
+            // and above it, and never in front of it.
+            WeaponShape.Axe or WeaponShape.Mace or WeaponShape.Hammer when isGreat => (new Vector3(0.18f, -0.06f, 0.82f), new Vector3(0.02f, -0.34f, 0.94f)),
+            _ when isGreat => (new Vector3(0.18f, -0.06f, 0.86f), new Vector3(0.06f, -0.2f, 0.975f)),
             WeaponShape.Spear or WeaponShape.Staff => (new Vector3(0.16f, 0.25f, 0.85f), new Vector3(0.08f, 0, 1)),
             WeaponShape.Lance => (new Vector3(0.18f, 0.25f, 0.8f), new Vector3(0.3f, 0.05f, 0.95f)),
             WeaponShape.Bow => (new Vector3(0.05f, 0.25f, 0.72f), Vector3.Right),
@@ -126,8 +130,8 @@ internal sealed partial class FigureModel
                 Part(top, () => Add(new Color("8fd0ff").Lightened(0.5f * _pose.Cast), 12, Body(top, 0.075f + (0.05f * _pose.Cast))));
                 break;
             case WeaponShape.Axe:
-                Haft(isGreat ? -0.34f : -0.2f, isGreat ? 0.98f : 0.64f, 0.026f);
-                AxeHead(isGreat ? 0.8f : 0.5f, isGreat ? 1.35f : 1, hasTwoEdges: isGreat);
+                Haft(isGreat ? -0.34f : -0.2f, isGreat ? 1 : 0.64f, 0.026f);
+                AxeHead(isGreat ? 0.82f : 0.5f, isGreat ? 1.35f : 1, hasTwoEdges: isGreat);
                 break;
             case WeaponShape.ThrowingAxe:
                 Haft(-0.12f, 0.36f, 0.022f);

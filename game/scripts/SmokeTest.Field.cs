@@ -154,10 +154,12 @@ internal sealed partial class SmokeTest
         foreach (BattleCards side in (BattleCards[])[main.Cards.Ours, main.Cards.Theirs])
         {
             Rect2[] cards = [.. side.Cards.Select(card => card.Box)];
+            Rect2[] signs = [.. side.Signs];
             Check(cards.All(card => card.Size.Y >= 48 && main.GetViewport().GetVisibleRect().Encloses(card)), $"the cards are large enough to be read, not {cards[0].Size}");
             for (int number = 0; number < cards.Length; number++)
             {
                 Check(cards.Skip(number + 1).All(other => cards[number].Intersection(other).Area <= cards[number].Area * 0.36f), $"no card hides much of the one at {cards[number]}");
+                Check(signs[number].Size.X >= 24 && !cards.Skip(number + 1).Any(other => signs[number].Intersects(other)), $"no card hides the numbers and signs of the one at {cards[number]}");
             }
         }
 

@@ -377,6 +377,7 @@ and maps carry their own format versions.
 - One sees in battle, on the cards and before a game what everybody carries. Shields have the shape of the culture, and
   whoever fights with both hands has a great weapon that rises above the heads. Dwarves fight with axes, shoot with
   crossbows and throw small axes, and elves have pointed ears and long fair hair. Lords and heroes carry what their
-  infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like.
+  infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like. Cards
+  that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
   each weapon.
