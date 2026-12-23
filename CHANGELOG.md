@@ -193,6 +193,9 @@ and maps carry their own format versions.
   and after a defeat. Until now they drew lots from the first turn on, and much of their gold went into guilds while
   their army was small. Once their own branch stands, they look for creatures more often.
 - On the easy level, places pay a rival 40% of what they pay you, no longer 70%.
+- Riders of medieval Europeans have 4 more armour instead of 6, so that heavy infantry has the most in every faction.
+- Light infantry has 4% less health and does 3% less damage. It was worth more than it costs, above all with shields.
+  The spell Shield costs 65 mana instead of 70.
 - With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
@@ -398,3 +401,13 @@ and maps carry their own format versions.
 - A report measures how far simple ways to lead a battle by hand get against the computer.
 - When you attack and then only wait, a line over the field warns you before the battle ends undecided, and the window
   after it says why nobody has won.
+- Whoever puts a faction together chooses how its infantry fights. Shields give 20 more armour, and blows do 15% less
+  damage. With both hands it hits harder. The window before a game says so, the explanation of every squad tells what it
+  carries, and maps, saves and the editor keep the choice. Order has shields, and Chaos fights with both hands.
+- One sees in battle, on the cards and before a game what everybody carries. Shields have the shape of the culture, and
+  whoever fights with both hands has a great weapon that rises above the heads. Dwarves fight with axes, shoot with
+  crossbows and throw small axes, and elves have pointed ears and long fair hair. Lords and heroes carry what their
+  infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like. Cards
+  that lie on each other in battle still show every weapon and shield.
+- Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
+  each weapon.

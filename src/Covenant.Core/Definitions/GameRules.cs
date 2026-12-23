@@ -73,6 +73,9 @@ public sealed record GameRules
 
     public required TravellerRules Travellers { get; init; }
 
+    /// <summary>In a pack that says nothing about it, everybody fights as the unit files say.</summary>
+    public EquipmentRules Equipment { get; init; } = new();
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }

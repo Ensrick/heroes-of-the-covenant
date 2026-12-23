@@ -229,13 +229,17 @@ public class SpellTests
         Assert.Equal(SquadOrder.Cast(0, OtherFoe), battle.Squads[Caster].Order);
     }
 
-    /// <summary>Archers shoot from behind while the crowd before them is being hit. The caster is too slow to get into the fight.</summary>
+    /// <summary>
+    /// Archers shoot from behind while the crowd before them is being hit. The caster is too slow to get into the fight. Harder
+    /// blows are of no use to the archers.
+    /// </summary>
     [Theory]
-    [InlineData(0, 100, 2)]
-    [InlineData(10_000, 0, 1)]
-    public void The_computer_shields_whoever_is_being_hit_and_strengthens_whoever_hits(int attack, int armour, int expected)
+    [InlineData(0, 100, 0, 2)]
+    [InlineData(10_000, 0, 0, 1)]
+    [InlineData(0, 0, 10_000, 2)]
+    public void The_computer_shields_whoever_is_being_hit_and_strengthens_whoever_hits(int attack, int armour, int blows, int expected)
     {
-        SpellDef blessing = Spell("blessing") with { Target = SpellTarget.Friend, DurationMs = 20_000, Change = new SquadChange(Attack: attack, Armour: armour) };
+        SpellDef blessing = Spell("blessing") with { Target = SpellTarget.Friend, DurationMs = 20_000, Change = new SquadChange(Attack: attack, Armour: armour, Blows: blows) };
         Battle battle = new(
             Rules,
             BattleTests.Open(),

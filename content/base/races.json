@@ -2,6 +2,7 @@
   {
     "id": "base:human",
     "name": "Human",
+    "weapons": { "blows": [["sword"], ["spear"], ["axe"], ["mace", "hammer"]], "shot": "bow", "throw": "javelin" },
     "deeper": [
       { "speed": 100, "attack": 100, "interval": -100, "range": 100 },
       { "speed": 200, "attack": 200, "interval": -200, "range": 200 }
@@ -19,8 +20,12 @@
       "range": 12000,
       "accuracy": 11000,
       "size": 10700,
-      "girth": 8800
+      "girth": 8800,
+      "hair": "d9bd72",
+      "ears": true,
+      "longHair": true
     },
+    "weapons": { "blows": [["sword"], ["spear"]], "shot": "bow", "throw": "javelin" },
     "deeper": [
       { "interval": -200, "range": 300 },
       { "interval": -400, "range": 600 }
@@ -39,8 +44,10 @@
       "accuracy": 9000,
       "size": 7800,
       "girth": 12500,
-      "beard": true
+      "beard": true,
+      "hair": "9c4f24"
     },
+    "weapons": { "blows": [["axe"], ["hammer", "mace"]], "shot": "crossbow", "throw": "throwingAxe" },
     "deeper": [
       { "attack": 200 },
       { "attack": 400 }

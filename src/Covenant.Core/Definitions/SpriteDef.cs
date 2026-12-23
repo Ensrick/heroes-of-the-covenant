@@ -50,7 +50,13 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Scale">How many pixels there are to a point of the view. A tile of the battlefield is 96 points wide and 48 high.</param>
 /// <param name="Dyed">Whether everything that is clearly blue takes the colour of the side.</param>
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
-public sealed record SpriteDef(string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null);
+/// <param name="Grip">Whether they are for those with a shield or for those who fight with both hands. Null for both.</param>
+/// <param name="Weapon">What those fight with hand to hand whom they show. Null for any weapon.</param>
+public sealed record SpriteDef(
+    string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
+
+/// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
+public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
 
 /// <summary>The pictures that show somebody.</summary>
 /// <param name="Width">How much wider than in the pictures they are, in basis points. Whoever has pictures of their own is exactly like them.</param>

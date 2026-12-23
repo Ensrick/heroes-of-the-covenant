@@ -22,9 +22,10 @@ public sealed class CustomsTests : IDisposable
 
     private static readonly GameContent Open = ContentLoader.Load(Folders.BaseContent);
 
-    /// <summary>The open set, but one culture and one race have the numbers above, and all others have none.</summary>
+    /// <summary>The open set, but one culture and one race have the numbers above, and all others have none. A shield changes nothing either.</summary>
     private static readonly GameContent Content = Open with
     {
+        Rules = Open.Rules with { Equipment = new EquipmentRules() },
         Cultures = Open.Cultures.Values.Select(culture => culture with { Customs = culture.Id == "base:celtic" ? [new CustomDef(Fierce), new CustomDef(Armoured, UnitRole.Cavalry)] : null })
             .ToFrozenDictionary(culture => culture.Id),
         Races = Open.Races.Values.Select(race => race with { Deeper = race.Id == "base:elf" ? [Twice, Thrice] : null }).ToFrozenDictionary(race => race.Id),

@@ -90,6 +90,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// </param>
 /// <param name="Mercenary">Whether it travels the world in bands of mercenaries, whom every player can hire, whatever faction they follow.</param>
 /// <param name="Look">How it is drawn until it has art. Null for something that fits its role.</param>
+/// <param name="Arms">What it can do with weapons. Null for everybody who only has what belongs to them.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -120,12 +121,18 @@ public sealed record UnitDef(
     bool TakesFollower = true,
     int Defence = 0,
     bool Mercenary = false,
-    LookDef? Look = null)
+    LookDef? Look = null,
+    ArmsDef? Arms = null)
 {
     public const int MaximumFigures = 8;
 
     /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
     public string? Race { get; internal init; }
+
+    /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
+    /// <param name="owner">Null for nobody.</param>
+    /// <returns>Null for everybody who has no choice.</returns>
+    public Grip? GripFor(FactionDef? owner) => Arms is { Hands: true } ? owner?.Grip ?? Grip.Shield : null;
 
     /// <summary>Whether a faction can recruit it at all.</summary>
     public bool IsFor(FactionDef faction) => Race is not null ? faction.Races.Contains(Race) : Follows?.Any(allegiance => allegiance.Fits(faction)) == true;

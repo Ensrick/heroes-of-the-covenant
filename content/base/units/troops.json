@@ -7,10 +7,10 @@
     "price": 110,
     "needs": { "food": 4, "drink": 4, "armaments": 2 },
     "figures": 6,
-    "health": 1200,
+    "health": 1150,
     "armour": 5,
     "melee": {
-      "attack": 72,
+      "attack": 70,
       "intervalMs": 1150,
       "reach": 700,
       "accuracy": 9000
@@ -25,6 +25,7 @@
       "cavalry"
     ],
     "look": { "weapon": "spear", "shield": "round", "helmet": true },
+    "arms": { "hands": true },
     "glyph": "Li",
     "conventional": true
   },
@@ -57,7 +58,8 @@
     "mass": 75,
     "march": 650,
     "strongAgainst": [],
-    "look": { "weapon": "dagger", "shot": "javelin", "shield": "round" },
+    "look": { "weapon": "sword", "shot": "javelin", "shield": "round" },
+    "arms": { "hands": true, "never": ["spear"] },
     "glyph": "Sk",
     "conventional": true
   },
@@ -87,6 +89,7 @@
       "infantry"
     ],
     "look": { "weapon": "sword", "shield": "tall", "girth": 11000, "helmet": true, "armoured": true },
+    "arms": { "hands": true, "never": ["spear"] },
     "glyph": "Hi",
     "conventional": true
   },

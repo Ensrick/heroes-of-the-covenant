@@ -128,7 +128,7 @@ public sealed class BattleSquad
     /// <summary>What keeps each of its figures on its feet. See <see cref="Combat.Poise"/>.</summary>
     public long Poise { get; }
 
-    public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack);
+    public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack + change.Blows);
 
     /// <summary>How much of what is harmful about a spell of this element the squad is spared, in basis points. Below 0 it suffers more.</summary>
     public int ResistanceTo(string element) => _resistance.GetValueOrDefault(element);
@@ -249,7 +249,7 @@ public sealed class BattleSquad
 
     /// <summary>
     /// What one more change would do to the squad as it is now, with all limits: armour in points, and everything else in basis
-    /// points of what it is at the moment.
+    /// points of what it is at the moment. Blows get what is said about them on top of the attack.
     /// </summary>
     public SquadChange EffectOf(SquadChange change)
     {
@@ -259,7 +259,8 @@ public sealed class BattleSquad
             Relative(other => other.Attack),
             armour - Armour,
             Relative(other => other.Interval),
-            Relative(other => other.Range));
+            Relative(other => other.Range),
+            Relative(other => other.Attack + other.Blows) - Relative(other => other.Attack));
 
         int Relative(Func<SquadChange, int> part)
         {
