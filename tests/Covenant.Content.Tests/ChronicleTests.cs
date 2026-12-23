@@ -13,6 +13,9 @@ public sealed class ChronicleTests : IDisposable
     private const string Infantry = "base:heavy-infantry";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    /// <summary>Whoever finds weapons and armour in a lair reads of that, too, see <see cref="SetTests"/>. Here it is about the battles there.</summary>
+    private static readonly GameContent WithoutSets = Content with { Rules = Content.Rules with { Equipment = Content.Rules.Equipment with { Sets = [] } } };
     private static readonly GridPoint East = new(10, 4);
 
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-chronicle-").FullName;
@@ -248,7 +251,8 @@ public sealed class ChronicleTests : IDisposable
         // One camp after the other, each with more goblins than the last one.
         MapSite[] camps = [.. Enumerable.Range(0, 7).Select(camp => new MapSite($"camp{camp}", "base:goblin-camp", "Camp", 6 + (2 * camp), 4, 0, [.. Enumerable.Repeat(new SquadSpec(Goblin), camp + 1)]))];
         MapFile map = CampaignTests.Map(camps);
-        Campaign campaign = CampaignTests.Start(map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec(Infantry, 8), 8)] }, map.Starts[1]] });
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec(Infantry, 8), 8)] }, map.Starts[1]] })
+            .StartCampaign(WithoutSets, seed: 1, humanStart: 0);
         foreach (MapSite camp in camps)
         {
             campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 100_000);
@@ -335,7 +339,7 @@ public sealed class ChronicleTests : IDisposable
     public void A_saved_game_keeps_its_story_and_one_from_before_begins_a_new_one()
     {
         MapFile map = CampaignTests.Map(new MapSite("camp", "base:goblin-camp", "Camp", 8, 4, 0, [new SquadSpec(Goblin)]));
-        Campaign campaign = CampaignTests.Start(map);
+        Campaign campaign = map.StartCampaign(WithoutSets, seed: 1, humanStart: 0);
         Attack(campaign, new GridPoint(8, 4));
         CampaignTests.PlayRound(campaign);
         string file = Path.Combine(_folder, "game.save.json");
