@@ -29,6 +29,23 @@ public partial class Main
     /// <summary>Esc leaves a town, so there the button does not promise that it opens the menu.</summary>
     private void RefreshMenuButton() => _menuButton.Text = _townScreen.Town is null ? "Menu (Esc)" : "Menu";
 
+    /// <summary>
+    /// The list, the small map and the panel of the army are away as long as the open window. Nobody can use them behind it, and
+    /// they would cover what it is about, or lie half below it.
+    /// </summary>
+    private void MakeRoomForTheWindow()
+    {
+        Show(areAway: true);
+        _dialog.PutBackAfterwards(() => Show(areAway: false));
+
+        void Show(bool areAway)
+        {
+            _overview.Visible = !areAway;
+            _worldBar.Visible = !areAway;
+            _turnList.IsAway = areAway;
+        }
+    }
+
     /// <summary>Who attacks whom, and where. In the open the place has no name.</summary>
     private string TitleOf(int attacker, Site? place)
     {

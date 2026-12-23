@@ -128,7 +128,16 @@ internal sealed partial class SmokeTest
         string[] words = [.. WordsInDialog()];
         Check(words[0] == title && main.Place?.Id == place?.Id, $"the window says \"{title}\", and the panel is about it, not \"{words[0]}\" and {main.Place?.Name}");
         int sides = Array.FindIndex(words, text => text.StartsWith("Your side: ", StringComparison.Ordinal));
+        CheckItCoversNothing();
         Check(sides >= 0 && sides < Array.FindIndex(words, text => text.StartsWith("Fight: you lead.", StringComparison.Ordinal)), "it says who fights before it explains the answers");
+    }
+
+    /// <summary>A window about a battle has its part of the screen for itself. Only the panel of the place and the top line show beside it.</summary>
+    private void CheckItCoversNothing()
+    {
+        Rect2 window = main.Dialog.Panel.GetGlobalRect();
+        Rect2[] others = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
+        Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(window.Intersects), $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>

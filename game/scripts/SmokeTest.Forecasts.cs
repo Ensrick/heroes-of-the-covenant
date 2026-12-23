@@ -155,6 +155,7 @@ internal sealed partial class SmokeTest
         string brought = BattleNews.Brings(session.View, target);
         await Choose("Automatic");
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-lost");
+        CheckItCoversNothing();
         string[] words = [.. WordsInDialog()];
         Check(words.Any(text => text.StartsWith($"{target.Name} is lost. It brought you {brought}.\n", StringComparison.Ordinal)), $"the window after a battle says first what was lost, not \"{string.Join(" | ", words)}\"");
         Check(words.Any(text => text.Contains($"Fled from {target.Name}: ", StringComparison.Ordinal)), $"and what became of the followers, not \"{string.Join(" | ", words)}\"");

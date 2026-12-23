@@ -633,13 +633,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
+        CheckItCoversNothing();
         await Press(Key.Space);
         Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
-        await Choose("End turn (Space)");
+        await Choose("Menu (Esc)");
         state = main.Session!.Truth.State;
-        Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
+        Check(main.Dialog.Visible && CardsInDialog() == fighters && state.Turn == turn, "an open message blocks the buttons behind it");
         await Press(Key.Enter);
         Check(main.IsPlayersTurn && state.Turn == turn, "Enter closes the message without ending the turn");
+        Check(ButtonNamed("End turn (Space)").IsVisibleInTree() && main.TurnList.Visible && main.Overview.Visible, "and the panels are back that have made room for it");
         Check(state.Pending is null && state.BattleCount > 0, "the battle was written back");
         await SaveAndLoad();
     }
@@ -2184,6 +2186,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.CurrentBattle is null);
         Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
         await Photograph("large-result");
+        CheckItCoversNothing();
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>

@@ -26,7 +26,7 @@ public partial class Main
     /// <summary>It is only of use while the player can do something about it.</summary>
     private void RefreshTurnList()
     {
-        bool isOpen = _worldBar.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
+        bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
         _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. orders, .. Goals()] : []);
 

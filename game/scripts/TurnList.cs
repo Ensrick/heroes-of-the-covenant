@@ -65,6 +65,7 @@ internal sealed partial class TurnList : PanelContainer
     private IReadOnlyList<TurnRow> _rows = [];
     private bool _isOpen;
     private bool _showsAll;
+    private bool _isAway;
     private Rect2 _area;
 
     public TurnList()
@@ -87,6 +88,21 @@ internal sealed partial class TurnList : PanelContainer
 
     /// <summary>The part of the screen that no other panel needs.</summary>
     public required Func<Rect2> FreeArea { get; init; }
+
+    /// <summary>Whether it makes room for something else. Afterwards it is as it was, folded or not.</summary>
+    public bool IsAway
+    {
+        get => _isAway;
+        set
+        {
+            _isAway = value;
+            if (_rows.Count > 0)
+            {
+                _area = FreeArea();
+                Fill();
+            }
+        }
+    }
 
     /// <summary>What there is to read right now, also what does not fit or is folded away.</summary>
     internal IReadOnlyList<TurnRow> Rows => _rows;
@@ -164,7 +180,7 @@ internal sealed partial class TurnList : PanelContainer
         ResetSize();
         Position = _area.Position;
         Vector2 size = GetCombinedMinimumSize();
-        Visible = size.X <= _area.Size.X && size.Y <= _area.Size.Y;
+        Visible = !_isAway && size.X <= _area.Size.X && size.Y <= _area.Size.Y;
     }
 
     private static int HeightOf(TurnRow row) => RowHeight + (row.Detail.Length > 0 ? DetailHeight : 0);

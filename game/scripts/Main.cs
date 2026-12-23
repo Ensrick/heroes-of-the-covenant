@@ -692,11 +692,17 @@ public partial class Main : Node
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
-    private void KeepInView(GridPoint place)
+    /// <param name="isBattle">Then everything makes room that nobody can use meanwhile. The panel of the place stays, at the left.</param>
+    private void KeepInView(GridPoint place, bool isBattle = false)
     {
+        if (isBattle)
+        {
+            MakeRoomForTheWindow();
+        }
+
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float across = _world.ToScreen(place).X;
-        _dialog.StandAside(isOnTheLeft: across > screen.X * 0.55f && across < screen.X, beside =>
+        _dialog.StandAside(isOnTheLeft: !isBattle && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>
         {
             Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
             float top = _topBar.Size.Y;
@@ -1566,7 +1572,7 @@ public partial class Main : Node
             ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
-        KeepInView(battle.Target);
+        KeepInView(battle.Target, isBattle: true);
     }
 
     /// <summary>Whether the player can order a retreat in the battle that waits, and what becomes of whoever follows it.</summary>
@@ -1779,9 +1785,9 @@ public partial class Main : Node
 
         // Whoever is freed comes first, because nobody expects them.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
-        _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
+        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
         NoteCaptives(result);
-        KeepInView(battle.Target);
+        KeepInView(battle.Target, isBattle: true);
 
         static string Joined(string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
     }
@@ -2631,7 +2637,7 @@ public partial class Main : Node
 
     private void RefreshPlace()
     {
-        _placeBar.Visible = Place is not null && _worldBar.Visible;
+        _placeBar.Visible = Place is not null && _world.Visible;
         if (Place is not { } site)
         {
             return;
