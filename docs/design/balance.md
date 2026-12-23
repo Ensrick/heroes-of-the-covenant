@@ -202,19 +202,20 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-9,051 battles:
+9,297 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 8,243 | 99.7% | 0.3% | 88%, 87% | 8.2, 8.2 |
-| probably a victory | 127 | 79% | 21% | 37%, 33% | 5.3, 4.5 |
-| it can go either way | 107 | 40% | 60% | 22%, 22% | 3.3, 3.1 |
-| probably a defeat | 94 | 18% | 82% | 15%, 20% | 2.6, 3.2 |
-| a defeat | 480 | 1.4% | 98.6% | 31%, 30% | 3.5, 3.3 |
+| a victory | 8,196 | 98.3% | 1.7% | 81%, 79% | 7.7, 7.6 |
+| probably a victory | 186 | 63% | 37% | 31%, 28% | 3.9, 3.5 |
+| it can go either way | 147 | 47% | 53% | 20%, 20% | 3.2, 3.2 |
+| probably a defeat | 144 | 18% | 82% | 13%, 19% | 1.9, 2.6 |
+| a defeat | 624 | 1.0% | 99.0% | 31%, 32% | 2.9, 2.9 |
 
-- They are least sure of armies of rivals, whose spells the player does not know: 3.8% of the victories that they expect
-  there are lost.
-- The lord falls in 0.2% of the battles that they expect to win.
+- They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
+  player saw them: 12% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
+  place that its guards are probably stronger now, and an army stops when it sees that they are.
+- The lord falls in 0.7% of the battles that they expect to win, and in less than 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
@@ -222,17 +223,17 @@ strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|
-| up to 66% | 100% | 79 to 96% |
-| 66 to 80% | 98% | 65% |
-| 80 to 95% | 83% | 50% |
-| 95 to 110% | 50% | 41% |
-| 110 to 150% | 22% | 37% |
-| more | 7% | 40% |
+| up to 66% | 99.5 to 100% | 73 to 95% |
+| 66 to 80% | 97% | 63% |
+| 80 to 95% | 79% | 50% |
+| 95 to 110% | 55% | 38% |
+| 110 to 150% | 24% | 35% |
+| more | 3% | 38% |
 
-It takes about a tenth of a second for each place. In a world of 16 players an army on turn 40 knows of 59 places with
-somebody to fight, and all of them take 6.7 seconds on one thread. The game uses up to four in the background and begins
-with what the mouse points at, and asking takes the game itself 2 to 4 thousandths of a second. On the first turn there
-are 8 places, and 0.3 seconds.
+It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an army on turn 40 knows of 31 places with somebody to fight,
+and all of them take 6.1 seconds on one thread. The game uses up to four in the background and begins with what the mouse
+points at, and asking takes the game itself up to 7 thousandths of a second. On the first turn there are 10 places, and
+0.5 seconds.
 
 ## What a retreat saves
 

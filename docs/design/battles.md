@@ -378,9 +378,10 @@ automatic battles, and the prices that they measure, stay as they were.
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
   everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts and peoples.
-- They know what the player knows, and no more. Guards are those that the player saw last, and spells that a rival has
-  learned somewhere out of sight are missing. Their battlefields and dice are not those of the real battle, so nobody
-  can find out beforehand how that one goes.
+- They know what the player knows, and no more. Guards are those that the player saw last, even if they have
+  [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
+  sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how
+  that one goes.
 - If a side wins all nine battles, they expect a victory. If it wins seven or eight, they expect one "probably", and the
   same goes for defeats. Everything between that can go either way.
 - Behind it stands what the end that came most often costs: how many squads are lost, or how many get away. If the lord
