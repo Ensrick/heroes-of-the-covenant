@@ -82,9 +82,13 @@ public sealed record ChronicleBattle(bool IsAttack, bool? IsWon, ArmyForce Ours,
 /// <param name="IsAgain">Whether the player had the town and lost it before, or saw before how others took it.</param>
 /// <param name="IsOurDeed">Whether the player brought it about.</param>
 /// <param name="Craft">How well the weapons and armour were made that somebody found, see <see cref="Kit.Craft"/>.</param>
+/// <param name="Ids">
+/// Ids of creatures who joined. The content can give them another name later, and they are still the same. Null for everybody
+/// else, and in saves from before.
+/// </param>
 public sealed record ChronicleEntry(
     int Turn, ChronicleKind Kind, IReadOnlyList<ChroniclePlace>? Places = null, int Who = Player.Nobody, IReadOnlyList<string>? Units = null, ChronicleBattle? Battle = null,
-    bool IsFirstTown = false, bool IsAgain = false, bool IsOurDeed = false, int Craft = 0)
+    bool IsFirstTown = false, bool IsAgain = false, bool IsOurDeed = false, int Craft = 0, IReadOnlyList<string>? Ids = null)
 {
     /// <summary>Whether it holds everything that a story of its kind needs. A save from strangers may lack something.</summary>
     public bool IsWhole => Places is not { Count: 0 } && Kind switch
@@ -95,6 +99,9 @@ public sealed record ChronicleEntry(
         ChronicleKind.LordFell or ChronicleKind.RivalLordFell or ChronicleKind.RivalOut => true,
         _ => Places is not null,
     };
+
+    /// <summary>Whether it tells that this unit joined.</summary>
+    internal bool IsAbout(UnitDef unit) => Ids?.Contains(unit.Id) ?? Units?.Contains(unit.Name) == true;
 }
 
 /// <summary>
@@ -241,7 +248,7 @@ public sealed class Chronicle
                 hash.Add((place.IsPlain ? 1 : 0) + (place.IsNear ? 2 : 0) + (place.IsHome ? 4 : 0));
             }
 
-            foreach (string unit in entry.Units ?? [])
+            foreach (string unit in (entry.Units ?? []).Concat(entry.Ids ?? []))
             {
                 hash.Add(unit);
             }

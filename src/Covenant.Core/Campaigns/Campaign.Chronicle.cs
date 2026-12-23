@@ -115,7 +115,7 @@ public sealed partial class Campaign
 
                 case CaptiveFreed freed when freed.Player == player:
                     Site lair = State.Sites.Single(site => site.Id == freed.Site);
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [Content.Units[freed.Unit].Name]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [Content.Units[freed.Unit].Name], Ids: [freed.Unit]));
                     break;
 
                 case SetFound found when found.Player == player:
@@ -176,9 +176,9 @@ public sealed partial class Campaign
         {
             chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.FirstHero, where, Units: [unit.Name]));
         }
-        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind is ChronicleKind.CreaturesCalled or ChronicleKind.CaptiveFreed && entry.Units!.Contains(unit.Name)))
+        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind is ChronicleKind.CreaturesCalled or ChronicleKind.CaptiveFreed && entry.IsAbout(unit)))
         {
-            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CreaturesCalled, where, Units: [unit.Name]));
+            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CreaturesCalled, where, Units: [unit.Name], Ids: [unit.Id]));
         }
     }
 

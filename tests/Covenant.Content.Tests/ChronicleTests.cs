@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json.Nodes;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -229,6 +230,35 @@ public sealed class ChronicleTests : IDisposable
 
         Assert.Equal([ChronicleKind.CreaturesCalled, ChronicleKind.FirstHero], KindsIn(Of(campaign)));
         Assert.Equal([creature.Name, hero.Name], Of(campaign).Entries.Select(entry => Assert.Single(entry.Units!)));
+    }
+
+    /// <summary>A pack can call creatures by another name while a game runs. That does not make them others. Saves from before only have the name.</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void Creatures_with_a_new_name_are_not_told_of_as_the_first_again(bool hasIds, int expected)
+    {
+        (Campaign campaign, Site capital) = WithCapital();
+        capital.Buildings.AddRange(Content.Buildings.Keys.Except(capital.Buildings).Order(StringComparer.Ordinal));
+        UnitDef creature = campaign.RecruitableTroops(capital).First(unit => !unit.TakesFollower);
+        Recruit(campaign);
+        ChronicleEntry told = Assert.Single(Of(campaign).Entries);
+        Assert.Equal((creature.Name, creature.Id), (Assert.Single(told.Units!), Assert.Single(told.Ids!)));
+        Of(campaign).Entries[0] = hasIds ? told : told with { Ids = null };
+        Recruit(campaign);
+        Assert.Single(Of(campaign).Entries);
+
+        GameContent renamed = Content with { Units = Content.Units.Values.Select(unit => unit.Id == creature.Id ? unit with { Name = "Reed Beast" } : unit).ToFrozenDictionary(unit => unit.Id) };
+        Campaign later = new(renamed, campaign.Map, campaign.State);
+        Recruit(later);
+        Assert.Equal(expected, Of(later).Entries.Count);
+        Assert.Equal(creature.Name, Assert.Single(Of(later).Entries[0].Units!));
+
+        void Recruit(Campaign game)
+        {
+            (capital.Recruited, capital.Followers) = (0, 50);
+            Assert.True(game.Execute(new RecruitSquad(capital.Id, creature.Id)).IsDone);
+        }
     }
 
     /// <summary>It is a town by then, but the story is about the village.</summary>
