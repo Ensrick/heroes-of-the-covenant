@@ -7,6 +7,9 @@ namespace Covenant.Game;
 /// <summary>Armies have no largest size, and the player says in which order the squads stand.</summary>
 internal sealed partial class SmokeTest
 {
+    /// <summary>Where the mouse holds a card.</summary>
+    private Vector2 _held;
+
     /// <summary>Everything that shows an army works with one squad and with a hundred, and hides no more of the map for them.</summary>
     /// <param name="size">Put before the names of the pictures.</param>
     private async Task LeadLargeArmies(string size)
@@ -39,6 +42,7 @@ internal sealed partial class SmokeTest
         await ArrangeByClicks(session);
         await LeaveManyBehind(session);
         await FightWithMany(size, squads: 30);
+        await FightWithMany(size, squads: 100);
     }
 
     /// <summary>A card that is dragged takes the place of the one on which it is dropped, and the others make room at once.</summary>
@@ -191,18 +195,21 @@ internal sealed partial class SmokeTest
     /// <summary>The middle of a card in the panel of the army.</summary>
     private Vector2 CardOf(int number) => main.Squads.ElementAt(number).GetGlobalRect().GetCenter();
 
-    private Task Hold(Vector2 at)
+    private async Task Hold(Vector2 at)
     {
         Check(main.ArmyCards.GetGlobalRect().HasPoint(at), "only what is in sight can be held");
-        return Click(at, release: false);
+        await Click(at, release: false);
+        _held = at;
     }
 
     /// <summary>On the way there the mouse is somewhere else, too.</summary>
     private async Task DragTo(Vector2 at)
     {
-        foreach (Vector2 aside in (Vector2[])[new(-14, 0), new(-6, 0), Vector2.Zero])
+        for (int step = 1; step <= 4; step++)
         {
-            await MoveMouse(at + aside, by: new Vector2(8, 0), MouseButtonMask.Left);
+            Vector2 next = _held.Lerp(at, step / 4f);
+            await MoveMouse(next, by: next - _held, MouseButtonMask.Left);
+            _held = next;
         }
     }
 
