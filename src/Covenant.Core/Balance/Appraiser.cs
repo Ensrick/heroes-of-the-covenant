@@ -90,7 +90,8 @@ public static class Appraiser
     /// </summary>
     /// <param name="types">The conventional types to choose from, in the version of the race without traits.</param>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed)
+    /// <param name="kit">What every squad has found, or null for the usual things.</param>
+    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed, Kit? kit = null)
     {
         long margin = 0;
         for (int number = 0; number < battles / 2; number++)
@@ -103,7 +104,7 @@ public static class Appraiser
 
         return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
 
-        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people)];
+        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people, kit is null ? null : content.Fit(kit, unit))];
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
