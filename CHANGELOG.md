@@ -200,6 +200,10 @@ and maps carry their own format versions.
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
+- The window before a battle says where it is and who defends the place, and the panels that you cannot use meanwhile make
+  room for it. The question before a turn ends names everything that is still open, not only the armies.
+- The list at the left tells until when mercenaries and merchants stay, and how to get a new lord when yours has fallen.
+  With large text it shows the first thing that is left to do, too.
 
 ### Added
 
@@ -418,3 +422,5 @@ and maps carry their own format versions.
   in less than a quarter of the time, and content that has been read once is not read again until the game ends.
 - When another program moves the window while the game fills the screen, all of it still shows, and going back to a
   window gives it the usual frame.
+- A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which an
+  explanation speaks.
