@@ -81,8 +81,8 @@ equal price. CI prints it for every pull request and fails unless
 
 Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
 whom somebody can recruit are within 8% of their price. The check leaves out those whom nobody recruits: outlaw archers,
-who can only be hired, are worth 9% less than their price, and restless dead 12% more. The closest to a limit are the
-heavy infantry of the elves, who are worth 346 gold and cost 315.
+who can only be hired, are worth 7% less than their price, and restless dead 10% more. The closest to a limit are wolf
+riders, who are worth 185 gold and cost 200.
 
 Prices hold for the way in which the computer leads, so they moved when it began to keep
 [its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
@@ -119,23 +119,25 @@ for last now, and is worth less for that. These were too far from their worth, o
 | | price before | worth before | worth with captains who choose | price now | worth now |
 |---|---|---|---|---|---|
 | Light cavalry | 205 | 221 | 211 | 220 | 223 |
-| Heavy infantry | 310 | 325 | 327 | 315 | 326 |
-| Wolves | 130 | 124 | 115 | 115 | 120 |
-| Goblins | 145 | 148 | 147 | 150 | 148 |
+| Heavy infantry | 310 | 325 | 327 | 315 | 314 |
+| Wolves | 130 | 124 | 115 | 115 | 121 |
+| Goblins | 145 | 148 | 147 | 150 | 149 |
 | Lions | 215 | 214 | 192 | 190 | 193 |
-| Fire hounds | 225 | 214 | 181 | 185 | 184 |
-| Wolf riders | 190 | 201 | 205 | 200 | 188 |
-| Ogres | 260 | 270 | 204 | 205 | 207 |
-| Water horses | 300 | 312 | 331 | 320 | 306 |
-| Cave trolls | 305 | 294 | 240 | 240 | 230 |
-| Marble guardians | 310 | 303 | 239 | 230 | 221 |
-| Walking trees | 350 | 370 | 253 | 220 | 215 |
-| Living armours | 305 | 293 | 284 | 295 | 273 |
-| Giants | 330 | 342 | 299 | 300 | 281 |
+| Skeletons | 200 | 188 | 187 | 190 | 196 |
+| Fire hounds | 225 | 214 | 181 | 185 | 183 |
+| Wolf riders | 190 | 201 | 205 | 200 | 185 |
+| Ogres | 260 | 270 | 204 | 205 | 211 |
+| Water horses | 300 | 312 | 331 | 320 | 298 |
+| Cave trolls | 305 | 294 | 240 | 240 | 226 |
+| Marble guardians | 310 | 303 | 239 | 230 | 217 |
+| Walking trees | 350 | 370 | 253 | 220 | 217 |
+| Living armours | 305 | 293 | 284 | 285 | 269 |
+| Giants | 330 | 342 | 299 | 300 | 282 |
 
-At 205 light cavalry beat all others of the nine. At 220 heavy cavalry beats it. Heavy infantry costs more because that of
-the elves was worth over 10% more than its price. Goblins and wolf riders changed only so that all starting armies still
-cost the same. The needs of all of them follow their price.
+At 205 light cavalry beat all others of the nine. At 220 heavy cavalry beats it. Heavy infantry costs more because that
+of the elves was worth over 10% more than its price. Goblins and wolf riders changed only so that all starting armies
+still cost the same. Skeletons were worth only 177 at 200, once squads no longer turned back and forth on their way. The
+needs of all of them follow their price.
 
 The other way would be to leave the prices of tough creatures and to make them hit harder, so that nobody can leave them
 for last. That would keep them rare and dear, but it changes what they are, so it is up to the designer.
@@ -163,9 +165,9 @@ the medieval Europeans are from the time when their riders had 6 more armour ins
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
-Since the computer keeps its line and chooses whom it fights, three picks of humans, elves and dwarves are worth 3.5%,
-3.5% and 2.5% in the 800 battles of the balance report, and Celtic, Norse and medieval European customs 2.2%, 2.1% and
-1.4%. All of that is still within the 2% that CI allows between any two of them. What follows was measured before.
+Since the computer keeps its line and chooses whom it fights, three picks of humans, elves and dwarves are worth 3.4%,
+3.1% and 3.0% in the 800 battles of the balance report, and Celtic, Norse and medieval European customs 2.3%, 2.2% and
+1.1%. All of that is still within the 2% that CI allows between any two of them. What follows was measured before.
 
 - **Cultures.** Alone Celtic and Norse customs are worth 1.8% each and medieval European ones 1.2%, in 800 battles. With
   6 more armour for riders it was 2.2%, but then heavy cavalry had more armour than heavy infantry, who should have the
@@ -223,11 +225,11 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 | | Price | Both hands | Shields |
 |---|---|---|---|
-| Light infantry | 110 | 116 | 117 |
-| Skirmishers | 150 | 145 | 152 |
-| Heavy infantry | 315 | 327 | 310 |
+| Light infantry | 110 | 116 | 118 |
+| Skirmishers | 150 | 149 | 158 |
+| Heavy infantry | 315 | 313 | 296 |
 
-- A whole army, drawn from all nine types, is 0.9% better if its infantry has shields. These numbers come from 800
+- A whole army, drawn from all nine types, is 0.7% better if its infantry has shields. These numbers come from 800
   battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
 - In whole campaigns both are even. `peoples 400` lets Order and Chaos take turns in who has shields, because nobody can
   meet their own people. Whoever has them wins 179 games and loses 185, and 36 stay open. Before the last changes of
@@ -245,9 +247,9 @@ weapons, and then armies whose health and damage are higher by just what the str
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by |
 |---|---|---|---|
-| +1 | 4.6% | 6.0% | 5.8% |
-| +2 | 9.1% | 9.5% | 9.3% |
-| +3 | 13.7% | 11.7% | 11.4% |
+| +1 | 4.6% | 6.3% | 6.3% |
+| +2 | 9.1% | 9.4% | 9.3% |
+| +3 | 13.7% | 11.5% | 11.4% |
 
 A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
 battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
@@ -293,7 +295,7 @@ the champion of one side has the mana for one spell. The margin says what that i
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
 any library, and 135, 155 and 175 gold with the library, the larger and the great one. The faith that gets the least is
-17 or 18% below the one that gets the most.
+14 to 17% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
 more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
@@ -309,11 +311,11 @@ do something else for it: Kindle, Frenzy and Swift Wind add 63%, 65% and 45% dam
 Firm gives 28 armour instead of 55, Spring Rain heals 1,450 instead of 2,400, Storm hurts by 2,000 instead of 2,450, and
 Fire Burst by 3,200 instead of 2,250. The numbers of all of them are in `content/base/spells.json`.
 
-When captains began to choose whom they fight, 28 of the 48 spells changed, and again all kept their mana. Most of what
+When captains began to choose whom they fight, 27 of the 48 spells changed, and again all kept their mana. Most of what
 slows an enemy was worth more than before, and most of what strengthens a squad or hurts one enemy was worth less. The
-report does not say why. So Bind takes 10% of the damage instead of 60%, and Mud 6 armour instead of 18. Frenzy adds 100%
-damage instead of 65%, and Stand Firm gives 46 armour instead of 28. Smite, Wild Bolt, Sky Bolt and Flame hurt by a sixth
-to a fifth more. Quake, Flood, Plague, Thorns, Tremor, Squall and Grave Hands hurt less.
+report does not say why. So Bind takes 10% of the damage instead of 60%, and Mud takes 10 armour instead of 18. Frenzy
+adds 100% damage instead of 65%, and Stand Firm gives 46 armour instead of 28. Sky Bolt, Flame and Boulder hurt by about
+an eighth more. Quake, Flood, Plague, Thorns, Tremor, Squall and Grave Hands hurt less.
 
 To stay within a few minutes, the report leaves out some things:
 
@@ -321,9 +323,8 @@ To stay within a few minutes, the report leaves out some things:
   unit. That is wrong by 2 or 3 gold.
 - One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
   levels, and two in one army are not measured.
-- The computer casts on both sides. It rarely casts some spells while it has others, above all Gust, Stand Firm and
-  Shelter, because at that moment another one does more for its mana. Alone each of them is
-  worth its mana.
+- The computer casts on both sides. It rarely casts some spells while it has others, above all Gust, Swift Wind, Squall,
+  Chill and Shelter, because at that moment another one does more for its mana. Alone each of them is worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
@@ -488,9 +489,9 @@ their magic was missing from the number:
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
 
-It takes a twentieth of a second for each place on the first turn and up to a sixth on turn 40. In a world of 16 players
-an army on turn 40 knows of 28 places with somebody to fight, and all of them take 4.4 seconds on one thread. The game
-uses up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
+It takes a twenty-fifth of a second for each place on the first turn and a seventh from turn 30 on. In a world of 16
+players an army on turn 40 knows of 44 places with somebody to fight, and all of them take 5.7 seconds on one thread. The
+game uses up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
 thousandths of a second. On the first turn there are 10 places, and 0.4 seconds.
 
 ## What a retreat saves
@@ -622,7 +623,7 @@ although they cannot catch them, in percent of the riders:
 0.3 it goes back to the one before. Changes because somebody has fallen or got away do not count.
 
 **Less predictable.** When the same two armies meet again, 60% of the squads go for the same enemy first. It was 76%.
-The three sorts of captains are about equally good: they win 66%, 64% and 65% of 7,200 battles each against the captains
+The three sorts of captains are about equally good: they win 68%, 66% and 67% of 7,200 battles each against the captains
 of before.
 
 **Time.** On a computer of GitHub a battle of 8 against 8 squads takes 34 thousandths of a second instead of 33, and a
