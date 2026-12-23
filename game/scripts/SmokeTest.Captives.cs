@@ -75,7 +75,9 @@ internal sealed partial class SmokeTest
         await Choose("Automatic");
         string who = unit.Figures == 1 ? "a captive" : "a captive squad";
         string where = isFull ? "Your army is full, so they form a new one beside it." : "They join your army.";
-        Check(SaidInDialog($"You free {who}: {unit.Name}, level 3. {where}"), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
+        string own = session.HumanArmies.Last().Squads[^1].Specialization is { } skill ? $" Specialization: {session.Content.Skills[skill].Name}." : string.Empty;
+        Check(own.Length > 0 == (unit.Role == UnitRole.Champion), $"a champion has a specialization and nobody else does, not \"{own}\"");
+        Check(SaidInDialog($"You free {who}: {unit.Name}, level 3.{own} {where}"), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(CardsInDialog() == fighters + 1, "and shows them");
         await Photograph(picture);
     }

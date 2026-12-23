@@ -263,16 +263,47 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 ## Heroes
 
-**Decided, not built yet**
+**Decided**
 
-- Endurance decides how far someone can march in a turn.
 - Heroes have secondary skills, and a specialization of their own. They help in battle or on the way. Examples are
   faster marches, better scouting, or archery.
+- Endurance decides how far someone can march in a turn. That is not built yet.
+
+**Provisional**: which skills there are, and how a hero learns them
+
+- With every new level a champion learns a skill, which you choose. Of each skill, only the best in an army counts.
+- There are six skills. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing help on the way.
+- Each has two ranks. A champion who chooses the same skill again gets its next rank.
+- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
+  they can reach its third.
+- A choice can wait as long as you like. What has been learned stays.
+- Whoever sees a champion sees their skills.
+
+| Skill | What each rank does | What it is good for |
+|---|---|---|
+| Fighting | 30% more damage and 20 more armour for the champion alone, and for each champion who knows it | small armies, and a champion who leads from the front |
+| Archery | 30% more damage of every squad that can shoot, also hand to hand | an army of bows |
+| Protection | 15 more armour for every squad that cannot shoot, champions included. It never gets above 100, and does not help against spells | light troops, and long fights |
+| Logistics | the army goes two tiles farther every turn, from the next turn on | a large realm, and slow squads |
+| Scouting | the army sees four tiles farther and finds 20% more gold in places that it takes | the first turns, while there is much to find |
+| Healing | the army heals another 20% of its health every turn, more than it does without | one fight after the other, far from home |
+
+- Different skills add up with each other and with [artifacts](#artifacts), which work the same way.
+- The specialization of a champion is drawn when they join, among the skills that the fewest champions of the same player
+  have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
+  them.
+- Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
+- The strength of an army does not count skills, just as it does not count artifacts. What the game expects of a battle
+  does count both.
+
+The skills are in `content/base/skills.json`, and how many ranks there are in `skills` of `content/base/rules.json`. How
+much each is worth is told under [Balance](balance.md#skills).
 
 **Open**
 
-- How endurance goes together with the rule that the slowest squad sets the pace.
-- Which skills there are, and how a hero learns them.
+- How endurance goes together with the rule that the slowest squad sets the pace, and with Logistics.
+- If you should see the specialization of a champion before you hire them.
+- If all six skills stay, what they are called, and if there should be more, like one for mana.
 
 ## Towns, temples, villages and gold
 
@@ -486,6 +517,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,
   that is whatever calls creatures to a temple or troops to a village, even if it belongs to another branch.
+- Its champions choose a [skill](#heroes) as soon as they can. It draws lots, and a skill has as many of them as its next
+  rank is worth to the army of that champion in gold, more or less: Archery more the more squads there can shoot, Scouting
+  more in the first twenty turns, and nothing at all what another champion in that army knows as well already.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

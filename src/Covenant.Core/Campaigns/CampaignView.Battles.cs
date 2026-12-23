@@ -27,16 +27,20 @@ public partial class CampaignView
         IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : SpellsOf(owner);
 
         // Everyone resists what the faction that they fight for resists, whoever they are.
+        IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
         IReadOnlyDictionary<string, int>? resistance = owner == Player.Nobody ? null : Content.ResistanceOf(State.Players[owner].Faction);
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            ChangesFor(squad), resistance, canFlee(squad)))];
-
-        IReadOnlyList<SquadChange> ChangesFor(Squad squad) =>
-        [
-            .. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>(),
-            .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
-            .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction),
-        ];
+            ChangesFor(squad, benefits, owner), resistance, canFlee(squad)))];
     }
+
+    /// <summary>What is different about a squad from the start to the end of a battle.</summary>
+    /// <param name="benefits">What helps those with whom it fights, see <see cref="BenefitsOf"/>.</param>
+    public IReadOnlyList<SquadChange> ChangesFor(Squad squad, IReadOnlyList<IBenefit> benefits, int owner) =>
+    [
+        .. benefits.Where(benefit => benefit.Shoots is null || benefit.Shoots == Content.Units[squad.Unit].Ranged is not null).Select(benefit => benefit.Army).OfType<SquadChange>(),
+        .. BenefitsOf([squad]).Select(benefit => benefit.Bearer).OfType<SquadChange>(),
+        .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
+        .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction),
+    ];
 }

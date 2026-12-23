@@ -1,0 +1,42 @@
+[
+  {
+    "id": "base:archery",
+    "name": "Archery",
+    "shoots": true,
+    "army": {
+      "attack": 3000
+    }
+  },
+  {
+    "id": "base:fighting",
+    "name": "Fighting",
+    "bearer": {
+      "attack": 3000,
+      "armour": 20
+    }
+  },
+  {
+    "id": "base:healing",
+    "name": "Healing",
+    "healing": 2000
+  },
+  {
+    "id": "base:logistics",
+    "name": "Logistics",
+    "march": 100
+  },
+  {
+    "id": "base:protection",
+    "name": "Protection",
+    "shoots": false,
+    "army": {
+      "armour": 15
+    }
+  },
+  {
+    "id": "base:scouting",
+    "name": "Scouting",
+    "sight": 200,
+    "loot": 2000
+  }
+]

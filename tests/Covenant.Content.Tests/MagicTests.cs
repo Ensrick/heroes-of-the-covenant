@@ -11,7 +11,7 @@ public class MagicTests
 {
     private const string Tower = "base:mages-tower";
 
-    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GameContent Content = TestContent.WithoutSkills;
 
     /// <summary>One spell needs no library at all. The others come with the libraries, wherever they stand in the realm.</summary>
     [Fact]

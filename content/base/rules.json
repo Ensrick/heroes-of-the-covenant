@@ -20,6 +20,7 @@
   "armyMaximumSquads": 12,
   "heroTraining": 1,
   "lord": { "experience": 2500, "relief": 1500 },
+  "skills": { "ranks": 2, "ownRanks": 3 },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },
     { "unit": "base:light-infantry", "level": 1 },
@@ -95,7 +96,11 @@
     "ownOdds": 5000,
     "favouredLots": 3,
     "reserve": 3,
-    "squadsFirst": 10
+    "squadsFirst": 10,
+    "skillMarch": 2500,
+    "skillHealing": 400,
+    "skillSight": 500,
+    "skillLoot": 30
   },
   "difficulties": [
     {

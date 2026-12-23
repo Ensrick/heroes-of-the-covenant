@@ -17,7 +17,8 @@ internal static class EffectText
     /// The faction that it fights for, or null for nobody. What it carries and what its culture and races change has lines of its
     /// own, and the other numbers do not count that.
     /// </param>
-    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null)
+    /// <param name="skills">What a champion knows, see <see cref="SkillText.About"/>. The numbers do not count that either.</param>
+    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "")
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
@@ -28,6 +29,7 @@ internal static class EffectText
         [
             (true, UnitText.Introduce(content, unit)),
             (true, $"Level {level}{now}"),
+            (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure" : $"{unit.Figures} figures")} of {unit.Mass} kg{(isOne ? " with" : ", each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : unit.Armour > 0 ? $" and {unit.Armour} armour" : " and no armour")),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
@@ -302,21 +304,26 @@ internal static class EffectText
 
     public static string Describe(ArtifactDef artifact) => $"{artifact.Name}: {EffectOf(artifact)}";
 
-    /// <summary>What an artifact does, like "the army goes 4 tiles farther".</summary>
-    public static string EffectOf(ArtifactDef artifact)
+    /// <summary>What an artifact or a skill does, like "the army goes 4 tiles farther".</summary>
+    /// <param name="ranks">How many ranks of it there are. An artifact has only one.</param>
+    /// <param name="bearer">Goes on after what only concerns the champion.</param>
+    public static string EffectOf(IBenefit benefit, int ranks = 1, string bearer = "")
     {
+        SquadChange army = SquadChange.Sum(Enumerable.Repeat(benefit.Army ?? new SquadChange(), ranks));
         (bool IsPresent, string Text)[] effects =
         [
-            (artifact.Army is not null, $"{Describe(artifact.Army)} for the whole army"),
-            (artifact.Bearer is not null, Describe(artifact.Bearer)),
-            (artifact.March > 0, $"the army goes {Tiles(artifact.March)} tiles farther"),
-            (artifact.Sight > 0, $"the army sees {Tiles(artifact.Sight)} tiles farther"),
-            (artifact.Healing > 0, $"the army heals {artifact.Healing / 100}% more per turn"),
-            (artifact.Mana > 0, $"+{artifact.Mana} mana"),
+            (benefit.Army is not null, benefit.Shoots is { } shoots ? $"squads that {(shoots ? "can" : "cannot")} shoot {Does(army)}" : $"{Describe(army)} for the whole army"),
+            (benefit.Bearer is not null, Describe(SquadChange.Sum(Enumerable.Repeat(benefit.Bearer ?? new SquadChange(), ranks))) + bearer),
+            (benefit.March > 0, $"the army goes {Tiles(ranks * benefit.March)} tiles farther"),
+            (benefit.Sight > 0, $"the army sees {Tiles(ranks * benefit.Sight)} tiles farther"),
+            (benefit.Healing > 0, $"the army heals {ranks * benefit.Healing / 100}% more per turn"),
+            (benefit.Mana > 0, $"+{ranks * benefit.Mana} mana"),
+            (benefit.Loot > 0, $"finds {ranks * benefit.Loot / 100}% more gold in places that it takes"),
         ];
         return string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
 
+    /// <summary>Like "+20% damage, +20 armour".</summary>
     public static string Describe(SquadChange? change)
     {
         (int Amount, string Text)[] changes =

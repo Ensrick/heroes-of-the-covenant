@@ -411,3 +411,8 @@ and maps carry their own format versions.
   that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
   each weapon.
+- Champions learn a skill with every new level: Fighting, Archery, Protection, Logistics, Scouting or Healing. The list at
+  the left and a plus on the card say who can choose, and the choice can wait. Of each skill, only the best in an army
+  counts. Every champion also has a specialization, one of the six, which they know from the day they join and can take
+  one rank further. The computer chooses too. Saves from before still open, and their champions choose now what they
+  could have learned until then.

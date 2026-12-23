@@ -241,6 +241,7 @@ public sealed record MapFile(
         campaign.SendTravellers();
         campaign.HideArtifacts();
         campaign.Begin();
+        campaign.SetOut();
         return campaign;
     }
 

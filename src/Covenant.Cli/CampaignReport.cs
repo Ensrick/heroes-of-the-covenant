@@ -11,7 +11,7 @@ namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
 /// <param name="words">Only rows with one of these words are played. Without any it is all of them.</param>
-internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words)
+internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words)
 {
     private const int LastTurn = 60;
 
@@ -32,9 +32,13 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
     /// <param name="Content">The player acts by this content, or by the usual one if it is null. Where nobody has a handicap, everybody does.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
+    /// <param name="Learns">What the player's champions are willing to learn, or null for everything.</param>
+    /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
+    /// <param name="World">The content of the whole game, or null for the usual one.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
-        GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false);
+        GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -289,7 +293,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
             map = WithoutVillagesNear(map, handicapped);
         }
 
-        Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
+        Campaign campaign = map.StartCampaign(handicap.World ?? _content, seed, humanStart: null);
         CampaignState state = campaign.State;
         if (handicapped >= 0)
         {
@@ -304,6 +308,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
                 }
 
                 state.Artifacts.ForEach(artifact => (artifact.Site, artifact.Bearer) = (null, state.Players[handicapped].Lord));
+            }
+
+            if (handicap.Specialization is { } own && campaign.ArmyOfLord(handicapped) is { } led)
+            {
+                led.Squads.Single(squad => squad.Id == state.Players[handicapped].Lord).Specialization = own;
             }
 
             if (handicap.Opening is { } opening)
@@ -344,7 +353,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-                events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds) : CampaignAi.Step(campaign));
+                events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
             }
 
             result = result with

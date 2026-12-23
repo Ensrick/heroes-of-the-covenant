@@ -38,6 +38,10 @@ public sealed record KeepFollowers(string Site, bool Everyone) : CampaignCommand
 /// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
 public sealed record PromoteLord(int Squad) : CampaignCommand;
 
+/// <summary>A champion of one's own who has gained a level learns a skill, or the next rank of one. See <see cref="CampaignView.ChoicesLeft"/>.</summary>
+/// <param name="Skill">Id of the <see cref="Definitions.SkillDef"/>, one of <see cref="CampaignView.LearnableBy"/>.</param>
+public sealed record LearnSkill(int Squad, string Skill) : CampaignCommand;
+
 /// <summary>
 /// Sends followers from a place of one's own to another place, those with nothing to do first. They arrive like all followers. At a
 /// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
@@ -226,6 +230,9 @@ public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEven
 public sealed record LordFell(int Player) : CampaignEvent;
 
 public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
+
+/// <param name="Rank">How well the champion knows the skill now.</param>
+public sealed record SkillLearned(int Player, int Squad, string Skill, int Rank) : CampaignEvent;
 
 /// <summary>A player has neither an army left nor a town whose people would join them.</summary>
 public sealed record PlayerDefeated(int Player) : CampaignEvent;

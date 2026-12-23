@@ -25,6 +25,24 @@ what is there. It cannot contain code.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
+### What champions can learn
+
+`skills.json` holds the skills of champions. The numbers of a skill are those of one rank, and further ranks add the same
+again. They are the numbers of an artifact: `army` and `bearer` change the squads of the army or the champion alone in
+battle, and `march`, `sight`, `healing`, `mana` and `loot` help on the way. `loot` is how much more gold the army finds in
+places that it takes, in hundredths of a percent, like `healing`. With `shoots`, `army` is only for squads that can shoot
+or, if it is `false`, only for those that cannot. An artifact can have it too.
+
+```json
+[{ "id": "marsh:stalking", "name": "Stalking", "shoots": false, "army": { "speed": 1000 } }]
+```
+
+`skills` in `rules.json` says how often a champion can choose the same skill, and how many ranks the one has that is
+their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself what a skill is worth to an army, and
+`skillMarch`, `skillHealing`, `skillSight` and `skillLoot` of `opponent` say how much it cares for each way to help
+outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
+it can replace one, and a game that has no skills at all still works.
+
 ### Who waits in a lair
 
 `captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,

@@ -29,13 +29,14 @@ public static class CampaignAi
     /// stops with that battle pending, because they may want to lead the defence. Call it again afterwards to go on.
     /// </summary>
     /// <param name="builds">What the player is willing to build, or null for everything. Reports find out with it what a building is worth.</param>
-    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">What its champions are willing to learn, or null for everything.</param>
+    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
         while (campaign.State.Winner is null && campaign.State.ActivePlayer == player && !campaign.IsHumanAttacked)
         {
-            events.AddRange(Step(campaign, builds));
+            events.AddRange(Step(campaign, builds, learns));
         }
 
         return events;
@@ -43,10 +44,11 @@ public static class CampaignAi
 
     /// <summary>Carries out one command of the active player, or of the roaming creatures.</summary>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
-    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">See <see cref="PlayTurn"/>.</param>
+    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         int player = campaign.State.ActivePlayer;
-        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds));
+        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns));
 
         // A command that was refused once would be refused for ever.
         return result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
@@ -57,7 +59,8 @@ public static class CampaignAi
     /// </summary>
     /// <param name="campaign">The view of the active player. Only the creatures may know everything, because they do not use it.</param>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
-    public static CampaignCommand Decide(CampaignView campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">See <see cref="PlayTurn"/>.</param>
+    public static CampaignCommand Decide(CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         if (campaign.State.Pending is not null)
         {
@@ -72,6 +75,11 @@ public static class CampaignAi
             if (campaign.State.Players[player].Lord is null && campaign.ChampionsOf(player).MaxBy(campaign.WorthOf) is { } heir)
             {
                 return new PromoteLord(heir.Id);
+            }
+
+            if (SkillLots.Choose(campaign, player, learns) is { } lesson)
+            {
+                return lesson;
             }
 
             if (ChoosePurchase(campaign, player, builds) is { } purchase)

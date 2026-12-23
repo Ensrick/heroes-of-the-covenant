@@ -86,6 +86,7 @@ public partial class Main : Node
     private readonly SignLabel _strength = new(SignShape.Strength);
     private readonly SignLabel _march = new(SignShape.March);
     private readonly SignLabel _noticed = new(SignShape.Noticed);
+    private Label _skills = null!;
     private Label _artifacts = null!;
     private GridContainer _squads = null!;
     private Label _message = null!;
@@ -764,7 +765,8 @@ public partial class Main : Node
             }
             else
             {
-                found = $"{_session.NameOf(army.Owner)}, strength {view.StrengthOf(army.Squads)}.";
+                string skills = SkillText.Listed(view, army.Squads);
+                found = $"{_session.NameOf(army.Owner)}, strength {view.StrengthOf(army.Squads)}.{(skills.Length > 0 ? $" Skills: {skills}." : string.Empty)}";
             }
         }
 
@@ -931,10 +933,11 @@ public partial class Main : Node
         {
             UnitDef unit = _session.Content.Units[champion.Unit];
             int others = _session.HumanArmies.Single(army => army.Squads.Contains(champion)).Squads.Count - 1;
+            string skills = SkillText.Listed(_session.View, [champion]);
             return new Choice(
-                $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}",
+                $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer),
+                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion)),
                 PersonOf(unit));
         }
     }
@@ -1008,6 +1011,7 @@ public partial class Main : Node
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
             string hint = Explain(unit, level, _session.HumanPlayer, needs)
+                + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? "\nComes with a specialization of their own, which you see when they join" : string.Empty)
                 + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
 
@@ -1035,12 +1039,13 @@ public partial class Main : Node
     private void Recruit(Site place, UnitDef unit)
     {
         CommandResult result = _session.Execute(new RecruitSquad(place.Id, unit.Id));
-        if (result.IsDone)
+        SquadRecruited? recruited = result.Events.OfType<SquadRecruited>().SingleOrDefault();
+        if (recruited is not null)
         {
-            Selected = _session.View.FindArmy(result.Events.OfType<SquadRecruited>().Single().Army);
+            Selected = _session.View.FindArmy(recruited.Army);
         }
 
-        Say(result.IsDone ? $"New at {place.Name}: {unit.Name}." : Text(result.Refusal!));
+        Say(recruited is not null ? $"New at {place.Name}: {unit.Name}.{OwnSkillOf(recruited.Squad)}" : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
@@ -1522,9 +1527,10 @@ public partial class Main : Node
             int fullMana = _session.View.FullMana(owner, squad);
             bool isLord = IsLord(squad, owner);
             string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
+            string skills = SkillText.About(_session.View, squad);
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills)
                     + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
@@ -1532,9 +1538,10 @@ public partial class Main : Node
     /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?)"/>.</param>
-    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
-        _session.Content, unit, level, needs, now, _session.FactionOf(owner));
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string)"/>.</param>
+    /// <param name="skills">See <see cref="SkillText.About"/>.</param>
+    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "") => EffectText.Describe(
+        _session.Content, unit, level, needs, now, _session.FactionOf(owner), skills);
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -1695,6 +1702,7 @@ public partial class Main : Node
         [
             DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
             risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
+            DescribeLearners(),
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
             .. DescribeFinds(result),
             .. FollowerNews.Describe(_session, result.Events),
@@ -2277,6 +2285,7 @@ public partial class Main : Node
         Window window = GetTree().Root;
         float most = Math.Min(window.Size.X / SmallestLayout.X, window.Size.Y / SmallestLayout.Y);
         window.ContentScaleFactor = Math.Min((float)Settings.InterfaceScale, most);
+        FitSkills();
     }
 
     private void ChangeSpeed(double by)
@@ -2409,13 +2418,16 @@ public partial class Main : Node
                 UnitDef unit = _session.Content.Units[squad.Unit];
                 bool isMarching = !_staying.Contains(squad.Id);
                 card.SetPressedNoSignal(isMarching);
-                card.Show(StateOf(squad, _session.HumanPlayer));
+                bool canLearn = !_session.IsOver && _session.View.ChoicesLeft(squad) > 0;
+                card.Show(StateOf(squad, _session.HumanPlayer) with { CanLearn = canLearn });
+                string about = SkillText.About(_session.View, squad) + (canLearn ? "\nCan learn a skill: click on the plus" : string.Empty);
                 string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
-                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now)
+                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now, about)
                     + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind when the army marches." : "\nStays here when the army marches. A click takes it along.");
             }
         }
 
+        ShowSkills(squads);
         RefreshTurnList();
     }
 
@@ -2499,7 +2511,16 @@ public partial class Main : Node
     private void AddSquadCard()
     {
         int number = _squads.GetChildCount();
-        SquadCard card = new(isChoice: true, isLarge: true);
+        SquadCard card = new(isChoice: true, isLarge: true)
+        {
+            Learn = () =>
+            {
+                if (Selected?.Squads.ElementAtOrDefault(number) is { } champion)
+                {
+                    AskWhatToLearn(champion.Id);
+                }
+            },
+        };
         card.Toggled += isMarching => Take(number, isMarching);
         _squads.AddChild(card);
     }
@@ -2567,6 +2588,8 @@ public partial class Main : Node
         "refusal.nothing-to-build" => "This cannot be built here.",
         "refusal.not-your-champion" => "Only a champion of your own faction can be the lord.",
         "refusal.has-lord" => "You have a lord already.",
+        "refusal.cannot-learn" => "Only a champion of your own can learn.",
+        "refusal.nothing-to-learn" => "They have nothing to learn now.",
         "refusal.has-built" => "This place has already built something this turn.",
         "refusal.cannot-grow" => "This place stays as large as it is.",
         "refusal.nobody-leaves" => "Followers only leave villages by themselves.",
@@ -2638,6 +2661,7 @@ public partial class Main : Node
         _details = Widgets.Heading(18);
         _details.CustomMinimumSize = new Vector2(330, 0);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _details.MouseFilter = Control.MouseFilterEnum.Stop;
         _traits.AddThemeConstantOverride("separation", 18);
         foreach (SignLabel trait in (SignLabel[])[_strength, _march, _noticed])
         {
@@ -2648,6 +2672,8 @@ public partial class Main : Node
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         sideColumn.AddChild(_traits);
+        _skills = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
+        sideColumn.AddChild(_skills);
         _artifacts = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Stop };
         sideColumn.AddChild(_artifacts);
         sideColumn.AddChild(_squads);
