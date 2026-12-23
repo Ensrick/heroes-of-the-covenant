@@ -62,6 +62,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             PrintRiders(battles);
         }
 
+        if (IsWanted("habits"))
+        {
+            PrintHabits(battles, plans);
+        }
+
         if (IsWanted("time"))
         {
             PrintTime();
@@ -80,13 +85,12 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     /// <summary>A plan with other numbers, like "risk=0,soft=12000".</summary>
     private static BattlePlan Changed(string change)
     {
-        JsonObject plan = JsonSerializer.SerializeToNode(new BattlePlan(), JsonSerializerOptions.Web)!.AsObject();
+        JsonObject plan = JsonSerializer.SerializeToNode(new BattlePlan(change), JsonSerializerOptions.Web)!.AsObject();
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             plan[pair[0]] = int.Parse(pair[1]);
         }
 
-        plan["name"] = change;
         return plan.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
     }
 
@@ -215,6 +219,59 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             (int)followed.Average(), squads.Average(), (int)played.Average(battle => battle.Tick / Battle.TicksPerSecond));
 
         int Share(Func<Battle, int, bool> isCounted) => (played.Index().Count(battle => isCounted(battle.Item, battle.Index % 2)) * 200 + played.Length) / (2 * played.Length);
+    }
+
+    /// <summary>
+    /// How often squads turn from one enemy to another, and how much of it is the same when the same armies meet again. Until
+    /// somebody strikes, nothing is up to the dice of the fight.
+    /// </summary>
+    private void PrintHabits(int battles, BattlePlan?[] plans)
+    {
+        const int Meetings = 4;
+        Console.WriteLine($"How captains lead 8 squads against 8, from {battles} battles for each row, with the same kind of captains on both sides");
+        Console.WriteLine($"{string.Empty,-38} | changes of target in a minute, for each squad | squads that go for the same enemy first when the armies meet again");
+        foreach ((string name, Func<int, BattleAi> captain) in plans.Select(plan => (plan?.Name ?? "choose", (Func<int, BattleAi>)(side => new BattleAi(side, plan: plan)))).Prepend(("go for the closest", Former)))
+        {
+            long[] changes = new long[battles];
+            long[] lived = new long[battles];
+            int[][] first = new int[battles][];
+            Parallel.For(0, battles, Threads, number =>
+            {
+                (int pair, int meeting) = Math.DivRem(number, Meetings);
+                Rng rng = Rng.ForPurpose(5, "habits", pair);
+                (SquadSetup[] ours, SquadSetup[] theirs) = Draw([.. troops], [.. troops], 8, rng);
+                Battle battle = new Encounter(content.Rules, ours, theirs).Begin(seed: 6, number);
+                int[] last = [.. battle.Squads.Select(_ => -1)];
+                first[number] = [.. last];
+                Play(battle, Battle.Attacker, captain(Battle.Attacker), captain(Battle.Defender), now =>
+                {
+                    foreach (BattleSquad squad in now.Squads.Where(squad => squad.IsActive))
+                    {
+                        lived[number]++;
+                        if (squad.Order.Kind != OrderKind.Attack || squad.Order.TargetSquad == last[squad.Index])
+                        {
+                            continue;
+                        }
+
+                        changes[number] += last[squad.Index] >= 0 && now.Squads[last[squad.Index]].IsActive ? 1 : 0;
+                        last[squad.Index] = squad.Order.TargetSquad;
+                        first[number][squad.Index] = first[number][squad.Index] < 0 ? squad.Order.TargetSquad : first[number][squad.Index];
+                    }
+                });
+            });
+            int same = 0;
+            int all = 0;
+            for (int number = 0; number < battles; number++)
+            {
+                int[] before = first[number / Meetings * Meetings];
+                same += number % Meetings == 0 ? 0 : first[number].Zip(before).Count(squad => squad.First == squad.Second);
+                all += number % Meetings == 0 ? 0 : before.Length;
+            }
+
+            Console.WriteLine($"{name,-38} | {(double)changes.Sum() * 60 * Battle.TicksPerSecond / lived.Sum(),44:F1} | {100.0 * same / Math.Max(1, all),63:F0}%");
+        }
+
+        Console.WriteLine();
     }
 
     private void PrintTime()

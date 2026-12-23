@@ -18,6 +18,9 @@ internal sealed class BattleTargets
     /// <summary>Enemies who are this close to a squad help it.</summary>
     private const int Beside = 7 * BattlePoint.Tile / 2;
 
+    /// <summary>Those who go for somebody already are enough once they are worth this many times as much.</summary>
+    private const int Enough = 4;
+
     /// <summary>Whoever passes a squad closer than this has to fight it.</summary>
     private const int InTheWay = 5 * BattlePoint.Tile / 2;
 
@@ -54,10 +57,12 @@ internal sealed class BattleTargets
     private readonly record struct Look(long Worth, long Health, bool Shoots, bool IsBusy, bool IsHeld);
 
     /// <param name="squads">All of the side who go on fighting.</param>
-    public BattleTargets(Battle battle, int side, BattlePlan plan, IEnumerable<BattleSquad> squads)
+    /// <param name="plan">Null for the one that the seed of the battle gives this side.</param>
+    public BattleTargets(Battle battle, int side, BattlePlan? plan, BattleSquad[] squads)
     {
-        (_battle, _plan) = (battle, plan);
-        _ours = [.. squads];
+        Rng dice = battle.DiceOfCaptain(side);
+        int own = dice.Next(BattlePlan.All.Count);
+        (_battle, _plan, _ours) = (battle, plan ?? BattlePlan.All[own], squads);
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
         bool[] inMelee = battle.InMelee();
         _looks = new Look[battle.Squads.Count];
@@ -76,17 +81,8 @@ internal sealed class BattleTargets
             Join(squad, squad.Order.TargetSquad, 1);
         }
 
-        _whims = new int[_looks.Length];
-        Rng dice = battle.DiceOfCaptain(side);
-        for (int index = 0; index < _whims.Length; index++)
-        {
-            _whims[index] = FixedMath.Whole + (plan.Whim == 0 ? 0 : dice.Between(-plan.Whim, plan.Whim));
-        }
-
-        if (plan.Guards > 0)
-        {
-            PostGuards();
-        }
+        _whims = [.. _looks.Select(_ => FixedMath.Whole + dice.Between(-_plan.Whim, _plan.Whim))];
+        PostGuards();
     }
 
     /// <summary>What a squad does now that everybody fights. The others know it at once.</summary>
@@ -138,7 +134,7 @@ internal sealed class BattleTargets
             SquadOrder order = SquadOrder.AttackSquad(enemy.Index);
             if (!_looks[squad.Index].Shoots && IsBlocked(squad, squad.Centre, enemy.Centre, enemy))
             {
-                if (_plan.Detours > 0 && WayAround(squad, enemy) is { } corner)
+                if (WayAround(squad, enemy) is { } corner)
                 {
                     long longer = FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(corner)) + FixedMath.Sqrt(corner.SquaredDistanceTo(enemy.Centre)) - FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre));
                     (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner));
@@ -193,8 +189,7 @@ internal sealed class BattleTargets
             {
                 if (striker == enemy || (!_looks[striker.Index].IsBusy && !_looks[striker.Index].Shoots && striker.Centre.SquaredDistanceTo(enemy.Centre) < (long)Beside * Beside))
                 {
-                    long harm = _battle.DamagePerSecond(striker, squad, shoots: false) * 1000 * own.Worth / own.Health;
-                    loss += striker == enemy ? harm : harm * _plan.Uncovered / FixedMath.Whole;
+                    loss += _battle.DamagePerSecond(striker, squad, shoots: false) * 1000 * own.Worth / own.Health;
                 }
             }
 
@@ -204,8 +199,9 @@ internal sealed class BattleTargets
 
         score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;
         long after = _after[enemy.Index];
-        score = after > other.Worth * _plan.Crowd / FixedMath.Whole ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
-        score = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0) ? score * _plan.Stay / FixedMath.Whole : score;
+        score = after > other.Worth * Enough ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
+        bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
+        score = isAtIt ? score * (own.IsBusy ? _plan.Busy : _plan.Stay) / FixedMath.Whole : score;
         return score * _whims[enemy.Index] / FixedMath.Whole;
     }
 
