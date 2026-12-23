@@ -30,6 +30,10 @@ internal sealed partial class SmokeTest
         Check(WordsIn(picker).Any(words => words.StartsWith($"{taker}, from the end of this turn: ", StringComparison.Ordinal) && words.Contains("+5% damage", StringComparison.Ordinal)),
             $"and the window says what it gets, not \"{string.Join(" | ", WordsIn(picker))}\"");
 
+        // Whoever has no choice between shields and both hands does not say what they carry now, but that it is nothing special.
+        Check(HintOf("Archer").Contains("\nNow: plain weapons and armour\nWith these: +5% damage, +5 armour", StringComparison.Ordinal) && HintOf("Heavy Infantry").Contains("\nNow: swords and shields (", StringComparison.Ordinal),
+            $"the cards say what the squads have now, not \"{string.Join(" | ", CardsIn(picker).Select(card => card.TooltipText))}\"");
+
         // One click, and somebody else has them.
         await Click(CenterOf(CardsIn(picker).First(card => !card.ButtonPressed)));
         NewSet given = session.View.NewSetsOf(session.HumanPlayer).Single();
@@ -77,6 +81,8 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "set-battle");
 
         string NameOf(NewSet set) => session.Content.Units[session.View.FindSquad(set.Squad)!.Unit].Name;
+
+        string HintOf(string unit) => CardsIn(picker).Single(card => card.TooltipText.StartsWith($"{unit}, ", StringComparison.Ordinal)).TooltipText;
 
         TurnRow RowOfSet() => main.TurnList.Rows.Single(row => row.Text.StartsWith("New weapons ", StringComparison.Ordinal));
     }

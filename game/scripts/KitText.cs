@@ -21,11 +21,15 @@ internal static class KitText
     /// </summary>
     /// <param name="owner">Whom it fights for, or null for nobody.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
-    public static string Describe(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null)
+    public static string Describe(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null) => $"Carries: {ThingsOf(content, unit, owner, kit)}";
+
+    /// <summary>The same without the first word, for whoever has said already that this is what they carry. It is never empty.</summary>
+    public static string ThingsOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit)
     {
         string change = EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit)));
         string made = kit is { Craft: > 0 } ? $", {Made(kit.Craft)} +{kit.Craft}" : string.Empty;
-        return $"Carries: {(NameOf(content, unit, owner, kit) is { Length: > 0 } things ? things : "weapons and armour")}{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+        string things = NameOf(content, unit, owner, kit) is { Length: > 0 } names ? names : kit is null ? "plain weapons and armour" : "weapons and armour";
+        return $"{things}{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
     }
 
     /// <summary>What a squad with a choice carries, like "spears and shields". Empty for others: one sees what they have, and it never changes.</summary>

@@ -67,7 +67,7 @@ public partial class Main
         {
             UnitDef unit = _session.Content.Units[squad.Unit];
             FactionDef? faction = _session.FactionOf(player);
-            return $"{unit.Name}, level {squad.Level}\nNow: {KitText.Describe(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.Fit(set.Set, unit))}";
+            return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.Fit(set.Set, unit))}";
         }
     }
 
