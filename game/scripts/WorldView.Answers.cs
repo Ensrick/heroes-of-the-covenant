@@ -81,7 +81,7 @@ public partial class WorldView
     internal MapNote? HoverNote => _hovered is { } tile && _rested >= HoverSeconds && _plan?.Path.Destination != tile ? NoteOn(tile) : null;
 
     /// <summary>What came of the last order of the player: why nobody goes there, or what an army that has arrived can do.</summary>
-    internal MapNote? Answer => IsMoving ? null : _answer?.Note;
+    internal MapNote? Answer => IsMarching ? null : _answer?.Note;
 
     /// <summary>Where the plates with these answers are on the screen.</summary>
     internal IReadOnlyList<Rect2> Plates => _plates;
@@ -137,7 +137,7 @@ public partial class WorldView
         float before = _rested;
         _rested += seconds;
         _isStale |= before < HoverSeconds && HoverNote is not null;
-        if (_answer is { } answer && !IsMoving)
+        if (_answer is { } answer && !IsMarching)
         {
             _answer = answer.Seconds > seconds ? answer with { Seconds = answer.Seconds - seconds } : null;
             _isStale |= _answer is null;
@@ -286,7 +286,7 @@ public partial class WorldView
             DrawNoteOn(_plan!.Path.Destination, goal);
         }
 
-        if (_answer is { } answer && !IsMoving)
+        if (_answer is { } answer && !IsMarching)
         {
             DrawNoteOn(answer.Tile, answer.Note);
         }
