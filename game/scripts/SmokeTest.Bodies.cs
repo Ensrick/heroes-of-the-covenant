@@ -15,7 +15,7 @@ internal sealed partial class SmokeTest
     {
         GameSession session = await WalkIntoBattle("lone-warrior-world");
         CampaignState state = session.Truth.State;
-        int lord = state.Players[session.HumanPlayer].Lord;
+        int lord = state.Players[session.HumanPlayer].Lord!.Value;
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
         Arrange(session, () =>
