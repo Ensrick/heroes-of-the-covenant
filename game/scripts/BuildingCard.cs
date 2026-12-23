@@ -29,6 +29,9 @@ internal sealed partial class BuildingCard : Button
     private readonly Sign? _done;
     private bool _isLit;
 
+    /// <summary>How much of the light of <see cref="Flash"/> is left, from 0 to 1.</summary>
+    private float _glow;
+
     /// <param name="choice">The text is only the name.</param>
     /// <param name="state">What it costs, that it stands, or what it waits for.</param>
     /// <param name="effects">What it does, the most important first.</param>
@@ -79,8 +82,35 @@ internal sealed partial class BuildingCard : Button
         }
     }
 
+    /// <summary>Whether it still catches the eye.</summary>
+    public bool IsFlashing => _glow > 0;
+
+    /// <summary>Catches the eye for a few seconds, for somebody who was led here from somewhere else on the screen.</summary>
+    public void Flash()
+    {
+        const double Stays = 2.5;
+        const double Fades = 1;
+        Glow(1);
+        Tween light = CreateTween();
+        light.TweenInterval(Stays);
+        light.TweenMethod(Callable.From<float>(Glow), 1f, 0f, Fades);
+    }
+
+    private void Glow(float glow)
+    {
+        _glow = glow;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
+        if (IsFlashing)
+        {
+            Rect2 card = new(Vector2.Zero, Size);
+            DrawRect(card, Widgets.Gilt with { A = 0.22f * _glow });
+            DrawRect(card.Grow(-1.5f), Widgets.Gilt with { A = _glow }, filled: false, width: 3);
+        }
+
         Font font = GetThemeFont("font");
         (Color name, Color second, Color rest) = ChoiceButton.ColorsOf(_state);
         foreach ((string text, int size, Vector2 at, int part) in Lines(font))

@@ -19,17 +19,18 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
 
     /// <summary>What has become of them. Whoever is lost lies in the dark, under a cross.</summary>
     /// <param name="left">What is left of the squads of both sides.</param>
-    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left)
+    /// <param name="strength">How strong the side is now, or null when nobody is left of whom the player knows that.</param>
+    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left, int? strength)
     {
         // Not all of the lost have fallen. Guards who leave the field are gone as well.
         int all = Squads.Sum(fighter => fighter.Before.Figures);
         int lost = all - Squads.Sum(fighter => left[fighter.Before.Squad].Figures);
         string losses = lost == 0 ? "no losses" : lost < all ? $"{lost} of {all} lost" : all == 1 ? "lost" : $"all {all} lost";
-        return Show($"{Name}: {losses}", Squads.Select(fighter =>
+        return Show($"{Name}: {losses}{(strength is { } now ? $". Strength {Strength}, now {now}" : string.Empty)}", Squads.Select(fighter =>
         {
-            SquadLeft now = left[fighter.Before.Squad];
-            (SquadState state, string hint) = fighter.Show(now.Figures == 0 ? fighter.Before with { Figures = 0, Health = 0, Mana = 0 } : now);
-            return (state, hint + (HasRisen(fighter, now) ? $"\nHas reached level {now.Level}." : string.Empty));
+            SquadLeft end = left[fighter.Before.Squad];
+            (SquadState state, string hint) = fighter.Show(end.Figures == 0 ? fighter.Before with { Figures = 0, Health = 0, Mana = 0 } : end);
+            return (state, hint + (HasRisen(fighter, end) ? $"\nHas reached level {end.Level}." : string.Empty));
         }));
     }
 
@@ -50,7 +51,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
         }
 
         VBoxContainer side = new();
-        side.AddChild(new Label { Text = heading });
+        side.AddChild(new Label { Text = heading, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         side.AddChild(cards);
         return side;
     }

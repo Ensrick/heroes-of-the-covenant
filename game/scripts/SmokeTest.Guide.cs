@@ -168,7 +168,7 @@ internal sealed partial class SmokeTest
         Check(!main.TurnList.Rows.Any(row => row.Text == Creatures) && session.View.RecruitableTroops(temple).Count > 0, "once somebody can join, the list has done its work");
         await LookAt(temple);
         await Choose("Recruit");
-        Check(WordsInDialog().Any(text => text.EndsWith("Only magical creatures come here.", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
+        Check(WordsInDialog().Any(text => text.Contains("Only magical creatures come here.", StringComparison.Ordinal) && !text.Contains(" comes once ", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
         await Photograph("temple-creature");
         await Choose("Back");
     }
@@ -236,7 +236,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await Choose("Options");
         await Photograph("options-explain");
-        await Choose("Explain the game while you play: off");
+        await Choose("Explain the game while you play");
         Check(Settings.Explains, "the options bring them back");
         Settings.Explains = false;
         await Choose("Back");
@@ -268,13 +268,13 @@ internal sealed partial class SmokeTest
         await LookAt(village);
         await Choose("Recruit");
         await Photograph("large-recruit-village");
-        Check(WordsInDialog().Any(text => text.EndsWith("What the others need has to stand in a town of yours.", StringComparison.Ordinal)), "the window of a village says where to build what is missing");
+        Check(WordsInDialog().Any(text => text.EndsWith("A click on a dark card shows what to build in a town of yours.", StringComparison.Ordinal)), "the window of a village says where to build what is missing");
         await Press(Key.Escape);
         Campaign campaign = session.Truth;
         Site capital = campaign.State.Sites.Single(site => site.Owner == session.HumanPlayer && campaign.PlaceOf(site).HasGuilds);
         Arrange(session, () => capital.Buildings.AddRange([.. campaign.BuildingsFor(capital).Select(building => building.Id).Except(capital.Buildings)]));
         await Choose("Recruit");
-        Check(!WordsInDialog().Any(text => text.Contains("What the others need", StringComparison.Ordinal)), "nobody waits for a building any more, so the window does not speak of one");
+        Check(!WordsInDialog().Any(text => text.Contains("dark card", StringComparison.Ordinal)), "nobody waits for a building any more, so the window does not speak of one");
         await Press(Key.Escape);
 
         // Even folded away, the list warns of an army and says how the game is won.

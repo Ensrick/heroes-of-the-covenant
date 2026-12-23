@@ -71,7 +71,7 @@ internal sealed partial class FactionSummary : VBoxContainer
     /// <summary>A small picture with a name. The mouse shows what it means, and its wheel still scrolls the window.</summary>
     private static HBoxContainer Thing(string name, string explanation, Control picture)
     {
-        HBoxContainer thing = new() { TooltipText = Widgets.Wrapped(explanation), MouseFilter = MouseFilterEnum.Pass, MouseDefaultCursorShape = CursorShape.Help };
+        HBoxContainer thing = new() { TooltipText = explanation, MouseFilter = MouseFilterEnum.Pass, MouseDefaultCursorShape = CursorShape.Help };
         thing.AddThemeConstantOverride("separation", 3);
         thing.AddChild(picture);
         thing.AddChild(Text(name, Colors.White));

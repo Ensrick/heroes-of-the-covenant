@@ -56,7 +56,7 @@ internal sealed partial class FactionScene : Control
         (_squads, _others) = (squads.Length, creatures.Count);
         foreach ((int number, UnitDef unit) in squads.Concat(creatures).Index())
         {
-            Control place = new() { TooltipText = Widgets.Wrapped(EffectText.Explain(_content, faction, unit)), MouseFilter = MouseFilterEnum.Pass, MouseDefaultCursorShape = CursorShape.Help };
+            Control place = new() { TooltipText = EffectText.Explain(_content, faction, unit), MouseFilter = MouseFilterEnum.Pass, MouseDefaultCursorShape = CursorShape.Help };
             Portrait portrait = new(new Person(_content.LookOf(unit, faction), _cloth, _stills.Of(_content.PicturesOf(unit, faction), _cloth)), number == 0 ? 1 : FactionScenePainter.UsualSize);
             place.AddChild(portrait);
             portrait.SetAnchorsPreset(LayoutPreset.FullRect);

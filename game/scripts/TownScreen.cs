@@ -495,8 +495,9 @@ public partial class TownScreen : Control
     private void ShowFollowers(Site town, FollowerChoices followers)
     {
         Button tab = _tabs[TownPart.Guards];
-        tab.Text = $"Guards: {town.Guards.Count} of {Session.View.RoomAt(town)}";
-        tab.TooltipText = followers.Rules;
+        int coming = Session.View.GuardsComingTo(town).Count;
+        tab.Text = $"Guards: {town.Guards.Count}{(coming > 0 ? $"+{coming}" : string.Empty)} of {Session.View.RoomAt(town)}";
+        tab.TooltipText = followers.Rules + (coming > 0 ? $"\n{coming} more {(coming == 1 ? "is" : "are")} on the way." : string.Empty);
         _aboutFollowers.Text = followers.Text;
         _choices.Add((Fill(_guards, followers.Guards), true));
 
@@ -638,6 +639,27 @@ public partial class TownScreen : Control
         _districts[_town!.Id] = district;
         Refresh();
     }
+
+    /// <summary>Leads the player to a building of the town: opens its district, and marks it in the picture and in the list.</summary>
+    public void PointAt(BuildingDef building)
+    {
+        Choose(building.District);
+        int plot = _offered.FindIndex(card => card.Text == building.Name);
+        if (plot < 0)
+        {
+            return;
+        }
+
+        BuildingCard card = _offered[plot];
+        _picture.Ask((_chosen, plot));
+        card.Flash();
+
+        // Where it is in the list is only known once all cards have their height.
+        card.CreateTween().TweenCallback(Callable.From(() => _offers.GetParent<ScrollContainer>().EnsureControlVisible(card))).SetDelay(0.05);
+    }
+
+    /// <summary>The building that <see cref="PointAt"/> has led to, for as long as it catches the eye.</summary>
+    internal BuildingCard? Marked => _offered.Find(card => card.IsFlashing);
 
     private static Label LongLabel() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 

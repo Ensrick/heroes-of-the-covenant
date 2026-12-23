@@ -204,6 +204,12 @@ and maps carry their own format versions.
   make room for it. The question before a turn ends names everything that is still open, not only the armies.
 - The list at the left tells until when mercenaries and merchants stay, and how to get a new lord when yours has
   fallen. With large text it shows the first thing that is left to do, too.
+- A click on the dark card of a recruit leads to the building that they need, or to the one that has to stand first. A
+  card says what a squad costs every turn on the march, so that number no longer changes when your army leaves the town.
+- Towns also count the guards who are on their way, and say how many workers are missing. Followers who would be lost to
+  you are marked in red, and the window after a battle shows how much strength it cost.
+- The options show how everything is set. The explanation of a squad opens beside the panel of its army, and the words
+  above squads in a battle stand on dark plates, out of the way of banners and of each other.
 
 ### Added
 

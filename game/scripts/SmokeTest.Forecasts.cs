@@ -74,6 +74,7 @@ internal sealed partial class SmokeTest
         await Click(view.FreeArea().GetCenter());
         await Photograph("got-away");
         Check(SaidInDialog("Your army got away."), $"the window after a battle says who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
+        ReadWhatItCost(session, ours);
         Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
         Settings.BattleSpeed = before;
     }

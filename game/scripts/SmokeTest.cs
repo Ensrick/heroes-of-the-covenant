@@ -113,6 +113,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await ReadWhatIsMissing(string.Empty);
         await LeadThePeopleOfATown(string.Empty);
         await SendFollowersToWork(string.Empty);
         await LetAVillageGrow(string.Empty);
@@ -242,12 +243,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Window window = main.GetTree().Root;
         await Choose("Options");
-        for (float before = 0; window.ContentScaleFactor > before;)
-        {
-            before = window.ContentScaleFactor;
-            await Choose("Larger text");
-        }
-
+        await EnlargeTheText();
         await Choose("Back");
         await Photograph("large-start");
         Rect2 screen = main.GetViewport().GetVisibleRect();
@@ -541,12 +537,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Back");
         await Choose("Options");
         await Photograph("options");
-        int volume = Settings.Volume;
-        await Choose($"Louder, now {volume}%");
-        Check(Settings.Volume == volume + 10, "sounds can be louder");
-        await Choose("Quieter");
-        Check(Settings.Volume == volume && ButtonNamed($"Louder, now {volume}%").IsVisibleInTree(), "sounds can be quieter");
-        await Choose("Ask before a turn ends while armies can move: on");
+        await TryTheOptions();
+        await Choose("Ask before a turn ends while armies can move");
         Check(!Settings.AsksBeforeEndTurn && main.Dialog.Visible, "the question can be turned off");
         await Press(Key.Escape);
         await Press(Key.Escape);
@@ -670,7 +662,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("temple-recruit");
         IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
-        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
+        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is ChoiceButton { State: ChoiceState.Locked } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)\n", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
         Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor champions join at a temple");
@@ -919,7 +911,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("wary-town");
         await Choose("Recruit");
         UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
-        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains("\nneeds a follower\n", StringComparison.Ordinal), "nobody joins without a follower");
+        Check(ButtonNamed(dwarves.Name) is { Disabled: true } nobody && nobody.Text.Contains($"\n{campaign.PriceAt(wary, dwarves)} gold, no follower\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
         await Photograph("no-followers");
         await Press(Key.Escape);
         Arrange(session, () => wary.Followers = 1);
@@ -964,9 +956,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Send followers");
         await WriteInto(Find<SpinBox>(main.Dialog).Single().GetLineEdit(), "2");
         await Photograph("send-followers");
+        Check(WordsInDialog().Contains($"Send followers from {capital.Name}"), "the window says where they come from");
+        ChoiceButton[] others = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>().Where(button => button.Text.Contains("\nlost to you, ", StringComparison.Ordinal))];
+        Check(others.Length > 0 && others.All(button => button is { State: ChoiceState.NotNow, Disabled: false }) && ButtonsNamed($"{temple.Name}, yours").Single().Text.Split('\n')[1].EndsWith(" away", StringComparison.Ordinal),
+            "a place of others says at once that whoever goes there is lost");
         Check(ButtonNamed($"{capital.Name}, as guards") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody is offered to stand guard where there is no room");
         await Choose($"{temple.Name}, yours");
         await Photograph("send-how");
+        Check(WordsInDialog().Contains($"Send 2 followers to {temple.Name}"), "the next window says where they go");
         await Choose($"Stand guard as {guard.Name}");
         Check(capital.Followers == followers - 2 && campaign.GuardsComingTo(temple).SequenceEqual([guard.Id, guard.Id]),
             $"two followers of the capital set out to guard the temple, not \"{main.Message}\"");
@@ -1021,11 +1018,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
         UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
-        Check(ButtonNamed(later.Name) is { Disabled: true } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
+        Check(ButtonNamed(later.Name) is ChoiceButton { State: ChoiceState.Locked } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
             "whoever cannot join yet says what has to be built for them");
         Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen nobody has to scroll to see all recruits");
         (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
-        Check(ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "a recruit shows the price");
+        int perTurn = campaign.NetIncomeOnTheMarch(capital, recruit) - campaign.NetIncomeWithArmies(session.HumanPlayer, areAway: true);
+        Check(perTurn < 0 && ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, {perTurn} per turn\n", StringComparison.Ordinal) && ButtonNamed(recruit.Name).TooltipText.Contains($"\nGold per turn: {perTurn} on the march, ", StringComparison.Ordinal),
+            $"a recruit shows the price, and what the squad costs every turn on the march, not \"{ButtonNamed(recruit.Name).Text}\"");
         await RestMouseOn(ButtonNamed(recruit.Name));
         await Photograph($"{pictures}town-recruit-hint");
         ScrollContainer strip = main.TownScreen.Strip;
@@ -1034,8 +1033,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
             $"a click in the town recruits at once, not \"{main.Message}\"");
         Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
-            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.Contains("\ncan join next turn\n", StringComparison.Ordinal),
-            "the player stays in the town, which shows the gold that is left and that nobody else can join this turn");
+            && ButtonNamed(recruit.Name) is { Disabled: true } joined && joined.Text.Contains($"\nnext turn: {price} gold\n", StringComparison.Ordinal),
+            "the player stays in the town, which shows the gold that is left, and what the next squad costs in the next turn");
         Check(strip.ScrollVertical == scrolled && main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", "the strip stays where the player has scrolled to, and says that this was all for now");
         await Photograph($"{pictures}town-recruited");
         await Open(TownPart.Guards);
@@ -1074,7 +1073,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose($"Stand guard as {recruit.Name}");
         Check(capital.Followers == followers - 1 && campaign.GuardsComingTo(capital).SequenceEqual([recruit.Id]) && InTown(capital),
             $"a click in the town sets a follower on guard, not \"{main.Message}\"");
-        Check(ButtonNamed($"Stand guard as {recruit.Name}").Disabled, "the room is promised to them");
+        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } promised && promised.Text.EndsWith("\nfull, 1 on the way", StringComparison.Ordinal)
+            && main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count}+1 of {campaign.RoomAt(capital)}", "the room is promised to them, and the town says so");
         await Photograph($"{pictures}town-on-guard");
 
         // Only for other places there is a question, and it leads back to the town.
@@ -1231,7 +1231,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Enter town");
         await Open(TownPart.Work);
         Label[] about = [.. Find<Label>(main.TownScreen.Work)];
-        Check(about.Any(words => words.Text.EndsWith("workers wanted", StringComparison.Ordinal)), "the town says how many the player wants where there are too few");
+        Industry[] tooFew = [.. campaign.WorkAt(capital).Where(industry => industry.Workers < industry.Wanted)];
+        Check(tooFew.Length > 0 && tooFew.All(industry => about.Any(words => words.Text.StartsWith(session.Content.Districts[industry.District].Name, StringComparison.Ordinal) && words.Text.EndsWith($"\n{industry.Wanted - industry.Workers} workers missing", StringComparison.Ordinal))),
+            "the town says how many are missing where there are fewer than the player wants");
         Check(about.All(words => words.GetThemeFont("font").GetMultilineStringSize(words.Text, fontSize: words.GetThemeFontSize("font_size")).X <= words.Size.X + 1), "and nothing of that is cut off");
         await Photograph($"{pictures}work-short");
         await Press(Key.Escape);
@@ -1910,7 +1912,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await LookAt(temple);
         await Choose("Recruit");
-        Check(ButtonNamed("Wolf").Disabled && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        Check(ButtonNamed("Wolf") is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
         await SaveAndLoad();
     }
@@ -1968,16 +1970,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task PlayWithLargerText()
     {
         Window window = main.GetTree().Root;
-        float before;
         await Press(Key.Escape);
         await Choose("Options");
-        do
-        {
-            before = window.ContentScaleFactor;
-            await Choose("Larger text");
-        }
-        while (window.ContentScaleFactor > before);
-
+        await EnlargeTheText();
+        float before = window.ContentScaleFactor;
         Check(before > 1.5f, "the text can grow");
         await Photograph("large-options");
         await Choose("Back");
@@ -2078,6 +2074,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
+        await ReadWhatIsMissing("large-");
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");
@@ -2103,6 +2100,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RestMouseOn(swap);
         CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         await Photograph("large-hand-to-hand");
+        CheckWritten(view);
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
 
@@ -2121,7 +2119,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(!main.Dialog.Visible && view.IsPaused, "the battle waits behind them");
         await Press(Key.Escape);
         await Choose("Options");
-        await Choose("Smaller text");
+        await Use(Options.Smaller);
         Check(window.ContentScaleFactor < before, "the text can shrink during a battle");
         await Choose("Back");
         Check(ButtonNamed("Quit").IsVisibleInTree() && WordsInDialog().Any(text => text.EndsWith("This game has not been saved yet.", StringComparison.Ordinal)), "whoever wants to leave a battle reads what they would lose");
@@ -2317,6 +2315,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // Spells last as long as they do for a player. At full speed a slow computer would fight on for a minute until the last of
         // them has been seen, and nothing would be left to watch.
         Settings.BattleSpeed = 1;
+        CheckTheRoomForWords();
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
         await SeeEveryElement(view);
@@ -2354,6 +2353,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
+            CheckWritten(view);
         }
     }
 

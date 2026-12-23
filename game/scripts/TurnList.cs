@@ -231,7 +231,6 @@ internal sealed partial class TurnList : PanelContainer
     /// <summary>One row with a sign for its kind.</summary>
     private sealed partial class RowButton : Button
     {
-        private const int LettersPerLine = 60;
         private static readonly Color Dark = new("14151a");
         private static readonly Color Pale = new("b4b9c4");
         private static readonly Color Alarm = new("d9573f");
@@ -245,7 +244,7 @@ internal sealed partial class TurnList : PanelContainer
 
             // The row may be too narrow for the names of people and places.
             string[] all = [.. ((string[])[row.Hint.Length == 0 || row.Detail.Length > 0 ? row.Text : string.Empty, row.Detail, row.Hint, row.Hide is null ? string.Empty : "A right-click hides this."]).Where(part => part.Length > 0)];
-            TooltipText = Widgets.Wrapped(string.Join('\n', all), LettersPerLine);
+            TooltipText = string.Join('\n', all);
             FocusMode = FocusModeEnum.None;
             Alignment = HorizontalAlignment.Left;
             ClipText = true;
