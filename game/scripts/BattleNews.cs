@@ -76,11 +76,22 @@ internal static class BattleNews
         bool isAnybodyLeft = battle.Left.Any(squad => squad.Figures > 0 && fought.Contains(squad.Squad));
         return ResultOf(session, battle) >= 0 ? string.Empty
             : view.State.Players[session.HumanPlayer].Lord is null && view.ChampionsOf(session.HumanPlayer).Count > 0 ? "Choose another champion to lead you."
+            : view.State.Players[session.HumanPlayer].Lord is null && TownOfChampions(session) is not null ? "You need a new lord: recruit a champion in one of your towns."
             : !session.HumanArmies.Any() ? "Recruit a new army in one of your towns."
             : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
             : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
             : "Rest at a place of yours, where wounds heal faster, and recruit more.";
     }
+
+    public static bool IsChampion(UnitDef unit) => unit.Role == UnitRole.Champion;
+
+    /// <summary>
+    /// The town of the player that is closest to having champions join it: one that has the building already, if there is one.
+    /// Null if none ever joins them.
+    /// </summary>
+    public static Site? TownOfChampions(GameSession session) => session.HumanPlaces
+        .Where(site => session.View.PlaceOf(site).HasGuilds && session.View.RecruitsAt(site).Any(IsChampion))
+        .OrderByDescending(site => session.View.RecruitableTroops(site).Any(IsChampion)).FirstOrDefault();
 
     /// <summary>What a place gives its owner, like "15 gold, 5 crystal per turn and 2 fame". Empty if that is nothing.</summary>
     public static string Brings(PlayerView view, Site site)

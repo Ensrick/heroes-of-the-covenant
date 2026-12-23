@@ -12,15 +12,16 @@ public sealed partial record GameContent
     /// everyone who gets none.
     /// </summary>
     /// <param name="owner">Whom they serve, or null for nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
+    /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
+    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner, Kit? kit = null)
     {
         if (Sprites.Count == 0)
         {
             return null;
         }
 
-        LookDef look = LookOf(unit, owner);
-        Grip? grip = unit.GripFor(owner) ?? (HasChoice(unit) ? owner?.Grip : null);
+        LookDef look = LookOf(unit, owner, kit);
+        Grip? grip = unit.GripFor(owner, kit) ?? (HasChoice(unit) ? owner?.Grip : null);
         if (Find(unit.Id) is { } own)
         {
             // A captain has no pictures of their race, so they are only drawn as large as its people are.
@@ -38,12 +39,13 @@ public sealed partial record GameContent
         LookDef before = type.Look ?? LookDef.Of(type.Role);
         return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
 
-        // How somebody fights matters more than with what, and that more than where they come from.
+        // How somebody fights matters more than with what, and that more than where they come from. A bow or a javelin comes before
+        // the dagger beside it, because it is what one sees of them most of the time.
         SpriteDef? Find(string id)
         {
             foreach (Grip? holds in (ReadOnlySpan<Grip?>)[grip, null])
             {
-                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Weapon, null])
+                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Shot, look.Weapon, null])
                 {
                     if (Sprites.TryGetValue(new SpriteKey(id, owner?.Culture, holds, weapon), out SpriteDef? made) || Sprites.TryGetValue(new SpriteKey(id, null, holds, weapon), out made))
                     {

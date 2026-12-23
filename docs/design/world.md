@@ -54,16 +54,27 @@
 - When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
   to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
   army, so the window opens there at once.
-- An army has at most 12 squads, and the slowest of them sets its pace.
+- **Decided.** When an army that the player has sent comes to a place, it shows. Where somebody can be dealt with at a
+  place of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once.
+- **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
+  place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) equip the
+  army, or heal the wounded faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes
+  away with the next order. The list at the left tells which armies have come to a place by themselves at the end of the
+  turn.
+- An army has at most 12 squads, and the slowest of them sets its pace. **Decided, not built yet**: there is no such
+  limit, see [Battlefields](battles.md#battlefields).
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- The question before a turn ends names what is still open in it: who can march, and where the player can build and
+  recruit.
 - **Decided.** The selected army and the end of the turn are at the bottom right, with the end of the turn in the corner.
   The place that is selected is at the bottom left.
-- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
-  in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
-  into one button.
+- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions can
+  choose a [skill](#heroes), what is left to do in this turn, and what is worth doing next. A click on a line shows what
+  it is about. In a small window it is folded into one button. Below it stand only an army of a rival, a skill to choose
+  or else the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -81,19 +92,27 @@
   strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
   nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
-- The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
-  fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
-  it brings per turn, then who got away and with how much. After a defeat it says what is lost and one thing to do now.
-  A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
+- The window before a battle says in its heading who attacks and where, then what the captains expect, and who fights.
+  What the answers mean comes last, and in one line if the player can order a retreat during the fight and where the
+  army would go. The panel at the lower left is about the place of the battle, too.
+- The window after a battle says first what was won: the place that is theirs now with what it brings per turn, then who
+  got away and with how much. After a defeat it says what is lost and one thing to do now. Below that each side shows
+  how many were lost, and its strength before and after the battle, because a battle without losses can still cost most
+  of an army. A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
-  of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
-  is darker behind them.
+  of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
+  room. The small map is away as long as the window is open. So are the list and the panel of the army: with large text
+  always, otherwise before and after a battle and before a turn ends. All other windows stand in the middle, and the
+  game is darker behind them.
+- The explanation of a squad, or of anything else in the panel of an army or a place, opens beside that panel.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
   the newest save. Until then the first map says that it is the place to start. It
   [explains the game](events.md) and begins with one click. The next button leads to the window with every faction.
+- A button at the upper right opens the menu, on the map, in a town and in a battle. Saving, loading, the options, help
+  and the way out are behind it. Esc does the same, except in a town, which it leaves.
 - F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
   how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
@@ -115,7 +134,7 @@
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won. Mana
-  that it has cast is no loss.
+  that it has cast is no loss. This will [change](battles.md#who-learns-from-a-battle).
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
@@ -153,8 +172,8 @@
   nobody but rangers is only seen from two tiles away.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
-- Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there, or when it fills
-  again.
+- Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there or better weapons lie
+  there, or when it fills again.
 - In a battle everyone sees everything.
 
 The numbers are in `content/base/rules.json` and `content/base/places.json`. They are movement points: a step on open
@@ -209,7 +228,7 @@ ground costs 50 of them, and a diagonal one 71.
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
   - the first champion that they recruited, creatures of a kind that never joined before, everybody whom they freed from
-    a lair, and villages that became towns,
+    a lair, better weapons that they found in one, and villages that became towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
 - A battle is as large as its weaker side. So a great army that meets a few wolves makes no history.
 - It holds only what the player knew then. That a rival is out of the game is heard everywhere, but where their lord fell
@@ -247,6 +266,8 @@ ground costs 50 of them, and a diagonal one 71.
 - A lord gains a quarter more experience. Their troops are those who march with them in the same army.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
+- Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first.
+  After a defeat that has cost the last champion, the window says so too.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
 
@@ -263,16 +284,49 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 ## Heroes
 
-**Decided, not built yet**
+**Decided**
 
-- Endurance decides how far someone can march in a turn.
 - Heroes have secondary skills, and a specialization of their own. They help in battle or on the way. Examples are
   faster marches, better scouting, or archery.
+- Endurance decides how far someone can march in a turn. That is not built yet.
+
+**Provisional**: which skills there are, and how a hero learns them
+
+- With every new level a champion learns a skill, which you choose. Of each skill, only the best in an army counts.
+- There are six skills. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing help on the way.
+- Each has two ranks. A champion who chooses the same skill again gets its next rank.
+- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
+  they can reach its third.
+- A choice can wait as long as you like. A line in the list at the left and a plus on the card of the champion say that
+  there is one, and the end of a turn does not ask about it. What has been learned stays. Skills that would bring the
+  army nothing now are less bright, and can be chosen all the same.
+- Whoever sees a champion sees their skills.
+
+| Skill | What each rank does | What it is good for |
+|---|---|---|
+| Fighting | 30% more damage and 20 more armour for the champion alone, and for each champion who knows it | small armies, and a champion who leads from the front |
+| Archery | 30% more damage of every squad that can shoot, also hand to hand | an army of bows |
+| Protection | 15 more armour for every squad that cannot shoot, champions included. It never gets above 100, and does not help against spells | light troops, and long fights |
+| Logistics | the army goes one tile farther every turn, from the next turn on | a large realm, and slow squads |
+| Scouting | the army sees four tiles farther and finds 20% more gold in places that it takes | the first turns, while there is much to find |
+| Healing | the army heals another 20% of its health every turn, more than it does without | one fight after the other, far from home |
+
+- Different skills add up with each other and with [artifacts](#artifacts), which work the same way.
+- The specialization of a champion is drawn when they join, among the skills that the fewest champions of the same player
+  have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
+  them.
+- Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
+- The strength of an army counts half of what skills do for a squad in battle, because a whole army gets
+  [less out of them](balance.md#strength). What only helps on the way does not make it stronger.
+
+The skills are in `content/base/skills.json`, and how many ranks there are in `skills` of `content/base/rules.json`. How
+much each is worth is told under [Balance](balance.md#skills).
 
 **Open**
 
-- How endurance goes together with the rule that the slowest squad sets the pace.
-- Which skills there are, and how a hero learns them.
+- How endurance goes together with the rule that the slowest squad sets the pace, and with Logistics.
+- If you should see the specialization of a champion before you hire them.
+- If all six skills stay, what they are called, and if there should be more, like one for mana.
 
 ## Towns, temples, villages and gold
 
@@ -328,15 +382,15 @@ side wins clearly less often, so villages do matter.
 
 - Lairs stay for the whole game, and no new ones appear. Some are empty at first, so that there is not too much to fear.
 - Whoever beats the creatures in a lair gets its loot.
+- Loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types, see
+  [Sets from lairs](equipment.md#sets-from-lairs). Gold is the only resource that can be looted, see
+  [Plunder](economy.md#plunder). Enchanted sets are not built yet.
 - Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
 - Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.
 - Now and then, creatures set out from a lair in a band. Every start has to fear about as many of them, however many
   lairs there are around it, and a large world does not fill up with them.
-
-**Decided, not built yet**: loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types,
-see [Equipment](equipment.md). Gold is the only resource that can be looted, see [Plunder](economy.md#plunder).
 
 **Provisional**
 
@@ -477,6 +531,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures
   join there.
+- It has [smiths](equipment.md#smiths) equip its leading army when that stands with them and has eight squads, or when
+  nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before, and its gold has to
+  last for ten more turns. The army stays for that, so it only begins when there is gold for half of those who could get
+  something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
+  of its squads would get something better and it can be there in the same turn. Before it turns to smiths, it buys the
+  [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
@@ -486,6 +546,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,
   that is whatever calls creatures to a temple or troops to a village, even if it belongs to another branch.
+- Its champions choose a [skill](#heroes) as soon as they can. It draws lots, and a skill has as many of them as its next
+  rank is worth to the army of that champion in gold, more or less: Archery more the more squads there can shoot, Scouting
+  more in the first twenty turns, and nothing at all what another champion in that army knows as well already.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

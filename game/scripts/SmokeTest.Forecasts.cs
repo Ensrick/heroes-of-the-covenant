@@ -74,6 +74,7 @@ internal sealed partial class SmokeTest
         await Click(view.FreeArea().GetCenter());
         await Photograph("got-away");
         Check(SaidInDialog("Your army got away."), $"the window after a battle says who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
+        ReadWhatItCost(session, ours);
         Check(session.HumanArmies.Contains(ours) && session.Truth.State.Players[session.HumanPlayer].Lord is not null, "an army whose captains retreat survives, and so does the lord");
         Settings.BattleSpeed = before;
     }
@@ -145,15 +146,17 @@ internal sealed partial class SmokeTest
         PendingBattle battle = state.Pending ?? throw new InvalidOperationException("Expected that the rival attacks.");
         Check(battle.Target == target.Position, $"the rival attacks {target.Name}");
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-attacked");
+        CheckWhereItIs($"Chaos attacks your {target.Name}!", target);
 
         // The plate on the map speaks of an attack by the player, so it says nothing about this one.
         string warning = WarningInDialog();
         Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and guards never come back, not \"{warning}\"");
-        string wayOut = isCapital ? "You can order a retreat during the fight. Your army then moves to a tile beside this one. Guards who leave the field are lost." : "Your troops cannot get away this time.";
+        string wayOut = isCapital ? "If you retreat, your army moves one tile away. Guards who leave the field are lost." : "Your troops cannot get away this time.";
         Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
         string brought = BattleNews.Brings(session.View, target);
         await Choose("Automatic");
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-lost");
+        CheckItCoversNothing();
         string[] words = [.. WordsInDialog()];
         Check(words.Any(text => text.StartsWith($"{target.Name} is lost. It brought you {brought}.\n", StringComparison.Ordinal)), $"the window after a battle says first what was lost, not \"{string.Join(" | ", words)}\"");
         Check(words.Any(text => text.Contains($"Fled from {target.Name}: ", StringComparison.Ordinal)), $"and what became of the followers, not \"{string.Join(" | ", words)}\"");

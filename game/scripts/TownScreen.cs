@@ -85,6 +85,7 @@ public partial class TownScreen : Control
     private ScrollContainer _scroll = null!;
     private CheckButton _switch = null!;
     private Button _travellers = null!;
+    private Button _equip = null!;
     private Site? _town;
 
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
@@ -142,6 +143,9 @@ public partial class TownScreen : Control
 
     /// <summary>Hires mercenaries who stay in the town, or buys from a merchant there.</summary>
     public Action Travellers { get; set; } = null!;
+
+    /// <summary>Has the smiths of the town equip the army that stands there.</summary>
+    public Action Equip { get; set; } = null!;
 
     public Action NextTown { get; set; } = null!;
 
@@ -219,7 +223,15 @@ public partial class TownScreen : Control
 
         column.AddChild(_growing);
         _travellers = Widgets.Button("Travellers", () => Travellers());
-        column.AddChild(_travellers);
+        _equip = Widgets.Button("Equip", () => Equip());
+        HBoxContainer visits = new();
+        foreach (Button button in (Button[])[_equip, _travellers])
+        {
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            visits.AddChild(button);
+        }
+
+        column.AddChild(visits);
         HBoxContainer buttons = new();
         foreach (Button button in (Button[])[Widgets.Button("Next town (P)", () => NextTown()), Widgets.Button("Leave (Esc)", () => Leave())])
         {
@@ -318,6 +330,8 @@ public partial class TownScreen : Control
         PlaceDef place = campaign.PlaceOf(town);
         IReadOnlyList<Traveller> travellers = campaign.TravellersAt(town);
         _travellers.Visible = travellers.Count > 0;
+        SmithText.Dress(_equip, campaign, town, isOurs: true);
+        _equip.GetParent<Control>().Visible = _equip.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
         _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
@@ -495,8 +509,9 @@ public partial class TownScreen : Control
     private void ShowFollowers(Site town, FollowerChoices followers)
     {
         Button tab = _tabs[TownPart.Guards];
-        tab.Text = $"Guards: {town.Guards.Count} of {Session.View.RoomAt(town)}";
-        tab.TooltipText = followers.Rules;
+        int coming = Session.View.GuardsComingTo(town).Count;
+        tab.Text = $"Guards: {town.Guards.Count}{(coming > 0 ? $"+{coming}" : string.Empty)} of {Session.View.RoomAt(town)}";
+        tab.TooltipText = followers.Rules + (coming > 0 ? $"\n{coming} more {(coming == 1 ? "is" : "are")} on the way." : string.Empty);
         _aboutFollowers.Text = followers.Text;
         _choices.Add((Fill(_guards, followers.Guards), true));
 
@@ -638,6 +653,27 @@ public partial class TownScreen : Control
         _districts[_town!.Id] = district;
         Refresh();
     }
+
+    /// <summary>Leads the player to a building of the town: opens its district, and marks it in the picture and in the list.</summary>
+    public void PointAt(BuildingDef building)
+    {
+        Choose(building.District);
+        int plot = _offered.FindIndex(card => card.Text == building.Name);
+        if (plot < 0)
+        {
+            return;
+        }
+
+        BuildingCard card = _offered[plot];
+        _picture.Ask((_chosen, plot));
+        card.Flash();
+
+        // Where it is in the list is only known once all cards have their height.
+        card.CreateTween().TweenCallback(Callable.From(() => _offers.GetParent<ScrollContainer>().EnsureControlVisible(card))).SetDelay(0.05);
+    }
+
+    /// <summary>The building that <see cref="PointAt"/> has led to, for as long as it catches the eye.</summary>
+    internal BuildingCard? Marked => _offered.Find(card => card.IsFlashing);
 
     private static Label LongLabel() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 

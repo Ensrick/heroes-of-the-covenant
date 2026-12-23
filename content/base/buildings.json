@@ -265,7 +265,8 @@
     "district": "base:smithing",
     "tier": 1,
     "price": 75,
-    "yieldsPerWorker": { "armaments": 2 }
+    "yieldsPerWorker": { "armaments": 2 },
+    "craft": 1
   },
   {
     "id": "base:weaponsmiths",
@@ -274,7 +275,8 @@
     "tier": 2,
     "price": 100,
     "after": "base:smithy",
-    "yieldsPerWorker": { "armaments": 2 }
+    "yieldsPerWorker": { "armaments": 2 },
+    "craft": 1
   },
   {
     "id": "base:armourers",
@@ -283,7 +285,8 @@
     "tier": 4,
     "price": 150,
     "after": "base:weaponsmiths",
-    "yieldsPerWorker": { "armaments": 2 }
+    "yieldsPerWorker": { "armaments": 2 },
+    "craft": 1
   },
   {
     "id": "base:town-temple",

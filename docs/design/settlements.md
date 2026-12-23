@@ -76,15 +76,20 @@ take turns and the picture comes first.
 - **Recruit**: everyone who can be recruited there one day. Whoever can join right now comes first, then whoever waits
   for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
   the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
-  squad changes every turn, or with what is missing, and with a few words about what they are good for, like "Shoots far,
-  weak hand to hand". A gilt frame means that a click recruits at once, a price in red that there is too little gold, and
-  a dark picture that a building is missing. A town of several races shows one of them at a time.
+  squad costs every turn on the march, or with what is missing, and with a few words about what they are good for, like
+  "Shoots far, weak hand to hand". That number counts what everyone needs before a place or a lord of theirs saves
+  anything, so it is the same wherever the armies are. The explanation also says what the squad changes right now.
+  Whoever can only join in the next turn, or once there is a follower, still shows the price. A gilt frame means that a
+  click recruits at once, a price in red that there is too little gold, and a dark picture that a building is missing. A
+  click on a dark card opens the district and marks the building, or the first one that has to stand before it. From the
+  recruits of a village or a temple it leads into the town that needs the fewest buildings for it. A town of several
+  races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
-- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
-  A click on a guard lets them join the army. The player writes how many followers go, and a click on one of the troops
-  that the town trains sets them on guard there. Only for other places the game asks where to and what for. The switch
-  for followers who go by themselves is there too.
+- **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is, like "3+1 of
+  4" while one more is on the way. A click on a guard lets them join the army. The player writes how many followers go,
+  and a click on one of the troops that the town trains sets them on guard there. Only for other places the game asks
+  where to and what for. The switch for followers who go by themselves is there too.
 
 Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
 
@@ -185,7 +190,7 @@ workers. The computer lets none of its villages grow.
   | Provisions | market, bakers, granary | 75, 100, 150 | 4 food per turn from every worker, each |
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
-  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each |
+  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each, and [better weapons and armour](equipment.md#smiths): +1, +2 and +3 |
   | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
@@ -267,7 +272,9 @@ end. How sieges work, with walls to fight on.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
-**Not built yet**: heroes of their own for every faction, and their skills.
+- Every hero has a [specialization](world.md#heroes) from the day they join, and learns more skills with every level.
+
+**Not built yet**: heroes of their own for every faction.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.
@@ -655,6 +662,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   about one or two squads: `price` in `content/base/artifacts.json`. A bought artifact waits at the place for a champion
   of the buyer, who takes it on coming there or on joining an army there. It goes with the place: whoever takes the
   place before that with a champion carries it off, like the artifact of a bearer who falls.
+- Every merchant brings two [sets of weapons and armour](equipment.md#sets-from-merchants) for a whole squad to every
+  place, for 25 to 75 gold each. Only an army that stands there can buy them.
 - Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
   [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
   for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.

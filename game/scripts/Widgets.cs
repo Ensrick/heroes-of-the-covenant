@@ -69,8 +69,12 @@ internal static class Widgets
             FrameButtons(theme, kind, usual, Vector2.Zero);
         }
 
-        // The same for a line or a number to write.
+        // The same for a line or a number to write, and for the bar of whatever takes a while.
         theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
+        theme.SetStylebox("background", nameof(ProgressBar), Framed(theme.GetStylebox("background", nameof(ProgressBar)), "0c0d10", "6b7484"));
+        StyleBoxFlat fill = Framed(theme.GetStylebox("fill", nameof(ProgressBar)), Gilt.ToHtml(false), "00000000");
+        fill.SetBorderWidthAll(3);
+        theme.SetStylebox("fill", nameof(ProgressBar), fill);
     }
 
     /// <summary>The same buttons with more room around their text, for windows. Lists that open and switches stay as they are.</summary>
@@ -145,6 +149,20 @@ internal static class Widgets
         // Without focus, Space and Enter always reach the game instead of the last button used.
         Button button = new() { Text = text, FocusMode = Control.FocusModeEnum.None };
         button.Pressed += pressed;
+        return button;
+    }
+
+    /// <summary>A button that is only as high as a line of text, for a bar that shall not grow with it.</summary>
+    public static Button LowButton(string text, Action pressed)
+    {
+        Button button = Button(text, pressed);
+        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
+        {
+            StyleBox box = (StyleBox)ThemeDB.GetDefaultTheme().GetStylebox(state, nameof(Godot.Button)).Duplicate();
+            (box.ContentMarginTop, box.ContentMarginBottom) = (0, 0);
+            button.AddThemeStyleboxOverride(state, box);
+        }
+
         return button;
     }
 

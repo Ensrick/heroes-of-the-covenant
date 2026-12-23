@@ -7,13 +7,13 @@ This repository holds the open engine of the game, with a small open set of cont
 maps and mods, or to build something of your own. The story, art and music of the finished game will not be open. See
 [what is open and what is not](docs/licensing.md).
 
-![The world around a capital, with a temple, villages, camps and forts in woods and hills](docs/pictures/world.webp)
+![The world around a capital between hills and mountains, with a temple, a village, hamlets and camps](docs/pictures/world.webp)
 
 **Status: early prototype.** Whole games can be played. All graphics are placeholders, which the game draws itself.
 
 | | |
 |---|---|
-| ![A town with its districts, its buildings and its recruits](docs/pictures/town.webp) | ![Two armies face each other in front of a temple](docs/pictures/battle.webp) |
+| ![A town in which every building stands, and what its followers work at](docs/pictures/town.webp) | ![Two armies in battle, one with shields and one with great weapons](docs/pictures/battle.webp) |
 | Towns grow building by building, and followers work there, join your armies or stand guard. | Battles run in real time, and you can pause them whenever you like. |
 
 | Part | State |
@@ -29,9 +29,11 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
-| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 1 hand-made map, all with working names |
+| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
+| Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from smiths, out of lairs and from merchants. The temple is planned |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
+| Skills | Champions learn one of six with every level, and each has a specialization. All of it stands in until the designer decides |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
 | Sounds | Buttons, marches, battles and the land around, from a free collection. The options make them louder and quieter |
@@ -67,9 +69,9 @@ town, Esc leaves. Battle: click a squad or drag a box to select, right-click to 
 walk, H tells the selected squads to hold their place, F swaps the weapons of the selected shooters to fight hand to
 hand or to shoot again, 1 to 9 aim the spells of a selected caster, C lets selected champions choose spells alone or
 stops that, Space pauses. The view moves as on the world map, but the right button gives orders, so the middle one drags
-it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc opens the menu during
-your turn and in battle, with the options, and F1 shows all of these controls. The game fills the screen as a window
-without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
+it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc or the button at the
+upper right opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The game
+fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
 

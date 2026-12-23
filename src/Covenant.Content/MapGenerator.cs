@@ -41,6 +41,9 @@ public static class MapGenerator
     /// <summary>Where no fair world comes of a landscape this often, luck chooses another one. Whoever has chosen it keeps it.</summary>
     private const int AttemptsPerLandscape = 10;
 
+    /// <summary>What comes after the first one that works is thrown away, so more are not better.</summary>
+    private const int AttemptsAtOnce = 4;
+
     /// <summary>
     /// How far apart two players begin, in percent of the longest way that their world allows. For more of them there is only one
     /// distance that is fair to all.
@@ -109,17 +112,31 @@ public static class MapGenerator
         }
 
         LandscapeDef[] landscapes = [.. content.Landscapes.Values.OrderBy(landscape => landscape.Id, StringComparer.Ordinal)];
-        for (int attempt = 0; attempt < Attempts; attempt++)
+        if (Try(0) is { } first)
         {
-            LandscapeDef landscape = settings.Landscape ?? landscapes[Rng.ForPurpose(seed, "landscape", attempt / AttemptsPerLandscape).Next(landscapes.Length)];
-            MapFile? map = TryGenerate(content, settings, landscape, seed, Rng.ForPurpose(seed, "map", attempt));
-            if (map is not null && map.Check(content).Count == 0)
+            return first;
+        }
+
+        // Many players need many attempts, each with dice of its own. So several can run at once, and the first of them that
+        // works still gives the same world for a seed on every computer.
+        for (int next = 1; next < Attempts; next += AttemptsAtOnce)
+        {
+            MapFile?[] maps = new MapFile?[Math.Min(AttemptsAtOnce, Attempts - next)];
+            Parallel.For(0, maps.Length, number => maps[number] = Try(next + number));
+            if (maps.FirstOrDefault(map => map is not null) is { } found)
             {
-                return map;
+                return found;
             }
         }
 
         throw new InvalidOperationException($"No fair map was found for seed {seed} in {Attempts} attempts. Try a larger size or fewer players.");
+
+        MapFile? Try(int attempt)
+        {
+            LandscapeDef landscape = settings.Landscape ?? landscapes[Rng.ForPurpose(seed, "landscape", attempt / AttemptsPerLandscape).Next(landscapes.Length)];
+            MapFile? map = TryGenerate(content, settings, landscape, seed, Rng.ForPurpose(seed, "map", attempt));
+            return map?.Check(content).Count == 0 ? map : null;
+        }
     }
 
     private static MapFile? TryGenerate(GameContent content, MapSettings settings, LandscapeDef landscape, ulong seed, Rng rng)

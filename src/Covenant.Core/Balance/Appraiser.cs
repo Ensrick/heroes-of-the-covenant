@@ -90,7 +90,8 @@ public static class Appraiser
     /// </summary>
     /// <param name="types">The conventional types to choose from, in the version of the race without traits.</param>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed)
+    /// <param name="kit">What every squad has found, or null for the usual things.</param>
+    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed, Kit? kit = null)
     {
         long margin = 0;
         for (int number = 0; number < battles / 2; number++)
@@ -103,7 +104,26 @@ public static class Appraiser
 
         return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
 
-        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people)];
+        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people, kit is null ? null : content.Fit(kit, unit))];
+    }
+
+    /// <summary>
+    /// What <see cref="LeadOf"/> says about an army whose figures all have as much more health and do as much more damage, in the
+    /// same battles. A small edge already wins most battles, so the margin grows ever more slowly, and only an army that is
+    /// 10% better leads by just that much. Anything else has to be compared with this.
+    /// </summary>
+    /// <param name="share">How much better they are, in basis points.</param>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static int LeadOfBetter(GameRules rules, IReadOnlyList<UnitDef> types, int share, int battles, int edge, ulong seed)
+    {
+        long margin = 0;
+        for (int number = 0; number < battles / 2; number++)
+        {
+            List<UnitDef> army = Draw(types, 3 * Stake, Rng.ForPurpose(seed, "people", number));
+            margin += Duels.Play(rules, [.. army.Select(unit => Change(unit, value => value + FixedMath.ApplyBasisPoints(value, share)))], army, 2, seed + (ulong)number).Margin;
+        }
+
+        return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
@@ -123,13 +143,14 @@ public static class Appraiser
 
     /// <summary>How many basic squads at once a single squad of some level is as strong as, in hundredths.</summary>
     /// <param name="most">More of them than this are never tried.</param>
-    public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed)
+    /// <param name="changes">What is different about the single squad, like the skills of a champion.</param>
+    public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed, IReadOnlyList<SquadChange>? changes = null)
     {
-        UnitDef veteran = AtLevel(rules, unit, level);
+        List<SquadSetup> veteran = Duels.Setups([AtLevel(rules, unit, level)], changesOf: _ => changes ?? []);
         int before = FixedMath.Whole;
         for (int squads = 1; squads <= most; squads++)
         {
-            int margin = Duels.Play(rules, [veteran], [.. Enumerable.Repeat(basic, squads)], battles, seed).Margin;
+            int margin = Duels.Play(rules, veteran, Duels.Setups([.. Enumerable.Repeat(basic, squads)]), battles, seed).Margin;
             if (margin < 0)
             {
                 return (100 * (squads - 1)) + (100 * before / (before - margin));

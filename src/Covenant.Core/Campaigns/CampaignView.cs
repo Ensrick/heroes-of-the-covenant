@@ -23,6 +23,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     public Army? FindArmy(int id) => State.Armies.Find(army => army.Id == id);
 
+    /// <summary>A squad on the march. Those who guard a place are not among them.</summary>
+    public Squad? FindSquad(int id) => State.Armies.SelectMany(army => army.Squads).FirstOrDefault(squad => squad.Id == id);
+
     public Army? ArmyAt(GridPoint point) => State.Armies.Find(army => army.Position == point);
 
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
@@ -110,6 +113,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
     public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, TakenBy(recruit));
+
+    /// <summary>The same when one of the guards of a place, or mercenaries who stay there, have joined an army of its owner.</summary>
+    public int NetIncomeOnTheMarch(Site place, Squad guard)
+    {
+        int player = place.Owner;
+        return RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, guard, areAway: true) + NeedsOf(player, guard)).Net;
+    }
 
     private int NetIncomeOnTheMarch(int player, Goods joining, Site? place, int leaving) =>
         RealmOf(player, TradeRulesOf(player), NeedsOf(player, default, null, areAway: true, leaving: leaving) + joining, place, leaving: leaving).Net;
@@ -329,12 +339,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         return [.. Content.SpellsOf(State.Players[player].Faction.Faith).Where(spell => spell.Building is not { } building || standing.Contains(building))];
     }
 
-    /// <summary>Mana of a rested squad. Buildings and artifacts give more to those who have any, whatever their faith.</summary>
+    /// <summary>Mana of a rested squad. Buildings, artifacts and skills give more to those who have any, whatever their faith.</summary>
     public int FullMana(int player, Squad squad)
     {
         int lent = player == Player.Nobody ? 0 : BuildingsOf(player).Sum(building => Content.Buildings[building].Mana);
         int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent);
-        return mana == 0 ? 0 : mana + ArtifactsOf([squad]).Sum(artifact => artifact.Mana);
+        return mana == 0 ? 0 : mana + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
     }
 
     /// <summary>What the champions among these squads carry.</summary>
@@ -406,7 +416,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
     public int FullMovement(IReadOnlyCollection<Squad> squads) =>
-        squads.Min(squad => Content.Units[squad.Unit].March) + ArtifactsOf(squads).Sum(artifact => artifact.March);
+        squads.Min(squad => Content.Units[squad.Unit].March) + BenefitsOf(squads).Sum(benefit => benefit.March);
 
     /// <summary>How far squads can still march together in this turn.</summary>
     public static int MovementLeft(IEnumerable<Squad> squads) => squads.Min(squad => squad.Movement);
@@ -509,9 +519,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads.Sum(squad => Combat.StrengthOf(Content.Rules, Content.Units[squad.Unit], squad.Level, squad.FigureHealth.Sum()));
 
     /// <summary>
-    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what the
-    /// mana that they have left and the artifacts of their champions add to that. Prices are measured in battles, so this tells
-    /// who should win.
+    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
+    /// weapons and armour, the mana that they have left, and the artifacts and skills of their champions add to that. Prices are
+    /// measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -523,20 +533,24 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
     {
-        int strength = WorthLeftOf(squads)
-            + squads.Sum(squad => Content.Units[squad.Unit] is { Mana: > 0 } unit ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
-        foreach (Artifact artifact in State.Artifacts)
+        IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
+        return squads.Sum(squad =>
         {
-            if (artifact.Bearer is { } bearer && squads.FirstOrDefault(squad => squad.Id == bearer) is { } champion)
-            {
-                strength += GainFrom(Content.Artifacts[artifact.Id].Army, squads) + GainFrom(Content.Artifacts[artifact.Id].Bearer, [champion]);
-            }
+            UnitDef unit = Content.Units[squad.Unit];
+            int worth = WorthLeftOf([squad]);
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
+                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+        });
+
+        int GainOf(Squad squad, UnitDef unit)
+        {
+            IReadOnlyList<IBenefit> own = BenefitsOf([squad]);
+            int carried = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits.Where(IsCarried), own.Where(IsCarried))));
+            int all = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits, own)));
+            return carried + FixedMath.ApplyBasisPoints(all - carried, Content.Rules.Pricing.Skills);
         }
 
-        return strength;
-
-        int GainFrom(SquadChange? change, IReadOnlyCollection<Squad> changed) => change is null ? 0
-            : changed.Sum(squad => FixedMath.ApplyBasisPoints(WorthLeftOf([squad]), Combat.GainFrom(Content.Units[squad.Unit], change)));
+        static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
     }
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
@@ -673,7 +687,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         public IReadOnlyList<(GridPoint Position, int Sight)> Watchers { get; } =
         [
             .. campaign.State.Armies.Where(army => army.Owner == player)
-                .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.ArtifactsOf(army.Squads).Sum(artifact => artifact.Sight))),
+                .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Sight))),
             .. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Sight > 0).Select(site => (site.Position, campaign.PlaceOf(site).Sight)),
         ];
 

@@ -41,6 +41,11 @@ const string Usage = """
                                                  times, and how long that takes.
     covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
                                                  computer, for armies of so many squads.
+    covenant crowds [battles]                    Report how far bodies move those who stand and fight, and how close
+                                                 everybody stands to each other.
+    covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
+                                                 how often computer players choose them. The parts are duels, levels, none,
+                                                 only, never, own, pace and rush. Without any it is all, which takes hours.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
@@ -70,8 +75,10 @@ try
         ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["orders", .. string[] rest] => LeadByHand(rest),
+        ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
+        ["crowds", .. string[] rest] => Crowds(rest),
         _ => Fail(Usage),
     };
 }
@@ -146,6 +153,7 @@ static int Balance(IReadOnlyList<string> packs)
     CompareRaces(content, troops, edge, problems);
     ComparePeoples(content, troops, edge, problems);
     KitReport.Print(content, troops, edge, problems);
+    KitReport.PrintCraft(content, troops, edge, problems);
     new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
@@ -334,6 +342,12 @@ static int PlayOpponents(int games, string[] changes)
     return 0;
 }
 
+static int PlayWithSkills(string[] options)
+{
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, []).PrintSkills([.. options.Skip(1)]);
+    return 0;
+}
+
 static int LookIntoTheWilderness(string[] options)
 {
     new WildernessReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
@@ -366,6 +380,12 @@ static int LeadByHand(string[] options)
     GameContent content = ContentLoader.Load(OrAll());
     new OrdersReport(content, [.. StandardTroops(content)])
         .Print(options.Length > 0 ? int.Parse(options[0]) : 200, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [3, 5, 8]);
+    return 0;
+}
+
+static int Crowds(string[] options)
+{
+    new CrowdReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 100);
     return 0;
 }
 

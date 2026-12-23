@@ -72,6 +72,9 @@ internal sealed partial class TownPicture : Control
     /// <summary>Where the plate is on the screen.</summary>
     internal Rect2 PlaceOfPlate => _plate.GetGlobalRect();
 
+    /// <summary>The middle of the plot that it is about, on the screen.</summary>
+    internal Vector2? Asked => _asked is { } asked ? PlotOnScreen(asked.Lot, asked.Plot) : null;
+
     /// <summary>What each building covers of the screen.</summary>
     internal IEnumerable<Rect2> Buildings => _painter.Buildings.Select(building => new Rect2(GlobalPosition + building.Place.Position, building.Place.Size));
 
@@ -126,6 +129,13 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>Forgets on which plot the player has clicked, because this is another town.</summary>
     public void Forget() => (_asked, _pointedPlot) = (null, null);
+
+    /// <summary>Marks a plot and says what it costs to build there, as if the player had clicked on it once.</summary>
+    public void Ask((int Lot, int Plot) plot)
+    {
+        _asked = plot;
+        Fit();
+    }
 
     /// <summary>Shows where something stands or would stand, while the mouse is on its button in the list.</summary>
     public void PointAt((int Lot, int Plot)? plot)
@@ -339,25 +349,25 @@ internal sealed partial class TownPicture : Control
             plot = plot.Merge(place);
         }
 
-        // It can slide along each side of the plot, but stays in the middle of it if nothing is in the way there.
+        // It can slide along each side of the plot and past its corners, but stays in the middle if nothing is in the way there.
         const float Gap = 4;
-        const int Steps = 6;
+        const int Steps = 12;
         Vector2 middle = plot.GetCenter() - (size / 2);
-        Vector2 slide = (plot.Size + size) * 0.4f / Steps;
+        Vector2 slide = (plot.Size + size) * 0.7f / Steps;
         Vector2 edge = new(2, 2);
         _plate.Position = Enumerable.Range(-Steps, (2 * Steps) + 1)
             .SelectMany(step => ((Vector2 At, float Last)[])
             [
-                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.02f),
-                (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.02f),
-                (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.02f)),
-                (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.02f)),
+                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.01f),
+                (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.01f),
+                (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.01f)),
+                (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.01f)),
             ])
             .Select(place => (At: place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))
             .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;
 
-        // Names are small, but a district without its name is lost.
-        float Hidden(Rect2 plate) => (3 * plate.Intersection(plot).Area) + _names.Sum(label => 40 * plate.Intersection(label.GetRect()).Area)
+        // Names are small, but a district without its name is lost, and so is a plot that nobody can see.
+        float Hidden(Rect2 plate) => (40 * (plate.Intersection(plot).Area + _names.Sum(label => plate.Intersection(label.GetRect()).Area)))
             + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
     }
 

@@ -7,7 +7,8 @@ namespace Covenant.Game;
 /// <param name="Figures">How many are left, or 0 for somebody who is always alone.</param>
 /// <param name="Health">From 0 to 1. Whoever has none left has fallen.</param>
 /// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
-internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord);
+/// <param name="CanLearn">Whether it is a champion whom the player can teach something now.</param>
+internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord, bool CanLearn = false);
 
 /// <summary>
 /// A squad: what it looks like, how many figures it has left and how well they are. In an army it stays down while the squad
@@ -19,7 +20,11 @@ internal sealed partial class SquadCard : Button
 {
     private const int FontSize = 13;
     private const float Inset = 4;
+
+    /// <summary>So much of a bar can be seen at a glance.</summary>
+    private const float LeastFilled = 3;
     private static readonly Color Gold = new("f2c94c");
+    private static readonly Color Silver = new("dfe6ee");
     private static readonly Color ManaColor = new("5b8def");
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
     private readonly PortraitPainter _painter = new();
@@ -48,10 +53,28 @@ internal sealed partial class SquadCard : Button
             box.SetCornerRadiusAll(3);
             AddThemeStyleboxOverride(state, box);
         }
+
+        GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click && Learn is { } learn && _squad.CanLearn && Plus.HasPoint(click.Position))
+            {
+                AcceptEvent();
+                learn();
+            }
+        };
     }
+
+    /// <summary>What a click on the plus does, which shows while <see cref="SquadState.CanLearn"/>. Everywhere else the card stays what it is.</summary>
+    public Action? Learn { get; init; }
+
+    /// <summary>Where the plus is, with a little around it, so that nobody has to aim.</summary>
+    public Rect2 Plus => new Rect2(PlusAt, Vector2.Zero).Grow(13);
 
     /// <summary>Whether letters and signs become larger together with the card.</summary>
     public bool IsGrowing { get; init; }
+
+    /// <summary>Whether it stays bright when it is not chosen, because nobody is left out by that.</summary>
+    public bool StaysLit { get; init; }
 
     /// <summary>How much larger everything on it is than on a card of the usual size.</summary>
     public float Scaling => IsGrowing ? Math.Max(0.8f, Math.Min(Size.X / CustomMinimumSize.X, Size.Y / CustomMinimumSize.Y)) : 1;
@@ -97,7 +120,7 @@ internal sealed partial class SquadCard : Button
         float crown = _squad.IsLord && _squad.Person.Look.Shield != ShieldShape.None ? 6 * scale : 0;
         _painter.Paint(_squad.Person, new Rect2(clear.Position + new Vector2(0, crown), clear.Size - new Vector2(0, bars + 1 + crown)), (_isLarge ? 0.54f : 0.4f) * scale);
         _painter.DrawOn(this);
-        if (_isChoice && !ButtonPressed)
+        if (_isChoice && !ButtonPressed && !StaysLit)
         {
             // Whoever stays behind stands in the dark.
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
@@ -125,9 +148,20 @@ internal sealed partial class SquadCard : Button
             Write($"{_squad.Figures}", new Vector2(clear.Position.X, clear.End.Y - bars - (4 * scale)), HorizontalAlignment.Left, Colors.White, scale);
         }
 
+        if (_squad.CanLearn)
+        {
+            DrawPlus(this, PlusAt, 1.1f);
+        }
+
         if (_squad.Level > 1)
         {
             Write($"{_squad.Level}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
+        }
+
+        // Better weapons and armour than usual. Only champions can be lords, and those never carry any, so nothing lies under the crown.
+        if (_squad.Person.Look.Craft > 0)
+        {
+            Write($"+{_squad.Person.Look.Craft}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Left, Silver, scale);
         }
 
         if (_squad.IsLord)
@@ -140,13 +174,29 @@ internal sealed partial class SquadCard : Button
         }
     }
 
+    /// <summary>In the lower left corner, where others have the number of their figures. Champions are always alone.</summary>
+    private Vector2 PlusAt => new(Inset + 8, Size.Y - Inset - (_squad.Mana is null ? 5 : 9) - 10);
+
+    /// <summary>The sign for somebody who can learn something.</summary>
+    public static void DrawPlus(CanvasItem on, Vector2 at, float scale)
+    {
+        on.DrawCircle(at, 7.5f * scale, Colors.Black, antialiased: true);
+        on.DrawCircle(at, 6.5f * scale, Gold, antialiased: true);
+        on.DrawLine(at - new Vector2(4 * scale, 0), at + new Vector2(4 * scale, 0), Colors.Black, 2.2f * scale);
+        on.DrawLine(at - new Vector2(0, 4 * scale), at + new Vector2(0, 4 * scale), Colors.Black, 2.2f * scale);
+    }
+
     /// <summary>The colour of a bar for so much health, from 0 to 1.</summary>
     public static Color ColorOf(float health) => new(health > 0.66f ? "6cc24a" : health > 0.33f ? "e0b13a" : "d8523f");
+
+    /// <summary>How much of a bar is filled. Whoever still has something left has a bar that shows it.</summary>
+    /// <param name="part">From 0 to 1.</param>
+    public static float FilledOf(float width, float part) => part <= 0 ? 0 : Math.Clamp(width * part, Math.Min(LeastFilled, width), width);
 
     private void DrawBar(Rect2 box, float part, Color color)
     {
         DrawRect(box, Colors.Black);
-        DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(box.Size.X * Math.Clamp(part, 0, 1), box.Size.Y - 1)), color);
+        DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(FilledOf(box.Size.X, part), box.Size.Y - 1)), color);
     }
 
     private void Write(string text, Vector2 at, HorizontalAlignment side, Color color, float scale)

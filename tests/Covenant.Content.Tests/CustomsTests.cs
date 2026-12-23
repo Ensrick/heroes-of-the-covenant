@@ -20,7 +20,7 @@ public sealed class CustomsTests : IDisposable
     private static readonly SquadChange Twice = new(Attack: 200);
     private static readonly SquadChange Thrice = new(Attack: 400, Interval: -300);
 
-    private static readonly GameContent Open = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GameContent Open = TestContent.WithoutSkills;
 
     /// <summary>The open set, but one culture and one race have the numbers above, and all others have none. A shield changes nothing either.</summary>
     private static readonly GameContent Content = Open with

@@ -30,7 +30,7 @@ internal static class SpriteFiles
     private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
 
     /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight and weapon.</summary>
-    public static void Collect(string pack, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
+    public static void Collect(string pack, PackFiles files, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sprites.json");
         HashSet<SpriteKey> seen = [];
@@ -51,7 +51,7 @@ internal static class SpriteFiles
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);
-            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, pack, problems))] };
+            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, files, problems))] };
         }
     }
 
@@ -64,7 +64,7 @@ internal static class SpriteFiles
     }
 
     /// <summary>The motion with whole paths.</summary>
-    private static SpriteMotion Check(string unit, SpriteMotion motion, string pack, List<string> problems)
+    private static SpriteMotion Check(string unit, SpriteMotion motion, PackFiles files, List<string> problems)
     {
         string name = $"{unit}: {NameOf(motion.Action)}";
         bool isOnTheWay = motion.Action is SpriteAction.Walk or SpriteAction.Run;
@@ -75,10 +75,10 @@ internal static class SpriteFiles
             .. ContentChecks.InRange(name, "stride", motion.Stride, isOnTheWay ? 1 : 0, isOnTheWay ? 100_000 : 0),
             .. motion.Views.Count == Views ? (string[])[] : [$"{name} needs {Views} views, not {motion.Views.Count}."],
         ]);
-        return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, pack, problems))] };
+        return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, files, problems))] };
     }
 
-    private static SpriteSheet Check(string motion, SpriteSheet sheet, int frames, string pack, List<string> problems)
+    private static SpriteSheet Check(string motion, SpriteSheet sheet, int frames, PackFiles files, List<string> problems)
     {
         string name = $"{motion}: '{sheet.File}'";
         string[] wrong =
@@ -90,7 +90,7 @@ internal static class SpriteFiles
             .. ContentChecks.InRange(name, "y", sheet.Y, -LargestSheet, LargestSheet),
         ];
         problems.AddRange(wrong);
-        if ((ContentLoader.FileIn(pack, sheet.File, ".png") ?? ContentLoader.FileIn(pack, sheet.File, ".dds")) is not { } file)
+        if ((files.Find(sheet.File, ".png") ?? files.Find(sheet.File, ".dds")) is not { } file)
         {
             problems.Add($"{name} is not a .png or .dds file in this pack.");
             return sheet;

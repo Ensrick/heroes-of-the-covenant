@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- A shield of two colours for the two elements of a faith, and a sword in front of it. -->
+  <path d="M128 6 L238 40 V118 C238 186 194 230 128 252 C62 230 18 186 18 118 V40 Z" fill="#3b2408"/>
+  <path d="M128 14 L230 46 V118 C230 181 189 222 128 243 C67 222 26 181 26 118 V46 Z" fill="#e2b04a"/>
+  <path d="M128 30 L215 57 V118 C215 173 180 209 128 228 Z" fill="#8c2430"/>
+  <path d="M128 30 L41 57 V118 C41 173 76 209 128 228 Z" fill="#23518c"/>
+  <path d="M128 30 L215 57 V84 C188 72 160 66 128 66 C96 66 68 72 41 84 V57 Z" fill="#ffffff" fill-opacity="0.12"/>
+  <path d="M128 200 L108 176 V84 H148 V176 Z" fill="#20242c"/>
+  <path d="M128 192 L114 173 V80 H128 Z" fill="#ffffff"/>
+  <path d="M128 192 L142 173 V80 H128 Z" fill="#b9c3d2"/>
+  <path d="M74 66 H182 C188 66 190 72 190 76 C190 82 186 88 180 88 H76 C70 88 66 82 66 76 C66 72 68 66 74 66 Z" fill="#3b2408"/>
+  <path d="M78 71 H178 C183 71 184 74 184 77 C184 80 182 83 178 83 H78 C74 83 72 80 72 77 C72 74 73 71 78 71 Z" fill="#f6d27a"/>
+  <path d="M117 40 H139 V68 H117 Z" fill="#3b2408"/>
+  <path d="M121 42 H135 V70 H121 Z" fill="#9a6a34"/>
+  <circle cx="128" cy="36" r="14" fill="#3b2408"/>
+  <circle cx="128" cy="36" r="10" fill="#f6d27a"/>
+</svg>

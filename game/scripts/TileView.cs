@@ -480,14 +480,14 @@ public abstract partial class TileView : Node2D
 
     /// <summary>A ring on the ground with some light inside. It goes under what stands there if it is drawn before that.</summary>
     /// <param name="radius">In the tiles of <see cref="Ground"/>.</param>
-    protected void DrawRing(Vector2 centre, float radius, Color color)
+    protected void DrawRing(Vector2 centre, float radius, Color color, float width = 2.5f)
     {
         const int Corners = 48;
         Vector2[] circle = [.. Enumerable.Range(0, Corners).Select(corner => Vector2.FromAngle(corner * Mathf.Tau / Corners) * radius).Select(way => centre + Ground.ToView(way.X, way.Y))];
         Vector2[] line = [.. circle, circle[0]];
         Pen.DrawColoredPolygon(circle, color with { A = 0.22f });
-        Pen.DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(2.5f) + 2.5f, antialiased: true);
-        Pen.DrawPolyline(line, color, WidthOf(2.5f), antialiased: true);
+        Pen.DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(width) + 2.5f, antialiased: true);
+        Pen.DrawPolyline(line, color, WidthOf(width), antialiased: true);
     }
 
     /// <summary>What stands on a tile, or the tile itself, on the screen.</summary>

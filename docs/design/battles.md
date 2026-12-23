@@ -19,6 +19,9 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
+- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
+  once, see [Battlefields](#battlefields).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Provisional**
 
@@ -50,6 +53,8 @@
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
   squad has lost health. Everybody in the squad under the mouse has a bar of their own. No banner hides another one:
   where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
+- Whatever is written above a squad stands on a dark plate, so that it can be read on any ground. Where it would lie on
+  other words or on the banner of another squad, it moves up a few lines, or down at the upper edge.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
@@ -65,10 +70,10 @@
   nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
   now. With Ctrl they always only walk. A small sign beside the mouse shows before the click what it will mean.
 - What the selected squads have been told shows on the ground: a white line of dashes to where they walk, an orange row
-  of arrowheads to where they advance, a red line to those whom they attack, a golden one to the target of a spell, and a
-  grey one to the edge where they leave. The rings of those whom they go for are orange, red or golden. A shield stands
-  above a squad that holds its place. While the battle is paused, the orders of the other squads show too, only paler.
-  While the captains lead, none do.
+  of arrowheads to where they advance, a red line to those whom they attack, a golden one to the target of a spell, and
+  a grey one to the edge where they leave. The rings of those whom they go for are orange, red or golden. A shield
+  stands right above the banner of a squad that holds its place. While the battle is paused, the orders of the other
+  squads show too, only paler. While the captains lead, none do.
 - Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
   Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
   right-click says so.
@@ -97,6 +102,61 @@
 - With weapons, no faith has a built-in advantage over another. Against spells, each of them has its own small
   [resistances](#resistance).
 
+## Battlefields
+
+**Decided, not built yet**
+
+- The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
+  their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
+  The enemy stands opposite.
+- Both armies begin close to each other, so that a battle begins soon.
+- An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
+  on the size of the armies.
+- A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
+  side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
+  has the most, about 30.
+- When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
+  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+
+**Provisional**
+
+- Which of the three ways it is follows from where the armies stand on the map: whoever has the enemy above them on the
+  screen begins at the lowest corner, and otherwise on the side that fits best.
+- Both sides have the same number of slots, also those who defend a place.
+- Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
+- Slots of each place, `slots` in `content/base/places.json`:
+
+  | Place | Slots |
+  |---|---|
+  | Dens, caves and other lairs of tier 1 | 4 |
+  | Lairs of tier 2 | 6 |
+  | Hamlets | 6 |
+  | Lairs of tier 3 | 8 |
+  | Villages | 10 |
+  | Lairs of tier 4 | 12 |
+  | Great Temples | 12 |
+  | Smaller towns | 20 |
+  | Capitals and cities | 30 |
+
+**Open**
+
+- Walls and gates to fight for in a siege.
+
+## Who learns from a battle
+
+**Decided, not built yet**
+
+- Only squads and champions who were on the field learn from a battle. It does not matter what they did there, and
+  whether they killed anybody.
+- Experience is shared among them. So a small army learns faster than a large one.
+- But all of them together learn more, the more of them there were. A champion who beats somebody alone gets more than
+  each of twelve squads would, and less than all twelve and the champion together.
+
+**Provisional**
+
+- All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
+- Whoever has fallen for good learns nothing, and their share is lost.
+
 ## Blows and shots
 
 **Decided**
@@ -124,7 +184,7 @@
 - Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
   is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
   armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
-  away more than half, also with spells and artifacts.
+  away more than half, also with spells, artifacts and skills.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -153,7 +213,7 @@
 **Open**
 
 - If armour is still counted in points. For now it is, and 100 is the most that helps. Living armour has 90 and nobody
-  else more than 60, but spells and artifacts can get there.
+  else more than 60, but spells, artifacts and skills can get there.
 - If champions and heroes should go through defence. For now nobody does but those named above.
 - If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
@@ -253,6 +313,29 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - The mass of every unit.
 - If a heavy stagger stops a spell, as a fall does. For now it only holds it up.
 
+### Bodies and weight
+
+**Provisional**. The numbers are in `Battle.Bodies.cs`. `covenant crowds` measures what they do.
+
+- Whoever comes has to stand elsewhere. Walking into somebody who stands and fights does not move them, however many
+  press on from behind. Before, every body pushed every other one the same way, and a crowd carried a lone warrior
+  across the field.
+- Mass decides between two who are not about as heavy: whoever weighs half as much again as the other does not move for
+  them, and the lighter one makes all of the room. So an ogre shoulders a man aside, a man a goblin, and no man moves an
+  ogre.
+- Friends who stand and fight make a little room for those who come, and whoever comes makes more of it. Whoever wants to
+  join a fight and finds no room does not press into them, but walks around them, or waits behind them until there is
+  room. Nobody pushes a friend into an enemy, so a crowd cannot push the enemy through its own front rank.
+- Nobody who fights is pushed out of reach of their enemy, so nobody runs back and forth between two blows.
+- Whoever is swarmed gives ground, but by steps. With three enemies in reach for everybody of their own side there,
+  themselves included, they step back every two seconds, 0.3 tiles for a man, with the face to the enemy, and strike on.
+  Nobody does that for enemies who are much lighter, or when told to hold, and nobody can who is surrounded or has
+  somebody behind them. Three or four squads take up to about a tile from a lone warrior in ten seconds.
+- Bodies only slow whoever was sent somewhere and never stop them. So squads never jam, friends pass each other,
+  everybody arrives, and whoever is surrounded can still retreat.
+- Charges and whatever [force](#force-and-poise) does to somebody stay as they are: riders ride people down, and giants
+  throw them. Riders who wait behind friends gather no momentum, so they do not begin a charge on the spot.
+
 ## Charges
 
 **Provisional**. The numbers are in `content/base/rules.json` and in the units.
@@ -344,9 +427,9 @@ automatic battles, and the prices that they measure, stay as they were.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour stays between -50 and 100.
-- [Artifacts](world.md#artifacts), [cultures](factions.md#culture) and [races](factions.md#race) can change the same
-  numbers for a whole battle, and also the time between two attacks and how far a shot goes. All of it adds up with
-  spells.
+- [Artifacts](world.md#artifacts), the [skills](world.md#heroes) of champions, [cultures](factions.md#culture) and
+  [races](factions.md#race) can change the same numbers for a whole battle, and also the time between two attacks and how
+  far a shot goes. All of it adds up with spells.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
   libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
   spell.
@@ -401,7 +484,8 @@ automatic battles, and the prices that they measure, stay as they were.
 **Provisional**. The swords on the world map, the plates there and the window before a battle say how it should end.
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
-  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts and peoples.
+  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills, peoples and what
+  squads carry.
 - They know what the player knows, and no more. Guards are those that the player saw last, even if they have
   [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
   sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how

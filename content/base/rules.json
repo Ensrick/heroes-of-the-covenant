@@ -20,6 +20,7 @@
   "armyMaximumSquads": 12,
   "heroTraining": 1,
   "lord": { "experience": 2500, "relief": 1500 },
+  "skills": { "ranks": 2, "ownRanks": 3 },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },
     { "unit": "base:light-infantry", "level": 1 },
@@ -77,7 +78,8 @@
     "seconds": 30,
     "closingSpeed": 2000,
     "collisions": 2,
-    "mana": 7000
+    "mana": 7000,
+    "skills": 5000
   },
   "opponent": {
     "siteOdds": 16000,
@@ -95,7 +97,12 @@
     "ownOdds": 5000,
     "favouredLots": 3,
     "reserve": 3,
-    "squadsFirst": 10
+    "squadsFirst": 10,
+    "skillMarch": 2500,
+    "skillHealing": 400,
+    "skillSight": 500,
+    "skillLoot": 30,
+    "gearAfter": 8
   },
   "difficulties": [
     {
@@ -155,7 +162,16 @@
     "armyNeeds": 5000
   },
   "equipment": {
-    "shield": { "armour": 20, "blows": -1500 }
+    "shield": { "armour": 20, "blows": -1500 },
+    "step": { "attack": 500, "armour": 5 },
+    "best": 3,
+    "stepPrice": 1000,
+    "sets": [
+      { "tier": 1, "odds": 3333, "least": 1, "most": 1 },
+      { "tier": 2, "odds": 3333, "least": 1, "most": 2 },
+      { "tier": 3, "odds": 5000, "least": 2, "most": 2 },
+      { "tier": 4, "odds": 10000, "least": 3, "most": 3 }
+    ]
   },
   "captives": [
     { "tier": 3, "odds": 3333, "units": ["base:skirmisher", "base:heavy-infantry", "base:mounted-archer", "base:heavy-cavalry", "base:armoured-archer", "base:ranger"] },
@@ -178,6 +194,9 @@
       "shortageStep": 10,
       "surcharge": 4000,
       "foodPrice": 5000
-    }
+    },
+    "sets": 2,
+    "setPrice": 25,
+    "setTurns": 12
   }
 }

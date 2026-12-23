@@ -186,9 +186,9 @@ and maps carry their own format versions.
   down piece by piece. Some creatures cost more or less, too. Armoured archers strike less hard hand to hand and shoot a
   little harder, and more than half of the spells do a little more or less for the same mana. Heavy infantry and light
   cavalry need one more armament every turn.
-- The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
-  you and for the computer. So it says more truly who will win. The window before a battle tells who carries an artifact,
-  and the list of what to do how strong a rival in sight will be once their mana is back.
+- The strength of an army also counts the mana that it has left and what the artifacts and skills of its champions do in
+  battle, for you and for the computer. So it says more truly who will win. The window before a battle tells who carries
+  an artifact, and the list of what to do how strong a rival in sight will be once their mana is back.
 - Rivals fill their largest army to ten squads before they build anything that does not soon pay for itself, at the start
   and after a defeat. Until now they drew lots from the first turn on, and much of their gold went into guilds while
   their army was small. Once their own branch stands, they look for creatures more often.
@@ -200,6 +200,20 @@ and maps carry their own format versions.
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
+- The window before a battle says where it is and who defends the place, and the panels that you cannot use meanwhile
+  make room for it. The question before a turn ends names everything that is still open, not only the armies.
+- The list at the left tells until when mercenaries and merchants stay, and how to get a new lord when yours has
+  fallen. With large text it shows the first thing that is left to do, too.
+- A click on the dark card of a recruit leads to the building that they need, or to the one that has to stand first. A
+  card says what a squad costs every turn on the march, so that number no longer changes when your army leaves the town.
+- Towns also count the guards who are on their way, and say how many workers are missing. Followers who would be lost to
+  you are marked in red, and the window after a battle shows how much strength it cost.
+- The options show how everything is set. The explanation of a squad opens beside the panel of its army, and the words
+  above squads in a battle stand on dark plates, out of the way of banners and of each other.
+- A crowd no longer pushes a lone fighter across the field. Whoever comes makes room for whoever stands and fights, and
+  only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step. Friends who
+  find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
+- Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
 - The computer chooses better whom it fights. It no longer runs after riders whom it cannot catch, and goes for squads
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
   riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
@@ -419,4 +433,27 @@ and maps carry their own format versions.
   infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like. Cards
   that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
-  each weapon.
+  each weapon, also those for shots and throws.
+- When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
+  mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
+  themselves.
+- Champions learn a skill with every new level: Fighting, Archery, Protection, Logistics, Scouting or Healing. The list at
+  the left and a plus on the card say who can choose, and the choice can wait. Of each skill, only the best in an army
+  counts. Every champion also has a specialization, one of the six, which they know from the day they join and can take
+  one rank further. The computer chooses too. Saves from before still open, and their champions choose now what they
+  could have learned until then.
+- The game has an icon, and a sign that shows while it opens a saved game or makes a world. Large content packs are read
+  in less than a quarter of the time, and content that has been read once is not read again until the game ends.
+- When another program moves the window while the game fills the screen, all of it still shows, and going back to a
+  window gives it the usual frame.
+- Lairs can hold weapons and armour for a whole squad, +1 to +3. Each step gives 5% more damage and 5 more armour, and the
+  strongest lairs hold the best. The squad that gains the most puts them on when the turn ends. One click gives them to
+  another one, in the window after the battle or from the list at the left. Cards show the +1 to +3, and from +2 on the
+  edges of weapons and shields are gilt.
+- Smiths equip an army that stands at their place: a smithy makes weapons and armour up to +1, weaponsmiths up to +2 and
+  armourers up to +3. The button Equip shows what everybody gets for how much gold, and one click equips the whole army.
+  Infantry can change to shields or to both hands there. Whoever is equipped stays for the rest of the turn.
+- Merchants sell weapons and armour for a whole squad, too: +1 at first, +2 from turn 12 on and +3 from turn 24 on, for
+  25 gold a step. The window says who in the army there would take them.
+- A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
+  an explanation speaks.

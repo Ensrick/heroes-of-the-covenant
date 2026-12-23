@@ -1,4 +1,5 @@
 using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
@@ -38,6 +39,10 @@ public sealed record KeepFollowers(string Site, bool Everyone) : CampaignCommand
 /// <summary>Makes a champion the lord of their faction, which has none at the moment. Nothing else about them matters.</summary>
 public sealed record PromoteLord(int Squad) : CampaignCommand;
 
+/// <summary>A champion of one's own who has gained a level learns a skill, or the next rank of one. See <see cref="CampaignView.ChoicesLeft"/>.</summary>
+/// <param name="Skill">Id of the <see cref="Definitions.SkillDef"/>, one of <see cref="CampaignView.LearnableBy"/>.</param>
+public sealed record LearnSkill(int Squad, string Skill) : CampaignCommand;
+
 /// <summary>
 /// Sends followers from a place of one's own to another place, those with nothing to do first. They arrive like all followers. At a
 /// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
@@ -69,6 +74,13 @@ public sealed record HireMercenary(string Site, int Squad) : CampaignCommand;
 /// </summary>
 public sealed record BuyArtifact(string Site, string Artifact) : CampaignCommand;
 
+/// <summary>
+/// Buys weapons and armour for a whole squad from a merchant who stays at a place of one's own, for the army that stands
+/// there. Whoever gains the most takes them, and puts them on when the turn ends.
+/// </summary>
+/// <param name="Number">Which of all sets at the place it is, see <see cref="CampaignView.SetOffersAt"/>.</param>
+public sealed record BuySet(string Site, int Number) : CampaignCommand;
+
 /// <summary>Pays a merchant who stays at a place of one's own for better trade, for a number of turns. It cannot be bought while it lasts.</summary>
 public sealed record BuyTrade(string Site) : CampaignCommand;
 
@@ -85,6 +97,21 @@ public sealed record AssignWorkers(string Site, string District, int? Workers) :
 /// </summary>
 /// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
 public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
+
+/// <summary>
+/// Gives weapons and armour that the player has found in this turn to another squad of the same army. Whoever has them when the
+/// turn ends puts them on. If the other one has found something as well, the two swap.
+/// </summary>
+/// <param name="From">Id of the squad that would put them on now.</param>
+public sealed record GiveSet(int From, int To) : CampaignCommand;
+
+/// <summary>
+/// Pays the smiths at a place of one's own to equip a squad of the army that stands there, as well as they can. It carries the
+/// new weapons and armour at once, and stays there for the rest of the turn. See <see cref="CampaignView.CraftAt"/>.
+/// </summary>
+/// <param name="Squad">Its id.</param>
+/// <param name="Grip">What infantry fights with from now on, a shield or both hands. Null for what it does already. It means nothing to others.</param>
+public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null) : CampaignCommand;
 
 public sealed record EndTurn : CampaignCommand;
 
@@ -199,8 +226,22 @@ public sealed record MercenaryHired(int Player, string Site, int Army, GridPoint
 /// <param name="Army">The army they belong to now, which may be new.</param>
 public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit, int Level) : CampaignEvent;
 
+/// <summary>A player has found weapons and armour for a whole squad where creatures were beaten.</summary>
+/// <param name="Squad">Id of the squad that puts them on when the turn ends, unless the player gives them to another one.</param>
+/// <param name="Set">See <see cref="NewSet.Set"/>.</param>
+public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
+
+/// <summary>Smiths have equipped a squad.</summary>
+/// <param name="Squad">Its id.</param>
+/// <param name="Kit">What it carries now.</param>
+public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
+
+/// <summary>A player has bought weapons and armour for a whole squad from a merchant.</summary>
+/// <param name="Squad">Who takes them.</param>
+public sealed record SetBought(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
 /// <summary>A player has paid a merchant for better trade.</summary>
 /// <param name="Turns">For how many turns it lasts.</param>
@@ -226,6 +267,9 @@ public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEven
 public sealed record LordFell(int Player) : CampaignEvent;
 
 public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
+
+/// <param name="Rank">How well the champion knows the skill now.</param>
+public sealed record SkillLearned(int Player, int Squad, string Skill, int Rank) : CampaignEvent;
 
 /// <summary>A player has neither an army left nor a town whose people would join them.</summary>
 public sealed record PlayerDefeated(int Player) : CampaignEvent;

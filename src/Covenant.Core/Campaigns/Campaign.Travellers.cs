@@ -89,6 +89,7 @@ public sealed partial class Campaign
                 // Whoever has not been hired goes along. The next band is drawn anew where it arrives.
                 traveller.Site = null;
                 traveller.Squads.Clear();
+                traveller.Sets.Clear();
                 traveller.Host = NextHost(traveller.Host);
                 traveller.Until = State.Turn + dice.Between(rules.RoamLeast, rules.RoamMost);
             }
@@ -218,6 +219,7 @@ public sealed partial class Campaign
         else
         {
             traveller.Artifact ??= TakeFreeArtifact(dice);
+            traveller.Sets.AddRange(DrawWares(traveller));
         }
 
         _events.Add(new TravellerArrived(traveller.Host, site.Id, traveller.Kind, traveller.Until));

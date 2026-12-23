@@ -25,6 +25,24 @@ what is there. It cannot contain code.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 
+### What champions can learn
+
+`skills.json` holds the skills of champions. The numbers of a skill are those of one rank, and further ranks add the same
+again. They are the numbers of an artifact: `army` and `bearer` change the squads of the army or the champion alone in
+battle, and `march`, `sight`, `healing`, `mana` and `loot` help on the way. `loot` is how much more gold the army finds in
+places that it takes, in hundredths of a percent, like `healing`. With `shoots`, `army` is only for squads that can shoot
+or, if it is `false`, only for those that cannot. An artifact can have it too.
+
+```json
+[{ "id": "marsh:stalking", "name": "Stalking", "shoots": false, "army": { "speed": 1000 } }]
+```
+
+`skills` in `rules.json` says how often a champion can choose the same skill, and how many ranks the one has that is
+their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself what a skill is worth to an army, and
+`skillMarch`, `skillHealing`, `skillSight` and `skillLoot` of `opponent` say how much it cares for each way to help
+outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
+it can replace one, and a game that has no skills at all still works.
+
 ### Who waits in a lair
 
 `captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,
@@ -34,6 +52,31 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 ```json
 "captives": [{ "tier": 4, "odds": 5000, "units": ["marsh:heron-knight"] }]
 ```
+
+### Better weapons and armour
+
+`equipment` in `rules.json` also says how much better weapons and armour can be, what they cost, and where they lie:
+
+```json
+"equipment": {
+  "step": { "attack": 500, "armour": 5 },
+  "best": 3,
+  "stepPrice": 1000,
+  "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
+}
+```
+
+`step` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
+is twice that. `best` is the highest step there is. `stepPrice` is what smiths ask for one step, in basis points of what
+the squad is worth. Smiths work wherever a building has `craft` in its record in `buildings.json`: how many steps better
+they work with it than without. `"craft": 1` in a smithy and in what extends it makes +1 and then +2. `sets` says for
+each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without `sets`,
+or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those of
+`"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
+
+`travellers` in `rules.json` says what merchants sell of it: `sets` is how many sets for a squad they bring to every
+place, `setPrice` what each step of one costs in gold, and `setTurns` after how many turns they are one step better.
+Without `sets` they sell none.
 
 ### How far things are
 
@@ -338,7 +381,8 @@ for the same unit with `"culture": "base:norse"` shows the people of that cultur
 everybody else.
 
 **Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
-`weapon`, one of those for hand to hand in the table above. It is only used for squads that have all that it names. If
+`weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what
+they fight with hand to hand. A record is only used for squads that have all that it names. If
 several fit, a record with the right grip comes before one with the right weapon, and that one before one with the right
 culture. Without any of them the usual record is shown. Pictures of the race's own version always come before those of
 the type:

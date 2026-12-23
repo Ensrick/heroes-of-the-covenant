@@ -105,20 +105,22 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>How many take part, with the player.</summary>
     private int Count { get; set; }
 
-    /// <summary>Begins the game, and remembers all choices for the next one.</summary>
-    public GameSession Start()
+    /// <summary>Remembers all choices for the next game.</summary>
+    /// <returns>What begins this one. That can take a while, and does not need this form any more.</returns>
+    public Func<GameSession> Start()
     {
-        ulong seed = GameSession.NewSeed();
-        Settings.Difficulty = Difficulty.Id;
+        (ulong seed, FactionWish[] wishes, DifficultyDef difficulty, LandscapeDef? landscape) = (GameSession.NewSeed(), [.. _wishes], Difficulty, Landscape);
+        Settings.Difficulty = difficulty.Id;
         if (_map is not null)
         {
-            return GameSession.OnMap(_content, _map.WithFactions(_content, _wishes, seed), _start, seed, Difficulty);
+            return () => GameSession.OnMap(_content, _map.WithFactions(_content, wishes, seed), _start, seed, difficulty);
         }
 
-        Settings.Landscape = Landscape?.Id ?? string.Empty;
+        Settings.Landscape = landscape?.Id ?? string.Empty;
         Settings.Rivals = Count - 1;
-        Settings.Factions = [.. _wishes.Select(wish => wish.ToString())];
-        return GameSession.InRandomWorld(_content, _wishes[..Count], Landscape, seed, Difficulty);
+        Settings.Factions = [.. wishes.Select(wish => wish.ToString())];
+        FactionWish[] playing = wishes[..Count];
+        return () => GameSession.InRandomWorld(_content, playing, landscape, seed, difficulty);
     }
 
     /// <summary>In a random world: what was chosen the last time, and at first the ready-made factions, with everybody else left to luck.</summary>

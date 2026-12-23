@@ -15,17 +15,69 @@ internal static class KitText
         _ => "Both hands",
     };
 
-    /// <summary>One line about a squad that has a choice, like "Carries: spears and shields (+20 armour, -15% damage of blows)".</summary>
+    /// <summary>
+    /// One line about a squad that has a choice, or whose weapons and armour are better than usual, like
+    /// "Carries: axes and shields, finely made +2 (+10% damage, +30 armour, -15% damage of blows)".
+    /// </summary>
     /// <param name="owner">Whom it fights for, or null for nobody.</param>
-    public static string Describe(GameContent content, UnitDef unit, FactionDef? owner)
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    public static string Describe(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null) => $"Carries: {ThingsOf(content, unit, owner, kit)}";
+
+    /// <summary>The same without the first word, for whoever has said already that this is what they carry. It is never empty.</summary>
+    public static string ThingsOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit)
     {
-        LookDef look = content.LookOf(unit, owner);
-        string[] thrown = look.Shot == WeaponShape.None ? [] : [Several(look.Shot)];
-        string change = EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner)));
-        return unit.GripFor(owner) == Grip.BothHands
-            ? $"Carries: {EffectText.Listed([.. thrown, $"{SeveralGreat(look.Weapon)} for both hands"])}"
-            : $"Carries: {EffectText.Listed([Several(look.Weapon), "shields", .. thrown])}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+        string change = EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit)));
+        string made = kit is { Craft: > 0 } ? $", {Made(kit.Craft)} +{kit.Craft}" : string.Empty;
+        string things = NameOf(content, unit, owner, kit) is { Length: > 0 } names ? names : kit is null ? "plain weapons and armour" : "weapons and armour";
+        return $"{things}{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
     }
+
+    /// <summary>What a squad with a choice carries, like "spears and shields". Empty for others: one sees what they have, and it never changes.</summary>
+    public static string NameOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null)
+    {
+        LookDef look = content.LookOf(unit, owner, kit);
+        string[] thrown = look.Shot == WeaponShape.None ? [] : [Several(look.Shot)];
+        return unit.GripFor(owner, kit) switch
+        {
+            null => string.Empty,
+            Grip.BothHands => EffectText.Listed([.. thrown, $"{SeveralGreat(look.Weapon)} for both hands"]),
+            _ => EffectText.Listed([Several(look.Weapon), "shields", .. thrown]),
+        };
+    }
+
+    /// <summary>What a set holds for whoever has a choice, like "swords and shields" or "great axes".</summary>
+    public static string NameOf(Kit set) => (set.Weapon, set.Grip) switch
+    {
+        (null, _) => "weapons and armour",
+        ({ } weapon, Grip.BothHands) => SeveralGreat(weapon),
+        ({ } weapon, _) => $"{Several(weapon)} and shields",
+    };
+
+    /// <summary>
+    /// What it changes for a squad to put on other things than it has, like "axes and shields, +5% damage, +5 armour". It only
+    /// names the things if they are others than before.
+    /// </summary>
+    public static string Compare(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
+    {
+        string things = NameOf(content, unit, owner, after);
+        return string.Join(", ", new[] { things == NameOf(content, unit, owner, before) ? string.Empty : things, Changes(content, unit, owner, before, after) }.Where(part => part.Length > 0));
+    }
+
+    /// <summary>Only what is better and worse, like "+5% damage, +5 armour". Empty if it changes nothing.</summary>
+    public static string Changes(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
+    {
+        (SquadChange was, SquadChange then) = (SquadChange.Sum(content.KitChangesOf(unit, owner, before)), SquadChange.Sum(content.KitChangesOf(unit, owner, after)));
+        return EffectText.Describe(new SquadChange(
+            then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows));
+    }
+
+    /// <summary>How well something is made that is better than usual.</summary>
+    public static string Made(int craft) => craft switch
+    {
+        1 => "well made",
+        2 => "finely made",
+        _ => "masterly made",
+    };
 
     /// <summary>What the choice of a faction means for its infantry. Empty if a shield changes nothing.</summary>
     /// <param name="isYours">Whether the reader leads it, or somebody else.</param>
@@ -49,7 +101,7 @@ internal static class KitText
         static int Back(int share) => 100 * Mathf.RoundToInt((1_000_000f / Math.Max(1, 10_000 + share)) - 100);
     }
 
-    private static string Several(WeaponShape weapon) => weapon switch
+    public static string Several(WeaponShape weapon) => weapon switch
     {
         WeaponShape.None => "weapons",
         WeaponShape.Staff => "staves",

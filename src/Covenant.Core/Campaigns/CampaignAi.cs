@@ -29,13 +29,14 @@ public static class CampaignAi
     /// stops with that battle pending, because they may want to lead the defence. Call it again afterwards to go on.
     /// </summary>
     /// <param name="builds">What the player is willing to build, or null for everything. Reports find out with it what a building is worth.</param>
-    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">What its champions are willing to learn, or null for everything.</param>
+    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
         while (campaign.State.Winner is null && campaign.State.ActivePlayer == player && !campaign.IsHumanAttacked)
         {
-            events.AddRange(Step(campaign, builds));
+            events.AddRange(Step(campaign, builds, learns));
         }
 
         return events;
@@ -43,10 +44,11 @@ public static class CampaignAi
 
     /// <summary>Carries out one command of the active player, or of the roaming creatures.</summary>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
-    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">See <see cref="PlayTurn"/>.</param>
+    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         int player = campaign.State.ActivePlayer;
-        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds));
+        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns));
 
         // A command that was refused once would be refused for ever.
         return result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
@@ -57,7 +59,8 @@ public static class CampaignAi
     /// </summary>
     /// <param name="campaign">The view of the active player. Only the creatures may know everything, because they do not use it.</param>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
-    public static CampaignCommand Decide(CampaignView campaign, Predicate<BuildingDef>? builds = null)
+    /// <param name="learns">See <see cref="PlayTurn"/>.</param>
+    public static CampaignCommand Decide(CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
     {
         if (campaign.State.Pending is not null)
         {
@@ -72,6 +75,11 @@ public static class CampaignAi
             if (campaign.State.Players[player].Lord is null && campaign.ChampionsOf(player).MaxBy(campaign.WorthOf) is { } heir)
             {
                 return new PromoteLord(heir.Id);
+            }
+
+            if (SkillLots.Choose(campaign, player, learns) is { } lesson)
+            {
+                return lesson;
             }
 
             if (ChoosePurchase(campaign, player, builds) is { } purchase)
@@ -117,10 +125,11 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
-    /// artifact that a merchant sells, if a champion can carry it. Everything else is drawn by lot: a squad, or now and then a
-    /// building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left only
-    /// wants a new one, and whoever can recruit nobody needs a building for that, unless mercenaries are there. Squads only come
-    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first unless it wants creatures.
+    /// artifact that a merchant sells, if a champion can carry it, and what smiths can do for a large army that stands with them.
+    /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
+    /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
+    /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
+    /// are mercenaries, who come first unless it wants creatures.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -206,6 +215,12 @@ public static class CampaignAi
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
         (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
+        bool nobodyJoins = (!hasTroops || lacksFollowers) && mercenaries.Length == 0;
+        if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
+        {
+            return gear;
+        }
+
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
@@ -220,7 +235,7 @@ public static class CampaignAi
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
+        if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || nobodyJoins))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
@@ -370,7 +385,7 @@ public static class CampaignAi
 
     /// <summary>Whether the gold of a player covers a price, and what is left lasts for the planned turns.</summary>
     /// <param name="perTurn">What the player would have more or less after every turn then.</param>
-    private static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
+    internal static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
     {
         int left = campaign.State.Players[player].Gold - price;
         return left >= 0 && left + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) >= 0;
@@ -492,6 +507,11 @@ public static class CampaignAi
             {
                 yield return place.Position;
             }
+        }
+
+        if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
+        {
+            yield return smiths.Position;
         }
 
         if (LeaderOf(campaign, army) is { } leader)

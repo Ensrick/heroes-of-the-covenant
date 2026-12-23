@@ -311,6 +311,37 @@ public class EconomyTests
         return campaign;
     }
 
+    /// <summary>
+    /// The card of somebody who can join says what the squad costs every turn on the march. That is the same whether the armies
+    /// of the player are at home or not, and it comes true once the squad marches in an army of its own.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Whoever_joins_costs_on_the_march_what_the_game_says_before(bool isGuard)
+    {
+        Campaign campaign = WithCapital(Content);
+        (Site capital, Army led) = (campaign.State.Sites[0], campaign.State.Armies[0]);
+        led.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
+        Squad guard = Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1);
+        capital.Guards.Add(guard);
+        capital.Buildings.Add("base:barracks");
+        capital.Followers = 5;
+        UnitDef infantry = campaign.TroopsReadyAt(capital)[0];
+        led.Position = capital.Position;
+        int foreseen = Foresee();
+        led.Position = new GridPoint(24, 24);
+        Assert.Equal(foreseen, Foresee());
+
+        CampaignCommand joining = isGuard ? new EnlistGuard(capital.Id, guard.Id) : new RecruitSquad(capital.Id, infantry.Id);
+        Assert.True(campaign.Execute(joining).IsDone);
+        Assert.True(campaign.NetIncomeOf(0) > foreseen, "An army at a place of its own needs less.");
+        campaign.ArmyAt(capital.Position)!.Position = new GridPoint(24, 26);
+        Assert.Equal(foreseen, campaign.NetIncomeOf(0));
+
+        int Foresee() => isGuard ? campaign.NetIncomeOnTheMarch(capital, guard) : campaign.NetIncomeOnTheMarch(capital, infantry);
+    }
+
     /// <summary>The first player has 100,000 gold and a capital.</summary>
     private static Campaign WithCapital(GameContent content)
     {

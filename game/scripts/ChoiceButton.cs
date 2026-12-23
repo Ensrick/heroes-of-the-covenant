@@ -53,6 +53,11 @@ internal sealed partial class ChoiceButton : Button
         }
 
         Dress(this, state);
+        if (IsLink)
+        {
+            MouseDefaultCursorShape = CursorShape.PointingHand;
+        }
+
         if (state == ChoiceState.Done)
         {
             Sign done = new(SignShape.Done);
@@ -65,6 +70,9 @@ internal sealed partial class ChoiceButton : Button
 
     /// <summary>What a click means now, or null for a step in a menu.</summary>
     public ChoiceState? State => _choice.State;
+
+    /// <summary>Whether a click leads to what is missing. The second line says what that is, and has a line below it like every link.</summary>
+    private bool IsLink => _choice is { State: ChoiceState.Locked, Pressed: not null };
 
     /// <summary>Whether the mouse is on what this button is about, somewhere else on the screen.</summary>
     public bool IsLit
@@ -148,10 +156,17 @@ internal sealed partial class ChoiceButton : Button
         (string Text, int Size, Color Color)[] written = [.. Text.Split('\n').Select((line, number) => (line, SizeOf(line, number), number == 0 ? name : number == 1 ? second : rest))];
         float top = (Size.Y - written.Sum(line => font.GetHeight(line.Size))) / 2;
         HorizontalAlignment side = Icon is null && Alignment == HorizontalAlignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        foreach ((string line, int size, Color color) in written)
+        foreach ((int number, (string line, int size, Color color)) in written.Index())
         {
             // What stands on the left needs no limit, and one that is a hair too small would cost the last letter.
             DrawString(font, new Vector2(left, top + font.GetAscent(size)), line, side, side == HorizontalAlignment.Left ? -1 : room, size, color);
+            if (IsLink && number == 1)
+            {
+                float width = WidthOf(font, line, size);
+                Vector2 begin = new Vector2(side == HorizontalAlignment.Left ? left : left + ((room - width) / 2), top + font.GetAscent(size) + 2.5f).Round();
+                DrawLine(begin, begin + new Vector2(width, 0), color with { A = 0.6f }, 1);
+            }
+
             top += font.GetHeight(size);
         }
 

@@ -87,6 +87,12 @@ public sealed class CampaignState
             hash.Add(player.FameLeftOver);
             hash.Add(player.DirectsFollowers ? 1 : 0);
             hash.Add(player.TradeDeal);
+            foreach (NewSet set in player.NewSets)
+            {
+                hash.Add(set.Squad);
+                AddKit(hash, set.Set);
+            }
+
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -135,6 +141,8 @@ public sealed class CampaignState
             hash.Add(traveller.Until);
             hash.Add(traveller.Artifact ?? string.Empty);
             AddSquads(hash, traveller.Squads);
+            hash.Add(traveller.Sets.Count);
+            traveller.Sets.ForEach(set => AddKit(hash, set));
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -151,6 +159,13 @@ public sealed class CampaignState
         {
             hash.Add(race);
         }
+    }
+
+    private static void AddKit(StateHash hash, Kit? kit)
+    {
+        hash.Add(kit?.Craft ?? 0);
+        hash.Add((int?)kit?.Weapon ?? -1);
+        hash.Add((int?)kit?.Grip ?? -1);
     }
 
     private static void AddArmy(StateHash hash, Army army)
@@ -202,6 +217,10 @@ public sealed class CampaignState
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
             hash.Add(squad.Mana);
+            hash.Add(squad.Specialization ?? string.Empty);
+            hash.Add(squad.Skills.Count);
+            squad.Skills.ForEach(hash.Add);
+            AddKit(hash, squad.Kit);
             foreach (int health in squad.FigureHealth)
             {
                 hash.Add(health);
@@ -249,12 +268,20 @@ public sealed class Player
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
 
+    /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
+    public List<NewSet> NewSets { get; init; } = [];
+
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
 
     /// <summary>The story of the game as the player lived it. It stays empty for the computer.</summary>
     public Chronicle Chronicle { get; init; } = new();
 }
+
+/// <summary>Weapons and armour for a whole squad that nobody has put on yet.</summary>
+/// <param name="Squad">Id of the squad that will.</param>
+/// <param name="Set">As it was found. What it is in the hands of that squad says <see cref="GameContent.Fit"/>.</param>
+public sealed record NewSet(int Squad, Kit Set);
 
 /// <param name="Event">Id of a <see cref="MapEvent"/>.</param>
 public sealed record JournalEntry(int Turn, string Event);
@@ -348,6 +375,18 @@ public sealed class Squad
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
 
+    /// <summary>
+    /// The skill that is a champion's own: they know its first rank from the day they join, and can learn more of it than others.
+    /// Null for everyone who is no champion of a player.
+    /// </summary>
+    public string? Specialization { get; set; }
+
+    /// <summary>Ids of what a champion has learned, one for every choice, the oldest first. Who chose the same skill twice has two ranks of it.</summary>
+    public List<string> Skills { get; init; } = [];
+
+    /// <summary>What it carries instead of the usual things of its faction. Null for those. Whoever sees the squad sees it, too.</summary>
+    public Kit? Kit { get; set; }
+
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
 
@@ -360,6 +399,9 @@ public sealed class Squad
         Experience = Experience,
         Movement = Movement,
         Mana = Mana,
+        Specialization = Specialization,
+        Skills = [.. Skills],
+        Kit = Kit,
         FigureHealth = [.. FigureHealth],
     };
 
@@ -564,6 +606,9 @@ public sealed class Traveller
 
     /// <summary>The artifact that a merchant sells, or null. Nobody else has it meanwhile.</summary>
     public string? Artifact { get; set; }
+
+    /// <summary>The weapons and armour for whole squads that a merchant sells while staying. Every stay brings others.</summary>
+    public List<Kit> Sets { get; init; } = [];
 
     /// <summary>What anyone who sees their tile sees: who they are and where, but not whom they visit, what they offer, or until when.</summary>
     internal Traveller AsSeen() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Until = 0 };

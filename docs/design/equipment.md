@@ -1,8 +1,9 @@
 # Equipment
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. The choice between a shield and both hands is built, and everybody can see it. Better weapons are not built yet. How
-weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
+it. The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
+[smiths](#smiths), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants). The temple is not
+built yet. How weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
 
 ## Shields or both hands
 
@@ -78,7 +79,7 @@ weapons and armour look is left to the art of the finished game, and until then 
 
 ## Better weapons
 
-**Decided, not built yet**
+**Decided.** Of this, craftsmanship, loot and what merchants sell are built, without enchantments.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
@@ -105,6 +106,104 @@ weapons and armour look is left to the art of the finished game, and until then 
 **Open**
 
 - All numbers.
-- How long a squad has to wait between two upgrades, and where craftsmanship is bought.
+- If a squad should wait between two upgrades. It does not now, and what limits them is the place, the rest of the march
+  and the gold.
 - If a squad whose weapons are better made than a set of loot can take over the enchantment alone.
 - If both throws and blows get the bonus of consecration, and what armour does against its magic.
+
+### Smiths
+
+**Provisional**
+
+- Weapons and armour are plain, or +1, +2 or +3 for a whole squad: well made, finely made and masterly made. Each step
+  gives 5% more damage and 5 more armour. So heavy infantry still has more armour than anybody else with the same step.
+- Smiths work in the [smithing district](settlements.md#districts). A smithy makes +1, with weaponsmiths it
+  is +2, and with armourers +3. Only what stands at the very place counts. So one town with a good smithing district is
+  worth going back to, and it is worth taking.
+- They equip the army of their owner that stands there. A squad gets the best that the place can make in one visit, and
+  wears it at once. For that it needs something left of its march, and it stays for the rest of the turn. An army that
+  has just come from far away has to wait for the next turn.
+- Each step costs a tenth of what the squad is worth: the price of its troops, and 10% more for every level above the
+  first. In new squads the same gold adds about twice as much to the [strength](balance.md#better-weapons) of an army. But
+  those need a follower and goods every turn, and an army has room for 12. So better weapons are for armies that are
+  nearly full, and for whoever has gold and nobody to recruit:
+
+| For one step at level 1 | Gold |
+|---|---|
+| Archer | 9 |
+| Light infantry | 11 |
+| Skirmisher | 15 |
+| Mounted archer | 16 |
+| Armoured archer | 17 |
+| Light cavalry | 21 |
+| Ranger | 22 |
+| Heavy infantry | 31 |
+| Heavy cavalry | 40 |
+
+- Infantry can go on fighting as it does, or change to shields or to both hands. After that its weapon is drawn by lot,
+  from the families that its race and its type can use. Whoever only wants to change that pays for one step. Apart
+  from a set out of a lair or of a merchant, nothing else changes how a squad fights.
+- The draw depends on the squad and on the turn, so loading a saved game changes nothing. All weapons are equally good.
+- What the smiths make stays with the squad until it falls. Nothing breaks, wears out or has to be put on.
+- Whoever has a new set to put on at the end of the turn that is as good as what the smiths make gets nothing from them.
+  If what they make is better than such a set, somebody else in the army takes it.
+- Champions, creatures and the dead get nothing.
+- One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
+  the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
+  left leads to it when an army stands at a place where smiths could make something for it that the player can pay.
+- The end of a turn never asks about it, because nobody has to do it.
+- The numbers are `stepPrice` under `equipment` in `content/base/rules.json`, and `craft` in
+  `content/base/buildings.json`.
+
+### Sets from lairs
+
+**Provisional**
+
+- Whoever beats the creatures of a lair can find such a set. The more dangerous the lair, the better it is:
+
+| Tier of the lair | How often there is a set | How good it is |
+|---|---|---|
+| 1 | in one of three | +1 |
+| 2 | in one of three | +1 or +2 |
+| 3 | in one of two | +2 |
+| 4 | always | +3 |
+
+- None lies where there is an artifact or a [captive](world.md#captives). Nobody knows of it before, neither the player
+  nor the computer. What it is depends on the lair and on the creatures that moved in, so waiting or loading a saved
+  game changes nothing.
+- One squad of the army that has won takes the set, by itself: whoever gains the most by it. Those who would have to
+  change between a shield and both hands for it come last, because their faction has chosen how they fight. The player
+  can give the set to another squad of the same army with one click, in the window after the battle or later from the
+  list at the left. If two squads have found something in the same turn, they swap.
+- They put the set on when the turn ends, and it stays with them until they fall. What they wore before is gone, and no
+  part of an army has to be managed. If nobody would be better off with a set, nobody hears of it.
+- If a squad falls before it has put on its new set, somebody else in the army takes it. The same happens when it finds
+  an even better one first.
+- Infantry gets the weapons of the set, or the nearest ones that its race and its type can use, and the shields or the
+  great weapons that belong to them. Everybody else with a set keeps the look of what they had.
+- Goblins, bandits, outlaw archers and wolf riders are people and take sets like the nine types. Champions do not, and
+  neither do creatures or the dead.
+- Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
+  on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
+- The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
+  not.
+- The numbers are `step`, `best` and `sets` under `equipment` in `content/base/rules.json`.
+
+### Sets from merchants
+
+**Provisional**
+
+- A [merchant](settlements.md#travellers) who comes to a place has two sets for a whole squad with them: one with shields
+  and one with great weapons, so that one of them always fits how a faction fights. What nobody has bought goes along
+  when the merchant leaves, and the next stay brings others.
+- Before turn 12 both are +1, before turn 24 they are +2, and from then on +3. So for the first towns a merchant is a way
+  to better weapons without a smithy, and later one to better weapons than most smiths make.
+- A set costs 25 gold for every step: 25, 50 or 75. For heavy cavalry and heavy infantry that is less than smiths would
+  ask, for rangers and light cavalry it is about the same, and for everybody else it is dearer.
+- Only an army that stands at the place can buy one, because somebody has to take it along. The window says who that is
+  before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). It also names the weapons
+  that infantry would get, because riders and archers keep the kind that they have. Once bought, it is such a set.
+  They put it on when the turn ends, and until then the player can give it to others. Nobody has to stay for it.
+- Without an army there, or when nobody in it would be better off, the window says so and nobody can buy.
+- Only the owner of the place knows what a merchant sells.
+- The numbers are `sets`, `setPrice` and `setTurns` under `travellers` in `content/base/rules.json`.

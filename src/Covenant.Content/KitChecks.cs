@@ -1,10 +1,17 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Content;
 
 /// <summary>Finds mistakes in what a pack says about weapons, so that nobody ever stands there without one.</summary>
 internal static class KitChecks
 {
+    /// <summary>Far more than anybody could tell apart.</summary>
+    public const int MostSteps = 10;
+
+    /// <summary>The most sets that one merchant can have to sell. More would not fit into a window.</summary>
+    public const int MostWares = 10;
+
     public static IEnumerable<string> Run(GameContent content) =>
     [
         .. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).SelectMany(race => race.Weapons is { } weapons ? CheckRace(race.Id, weapons, content) : []),
@@ -12,9 +19,26 @@ internal static class KitChecks
             .SelectMany(unit => CheckFamilies(unit.Id, "arms.never", unit.Arms!.Never!)),
         .. content.Sprites.Keys.Where(key => key.Grip is not null && content.Units.TryGetValue(key.Unit, out UnitDef? unit) && !GameContent.HasChoice(unit)).Select(SpriteFiles.NameOf)
             .Order(StringComparer.Ordinal).Select(name => $"{name}: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'."),
-        .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown())).Select(SpriteFiles.NameOf)
-            .Order(StringComparer.Ordinal).Select(name => $"{name}: 'weapon' is what they fight with hand to hand."),
+        .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown()) && content.Units.TryGetValue(key.Unit, out UnitDef? unit) && unit.Ranged is null)
+            .Select(SpriteFiles.NameOf).Order(StringComparer.Ordinal).Select(name => $"{name}: they neither shoot nor throw anything."),
     ];
+
+    /// <summary>Better weapons and armour, and where they lie.</summary>
+    public static IEnumerable<string> CheckCraft(EquipmentRules rules)
+    {
+        IReadOnlyList<SetDef> all = rules.Sets ?? [];
+        return
+        [
+            .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
+            .. ContentChecks.InRange("rules", "equipment.stepPrice", rules.StepPrice, 1, FixedMath.Whole),
+            .. rules.Best > 0 && rules.Step is null ? (string[])["rules: equipment.best needs a 'step' that says what is better."] : [],
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.least", sets.Least, 1, sets.Most)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.most", sets.Most, sets.Least, rules.Best)),
+            .. all.GroupBy(sets => sets.Tier).Where(same => same.Count() > 1).Select(same => $"rules: the sets of tier {same.Key} are listed twice."),
+        ];
+    }
 
     private static IEnumerable<string> CheckRace(string race, RaceWeapons weapons, GameContent content)
     {

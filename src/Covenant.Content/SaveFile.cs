@@ -74,7 +74,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
         Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
-        return problems.Count == 0 ? (save.Map, campaign) : throw new ContentException(problems);
+        if (problems.Count > 0)
+        {
+            throw new ContentException(problems);
+        }
+
+        // Nobody has any in a save that is older than skills. Their champions choose now what they could have learned until today.
+        campaign.NameSpecializations();
+        return (save.Map, campaign);
     }
 
     /// <summary>
@@ -230,6 +237,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a traveller visits a player or a place that does not exist, or brings what they cannot.";
         }
 
+        if (state.Travellers.Exists(traveller => traveller.Sets.Count > KitChecks.MostWares || (traveller.Sets.Count > 0 && (traveller.Kind != TravellerKind.Merchant || traveller.Site is null))
+            || !traveller.Sets.TrueForAll(set => IsMade(set, campaign.Content))))
+        {
+            yield return "somebody sells weapons and armour that cannot exist, or that they cannot have.";
+        }
+
         // Those who stay stand at their place, and those on the way walk to one that exists.
         if (!state.Travellers.TrueForAll(traveller => IsPlace(traveller.Position) && (traveller.Site is null
                 ? traveller.Goal is null || IsSite(traveller.Goal)
@@ -254,10 +267,28 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"squad {squad.Id} has an unknown faith, '{faith}'.";
             }
+            else if (squad.Skills.Append(squad.Specialization).OfType<string>().FirstOrDefault(skill => !campaign.Content.Skills.ContainsKey(skill)) is { } skill)
+            {
+                yield return $"no loaded pack provides the skill '{skill}'.";
+            }
+            else if (unit.Role != UnitRole.Champion && (squad.Specialization is not null || squad.Skills.Count > 0))
+            {
+                yield return $"squad {squad.Id} has skills, and only champions learn any.";
+            }
+            else if (squad.Kit is { } kit && !IsWorn(kit, unit, campaign.Content))
+            {
+                yield return $"squad {squad.Id} carries weapons and armour that it cannot have.";
+            }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {
                 yield return $"squad {squad.Id} has an impossible level, size, health or mana.";
             }
+        }
+
+        if (state.Players.Index().Any(player => player.Item.NewSets.Exists(set => !IsMade(set.Set, campaign.Content)
+            || !state.Armies.Exists(army => army.Owner == player.Index && army.Squads.Exists(squad => squad.Id == set.Squad)))))
+        {
+            yield return "a player has found weapons and armour that cannot exist, or that nobody can put on.";
         }
 
         int[] ids = [.. state.Armies.Select(army => army.Id), .. squads.Select(squad => squad.Id)];
@@ -272,6 +303,13 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "the battle that is waiting has no attacker or no defender.";
         }
     }
+
+    /// <summary>Whether a kit is better than plain things, and as good as they can be made. Only the weapons of races are ever found.</summary>
+    private static bool IsMade(Kit kit, GameContent content) => kit.Craft >= 1 && kit.Craft <= content.Rules.Equipment.Best && kit.Weapon?.HasFamily() != false;
+
+    /// <summary>Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
+    private static bool IsWorn(Kit kit, UnitDef unit, GameContent content) =>
+        IsMade(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {

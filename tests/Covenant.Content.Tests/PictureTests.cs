@@ -54,6 +54,31 @@ public sealed class PictureTests : IDisposable
         Assert.Equal(new SpriteKey(Light), Shown(content, Dwarf, dwarves with { Grip = Grip.Shield }));
     }
 
+    /// <summary>Dwarves shoot with crossbows and throw axes, and all others have bows and javelins.</summary>
+    [Fact]
+    public void Pictures_can_be_for_what_somebody_shoots_or_throws()
+    {
+        SpriteKey crossbows = new("base:archer", "base:norse", Weapon: WeaponShape.Crossbow);
+        SpriteKey daggers = new("base:archer", "base:norse", Weapon: WeaponShape.Dagger);
+        SpriteKey axes = new("base:skirmisher", Weapon: WeaponShape.ThrowingAxe);
+        GameContent content = With(crossbows, daggers, new SpriteKey("base:archer"), axes, new SpriteKey("base:skirmisher", "base:norse"));
+        FactionDef dwarves = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
+        Assert.Equal((crossbows, daggers), (Shown(content, "base:dwarf-archer", dwarves), Shown(content, "base:archer", Norse)));
+        Assert.Equal((axes, new SpriteKey("base:skirmisher", "base:norse")), (Shown(content, "base:dwarf-skirmisher", dwarves), Shown(content, "base:skirmisher", Norse)));
+    }
+
+    /// <summary>What a squad has found counts, and not what its faction and its type carry otherwise. Whoever has no choice always looks the same.</summary>
+    [Fact]
+    public void Pictures_follow_what_a_squad_has_found()
+    {
+        SpriteKey usual = new(Light, Grip: Grip.BothHands, Weapon: WeaponShape.Spear);
+        SpriteKey found = new(Light, Grip: Grip.Shield, Weapon: WeaponShape.Axe);
+        GameContent content = With(usual, found, new SpriteKey("base:archer"));
+        Assert.Equal(usual, Shown(content, Light, Norse));
+        Assert.Equal(found, Shown(content, Light, Norse, new Kit(1, WeaponShape.Axe, Grip.Shield)));
+        Assert.Equal(new SpriteKey("base:archer"), Shown(content, "base:archer", Norse, new Kit(3)));
+    }
+
     [Fact]
     public void Captains_follow_the_choice_of_their_faction_and_people_of_nobody_have_shields()
     {
@@ -85,12 +110,12 @@ public sealed class PictureTests : IDisposable
     {
         Write(
             Record(Light, "\"grip\": \"shield\", \"weapon\": \"axe\""), Record(Light, "\"weapon\": \"axe\", \"grip\": \"shield\""), Record("base:archer", "\"grip\": \"shield\""),
-            Record("base:wolf", "\"grip\": \"bothHands\""), Record("base:archer", "\"weapon\": \"bow\""), Record("mod:nobody", "\"grip\": \"shield\""), Record("mod:nobody"));
+            Record("base:wolf", "\"grip\": \"bothHands\""), Record(Light, "\"weapon\": \"bow\""), Record("mod:nobody", "\"grip\": \"shield\""), Record("mod:nobody"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Equal(
             [
-                "sprites.json: base:archer with bow: 'weapon' is what they fight with hand to hand.",
                 "sprites.json: base:archer with shield: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'.",
+                "sprites.json: base:light-infantry with bow: they neither shoot nor throw anything.",
                 "sprites.json: base:light-infantry with shield and axe appears twice in this pack.",
                 "sprites.json: base:wolf with bothHands: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'.",
                 "sprites.json: unknown unit 'mod:nobody'.",
@@ -104,8 +129,8 @@ public sealed class PictureTests : IDisposable
     };
 
     /// <summary>Which record shows somebody, or null if the game draws them.</summary>
-    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner) =>
-        content.PicturesOf(content.Units[unit], owner) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
+    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) =>
+        content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
 
     private static string Record(string unit, string? more = null)
     {

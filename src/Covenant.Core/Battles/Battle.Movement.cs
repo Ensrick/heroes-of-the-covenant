@@ -112,13 +112,24 @@ public sealed partial class Battle
             }
         }
 
-        // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
-        (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
+        // Bodies only nudge each other. Terrain alone can stop a figure that was sent somewhere, so squads never jam. Whoever only
+        // wants to join a fight waits behind friends who are in it, but nobody in the middle of a charge does.
+        bool isJoining = goal is not null && !isWalking && squad.Order.Kind != OrderKind.Cast && !IsCharging(figure);
+        ((int pushX, int pushY), (int X, int Y) stop) = PushFromBodies(squad, figure, before, isJoining);
+        (pushX, pushY) = (pushX + stop.X, pushY + stop.Y);
         BattlePoint? to = goal is not null && isWalking
             ? March(figure, from, (stepX, stepY), (pushX, pushY))
             : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
-        GatherMomentum(squad, figure, to is null ? default : (stepX, stepY));
+        GatherMomentum(squad, figure, to is null ? default : LeftOf((stepX, stepY), stop));
         return to ?? FirstOpen(from, (stepX + pushX, 0), (0, stepY + pushY)) ?? from;
+    }
+
+    /// <summary>How much of a step is left for somebody who waits behind others. Nobody gathers momentum on the spot.</summary>
+    private static (int X, int Y) LeftOf((int X, int Y) step, (int X, int Y) stop)
+    {
+        long whole = ((long)step.X * step.X) + ((long)step.Y * step.Y);
+        long left = whole + ((long)step.X * stop.X) + ((long)step.Y * stop.Y);
+        return left >= whole ? step : left <= 0 ? default : ((int)(step.X * left / whole), (int)(step.Y * left / whole));
     }
 
     /// <summary>
@@ -163,45 +174,5 @@ public sealed partial class Battle
         }
 
         return null;
-    }
-
-    private (int X, int Y) PushFromNeighbours(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
-    {
-        BattlePoint from = before[figure.Id];
-        bool isCharging = IsCharging(figure);
-        long x = 0;
-        long y = 0;
-        for (int id = 0; id < before.Length; id++)
-        {
-            // Enemies in the way of a charge use up its momentum instead.
-            BattleSquad other = _squadOfFigure[id];
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || (isCharging && other.Side != squad.Side))
-            {
-                continue;
-            }
-
-            long wanted = squad.Unit.Radius + other.Unit.Radius;
-            long squared = before[id].SquaredDistanceTo(from);
-            if (squared >= wanted * wanted)
-            {
-                continue;
-            }
-
-            long distance = FixedMath.Sqrt(squared);
-            long strength = (wanted - distance) / 4;
-            if (distance == 0)
-            {
-                y += id < figure.Id ? strength : -strength;
-            }
-            else
-            {
-                x += (from.X - before[id].X) * strength / distance;
-                y += (from.Y - before[id].Y) * strength / distance;
-            }
-        }
-
-        // Weaker than a step even when it pushes along both axes, so it slows a figure but never stops it.
-        int limit = Stride(squad) / 2;
-        return ((int)Math.Clamp(x, -limit, limit), (int)Math.Clamp(y, -limit, limit));
     }
 }

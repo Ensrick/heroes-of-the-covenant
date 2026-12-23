@@ -163,9 +163,9 @@ the medieval Europeans are from the time when their riders had 6 more armour ins
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
-Since the computer keeps its line and chooses whom it fights, three picks of humans, elves and dwarves are worth 3.6%,
-3.3% and 2.9% in the 800 battles of the balance report, and Celtic, Norse and medieval European customs 2.6%, 1.9% and
-1.3%. All of that is still within the 2% that CI allows between any two of them. What follows was measured before.
+Since the computer keeps its line and chooses whom it fights, three picks of humans, elves and dwarves are worth 3.5%,
+3.5% and 2.5% in the 800 battles of the balance report, and Celtic, Norse and medieval European customs 2.2%, 2.1% and
+1.4%. All of that is still within the 2% that CI allows between any two of them. What follows was measured before.
 
 - **Cultures.** Alone Celtic and Norse customs are worth 1.8% each and medieval European ones 1.2%, in 800 battles. With
   6 more armour for riders it was 2.2%, but then heavy cavalry had more armour than heavy infantry, who should have the
@@ -236,6 +236,52 @@ worth the same. The balance report measures how much gold the infantry is worth 
   with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So there is no reason to change the 15%.
 - The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
 
+## Better weapons
+
+[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The strength of an
+army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
+report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
+weapons, and then armies whose health and damage are higher by just what the strength counts:
+
+| Everybody has | Counts for the strength | An army that much better leads by | They lead by |
+|---|---|---|---|
+| +1 | 4.6% | 6.0% | 5.8% |
+| +2 | 9.1% | 9.5% | 9.3% |
+| +3 | 13.7% | 11.7% | 11.4% |
+
+A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
+battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
+
+In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
+game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
+difference of ten games in a hundred, but not one of five:
+
+- A player who never finds any wins 96 and loses 84 of 200 games against one who finds 2.0.
+- With sets, Order wins 99 and Chaos 79 of 200 games on First Steps, and without any it is 103 and 77. In random worlds
+  it is 101 and 72 with them, and 102 and 71 without. The middle of the games ends on the same turn, give or take one.
+
+The computer takes a set as it comes, like a player who changes nothing. It does not look for lairs because of them,
+since nobody knows where they are.
+
+[Smiths](equipment.md#smiths) and [merchants](equipment.md#sets-from-merchants) sell the same for gold. In 400 games for
+each row of the campaigns report, one player had 1.6 squads equipped by smiths on First Steps and 1.1 in random worlds,
+and bought 0.6 and 0.3 sets from merchants. On turn 40, 27% and 26% of all squads that could wear something better did,
+and only 8% and 9% where nobody had smiths. That row ended on the same turns, 27 and 29 in the middle of the games, and
+Order and Chaos won as often: 214 and 165 on First Steps with smiths and 212 and 166 without, 224 and 162 and 227 and 162
+in random worlds.
+
+- Before the computer came back to smiths who were close, they equipped only 0.9 and 0.4 of its squads in 200 games
+  each. An army that wins is seldom at home.
+- When a merchant asked 30 gold for every step, and the computer only paid a quarter more than smiths would ask, it bought
+  0.06 and 0.07 sets. Now it is 25 gold, and it pays up to half more, because smiths are not everywhere and keep the army
+  for a day.
+
+Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
+[computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
+matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
+weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
+more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
@@ -283,11 +329,76 @@ The armies of the report resist nothing. Since armour no longer helps against sp
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
 between them a spell that hurts does a fifth more than the report counts.
 
+## Skills
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- skills 400 duels
+```
+
+measures the [skills](world.md#heroes) of champions. No skill should always be the best choice, and none should never be
+it. With `duels` two equal armies fight, and the captain of one side, who is of level 3, knows a skill. The numbers say
+how much more army that is worth, in percent, with one, two and three ranks. 400 battles stand behind each:
+
+| Squads, and how many of them can shoot | Archery | Fighting | Protection |
+|---|---|---|---|
+| 4, none | nothing | 5, 8, 10 | 7, 11, 13 |
+| 4, two | 8, 11, 13 | 7, 12, 13 | 6, 10, 12 |
+| 12, none | nothing | 2, 3, 5 | 7, 11, 13 |
+| 12, four | 6, 9, 10 | 3, 5, 7 | 7, 10, 12 |
+| 12, eight | 10, 13, 15 | 3, 7, 9 | 5, 8, 11 |
+
+So Archery is best where many can shoot and Protection where few can. A single champion gets as much from Fighting only in
+a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
+what a second one learns.
+
+The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random worlds, up
+to turn 60. **The next two tables are older** than shields, great weapons and today's Logistics, which had two tiles for
+each rank then, and will be measured again after the next changes to battles. A lord is of level 2.7 on turn 10, 3.5 on
+turn 20 and 4.0 on turn 40, and each player chooses 5 or 6 times in a game. With 400 games per row, one that is wrong by
+5 of 100 is nothing unusual:
+
+| How many of 100 decided games are won by whoever | Archery | Fighting | Healing | Logistics | Protection | Scouting |
+|---|---|---|---|---|---|---|
+| begins with a lord who has this specialization | 50 | 48 | 46 | 55 | 48 | 51 |
+| never learns this skill | 53 | 52 | 51 | 46 | 50 | 45 |
+| learns only this skill, and then nothing more | 41 | 39 | 39 | 54 | 40 | 48 |
+
+Whoever learns nothing at all wins 34, so what a player chooses can be felt, and does not decide a game. Four of the six
+by themselves are only a little better than that: their second rank is soon reached, and other champions add nothing to
+it. Logistics was the strongest by far, with two tiles for each rank, so it has one now.
+
+This is how often the computer chooses each skill, in percent. It draws lots, with more of them for what helps the army
+of the champion, and the numbers in `opponent` say how much it cares for what does not help in battle:
+
+| Turns | Archery | Fighting | Healing | Logistics | Protection | Scouting |
+|---|---|---|---|---|---|---|
+| 1 to 5 | 11 | 22 | 11 | 9 | 8 | 36 |
+| 13 to 19 | 17 | 28 | 16 | 13 | 13 | 11 |
+| 27 to 60 | 18 | 30 | 15 | 15 | 11 | 8 |
+| all | 16 | 27 | 14 | 12 | 11 | 17 |
+
+The computer gets less out of Healing than a player can, because it never waits until its wounds have healed.
+
+Games between equals end sooner with skills, says the part `pace`: half of them by turn 29 instead of turn 33 in a world
+without skills, and 12 of 400 have no winner by turn 60, instead of 28. That leaves less time for buildings to pay back.
+The part `rush` lets one of the two never build anything, with 400 games per row:
+
+| Skills in the world | Whoever never builds wins, of 100 decided games | Half of the games end by turn |
+|---|---|---|
+| none | 39 | 34 |
+| all six | 44 | 29 |
+| just Logistics | 46 | 30 |
+| just Scouting | 47 | 28 |
+| just one of the others | 42 to 47 | 34 |
+
+So the computer gets out of its buildings more than they cost, with skills a little less so. With two tiles for each rank
+of Logistics, whoever never builds won 47 with all six skills and 52 with Logistics alone, more than with any other.
+
 ## Strength
 
-The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds, and
-what the mana that they have left and the artifacts of their champions add to that. The computer decides by it, and the
-player sees it before a battle. **Provisional**:
+The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in
+battle and lowered by their wounds, and what the mana that they have left, and the artifacts and [skills](#skills) of
+their champions add to that. The computer decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
   mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
@@ -296,28 +407,36 @@ player sees it before a battle. **Provisional**:
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
   The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
   mana. What only helps on the march counts nothing.
+- Skills count half of that (`pricing.skills`), so a rank of Fighting makes a captain about 11% stronger, and one of
+  Archery everybody who shoots 7%. In a whole army that is about what the duels under [Skills](#skills) say about three
+  ranks, and less than they say about one. Armour above 100 counts nothing, because it helps nobody.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- strength 300 mana=0 mana=5000 mana=9000
+dotnet run --project src/Covenant.Cli -c Release -- strength 300 skills=2500 skills=10000
 ```
 
 lets the computer play random worlds. Whoever fights a rival there, and every third turn both leading armies, fight each
-other eight times more. In 300 games that made 4,424 pairs in which nobody was more than 2.2 times as strong. The
-columns show how often the side with more mana and artifacts won when it was so strong, in percent of the other side.
-Close pairs are those in which nobody is more than 1.3 times as strong:
+other eight times more. In 300 games that made 2,957 pairs in which nobody was more than 2.2 times as strong. The
+columns show how often the side with more mana, artifacts and skills won when it was so strong, in percent of the other
+side. Close pairs are those in which nobody is more than 1.3 times as strong:
 
 | What counts | 70 to 85% | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins | in close pairs |
 |---|---|---|---|---|---|---|
-| only level and wounds, as it was | 21% | 50% | 84% | 95% | 83.6% | 75.3% |
-| mana and artifacts too | 5% | 29% | 71% | 92% | 87.0% | 78.3% |
-| the same with 0.5 gold for a point of mana | 8% | 34% | 74% | 93% | 86.6% | 78.2% |
-| the same with 0.9 gold | 5% | 26% | 67% | 91% | 86.7% | 77.4% |
-| only level and wounds, if nobody had any mana or artifacts | 3% | 20% | 66% | 94% | 87.6% | 80.0% |
+| only level and wounds | 12% | 45% | 83% | 98% | 86.5% | 81.3% |
+| mana and artifacts too | 5% | 29% | 74% | 94% | 87.9% | 80.7% |
+| **skills by half, as it is** | 3% | 25% | 72% | 93% | 88.1% | 80.4% |
+| skills in full | 4% | 22% | 71% | 91% | 87.8% | 79.7% |
+| only level and wounds, if nobody had any of the three | 1% | 12% | 61% | 94% | 85.8% | 80.1% |
 
-Before, whoever had more magic won half of the battles in which they looked up to 15% weaker. Now the number says as much
-about armies with mana as it always did about those without. It also helps the computer to choose its fights: of 600 games
-(`opponents 300 mana=0`), whoever left out the mana won 216 and lost 274.
+If only level and wounds counted, whoever has more magic would win nearly half of the battles in which they look up to
+15% weaker, and the player would be wrong about them. Mana and artifacts put that right. Skills add nothing that shows
+here, because the champions of both sides know about as many. They count so that a choice can be seen in the strength,
+and for an army whose champions know far more than others. In full they would promise more than they keep.
+
+An older run with 4,424 pairs compared prices for mana. With 0.5 or 0.9 gold for a point instead of 0.7 the number told
+less by a trifle. It also helps the computer to choose its fights: of 600 games (`opponents 300 mana=0`), whoever left
+out the mana won 216 and lost 274.
 
 It says nothing about which troops beat which. It also leaves out shields, cultures and races. They make a usual army 2
 to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
@@ -857,13 +976,28 @@ how many it is as strong as:
 
 | Level | 1 | 2 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|---|
-| A champion, against light infantry | 2.3 | 2.5 | 3.4 | 5.2 | 8.9 | 12 |
-| A rogue | 1.6 | 1.7 | 2.6 | 3.8 | 7.8 | 12 |
-| A mage | 1.4 | 1.5 | 1.9 | 2.7 | 4.6 | 6.7 |
-| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.6 | 4.2 to 4.7 |
+| A champion, against light infantry | 2.4 | 2.6 | 3.5 | 5.2 | 8.1 | 11 |
+| A rogue | 1.7 | 1.9 | 2.7 | 4.2 | 6.8 | 10 |
+| A mage | 1.4 | 1.5 | 2.1 | 2.8 | 4.7 | 6.4 |
+| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 2.0 to 2.3 | 3.2 to 3.5 | 4.3 to 4.8 |
 
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
+
+The table counts no [skills](#skills). Fighting makes a champion a good deal stronger alone, as the end of the report
+`skills 400 duels` says. A captain is as strong as this many squads of light infantry, or, after the comma, of heavy
+infantry, which cost two and a half times as much:
+
+| Level | 1 | 3 | 5 | 10 |
+|---|---|---|---|---|
+| Without Fighting | 2.3, 0.6 | 2.8, 0.9 | 3.4, 1.3 | 5.2, 1.6 |
+| Fighting 1 | 2.6, 0.8 | 3.5, 1.3 | 4.3, 1.4 | 6.5, 2.2 |
+| Fighting 2 | 3.3, 1.2 | 4.3, 1.4 | 5.2, 1.6 | 8.0, 2.5 |
+| Fighting 3 | 3.8, 1.4 | 4.9, 1.6 | 6.3, 2.0 | 9.3, 2.9 |
+
+So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10:
+about three squads of heavy infantry, but nine of light. An army of all types still beats them every time. The lords of
+computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
 
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
 that, but the numbers of a single row move by a tenth from run to run.
@@ -872,10 +1006,15 @@ that, but the numbers of a single row move by a tenth from run to run.
 likely because charges interrupt riders now and levels add little poise. Light and heavy cavalry of level 30 match 4.7
 and 4.6 squads instead of 5.5 and 5.4. Nobody else changed by more than a tenth of a squad.
 
+Since [crowds do not push anybody around](battles.md#bodies-and-weight), champions of level 30 match 11.3 squads instead
+of 12.0, and rogues 9.9 instead of 11.4, most likely because the crowd gets around them. Up to level 10 hardly anything
+has changed.
+
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
-300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for the
-mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). The designer will want to look at
-that again when heroes learn skills.
+300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for
+the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). Now that champions learn
+[skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
+them, and only Fighting depends on how well the champion fights.
 
 ## Known gaps
 

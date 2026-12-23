@@ -54,6 +54,7 @@ internal static class ContentChecks
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
+            .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
             .Concat(content.Sprites.Keys.Select(key => key.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
@@ -212,6 +213,8 @@ internal static class ContentChecks
         .. InRange("rules", "food.weaken", rules.Food.Weaken, 0, FixedMath.Whole),
         .. InRange("rules", "lord.experience", rules.Lord.Experience, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
+        .. InRange("rules", "skills.ranks", rules.Skills.Ranks, 1, 10),
+        .. InRange("rules", "skills.ownRanks", rules.Skills.OwnRanks, rules.Skills.Ranks, 10),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
@@ -230,6 +233,11 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.latestPatience", rules.Opponent.LatestPatience, 0, 1000),
         .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, rules.ArmyMaximumSquads),
         .. InRange("rules", "opponent.squadsFirst", rules.Opponent.SquadsFirst, 0, rules.ArmyMaximumSquads),
+        .. InRange("rules", "opponent.skillMarch", rules.Opponent.SkillMarch, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.skillHealing", rules.Opponent.SkillHealing, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.skillSight", rules.Opponent.SkillSight, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.skillLoot", rules.Opponent.SkillLoot, 0, 1000),
+        .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -269,6 +277,9 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, rules.ArmyMaximumSquads),
         .. InRange("rules", "travellers.tradeTurns", rules.Travellers.TradeTurns, 1, 1000),
         .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),
+        .. InRange("rules", "travellers.sets", rules.Travellers.Sets, 0, KitChecks.MostWares),
+        .. InRange("rules", "travellers.setPrice", rules.Travellers.SetPrice, 1, 100_000),
+        .. InRange("rules", "travellers.setTurns", rules.Travellers.SetTurns, 1, 1000),
         .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
@@ -285,11 +296,14 @@ internal static class ContentChecks
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
         .. CheckPoise(rules.Poise),
         .. CheckChange("rules", "equipment.shield", rules.Equipment.Shield),
+        .. CheckChange("rules", "equipment.step", rules.Equipment.Step),
+        .. KitChecks.CheckCraft(rules.Equipment),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
         .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
@@ -482,6 +496,7 @@ internal static class ContentChecks
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
+        .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "room", building.Room, 0, content.Rules.ArmyMaximumSquads),
     ];
 
@@ -570,12 +585,25 @@ internal static class ContentChecks
     [
         .. artifact with { Id = string.Empty, Name = string.Empty, Price = 0 } == new ArtifactDef(string.Empty, string.Empty) ? (string[])[$"{artifact.Id}: does nothing."] : [],
         .. InRange(artifact.Id, "price", artifact.Price, 0, 100_000),
-        .. CheckChange(artifact.Id, "army", artifact.Army),
-        .. CheckChange(artifact.Id, "bearer", artifact.Bearer),
-        .. InRange(artifact.Id, "march", artifact.March, 0, 1000),
-        .. InRange(artifact.Id, "sight", artifact.Sight, 0, 1000),
-        .. InRange(artifact.Id, "healing", artifact.Healing, 0, FixedMath.Whole),
-        .. InRange(artifact.Id, "mana", artifact.Mana, 0, 10_000),
+        .. CheckBenefit(artifact.Id, artifact),
+    ];
+
+    private static IEnumerable<string> CheckSkill(SkillDef skill) =>
+    [
+        .. skill with { Id = string.Empty, Name = string.Empty, Shoots = null } == new SkillDef(string.Empty, string.Empty) ? (string[])[$"{skill.Id}: does nothing."] : [],
+        .. CheckBenefit(skill.Id, skill),
+    ];
+
+    private static IEnumerable<string> CheckBenefit(string id, IBenefit benefit) =>
+    [
+        .. benefit.Shoots is not null && benefit.Army is null ? (string[])[$"{id}: 'shoots' says whom 'army' is for, and there is no 'army'."] : [],
+        .. CheckChange(id, "army", benefit.Army),
+        .. CheckChange(id, "bearer", benefit.Bearer),
+        .. InRange(id, "march", benefit.March, 0, 1000),
+        .. InRange(id, "sight", benefit.Sight, 0, 1000),
+        .. InRange(id, "healing", benefit.Healing, 0, FixedMath.Whole),
+        .. InRange(id, "mana", benefit.Mana, 0, 10_000),
+        .. InRange(id, "loot", benefit.Loot, 0, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :

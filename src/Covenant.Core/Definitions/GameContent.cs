@@ -38,6 +38,9 @@ public sealed partial record GameContent
 
     public required FrozenDictionary<string, ArtifactDef> Artifacts { get; init; }
 
+    /// <summary>What champions can learn. Without any there are no skills, and nothing in the game speaks of them.</summary>
+    public FrozenDictionary<string, SkillDef> Skills { get; init; } = FrozenDictionary<string, SkillDef>.Empty;
+
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 
@@ -53,11 +56,13 @@ public sealed partial record GameContent
     /// can only be seen: they are as strong in every race, and with everything.
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
-    public LookDef LookOf(UnitDef unit, FactionDef? owner)
+    /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
+    public LookDef LookOf(UnitDef unit, FactionDef? owner, Kit? kit = null)
     {
         bool isCaptain = IsCaptainOf(owner, unit);
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
-        Grip? grip = unit.GripFor(owner) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
+        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft };
+        Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
         if (grip == Grip.BothHands)
         {
             return look with { Shield = ShieldShape.None, Great = true };
