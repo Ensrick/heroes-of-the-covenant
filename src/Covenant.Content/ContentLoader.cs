@@ -48,7 +48,7 @@ public static partial class ContentLoader
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
         Dictionary<SoundCue, SoundDef> sounds = [];
-        Dictionary<(string Unit, string? Culture), SpriteDef> sprites = [];
+        Dictionary<SpriteKey, SpriteDef> sprites = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);

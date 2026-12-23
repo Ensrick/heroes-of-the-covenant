@@ -1,0 +1,60 @@
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Definitions;
+
+/// <content>Which pictures of a pack show whom.</content>
+public sealed partial record GameContent
+{
+    /// <summary>
+    /// The pictures that show somebody: those that were made for their way to fight, their weapon and their culture, as far as
+    /// there are any, or else those for everybody. The version of a race that has none borrows those of the type that it comes
+    /// from, in its own size, and the captains of a faction have the size of its leading race. The game draws a figure for
+    /// everyone who gets none.
+    /// </summary>
+    /// <param name="owner">Whom they serve, or null for nobody.</param>
+    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
+    {
+        if (Sprites.Count == 0)
+        {
+            return null;
+        }
+
+        LookDef look = LookOf(unit, owner);
+        Grip? grip = unit.GripFor(owner) ?? (HasChoice(unit) ? owner?.Grip : null);
+        if (Find(unit.Id) is { } own)
+        {
+            // A captain has no pictures of their race, so they are only drawn as large as its people are.
+            return IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
+                ? new UnitPictures(own, FixedMath.ApplyBasisPoints(traits.Size, traits.Girth), traits.Size)
+                : new UnitPictures(own);
+        }
+
+        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type
+            || Find(type.Id) is not { } borrowed)
+        {
+            return null;
+        }
+
+        LookDef before = type.Look ?? LookDef.Of(type.Role);
+        return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
+
+        // How somebody fights matters more than with what, and that more than where they come from.
+        SpriteDef? Find(string id)
+        {
+            foreach (Grip? holds in (ReadOnlySpan<Grip?>)[grip, null])
+            {
+                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Weapon, null])
+                {
+                    if (Sprites.TryGetValue(new SpriteKey(id, owner?.Culture, holds, weapon), out SpriteDef? made) || Sprites.TryGetValue(new SpriteKey(id, null, holds, weapon), out made))
+                    {
+                        return made;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
+    }
+}

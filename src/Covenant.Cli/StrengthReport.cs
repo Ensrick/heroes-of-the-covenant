@@ -130,7 +130,7 @@ internal sealed class StrengthReport(GameContent content)
 
         // What their people change about them stays.
         SquadSetup[] WithoutMagic(IReadOnlyList<SquadSetup> squads, int owner) =>
-            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit)] })];
+            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit), .. content.KitChangesOf(squad.Unit, state.Players[owner].Faction)] })];
 
         double Share(Encounter encounter) => Enumerable.Range(0, Battles).Average(number =>
         {

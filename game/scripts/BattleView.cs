@@ -1356,7 +1356,7 @@ public partial class BattleView : Node2D
                     Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
                     _effects.Shoot(
                         from, shot.WillHit ? to : to + aside, shot.WillHit ? _actors[shot.AtFigure] : null, (double)shot.FlightTicks / Battle.TicksPerSecond,
-                        isJavelin: _actors[shot.ByFigure].Look.Shot == WeaponShape.Javelin);
+                        _actors[shot.ByFigure].Look.Shot);
                     _actors[shot.ByFigure].Shoot();
                     Sound(SoundCue.Shot, shot.ByFigure);
                     break;

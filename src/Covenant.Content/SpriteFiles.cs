@@ -29,15 +29,16 @@ internal static class SpriteFiles
     /// <summary>The signature of a .png file, and that its first part has the measures.</summary>
     private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
 
-    /// <summary>A pack replaces the pictures that packs before it have for the same unit and culture.</summary>
-    public static void Collect(string pack, PackFiles files, Dictionary<(string Unit, string? Culture), SpriteDef> into, List<string> problems)
+    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight and weapon.</summary>
+    public static void Collect(string pack, PackFiles files, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sprites.json");
-        HashSet<(string, string?)> seen = [];
+        HashSet<SpriteKey> seen = [];
         foreach (SpriteDef sprites in File.Exists(list) ? ContentLoader.Read<List<SpriteDef>>(list, problems) ?? [] : [])
         {
-            string name = $"sprites.json: {sprites.Unit}{(sprites.Culture is null ? string.Empty : $" of {sprites.Culture}")}";
-            if (!seen.Add((sprites.Unit, sprites.Culture)))
+            SpriteKey key = new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon);
+            string name = NameOf(key);
+            if (!seen.Add(key))
             {
                 problems.Add($"{name} appears twice in this pack.");
             }
@@ -50,8 +51,16 @@ internal static class SpriteFiles
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);
-            into[(sprites.Unit, sprites.Culture)] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, files, problems))] };
+            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, files, problems))] };
         }
+    }
+
+    /// <summary>Whom a record is for, as messages say it.</summary>
+    public static string NameOf(SpriteKey key)
+    {
+        string culture = key.Culture is null ? string.Empty : $" of {key.Culture}";
+        string[] kit = [.. new[] { key.Grip?.ToString(), key.Weapon?.ToString() }.OfType<string>().Select(JsonNamingPolicy.CamelCase.ConvertName)];
+        return $"sprites.json: {key.Unit}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
     }
 
     /// <summary>The motion with whole paths.</summary>

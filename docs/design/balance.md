@@ -126,7 +126,8 @@ squads as they are in the unit files. The margin says how much better their army
 whose figures are all 10% better. CI fails when two cultures, or two peoples with three picks of one race, differ by
 more than 2%.
 
-These numbers come from 2,400 battles each, half of them with the sides swapped, and are right to about 0.1%:
+These numbers come from 2,400 battles each, half of them with the sides swapped, and are right to about 0.1%. Those of
+the medieval Europeans are from the time when their riders had 6 more armour instead of 4, and are now a little lower:
 
 | Three picks of | without a culture | Celtic | Norse | Medieval European |
 |---|---|---|---|---|
@@ -134,12 +135,13 @@ These numbers come from 2,400 battles each, half of them with the sides swapped,
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
-Since the computer keeps its line, the 800 battles of the balance report say 3.2% for Celtic, 2.4% for Norse and 2.0%
-for medieval European, and 4.0%, 3.7% and 3.3% for three picks of humans, elves and dwarves. All of that is still within
-the 2% that CI allows. What follows was measured before.
+Since the computer keeps its line, three picks of humans, elves and dwarves are worth 3.9%, 3.7% and 3.3% in the 800
+battles of the balance report, and Celtic, Norse and medieval European customs 3.3%, 2.4% and 1.3%. All of that is still
+within the 2% that CI allows between any two of them. What follows was measured before.
 
-- **Cultures.** Alone each of them is worth about 2%: Celtic 2.1%, Norse 1.9%, medieval European 2.2%. An army that
-  brings only what its culture is good at gets more: infantry of the Norse 5.5%, and medieval European riders 3.9%. The
+- **Cultures.** Alone Celtic and Norse customs are worth 1.8% each and medieval European ones 1.2%, in 800 battles. With
+  6 more armour for riders it was 2.2%, but then heavy cavalry had more armour than heavy infantry, who should have the
+  most. An army that brings only what its culture is good at gets more: infantry of the Norse 5.5%. The
   Celtic customs are worth 1.2 to 2.1% to every such army. Speed is worth next to nothing to the computer, which does
   not outmanoeuvre anybody: 10% more of it changes nothing for a whole army, and makes riders alone 1.8% worse. A player
   may get more out of it.
@@ -158,35 +160,53 @@ dotnet run --project src/Covenant.Cli -c Release -- peoples 200
 ```
 
 lets the computer play whole campaigns in random worlds, in which the two players are the same people but for their
-culture or their races. They meet twice in every world and swap places. In 200 games for each row, chance alone often
-makes a difference of 12:
+culture or their races. They meet twice in every world and swap places. In 400 games for each row, chance alone often
+makes a difference of 20:
 
 | One of them | The other | won | lost | open |
 |---|---|---|---|---|
-| Celtic | medieval European | 89 | 75 | 36 |
-| Celtic | Norse | 66 | 83 | 51 |
-| medieval European | Norse | 84 | 73 | 43 |
-| three picks of dwarves | three of humans | 81 | 82 | 37 |
-| three picks of elves | three of humans | 82 | 65 | 53 |
-| three picks of dwarves | one of each race | 83 | 62 | 55 |
-| three picks of elves | one of each race | 92 | 64 | 44 |
-| three picks of humans | one of each race | 84 | 69 | 47 |
+| Celtic | medieval European | 189 | 191 | 20 |
+| Celtic | Norse | 189 | 187 | 24 |
+| medieval European | Norse | 189 | 192 | 19 |
+| three picks of dwarves | three of humans | 178 | 196 | 26 |
+| three picks of elves | three of humans | 192 | 185 | 23 |
+| three picks of dwarves | one of each race | 195 | 174 | 31 |
+| three picks of elves | one of each race | 200 | 170 | 30 |
+| three picks of humans | one of each race | 195 | 174 | 31 |
 
-- In these games no culture and no race is better than the others by more than chance allows. With more games, medieval
-  Europeans are better than the Norse, as told below. The rows of the cultures contain the creatures that follow only
-  some of them, and the branches of troops that some of them prefer, too.
-- Three picks of one race win 259 of these 600 games against one of each, and lose 195. In 900 games before the guards
+- In these games no culture and no race is better than the others by more than chance allows. The rows of the cultures
+  contain the creatures that follow only some of them, and the branches of troops that some of them prefer, too.
+- Three picks of one race win 590 of these 1,200 games against one of each, and lose 518. In 900 games before the guards
   of nobody [grew stronger](#how-dangerous-the-wilderness-stays) it was 429 and 366, and 485 and 295 while the computer
   drew one of all versions of its troops at once. A people of three races has three versions of every conventional type,
   so fewer creatures and heroes joined it. Now it draws the race first.
 - What is left of the lead does not come from the further picks: without what they change it was 445 and 349 of 900.
   Experience did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race
   won 487 games and lost 305, with the computer as it was before.
-- Since the computer keeps its line, 100 games for each row gave between 46 and 56 won and between 35 and 43 lost.
-  Medieval Europeans against Norse were the farthest apart, 56 to 35. With 800 games it is 422 and 332, which is more
-  than chance, while Celtic people and medieval Europeans are even, 374 and 385. In the battles of the balance report
-  the Norse are slightly the better of the two, so battles between equal armies do not show it.
+- Medieval Europeans were better than the Norse for a while: they won 422 of 800 games and lost 332. Since rivals
+  [fill their army first](#the-computer-player) and the riders of medieval Europeans have 4 more armour instead of 6, it
+  is 404 and 352. Celtic people and medieval Europeans were even all the time.
 - Both sides of a game have the same faith, so they also have the same spells.
+
+## Shields and both hands
+
+The [choice between shields and both hands](equipment.md#shields-or-both-hands) has no price either, so both have to be
+worth the same. The balance report measures how much gold the infantry is worth with each of them:
+
+| | Price | Both hands | Shields |
+|---|---|---|---|
+| Light infantry | 110 | 115 | 119 |
+| Skirmishers | 150 | 146 | 155 |
+| Heavy infantry | 310 | 323 | 329 |
+
+- A whole army, drawn from all nine types, is 1.7% better if its infantry has shields. These numbers come from 800
+  battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
+- In whole campaigns both are even. `peoples 400` lets Order and Chaos take turns in who has shields, because nobody can
+  meet their own people. Whoever has them wins 179 games and loses 185, and 36 stay open. Before the last changes of
+  prices it was 753 and 717 in 1,600 games.
+- One point more or less damage changes little. With 13% less damage of blows an army behind shields is 1.6% better,
+  with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So there is no reason to change the 15%.
+- The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
 
 ## Spells
 
@@ -265,9 +285,9 @@ Before, whoever had more magic won half of the battles in which they looked up t
 about armies with mana as it always did about those without. It also helps the computer to choose its fights: of 600 games
 (`opponents 300 mana=0`), whoever left out the mana won 216 and lost 274.
 
-It says nothing about which troops beat which. It also leaves out cultures and races. They make a usual army 2 to 5%
-better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more than 10%
-weaker, and guards only when it is 1.6 times as strong.
+It says nothing about which troops beat which. It also leaves out shields, cultures and races. They make a usual army 2
+to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
+than 10% weaker, and guards only when it is 1.6 times as strong.
 
 ## How often captains are right
 
@@ -415,14 +435,14 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 393 of 800 games and Chaos 330, and 77 are still open on turn
-  60. It is 203 to 152 on First Steps and 190 to 178 in random worlds. Half of these games end by turn 34 and 33. Whoever
-  moves first wins 366 and loses 357.
-- That is not the map: before the computer filled its army first, when Order won 415 and lost 323, it still won 196 and
-  lost 170 with the two sides exchanged on First Steps, and 237 and 137 with only their armies exchanged. It is not the
-  spells either, 388 to 342 when each has those of the other, and not the creatures, 425 to 310. It fits their cultures:
-  medieval Europeans, like Order, beat the Norse, like Chaos, [just as often](#cultures-and-races). What it is about
-  these cultures is not known yet.
+- Between equals, with 400 games on each world, Order wins 409 of 800 games and Chaos 324, and 67 are still open on turn
+  60. It is 206 to 155 on First Steps and 203 to 169 in random worlds. Half of these games end by turn 34 and 33. Whoever
+  moves first wins 355 and loses 378.
+- No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
+  still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
+  exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
+  [cultures](#cultures-and-races) are nearly even since, 404 to 352, and Order still wins as often as before. So it is
+  probably several small things together. Whoever plays First Steps begins as Order, so it makes the first game easier.
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
@@ -432,6 +452,12 @@ of the second say:
   half the price it was 230 and 148, and with the heavy armoury and the destriers a third cheaper 228 and 144.
 - Whoever begins with two buildings that belong together, and stays with them, wins 54 to 70 of 100 and loses 24 to 35.
   The barracks help the least and the stables the most.
+
+Since Order has [shields and Chaos fights with both hands](#shields-and-both-hands), the first report with 200 games for
+each row says nearly the same. Between equals Order wins 204 of 400 games and Chaos 149, and 47 are still open. In the
+rows in which the villages of one side pay nothing it is 379 and 327 of 800. Half of the games between equals end by turn
+38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
+games. So the choice did not make Order stronger than it was.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of

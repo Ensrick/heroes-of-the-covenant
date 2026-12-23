@@ -47,10 +47,11 @@ picks of races.
 |---|---|
 | Celtic | All troops are 8% faster and do 6% more damage, but have 4 less armour |
 | Norse | Infantry does 10% more damage |
-| Medieval European | Riders have 6 more armour |
+| Medieval European | Riders have 4 more armour |
 
-- A point of armour counts as 1% here, because it changes the damage that somebody takes by about that or less. So 6
-  more spare a rider 4 to 5% of it.
+- A point of armour counts as 1% here, because it changes the damage that somebody takes by about that or less. So 4
+  more spare a rider about 3% of it. With more, their heavy cavalry would have more armour than heavy infantry that
+  fights with [both hands](equipment.md#shields-or-both-hands), and heavy infantry shall have the most.
 - Customs hold in every battle, for all squads of the faction: those of its armies, its guards, and the recruits from
   [captured towns](settlements.md#captured-towns), who fight like the people of their ruler. That is the simplest rule,
   because a squad does not remember its people yet. It has to change when recruits keep their culture, as it is decided
@@ -102,6 +103,9 @@ needs.
   is the same for all races.
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - Its lord and its heroes look like the leading race, too, but they are equally strong in every race.
+- Each race has weapons of its own, see [Equipment](equipment.md#who-carries-what). One tells them apart by their
+  bodies too: elves are slender, with pointed ears and long fair hair, and dwarves short and broad, with large heads and
+  red beards. All of these looks stand in until the art of the finished game replaces them.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
@@ -130,9 +134,8 @@ needs.
 **Provisional**
 
 - Prices come from simulated battles, see [Balance](balance.md).
-- All light infantry carries spears, which stop a charge. **Decided, not built yet**: it starts with a spear only where
-  its race may use one, see [Equipment](equipment.md). If spears stop a charge at all is open, see
-  [Battles](battles.md).
+- Light infantry stops a charge. It carries spears where its race uses them, see
+  [Equipment](equipment.md#who-carries-what). If it stops a charge at all is open, see [Battles](battles.md).
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Outsiders come
   with the guild of the troops that they are most like.
 
@@ -285,10 +288,12 @@ These are the blends:
 ## In the prototype
 
 - Order and Chaos are ready-made: pure faiths, medieval European and Norse, with humans only. Both learn at full speed.
+  Order carries shields, and Chaos fights with both hands.
 - One window before a game asks for everything: who you are, who each of your rivals is, how many there are in a random
-  world, and how hard it shall be. Every faction has six lists: Faith 1, Faith 2, primary, secondary and tertiary race,
-  and culture. For a rival each of them can say "Any", which is different in every game. The lists for the rivals open
-  with a button, and until then one line says whom you meet.
+  world, and how hard it shall be. Every faction has seven lists: Faith 1, Faith 2, primary, secondary and tertiary
+  race, culture, and whether its infantry fights with [shields or both hands](equipment.md). For a rival each of them
+  can say "Any", which is different in every game. The lists for the rivals open with a button, and until then one line
+  says whom you meet.
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
 - Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand

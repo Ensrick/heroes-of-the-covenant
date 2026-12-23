@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
@@ -55,7 +56,7 @@ internal sealed partial class SquadCard : Button
     /// <summary>How much larger everything on it is than on a card of the usual size.</summary>
     public float Scaling => IsGrowing ? Math.Max(0.8f, Math.Min(Size.X / CustomMinimumSize.X, Size.Y / CustomMinimumSize.Y)) : 1;
 
-    /// <summary>How much of its left and of its right side lies under other cards. Numbers and signs stay clear of that.</summary>
+    /// <summary>How much of its left and of its right side lies under other cards. The figure, numbers and signs stay clear of that.</summary>
     public (float Left, float Right) Covered
     {
         get => _covered;
@@ -91,7 +92,10 @@ internal sealed partial class SquadCard : Button
         Rect2 clear = Clear;
         float scale = Scaling;
         float bars = (_squad.Mana is null ? 5 : 9) * scale;
-        _painter.Paint(_squad.Person, new Rect2(inside.Position, inside.Size - new Vector2(0, bars + 1)), (_isLarge ? 0.54f : 0.4f) * scale);
+
+        // Whoever has a shield stands farther to the left, where a lord has the crown. It may lie on the helmet, but not on the face.
+        float crown = _squad.IsLord && _squad.Person.Look.Shield != ShieldShape.None ? 6 * scale : 0;
+        _painter.Paint(_squad.Person, new Rect2(clear.Position + new Vector2(0, crown), clear.Size - new Vector2(0, bars + 1 + crown)), (_isLarge ? 0.54f : 0.4f) * scale);
         _painter.DrawOn(this);
         if (_isChoice && !ButtonPressed)
         {
@@ -102,7 +106,7 @@ internal sealed partial class SquadCard : Button
         if (_squad.Health <= 0)
         {
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.45f));
-            Vector2 middle = inside.GetCenter() - new Vector2(0, bars / 2);
+            Vector2 middle = clear.GetCenter() - new Vector2(0, bars / 2);
             foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6 * scale), (new Color("d8523f"), 3 * scale)])
             {
                 DrawLine(middle - (new Vector2(10, 10) * scale), middle + (new Vector2(10, 10) * scale), color, width, antialiased: true);

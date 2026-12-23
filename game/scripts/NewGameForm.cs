@@ -127,7 +127,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     private static FactionWish[] Remembered(GameContent content)
     {
         IReadOnlyList<string> before = Settings.Factions;
-        FactionWish[] wishes = [.. before.Count > 0 ? before.Select(FactionWish.Parse) : content.ReadyMadeFactions().Reverse().Select(faction => FactionWish.For(content, faction))];
+        FactionWish[] wishes = [.. before.Count > 0 ? before.Select(line => FactionWish.Recall(content, line)) : content.ReadyMadeFactions().Reverse().Select(faction => FactionWish.For(content, faction))];
         return [.. wishes.Concat(Enumerable.Repeat(FactionWish.Any, MostRivals + 1)).Take(MostRivals + 1)];
     }
 
@@ -239,7 +239,7 @@ internal sealed partial class NewGameForm : VBoxContainer
 
         // Whoever has to look different from somebody else shows it here already.
         FactionDef faction = all?[_start] ?? Factions.ForGame(_content, [_wishes[_start]], _known, seed: 0)[0];
-        _summary.Show(faction, _map is not null && faction == _known[_start] ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
+        _summary.Show(faction, _map is not null && faction.IsSamePeopleAs(_known[_start]) ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
         _surprise.Disabled = !IsOpen(_start);
         _income.Text = (Difficulty.Income == FixedMath.Whole ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.")
             + (Difficulty.RivalOdds > _content.Rules.Opponent.RivalOdds ? " They only attack you when they are clearly stronger." : string.Empty);

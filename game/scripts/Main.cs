@@ -1537,12 +1537,12 @@ public partial class Main : Node
         }
     }
 
-    /// <summary>What a squad can do, and what the culture and races of its side change about it.</summary>
+    /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, IReadOnlyList{SquadChange})"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?)"/>.</param>
     private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "") => EffectText.Describe(
-        _session.Content, unit, level, needs, now, owner == Player.Nobody ? null : _session.Content.ChangesOf(_session.View.State.Players[owner].Faction, unit));
+        _session.Content, unit, level, needs, now, _session.FactionOf(owner));
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -2670,7 +2670,7 @@ public partial class Main : Node
         _turnList = new TurnList { FreeArea = AreaForTurnList };
         _interface.AddChild(_turnList);
 
-        _worldBar = AddBar(Control.LayoutPreset.BottomLeft);
+        _worldBar = AddBar(Control.LayoutPreset.BottomRight);
         HBoxContainer sideRow = new();
         _movement = new ProgressBar
         {
@@ -2702,8 +2702,8 @@ public partial class Main : Node
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
         _endTurn = Widgets.Button("End turn (Space)", EndTurn);
 
-        // Whatever is about armies stands right below the army.
-        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [_endTurn, _nextPlace]])
+        // Whatever is about armies stands right below the army, and the end of the turn in the corner of the screen.
+        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [_nextPlace, _endTurn]])
         {
             HBoxContainer buttons = new();
             foreach (Button button in row)
@@ -2719,7 +2719,7 @@ public partial class Main : Node
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);
 
-        _placeBar = AddBar(Control.LayoutPreset.BottomRight);
+        _placeBar = AddBar(Control.LayoutPreset.BottomLeft);
         VBoxContainer placeColumn = new();
         _placePanel = new PlacePanel();
         placeColumn.AddChild(_placePanel);
