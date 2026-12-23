@@ -81,6 +81,43 @@ public class ArmyTests
         Assert.Equal([riders, captain], campaign.ArmyAt(campaign.State.Sites[0].Position)!.Squads);
     }
 
+    /// <summary>The player puts the lord last. Squads march off, come back and fight, and nobody passes anybody else on the way.</summary>
+    [Fact]
+    public void The_order_of_an_army_outlasts_marches_and_a_battle()
+    {
+        MapFile map = CampaignTests.Duel(
+            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:light-cavalry", 5), 5)], [new SquadSpec("base:goblin")], distance: 24) with
+        {
+            Sites = [new MapSite("lair", "base:bandit-camp", "Lair", 5, 4, 0, [new SquadSpec("base:bandit")])],
+        };
+        Campaign campaign = CampaignTests.Start(map);
+        Army army = campaign.State.Armies[0];
+        Squad[] squads = [.. army.Squads];
+        campaign.State.Players[0].Lord = squads[0].Id;
+        campaign.Execute(new ArrangeArmy(army.Id, squads[0].Id, squads.Length - 1));
+        campaign.Execute(new ArrangeArmy(army.Id, squads[4].Id, 0));
+        Assert.Equal("4 1 2 3 5 0", Order(army));
+
+        // Those who leave keep their order, and so do those who stay. Whoever comes back stands at the end.
+        GridPoint home = army.Position;
+        CommandResult result = March(campaign, army, [squads[0], squads[4], squads[2]], new GridPoint(4, 5));
+        Army part = campaign.FindArmy(Assert.Single(result.Events.OfType<ArmySplit>()).Part)!;
+        Assert.Equal(("4 2 0", "1 3 5"), (Order(part), Order(army)));
+        March(campaign, part, part.Squads, home);
+        army = Assert.Single(campaign.State.Armies, other => other.Owner == 0);
+        Assert.Equal("1 3 5 4 2 0", Order(army));
+
+        campaign.Execute(new ArrangeArmy(army.Id, squads[2].Id, 1));
+        campaign.Execute(new MoveArmy(army.Id, campaign.State.Sites[0].Position));
+        int[] attackers = [.. campaign.CreatePendingBattle().Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.SquadId)];
+        Assert.Equal([.. army.Squads.Select(squad => squad.Id)], attackers);
+        Assert.True(campaign.Execute(new FightAutomatically()).IsDone);
+        Assert.Equal(0, campaign.State.Sites[0].Owner);
+        Assert.Equal("1 2 3 5 4 0", Order(campaign.ArmyAt(campaign.State.Sites[0].Position)!));
+
+        string Order(Army of) => string.Join(' ', of.Squads.Select(squad => Array.IndexOf(squads, squad)));
+    }
+
     [Fact]
     public void Squads_that_march_off_leave_the_slower_ones_behind()
     {
