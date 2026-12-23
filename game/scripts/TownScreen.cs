@@ -216,7 +216,7 @@ public partial class TownScreen : Control
         VBoxContainer column = new();
         column.AddChild(_name);
         column.AddChild(_about);
-        _underWay.AddThemeConstantOverride("separation", 0);
+        _underWay.AddThemeConstantOverride("separation", 2);
         column.AddChild(_underWay);
         column.AddChild(new HSeparator());
         _districtName.MouseFilter = MouseFilterEnum.Stop;
@@ -446,10 +446,11 @@ public partial class TownScreen : Control
         string into = next.Name.ToLowerInvariant();
         if (CampaignView.GrowingAt(place) is { } work)
         {
-            _aboutGrowth.Text = $"It grows into a {into}. Until then everything here goes on as it is.";
+            // The list above needs the room.
+            _aboutGrowth.Visible = false;
             _grow.Text = $"Growing: {ConstructionText.Left(Session.View.TurnsLeft(work))}";
             _grow.Disabled = false;
-            _grow.TooltipText = $"A click asks whether to call it off.\n{ConstructionText.Refund(Session.View, work)}";
+            _grow.TooltipText = $"It grows into a {into}. Until then everything here goes on as it is.\nA click asks whether to call it off.\n{ConstructionText.Refund(Session.View, work)}";
             return;
         }
 

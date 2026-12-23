@@ -202,9 +202,14 @@ public partial class Main
 
         // Another town can have it only for creatures, who come to a temple.
         Site[] towns = _session.View.PlaceOf(place).HasGuilds ? [place] : [.. _session.HumanPlaces];
-        string? left = building is null ? null : towns.Select(town => ConstructionText.LeftOf(_session.View, town, building)).FirstOrDefault(left => left is not null);
-        return $"needs {building?.Name ?? $"the {district}"}{(left is null ? string.Empty : $", {left}")}"
-            + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
+        bool isAtTemple = _session.View.PlaceOf(place).Kind == PlaceKind.Temple;
+        if (building is not null && towns.SelectMany(town => town.UnderWay).Where(work => work.Building == building.Id).MinBy(work => work.Stands) is { } work)
+        {
+            return $"can join in {ConstructionText.Turns(_session.View.TurnsLeft(work))}{(isAtTemple ? $"\nonce the {building.Name} stands" : string.Empty)}";
+        }
+
+        return $"needs {building?.Name ?? $"the {district}"}"
+            + (!isAtTemple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
     }
 
     /// <summary>Who comes to a temple, and what the first of them waits for.</summary>

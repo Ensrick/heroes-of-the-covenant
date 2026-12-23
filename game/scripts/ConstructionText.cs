@@ -6,6 +6,9 @@ namespace Covenant.Game;
 /// <summary>What is being built, and how long it takes, in words.</summary>
 internal static class ConstructionText
 {
+    /// <summary>How many letters fit beside each other in the list at the left.</summary>
+    private const int LongestLine = 38;
+
     public static string Turns(int turns) => turns == 1 ? "1 turn" : $"{turns} turns";
 
     /// <summary>What it takes to have something, like "75 gold, 3 turns".</summary>
@@ -30,6 +33,14 @@ internal static class ConstructionText
     {
         Construction[] works = [.. InOrder(site)];
         return string.Join(", ", works.Select((work, number) => $"{NameOf(campaign, site, work)} in {(number == works.Length - 1 ? Turns(campaign.TurnsLeft(work)) : $"{campaign.TurnsLeft(work)}")}"));
+    }
+
+    /// <summary>The same in two lines for a narrow list, if one is too short. The second has all the rest.</summary>
+    public static string InTwoLines(PlayerView campaign, Site site)
+    {
+        string all = Listed(campaign, site);
+        int end = all.Length <= LongestLine ? -1 : all.LastIndexOf(", ", LongestLine - 1, StringComparison.Ordinal);
+        return end < 0 ? all : $"{all[..(end + 1)]}\n{all[(end + 2)..]}";
     }
 
     /// <summary>What a player gets back for something that they do not go on with.</summary>

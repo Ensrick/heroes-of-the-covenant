@@ -69,6 +69,13 @@ internal sealed partial class SmokeTest
         CheckNotesOf(town.Picture, 3);
         await Photograph($"{pictures}town-under-way");
 
+        // Whoever waits for it says when they can join, and the list of recruits still needs no scrolling.
+        await Open(TownPart.Recruit);
+        UnitDef mage = campaign.RecruitsAt(capital).First(unit => unit.District == tower.District);
+        Check(ButtonNamed(mage.Name).Text.Contains($"\ncan join in {tower.Turns} turns\n", StringComparison.Ordinal), $"the card says when they can join, not \"{ButtonNamed(mage.Name).Text}\"");
+        Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !town.Strip.GetVScrollBar().Visible, "on a large screen all recruits are still in sight at once");
+        await ShowThePicture();
+
         // A click on a line leads to the building, and one on its card asks before anything is lost.
         await Click(town.UnderWay[1].GetGlobalRect().GetCenter());
         Check(town.Marked?.Text == house.Name && town.Picture.Plate == $"{house.Name}\n{house.Turns} turns left\nClick again to call off", $"the line leads to the building, not to \"{town.Picture.Plate}\"");
@@ -79,7 +86,7 @@ internal sealed partial class SmokeTest
         Check(player.Gold == 2000 - yard.Price - tower.Price && capital.UnderWay.Count == 2 && WordsOf(house).StartsWith($"{house.Price} gold, ", StringComparison.Ordinal), "all of the gold is back in the same turn");
         await Choose(house.Name);
         await Press(Key.Escape);
-        Check(Row(build) is null && Row(underWay)?.Detail == $"{yard.Name} in 1, {house.Name} in {house.Turns}, {tower.Name} in {tower.Turns} turns", $"the list says what is under way and asks for nothing more: {Listed()}");
+        Check(Row(build) is null && Row(underWay)?.Detail == $"{yard.Name} in 1,\n{house.Name} in {house.Turns}, {tower.Name} in {tower.Turns} turns", $"the list says what is under way and asks for nothing more: {Listed()}");
         await Photograph($"{pictures}under-way");
 
         // Each stands when it said so, and the news lead to it.
