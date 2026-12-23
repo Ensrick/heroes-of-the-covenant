@@ -2624,7 +2624,7 @@ public partial class Main : Node
         _turnList = new TurnList { FreeArea = AreaForTurnList };
         _interface.AddChild(_turnList);
 
-        _worldBar = AddBar(Control.LayoutPreset.BottomLeft);
+        _worldBar = AddBar(Control.LayoutPreset.BottomRight);
         HBoxContainer sideRow = new();
         _movement = new ProgressBar
         {
@@ -2656,8 +2656,8 @@ public partial class Main : Node
         _nextPlace = Widgets.Button("Next place (P)", ShowNextPlace);
         _endTurn = Widgets.Button("End turn (Space)", EndTurn);
 
-        // Whatever is about armies stands right below the army.
-        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [_endTurn, _nextPlace]])
+        // Whatever is about armies stands right below the army, and the end of the turn in the corner of the screen.
+        foreach (Button[] row in (Button[][])[[_stay, _nextArmy], [_nextPlace, _endTurn]])
         {
             HBoxContainer buttons = new();
             foreach (Button button in row)
@@ -2673,7 +2673,7 @@ public partial class Main : Node
         sideRow.AddChild(sideColumn);
         _worldBar.AddChild(sideRow);
 
-        _placeBar = AddBar(Control.LayoutPreset.BottomRight);
+        _placeBar = AddBar(Control.LayoutPreset.BottomLeft);
         VBoxContainer placeColumn = new();
         _placePanel = new PlacePanel();
         placeColumn.AddChild(_placePanel);
