@@ -93,6 +93,9 @@ internal sealed partial class SmokeTest
         Check(main.Place?.Id == temple.Id, "a click on a temple shows it");
         await RestMouseOn(main.PlacePanel.Cards.Last());
         CheckIsBeside(main.PlacePanel.Cards.Last());
+        string words = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+            .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().First().Text;
+        Check(words.Split('\n').Any(line => line.StartsWith("Hand to hand: ", StringComparison.Ordinal) && line.EndsWith("% hit", StringComparison.Ordinal)), $"no word of a line is left over, as in \"{words}\"");
         await Photograph($"{pictures}guard-explained");
         await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
 
