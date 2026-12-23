@@ -19,6 +19,9 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
+- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at once,
+  see [Battlefields](#battlefields).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Provisional**
 
@@ -98,6 +101,61 @@
 - At speeds above 2x, the battle pauses once when the first blow falls.
 - With weapons, no faith has a built-in advantage over another. Against spells, each of them has its own small
   [resistances](#resistance).
+
+## Battlefields
+
+**Decided, not built yet**
+
+- The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
+  their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
+  The enemy stands opposite.
+- Both armies begin close to each other, so that a battle begins soon.
+- An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
+  on the size of the armies.
+- A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each side.
+  One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city has the
+  most, about 30.
+- When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
+  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+
+**Provisional**
+
+- Which of the three ways it is follows from where the armies stand on the map: whoever has the enemy above them on the
+  screen begins at the lowest corner, and otherwise on the side that fits best.
+- Both sides have the same number of slots, also those who defend a place.
+- Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
+- Slots of each place, `slots` in `content/base/places.json`:
+
+  | Place | Slots |
+  |---|---|
+  | Dens, caves and other lairs of tier 1 | 4 |
+  | Lairs of tier 2 | 6 |
+  | Hamlets | 6 |
+  | Lairs of tier 3 | 8 |
+  | Villages | 10 |
+  | Lairs of tier 4 | 12 |
+  | Great Temples | 12 |
+  | Smaller towns | 20 |
+  | Capitals and cities | 30 |
+
+**Open**
+
+- Walls and gates to fight for in a siege.
+
+## Who learns from a battle
+
+**Decided, not built yet**
+
+- Only squads and champions who were on the field learn from a battle. It does not matter what they did there, and
+  whether they killed anybody.
+- Experience is shared among them. So a small army learns faster than a large one.
+- But all of them together learn more, the more of them there were. A champion who beats somebody alone gets more than
+  each of twelve squads would, and less than all twelve and the champion together.
+
+**Provisional**
+
+- All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
+- Whoever has fallen for good learns nothing, and their share is lost.
 
 ## Blows and shots
 

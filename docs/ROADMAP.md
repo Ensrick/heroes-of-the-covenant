@@ -28,6 +28,7 @@ Each step ends with a test that can fail. Open work is tracked in
 | 21. Starting conditions | Four tiers from a lone lord to a city, points to spend, land that suits every start | In simulated games outcasts win a first settlement, and equal starts win equally often |
 | 22. Heroes | Endurance, secondary skills and specializations | No skill is always or never taken |
 | 23. Equipment | Starting kits, weapons that each race can use, craftsmanship, loot that fits every race, consecration in the temple | Armies that differ only in their weapon families win equally often |
+| 24. Battlefields | The player at the bottom, fields that fit the armies, slots and reinforcements at places, armies without a limit, experience for whoever was there | A wolf den lets four in at a time, and a hundred squads can meet in the open |
 
 Steps 1 to 3 and 5 to 7 are done. Steps 4, 8, 9 and 11 are built and wait for the designer. Magic comes from the mages'
 guild, so there is no separate research. Of step 10, you can put together any faction for yourself and for every rival.
