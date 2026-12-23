@@ -1609,7 +1609,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
 
         // Alone against a whole army that comes at once, but tough enough to get out of it again.
-        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 8));
+        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 6));
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
@@ -2108,8 +2108,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
         Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
         await RestMouseOn(swap);
-        CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         await Photograph("large-hand-to-hand");
+        CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         CheckWritten(view);
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
@@ -3064,7 +3064,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
-        await WaitUntil(() => main.HaveCaptainsAnswered);
+
+        // They may still think about places on the map while a battle is fought, and nothing of that shows there.
+        await WaitUntil(() => main.HaveCaptainsAnswered || main is { CurrentBattle: not null, Dialog.Visible: false });
 
         // Whatever shows their answer does so one frame later.
         await NextFrames();

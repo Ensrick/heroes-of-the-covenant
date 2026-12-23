@@ -218,6 +218,13 @@ and maps carry their own format versions.
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
   riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
   squads when you leave them to "Automatic".
+- You begin every battle at the lower end of the field, also when somebody attacks you. The enemy stands at the upper
+  right, at the upper left or straight above you, whichever is closest to where they stood on the world map. A place that
+  you attack is behind its defenders, and one that you defend is beside the field, where it hides nobody.
+- Battles begin closer. You see both armies from the start, and the first lines meet after four or five seconds instead
+  of nine to twelve. The field is as large as the armies need, with room at both wings and behind them. Before, forty
+  squads had to stand on top of each other.
+- Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less, and Shelter 26 instead of 33.
 
 ### Added
 

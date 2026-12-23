@@ -37,7 +37,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 20000,
-    "change": { "armour": 33 }
+    "change": { "armour": 26 }
   },
   {
     "id": "base:thorns",
@@ -369,7 +369,7 @@
     "target": "friend",
     "radius": 7000,
     "durationMs": 25000,
-    "change": { "speed": 5000, "armour": 14 }
+    "change": { "speed": 5000, "armour": 17 }
   },
   {
     "id": "base:squall",

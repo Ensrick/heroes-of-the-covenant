@@ -55,6 +55,51 @@ Seconds from the first blow to the end, on average of 24 battles that the comput
 Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
 still loses nearly everybody, unless they [flee in time](#what-a-retreat-saves).
 
+## How battles begin
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fields 400
+```
+
+lets equal armies drawn by lot fight on [battlefields](battles.md#battlefields) of both kinds, from side to side and from
+corner to corner. `gap=16` behind it sets how many tiles are between the first lines, and other numbers say how many
+squads there are. The first shot, the first blow or collision, in the middle of 400 battles and in nine of ten, and the
+end, in seconds:
+
+| Squads a side | shot before | now | blow before | now | nine of ten before | now | end before | now |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 10.3 | 3.7 | 18.4 | 12.5 | never | never | 43 | 39 |
+| 2 | 7.0 | 2.9 | 9.7 | 4.5 | never | never | 53 | 50 |
+| 5 | 7.2 | 2.9 | 9.0 | 3.9 | 13.2 | 5.6 | 65 | 63 |
+| 8 | 8.2 | 3.0 | 9.2 | 4.0 | 12.5 | 5.2 | 72 | 70 |
+| 12 | 11.2 | 3.8 | 11.9 | 4.5 | 12.6 | 5.1 | 78 | 73 |
+| 20 | 7.2 | 3.9 | 8.0 | 4.5 | 10.5 | 5.0 | 86 | 80 |
+| 40 | 0.1 | 4.3 | 0.3 | 5.3 | 0.5 | 7.3 | 94 | 90 |
+
+Before, the armies stood about 27 tiles apart on a field of one size, whoever they were, and forty squads did not fit on
+it. In a battle of one squad against one, both of them often shoot, and then nobody comes to blows for long or at all.
+
+A shorter way should help those who have to come close and hurt those who shoot. The average margin of armies of one
+kind, about eight squads, against others drawn by lot at the same price, in percent of health:
+
+| Army | before | now, sides | now, corners |
+|---|---|---|---|
+| infantry | -12.4 | -12.6 | -10.8 |
+| archers | 5.1 | 2.3 | 3.9 |
+| archers behind infantry | -2.3 | -6.6 | -3.9 |
+| riders | 19.0 | 18.8 | 18.3 |
+| riders and archers | -7.9 | -1.2 | -2.7 |
+| riders and infantry | -5.8 | -3.1 | -4.9 |
+
+These are 400 battles for each number, half of them as the attacker, which are wrong by about 2. An army that is better
+by 10% leads by 38, so what the archers lost is less than one hundredth of their price. No conventional unit is worth
+more than 7% more or less than it costs. Before, that was 6%. At 14 tiles archers lead by 0, and at 18 by 4, but then it
+takes five seconds until somebody is hit. Neither the attacker nor one of the two kinds of fields has an advantage that
+these battles could show.
+
+Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
+worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 33.
+
 ## Measured prices
 
 The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
@@ -517,25 +562,28 @@ are battles won out of 400, so they are off by less than 5.
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
 | uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
-| advances into the middle of the enemies | 53% | 45% | 48% | | | |
-| sends each squad at the closest enemy | 30% | 17% | 16% | 32% | 24% | 19% |
-| sends everybody at the same enemy | 50% | 47% | 32% | 30% | 19% | 12% |
-| walks into the middle of the enemies | 0% | 1% | 1% | 0% | 0% | 0% |
-| waits until they are close, then uses "Automatic" | 31% | 41% | 43% | 73% | 83% | 83% |
-| gives no order at all | 18% | 22% | 20% | 43% | 44% | 26% |
+| advances into the middle of the enemies | 37% | 36% | 43% | | | |
+| sends each squad at the closest enemy | 40% | 26% | 24% | 32% | 24% | 19% |
+| sends everybody at the same enemy | 41% | 39% | 29% | 30% | 19% | 12% |
+| walks into the middle of the enemies | 2% | 0% | 1% | 0% | 0% | 0% |
+| waits until they are close, then uses "Automatic" | 35% | 39% | 42% | 73% | 83% | 83% |
+| gives no order at all | 25% | 19% | 14% | 43% | 44% | 26% |
 
 "Before" is the same report before squads could advance, when the computer sent its squads in one after the other. Then
 the best that a player could do was to wait for them. Now it keeps [its line](battles.md#how-the-computer-leads-squads),
-and to advance is about as good as what the captains do. Who sends squads one by one still loses, because they arrive
-one by one.
+and with eight squads to advance is the best order for somebody who gives only one, though the captains do better. Who
+sends squads one by one still loses, because they arrive one by one.
 
-In both columns champions choose their spells alone. Without that a player who never casts wins at most 3% of these
+Since [battles begin closer](#how-battles-begin), that loses less often. Just before, the third row said 27%, 15% and 15%.
+No other number has changed by more than 4.
+
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 5% of these
 battles whatever else they do, because the other side does cast. Before, champions cast nothing unless the player aimed
 each spell, and without that the best was 31%, for five squads that waited first.
 
-Whoever attacks and only waits rarely wins any more, because the defenders wait too. Of these battles 78% end undecided
-with three squads, and about 45% with more, and then the attacker withdraws. Whoever waits as the defender wins as often
-as the captains do.
+Whoever attacks and only waits rarely wins any more, because the defenders wait too. Of these battles 56% end undecided
+with three squads, 38% with five and 32% with eight, and then the attacker withdraws. Whoever waits as the defender wins
+as often as the captains do.
 
 ## Whole campaigns
 

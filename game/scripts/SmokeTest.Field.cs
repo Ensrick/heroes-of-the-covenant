@@ -243,14 +243,17 @@ internal sealed partial class SmokeTest
         Check(close.Length > 0 && Array.TrueForAll(close, squad => view.BannerOf(squad) is { } banner && view.FreeArea().Encloses(banner.Flag)), "every squad of which somebody is seen has its banner in sight");
     }
 
-    /// <summary>Words that stay above a squad for a long time hide nobody's banner.</summary>
+    /// <summary>
+    /// Words that stay above a squad for a long time hide nobody's banner. Where one is in their way, they stand a little higher or lower.
+    /// </summary>
+    /// <param name="isMeant">Above whom they stand. Nothing else may be written above anybody.</param>
     private static void CheckWords(BattleView view, string words, Func<BattleSquad, bool> isMeant)
     {
-        float half = ThemeDB.FallbackFont.GetStringSize(words, fontSize: 14).X / 2;
-        foreach (BattleSquad squad in view.Battle.Squads.Where(isMeant))
+        Check(view.Written.Count > 0 && view.Written.Count == view.Battle.Squads.Count(isMeant), $"\"{words}\" stands above {view.Battle.Squads.Count(isMeant)} squads, not {view.Written.Count}");
+        foreach (Rect2 plate in view.Written)
         {
-            Rect2 line = LineOf(view, squad, line: 0, half);
-            Check(!view.Battle.Squads.Any(other => view.BannerOf(other) is { } banner && banner.Flag.Intersects(line)), $"\"{words}\" above {squad.Unit.Name} at {line} hides no banner");
+            BattleSquad? hidden = view.Battle.Squads.FirstOrDefault(squad => view.BannerOf(squad) is { } banner && banner.Flag.Intersects(plate));
+            Check(hidden is null, $"\"{words}\" at {plate} hides no banner, but that of {hidden?.Unit.Name}");
         }
     }
 
