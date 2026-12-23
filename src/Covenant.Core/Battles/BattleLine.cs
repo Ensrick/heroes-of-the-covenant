@@ -24,6 +24,12 @@ internal sealed class BattleLine
     /// <summary>A squad stays on its way as long as it ends this close to where it should.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
+    /// <summary>
+    /// Whoever sees riders within this distance who only tease holds their place or goes on. It is so much more than what makes
+    /// somebody on guard run after them that they cannot come that close before the captain thinks again.
+    /// </summary>
+    private const int Teased = 10 * BattlePoint.Tile;
+
     /// <summary>All enemies, or only those who cannot keep away if there are any.</summary>
     private readonly BattleSquad[] _enemies;
     private readonly BattleSquad[] _teasers;
@@ -99,7 +105,7 @@ internal sealed class BattleLine
     /// <summary>How fast a squad goes in line: as fast as the slowest. 0 for as fast as it can.</summary>
     public int PaceOf(BattleSquad squad) => _slowest is null || squad.Speed <= _slowest.Speed ? 0 : _slowest.Speed;
 
-    private static bool IsNear(BattleSquad squad, BattleSquad enemy) => squad.Centre.SquaredDistanceTo(enemy.Centre) < (long)Battle.NearRadius * Battle.NearRadius;
+    private static bool IsNear(BattleSquad squad, BattleSquad enemy) => squad.Centre.SquaredDistanceTo(enemy.Centre) < (long)Teased * Teased;
 
     private bool IsFarAhead(BattleSquad squad) => WayToEnemy(squad) + FarAhead < _wayOfSlowest;
 

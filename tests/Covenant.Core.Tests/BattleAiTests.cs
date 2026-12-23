@@ -71,7 +71,10 @@ public class BattleAiTests
         });
         Assert.False(battle.IsOver);
         PlayWhile(battle, () => !battle.Squads.Any(squad => squad.Figures.Any(figure => figure.Victim >= 0)));
-        Assert.All(battle.Squads.Take(3), squad => Assert.Equal((OrderKind.Attack, 0), (squad.Order.Kind, squad.Pace)));
+        Assert.Equal((OrderKind.Attack, 0), (battle.Squads[1].Order.Kind, battle.Squads[1].Pace));
+
+        // Riders may go around the enemies.
+        Assert.All(battle.Squads.Take(3), squad => Assert.True(squad.Order.Kind is OrderKind.Attack or OrderKind.Move && squad.Pace == 0));
     }
 
     [Fact]

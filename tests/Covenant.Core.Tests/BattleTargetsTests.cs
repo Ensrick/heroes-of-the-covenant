@@ -17,6 +17,8 @@ public class BattleTargetsTests
     {
         Id = "test:bows",
         Role = UnitRole.Missile,
+        Health = 8000,
+        Armour = 0,
         Speed = 1800,
         Melee = new MeleeDef(50, 1250, 400),
         Ranged = new RangedDef(150, 2000, 6500, 100, 14000, FixedMath.Whole),
@@ -209,12 +211,11 @@ public class BattleTargetsTests
         for (int tick = 0; tick < (seconds == 0 ? 60 : seconds) * Battle.TicksPerSecond; tick++)
         {
             captain.Act(battle);
+            battle.Step();
             if (!isGoingOn())
             {
                 return;
             }
-
-            battle.Step();
         }
 
         Assert.Fail("It takes too long.");

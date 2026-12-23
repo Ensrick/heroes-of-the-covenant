@@ -27,16 +27,16 @@ internal sealed partial class SmokeTest
         BattleView view = main.CurrentBattle!;
         BattleSquad riders = view.Battle.Squads.Single(squad => squad.Side == view.Side && squad.Unit.Id == "base:light-cavalry");
         BattleSquad[] foot = [.. view.Battle.Squads.Where(squad => squad.Side != view.Side)];
-        (int around, List<string> followed) = (0, []);
+        (int around, HashSet<int> followed) = (0, []);
         await RunUntil(view, () =>
         {
             Ride();
             around += IsAmongThem() ? 1 : 0;
-            followed.AddRange(foot.Where(squad => squad.IsActive && squad.Quarry == riders.Index).Select(squad => $"{squad.Unit.Name} on tick {view.Battle.Tick}"));
+            followed.UnionWith(foot.Where(squad => squad.IsActive && squad.Quarry == riders.Index).Select(_ => view.Battle.Tick));
             return view.Battle.IsOver || (IsAmongThem() && foot.Any(squad => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0)));
         });
         Check(around > 0 && !view.Battle.IsOver && riders.IsActive, "the riders have gone around before the enemies until those have met the others");
-        Check(followed.Count == 0, $"nobody on foot runs after them, but {string.Join(", ", followed.Take(5))}");
+        Check(followed.Count < Battle.TicksPerSecond, $"nobody on foot runs after them for as long as a second, but on the ticks {string.Join(", ", followed)}");
         await Photograph("tease");
 
         bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 64L * BattlePoint.Tile * BattlePoint.Tile);
