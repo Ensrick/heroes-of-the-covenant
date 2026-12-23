@@ -177,6 +177,7 @@ and maps carry their own format versions.
   gold grows as well. So late in a game there is still somebody who is a match for your main army. The panel of a place
   and the page "How to play" say so, and a place that you have not seen for a while says that its guards are probably
   stronger now. Rivals no longer wait until they are twice as strong as such guards.
+- Riders of medieval Europeans have 4 more armour instead of 6, so that heavy infantry has the most in every faction.
 
 ### Added
 
@@ -370,3 +371,6 @@ and maps carry their own format versions.
   places you held, how strong your strongest army was, and what will be remembered. After a defeat it says what decided
   it. From there you can read the journal, or look at the whole world without anything hidden.
 - The creatures of a strong lair now and then hold a squad or a champion captive, who joins whoever beats them.
+- Whoever puts a faction together chooses how its infantry fights. Shields give 20 more armour, and blows do 15% less
+  damage. With both hands it hits harder. The window before a game says so, the explanation of every squad tells what it
+  carries, and maps, saves and the editor keep the choice. Order has shields, and Chaos fights with both hands.

@@ -5,22 +5,26 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// Six lists in which somebody puts together a faction: its faith from two elements, its three races and its culture. Whatever
-/// does not fit the choices before it can be read, but not chosen.
+/// The lists in which somebody puts together a faction: its faith from two elements, its three races, its culture and how its
+/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen.
 /// </summary>
 internal sealed class FactionPicks
 {
     /// <summary>What the lists are called, in the order in which they stand side by side.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["Faith 1", "Faith 2", "Primary race", "Secondary race", "Tertiary race", "Culture"];
+    public static IReadOnlyList<string> Names { get; } = ["Faith 1", "Faith 2", "Primary race", "Secondary race", "Tertiary race", "Culture", "Fights with"];
 
     internal const string Open = "Any";
     private const int Culture = 5;
+    private const int Fighting = 6;
 
     /// <summary>The numbers of the lists in the order in which they depend on each other: a culture has only some races.</summary>
-    private static readonly int[] Dependence = [0, 1, Culture, 2, 3, 4];
+    private static readonly int[] Dependence = [0, 1, Culture, 2, 3, 4, Fighting];
 
     /// <summary>Wide enough for whatever they say, so that all rows have the same columns.</summary>
-    private static readonly int[] Widths = [84, 84, 92, 92, 92, 172];
+    private static readonly int[] Widths = [84, 84, 92, 92, 92, 172, 118];
+
+    /// <summary>With large text there is no room for the whole name of every culture. The list and its explanation still have it.</summary>
+    private const int NarrowCulture = 118;
 
     private readonly GameContent _content;
     private readonly bool _canStayOpen;
@@ -37,13 +41,15 @@ internal sealed class FactionPicks
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
         IEnumerable<(string Id, string Name)> races = content.Races.Values.Select(race => (race.Id, race.Name));
         IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
-        (string? Id, string Name)[][] entries = [.. new[] { elements, elements, races, races, races, cultures }.Select(EntriesOf)];
+        (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
+        (string? Id, string Name)[][] entries = [.. new[] { elements, elements, races, races, races, cultures }.Select(EntriesOf), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
         foreach ((int number, OptionButton list) in _lists.Index())
         {
             list.CustomMinimumSize = new Vector2(Widths[number], 0);
-            list.TooltipText = Names[number];
+            list.TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis;
+            list.TooltipText = number == Fighting ? KitText.AboutGrips : Names[number];
             list.ItemSelected += _ =>
             {
                 Fit();
@@ -53,11 +59,10 @@ internal sealed class FactionPicks
 
         Show(chosen);
 
-        (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things)
-        {
-            IEnumerable<(string? Id, string Name)> all = things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name));
-            return [.. canStayOpen ? all.Prepend((null, Open)) : all];
-        }
+        (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
+            [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
+
+        IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => canStayOpen ? all.Prepend((null, Open)) : all;
     }
 
     public IReadOnlyList<OptionButton> Lists => _lists;
@@ -69,7 +74,7 @@ internal sealed class FactionPicks
     /// <param name="isLocked">Whether nobody can change them.</param>
     public void Show(FactionWish wish, bool isLocked = false)
     {
-        string?[] chosen = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture];
+        string?[] chosen = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture, wish.Grip?.ToString()];
         foreach ((int number, OptionButton list) in _lists.Index())
         {
             list.Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
@@ -78,6 +83,9 @@ internal sealed class FactionPicks
 
         Fit();
     }
+
+    /// <summary>Makes the lists as narrow as they can be read, or as wide as usual.</summary>
+    public void Squeeze(bool isNarrow) => _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture : Widths[Culture], 0);
 
     private void Fit()
     {
@@ -100,19 +108,26 @@ internal sealed class FactionPicks
         }
     }
 
-    private static FactionWish WishOf(string?[] chosen) => new(chosen[0], chosen[1], chosen[Culture], chosen[2..Culture]);
+    private static FactionWish WishOf(string?[] chosen) =>
+        new(chosen[0], chosen[1], chosen[Culture], chosen[2..Culture], chosen[Fighting] is { } grip ? Enum.Parse<Grip>(grip) : null);
 }
 
 /// <summary>One faction below the other, with a heading above every column.</summary>
 internal sealed partial class FactionTable : GridContainer
 {
     private const int NameWidth = 62;
+    private const int NarrowName = 52;
     private const int HeadingSize = 13;
+
+    /// <summary>With less room than this in the whole window, the columns stand closer together.</summary>
+    private const int LeastWidth = 900;
+
+    private readonly List<(Label Name, FactionPicks Picks)> _rows = [];
+    private bool _isNarrow;
 
     public FactionTable()
     {
         Columns = FactionPicks.Names.Count + 1;
-        AddThemeConstantOverride("h_separation", 8);
         foreach (string name in FactionPicks.Names.Prepend(string.Empty))
         {
             Label heading = new() { Text = name };
@@ -125,12 +140,34 @@ internal sealed partial class FactionTable : GridContainer
     /// <returns>All parts of the new row, to hide or to show them.</returns>
     public IReadOnlyList<Control> Add(string name, FactionPicks picks)
     {
-        Control[] row = [new Label { Text = name, CustomMinimumSize = new Vector2(NameWidth, 0) }, .. picks.Lists];
+        Label label = new() { Text = name };
+        Control[] row = [label, .. picks.Lists];
         foreach (Control part in row)
         {
             AddChild(part);
         }
 
+        _rows.Add((label, picks));
+        Arrange();
         return row;
+    }
+
+    public override void _EnterTree()
+    {
+        GetViewport().SizeChanged += Arrange;
+        Arrange();
+    }
+
+    public override void _ExitTree() => GetViewport().SizeChanged -= Arrange;
+
+    private void Arrange()
+    {
+        _isNarrow = IsInsideTree() ? GetViewportRect().Size.X < LeastWidth : _isNarrow;
+        AddThemeConstantOverride("h_separation", _isNarrow ? 4 : 8);
+        foreach ((Label name, FactionPicks picks) in _rows)
+        {
+            name.CustomMinimumSize = new Vector2(_isNarrow ? NarrowName : NameWidth, 0);
+            picks.Squeeze(_isNarrow);
+        }
     }
 }
