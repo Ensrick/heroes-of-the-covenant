@@ -54,8 +54,13 @@ internal sealed partial class SmokeTest
         await RestAndEndTurn(session);
         Check(session.View.NewSetsOf(session.HumanPlayer).Count == 0 && session.View.FindSquad(set.Squad)!.Kit?.Craft == 1, "they put them on when the turn ends");
 
-        // The best of all, for somebody who has none yet.
+        // The best of all, for somebody who has none yet. If they fit those best who have the others already, the player gives them away.
         await FindWhatIsIn(session, lair, keep, [], pictures + "set-of-masters");
+        if (session.View.NewSetsOf(session.HumanPlayer).Single().Squad == set.Squad)
+        {
+            await Click(CenterOf(CardsIn(PickerInDialog()).First(card => !card.ButtonPressed)));
+        }
+
         await Choose("Continue");
         await RestAndEndTurn(session);
         await ClickOn(army.Position);
