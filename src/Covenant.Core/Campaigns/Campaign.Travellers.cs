@@ -48,6 +48,21 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>
+    /// Bands had nobody with them on the road in games that were saved before armies could deal with them there. Whoever goes on
+    /// with such a game must not find an empty band.
+    /// </summary>
+    public void FillBands()
+    {
+        for (int number = 0; number < State.Travellers.Count; number++)
+        {
+            if (State.Travellers[number] is { Kind: TravellerKind.Mercenaries, Site: null, Squads.Count: 0 } band)
+            {
+                Stock(band, Rng.ForPurpose(State.Seed, $"traveller-{number}", State.Turn));
+            }
+        }
+    }
+
     /// <summary>Everybody whom a band brings, or the weapons and armour that a merchant sells. Nothing of what they had before is left.</summary>
     private void Stock(Traveller traveller, Rng dice)
     {
@@ -133,11 +148,6 @@ public sealed partial class Campaign
                 {
                     traveller.Artifact ??= TakeFreeArtifact(dice);
                 }
-            }
-            else if (traveller.Kind == TravellerKind.Mercenaries && traveller.Squads.Count == 0)
-            {
-                // Only in games that were saved before bands had their squads on the road.
-                Stock(traveller, dice);
             }
 
             Walk(traveller, dice);

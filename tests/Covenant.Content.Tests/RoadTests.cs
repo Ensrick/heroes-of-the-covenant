@@ -264,7 +264,10 @@ public sealed class RoadTests : IDisposable
         Assert.Contains(events.OfType<SetBought>(), set => set is { Player: 1, Site: null } && set.Set == Axes);
     }
 
-    /// <summary>What they offer on the road is saved, and a band in an older game has nobody on the road until the next turn.</summary>
+    /// <summary>
+    /// What they offer on the road is saved. In older games bands had nobody with them there, so they get somebody when such a game
+    /// goes on, and an army that stands with them does not find an empty band.
+    /// </summary>
     [Fact]
     public void Those_on_the_road_are_saved_with_what_they_offer()
     {
@@ -284,9 +287,9 @@ public sealed class RoadTests : IDisposable
 
         File.WriteAllText(file, save.ToJsonString());
         Campaign older = SaveFile.Load(file, Content).Campaign;
-        Assert.Empty(older.MercenariesWith(older.State.Armies[0]));
-        CampaignTests.PlayRound(older);
+        Assert.Equal(Rules.Squads, older.MercenariesWith(older.State.Armies[0]).Count);
         Assert.All(older.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Mercenaries), traveller => Assert.Equal(Rules.Squads, traveller.Squads.Count));
+        Assert.True(older.Execute(new HireOnTheRoad(older.State.Armies[0].Id, older.MercenariesWith(older.State.Armies[0])[0].Id)).IsDone);
         PlayUntil(older, Rules.First);
         Assert.All(older.State.Travellers.Where(traveller => traveller.Kind == TravellerKind.Merchant), traveller => Assert.Equal(Rules.Sets, traveller.Sets.Count));
     }
