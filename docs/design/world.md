@@ -134,8 +134,8 @@
   return. A squad that loses its last figure is gone.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
-- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won. Mana
-  that it has cast is no loss. This will [change](battles.md#who-learns-from-a-battle).
+- What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
+  field](battles.md#who-learns-from-a-battle) has a share in it. Mana that somebody has cast is no loss.
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A

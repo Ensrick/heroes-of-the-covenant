@@ -28,6 +28,9 @@ public sealed record GameRules
     /// <summary>Share of their experience that ordinary squads keep, for factions of one, two and three races. Champions keep all of it.</summary>
     public required IReadOnlyList<int> ExperienceByRaces { get; init; }
 
+    /// <summary>In a pack that says nothing about it, all together learn as much as the enemy has lost, however many they are.</summary>
+    public SharingRules Sharing { get; init; } = new(Absent: 0, Usual: 1);
+
     /// <summary>Share of lost health regained per turn on the world map.</summary>
     public required int HealingPerTurn { get; init; }
 
@@ -88,6 +91,14 @@ public sealed record GameRules
 /// <param name="First">Experience for level 2.</param>
 /// <param name="Step">Every further level takes this much more than the one before it.</param>
 public sealed record LevelRules(int First, int Step);
+
+/// <summary>
+/// How everybody who was on the field shares the experience of a battle, in equal shares. Fewer squads learn faster, but all of
+/// them together learn more, the more of them there were.
+/// </summary>
+/// <param name="Absent">There are as many shares as if so many more squads had been there. Nobody gets those. With 0, all together always learn the same.</param>
+/// <param name="Usual">So many squads together learn exactly as much as the enemy has lost.</param>
+public sealed record SharingRules(int Absent, int Usual);
 
 /// <summary>What it means to be a lord, in basis points. They also need nothing for themselves.</summary>
 /// <param name="Experience">How much more they learn than other champions.</param>

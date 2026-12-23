@@ -599,7 +599,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
         Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
-        // Experience follows the worth of what the other side lost, whoever won and however it was fought.
+        // Experience follows the worth of what the other side lost, whoever won and however it was fought. Everybody who was on
+        // the field has the same share in it. The fallen take theirs with them, but champions who are carried off learn as well.
         int attackerWorth = WorthLeftOf(attacker.Squads);
         int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
@@ -614,8 +615,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         KeepNewSets(attacker);
         int attackerLosses = attackerWorth - WorthLeftOf(attacker.Squads);
         int defenderLosses = defenderWorth - WorthLeftOf(defenders);
-        int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
-        int defenderExperience = Reward(defender, defenders, attackerLosses);
+        Dictionary<int, int> learned = [];
+        int attackerExperience = Reward(attacker.Owner, attacker.Squads, OnTheField(battle, Battle.Attacker), defenderLosses, learned);
+        int defenderExperience = Reward(defender, defenders, OnTheField(battle, Battle.Defender), attackerLosses, learned);
 
         State.Pending = null;
         State.BattleCount++;
@@ -650,6 +652,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             Attacking = attacking.After(fought.Take(attacking.Squads)),
             Defending = defending.After(fought.Skip(attacking.Squads)),
+            Learned = learned,
         });
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
@@ -711,17 +714,27 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
     }
 
-    private int Reward(int owner, List<Squad> squads, int total)
+    /// <summary>The ids of all squads of one side who were on the field, also of those who have fallen or left it.</summary>
+    private static int[] OnTheField(Battle battle, int side) => [.. battle.Squads.Where(squad => squad.Side == side).Select(squad => squad.SquadId)];
+
+    /// <summary>Everybody who was on the field and is still there learns from what the other side has lost.</summary>
+    /// <param name="squads">Those who are left of the side.</param>
+    /// <param name="present">See <see cref="OnTheField"/>.</param>
+    /// <param name="learned">See <see cref="BattleResolved.Learned"/>.</param>
+    /// <returns>The share that each of them had.</returns>
+    private int Reward(int owner, List<Squad> squads, int[] present, int lost, Dictionary<int, int> learned)
     {
-        if (squads.Count == 0 || total <= 0)
+        Squad[] learners = [.. squads.Where(squad => present.Contains(squad.Id))];
+        int each = learners.Length == 0 || lost <= 0 ? 0 : Combat.ShareOf(Content.Rules, lost, present.Length);
+        foreach (int squad in present)
         {
-            return 0;
+            learned[squad] = 0;
         }
 
-        int each = total / squads.Count;
-        foreach (Squad squad in squads)
+        foreach (Squad squad in learners)
         {
-            squad.Experience += FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
+            learned[squad.Id] = FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
+            squad.Experience += learned[squad.Id];
             RaiseTo(squad, Combat.LevelFor(Content.Rules, squad.Experience));
         }
 

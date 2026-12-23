@@ -250,6 +250,10 @@ and maps carry their own format versions.
   giant holds its own against three squads of light troops now. Heavy infantry, many archers, or riders and infantry
   together still bring it down. These creatures cost more gold and crystal, and their lairs count as stronger. Captains
   keep light troops away from them while they have other enemies.
+- Everybody who was on the field learns from a battle, whatever they did there, in equal shares. A few squads still
+  learn faster than many, but all together learn more, the more of them there are. A champion alone now learns less than
+  half of what they did, and still more than twice as much as each of six squads. What the fallen would have learned is
+  lost. The window after a battle says how many shared the experience, and each card what its squad got and still needs.
 
 ### Added
 
@@ -488,3 +492,5 @@ and maps carry their own format versions.
   and magic workshops up to +3. With each step weapons do 2% more damage of each element of the faith, and spells hurt the
   squad 5% less. The button Equip asks smiths and temple together, and one card says what both do for a squad. A second
   number on the cards of squads shows it. One in four sets out of lairs and from merchants is consecrated as well.
+- A report measures how fast armies of all sizes gain levels, alone in the wilderness and in whole games, and whether any
+  trick is faster.

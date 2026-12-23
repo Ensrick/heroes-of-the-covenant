@@ -585,7 +585,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("If you retreat, your army stays where it is."), "the window before a battle says what a retreat means");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
-        int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
+        int sharing = session.HumanArmies.Single().Squads.Count;
+        int fighters = sharing + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
 
         int turn = state.Turn;
@@ -635,6 +636,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Site won = main.Session!.Truth.State.Sites.Single(site => site.Position == target);
         Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
+        CheckWhatTheyLearned(sharing);
+        await ReadWhatACardSays(string.Empty);
         CheckIsInSight(target, "the place of the battle");
         CheckItCoversNothing();
         await Press(Key.Space);
@@ -2207,6 +2210,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
         await Photograph("large-result");
         CheckItCoversNothing();
+        await ReadWhatACardSays("large-");
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>

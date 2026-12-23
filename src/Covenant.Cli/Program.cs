@@ -56,6 +56,9 @@ const string Usage = """
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
                                                  minds ("habits"), and how long that takes ("time"). Without any part it is all.
+    covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
+                                                 look for guards whom they can beat, whoever tries to learn faster than that
+                                                 ("only=trick"), and everybody in whole games.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
@@ -89,6 +92,7 @@ try
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
+        ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
@@ -415,6 +419,12 @@ static int TestCaptains(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int Learn(string[] options)
+{
+    new LearningReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

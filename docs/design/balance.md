@@ -1298,8 +1298,9 @@ Now squads [always come first](#the-computer-player) until the leading army has 
 - **Decided.** Levels have no upper limit.
 - **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
 - **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on, always
-  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as the
-  other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
+  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. What the other side has lost is
+  [shared by everybody who was on the field](battles.md#who-learns-from-a-battle). So those who often fight in small
+  armies get [the farthest](#how-fast-armies-learn).
 - **Provisional.** With every level, troops gain 10% of what they began with in health, damage and price, and champions
   12%.
 
@@ -1347,6 +1348,72 @@ The warrior of the warriors' guild fights like the champions of today. The rogue
 the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). Now that champions learn
 [skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
 them, and only Fighting depends on how well the champion fights.
+
+## How fast armies learn
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- learning 200
+```
+
+sends a lord of level 1 alone and with 3, 6 and 12 squads through 200 random worlds. They only look for the closest
+guards whom they can beat. They have all the food they need, nobody joins them, and their rival never moves, so only
+bands of creatures may attack them. Since
+[everybody who was on the field shares the experience](battles.md#who-learns-from-a-battle), a small army still learns
+faster, but a champion alone is no longer the quickest way through a world. Before, those who had survived shared all that
+the enemy had lost. The same 200 worlds with the old rule and with the new one:
+
+| | level of the champion on turn 10, 20, 30, 40, before | now | strength on turn 40 | places beaten by then |
+|---|---|---|---|---|
+| alone | 6.8, 9.8, 13.0, 16.1 | 3.8, 5.3, 6.7, 8.0 | 1785, now 976 | 32.1, now 25.0 |
+| with 3 squads | 3.8, 5.6, 7.4, 9.4 | 3.2, 4.7, 5.7, 7.0 | 1403, now 1164 | 26.5, now 25.2 |
+| with 6 squads | 3.0, 4.7, 6.2, 8.0 | 2.9, 4.3, 5.6, 6.7 | 1426, now 1306 | 27.7, now 27.4 |
+| with 12 squads | 2.0, 3.1, 4.1, 5.3 | 2.1, 3.3, 4.3, 5.4 | 2449, now 2595 | 30.1, now 30.2 |
+
+- All together had learned 16,597 alone and 12,248 with twelve squads by turn 40. Now it is 4,215 and 13,958.
+- Nobody replaces the fallen here. Of the three squads and their champion only two are left by turn 40, and of the six
+  less than three. So these two learn almost equally fast.
+- The number of absent squads decides how much it helps to be few. With three of them instead of two a champion alone
+  reached level 6.7 by turn 40 and one with three squads 6.4, in 400 worlds, which is hardly a difference. With two it was
+  7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
+  9.8 and 7.6, in 200 worlds.
+
+A champion alone gains levels the fastest, but no trick brings all of an army together more experience than to lead an
+ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
+cheapest squads are archers for 90 gold. What an army learns is what those know who are alive on turn 40, divided by the
+40 turns:
+
+| | level of the champion on turn 40 | experience of all together per turn | places beaten by then |
+|---|---|---|---|
+| a champion alone | 8.0 | 105 | 25.0 |
+| with 12 ordinary squads | 5.4 | 349 | 30.2 |
+| with one cheap squad | 6.7 | 120 | 23.1 |
+| with 12 cheap squads who fight | 5.2 | 306 | 30.4 |
+| with 12 cheap squads who only stand there | 1.6 | 53 | 9.7 |
+| with 12 cheap squads who are sent away at once | 1.6 | 52 | 9.6 |
+| alone, also against guards up to three times as strong, whenever captains expect the champion to get away | 5.6 | 87 | 12.3 |
+| the same with 12 ordinary squads | 5.3 | 337 | 30.0 |
+
+- Whoever only stands there takes a share all the same, so a champion who does all the work for twelve others stays weak
+  and finds hardly anybody to beat.
+- Guards heal, and then there is something to learn from them again. But whoever also goes for those who are too strong,
+  again and again, learns less than by looking for weaker ones, and alone 80 of 200 champions did not live until turn 40.
+- Captains lead all of these battles. A player may do better, but not by sharing in another way: however many there are,
+  all together never learn more than a third more than the enemy has lost, and a lord a quarter more than others.
+
+Whole games go on as before, because armies in them have about ten squads. The same 200 worlds again, up to turn 40.
+About half of the games are over by turn 30, and those no longer count on the later turns:
+
+| | levels on turn 10, 20, 30, 40, before | now | won and lost, before | now |
+|---|---|---|---|---|
+| the best champion of a computer player, against another | 2.6, 3.1, 3.0, 3.0 | 2.6, 3.0, 3.0, 3.0 | 91, 76 | 94, 75 |
+| a careful beginner | 2.3, 2.5, 1.9, 1.6 | 2.4, 2.6, 1.9, 1.9 | 6, 154 | 4, 155 |
+| a bold beginner | 2.5, 2.9, 2.0, 2.1 | 2.5, 2.9, 2.1, 1.9 | 10, 142 | 9, 143 |
+
+Whoever has no champion left counts as level 0. The beginners play against the normal level.
+
+On the easy level it changes nothing either. In 400 worlds of the report `beginner` a careful one won 120 games and lost
+185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
+and 199, and 161 and 169.
 
 ## Known gaps
 

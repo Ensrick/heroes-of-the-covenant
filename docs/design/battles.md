@@ -18,13 +18,13 @@
 - Giants and creatures as large swing at several enemies at once and knock them around. It takes many units to bring one
   down, and it is good against smaller, weaker units. When they group up and surround it, it can crash through them like
   cavalry, or swing and hit many of them, and knock them everywhere, see [Large creatures](#large-creatures).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
 - The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
   once, see [Battlefields](#battlefields).
-- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Provisional**
 
@@ -148,7 +148,7 @@
 
 ## Who learns from a battle
 
-**Decided, not built yet**
+**Decided**
 
 - Only squads and champions who were on the field learn from a battle. It does not matter what they did there, and
   whether they killed anybody.
@@ -159,7 +159,23 @@
 **Provisional**
 
 - All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
-- Whoever has fallen for good learns nothing, and their share is lost.
+- Whoever has fallen for good learns nothing, and their share is lost. A champion who is
+  [carried off the field](world.md#lords) is alive and learns like the others.
+- Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
+  away before the end.
+- What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
+  been there, whose shares nobody gets, and all shares are a third larger again. So six squads together learn exactly
+  as much as the enemy has lost, fewer less, and more of them more. The two numbers, two and six, are `sharing` in
+  `content/base/rules.json`:
+
+  | Squads on the field | 1 | 2 | 4 | 6 | 8 | 10 | 13 | 30 |
+  |---|---|---|---|---|---|---|---|---|
+  | each of them learns, of what the enemy has lost | 44% | 33% | 22% | 17% | 13% | 11% | 9% | 4% |
+  | all of them together | 44% | 67% | 89% | 100% | 107% | 111% | 116% | 125% |
+
+- The window after a battle says how many shared the experience, how much each of them has learned, and which shares were
+  lost. The mouse on a card says how much this squad still needs for its next level.
+- [How fast armies learn](balance.md#how-fast-armies-learn) is measured.
 
 ## Blows and shots
 
