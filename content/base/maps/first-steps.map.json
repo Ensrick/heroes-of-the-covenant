@@ -113,44 +113,6 @@
   "starts": [
     {
       "faction": {
-        "id": "base:order",
-        "name": "Order",
-        "color": "e3c35b",
-        "faith": "base:order",
-        "culture": "base:medieval-european",
-        "races": [
-          "base:human",
-          "base:human",
-          "base:human"
-        ]
-      },
-      "x": 20,
-      "y": 24,
-      "squads": [
-        {
-          "unit": "base:captain",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:armoured-archer",
-          "level": 1
-        },
-        {
-          "unit": "base:light-cavalry",
-          "level": 1
-        }
-      ]
-    },
-    {
-      "faction": {
         "id": "base:chaos",
         "name": "Chaos",
         "color": "c8503c",
@@ -162,8 +124,8 @@
           "base:human"
         ]
       },
-      "x": 68,
-      "y": 72,
+      "x": 20,
+      "y": 24,
       "squads": [
         {
           "unit": "base:warlord",
@@ -183,6 +145,44 @@
         },
         {
           "unit": "base:wolf-rider",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "faction": {
+        "id": "base:order",
+        "name": "Order",
+        "color": "e3c35b",
+        "faith": "base:order",
+        "culture": "base:medieval-european",
+        "races": [
+          "base:human",
+          "base:human",
+          "base:human"
+        ]
+      },
+      "x": 68,
+      "y": 72,
+      "squads": [
+        {
+          "unit": "base:captain",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:light-infantry",
+          "level": 1
+        },
+        {
+          "unit": "base:armoured-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:light-cavalry",
           "level": 1
         }
       ]
