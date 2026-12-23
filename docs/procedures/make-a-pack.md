@@ -356,7 +356,8 @@ map while it leads an army. In the editor and until the pictures are loaded the 
   cloth nearly grey. With `"dyed": false` nothing changes.
 - **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
   plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
-  back their arm before a blow.
+  back their arm before a blow. A body without one is on the ground with the last frame of `die`, and that frame is the
+  one that stays until the battle ends.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |
