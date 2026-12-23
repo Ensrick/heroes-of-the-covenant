@@ -51,13 +51,13 @@ internal sealed partial class FigureModel
         (Vector3 Hand, Vector3 Along) rest = weapon switch
         {
             WeaponShape.Spear when isGreat => (new Vector3(0.18f, 0.21f, 0.78f), new Vector3(0.05f, 0, 1)),
-            _ when isGreat => (new Vector3(0.17f, 0.2f, 0.86f), new Vector3(0.12f, 0.12f, 0.98f)),
+            _ when isGreat => (new Vector3(0.17f, 0.2f, 0.86f), new Vector3(0.1f, 0.26f, 0.96f)),
             WeaponShape.Spear or WeaponShape.Staff => (new Vector3(0.16f, 0.25f, 0.85f), new Vector3(0.08f, 0, 1)),
             WeaponShape.Lance => (new Vector3(0.18f, 0.25f, 0.8f), new Vector3(0.3f, 0.05f, 0.95f)),
             WeaponShape.Bow => (new Vector3(0.05f, 0.25f, 0.72f), Vector3.Right),
-            WeaponShape.Crossbow => (new Vector3(0.1f, 0.15f, 0.8f), new Vector3(0.75f, -0.35f, 0.5f)),
-            WeaponShape.Javelin => (new Vector3(0.1f, 0.25f, 0.9f), new Vector3(0.5f, 0, 0.87f)),
-            _ => (new Vector3(0.18f, 0.26f, 0.8f), new Vector3(0.45f, 0.1f, 0.88f)),
+            WeaponShape.Crossbow => (new Vector3(0.2f, 0.17f, 0.7f), new Vector3(0.22f, -0.7f, 0.68f)),
+            WeaponShape.Javelin => (new Vector3(0.12f, 0.27f, 0.88f), new Vector3(0.28f, 0.08f, 0.96f)),
+            _ => (new Vector3(0.18f, 0.27f, 0.8f), new Vector3(0.28f, 0.2f, 0.94f)),
         };
         bool thrusts = IsThrust(weapon);
         ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isGreat, isRiding);
@@ -78,20 +78,25 @@ internal sealed partial class FigureModel
         return (hand, along.Normalized());
     }
 
-    /// <summary>Across a weapon, as whoever looks on sees it widest. It is on the side of the edge, as far as there is one.</summary>
-    private Vector3 Broad(Vector3 along)
+    /// <summary>
+    /// Across a weapon, and up along it, as whoever looks on sees both at their full size. So a head is as large when its haft
+    /// points at them. Its edge is ahead, as far as there is one.
+    /// </summary>
+    private (Vector3 Across, Vector3 Up) Broad(Vector3 along)
     {
         // Straight at whoever looks, turned as the figure is.
         Vector2 near = new(0.61237f, 0.61237f);
         Vector3 viewer = new(_ahead.Dot(near), _ahead.Cross(near), 0.5f);
         Vector3 edge = new Vector3(along.Z, 0, -along.X).Normalized();
         Vector3 across = along.Cross(viewer);
-        return across.LengthSquared() < 0.02f ? edge : across.Normalized() * (across.Dot(edge) < 0 ? -1 : 1);
+        across = across.LengthSquared() < 0.02f ? edge : across.Normalized() * (across.Dot(edge) < 0 ? -1 : 1);
+        Vector3 up = across.Cross(viewer).Normalized();
+        return (across, up.Dot(along) < 0 ? -up : up);
     }
 
     private void Weapon(WeaponShape weapon, bool isGreat, Vector3 hand, Vector3 along, Vector3 other)
     {
-        Vector3 broad = Broad(along);
+        (Vector3 broad, Vector3 upright) = Broad(along);
         switch (weapon)
         {
             case WeaponShape.Sword when isGreat:
@@ -104,7 +109,7 @@ internal sealed partial class FigureModel
                 Blade(0.38f, 0.036f, guard: 0.065f, hilt: 0.08f);
                 break;
             case WeaponShape.Spear when isGreat:
-                Pole(-0.72f, 1.14f, tip: 0.3f, wide: 0.07f);
+                Pole(-0.72f, 1.06f, tip: 0.42f, wide: 0.1f);
                 break;
             case WeaponShape.Spear:
                 Pole(-0.7f, 0.86f, tip: 0.26f, wide: 0.06f);
@@ -152,6 +157,9 @@ internal sealed partial class FigureModel
         // A point beside the middle of the weapon.
         Vector3 At(float far, float aside) => hand + (along * far) + (broad * aside);
 
+        // A point on the head of a weapon, as somebody sees it who looks at its broad side.
+        Vector3 On(float far, float up, float aside) => hand + (along * far) + (upright * up) + (broad * aside);
+
         void Blade(float length, float wide, float guard, float hilt) => Part(hand + (along * length / 2), () =>
         {
             Add(Leather, 6, Body(At(-hilt, 0), 0.027f), Body(hand, 0.027f));
@@ -175,13 +183,14 @@ internal sealed partial class FigureModel
             for (int side = 1; side >= (hasTwoEdges ? -1 : 1); side -= 2)
             {
                 float deep = 0.2f * size * side;
-                Add(Metal.Darkened(0.12f), 12, Body(At(far - (half * 0.3f), 0), 0.01f), Body(At(far + (half * 0.3f), 0), 0.01f), Body(At(far - (half * 0.85f), deep), 0.01f), Body(At(far + (half * 0.85f), deep), 0.01f));
                 Add(
-                    Steel, 16, Body(At(far - half, deep * 0.95f), 0.006f), Body(At(far + half, deep * 0.95f), 0.006f), Body(At(far - (half * 0.55f), deep * 1.33f), 0.006f), Body(At(far + (half * 0.55f), deep * 1.33f), 0.006f),
-                    Body(At(far, deep * 1.45f), 0.006f));
+                    Metal.Darkened(0.12f), 12, Body(On(far, half * -0.3f, 0), 0.01f), Body(On(far, half * 0.3f, 0), 0.01f), Body(On(far, half * -0.85f, deep), 0.01f), Body(On(far, half * 0.85f, deep), 0.01f));
+                Add(
+                    Steel, 16, Body(On(far, -half, deep * 0.95f), 0.006f), Body(On(far, half, deep * 0.95f), 0.006f), Body(On(far, half * -0.55f, deep * 1.33f), 0.006f), Body(On(far, half * 0.55f, deep * 1.33f), 0.006f),
+                    Body(On(far, 0, deep * 1.45f), 0.006f));
             }
 
-            Add(Metal.Darkened(0.45f), 8, Body(At(far - (half * 0.35f), 0), 0.036f), Body(At(far + (half * 0.35f), 0), 0.036f));
+            Add(Metal.Darkened(0.45f), 8, Body(On(far, half * -0.35f, 0), 0.036f), Body(On(far, half * 0.35f, 0), 0.036f));
             if (!hasTwoEdges)
             {
                 Add(Metal.Darkened(0.45f), 6, Body(At(far, 0), 0.036f), Body(At(far, -0.1f * size), 0.014f));
@@ -195,7 +204,7 @@ internal sealed partial class FigureModel
             {
                 (float up, float aside) = MathF.SinCos(rib * Mathf.Pi / 3);
                 (up, aside) = (up * 0.155f * size, aside * 0.155f * size);
-                Add(Steel, 6, Body(At(far - up, -aside), 0.022f * size), Body(At(far + up, aside), 0.022f * size));
+                Add(Steel, 6, Body(On(far, -up, -aside), 0.022f * size), Body(On(far, up, aside), 0.022f * size));
             }
 
             Add(Metal.Darkened(0.3f), 12, Body(At(far, 0), 0.098f * size));
@@ -211,7 +220,7 @@ internal sealed partial class FigureModel
             Block(reach - (0.045f * size), reach + (0.02f * size), half * 1.2f, Steel);
 
             void Block(float from, float to, float high, Color color) =>
-                Add(color, 12, Body(At(far - high, from), 0.01f), Body(At(far + high, from), 0.01f), Body(At(far - high, to), 0.01f), Body(At(far + high, to), 0.01f));
+                Add(color, 12, Body(On(far, -high, from), 0.01f), Body(On(far, high, from), 0.01f), Body(On(far, -high, to), 0.01f), Body(On(far, high, to), 0.01f));
         });
     }
 
@@ -242,7 +251,10 @@ internal sealed partial class FigureModel
     /// <summary>A stock in both hands, and a short bow of steel across its end.</summary>
     private void Crossbow(Vector3 hand, Vector3 along)
     {
-        Vector3 across = along.Cross(Vector3.Back).Normalized();
+        // Level when they aim, and otherwise turned so that one sees what it is.
+        Vector3 level = along.Cross(Vector3.Back).Normalized();
+        Vector3 broad = Broad(along).Across;
+        Vector3 across = (broad * (broad.Dot(level) < 0 ? -1 : 1)).Lerp(level, _pose.Aim).Normalized();
         Vector3 front = hand + (along * 0.44f);
         Vector3 nock = front - (along * Mathf.Lerp(0.12f, 0.26f, _pose.Aim));
         Part(hand + (along * 0.2f), () =>
