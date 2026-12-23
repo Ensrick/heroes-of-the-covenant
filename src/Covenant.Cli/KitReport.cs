@@ -87,6 +87,52 @@ internal static class KitReport
         }
     }
 
+    /// <summary>
+    /// How strong whole armies are whose weapons and armour are all consecrated, and how much stronger the game takes them for. The
+    /// weapons work in every battle, and the armour only where somebody casts.
+    /// </summary>
+    /// <param name="troops">The conventional types as they are in the unit files.</param>
+    /// <param name="edge">See <see cref="Appraiser.EdgeOfTenPercent"/>.</param>
+    public static void PrintBlessing(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
+    {
+        const int Tolerance = 200;
+        if (content.Rules.Equipment.Blessing is not { } blessing)
+        {
+            return;
+        }
+
+        GameContent plain = WithoutCustoms(content);
+        FactionDef people = PeopleWith(content, Grip.BothHands);
+
+        // Their own spells would hurt them less anyway, so both sides cast those of a faith that has nothing to do with theirs.
+        string faith = content.Faiths.Keys.Order(StringComparer.Ordinal).First(other => content.AttitudeOf(people.Faith, other) == Attitude.Distant);
+        UnitDef caster = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+        int best = content.Rules.Equipment.Best;
+        int[][] leads = [new int[best], new int[best], new int[best]];
+        Parallel.For(0, 3 * best, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
+        {
+            int step = row / 3;
+            Kit kit = new(0, Blessing: step + 1);
+            leads[row % 3][step] = (row % 3) switch
+            {
+                0 => Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, kit),
+                1 => Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, kit, caster, content.SpellsOf(faith)),
+                _ => Appraiser.LeadOfBetter(content.Rules, troops, kit.Blessing * blessing.Worth, Battles, edge, seed: 1),
+            };
+        });
+        Console.WriteLine($"Consecrated weapons and armour for a whole army of {people.Name}, against others who resist nothing, from {Battles} battles each. In the second column a {caster.Name} on both sides casts the spells of {content.Faiths[faith].Name}.");
+        Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"with spells",13}{"counts for",12}{"which leads by",16}");
+        for (int step = 0; step < best; step++)
+        {
+            int counted = (step + 1) * blessing.Worth;
+            Console.WriteLine($"{$"+{step + 1}",-15}{leads[0][step] / 100m,9:F1}%{leads[1][step] / 100m,12:F1}%{counted / 100m,11:F1}%{leads[2][step] / 100m,15:F1}%");
+            if (Math.Min(Math.Abs(leads[0][step] - leads[2][step]), Math.Abs(leads[1][step] - leads[2][step])) > Tolerance)
+            {
+                problems.Add($"Weapons and armour consecrated +{step + 1} count for {counted / 100m:F1}% more strength. An army that much better leads by {leads[2][step] / 100m:F1}%, but they lead by {leads[0][step] / 100m:F1}%, or {leads[1][step] / 100m:F1}% where somebody casts.");
+            }
+        }
+    }
+
     /// <summary>The culture and the races shall not matter here.</summary>
     private static GameContent WithoutCustoms(GameContent content) => content with
     {

@@ -53,15 +53,19 @@ public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attacke
                 AddAll(squad.FigureHealth, health => hash.Add(health));
                 AddAll(squad.Spells ?? [], spell => hash.Add(spell.Id));
                 AddAll(squad.Changes ?? [], change => AddAll([change.Speed, change.Attack, change.Armour, change.Interval, change.Range, change.Blows], number => hash.Add(number)));
-                AddAll([.. (squad.Resistance ?? new Dictionary<string, int>()).OrderBy(element => element.Key, StringComparer.Ordinal)], element =>
-                {
-                    hash.Add(element.Key);
-                    hash.Add(element.Value);
-                });
+                AddElements(squad.Resistance);
+                AddElements(squad.Magic);
             }
         }
 
         return hash.Value;
+
+        void AddElements(IReadOnlyDictionary<string, int>? elements) =>
+            AddAll([.. (elements ?? new Dictionary<string, int>()).OrderBy(element => element.Key, StringComparer.Ordinal)], element =>
+            {
+                hash.Add(element.Key);
+                hash.Add(element.Value);
+            });
 
         void AddAll<T>(IReadOnlyCollection<T> parts, Action<T> add)
         {

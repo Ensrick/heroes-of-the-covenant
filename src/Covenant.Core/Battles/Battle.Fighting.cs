@@ -123,12 +123,15 @@ public sealed partial class Battle
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
-            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour)
+            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour, MagicOf(squad, kind, others))
                 * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
     private static int OffenceOf(UnitDef unit, HitKind kind) => kind == HitKind.Shot ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
+
+    /// <summary>What consecrated weapons add to a hit. All of them are part of it but the horse of a rider who charges.</summary>
+    private static int MagicOf(BattleSquad squad, HitKind kind, BattleSquad victims) => kind is HitKind.Impact or HitKind.Spell ? 0 : squad.MagicAgainst(victims);
 
     private void FlyProjectiles()
     {
@@ -187,7 +190,7 @@ public sealed partial class Battle
             // critical: a charge and a spear against it are strong enough, and a spell costs as much mana as it hurts.
             int expected = hit.Kind == HitKind.Spell
                 ? Math.Max(1, hit.Attack)
-                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour);
+                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour, MagicOf(_squadOfFigure[hit.By], hit.Kind, target));
             int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
 

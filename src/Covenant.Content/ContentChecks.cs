@@ -279,6 +279,7 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),
         .. InRange("rules", "travellers.sets", rules.Travellers.Sets, 0, KitChecks.MostWares),
         .. InRange("rules", "travellers.setPrice", rules.Travellers.SetPrice, 1, 100_000),
+        .. InRange("rules", "travellers.blessingPrice", rules.Travellers.BlessingPrice, 0, 100_000),
         .. InRange("rules", "travellers.setTurns", rules.Travellers.SetTurns, 1, 1000),
         .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
@@ -497,6 +498,7 @@ internal static class ContentChecks
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
         .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
+        .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "room", building.Room, 0, content.Rules.ArmyMaximumSquads),
     ];
 

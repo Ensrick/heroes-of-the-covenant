@@ -25,7 +25,16 @@ internal sealed partial class FigureModel
 
     private int _craft;
 
-    private Color Edge => _craft >= FinelyMade ? Gilt : Steel;
+    /// <summary>The colour of the element in which consecrated weapons shine, or null for all others.</summary>
+    private Color? _glow;
+
+    private Color Edge => Shining(_craft >= FinelyMade ? Gilt : Steel);
+
+    /// <summary>
+    /// The part of a weapon that shines once it is consecrated: the edge, the head or the ends of a bow. It is a stand-in until somebody
+    /// has decided what that shall look like.
+    /// </summary>
+    private Color Shining(Color usual) => _glow is { } glow ? usual.Lerp(glow, 0.8f) : usual;
 
     private static bool IsThrust(WeaponShape weapon) => weapon is WeaponShape.Spear or WeaponShape.Lance;
 
@@ -254,7 +263,7 @@ internal sealed partial class FigureModel
         {
             Add(Bowstring, 4, Body(top, 0.006f), Body(nock, 0.006f));
             Add(Bowstring, 4, Body(nock, 0.006f), Body(bottom, 0.006f));
-            Color limb = _craft >= FinelyMade ? Gilt : Wood;
+            Color limb = Shining(_craft >= FinelyMade ? Gilt : Wood);
             Add(limb, 6, Body(top, 0.018f), Body(upper, 0.03f));
             Add(Wood, 6, Body(upper, 0.03f), Body(lower, 0.03f));
             Add(limb, 6, Body(lower, 0.03f), Body(bottom, 0.018f));
@@ -285,7 +294,7 @@ internal sealed partial class FigureModel
             {
                 Vector3 end = front + (across * 0.3f * side) - (along * 0.12f);
                 Add(Bowstring, 4, Body(end, 0.007f), Body(nock, 0.007f));
-                Add(_craft >= FinelyMade ? Gilt : Metal.Darkened(0.2f), 6, Body(front, 0.034f), Body(end, 0.018f));
+                Add(Shining(_craft >= FinelyMade ? Gilt : Metal.Darkened(0.2f)), 6, Body(front, 0.034f), Body(end, 0.018f));
             }
 
             if (_pose.Aim > 0.3f)

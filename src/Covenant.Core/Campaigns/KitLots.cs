@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
@@ -30,24 +31,34 @@ internal static class KitLots
     {
         int perTurn = campaign.NetIncomeOf(player);
         return campaign.SetOffersAt(site)
-            .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(StepsFor(taker, offer) * campaign.StepPriceOf(taker), DearestSet)
+            .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(PriceFor(taker, offer.Set), DearestSet)
                 && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn))
             .OrderByDescending(offer => campaign.GainFrom(offer.Set, offer.Taker!)).ThenBy(offer => offer.Price).ThenBy(offer => offer.Number)
             .Select(offer => new BuySet(site.Id, offer.Number)).FirstOrDefault();
 
-        int StepsFor(Squad taker, SetOffer offer) => offer.Set.Craft - Math.Max(taker.Kit?.Craft ?? 0, campaign.NewSetsOf(player).Where(set => set.Squad == taker.Id).Select(set => set.Set.Craft).DefaultIfEmpty().Max());
+        // What smiths and a temple would ask for the same.
+        int PriceFor(Squad taker, Kit set)
+        {
+            Kit[] others = [.. campaign.NewSetsOf(player).Where(other => other.Squad == taker.Id).Select(other => other.Set), .. taker.Kit is { } now ? (Kit[])[now] : []];
+            return (Math.Max(0, set.Craft - others.Select(kit => kit.Craft).DefaultIfEmpty().Max()) * campaign.StepPriceOf(taker))
+                + (Math.Max(0, set.Blessing - others.Select(kit => kit.Blessing).DefaultIfEmpty().Max()) * campaign.BlessingPriceOf(taker));
+        }
     }
 
     /// <summary>
-    /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands where they work.
-    /// Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when the gold
-    /// is enough for at least half of those who could get something better. If somebody has to stay anyway, every single one is
-    /// worth it.
+    /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands where they work, and
+    /// after all of them the one whose things the temple consecrates next. Everybody goes on fighting as they do. It costs the
+    /// army the rest of its march, so it only begins with it when the gold is enough for at least half of those who could get
+    /// something better. If somebody has to stay anyway, every single one is worth it.
     /// </summary>
     /// <returns>Null when nobody can be equipped, or it is not worth the time.</returns>
-    private static ForgeKit? ChooseGear(CampaignView campaign, int player, Army leading, Site site) =>
-        campaign.CraftAt(site) > 0 && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway: CampaignView.MovementLeft(leading.Squads) == 0) is { } next
-            ? new ForgeKit(site.Id, next.Squad.Id) : null;
+    private static CampaignCommand? ChooseGear(CampaignView campaign, int player, Army leading, Site site)
+    {
+        bool staysAnyway = CampaignView.MovementLeft(leading.Squads) == 0;
+        return campaign.CraftAt(site) > 0 && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway) is { } next ? new ForgeKit(site.Id, next.Squad.Id)
+            : campaign.BlessingAt(site) > 0 && NextOf(campaign, player, campaign.TempleOffersAt(site), staysAnyway) is { } blessed ? new ConsecrateKit(site.Id, blessed.Squad.Id)
+            : null;
+    }
 
     /// <summary>
     /// The place of the player where smiths could equip most of the leading army today, for gold that is there. Armies that win
@@ -68,7 +79,7 @@ internal static class KitLots
         int couldWear = leading.Squads.Count(squad => campaign.Content.Units[squad.Unit].Arms is not null);
         return campaign.State.Sites
             .Where(site => site.Owner == leading.Owner && site.Position != leading.Position && campaign.CraftAt(site) > 0 && costs.IsWithin(site.Position, march - 1))
-            .Select(site => (Site: site, Offers: (SmithOffer[])[.. leading.Squads.Select(squad => campaign.SmithOfferFor(squad, site)).Where(offer => offer.Refusal is null)]))
+            .Select(site => (Site: site, Offers: (KitOffer[])[.. leading.Squads.Select(squad => campaign.SmithOfferFor(squad, site)).Where(offer => offer.Refusal is null)]))
             .Where(place => 2 * place.Offers.Length >= couldWear && NextOf(campaign, leading.Owner, place.Offers, staysAnyway: false) is not null)
             .OrderByDescending(place => campaign.CraftAt(place.Site)).ThenBy(place => costs.CostOf(place.Site.Position)).ThenBy(place => place.Site.Id, StringComparer.Ordinal)
             .Select(place => place.Site).FirstOrDefault();
@@ -76,9 +87,9 @@ internal static class KitLots
 
     /// <summary>The dearest squad that the gold is enough for, if it is also enough for half of all.</summary>
     /// <param name="staysAnyway">Whether the army cannot go anywhere today, so that every single squad is worth it.</param>
-    private static SmithOffer? NextOf(CampaignView campaign, int player, IEnumerable<SmithOffer> all, bool staysAnyway)
+    private static KitOffer? NextOf(CampaignView campaign, int player, IEnumerable<KitOffer> all, bool staysAnyway)
     {
-        SmithOffer[] offers = [.. all.Where(offer => offer.Refusal is null).OrderByDescending(offer => offer.Price).ThenBy(offer => offer.Squad.Id)];
+        KitOffer[] offers = [.. all.Where(offer => offer.Refusal is null).OrderByDescending(offer => offer.Price).ThenBy(offer => offer.Squad.Id)];
         int perTurn = campaign.NetIncomeOf(player);
         return staysAnyway || 2 * CampaignView.Affordable(offers, campaign.State.Players[player].Gold).Count >= offers.Length
             ? Array.Find(offers, offer => CampaignAi.CanAfford(campaign, player, offer.Price, perTurn)) : null;

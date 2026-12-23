@@ -31,6 +31,7 @@ internal static class KitChecks
         [
             .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
             .. ContentChecks.InRange("rules", "equipment.stepPrice", rules.StepPrice, 1, FixedMath.Whole),
+            .. rules.Blessing is { } blessing ? CheckBlessing(blessing) : [],
             .. rules.Best > 0 && rules.Step is null ? (string[])["rules: equipment.best needs a 'step' that says what is better."] : [],
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),
@@ -39,6 +40,15 @@ internal static class KitChecks
             .. all.GroupBy(sets => sets.Tier).Where(same => same.Count() > 1).Select(same => $"rules: the sets of tier {same.Key} are listed twice."),
         ];
     }
+
+    private static IEnumerable<string> CheckBlessing(BlessingDef blessing) =>
+    [
+        .. ContentChecks.InRange("rules", "equipment.blessing.attack", blessing.Attack, 0, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", "equipment.blessing.resistance", blessing.Resistance, 0, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", "equipment.blessing.worth", blessing.Worth, 0, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", "equipment.blessing.price", blessing.Price, 1, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", "equipment.blessing.odds", blessing.Odds, 0, FixedMath.Whole),
+    ];
 
     private static IEnumerable<string> CheckRace(string race, RaceWeapons weapons, GameContent content)
     {

@@ -305,11 +305,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     }
 
     /// <summary>Whether a kit is better than plain things, and as good as they can be made. Only the weapons of races are ever found.</summary>
-    private static bool IsMade(Kit kit, GameContent content) => kit.Craft >= 1 && kit.Craft <= content.Rules.Equipment.Best && kit.Weapon?.HasFamily() != false;
+    private static bool IsMade(Kit kit, GameContent content) => kit.Craft >= 1 && IsPossible(kit, content);
 
-    /// <summary>Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
+    private static bool IsPossible(Kit kit, GameContent content) =>
+        kit.Craft >= 0 && kit.Craft <= content.Rules.Equipment.Best && kit.Blessing >= 0 && kit.Blessing <= content.Rules.Equipment.Best && kit.Weapon?.HasFamily() != false;
+
+    /// <summary>A temple also consecrates plain things. Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
     private static bool IsWorn(Kit kit, UnitDef unit, GameContent content) =>
-        IsMade(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
+        (kit.Craft > 0 || kit.Blessing > 0) && IsPossible(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {

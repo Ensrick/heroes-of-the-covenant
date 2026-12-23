@@ -430,6 +430,13 @@ public partial class Dialog : Control
             GiveAir();
         }
 
+        // The longest titles need a second line with the largest text.
+        if (Needed().X > Size.X && _heading!.AutowrapMode == TextServer.AutowrapMode.Off)
+        {
+            _heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _heading.MinimumSizeChanged += FitLater;
+        }
+
         // With the largest text there is only room for the words.
         if (Needed().X > Size.X)
         {

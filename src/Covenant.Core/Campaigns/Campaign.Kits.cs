@@ -27,7 +27,7 @@ public sealed partial class Campaign
         }
 
         int craft = dice.Between(sets.Least, sets.Most);
-        return MakeSet(craft, DrawGrip(dice), dice);
+        return Bless(MakeSet(craft, DrawGrip(dice), dice), dice);
     }
 
     /// <summary>Whoever gains the most takes a set that the army has found. If nobody would gain anything, nobody hears of it.</summary>
@@ -109,7 +109,7 @@ public sealed partial class Campaign
         {
             if (FindSquad(set.Squad) is { } squad && GainFrom(set.Set, squad) > 0)
             {
-                squad.Kit = Content.Fit(set.Set, Content.Units[squad.Unit]);
+                squad.Kit = Content.PutOn(squad.Kit, set.Set, Content.Units[squad.Unit]);
             }
         }
 

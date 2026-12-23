@@ -98,6 +98,14 @@ public sealed record LookDef(
     [JsonIgnore]
     public int Craft { get; init; }
 
+    /// <summary>How often they are consecrated, see <see cref="Kit.Blessing"/>.</summary>
+    [JsonIgnore]
+    public int Blessing { get; init; }
+
+    /// <summary>The colour of the element that consecrated weapons shine in, or null if they do not.</summary>
+    [JsonIgnore]
+    public string? Glow { get; init; }
+
     /// <summary>For units of packs that say nothing about it.</summary>
     public static LookDef Of(UnitRole role) => role switch
     {

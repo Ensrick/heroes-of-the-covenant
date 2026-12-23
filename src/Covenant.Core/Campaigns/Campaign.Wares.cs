@@ -23,8 +23,12 @@ public sealed partial class Campaign
         Rng dice = Rng.ForPurpose(State.Seed, $"wares-{State.Travellers.IndexOf(merchant)}", State.Turn);
         Grip first = DrawGrip(dice);
         Grip second = first == Grip.Shield ? Grip.BothHands : Grip.Shield;
-        return [.. Enumerable.Range(0, rules.Sets).Select(number => MakeSet(craft, number % 2 == 0 ? first : second, dice))];
+        Kit[] sets = [.. Enumerable.Range(0, rules.Sets).Select(number => MakeSet(craft, number % 2 == 0 ? first : second, dice))];
+        return [.. sets.Select(set => Bless(set, dice))];
     }
+
+    /// <summary>Now and then somebody has consecrated a set, as many steps as it is well made. This takes the last of the dice.</summary>
+    private Kit Bless(Kit set, Rng dice) => Content.Rules.Equipment.Blessing is { } blessing && dice.Chance(blessing.Odds) ? set with { Blessing = set.Craft } : set;
 
     private static Grip DrawGrip(Rng dice) => dice.Next(2) == 0 ? Grip.Shield : Grip.BothHands;
 

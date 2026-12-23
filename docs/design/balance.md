@@ -282,6 +282,45 @@ matter for that: when smiths asked four fifths of today, it was 377 and 391, and
 weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
 more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
 
+## Consecrated weapons
+
+[Consecration](equipment.md#consecration) gives blows, throws and shots 4% more damage of the faith with every step, and
+spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
+like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
+nothing. It measures them once without spells, and once with a Captain on both sides who casts those of Air:
+
+| Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
+|---|---|---|---|---|
+| +1 | 1.3% | 2.8% | 2.4% | 2.2% |
+| +2 | 2.6% | 4.6% | 4.6% | 3.9% |
+| +3 | 3.9% | 6.0% | 6.2% | 5.4% |
+
+CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
+twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
+were found in the same battles that check them, so another draw of armies could say something slightly different.
+
+In 400 games on each world of the campaigns report, one player had 2.1 squads consecrated on First Steps and 1.2 in
+random worlds. On turn 40, 35% and 31% of all squads that could wear something better did, and 27% and 26% before there
+were temples. The games end on the same turns as before, 27 and 29 in the middle, and Order and Chaos won 214 and 167 of
+them on First Steps, and 217 and 174 in random worlds.
+
+In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
+report lets one of two equal computers go without them, and in one row nothing is different at all:
+
+| The one with the handicap | Won | Lost |
+|---|---|---|
+| Nothing different | 816 | 718 |
+| Has no smiths | 824 | 717 |
+| Consecrates nothing | 823 | 715 |
+
+All rows play the same worlds, so they share the same luck, and here it favours whoever has the handicap. So a row has
+to be compared with the first one, and not with one half: otherwise it would look as if smiths and temples did harm. A
+difference of five games in a hundred would show.
+
+A computer had 1.3 squads consecrated in each of these games. When it asked a temple only on days on which its army
+stayed anyway, that was 0.4, and whoever consecrated nothing won 814 games and lost 720. So the days that it spends
+there do not show either, and it goes on asking whenever the army stands there.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and

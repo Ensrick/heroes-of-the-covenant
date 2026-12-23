@@ -259,7 +259,7 @@ public partial class WorldView : TileView
             bool isWild = army.Owner == Player.Nobody;
             int lord = isWild ? -1 : army.Squads.FindIndex(squad => squad.Id == view.State.Players[army.Owner].Lord);
             UnitDef leader = LeaderOf([.. army.Squads.Select(squad => (Session.Content.Units[squad.Unit], squad.Level))], lord);
-            Kit? kit = army.Squads.Where(squad => squad.Unit == leader.Id).MaxBy(squad => squad.Kit?.Craft)?.Kit;
+            Kit? kit = army.Squads.Where(squad => squad.Unit == leader.Id).MaxBy(squad => (squad.Kit?.Craft ?? 0, squad.Kit?.Blessing ?? 0))?.Kit;
             DrawArmy(
                 foot, Session.Content.LookOf(leader, Session.FactionOf(army.Owner), kit), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
                 isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered, GoalColorOf(tile),

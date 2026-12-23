@@ -294,7 +294,8 @@
     "district": "base:temple-district",
     "tier": 1,
     "price": 75,
-    "yieldsPerWorker": { "crystal": 2 }
+    "yieldsPerWorker": { "crystal": 2 },
+    "blessing": 1
   },
   {
     "id": "base:shrines",
@@ -303,7 +304,8 @@
     "tier": 2,
     "price": 100,
     "after": "base:town-temple",
-    "yieldsPerWorker": { "crystal": 2 }
+    "yieldsPerWorker": { "crystal": 2 },
+    "blessing": 1
   },
   {
     "id": "base:magic-workshops",
@@ -312,7 +314,8 @@
     "tier": 4,
     "price": 150,
     "after": "base:shrines",
-    "yieldsPerWorker": { "crystal": 2 }
+    "yieldsPerWorker": { "crystal": 2 },
+    "blessing": 1
   },
   {
     "id": "base:guardhouse",
