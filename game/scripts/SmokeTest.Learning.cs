@@ -2,6 +2,7 @@ using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.World;
+using Godot;
 
 namespace Covenant.Game;
 
@@ -28,6 +29,14 @@ internal sealed partial class SmokeTest
         CheckWordsAboutLearning(view, army);
     }
 
+    /// <summary>The mouse on the card of the lord tells it. Then it goes away again.</summary>
+    private async Task ReadWhatACardSays(string pictures)
+    {
+        await RestMouseOn(main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First());
+        await Photograph($"{pictures}result-explained");
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(20, 20), by: Vector2.One, held: 0);
+    }
+
     /// <summary>What the line says of battles that are hard to arrange. Nobody sees any of them.</summary>
     private static void CheckWordsAboutLearning(PlayerView view, List<Squad> army)
     {
@@ -42,18 +51,29 @@ internal sealed partial class SmokeTest
         Says("Experience: 50 for your lord. One squad was not on the field and learns nothing.", new() { [lord] = 50 }, troops[0]);
         Says(string.Empty, new() { [lord] = 0, [troops[0]] = 0 });
 
+        // The card of a squad that only waited. No explanation has longer lines than this.
+        BattleResolved without = BattleWith(new() { [lord] = 50 }, troops[0]);
+        string card = LearningText.About(view, without, without.Left[^1]);
+        Check(card.StartsWith("\nLearned nothing off the field, ", StringComparison.Ordinal) && card.EndsWith($" more until level {army.Single(squad => squad.Id == troops[0]).Level + 1}", StringComparison.Ordinal) && card.Length <= 60, $"a card says who was not on the field, not \"{card}\"");
+        Check(LearningText.About(view, BattleWith(new() { [lord] = 50, [gone[0]] = 0 }), new SquadLeft(gone[0], Level: 1, Figures: 0, Health: 0, Mana: 0)).Length == 0, "and nothing about the fallen");
+
         void Says(string expected, Dictionary<int, int> learned, params int[] waiting)
+        {
+            BattleResolved battle = BattleWith(learned, waiting);
+            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. battle.Left.Select(squad => new Fighter(squad, _ => default))]));
+            Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
+        }
+
+        BattleResolved BattleWith(Dictionary<int, int> learned, params int[] waiting)
         {
             SquadLeft[] left = [.. learned.Keys.Concat(waiting).Select(squad => new SquadLeft(squad, Level: 1, Figures: squad < 0 ? 0 : 1, Health: squad < 0 ? 0 : 1, Mana: 0))];
             ArmyForce any = new(Strength: 1, Squads: 1, Figures: 1);
-            BattleResolved battle = new(view.Viewer, Player.Nobody, new GridPoint(0, 0), BattleOutcome.AttackerWins, AttackerExperience: 1, DefenderExperience: 0, Loot: 0, left)
+            return new(view.Viewer, Player.Nobody, new GridPoint(0, 0), BattleOutcome.AttackerWins, AttackerExperience: 1, DefenderExperience: 0, Loot: 0, left)
             {
                 Attacking = any,
                 Defending = any,
                 Learned = learned,
             };
-            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. left.Select(squad => new Fighter(squad, _ => default))]));
-            Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
         }
     }
 }

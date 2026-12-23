@@ -65,7 +65,7 @@ internal static class LearningText
         }
 
         string next = $"{Combat.ExperienceFor(view.Content.Rules, squad.Level + 1) - squad.Experience} more until level {squad.Level + 1}";
-        return !battle.Learned.TryGetValue(squad.Id, out int learned) ? $"\nWas not on the field and learned nothing, {next}"
+        return !battle.Learned.TryGetValue(squad.Id, out int learned) ? $"\nLearned nothing off the field, {next}"
             : learned == 0 ? string.Empty
             : $"\nLearned {learned} experience, {next}";
     }

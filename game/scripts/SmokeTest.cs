@@ -635,6 +635,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckWhatTheyLearned(sharing);
+        await ReadWhatACardSays(string.Empty);
         CheckIsInSight(target, "the place of the battle");
         CheckItCoversNothing();
         await Press(Key.Space);
@@ -2206,6 +2207,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
         await Photograph("large-result");
         CheckItCoversNothing();
+        await ReadWhatACardSays("large-");
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>
