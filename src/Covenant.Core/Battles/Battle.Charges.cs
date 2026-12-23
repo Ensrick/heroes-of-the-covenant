@@ -12,6 +12,9 @@ public sealed partial class Battle
     /// <summary>From this far away a guarding squad sees a charge coming.</summary>
     private const int ChargeWarning = 9 * BattlePoint.Tile;
 
+    /// <summary>Riders whose way leads past the middle of a squad this closely meet it. Two squads next to each other stand farther apart.</summary>
+    private const int MeetingWidth = 5 * BattlePoint.Tile / 2;
+
     /// <summary>Momentum of a rider as a share of a full charge, in basis points. Zero for everyone on foot.</summary>
     public int MomentumShare(BattleFigure figure) =>
         _squadOfFigure[figure.Id].Unit.Charge is { } charge ? FixedMath.MulDiv(figure.Momentum, FixedMath.Whole, charge.RunUp) : 0;
@@ -28,11 +31,18 @@ public sealed partial class Battle
                 && IsAhead(rider, rider.Position, centre)));
     }
 
-    /// <summary>Whether most of a squad go straight towards another one.</summary>
+    /// <summary>Whether most of a squad would ride into another one if they went straight on, and not only past it.</summary>
     internal static bool IsComingFor(BattleSquad riders, BattleSquad squad)
     {
         BattlePoint centre = squad.Centre;
-        return riders.FigureList.Count(rider => rider.IsAlive && IsAhead(rider, rider.Position, centre)) * 2 > riders.FigureList.Count(rider => rider.IsAlive);
+        return riders.FigureList.Count(rider => rider.IsAlive && WouldMeet(rider)) * 2 > riders.FigureList.Count(rider => rider.IsAlive);
+
+        bool WouldMeet(BattleFigure rider)
+        {
+            long across = ((centre.X - rider.Position.X) * (long)rider.Heading.Y) - ((centre.Y - rider.Position.Y) * (long)rider.Heading.X);
+            long step = FixedMath.Sqrt(((long)rider.Heading.X * rider.Heading.X) + ((long)rider.Heading.Y * rider.Heading.Y));
+            return IsAhead(rider, rider.Position, centre) && Math.Abs(across) <= MeetingWidth * step;
+        }
     }
 
     /// <summary>A spearman who has kept his place for a moment and is not busy with anyone else.</summary>

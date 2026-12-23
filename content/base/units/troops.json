@@ -68,7 +68,7 @@
     "name": "Heavy Infantry",
     "role": "infantry",
     "building": "base:heavy-armoury",
-    "price": 320,
+    "price": 315,
     "needs": { "food": 4, "drink": 4, "armaments": 11 },
     "figures": 4,
     "health": 4050,
