@@ -276,20 +276,20 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-9,297 battles:
+8,396 battles:
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
 |---|---|---|---|---|---|
-| a victory | 8,196 | 98.3% | 1.7% | 81%, 79% | 7.7, 7.6 |
-| probably a victory | 186 | 63% | 37% | 31%, 28% | 3.9, 3.5 |
-| it can go either way | 147 | 47% | 53% | 20%, 20% | 3.2, 3.2 |
-| probably a defeat | 144 | 18% | 82% | 13%, 19% | 1.9, 2.6 |
-| a defeat | 624 | 1.0% | 99.0% | 31%, 32% | 2.9, 2.9 |
+| a victory | 7,547 | 99.0% | 1.0% | 85%, 83% | 8.5, 8.4 |
+| probably a victory | 145 | 72% | 28% | 34%, 32% | 5.3, 4.8 |
+| it can go either way | 158 | 46% | 54% | 19%, 20% | 3.3, 3.4 |
+| probably a defeat | 105 | 20% | 80% | 17%, 18% | 2.2, 2.4 |
+| a defeat | 441 | 1.6% | 98.4% | 25%, 25% | 2.9, 2.9 |
 
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 12% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
+  player saw them: 8% of the victories that they expect there are lost, and 0.2% of all others. The game says of such a
   place that its guards are probably stronger now, and an army stops when it sees that they are.
-- The lord falls in 0.7% of the battles that they expect to win, and in less than 0.2% without those guards.
+- The lord falls in 0.4% of the battles that they expect to win, and in 0.1% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says much less. It did not count mana and artifacts then. Two
@@ -297,17 +297,17 @@ swords meant defenders with 66 to 110% of the strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|
-| up to 66% | 99.5 to 100% | 73 to 95% |
-| 66 to 80% | 97% | 63% |
-| 80 to 95% | 79% | 50% |
-| 95 to 110% | 55% | 38% |
-| 110 to 150% | 24% | 35% |
-| more | 3% | 38% |
+| up to 66% | 99.4 to 100% | 75 to 96% |
+| 66 to 80% | 98% | 64% |
+| 80 to 95% | 89% | 51% |
+| 95 to 110% | 66% | 39% |
+| 110 to 150% | 20% | 28% |
+| more | 5% | 36% |
 
-It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an
-army on turn 40 knows of 31 places with somebody to fight, and all of them take 6.1 seconds on one thread. The game uses
-up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 7
-thousandths of a second. On the first turn there are 10 places, and 0.5 seconds.
+It takes a thirtieth of a second for each place on the first turn and a sixth on turn 40. In a world of 16 players an
+army on turn 40 knows of 31 places with somebody to fight, and all of them take 5.1 seconds on one thread. The game uses
+up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
+thousandths of a second. On the first turn there are 10 places, and 0.3 seconds.
 
 ## What a retreat saves
 
@@ -404,20 +404,23 @@ every game, but not in the first turns. It does in 95 to 100 of 100, around turn
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), 200 games for each row
-of the first report and 100 for each of the second say:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays) and armies
+[keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
+of the second say:
 
-- Between equals, Order wins 208 of 400 games and Chaos 155, and 37 are still open on turn 60. In the rows in which the
-  villages of one side pay nothing, which both have in turn, Order wins 386 of 800 and Chaos 325. So Order is a little
-  stronger. Half of the games between equals end by turn 38 on First Steps and by turn 40 in random worlds.
+- Between equals, Order wins 213 of 400 games and Chaos 151, and 36 are still open on turn 60. Most of the difference is
+  on First Steps, 113 to 70. In random worlds it is 100 to 81. In the rows in which the villages of one side pay
+  nothing, which both have in turn, Order wins 403 of 800 and Chaos 324. So Order is a little stronger. Half of the
+  games between equals end by turn 35, on First Steps and in random worlds.
 - The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
-- A player with the income of the easy level wins 20 of 100 and loses 64, with that of the hard level 76 and 18, and with
+- A player with the income of the easy level wins 17 of 100 and loses 66, with that of the hard level 73 and 21, and with
   all artifacts 85 and 13.
-- Whoever builds nothing new wins 44 and loses 48. Hardly any single district is missed, but whoever leaves out the
-  warriors' guild wins 60 and loses 35.
-- Whoever begins with two buildings that belong together, and stays with them, wins 58 to 69 and loses 26 to 35,
-  whichever they are.
-- The last two points do not come from the guards. They were about the same before.
+- Whoever builds nothing new wins 36 and loses 55. No single district is a waste of gold: without the warriors' guild a
+  player wins 50 and loses 43. The mages' guild is missed the most, 34 and 55.
+- Whoever begins with two buildings that belong together, and stays with them, wins 53 to 68 and loses 25 to 44. The
+  barracks help the least and the stables the most.
+- Before armies kept their line and 15 prices changed, it was 44 and 48 without new buildings, and 60 and 35 without the
+  warriors' guild. A hundred games are right to about 5 of 100, so a part of that can be chance.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -478,7 +481,8 @@ alone often makes such a difference in a hundred games.
 "Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
 in a game and free 0.56 captives, about one in two games. These games do not end sooner or later than without captives:
 the middle of them ends on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes easily.
-A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game.
+A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game. Since
+guards grow, both together clear 1.7 such lairs and free 0.36 captives, and without captives it is 44 and 47 of 100.
 
 On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
 first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
@@ -527,6 +531,10 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
   per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
 - Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
+- Both halves of the table were measured before armies [kept their line](battles.md#how-the-computer-leads-squads) and
+  before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
+  Steps and finds 3.3, 1.7, 1.7 and 1.4 matches. In random worlds it is worth 1,538, 2,251, 2,447 and 2,627 and finds
+  3.0, 2.3, 3.2 and 3.1. After turn 40, 142 of 400 games still go on.
 
 ## The computer player
 
