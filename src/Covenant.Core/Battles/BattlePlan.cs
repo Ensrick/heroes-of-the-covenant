@@ -13,8 +13,9 @@ namespace Covenant.Core.Battles;
 /// <param name="Whim">By how much a captain likes or dislikes any single enemy squad at most, for no reason at all.</param>
 /// <param name="Stay">How much more it counts to go on with somebody than to begin with somebody else.</param>
 /// <param name="Busy">The same for whoever fights hand to hand already.</param>
+/// <param name="Aside">How far to one side of the enemy the whole line may go.</param>
 public sealed record BattlePlan(
-    string Name, int Soft = FixedMath.Whole, int Together = 11_000, int Risk = FixedMath.Whole, int Patience = 4_000, int Whim = 1_000, int Stay = 15_000, int Busy = 20_000)
+    string Name, int Soft = FixedMath.Whole, int Together = 11_000, int Risk = FixedMath.Whole, int Patience = 4_000, int Whim = 1_000, int Stay = 15_000, int Busy = 20_000, int Aside = 5_000, int Eager = 0, int Strict = 1, int Loyal = 1)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =

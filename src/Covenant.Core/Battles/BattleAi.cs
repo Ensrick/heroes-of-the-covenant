@@ -66,8 +66,13 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
         long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
         BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && IsFighting(squad))];
-        BattleTargets? targets = choice is null ? new(battle, side, plan, ours) : null;
-        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true);
+        Rng dice = battle.DiceOfCaptain(side);
+        int drawn = dice.Next(BattlePlan.All.Count);
+        BattlePlan own = plan ?? BattlePlan.All[drawn];
+        int aside = dice.Between(-1, 1) * own.Aside;
+        bool isEager = dice.Chance(own.Eager);
+        BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, targets is not null && isEager);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))

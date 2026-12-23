@@ -45,7 +45,9 @@ internal sealed class BattleLine
 
     /// <param name="line">All of the side who go on fighting.</param>
     /// <param name="teases">Whether an enemy rides around before them without coming to fight. Nobody gives up the line for that.</param>
-    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases)
+    /// <param name="aside">How far beside the enemy they go, to have more squads on one wing than the enemy.</param>
+    /// <param name="isEager">Whether defenders go to meet the enemy at once.</param>
+    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int aside, bool isEager)
     {
         _line = line;
         BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
@@ -59,8 +61,8 @@ internal sealed class BattleLine
 
         BattleSquad first = line.MinBy(WayToEnemy)!;
         BattleSquad met = ClosestTo(first);
-        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y);
-        _letsThemCome = side == Battle.Defender && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
+        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y + aside);
+        _letsThemCome = side == Battle.Defender && !isEager && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
         _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
         _isApart = IsFarAhead(first);
