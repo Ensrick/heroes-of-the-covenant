@@ -887,35 +887,38 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
 first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
-even in the worst battle that captains play ahead 70% of the army is left. One to seven cost more, and at most two would
+even in the worst battle that captains play ahead 70% of the army is left. One to ten cost more, and at most two would
 be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 27% | 46% | 43%, 99% | 74%, 68% |
-| Order, medieval humans | 25% | 44% | 44%, 98% | 72%, 78% |
-| Air, Celtic dwarves | 26% | 45% | 48%, 98% | 78%, 75% |
-| Death, medieval elves | 20% | 43% | 33%, 100% | 67%, 84% |
-| Earth, Norse humans | 22% | 44% | 37%, 100% | 70%, 78% |
+| Chaos, Norse humans | 24% | 41% | 52%, 98% | 77%, 64% |
+| Order, medieval humans | 23% | 39% | 46%, 100% | 77%, 63% |
+| Air, Celtic dwarves | 23% | 40% | 45%, 100% | 79%, 61% |
+| Death, medieval elves | 18% | 38% | 38%, 100% | 76%, 64% |
+| Earth, Norse humans | 19% | 39% | 42%, 100% | 77%, 61% |
 
-So nobody is stuck, and no people suffers much more than the others. Before, the temple cost captains 13 to 16% and the
-careless 21 to 23%.
+So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
+captains 13 to 16% and the careless 21 to 23%.
 
-Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns, 300 games in random worlds
-each. This is how strong all of their armies are, and the one of the computer player beside them:
+Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 200
+games in random worlds for each way to lead. This is how strong all of their armies are, and those of the computer player
+beside them:
 
-| | turn 5, before and now | turn 10 | turn 20 |
-|---|---|---|---|
-| captains lead | 1395, 1356 | 1842, 1827 | 2611, 2334 |
-| nobody takes care | 1203, 1079 | 1658, 1478 | 1987, 1786 |
-| the computer player | 1478, 1441 | 2075, 2052 | 2689, 2702 |
+| | turn 5 | turn 10 | turn 20 | the lord fell |
+|---|---|---|---|---|
+| captains lead | 1388 | 1827 | 2098 | 31% |
+| nobody takes care | 1077 | 1430 | 1390 | 49% |
+| the computer player | 1516 | 2166 | 2716 | 7% |
 
-- Both tables are from before captains [chose whom they fight](#captains-who-choose), with the prices of that time.
-- Without care an army is a fifth smaller now after five turns instead of a seventh, and it stays behind.
-- Computer players grow as they did. But in 9 of 100 worlds one of two had not taken its own temple by turn 25, instead
-  of in 3. It takes whatever is closest first, and comes back late.
-- None of these places ever ended the lord of the beginner. The rival did, on average on turn 16. If captains lead, that
-  happened in 26% of the games in random worlds, and before in 17%.
+- Without care an army is a fifth smaller after five turns, and a third by turn 20.
+- In an earlier run nearly every lord who fell did so in a battle with the rival, on average on turn 16, and none of the
+  places around the start ever ended one.
+- Computer players take their own temple by turn 25 in 97 of 100 games. When the guards had just grown stronger it was 91,
+  before captains [chose whom they fight](#captains-who-choose).
+- Before the guards grew stronger, the armies of somebody with captains were worth 2611 on turn 20, and their lord fell in
+  17% of the games. Computer players had as much as now. So the normal level has become harder for beginners, which
+  [whole games](#a-beginner-on-every-level) show too.
 
 ## Critical hits
 
@@ -1357,9 +1360,19 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 197, 105, 98 | 230, 92, 78 | 28 |
-| Normal | 33, 353, 14 | 43, 349, 8 | 20 |
-| Hard | 11, 388, 1 | 17, 379, 4 | 17 |
+| Easy | 272, 46, 82 | 288, 47, 65 | 28 |
+| Normal | 44, 337, 19 | 62, 309, 29 | 20 |
+| Hard | 17, 379, 4 | 24, 371, 5 | 18 |
+
+This is with armies [without a largest size](world.md), experience for
+[whoever was there](battles.md#who-learns-from-a-battle) and mercenaries who can be hired on the road. Together they
+help a beginner on the easy level a lot. Before them the same 400 worlds gave:
+
+| Level | careful: won, lost, open | bold: won, lost, open |
+|---|---|---|
+| Easy | 197, 105, 98 | 230, 92, 78 |
+| Normal | 33, 353, 14 | 43, 349, 8 |
+| Hard | 11, 388, 1 | 17, 379, 4 |
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
@@ -1372,7 +1385,7 @@ Right before the guards of the [first fights](#first-fights), [critical hits](#c
 
 All of these together made the game harder for beginners. With 40% the careful one won only 127 games on the easy level
 now and lost 202, and the bold one 151 and 183. With 25% they lose 58 and 51. So places pay a rival 30% there, and the
-careful one loses a quarter of the games again. On the normal level the careful one wins only 33 games instead of 71,
+careful one lost a quarter of the games again. On the normal level the careful one won only 33 games instead of 71,
 and the bold one 43 instead of 91. That is where somebody has to play better than these rules do.
 
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
