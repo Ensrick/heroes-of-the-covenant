@@ -10,7 +10,8 @@ namespace Covenant.Cli;
 /// Finds out how soon a battle begins on the fields that armies of different sizes get, and whether the field itself helps one
 /// side, or one kind of army, more than another.
 /// </summary>
-internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> troops)
+/// <param name="gap">See <see cref="Arena.Gap"/>. With another one than usual one can find out what the distance does.</param>
+internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> troops, int gap)
 {
     /// <summary>What a squad costs on average, for an army of so many squads.</summary>
     private const int UsualPrice = 190;
@@ -22,7 +23,7 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
 
     /// <param name="Shot">Tick of the first shot, or null without any.</param>
     /// <param name="Blow">Tick of the first blow or collision, whether it landed or not. Null without any.</param>
-    private readonly record struct Course(int? Shot, int? Blow, int End, bool HasAttackerWon);
+    private readonly record struct Course(int? Shot, int? Blow, int End, BattleOutcome Outcome);
 
     public void Print(int battles, IReadOnlyList<int> sizes)
     {
@@ -35,10 +36,10 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
     /// <summary>The same army meets itself, so only the field and the dice decide.</summary>
     private void PrintBeginnings(int battles, IReadOnlyList<int> sizes)
     {
-        Console.WriteLine($"How battles begin between two equal armies drawn by lot, from {battles} battles for each row. Seconds at normal speed: the first shot, the first blow or");
-        Console.WriteLine("collision in the middle and in nine battles of ten, and the end. Then how often the attacker wins, in percent.");
-        Console.WriteLine($"{"squads",8}{"field",9}{"shot",8}{"blow",8}{"latest",8}{"end",7}{"attacker",10}");
-        foreach (int size in sizes)
+        Console.WriteLine($"How battles begin between two equal armies drawn by lot, {gap / 1000.0} tiles apart, from {battles} battles for each row. Seconds at normal speed: the first");
+        Console.WriteLine("shot, the first blow or collision in the middle and in nine battles of ten, and the end. Then how often the attacker wins and how often nobody does, in percent.");
+        Console.WriteLine($"{"squads",8}{"",10}{"field",9}{"shot",8}{"blow",8}{"latest",8}{"end",7}{"attacker",10}{"nobody",8}");
+        foreach ((int size, FieldLayout layout) in sizes.SelectMany(size => Enum.GetValues<FieldLayout>().Select(layout => (size, layout))))
         {
             Course[] courses = new Course[battles];
             Battle last = null!;
@@ -46,16 +47,20 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
             {
                 Rng rng = Rng.ForPurpose(1, "fields", (size * 100_000) + number);
                 SquadSetup[] army = [.. Duels.Setups([.. Enumerable.Range(0, size).Select(_ => troops[rng.Next(troops.Count)])])];
-                Battle battle = new Encounter(content.Rules, army, army).Begin(seed: 3, number);
+
+                // The same dice as an encounter with this seed.
+                Arena arena = ArenaFactory.Create(Rng.ForPurpose(3, "arena", number), size, layout, gap);
+                Battle battle = new(content.Rules, arena, army, army, Rng.ForPurpose(3, "battle", number));
                 courses[number] = Play(battle);
                 last = battle;
             });
-            int decided = courses.Count(course => course.HasAttackerWon) * 100 / battles;
-            Console.WriteLine($"{size,8}{$"{last.Arena.Width}x{last.Arena.Height}",9}{Usual(courses.Select(course => course.Shot), 50),8:F1}{Usual(courses.Select(course => course.Blow), 50),8:F1}"
-                + $"{Usual(courses.Select(course => course.Blow), 90),8:F1}{courses.Average(course => (double)course.End / Battle.TicksPerSecond),7:F0}{decided,9}%");
+            Console.WriteLine($"{size,8}{layout.ToString().ToLowerInvariant(),10}{$"{last.Arena.Width}x{last.Arena.Height}",9}{Usual(courses.Select(course => course.Shot), 50),8:F1}{Usual(courses.Select(course => course.Blow), 50),8:F1}"
+                + $"{Usual(courses.Select(course => course.Blow), 90),8:F1}{courses.Average(course => (double)course.End / Battle.TicksPerSecond),7:F0}{Share(courses, BattleOutcome.AttackerWins),9}%{Share(courses, BattleOutcome.Stalemate),7}%");
         }
 
         Console.WriteLine();
+
+        static int Share(Course[] courses, BattleOutcome outcome) => courses.Count(course => course.Outcome == outcome) * 100 / courses.Length;
     }
 
     /// <summary>Armies of one kind against armies of everything, at the same price. Whoever wins by far less or far more than before got it from the field.</summary>
@@ -75,9 +80,10 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
         ];
         Console.WriteLine($"Armies of one kind against others drawn by lot from all troops at the same price, about {UsualSquads} squads, from {battles} battles for each number, half of them as the attacker.");
         Console.WriteLine("Average margin in percent of health. Positive: that kind of army wins.");
+        Console.WriteLine($"{"",-26}{"sides",7}{"corners",9}");
         foreach ((string name, UnitDef[][] kinds) in armies)
         {
-            Console.WriteLine($"{name,-26}{MarginOf(kinds, battles) / 100.0,7:F1}");
+            Console.WriteLine($"{name,-26}{MarginOf(kinds, battles, FieldLayout.Sides) / 100.0,7:F1}{MarginOf(kinds, battles, FieldLayout.Corners) / 100.0,9:F1}");
         }
 
         Console.WriteLine();
@@ -85,7 +91,7 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
         UnitDef[] Of(UnitRole role) => [.. troops.Where(unit => unit.Role == role)];
     }
 
-    private double MarginOf(UnitDef[][] kinds, int battles)
+    private double MarginOf(UnitDef[][] kinds, int battles, FieldLayout layout)
     {
         int[] margins = new int[battles / 2];
         Parallel.For(0, margins.Length, Threads, number =>
@@ -93,7 +99,8 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
             Rng rng = Rng.ForPurpose(2, "kinds", number);
             const int Gold = UsualSquads * UsualPrice;
             UnitDef[] ours = [.. kinds.SelectMany(kind => DrawWorth(kind, Gold / kinds.Length, rng))];
-            margins[number] = Duels.Play(content.Rules, ours, DrawWorth(troops, ours.Sum(unit => unit.Price), rng), 2, seed: 100 + (ulong)number).Margin;
+            UnitDef[] theirs = DrawWorth(troops, ours.Sum(unit => unit.Price), rng);
+            margins[number] = Duels.Play(content.Rules, Duels.Setups(ours), Duels.Setups(theirs), 2, seed: 100 + (ulong)number, layout, gap).Margin;
         });
         return margins.Average();
     }
@@ -107,7 +114,7 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
             shot ??= happened is ShotFired ? battle.Tick : null;
             blow ??= happened is FigureHit { Kind: not (HitKind.Shot or HitKind.Spell) } or BlowMissed or FigureAvoided { Kind: not HitKind.Shot } ? battle.Tick : null;
         });
-        return new Course(shot, blow, battle.Tick, battle.Outcome == BattleOutcome.AttackerWins);
+        return new Course(shot, blow, battle.Tick, battle.Outcome);
     }
 
     /// <summary>What so many percent of them are at most, in seconds. Those that never happened count as the latest.</summary>

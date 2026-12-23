@@ -67,7 +67,8 @@ internal sealed class BattleLine
 
         BattleSquad first = line.MinBy(WayToEnemy)!;
         BattleSquad met = ClosestTo(first);
-        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y + aside);
+        BattlePoint goal = battle.Arena.Beside(met.Centre, side, ahead: 0, aside);
+        _way = (goal.X - first.Centre.X, goal.Y - first.Centre.Y);
         _letsThemCome = side == Battle.Defender && !goesToMeet && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
         _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);

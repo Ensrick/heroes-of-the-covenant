@@ -7,7 +7,8 @@ namespace Covenant.Core.Battles;
 /// Both sides of a battle before it begins. It never changes and knows nothing of the world around it, so it can be played as
 /// often as anybody likes, on any thread.
 /// </summary>
-public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders)
+/// <param name="layout">See <see cref="Layout"/>.</param>
+public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders, FieldLayout layout = FieldLayout.Sides)
 {
     /// <summary>How many battles captains play ahead before they say what they expect.</summary>
     public const int UsualForecast = 9;
@@ -16,9 +17,14 @@ public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attacke
 
     public IReadOnlyList<SquadSetup> Defenders { get; } = defenders;
 
-    /// <summary>The same seed and number always give the same battlefield and dice.</summary>
+    /// <summary>How the two armies stand. It depends on where they are in the world, and is no question of dice.</summary>
+    public FieldLayout Layout { get; } = layout;
+
+    /// <summary>The same seed and number always give the same battlefield and dice. The larger army decides how much room there is.</summary>
     public Battle Begin(ulong seed, int number) => new(
-        rules, ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number)), Attackers, Defenders, Rng.ForPurpose(seed, "battle", number));
+        rules,
+        ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number), Math.Max(Attackers.Count, Defenders.Count), Layout),
+        Attackers, Defenders, Rng.ForPurpose(seed, "battle", number));
 
     /// <summary>Plays the battle ahead a few times, with captains on both sides, and sums up what that means for one of them.</summary>
     /// <param name="lord">Id of the squad that is the lord of that side. Null if none of them is.</param>
@@ -40,6 +46,7 @@ public sealed class Encounter(GameRules rules, IReadOnlyList<SquadSetup> attacke
     public ulong Hash()
     {
         StateHash hash = new();
+        hash.Add((long)Layout);
         foreach (IReadOnlyList<SquadSetup> side in (IReadOnlyList<SquadSetup>[])[Attackers, Defenders])
         {
             hash.Add(side.Count);

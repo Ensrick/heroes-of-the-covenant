@@ -58,7 +58,7 @@ public sealed partial class Battle
         _rng = rng;
         _seed = rng.Save().State;
         Arena = arena;
-        _fieldsToEdges = [EdgeField(0), EdgeField(arena.Width - 1)];
+        _fieldsToEdges = [arena.DistancesTo(arena.EdgeOf(Attacker)), arena.DistancesTo(arena.EdgeOf(Defender))];
         Deploy(Attacker, attackers);
         Deploy(Defender, defenders);
         _stands = new bool[_figures.Count];
@@ -307,51 +307,24 @@ public sealed partial class Battle
         return hash.Value;
     }
 
-    /// <summary>
-    /// Archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
-    /// wings.
-    /// </summary>
+    /// <summary>Everybody starts in the <see cref="Formation"/> of their side.</summary>
     private void Deploy(int side, IReadOnlyList<SquadSetup> setups)
     {
-        const int RowHeight = 4;
-        const int ColumnWidth = 3;
-        int inward = side == Attacker ? 1 : -1;
-        int perColumn = Math.Max(1, (Arena.Height - 2) / RowHeight);
-        int[][] columns = [.. Enumerable.Range(0, setups.Count)
-            .GroupBy(number => setups[number].Unit.Role == UnitRole.Missile)
-            .OrderBy(line => line.Key)
-            .SelectMany(line => line.Chunk(perColumn))];
-
-        // An army with a garrison beside it needs more room behind the first line.
-        int depth = Math.Max(6, (columns.Length - 1) * ColumnWidth);
-        int front = side == Attacker ? depth : Arena.Width - 1 - depth;
-        GridPoint[] places = new GridPoint[setups.Count];
-        for (int column = 0; column < columns.Length; column++)
-        {
-            int count = columns[column].Length;
-            int x = Math.Clamp(front - (inward * column * ColumnWidth), 1, Arena.Width - 2);
-            int top = (Arena.Height - ((count - 1) * RowHeight)) / 2;
-            IEnumerable<int> fromTheMiddle = Enumerable.Range(0, count).OrderBy(row => Math.Abs((2 * row) - count + 1));
-            foreach ((int number, int row) in columns[column].OrderBy(number => setups[number].Unit.Speed).Zip(fromTheMiddle))
-            {
-                places[number] = new GridPoint(x, top + (row * RowHeight));
-            }
-        }
-
+        BattlePoint[] places = Formation.PlacesOf(Arena, side, [.. setups.Select(setup => setup.Unit)]);
         for (int number = 0; number < setups.Count; number++)
         {
-            AddSquad(side, setups[number], BattlePoint.CentreOf(places[number]), inward);
+            AddSquad(side, setups[number], places[number]);
         }
     }
 
-    private void AddSquad(int side, SquadSetup setup, BattlePoint centre, int inward)
+    private void AddSquad(int side, SquadSetup setup, BattlePoint centre)
     {
         UnitDef unit = setup.Unit;
         BattleSquad squad = new(_squads.Count, side, setup, _rules);
         _squads.Add(squad);
         for (int slot = 0; slot < setup.FigureHealth.Count; slot++)
         {
-            BattlePoint place = Arena.Clamp(FormationPlace(centre, slot, setup.FigureHealth.Count, unit.Radius, inward));
+            BattlePoint place = Arena.Clamp(PlaceInSquad(centre, side, slot, setup.FigureHealth.Count, unit.Radius));
             place = Arena.IsOpen(place) ? place : BattlePoint.CentreOf(Arena.NearestOpen(place.Cell));
             int health = Math.Clamp(setup.FigureHealth[slot], 1, squad.MaximumHealth);
             BattleFigure figure = new(_figures.Count, slot, health, unit.Ranged?.Shots ?? 0, place);
@@ -362,20 +335,15 @@ public sealed partial class Battle
     }
 
     /// <summary>Two ranks, the front one nearer the enemy.</summary>
-    private static BattlePoint FormationPlace(BattlePoint centre, int slot, int count, int radius, int inward)
+    private BattlePoint PlaceInSquad(BattlePoint centre, int side, int slot, int count, int radius)
     {
         int spacing = Math.Max(FormationSpacing, radius * 2);
         int perRank = (count + 1) / 2;
         int rank = slot / perRank;
         int inRank = rank == 0 ? perRank : count - perRank;
         int file = slot % perRank;
-        return new BattlePoint(
-            centre.X - (inward * rank * spacing),
-            centre.Y + (((2 * file) - (inRank - 1)) * spacing / 2));
+        return Arena.Beside(centre, side, -rank * spacing, ((2 * file) - (inRank - 1)) * spacing / 2);
     }
-
-    private int[] EdgeField(int column) =>
-        Arena.DistancesTo(Enumerable.Range(0, Arena.Height).Select(y => new GridPoint(column, y)));
 
     private void Act(BattleSquad squad, int quarry, BattlePoint[] before, BattlePoint[] after)
     {

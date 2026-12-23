@@ -50,7 +50,8 @@ const string Usage = """
                                                  is closest ("against"), what riders are worth who ride in circles before them
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
     covenant fields [battles] [squads] ...       Report how soon battles begin on the fields that armies of so many squads get,
-                                                 and whether the field helps the attacker or one kind of army.
+                                                 and whether the field helps the attacker or one kind of army. "gap=16" lets them
+                                                 start 16 tiles apart.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -408,7 +409,9 @@ static int Scale(string[] options)
 static int LookAtFields(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new FieldReport(content, [.. StandardTroops(content)])
-        .Print(options.Length > 0 ? int.Parse(options[0]) : 400, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [1, 2, 3, 5, 8, 12, 20, 40]);
+    string[] gaps = [.. options.Where(option => option.StartsWith("gap=", StringComparison.Ordinal))];
+    int[] numbers = [.. options.Except(gaps).Select(int.Parse)];
+    new FieldReport(content, [.. StandardTroops(content)], gaps.Length > 0 ? int.Parse(gaps[0]["gap=".Length..]) * BattlePoint.Tile : Formation.UsualGap)
+        .Print(numbers.Length > 0 ? numbers[0] : 400, numbers.Length > 1 ? numbers[1..] : [1, 2, 3, 5, 8, 12, 20, 40]);
     return 0;
 }

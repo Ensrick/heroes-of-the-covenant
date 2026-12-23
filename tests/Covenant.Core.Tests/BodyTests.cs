@@ -131,7 +131,7 @@ public class BodyTests
         int inside = 0;
         for (int seed = 1; seed <= 5; seed++)
         {
-            Battle battle = new(BattleTests.Rules, isInGap ? new Arena(40, 26, rocks) : BattleTests.Open(), BattleTests.Setups(crowd), BattleTests.Setups(crowd), new Rng((ulong)seed));
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(isInGap ? rocks : []), BattleTests.Setups(crowd), BattleTests.Setups(crowd), new Rng((ulong)seed));
             BattleAi attacker = new(Battle.Attacker);
             BattleAi defender = new(Battle.Defender);
             while (!battle.IsOver)

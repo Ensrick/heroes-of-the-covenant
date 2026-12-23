@@ -16,7 +16,19 @@ public partial class CampaignView
         Army? army = defender == Player.Nobody ? null : ArmyAt(target);
         IReadOnlyCollection<Squad> fleeing = army is not null && CanFlee(army) ? army.Squads : [];
         return new Encounter(
-            Content.Rules, Setups(attackers, attacker, _ => attacker != Player.Nobody), Setups(DefendersAt(target), defender, fleeing.Contains));
+            Content.Rules, Setups(attackers, attacker, _ => attacker != Player.Nobody), Setups(DefendersAt(target), defender, fleeing.Contains), LayoutAt(target, attackers));
+    }
+
+    /// <summary>
+    /// The map shows two armies that are one diagonal step apart straight above each other, or side by side. Those above each other
+    /// fight from corner to corner, and everybody else from side to side. So a battle looks like the map did just before it.
+    /// </summary>
+    private FieldLayout LayoutAt(GridPoint target, IReadOnlyCollection<Squad> attackers)
+    {
+        // An army that has yet to march there may come from anywhere. It is told what most ways would bring.
+        int first = attackers.Count > 0 ? attackers.First().Id : -1;
+        Army? army = State.Armies.Find(army => army.Squads.Exists(squad => squad.Id == first));
+        return army is not null && Map.Grid.Delta(army.Position, target) is { X: 1, Y: 1 } or { X: -1, Y: -1 } ? FieldLayout.Corners : FieldLayout.Sides;
     }
 
     /// <summary>Whether a beaten army would find a way out of its tile. Whoever attacks it takes no way away that it could use.</summary>

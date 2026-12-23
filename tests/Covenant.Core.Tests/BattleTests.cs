@@ -144,7 +144,7 @@ public class BattleTests
     public void A_move_order_to_unreachable_ground_goes_as_near_as_possible()
     {
         List<GridPoint> ring = [.. Torus.Directions.Select(direction => new GridPoint(20 + direction.X, 13 + direction.Y))];
-        Battle battle = new(Rules, new Arena(40, 26, ring), Setups([Troopers]), Setups([Ogre]), new Rng(1));
+        Battle battle = new(Rules, Open(ring), Setups([Troopers]), Setups([Ogre]), new Rng(1));
         Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(BattlePoint.CentreOf(new GridPoint(20, 13))))));
         for (int tick = 0; tick < 12 * Battle.TicksPerSecond && battle.Squads[0].Order.Kind == OrderKind.Move; tick++)
         {
@@ -159,13 +159,15 @@ public class BattleTests
     [Fact]
     public void Nobody_is_left_behind_on_rocky_ground()
     {
+        // It stands in the way, but nobody dies of it.
+        UnitDef harmless = Ogre with { Melee = Ogre.Melee with { Attack = 0 } };
         for (int seed = 0; seed < 300; seed++)
         {
             Rng rng = new((ulong)seed);
-            Arena arena = ArenaFactory.Create(rng);
-            Battle battle = new(Rules, arena, Setups([Troopers, Troopers, Troopers]), Setups([Ogre]), rng);
+            Arena arena = ArenaFactory.Create(rng, 10, seed % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners);
+            Battle battle = new(Rules, arena, Setups([Troopers, Troopers, Troopers]), Setups([harmless]), rng);
             battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.Hold));
-            GridPoint cell = arena.NearestReachable(battle.Figures[0].Position.Cell, new GridPoint(rng.Between(10, 24), rng.Next(26)));
+            GridPoint cell = arena.NearestReachable(battle.Figures[0].Position.Cell, new GridPoint(rng.Between(8, 24), rng.Next(arena.Height)));
             BattlePoint goal = BattlePoint.CentreOf(cell);
             for (int squad = 0; squad < 3; squad++)
             {
@@ -190,7 +192,7 @@ public class BattleTests
     [Fact]
     public void A_move_ends_even_when_rounding_leads_into_a_rock()
     {
-        Battle battle = new(Rules, new Arena(40, 26, [new GridPoint(10, 5)]), Setups([Ogre with { Speed = 2000 }]), Setups([Troopers]), new Rng(1));
+        Battle battle = new(Rules, Open([new GridPoint(10, 5)]), Setups([Ogre with { Speed = 2000 }]), Setups([Troopers]), new Rng(1));
         foreach (BattlePoint goal in (BattlePoint[])[new(9100, 5000), new(11_900, 4990)])
         {
             battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.MoveTo(goal)));
@@ -220,9 +222,11 @@ public class BattleTests
                 4 => Riders,
                 _ => Goblins,
             })];
-            Battle battle = new(Rules, ArenaFactory.Create(rng), Setups(crowd), Setups([wall]), rng);
+            Arena arena = ArenaFactory.Create(rng, crowd.Count, seed % 4 < 2 ? FieldLayout.Sides : FieldLayout.Corners);
+            Battle battle = new(Rules, arena, Setups(crowd), Setups([wall]), rng);
             battle.Give(new BattleCommand(Battle.Defender, crowd.Count, SquadOrder.Hold));
-            BattlePoint goal = new(rng.Next(30_000), rng.Next(3) switch { 0 => 0, 1 => 25_999, _ => rng.Next(26_000) });
+            int bottom = arena.Height * BattlePoint.Tile;
+            BattlePoint goal = new(rng.Next(arena.Width * BattlePoint.Tile * 3 / 4), rng.Next(3) switch { 0 => 0, 1 => bottom - 1, _ => rng.Next(bottom) });
             OrderAll(SquadOrder.MoveTo(goal));
 
             // In every second battle some stay and give way to nobody, right where the others have to pass.
@@ -491,12 +495,13 @@ public class BattleTests
         $"test:{id}", id, UnitRole.Infantry, 100, figures, health, armour, new MeleeDef(attack, interval, 400),
         null, 2000, 350, 600, [], "X", Mass: 80);
 
-    internal static Arena Open() => new(40, 26);
+    /// <summary>Both sides start farther from each other than usual, so there is time for whatever they are told.</summary>
+    internal static Arena Open(IEnumerable<GridPoint>? rocks = null) => new(40, 26, rocks, gap: 27 * BattlePoint.Tile);
 
     private static Arena Ground(string name)
     {
         IEnumerable<GridPoint> column = Enumerable.Range(0, 26).Select(y => new GridPoint(20, y));
-        return new Arena(40, 26, name switch
+        return Open(name switch
         {
             // One open tile in a wall across the whole field.
             "bridge" => column.Where(cell => cell.Y != 13),
