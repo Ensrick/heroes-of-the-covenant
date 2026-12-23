@@ -305,11 +305,11 @@ one of its elements. This `races.json` lets Reedlings stand in for Elves in fait
 
 - **`types`** says what a single type has instead of the traits of its race. `figures` is their number in a squad, from
   1 to 8. Everything else counts in hundredths of a percent of the type, not of the traits: 13000 is 30% more than a
-  squad of the unit files has. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as much, so that
-  two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size` and `girth` can
-  be from half to twice as much. What you leave out is that of the traits. `adjective` begins the name of the troops,
-  and `people` is what the figures are called. The price stays the same, so `covenant prices marsh:reedfolk` tells how
-  close you are.
+  figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as
+  much, so that two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size`
+  and `girth` can be from half to twice as much. What you leave out is that of the traits. `adjective` begins the name
+  of the troops, and `people` is what the figures are called. The price stays the same, so `covenant prices
+  marsh:reedfolk` tells how close you are.
 - **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the
   same one twice for a pure faith. `word` comes before the name of the people, and `text` tells more about them. Both
   stand in the explanation of a squad, here "Pale Reedling" and for heavy infantry "Pale Great Reedling". `skin` and

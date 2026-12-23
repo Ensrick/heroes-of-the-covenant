@@ -109,8 +109,8 @@ needs.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
-**Built**: a pack can let a race stand in for another under certain elements. No race of the open set does. An example
-of a pack are Reedlings, a branch of the Elves, whose family these are. They are there under every faith with Water:
+**Built**: a pack can let a race stand in for another under certain elements. No race of the open set does. In this
+example a pack brings Reedlings, a branch of the Elves, who take their place under every faith with Water but one:
 
 | Elements of the faith | Races to choose from |
 |---|---|
@@ -124,7 +124,7 @@ of a pack are Reedlings, a branch of the Elves, whose family these are. They are
   Reedlings, and gets the Elves back with another element. A rival whose faith is left to luck has whoever is there under
   the faith that luck brings.
 - Ready-made factions and maps that name the other race of the two get the right one when a new game begins. A game that
-  runs already never changes its people, and neither do captives, mercenaries and the squads of captured towns.
+  runs already keeps its people as they are.
 - Captives and what merchants sell never come from a race that stands in for another. So a pack with such a race changes
   no dice for all others. Only a faith with both side by side has more peoples than before, and there the same seed can
   bring other ones.
