@@ -237,6 +237,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.skillHealing", rules.Opponent.SkillHealing, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillSight", rules.Opponent.SkillSight, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillLoot", rules.Opponent.SkillLoot, 0, 1000),
+        .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -276,6 +277,9 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, rules.ArmyMaximumSquads),
         .. InRange("rules", "travellers.tradeTurns", rules.Travellers.TradeTurns, 1, 1000),
         .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),
+        .. InRange("rules", "travellers.sets", rules.Travellers.Sets, 0, KitChecks.MostWares),
+        .. InRange("rules", "travellers.setPrice", rules.Travellers.SetPrice, 1, 100_000),
+        .. InRange("rules", "travellers.setTurns", rules.Travellers.SetTurns, 1, 1000),
         .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
@@ -492,6 +496,7 @@ internal static class ContentChecks
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
+        .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "room", building.Room, 0, content.Rules.ArmyMaximumSquads),
     ];
 

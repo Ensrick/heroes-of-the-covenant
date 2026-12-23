@@ -654,6 +654,7 @@ public sealed class TravellerTests : IDisposable
     {
         Assert.Equal((Player.Nobody, null, null, 0, null), (traveller.Host, traveller.Site, traveller.Goal, traveller.Until, traveller.Artifact));
         Assert.Empty(traveller.Squads);
+        Assert.Empty(traveller.Sets);
     }
 
     /// <summary>West belongs to the first player and East to the second, who both start there.</summary>

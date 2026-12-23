@@ -1296,9 +1296,10 @@ public partial class Main : Node
         _dialog.Ask(
             $"Travellers: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
-                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty),
+                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
+                + (AboutSmiths(place) is { Length: > 0 } smiths ? $" {smiths}." : string.Empty),
             Nothing,
-            [[.. mercenaries.Select(Hire)], wares],
+            [.. ((Choice[][])[[.. mercenaries.Select(Hire)], [.. wares], [.. SetsForSale(place)]]).Where(column => column.Length > 0)],
             ("Back", Nothing));
 
         Choice Hire(Squad squad)
@@ -1522,9 +1523,10 @@ public partial class Main : Node
         string[] offers =
         [
             can.Length > 0 ? $"You can {can} here" : string.Empty,
+            AboutSmiths(place),
             isHurt && _session.View.PlaceOf(place).Healing > 0 ? "Your wounded heal faster here" : string.Empty,
         ];
-        return string.Join(". ", offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
+        return string.Join('\n', offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
     }
 
     private bool CanBuildAt(Site site) =>
@@ -2671,10 +2673,11 @@ public partial class Main : Node
         _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
+        SmithText.Dress(_equip, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
-        _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Visible = _build.GetParent<Control>().Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
         RefreshPeople(site);
@@ -2739,6 +2742,13 @@ public partial class Main : Node
         "refusal.has-deal" => "You trade at better prices already.",
         "refusal.set-is-gone" => "Somebody wears them already.",
         "refusal.cannot-use-set" => "They would not be better off with these.",
+        "refusal.nobody-better-off" => "Nobody in your army here would be better off with that.",
+        "refusal.no-army-here" => "You need an army at this place.",
+        "refusal.no-smith" => "No smith works here.",
+        "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
+        "refusal.has-new-set" => "They put on something as good when the turn ends.",
+        "refusal.nothing-better" => "The smiths cannot make anything better for them here.",
+        "refusal.too-tired" => "They have marched too far today.",
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -2838,6 +2848,7 @@ public partial class Main : Node
         _build = Widgets.Button("Enter town", EnterTown);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
+        _equip = Widgets.Button("Equip", AskWhomToEquip);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("On the way (W)", Nothing);
@@ -2846,7 +2857,13 @@ public partial class Main : Node
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
             + "Those whom you send away to others belong to nobody on the way, so they do not show.";
         _theirPeople = Widgets.Button(string.Empty, () => AskAboutPeople(Place!.Owner));
-        placeColumn.AddChild(_build);
+
+        // What is done in the town, side by side. With large text one more line would leave no room for the list above it.
+        HBoxContainer inTown = new();
+        _build.SizeFlagsHorizontal = _equip.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        inTown.AddChild(_build);
+        inTown.AddChild(_equip);
+        placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
         foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
         {
@@ -2907,6 +2924,7 @@ public partial class Main : Node
             WaysToGuard = (town, followers) => WaysToGuard(town, town, fewest: 1, followers),
             SendElsewhere = (town, followers) => AskWhereToSend(town, followers, Nothing),
             Travellers = AskAboutTravellers,
+            Equip = AskWhomToEquip,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

@@ -125,10 +125,11 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
-    /// artifact that a merchant sells, if a champion can carry it. Everything else is drawn by lot: a squad, or now and then a
-    /// building. A draw stays until it has been paid, so expensive things get their turn too. Whoever has no army left only
-    /// wants a new one, and whoever can recruit nobody needs a building for that, unless mercenaries are there. Squads only come
-    /// where a follower is left to join, unless they come by magic or are mercenaries, who come first unless it wants creatures.
+    /// artifact that a merchant sells, if a champion can carry it, and what smiths can do for a large army that stands with them.
+    /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
+    /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
+    /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
+    /// are mercenaries, who come first unless it wants creatures.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -214,6 +215,12 @@ public static class CampaignAi
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
         (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
+        bool nobodyJoins = (!hasTroops || lacksFollowers) && mercenaries.Length == 0;
+        if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
+        {
+            return gear;
+        }
+
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
@@ -228,7 +235,7 @@ public static class CampaignAi
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
+        if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || nobodyJoins))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
@@ -378,7 +385,7 @@ public static class CampaignAi
 
     /// <summary>Whether the gold of a player covers a price, and what is left lasts for the planned turns.</summary>
     /// <param name="perTurn">What the player would have more or less after every turn then.</param>
-    private static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
+    internal static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
     {
         int left = campaign.State.Players[player].Gold - price;
         return left >= 0 && left + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) >= 0;
@@ -500,6 +507,11 @@ public static class CampaignAi
             {
                 yield return place.Position;
             }
+        }
+
+        if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
+        {
+            yield return smiths.Position;
         }
 
         if (LeaderOf(campaign, army) is { } leader)

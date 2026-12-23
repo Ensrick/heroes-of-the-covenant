@@ -28,7 +28,7 @@ public partial class Main
     {
         bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Lessons(), .. orders, .. Goals()] : []);
+        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Lessons(), .. orders, .. Smiths(), .. Goals(), .. SmithsToCome()] : []);
 
         // Nothing is left to do but this.
         _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";

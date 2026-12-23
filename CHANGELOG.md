@@ -442,5 +442,10 @@ and maps carry their own format versions.
   strongest lairs hold the best. The squad that gains the most puts them on when the turn ends. One click gives them to
   another one, in the window after the battle or from the list at the left. Cards show the +1 to +3, and from +2 on the
   edges of weapons and shields are gilt.
+- Smiths equip an army that stands at their place: a smithy makes weapons and armour up to +1, weaponsmiths up to +2 and
+  armourers up to +3. The button Equip shows what everybody gets for how much gold, and one click equips the whole army.
+  Infantry can change to shields or to both hands there. Whoever is equipped stays for the rest of the turn.
+- Merchants sell weapons and armour for a whole squad, too: +1 at first, +2 from turn 12 on and +3 from turn 24 on, for
+  25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
