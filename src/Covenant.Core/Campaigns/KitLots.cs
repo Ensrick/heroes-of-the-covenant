@@ -67,7 +67,7 @@ internal static class KitLots
         int march = CampaignView.MovementLeft(leading.Squads);
         int couldWear = leading.Squads.Count(squad => campaign.Content.Units[squad.Unit].Arms is not null);
         return campaign.State.Sites
-            .Where(site => site.Owner == leading.Owner && site.Position != leading.Position && campaign.CraftAt(site) > 0 && costs.CostOf(site.Position) < march)
+            .Where(site => site.Owner == leading.Owner && site.Position != leading.Position && campaign.CraftAt(site) > 0 && costs.IsWithin(site.Position, march - 1))
             .Select(site => (Site: site, Offers: (SmithOffer[])[.. leading.Squads.Select(squad => campaign.SmithOfferFor(squad, site)).Where(offer => offer.Refusal is null)]))
             .Where(place => 2 * place.Offers.Length >= couldWear && NextOf(campaign, leading.Owner, place.Offers, staysAnyway: false) is not null)
             .OrderByDescending(place => campaign.CraftAt(place.Site)).ThenBy(place => costs.CostOf(place.Site.Position)).ThenBy(place => place.Site.Id, StringComparer.Ordinal)
