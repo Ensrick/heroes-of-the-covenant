@@ -220,7 +220,7 @@ and maps carry their own format versions.
   squads when you leave them to "Automatic".
 - Giants, fire giants, trolls, ogres, marble guardians and walking trees hit everybody in front of them with one swing and
   throw them away from it. When lighter enemies crowd around one of them, it leans into them for a moment and crashes
-  through, until spears or a body as heavy as its own stop it. An order to go somewhere makes it break out that way. A
+  through, until spears or a body as heavy as its own stop it. An order to walk somewhere makes it break out that way. A
   giant holds its own against three squads of light troops now. Heavy infantry, many archers, or riders and infantry
   together still bring it down. These creatures cost more gold and crystal, and their lairs count as stronger. Captains
   keep light troops away from them while they have other enemies.
