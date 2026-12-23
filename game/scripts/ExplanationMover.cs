@@ -22,9 +22,7 @@ public sealed partial class ExplanationMover : Node
 
     /// <summary>A screen that is less wide has large text. Shorter lines leave room for an explanation beside a panel there.</summary>
     private const int WideScreen = 900;
-
-    /// <summary>So wide such a line may be, in points.</summary>
-    private const float ShortLine = 406;
+    private const int LettersOfShortLines = 46;
 
     private Vector2I _mouse;
 
@@ -49,22 +47,23 @@ public sealed partial class ExplanationMover : Node
             bool isNarrow = GetViewport().GetVisibleRect().Size.X < WideScreen;
             foreach (Label words in explanation.GetChildren().OfType<Label>())
             {
-                words.Text = isNarrow ? string.Join('\n', words.Text.Split('\n').Select(line => Shortened(words, line))) : Widgets.Wrapped(words.Text);
+                words.Text = isNarrow ? string.Join('\n', words.Text.Split('\n').Select(Shortened)) : Widgets.Wrapped(words.Text);
             }
         }
     }
 
-    /// <summary>A line of an explanation, broken so that all of it is narrow enough. A number of letters alone would leave single words over.</summary>
-    private static string Shortened(Label label, string line)
+    /// <summary>A line of an explanation in short lines. Many are only a little too long, and no single word should be left over.</summary>
+    private static string Shortened(string line)
     {
-        (Font font, int size) = (label.GetThemeFont("font"), label.GetThemeFontSize("font_size"));
-        int letters = 60;
-        while (letters > 20 && font.GetMultilineStringSize(Widgets.Wrapped(line, letters), fontSize: size).X > ShortLine)
+        int letters = LettersOfShortLines;
+        string broken = Widgets.Wrapped(line, letters);
+        while (letters > LettersOfShortLines / 2 && broken.Contains('\n') && broken.LastIndexOf(' ') < broken.LastIndexOf('\n'))
         {
             letters--;
+            broken = Widgets.Wrapped(line, letters);
         }
 
-        return Widgets.Wrapped(line, letters);
+        return broken;
     }
 
     private void Place(PopupPanel explanation)
@@ -109,8 +108,6 @@ public sealed partial class ExplanationMover : Node
             ? new Vector2(around.Position.X - Gap - explanation.Size.X, Math.Min(at.Y, last.Y))
             : list.IsInGroup(OnTheRight) ? new Vector2(around.End.X + Gap, Math.Min(at.Y, last.Y))
             : new Vector2(Math.Min(at.X, last.X), around.Position.Y - Gap - explanation.Size.Y);
-
-        // Rather a smaller gap than no place beside it.
-        return place.X < -Gap || place.Y < 0 || place.X > last.X + Gap ? null : (Vector2I)place.Clamp(Vector2.Zero, last);
+        return place.X < 0 || place.Y < 0 || place.X > last.X ? null : (Vector2I)place;
     }
 }
