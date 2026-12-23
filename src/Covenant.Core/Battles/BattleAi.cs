@@ -70,9 +70,8 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         int drawn = dice.Next(BattlePlan.All.Count);
         BattlePlan own = plan ?? BattlePlan.All[drawn];
         int aside = dice.Between(-1, 1) * own.Aside;
-        bool isEager = dice.Chance(own.Eager);
         BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
-        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, targets is not null && isEager);
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))

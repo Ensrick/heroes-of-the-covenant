@@ -198,14 +198,14 @@ internal sealed class BattleTargets
         score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;
         long after = _after[enemy.Index];
         bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
-        score = after > other.Worth * Enough && !(isAtIt && _plan.Loyal > 0) ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
+        score = after > other.Worth * Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
         score = isAtIt ? score * (own.IsBusy ? _plan.Busy : _plan.Stay) / FixedMath.Whole : score;
         return score * _whims[enemy.Index] / FixedMath.Whole;
     }
 
     /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
     private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>
-        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || (_plan.Strict > 0 ? enemy.Quarry != squad.Index : enemy.Quarry < 0));
+        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || enemy.Quarry != squad.Index);
 
     /// <summary>Shooters only stop to shoot.</summary>
     private static bool Stands(BattleSquad squad, bool shoots) => !shoots && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);

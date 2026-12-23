@@ -335,7 +335,7 @@ public class LeadByHandTests
     }
 
     /// <param name="places">Where the squads stand, first those of the attacker.</param>
-    private static Battle Start(UnitDef[] attackers, UnitDef[] defenders, params BattlePoint[] places)
+    internal static Battle Start(UnitDef[] attackers, UnitDef[] defenders, params BattlePoint[] places)
     {
         Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups(attackers), BattleTests.Setups(defenders), new Rng(1));
         Send(battle, [.. places.Select((place, index) => (index, place))]);
@@ -343,7 +343,7 @@ public class LeadByHandTests
     }
 
     /// <summary>Everybody walks to their place before the test begins, and nobody fights until then.</summary>
-    private static void Send(Battle battle, params (int Squad, BattlePoint Place)[] places)
+    internal static void Send(Battle battle, params (int Squad, BattlePoint Place)[] places)
     {
         foreach ((int squad, BattlePoint place) in places)
         {
@@ -373,7 +373,7 @@ public class LeadByHandTests
         }
     }
 
-    private static void Give(Battle battle, int squad, SquadOrder order) => Assert.True(battle.Give(new BattleCommand(battle.Squads[squad].Side, squad, order)));
+    internal static void Give(Battle battle, int squad, SquadOrder order) => Assert.True(battle.Give(new BattleCommand(battle.Squads[squad].Side, squad, order)));
 
     /// <summary>Goes on with a battle in which the first side is led by hand. At least one tick.</summary>
     private static List<BattleEvent> Lead(Battle battle, int seconds)

@@ -88,7 +88,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         JsonObject plan = JsonSerializer.SerializeToNode(new BattlePlan(change), JsonSerializerOptions.Web)!.AsObject();
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
-            plan[pair[0]] = int.Parse(pair[1]);
+            plan[pair[0]] = bool.TryParse(pair[1], out bool isOn) ? isOn : int.Parse(pair[1]);
         }
 
         return plan.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
@@ -229,10 +229,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     {
         const int Meetings = 4;
         Console.WriteLine($"How captains lead 8 squads against 8, from {battles} battles for each row, with the same kind of captains on both sides");
-        Console.WriteLine($"{string.Empty,-38} | changes of target in a minute, for each squad | squads that go for the same enemy first when the armies meet again");
+        Console.WriteLine($"{string.Empty,-38} | changes of target in a minute, for each squad | back to the one before | squads that go for the same enemy first when the armies meet again");
         foreach ((string name, Func<int, BattleAi> captain) in plans.Select(plan => (plan?.Name ?? "choose", (Func<int, BattleAi>)(side => new BattleAi(side, plan: plan)))).Prepend(("go for the closest", Former)))
         {
             long[] changes = new long[battles];
+            long[] returns = new long[battles];
             long[] lived = new long[battles];
             int[][] first = new int[battles][];
             Parallel.For(0, battles, Threads, number =>
@@ -242,6 +243,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
                 (SquadSetup[] ours, SquadSetup[] theirs) = Draw([.. troops], [.. troops], 8, rng);
                 Battle battle = new Encounter(content.Rules, ours, theirs).Begin(seed: 6, number);
                 int[] last = [.. battle.Squads.Select(_ => -1)];
+                int[] before = [.. last];
                 first[number] = [.. last];
                 Play(battle, Battle.Attacker, captain(Battle.Attacker), captain(Battle.Defender), now =>
                 {
@@ -254,7 +256,8 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
                         }
 
                         changes[number] += last[squad.Index] >= 0 && now.Squads[last[squad.Index]].IsActive ? 1 : 0;
-                        last[squad.Index] = squad.Order.TargetSquad;
+                        returns[number] += before[squad.Index] == squad.Order.TargetSquad ? 1 : 0;
+                        (before[squad.Index], last[squad.Index]) = (last[squad.Index], squad.Order.TargetSquad);
                         first[number][squad.Index] = first[number][squad.Index] < 0 ? squad.Order.TargetSquad : first[number][squad.Index];
                     }
                 });
@@ -263,12 +266,14 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             int all = 0;
             for (int number = 0; number < battles; number++)
             {
-                int[] before = first[number / Meetings * Meetings];
-                same += number % Meetings == 0 ? 0 : first[number].Zip(before).Count(squad => squad.First == squad.Second);
-                all += number % Meetings == 0 ? 0 : before.Length;
+                int[] once = first[number / Meetings * Meetings];
+                same += number % Meetings == 0 ? 0 : first[number].Zip(once).Count(squad => squad.First == squad.Second);
+                all += number % Meetings == 0 ? 0 : once.Length;
             }
 
-            Console.WriteLine($"{name,-38} | {(double)changes.Sum() * 60 * Battle.TicksPerSecond / lived.Sum(),44:F1} | {100.0 * same / Math.Max(1, all),63:F0}%");
+            Console.WriteLine($"{name,-38} | {InAMinute(changes),44:F1} | {InAMinute(returns),22:F1} | {100.0 * same / Math.Max(1, all),63:F0}%");
+
+            double InAMinute(long[] counts) => (double)counts.Sum() * 60 * Battle.TicksPerSecond / lived.Sum();
         }
 
         Console.WriteLine();

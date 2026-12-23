@@ -17,6 +17,9 @@ public class BattleAiTests
         Ranged = new RangedDef(150, 2000, 6500, 10, 14000, FixedMath.Whole),
     };
 
+    /// <summary>A captain who waits for an attacker. Not all of them do.</summary>
+    private static readonly BattlePlan Patient = BattlePlan.All.First(plan => !plan.GoesToMeet);
+
     [Fact]
     public void Archers_stand_behind_the_others_and_the_fastest_on_the_wings()
     {
@@ -85,12 +88,21 @@ public class BattleAiTests
 
             Assert.Equal(places, battle.Squads.Skip(2).Select(squad => squad.Centre));
             return true;
-        });
+        }, Patient);
         Assert.False(battle.IsOver);
 
         // They go to meet them before the first blow, and not when it is too late.
-        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard));
+        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard), Patient);
         Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
+    }
+
+    /// <summary>The player cannot know whether they come.</summary>
+    [Fact]
+    public void Some_captains_go_to_meet_the_attackers()
+    {
+        Battle battle = Start([Heavy, Heavy], [Heavy, BattleTests.Riders]);
+        new BattleAi(Battle.Defender, plan: BattlePlan.All.First(plan => plan.GoesToMeet)).Act(battle);
+        Assert.All(battle.Squads.Skip(2), squad => Assert.Equal(OrderKind.Advance, squad.Order.Kind));
     }
 
     /// <summary>Whoever waited for somebody who shoots farther or more would only be shot.</summary>
@@ -106,7 +118,7 @@ public class BattleAiTests
         static bool Attacks(UnitDef[] attackers, UnitDef[] defenders)
         {
             Battle battle = Start(attackers, defenders);
-            new BattleAi(Battle.Defender).Act(battle);
+            new BattleAi(Battle.Defender, plan: Patient).Act(battle);
             return battle.Squads.Any(squad => squad.Side == Battle.Defender && squad.Order.Kind != OrderKind.Guard);
         }
     }
@@ -194,9 +206,9 @@ public class BattleAiTests
     private static Battle Start(UnitDef[] attackers, UnitDef[] defenders) =>
         new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups(attackers), BattleTests.Setups(defenders), new Rng(1));
 
-    private static List<BattleEvent> PlayWhile(Battle battle, Func<bool> isGoingOn)
+    private static List<BattleEvent> PlayWhile(Battle battle, Func<bool> isGoingOn, BattlePlan? plan = null)
     {
-        BattleAi[] players = [new(Battle.Attacker), new(Battle.Defender)];
+        BattleAi[] players = [new(Battle.Attacker, plan: plan), new(Battle.Defender, plan: plan)];
         List<BattleEvent> events = [];
         while (isGoingOn() && !battle.IsOver)
         {
