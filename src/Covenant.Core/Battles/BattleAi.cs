@@ -57,6 +57,34 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     /// </summary>
     private const int LeastLost = 3;
 
+    private readonly Func<Battle, BattleSquad, int>? _choice = choice ?? (plan is null ? ClosestTarget : null);
+
+    private static int ClosestTarget(Battle battle, BattleSquad squad)
+    {
+        BattlePoint centre = squad.Centre;
+        long best = long.MaxValue;
+        int found = -1;
+        foreach (BattleSquad enemy in battle.Squads)
+        {
+            if (enemy.Side == squad.Side || !enemy.IsActive)
+            {
+                continue;
+            }
+
+            long score = FixedMath.Sqrt(centre.SquaredDistanceTo(enemy.Centre));
+            score = squad.Unit.StrongAgainst.Contains(enemy.Unit.Role) ? score * 2 / 3 : score;
+            score = squad.Unit.Charge is not null && enemy.Unit.Braces ? score * 2 : score;
+            score = squad.Order == SquadOrder.AttackSquad(enemy.Index) ? score * 3 / 4 : score;
+            if (score < best)
+            {
+                best = score;
+                found = enemy.Index;
+            }
+        }
+
+        return found;
+    }
+
     public void Act(Battle battle)
     {
         if (battle.Tick % ThinkTicks != 0)
@@ -70,7 +98,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         int drawn = dice.Next(BattlePlan.All.Count);
         BattlePlan own = plan ?? BattlePlan.All[drawn];
         int aside = dice.Between(-1, 1) * own.Aside;
-        BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
+        BattleTargets? targets = _choice is null ? new(battle, side, own, ours, dice) : null;
         BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
@@ -183,7 +211,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return SquadOrder.Guard;
         }
 
-        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand)))
+        if (squad.Order.Kind == OrderKind.Move && (_choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand)))
         {
             return squad.Order;
         }
@@ -203,7 +231,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return targets.OrderFor(squad);
         }
 
-        int target = choice!(battle, squad);
+        int target = _choice!(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
     }
 
