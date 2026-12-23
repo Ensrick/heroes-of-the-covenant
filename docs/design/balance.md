@@ -874,8 +874,9 @@ Now squads [always come first](#the-computer-player) until the leading army has 
 - **Decided.** Levels have no upper limit.
 - **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
 - **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on, always
-  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as the
-  other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
+  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. What the other side has lost is
+  [shared by everybody who was on the field](battles.md#who-learns-from-a-battle). So those who often fight in small
+  armies get [the farthest](#how-fast-armies-learn).
 - **Provisional.** With every level, troops gain 10% of what they began with in health, damage and price, and champions
   12%.
 

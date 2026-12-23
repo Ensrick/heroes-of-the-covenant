@@ -8,15 +8,17 @@ namespace Covenant.Cli;
 /// <summary>Numbers that differ in one row of a report, written like "patience=20,rivalOdds=8000".</summary>
 internal static class Changes
 {
-    /// <param name="change">Numbers of <see cref="OpponentRules"/> or <see cref="PricingRules"/>, by the names that they have in rules.json.</param>
+    /// <param name="change">Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/> or <see cref="SharingRules"/>, by the names that they have in rules.json.</param>
     public static GameContent Apply(GameContent content, string change)
     {
         JsonObject opponent = ToJson(content.Rules.Opponent);
         JsonObject pricing = ToJson(content.Rules.Pricing);
+        JsonObject sharing = ToJson(content.Rules.Sharing);
+        JsonObject[] all = [opponent, pricing, sharing];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
-            JsonObject numbers = opponent.ContainsKey(pair[0]) ? opponent : pricing.ContainsKey(pair[0]) ? pricing
-                : throw new ContentException([$"The computer has no number \"{pair[0]}\", only {string.Join(", ", opponent.Concat(pricing).Select(number => number.Key))}."]);
+            JsonObject numbers = Array.Find(all, numbers => numbers.ContainsKey(pair[0]))
+                ?? throw new ContentException([$"There is no number \"{pair[0]}\", only {string.Join(", ", all.SelectMany(numbers => numbers).Select(number => number.Key))}."]);
             numbers[pair[0]] = int.Parse(pair[1]);
         }
 
@@ -26,6 +28,7 @@ internal static class Changes
             {
                 Opponent = opponent.Deserialize<OpponentRules>(JsonSerializerOptions.Web)!,
                 Pricing = pricing.Deserialize<PricingRules>(JsonSerializerOptions.Web)!,
+                Sharing = sharing.Deserialize<SharingRules>(JsonSerializerOptions.Web)!,
             },
         };
     }

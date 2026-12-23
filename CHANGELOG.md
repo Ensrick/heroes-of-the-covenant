@@ -218,6 +218,10 @@ and maps carry their own format versions.
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
   riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
   squads when you leave them to "Automatic".
+- Everybody who was on the field learns from a battle, whatever they did there, in equal shares. A few squads still learn
+  faster than many, but all together learn more, the more of them there are. A champion alone now learns about a third of
+  what they did, and still twice as much as each of six squads. What the fallen would have learned is lost. The window
+  after a battle says how many shared the experience, and each card what its squad got and still needs.
 
 ### Added
 

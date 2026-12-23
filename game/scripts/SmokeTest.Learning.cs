@@ -1,0 +1,59 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.World;
+
+namespace Covenant.Game;
+
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// After the first battle of a game the window says in one line what everybody has learned, and on each card what that was
+    /// for this squad.
+    /// </summary>
+    /// <param name="sharing">How many squads the army had before the battle.</param>
+    private void CheckWhatTheyLearned(int sharing)
+    {
+        GameSession session = main.Session!;
+        PlayerView view = session.View;
+        List<Squad> army = session.HumanArmies.Single().Squads;
+        Squad lord = army.Single(squad => squad.Id == view.State.Players[view.Viewer].Lord);
+        string[] lines = [.. WordsInDialog().SelectMany(words => words.Split('\n')).Where(line => line.StartsWith("Experience", StringComparison.Ordinal))];
+        Check(lines is [{ } line] && line.StartsWith($"Experience, shared by {sharing}: ", StringComparison.Ordinal) && line.Contains($" {lord.Experience} for your lord.", StringComparison.Ordinal),
+            $"the window after a battle says how many shared the experience, and what the lord got, not \"{string.Join(" | ", lines)}\"");
+        SquadCard[] cards = [.. main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>()];
+        Check(army.TrueForAll(squad => cards.Any(card => card.TooltipText.EndsWith(
+            $"\nLearned {squad.Experience} experience, {Combat.ExperienceFor(session.Content.Rules, squad.Level + 1) - squad.Experience} more until level {squad.Level + 1}", StringComparison.Ordinal))),
+            $"and each card what that means for its squad, not \"{string.Join(" | ", cards.Select(card => card.TooltipText.Split('\n')[^1]))}\"");
+        CheckWordsAboutLearning(view, army);
+    }
+
+    /// <summary>What the line says of battles that are hard to arrange. Nobody sees any of them.</summary>
+    private static void CheckWordsAboutLearning(PlayerView view, List<Squad> army)
+    {
+        int lord = view.State.Players[view.Viewer].Lord!.Value;
+        int[] troops = [.. army.Select(squad => squad.Id).Where(squad => squad != lord)];
+        int[] gone = [.. Enumerable.Range(1, 2).Select(number => -number)];
+        Says("Experience: 50 for your lord.", new() { [lord] = 50 });
+        Says("Experience: 40 for your " + view.Content.Units[army.Single(squad => squad.Id == troops[0]).Unit].Name + ".", new() { [troops[0]] = 40 });
+        Says("Experience, shared by 2: 32 each, 50 for your lord.", new() { [lord] = 50, [troops[0]] = 32 });
+        Says("Experience, shared by 3: 32 each, 50 for your lord. One squad is lost, and its share with it.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0 });
+        Says("Experience, shared by 4: 32 each, 50 for your lord. 2 squads are lost, and their shares with them.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0, [gone[1]] = 0 });
+        Says("Experience: 50 for your lord. One squad was not on the field and learns nothing.", new() { [lord] = 50 }, troops[0]);
+        Says(string.Empty, new() { [lord] = 0, [troops[0]] = 0 });
+
+        void Says(string expected, Dictionary<int, int> learned, params int[] waiting)
+        {
+            SquadLeft[] left = [.. learned.Keys.Concat(waiting).Select(squad => new SquadLeft(squad, Level: 1, Figures: squad < 0 ? 0 : 1, Health: squad < 0 ? 0 : 1, Mana: 0))];
+            ArmyForce any = new(Strength: 1, Squads: 1, Figures: 1);
+            BattleResolved battle = new(view.Viewer, Player.Nobody, new GridPoint(0, 0), BattleOutcome.AttackerWins, AttackerExperience: 1, DefenderExperience: 0, Loot: 0, left)
+            {
+                Attacking = any,
+                Defending = any,
+                Learned = learned,
+            };
+            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. left.Select(squad => new Fighter(squad, _ => default))]));
+            Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
+        }
+    }
+}

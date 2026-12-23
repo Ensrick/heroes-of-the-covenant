@@ -10,6 +10,7 @@
     "first": 150,
     "step": 120
   },
+  "sharing": { "absent": 3, "usual": 6 },
   "experienceByRaces": [
     10000,
     9000,

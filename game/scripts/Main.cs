@@ -1806,7 +1806,7 @@ public partial class Main : Node
         // A town that falls has much to tell. With large text all of it only fits where it can be scrolled.
         string[] details =
         [
-            DescribeExperience(wasOurAttack ? battle.AttackerExperience : battle.DefenderExperience),
+            LearningText.Describe(_session.View, battle, _fighters[0]),
             risen > 0 ? $"Squads that gained a level: {risen}." : string.Empty,
             DescribeLearners(),
             wasOurAttack && battle.Loot > 0 ? $"You find {battle.Loot} gold." : string.Empty,
@@ -1816,7 +1816,7 @@ public partial class Main : Node
 
         // Whatever nobody expects comes first.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
-        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left)))]), ("Continue", GoOn));
+        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left), squad => LearningText.About(_session.View, battle, squad)))]), ("Continue", GoOn));
         NoteCaptives(result);
         KeepInView(battle.Target, isAlone: true);
 
@@ -1832,16 +1832,6 @@ public partial class Main : Node
         }
 
         _resultHeard = null;
-    }
-
-    /// <summary>Squads of a faction with several races learn more slowly than its champions, and a lord learns faster. Empty when nobody learns anything.</summary>
-    private string DescribeExperience(int each)
-    {
-        int ordinary = FixedMath.ApplyBasisPoints(each, _session.View.ExperienceShareOf(_session.HumanPlayer));
-        int lord = each + FixedMath.ApplyBasisPoints(each, _session.Content.Rules.Lord.Experience);
-        return each == 0 ? string.Empty : ordinary == each
-            ? $"Each surviving squad gains {each} experience, a lord {lord}."
-            : $"Each surviving champion gains {each} experience, a lord {lord}, every other squad {ordinary}.";
     }
 
     /// <summary>What everybody hears of, wherever it happens. Null for all the rest.</summary>

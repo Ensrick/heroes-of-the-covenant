@@ -1,0 +1,129 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>Everybody who was on the field shares the experience. A few learn faster, but many learn more together.</summary>
+public class SharedExperienceTests
+{
+    private const string Captain = "base:captain";
+    private const string Infantry = "base:light-infantry";
+    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    [Fact]
+    public void Few_squads_learn_faster_and_many_learn_more_together_but_less_and_less()
+    {
+        const int Lost = 10_000_000;
+        int[] each = [.. Enumerable.Range(1, 100).Select(present => Combat.ShareOf(Content.Rules, Lost, present))];
+        long[] all = [.. each.Select((share, index) => (long)share * (index + 1))];
+        long[] more = [.. all.Skip(1).Zip(all, (larger, smaller) => larger - smaller)];
+        Assert.All(each.Skip(1).Zip(each), pair => Assert.True(pair.First < pair.Second));
+        Assert.All(more, step => Assert.True(step > 0));
+        Assert.All(more.Skip(1).Zip(more), pair => Assert.True(pair.First < pair.Second));
+
+        int usual = Content.Rules.Sharing.Usual;
+        Assert.InRange(all[usual - 1], Lost - usual, Lost + usual);
+    }
+
+    /// <summary>The example that the design gives: a champion with twelve squads of light infantry, and one who does it alone.</summary>
+    [Fact]
+    public void A_champion_alone_learns_more_than_with_an_army_but_less_than_all_of_them()
+    {
+        (int alone, int onlyThat) = Learned(company: 0);
+        (int leading, int all) = Learned(company: 12);
+        Assert.Equal(alone, onlyThat);
+        Assert.InRange(alone, leading + 1, all - 1);
+
+        static (int Champion, int All) Learned(int company)
+        {
+            Campaign campaign = Before([Captain], ["base:goblin", "base:goblin"]);
+            List<Squad> squads = campaign.State.Armies[0].Squads;
+            squads[0] = Squad.Fresh(Content, squads[0].Id, Captain, level: 10);
+            squads.AddRange(Enumerable.Range(0, company).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Infantry, level: 1)));
+            BattleResolved battle = campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>().Single();
+            Assert.Equal((BattleOutcome.AttackerWins, company + 1), (battle.Outcome, squads.Count));
+            return (battle.Learned[squads[0].Id], squads.Sum(squad => battle.Learned[squad.Id]));
+        }
+    }
+
+    [Fact]
+    public void Whoever_stood_still_learns_as_much_as_whoever_fought()
+    {
+        Campaign campaign = Before(["base:ogre", "base:ogre", "base:ogre"], ["base:goblin"]);
+        Battle battle = campaign.CreatePendingBattle();
+        while (!battle.IsOver)
+        {
+            battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Hold));
+            battle.Give(new BattleCommand(Battle.Attacker, 1, SquadOrder.AttackSquad(3)));
+            battle.Give(new BattleCommand(Battle.Attacker, 2, SquadOrder.AttackSquad(3)));
+            battle.Step();
+        }
+
+        BattleResolved resolved = campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>().Single();
+        Assert.Equal(battle.Squads[0].StrengthAtStart, battle.Squads[0].Strength);
+        Assert.True(resolved.AttackerExperience > 0);
+        Assert.All(campaign.State.Armies.Single().Squads, squad => Assert.Equal(resolved.AttackerExperience, squad.Experience));
+    }
+
+    /// <summary>A place on the field is what counts, not a place in the army.</summary>
+    [Fact]
+    public void Whoever_was_not_on_the_field_learns_nothing_and_takes_no_share()
+    {
+        Campaign campaign = Before(["base:ogre", "base:ogre", Infantry], ["base:goblin"]);
+        Army army = campaign.State.Armies[0];
+        Army prey = campaign.State.Armies[1];
+        int worth = campaign.WorthLeftOf(prey.Squads);
+        Battle battle = campaign.EncounterAt(prey.Position, [.. army.Squads.Take(2)], army.Owner).Begin(seed: 1, number: 0);
+        BattleAi.PlayOut(battle);
+        BattleResolved resolved = campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>().Single();
+        int each = Combat.ShareOf(Content.Rules, worth, present: 2);
+        Assert.Equal([each, each, 0], army.Squads.Select(squad => squad.Experience));
+        Assert.DoesNotContain(army.Squads[2].Id, resolved.Learned.Keys);
+    }
+
+    /// <summary>Otherwise it would pay to lose people. A champion who is carried off the field is alive and has seen everything.</summary>
+    [Fact]
+    public void The_fallen_take_their_share_with_them_but_a_champion_who_is_carried_off_learns()
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            Campaign campaign = Before(["base:ogre", "base:ogre", "base:ogre", Captain, Infantry], ["base:ogre", "base:ogre"]);
+            Army army = campaign.State.Armies[0];
+            (Squad champion, Squad infantry) = (army.Squads[3], army.Squads[4]);
+            champion.FigureHealth[0] = 1;
+            infantry.FigureHealth.Clear();
+            infantry.FigureHealth.Add(1);
+            int worth = campaign.WorthLeftOf(campaign.State.Armies[1].Squads);
+            Battle battle = campaign.EncounterAt(campaign.State.Armies[1].Position, army.Squads, army.Owner).Begin((ulong)seed, number: 0);
+            BattleAi.PlayOut(battle);
+            BattleSquad[] fallen = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker && squad.Figures.All(figure => !figure.IsAlive))];
+            if (battle.Outcome != BattleOutcome.AttackerWins || !fallen.Select(squad => squad.SquadId).SequenceEqual([champion.Id, infantry.Id]))
+            {
+                continue;
+            }
+
+            BattleResolved resolved = campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>().Single();
+            int each = Combat.ShareOf(Content.Rules, worth, present: 5);
+            Assert.Equal(each, resolved.AttackerExperience);
+            Assert.DoesNotContain(infantry, army.Squads);
+            Assert.Equal([each, each, each, each + FixedMath.ApplyBasisPoints(each, Content.Rules.Lord.Experience)], army.Squads.Select(squad => squad.Experience));
+            Assert.Equal(0, resolved.Learned[infantry.Id]);
+            return;
+        }
+
+        Assert.Fail("In none of these battles only the two fell who were nearly dead.");
+    }
+
+    /// <summary>An army right before its battle with another one that cannot get away.</summary>
+    private static Campaign Before(string[] ours, string[] theirs)
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([.. ours.Select(unit => new SquadSpec(unit))], [.. theirs.Select(unit => new SquadSpec(unit))], distance: 6));
+        campaign.State.Armies[1].HasFled = true;
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position)).IsDone);
+        Assert.NotNull(campaign.State.Pending);
+        return campaign;
+    }
+}

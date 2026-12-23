@@ -287,6 +287,8 @@ internal static class ContentChecks
         .. rules.Travellers.Trade.FoodPrice == rules.Trade.FoodPrice ? [] : (string[])["rules: travellers.trade.foodPrice has to be the same as trade.foodPrice."],
         .. InRange("rules", "levels.first", rules.Levels.First, 1, 2000),
         .. InRange("rules", "levels.step", rules.Levels.Step, 1, 2000),
+        .. InRange("rules", "sharing.absent", rules.Sharing.Absent, 0, 100),
+        .. InRange("rules", "sharing.usual", rules.Sharing.Usual, 1, 100),
         .. InRange("rules", "experienceByRaces, the number of entries,", rules.ExperienceByRaces.Count, FactionDef.RacePicks, FactionDef.RacePicks),
         .. rules.ExperienceByRaces.SelectMany(share => InRange("rules", "experienceByRaces", share, 0, FixedMath.Whole)),
         .. InRange("rules", "charge.speed", rules.Charge.Speed, 0, 2 * FixedMath.Whole),

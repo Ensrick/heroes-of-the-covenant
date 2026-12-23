@@ -135,7 +135,8 @@ public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : Cam
 /// <param name="Attacker">Player who attacked, or <see cref="Player.Nobody"/> for roaming creatures.</param>
 /// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
 /// <param name="AttackerExperience">
-/// Experience for each surviving squad of the attacker. Ordinary squads keep <see cref="Campaign.ExperienceShareOf"/> of it.
+/// The share in the experience that each squad of the attacker had who was on the field, or 0 when none of them is left. Ordinary
+/// squads keep <see cref="CampaignView.ExperienceShareOf(int)"/> of it.
 /// </param>
 /// <param name="Loot">Gold found by the attacker.</param>
 /// <param name="Left">What is left of every squad that fought, first of the attacker's. An army that got away is left too, but not guards who did.</param>
@@ -148,6 +149,12 @@ public sealed record BattleResolved(
 
     /// <summary>The same of the army and the guards who were attacked.</summary>
     public required ArmyForce Defending { get; init; }
+
+    /// <summary>
+    /// What every squad has learned who was on the field, by its id. The fallen have learned nothing. Whoever is missing here only
+    /// waited for a place on the field.
+    /// </summary>
+    public required IReadOnlyDictionary<int, int> Learned { get; init; }
 }
 
 /// <summary>What there is of a squad at one moment.</summary>
