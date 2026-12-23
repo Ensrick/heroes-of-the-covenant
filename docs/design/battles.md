@@ -112,16 +112,17 @@
   their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
   The enemy stands opposite.
 - Both armies begin close to each other, so that a battle begins soon.
-- The size of the field depends on the size of the armies.
-
-**Decided, not built yet**
-
-- An army can be as large as its player can feed and pay. In the open, everybody fights.
+- In the open, everybody fights, and the size of the field depends on the size of the armies.
 - A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
   side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
   has the most, about 30.
 - When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
-  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+  of the field on its own side. They come in the order in which the army is arranged.
+
+**Decided, not built yet**
+
+- An army can be as large as its player can feed and pay.
+- The player can arrange the order of an army.
 
 **Provisional**
 
@@ -139,11 +140,24 @@
   For one squad it is 25 by 13 tiles, for eight 37 by 33, and for forty 49 by 53.
 - A field has about one tile with a rock for every hundred tiles, never where somebody lines up, and never so that a part
   of the field is shut off.
-
-**Provisional, not built yet**
-
-- Both sides have the same number of slots, also those who defend a place.
+- At a place, the field is as large as one in the open for as many squads as the place has slots, whoever comes.
+- Both sides have the same number of slots, also those who defend a place. Where an army stands in a place, its squads
+  come before the guards.
 - Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
+- The next squad comes in 1.5 seconds after a slot is free. It comes over the own edge, as close to its fighting friends
+  as possible, but at least 8 tiles away from every enemy and 3 from other friends. If enemies are everywhere, it comes
+  in where they are farthest away.
+- Without an order a new squad follows its closest friends who fight, or else the closest who are there, and takes on
+  whoever is in the way. If nobody is there, it waits at the edge. If all others of the player are selected at that
+  moment, it is selected too.
+- A side has lost when it has nobody on the field and nobody waiting. If everybody whom it has on the field retreats, the
+  battle is given up, and nobody else comes in. That ends when one of them is told something else.
+- Captains count those who wait when they judge whether a battle is lost. A wounded champion does not leave the field as
+  the last one while others wait.
+- When a battle is lost, those who never came in go with those who got away: attackers are still with their army, and an
+  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place are lost
+  with it.
+- What champions do for their whole army counts from the beginning, even while they wait.
 - Slots of each place, `slots` in `content/base/places.json`:
 
   | Place | Slots |

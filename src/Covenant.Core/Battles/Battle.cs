@@ -52,12 +52,17 @@ public sealed partial class Battle
     private readonly ulong _seed;
     private int _lastDamageTick;
 
-    public Battle(GameRules rules, Arena arena, IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders, Rng rng)
+    /// <param name="attackers">In the order of their army. The first of them begin, and the others wait where there are <paramref name="slots"/>.</param>
+    /// <param name="defenders">The same for the other side.</param>
+    /// <param name="slots">See <see cref="Slots"/>.</param>
+    public Battle(GameRules rules, Arena arena, IReadOnlyList<SquadSetup> attackers, IReadOnlyList<SquadSetup> defenders, Rng rng, int? slots = null)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(slots ?? 1, 1, nameof(slots));
         _rules = rules;
         _rng = rng;
         _seed = rng.Save().State;
         Arena = arena;
+        Slots = slots;
         _fieldsToEdges = [arena.DistancesTo(arena.EdgeOf(Attacker)), arena.DistancesTo(arena.EdgeOf(Defender))];
         Deploy(Attacker, attackers);
         Deploy(Defender, defenders);
@@ -91,7 +96,7 @@ public sealed partial class Battle
     /// a hurry leave theirs behind.
     /// </summary>
     public bool IsCarried(BattleSquad fallen) => fallen.Unit.Role == UnitRole.Champion && !HasLost(fallen.Side)
-        && _squads.Exists(squad => squad.Side == fallen.Side && squad.FigureList.Exists(figure => figure.IsAlive));
+        && (_waiting[fallen.Side].Count > 0 || _squads.Exists(squad => squad.Side == fallen.Side && squad.FigureList.Exists(figure => figure.IsAlive)));
 
     /// <returns>False when the order makes no sense, for example for a dead squad or a friendly target.</returns>
     public bool Give(BattleCommand command)
@@ -135,6 +140,7 @@ public sealed partial class Battle
         squad.Later = order.Kind != OrderKind.Cast ? SquadOrder.Guard : squad.Order.Kind == OrderKind.Cast ? squad.Later : squad.Order;
         squad.Order = order;
         squad.Pace = command.Pace;
+        squad.IsJoining = false;
         squad.IsOwnChoice = command.IsOwnChoice && order.Kind == OrderKind.Cast;
         squad.CastingMs = 0;
         StartWalking(squad);
@@ -179,6 +185,7 @@ public sealed partial class Battle
             return _events;
         }
 
+        NoteWhoIsCalledOff();
         if (Tick % FieldRefreshTicks == 0)
         {
             _fieldsToSquads.Clear();
@@ -195,6 +202,7 @@ public sealed partial class Battle
         }
 
         EndSpells();
+        LeadTheNew();
 
         // Each choice rests only on where everybody was before, and on whom they fought then.
         int[] quarries = [.. _squads.Select(squad => squad.IsActive ? FindQuarry(squad) : -1)];
@@ -224,6 +232,7 @@ public sealed partial class Battle
         _squads.ForEach(squad => squad.ForgetCentre());
 
         LetSquadsEscape();
+        FillSlots();
         Tick++;
         Outcome = DecideOutcome();
         if (IsOver)
@@ -303,18 +312,26 @@ public sealed partial class Battle
             hash.Add(projectile.LandsAt);
         }
 
+        if (Slots is not null)
+        {
+            AddReserve(hash);
+        }
+
         hash.Add(unchecked((long)_rng.Save().State));
         return hash.Value;
     }
 
-    /// <summary>Everybody starts in the <see cref="Formation"/> of their side.</summary>
+    /// <summary>Everybody who has a slot starts in the <see cref="Formation"/> of their side.</summary>
     private void Deploy(int side, IReadOnlyList<SquadSetup> setups)
     {
-        BattlePoint[] places = Formation.PlacesOf(Arena, side, [.. setups.Select(setup => setup.Unit)]);
-        for (int number = 0; number < setups.Count; number++)
+        int first = Math.Min(setups.Count, Slots ?? setups.Count);
+        BattlePoint[] places = Formation.PlacesOf(Arena, side, [.. setups.Take(first).Select(setup => setup.Unit)]);
+        for (int number = 0; number < first; number++)
         {
             AddSquad(side, setups[number], places[number]);
         }
+
+        _waiting[side].AddRange(setups.Skip(first));
     }
 
     private void AddSquad(int side, SquadSetup setup, BattlePoint centre)
@@ -563,8 +580,8 @@ public sealed partial class Battle
 
     private BattleOutcome DecideOutcome()
     {
-        bool attackers = _squads.Exists(squad => squad.Side == Attacker && squad.IsActive);
-        bool defenders = _squads.Exists(squad => squad.Side == Defender && squad.IsActive);
+        bool attackers = HasReserve(Attacker) || _squads.Exists(squad => squad.Side == Attacker && squad.IsActive);
+        bool defenders = HasReserve(Defender) || _squads.Exists(squad => squad.Side == Defender && squad.IsActive);
         return (attackers, defenders) switch
         {
             (true, true) => QuietTicks >= StalemateTicks ? BattleOutcome.Stalemate : BattleOutcome.Undecided,

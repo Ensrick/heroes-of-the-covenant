@@ -16,8 +16,12 @@ public partial class CampaignView
         Army? army = defender == Player.Nobody ? null : ArmyAt(target);
         IReadOnlyCollection<Squad> fleeing = army is not null && CanFlee(army) ? army.Squads : [];
         return new Encounter(
-            Content.Rules, Setups(attackers, attacker, _ => attacker != Player.Nobody), Setups(DefendersAt(target), defender, fleeing.Contains), LayoutAt(target, attackers));
+            Content.Rules, Setups(attackers, attacker, _ => attacker != Player.Nobody), Setups(DefendersAt(target), defender, fleeing.Contains),
+            LayoutAt(target, attackers), SlotsAt(target));
     }
+
+    /// <summary>How many squads of each side fight at once on a tile. Null in the open, where everybody does.</summary>
+    public int? SlotsAt(GridPoint tile) => SiteAt(tile) is { } site ? PlaceOf(site).Slots : null;
 
     /// <summary>
     /// The map shows two armies that are one diagonal step apart straight above each other, or side by side. Those above each other

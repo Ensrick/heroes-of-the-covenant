@@ -124,7 +124,7 @@ of the numbers for that.
 
 ```json
 {
-  "id": "marsh:reed-beds", "name": "Reed beds", "kind": "hamlet", "tier": 1, "terrains": ["base:marsh"],
+  "id": "marsh:reed-beds", "name": "Reed beds", "kind": "hamlet", "tier": 1, "slots": 6, "terrains": ["base:marsh"],
   "beside": ["base:sea", "base:shallows"], "income": 2, "raw": { "name": "reed", "yields": { "drink": 6 } },
   "healing": 1500, "sight": 500, "room": 1, "lootMinimum": 0, "lootMaximum": 0,
   "guards": [{ "unit": "base:bandit" }], "garrison": []
@@ -156,6 +156,13 @@ all of them. They [grow stronger with time](../design/world.md#lairs-and-roaming
 squads join them, each of them drawn from one of these groups. A pack with a `rules.json` from before that needs
 `squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
 pack does not load.
+
+### How many fight at a place
+
+Every place in `places.json` needs `slots`, from 4 to 40. So many squads of each side fight there at once, and the size
+of the field follows from it. The others wait, and come in when one has fallen or left. The open set has 4 for the
+smallest lairs, 6 for hamlets, 10 for villages, 12 for temples, 20 for towns and 30 for capitals. Without it the pack
+does not load.
 
 ### Who knows a spell
 

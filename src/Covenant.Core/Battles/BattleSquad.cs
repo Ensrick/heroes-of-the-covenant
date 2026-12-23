@@ -212,6 +212,9 @@ public sealed class BattleSquad
 
     internal List<BattleFigure> FigureList { get; } = [];
 
+    /// <summary>Whether it has just come in, and is on the way to its friends without having been told so.</summary>
+    internal bool IsJoining { get; set; }
+
     /// <summary>Squad that last shot at this one, or -1.</summary>
     internal int LastShooter { get; set; } = -1;
 

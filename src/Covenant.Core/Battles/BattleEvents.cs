@@ -41,6 +41,9 @@ public sealed record SquadOutOfShots(int Squad) : BattleEvent;
 
 public sealed record SquadEscaped(int Squad) : BattleEvent;
 
+/// <summary>Somebody who waited has come in where a slot was free. Its figures are new, too.</summary>
+public sealed record SquadArrived(int Squad) : BattleEvent;
+
 public sealed record SpellCast(int BySquad, int AtSquad, SpellDef Spell) : BattleEvent;
 
 public sealed record BattleEnded(BattleOutcome Outcome) : BattleEvent;

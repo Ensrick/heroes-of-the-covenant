@@ -177,14 +177,16 @@ public sealed class ContentTests : IDisposable
         [{ "id": "mod:pit", "name": "Pit", "kind": "village", "tier": 1, "yields": { "drink": -1 }, "lootMinimum": 0, "lootMaximum": 0,
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
-        "mod:pit: yields.drink is -1, outside")]
+        "mod:pit: yields.drink is -1, outside",
+        "mod:pit: slots is 0, outside 4 to 40")]
     [InlineData(
         "places.json",
         """
-        [{ "id": "mod:ford", "name": "Ford", "kind": "town", "tier": 2, "ceiling": 1, "lootMinimum": 0, "lootMaximum": 0,
+        [{ "id": "mod:ford", "name": "Ford", "kind": "town", "tier": 2, "slots": 41, "ceiling": 1, "lootMinimum": 0, "lootMaximum": 0,
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
-        "mod:ford: something can be built here, so followers need 'workplaces'")]
+        "mod:ford: something can be built here, so followers need 'workplaces'",
+        "mod:ford: slots is 41, outside 4 to 40")]
     [InlineData(
         "places.json",
         """
@@ -506,8 +508,8 @@ public sealed class ContentTests : IDisposable
 
         WritePack();
         Write("places.json", """
-            [{ "id": "mod:ruin", "name": "Ruin", "kind": "lair", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] },
-             { "id": "mod:tower", "name": "Tower", "kind": "lair", "shape": "fort", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+            [{ "id": "mod:ruin", "name": "Ruin", "kind": "lair", "tier": 1, "slots": 4, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] },
+             { "id": "mod:tower", "name": "Tower", "kind": "lair", "shape": "fort", "tier": 1, "slots": 40, "lootMinimum": 0, "lootMaximum": 0, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
             """);
         GameContent changed = ContentLoader.Load(Folders.BaseContent, _folder);
         Assert.Equal((PlaceShape.Cave, PlaceShape.Fort), (changed.Places["mod:ruin"].Appearance, changed.Places["mod:tower"].Appearance));
