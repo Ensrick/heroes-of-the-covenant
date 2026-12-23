@@ -47,7 +47,12 @@ public sealed partial class Battle
         if (isInterrupted || squad.Told.Kind == OrderKind.Hold)
         {
             // Whatever throws it off its feet stops it, and so does an order to stay.
-            EndCrash(crash, def);
+            crash.HemmedMs = 0;
+            if (crash.Left > 0)
+            {
+                EndCrash(crash, def);
+            }
+
             return null;
         }
 
@@ -67,11 +72,8 @@ public sealed partial class Battle
         return null;
     }
 
-    private static void EndCrash(BattleCrash crash, CrashDef def)
-    {
-        crash.PauseMs = crash.Left > 0 ? def.PauseMs : crash.PauseMs;
-        (crash.Left, crash.LeanMs, crash.HemmedMs) = (0, 0, 0);
-    }
+    /// <summary>However it ends, and even if those in the way have used up all of it, the pause comes afterwards.</summary>
+    private static void EndCrash(BattleCrash crash, CrashDef def) => (crash.Left, crash.LeanMs, crash.PauseMs) = (0, 0, def.PauseMs);
 
     private bool BeginsCrash(BattleSquad squad, BattleFigure figure, BattleCrash crash, CrashDef def, int quarry, bool isWalking, BattlePoint[] before)
     {
@@ -88,13 +90,14 @@ public sealed partial class Battle
             return false;
         }
 
-        if (WayOut(squad, figure, def, quarry, isSent, before) is not { } way)
+        int run = isSent ? RunOf(squad, def, before[figure.Id]) : def.Run;
+        if (run == 0 || WayOut(squad, figure, run, quarry, isSent, before) is not { } way)
         {
             (crash.PauseMs, crash.HemmedMs) = (NoWayMs, 0);
             return false;
         }
 
-        (crash.Left, crash.LeanMs, crash.HemmedMs) = (def.Run, def.LeanMs, 0);
+        (crash.Left, crash.LeanMs, crash.HemmedMs) = (run, def.LeanMs, 0);
 
         // It draws back as for a blow, and strikes as soon as it is through.
         figure.Cooldown = def.LeanMs;
@@ -102,6 +105,16 @@ public sealed partial class Battle
         figure.Trampled.Clear();
         _events.Add(new CrashBegun(figure.Id));
         return true;
+    }
+
+    /// <summary>
+    /// How far somebody runs who was sent somewhere. They do not run past that place and then walk back, and 0 says that they are too
+    /// close to it to run at all.
+    /// </summary>
+    private static int RunOf(BattleSquad squad, CrashDef def, BattlePoint from)
+    {
+        long left = squad.Order.Kind == OrderKind.Retreat ? def.Run : FixedMath.Sqrt(from.SquaredDistanceTo(squad.Order.Destination));
+        return left < def.Run / 2 ? 0 : (int)Math.Min(def.Run, left);
     }
 
     /// <summary>How many enemies can strike at a figure who are so much lighter that they could not stop it.</summary>
@@ -129,7 +142,7 @@ public sealed partial class Battle
     /// The direction in which it hits the most, comes free, and is closer to the enemy whom it is after. Whoever was sent somewhere
     /// goes there and nowhere else. Null if there is no way at all, or hardly anybody in it.
     /// </summary>
-    private (int X, int Y)? WayOut(BattleSquad squad, BattleFigure figure, CrashDef def, int quarry, bool isSent, BattlePoint[] before)
+    private (int X, int Y)? WayOut(BattleSquad squad, BattleFigure figure, int run, int quarry, bool isSent, BattlePoint[] before)
     {
         BattlePoint from = before[figure.Id];
         BattlePoint? goal = isSent ? WalkingGoal(squad, figure, from) : quarry >= 0 ? _squads[quarry].Centre : null;
@@ -150,7 +163,7 @@ public sealed partial class Battle
             (int cosine, int sine) = Turns[(number + 1) / 2];
             sine *= number % 2 == 0 ? left : -left;
             (int X, int Y) way = ((int)(((ahead.X * cosine) - (ahead.Y * sine)) / FixedMath.Whole), (int)(((ahead.X * sine) + (ahead.Y * cosine)) / FixedMath.Whole));
-            int score = ScoreOf(squad, figure, def, way, before, isSent ? 1 : LeastInTheWay);
+            int score = ScoreOf(squad, figure, run, way, before, isSent ? 1 : LeastInTheWay);
             score += score > 0 && quarry >= 0 && number <= 2 ? 1 : 0;
             (best, found) = score > best ? (score, way) : (best, found);
         }
@@ -158,11 +171,14 @@ public sealed partial class Battle
         return found;
     }
 
-    /// <summary>How good a direction is: two for everybody in the way, and one less for everybody around the place where the run ends. 0 where it cannot go.</summary>
-    private int ScoreOf(BattleSquad squad, BattleFigure figure, CrashDef def, (int X, int Y) way, BattlePoint[] before, int least)
+    /// <summary>
+    /// How good a direction is: two for everybody in the way, and one less for everybody around the place where the run ends. 0 where it
+    /// cannot go: off the field, into a rock, into somebody heavy, or over its own friends.
+    /// </summary>
+    private int ScoreOf(BattleSquad squad, BattleFigure figure, int run, (int X, int Y) way, BattlePoint[] before, int least)
     {
         BattlePoint from = before[figure.Id];
-        BattlePoint to = new(from.X + (int)((long)way.X * def.Run / Pace), from.Y + (int)((long)way.Y * def.Run / Pace));
+        BattlePoint to = new(from.X + (int)((long)way.X * run / Pace), from.Y + (int)((long)way.Y * run / Pace));
         if (Arena.Clamp(to) != to || !Arena.IsClearLine(from, to))
         {
             return 0;
@@ -171,30 +187,31 @@ public sealed partial class Battle
         (int met, int around) = (0, 0);
         foreach (BattleSquad others in _squads)
         {
-            if (others.Side == squad.Side || !others.IsActive)
+            if (!others.IsActive)
             {
                 continue;
             }
 
+            bool isFriend = others.Side == squad.Side;
             long touch = squad.Unit.Radius + others.Unit.Radius;
             long reach = ReachOf(others, squad);
             foreach (BattleFigure other in others.FigureList)
             {
-                if (!other.IsAlive)
+                if (!other.IsAlive || other.Id == figure.Id)
                 {
                     continue;
                 }
 
                 BattlePoint at = before[other.Id];
                 (long along, long across) = Along(from, at, way);
-                bool isInTheWay = along > 0 && along <= def.Run + touch && Math.Abs(across) <= touch * 3 / 4;
-                if (isInTheWay && !IsMuchHeavier(squad, others))
+                bool isInTheWay = along > 0 && along <= run + touch && Math.Abs(across) <= touch * 3 / 4;
+                if (isInTheWay && (isFriend || !IsMuchHeavier(squad, others)))
                 {
                     return 0;
                 }
 
                 met += isInTheWay ? 1 : 0;
-                around += !isInTheWay && at.SquaredDistanceTo(to) <= reach * reach ? 1 : 0;
+                around += !isInTheWay && !isFriend && at.SquaredDistanceTo(to) <= reach * reach ? 1 : 0;
             }
         }
 

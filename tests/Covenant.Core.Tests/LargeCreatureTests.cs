@@ -243,6 +243,66 @@ public class LargeCreatureTests
         Assert.All(begun.Zip(begun.Skip(1)), pair => Assert.True((pair.Second - pair.First) * Battle.TickMs >= Crash.PauseMs + Crash.LeanMs));
     }
 
+    /// <summary>
+    /// Those in the way use up the whole run of a creature that is not much tougher than they are. It once needed no pause after
+    /// that, and leaned into the next one a moment later.
+    /// </summary>
+    [Fact]
+    public void The_pause_comes_after_a_run_that_others_have_stopped()
+    {
+        UnitDef runner = Runner with { Health = 150_000 };
+        Battle battle = Surround(runner, Footmen, Footmen, Footmen);
+        List<int> begun = [];
+        int stopped = 0;
+        BattlePoint start = default;
+        for (int tick = 0; tick < 60 * Battle.TicksPerSecond; tick++)
+        {
+            bool wasRunning = Battle.IsCrashing(battle.Figures[0]);
+            if (battle.Step().OfType<CrashBegun>().Any())
+            {
+                begun.Add(tick);
+                start = battle.Figures[0].Position;
+            }
+
+            stopped += wasRunning && !Battle.IsCrashing(battle.Figures[0]) && Distance(battle.Figures[0].Position, start) < Crash.Run * 2 / 3 ? 1 : 0;
+        }
+
+        Assert.True(stopped >= 3, $"{stopped} stopped");
+        Assert.All(begun.Zip(begun.Skip(1)), pair => Assert.True((pair.Second - pair.First) * Battle.TickMs >= Crash.PauseMs + Crash.LeanMs, $"{pair.Second - pair.First} ticks"));
+    }
+
+    /// <summary>It takes another way, or stays, but it does not run over those who hold the line beside it.</summary>
+    [Fact]
+    public void Nobody_crashes_through_friends()
+    {
+        UnitDef friends = Footmen with { Id = "test:friends", Figures = 2 };
+        int touch = Runner.Radius + friends.Radius;
+        int runs = 0;
+        foreach (BattlePoint beside in (BattlePoint[])[At(17, 13), At(15, 15), At(15, 11), At(13, 13)])
+        {
+            Battle battle = LeadByHandTests.Start([Runner, friends], [Footmen, Footmen, Footmen], At(15, 13), beside, At(20, 13), At(15, 7), At(15, 19));
+            Array.ForEach([2, 3, 4], squad => LeadByHandTests.Give(battle, squad, SquadOrder.AttackSquad(0)));
+            LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(2));
+            for (int tick = 0; tick < 60 * Battle.TicksPerSecond; tick++)
+            {
+                if (!battle.Step().OfType<CrashBegun>().Any())
+                {
+                    continue;
+                }
+
+                runs++;
+                BattlePoint from = battle.Figures[0].Position;
+                (int x, int y) = battle.Figures[0].Heading;
+                BattlePoint end = new(from.X + (x * Crash.Run / BattlePoint.Tile), from.Y + (y * Crash.Run / BattlePoint.Tile));
+                Assert.All(battle.Squads[1].Figures.Select(figure => figure.Position), friend => Assert.True(
+                    Distance(friend, from) > Crash.Run + touch || AngleBetween(friend, end, from) >= 90 || DistanceToLine(friend, from, end) > touch * 0.7,
+                    $"{friend} is in the way from {from} to {end}"));
+            }
+        }
+
+        Assert.True(runs >= 8, $"{runs} runs");
+    }
+
     [Fact]
     public void Whoever_was_told_to_hold_a_place_stays_there()
     {
@@ -275,6 +335,28 @@ public class LargeCreatureTests
         Assert.Contains(events, one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact });
         Assert.True(Distance(battle.Figures[0].Position, start) > Crash.Run * 2 / 3);
         Assert.InRange(AngleBetween(battle.Figures[0].Position, At(x, y), start), 0, 45);
+    }
+
+    /// <summary>A run is as long as the way to that place at most, so nobody runs past it and walks back. For a step or two it does not run at all.</summary>
+    [Theory]
+    [InlineData(2000, true)]
+    [InlineData(1000, false)]
+    public void Nobody_runs_past_the_place_where_they_were_sent(int way, bool runs)
+    {
+        Battle battle = Surround(Runner, Footmen, Footmen, Footmen);
+        BattlePoint start = battle.Figures[0].Position;
+        BattlePoint place = start with { X = start.X + way };
+        LeadByHandTests.Give(battle, 0, SquadOrder.MoveTo(place));
+        bool hasRun = false;
+        for (int tick = 0; tick < 4 * Battle.TicksPerSecond && battle.Squads[0].Order.Kind == OrderKind.Move; tick++)
+        {
+            hasRun |= battle.Step().OfType<CrashBegun>().Any();
+            Assert.InRange(Distance(battle.Figures[0].Position, start), 0, way + 250);
+        }
+
+        Assert.Equal(runs, hasRun);
+        Assert.NotEqual(OrderKind.Move, battle.Squads[0].Order.Kind);
+        Assert.InRange(Distance(battle.Figures[0].Position, place), 0, 250);
     }
 
     /// <summary>Those in front are run down, and those behind them stand ready with their spears. Without spears they are run down, too.</summary>
@@ -402,6 +484,8 @@ public class LargeCreatureTests
     private static BattlePoint At(int x, int y) => new(x * BattlePoint.Tile, y * BattlePoint.Tile);
 
     private static double Distance(BattlePoint one, BattlePoint other) => Math.Sqrt(one.SquaredDistanceTo(other));
+
+    private static double DistanceToLine(BattlePoint point, BattlePoint from, BattlePoint to) => Distance(point, from) * Math.Sin(AngleBetween(point, to, from) * Math.PI / 180);
 
     /// <summary>In degrees, seen from a third point.</summary>
     private static double AngleBetween(BattlePoint one, BattlePoint other, BattlePoint from)
