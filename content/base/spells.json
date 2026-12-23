@@ -194,7 +194,7 @@
     "element": "base:order",
     "faiths": ["base:order", "base:death-order", "base:order-chaos", "base:order-air", "base:order-earth", "base:order-water"],
     "building": "base:library",
-    "mana": 70,
+    "mana": 65,
     "castMs": 1000,
     "range": 8000,
     "target": "friend",

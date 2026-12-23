@@ -7,7 +7,7 @@ namespace Covenant.Core.Definitions;
 /// Everything loaded from content folders, checked and ready to use. Look records up by id. The order of
 /// the dictionaries is not fixed: sort by id before iterating in a rule.
 /// </summary>
-public sealed record GameContent
+public sealed partial record GameContent
 {
     public required GameRules Rules { get; init; }
 
@@ -41,59 +41,37 @@ public sealed record GameContent
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 
-    /// <summary>By the id of the unit, and that of the culture if they are only for that one. <see cref="PicturesOf"/> finds the right ones.</summary>
-    public required FrozenDictionary<(string Unit, string? Culture), SpriteDef> Sprites { get; init; }
+    /// <summary>By whom they show. <see cref="PicturesOf"/> finds the right ones.</summary>
+    public required FrozenDictionary<SpriteKey, SpriteDef> Sprites { get; init; }
 
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 
     /// <summary>
-    /// The pictures that show a unit: those that were made for its people, or else for everybody. The version of a race that has
-    /// none borrows those of the type that it comes from, in its own size. The game draws a figure for everyone who gets none.
-    /// </summary>
-    /// <param name="culture">Id of the <see cref="CultureDef"/> of its people, or null if it belongs to nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, string? culture)
-    {
-        if (Sprites.Count == 0)
-        {
-            return null;
-        }
-
-        if (Find(unit.Id) is { } own)
-        {
-            return new UnitPictures(own);
-        }
-
-        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type
-            || Find(type.Id) is not { } borrowed)
-        {
-            return null;
-        }
-
-        (LookDef look, LookDef before) = (unit.Look ?? LookDef.Of(unit.Role), type.Look ?? LookDef.Of(type.Role));
-        return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
-
-        SpriteDef? Find(string id) => culture is not null && Sprites.TryGetValue((id, culture), out SpriteDef? made) ? made : Sprites.GetValueOrDefault((id, null));
-
-        static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
-    }
-
-    /// <summary>The same for somebody who serves a faction. Its captains have the size of its leading race, see <see cref="LookOf"/>.</summary>
-    /// <param name="owner">Null for nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
-    {
-        UnitPictures? pictures = PicturesOf(unit, owner?.Culture);
-        return pictures is { } usual && IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
-            ? usual with { Width = FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(usual.Width, traits.Size), traits.Girth), Height = FixedMath.ApplyBasisPoints(usual.Height, traits.Size) }
-            : pictures;
-    }
-
-    /// <summary>
-    /// What somebody looks like who serves a faction. Its captains are of its leading race, like its first army and its
-    /// garrisons. That can only be seen: they are as strong in every race.
+    /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
+    /// Its captains are of its leading race, like its first army and its garrisons, and carry what its infantry carries. That
+    /// can only be seen: they are as strong in every race, and with everything.
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
-    public LookDef LookOf(UnitDef unit, FactionDef? owner) => IsCaptainOf(owner, unit) ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+    public LookDef LookOf(UnitDef unit, FactionDef? owner)
+    {
+        bool isCaptain = IsCaptainOf(owner, unit);
+        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+        Grip? grip = unit.GripFor(owner) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
+        if (grip == Grip.BothHands)
+        {
+            return look with { Shield = ShieldShape.None, Great = true };
+        }
+
+        if (grip is null && (owner is null || !(unit.Conventional || isCaptain) || look.Shield == ShieldShape.None))
+        {
+            return look;
+        }
+
+        // Whoever fights behind a shield has one to see, whatever the unit file says about its look.
+        ShieldShape usual = look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield;
+        return look with { Shield = owner is null ? usual : Cultures[owner.Culture].Shield ?? usual, Great = false };
+    }
 
     private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };
 

@@ -78,11 +78,13 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    /// <summary>Lets peoples who differ only in their cultures or in their races play against each other in random worlds.</summary>
+    /// <summary>Lets peoples who differ only in their cultures, in their races or in what they carry play against each other in random worlds.</summary>
     public void PrintPeoples()
     {
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{games} games in random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture and no mix of races should win or lose most games.");
+        Console.WriteLine($"{games} games in random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture, no mix of races and no way to fight should win or lose most games.");
+        Console.WriteLine("Nobody can meet their own people, so in the first row they are the ready-made factions, who take turns in what they carry.");
+        PrintDuels("Shields against both hands", WorldWithShields, new Handicap());
         string[] cultures = [.. _content.Cultures.Keys.Order(StringComparer.Ordinal)];
         foreach ((string one, string other) in cultures.SelectMany((one, number) => cultures.Skip(number + 1).Select(other => (one, other))))
         {
@@ -152,6 +154,18 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IRe
             FactionDef[] both = [one(people), other(people)];
             return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), areSwapped ? [.. both.Reverse()] : both), (ulong)world);
         };
+    }
+
+    /// <summary>
+    /// The first two ready-made factions, one with shields and one with both hands. They meet four times in every world, so that
+    /// each of them has shields twice, once in every place.
+    /// </summary>
+    private MapFile WorldWithShields(int game)
+    {
+        FactionDef[] factions = [.. _content.ReadyMadeFactions().Take(2)];
+        FactionDef[] both = game % 2 == 0 ? factions : [.. factions.Reverse()];
+        both = [.. both.Select((faction, player) => faction with { Grip = player == game / 2 % 2 ? Grip.Shield : Grip.BothHands })];
+        return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), both), (ulong)(game / 4));
     }
 
     /// <summary>What it is worth to have or to lack something, in games between two who are equal but for that.</summary>

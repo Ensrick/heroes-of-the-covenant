@@ -88,6 +88,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightWithPictures();
         await LookAtAllCreatures();
         await LookAtEveryField();
+        await LookAtEveryWeapon();
+        await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
         await LeadByHand();
         await WaitForNobody();
@@ -1765,13 +1767,19 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("new-game-window");
         Check(Lists.Count() == 2 + FactionPicks.Names.Count && WordsInDialog().Contains("You meet Chaos."), "the lists for the rivals open only for whoever wants to choose them");
         await Choose("Choose your rivals");
-        Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European"]) && Chosen(row: 1).Take(2).SequenceEqual(["Chaos", "Chaos"]), "a random world begins with the ready-made factions");
+        Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European", "Shields"]) && Chosen(row: 1).SequenceEqual(["Chaos", "Chaos", "Human", "Human", "Human", "Norse", "Both hands"]), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == GameSession.LoadContent().Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
-        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Shields");
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Shields: your infantry have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
+        await Photograph("own-faction-shields");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
+        CheckChoices(except: string.Empty);
+        await ReadWhatTheyCarry();
         IReadOnlyList<Control> explained = Summary().Explained;
         Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
         await RestMouseOn(explained[5]);
@@ -1789,7 +1797,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Try again");
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
-        Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse"]), "all choices are still there after a mistake");
+        Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands"]), "all choices are still there after a mistake");
         Set(row: 1, "Chaos", "Chaos", "Human", "Human", "Human", "Norse");
         Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
         await NextFrames();
@@ -1798,8 +1806,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Contains("You meet Chaos and 2 other rivals."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
-        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic"]), "a surprise only changes the player");
-        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse");
+        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic", "Any"]), "a surprise only changes the player");
+        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands");
         FactionDef shown = Summary().Faction!;
         Select(Land!, "Highlands");
         await Choose("Start");
@@ -1814,6 +1822,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
+        Check(player.Faction.Grip == Grip.BothHands && factions[1].Grip == Grip.BothHands, "and everybody fights as they were told to");
         string described = EffectText.Describe(session.Content, player.Faction);
         Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("Elf chosen twice: Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
@@ -1822,6 +1831,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Elven troops");
         await Photograph("recruit-elves");
         Check(ButtonNamed("Elven Archer").TooltipText.Contains("Culture and races: ", StringComparison.Ordinal), "a recruit says what the people of the player change about them");
+        Check(!ButtonNamed("Elven Archer").TooltipText.Contains("Carries: ", StringComparison.Ordinal), "archers have no choice between a shield and both hands, so nothing is said about it");
         await Choose("Elven Archer");
         Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
         await Choose("Enter town");
@@ -1863,8 +1873,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             {
                 await Choose("Choose your rivals");
                 Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
-                Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse");
-                Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any");
+                Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse", leader == "Order" ? "Shields" : "Both hands");
+                Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
             }
             else
             {
@@ -1919,6 +1929,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Choose your rivals");
         await ScrollTo(Lists.Last());
         await Photograph("large-rivals");
+        Rect2 panel = main.Dialog.Panel.GetGlobalRect();
+        Check(
+            main.Dialog.GetGlobalRect().Encloses(panel) && Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X),
+            "even the largest text leaves room for all lists of a faction beside each other");
+        CheckChoices(except: "Culture");
         await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)
@@ -2201,7 +2216,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
-        TestSheets.Paint(painted, units);
+        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
         GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {
@@ -2210,6 +2225,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         await MarchInPictures();
+        await ChooseBetweenPictures();
         GameSession session = await WalkIntoBattle("pictures-world");
         CampaignState state = session.Truth.State;
         Arrange(session, () =>
@@ -2313,7 +2329,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         // Somebody without pictures stands beside the army for a moment, and neither may disappear.
         CampaignState state = session.Truth.State;
-        string unseen = session.Content.Units.Values.First(unit => session.Content.PicturesOf(unit, culture: null) is null).Id;
+        string unseen = session.Content.Units.Values.First(unit => session.Content.PicturesOf(unit, owner: null) is null).Id;
         Army stranger = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = StepsFrom(session.Truth, home).First(), Squads = [Squad.Fresh(session.Content, state.TakeId(), unseen, level: 1)] };
         int drawn = main.World.Pictured.Drawn;
         Arrange(session, () => state.Armies.Add(stranger));

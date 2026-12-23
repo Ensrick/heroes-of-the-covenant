@@ -160,7 +160,8 @@
           "base:human",
           "base:human",
           "base:human"
-        ]
+        ],
+        "grip": "bothHands"
       },
       "x": 68,
       "y": 72,

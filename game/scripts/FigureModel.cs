@@ -58,7 +58,7 @@ internal readonly record struct BodyPart(Vector3 From, Vector3 To, float Radius)
 /// Draws placeholder figures: simple bodies made of balls, turned to where they look and seen from the angle of the
 /// <see cref="Ground"/>. Any direction and movement works without a single picture. Real art will replace it.
 /// </summary>
-internal sealed class FigureModel(Brush brush)
+internal sealed partial class FigureModel(Brush brush)
 {
     /// <summary>How high a grown human stands, in tiles.</summary>
     public const float Height = 1.5f;
@@ -118,19 +118,19 @@ internal sealed class FigureModel(Brush brush)
         }
 
         Paint();
-        if (pose.Swing > 0 && look is { Body: BodyShape.Person, Weapon: not (WeaponShape.None or WeaponShape.Bow) } && pose.Fall <= 0)
+        if (pose.Swing > 0 && look is { Body: BodyShape.Person, Weapon: not WeaponShape.None } && pose.Fall <= 0)
         {
-            Trail(look.Weapon, look.Mount is not null);
+            Trail(look.Weapon, look.Great, look.Mount is not null);
         }
     }
 
     /// <summary>Pale light where the weapon has just gone: a crescent behind a blade, and a streak along a thrust.</summary>
-    private void Trail(WeaponShape weapon, bool isRiding)
+    private void Trail(WeaponShape weapon, bool isGreat, bool isRiding)
     {
-        ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isRiding);
+        ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isGreat, isRiding);
         if (IsThrust(weapon))
         {
-            Vector3 tip = landed.Hand + (landed.Along * (weapon == WeaponShape.Lance ? 1.4f : 0.95f));
+            Vector3 tip = landed.Hand + (landed.Along * (LengthOf(weapon, isGreat) - 0.12f));
             Vector3 half = new(0, 0, 0.045f);
             Vector2 tail = View(tip - (landed.Along * 0.95f));
             brush.Quad(tail, tail, View(tip + half), View(tip - half), Pale(0), Pale(1));
@@ -138,12 +138,8 @@ internal sealed class FigureModel(Brush brush)
         }
 
         const int Steps = 10;
-        (float inner, float outer) = weapon switch
-        {
-            WeaponShape.Dagger => (0.1f, 0.38f),
-            WeaponShape.Axe => (0.28f, 0.62f),
-            _ => (0.2f, 0.68f),
-        };
+        float outer = LengthOf(weapon, isGreat);
+        float inner = outer * (weapon is WeaponShape.Sword or WeaponShape.Dagger ? 0.3f : 0.55f);
 
         // The blade turns evenly, from above the head to where it has landed.
         float first = MathF.Atan2(drawn.Along.Z, drawn.Along.X);
@@ -199,7 +195,7 @@ internal sealed class FigureModel(Brush brush)
         BodyPart[] OfPerson(float from)
         {
             BodyPart body = Between(new Vector3(0, 0, from), new Vector3(0.02f, 0, 1.32f), 0.26f);
-            return look.Shield == ShieldShape.None ? [body] : [body, Between(new Vector3(0.25f, -0.22f, 0.88f), new Vector3(0.25f, -0.22f, 0.88f), 0.25f)];
+            return look.Shield == ShieldShape.None ? [body] : [body, Between(ShieldAt, ShieldAt, 0.3f)];
         }
 
         BodyPart Between(Vector3 one, Vector3 other, float radius) => new(Place(one), Place(other), radius * _size * MathF.Sqrt(_girth));
@@ -303,7 +299,23 @@ internal sealed class FigureModel(Brush brush)
         if (look.Mane)
         {
             Vector3 chin = head + new Vector3(0.09f, 0, -0.08f);
-            Part(chin + new Vector3(0.03f, 0, 0), () => Add(hair, 10, Still(chin, 0.075f), Still(chin + new Vector3(0.03f, 0, -0.13f), 0.04f)));
+            Part(chin + new Vector3(0.03f, 0, 0), () => Add(hair, 10, Still(chin, 0.08f), Still(chin + new Vector3(0.05f, 0, -0.19f), 0.05f)));
+        }
+
+        if (look.LongHair)
+        {
+            Vector3 nape = head + new Vector3(-0.07f, 0, -0.02f);
+            Part(nape - new Vector3(0.03f, 0, 0), () => Add(
+                hair, 12, Still(nape, 0.115f), Still(nape + new Vector3(-0.06f, -0.09f, -0.27f), 0.045f), Still(nape + new Vector3(-0.06f, 0.09f, -0.27f), 0.045f)));
+        }
+
+        if (look.Ears)
+        {
+            for (int ear = -1; ear <= 1; ear += 2)
+            {
+                Vector3 root = head + new Vector3(0, 0.1f * ear, 0);
+                Part(root, () => Add(skin, 6, Still(root, 0.036f), Still(root + new Vector3(-0.05f, 0.09f * ear, 0.08f), 0.008f)));
+            }
         }
 
         // A crest of hair or metal covers the top and the back, and leaves the face free.
@@ -323,31 +335,35 @@ internal sealed class FigureModel(Brush brush)
     {
         bool shoots = _pose.Shoots && look.Shot != WeaponShape.None;
         WeaponShape weapon = shoots ? look.Shot : look.Weapon;
+        bool isGreat = look.Great && !shoots;
         bool hasShield = look.Shield != ShieldShape.None;
 
-        // Every arm swings against the leg on its side.
-        (Vector3 right, Vector3 along) = Grip(weapon, isRiding);
-        Vector3 left = weapon == WeaponShape.Bow ? new Vector3(0.1f, -0.25f, 0.76f).Lerp(new Vector3(0.45f, -0.06f, 1.08f), _pose.Aim)
-            : hasShield ? new Vector3(0.2f + (0.05f * _pose.Lowered), -0.2f, 0.88f)
-            : isRiding ? new Vector3(0.28f, -0.08f, 0.78f)
-            : new Vector3(0.06f + (0.16f * swing), -0.25f, 0.72f);
-        if (weapon != WeaponShape.None && weapon != WeaponShape.Bow)
+        // Every arm swings against the leg on its side. Whoever holds something in both hands keeps them still.
+        (Vector3 right, Vector3 along) = Grip(weapon, isGreat, isRiding);
+        if (weapon != WeaponShape.Bow && !isGreat)
         {
-            right -= new Vector3(0.12f * swing * (1 - Math.Min(1, Math.Abs(_pose.Strike) + _pose.Lowered)), 0, 0);
-        }
-        else if (weapon == WeaponShape.None)
-        {
-            right -= new Vector3(0.16f * swing, 0, 0);
+            right -= new Vector3((weapon == WeaponShape.None ? 0.16f : 0.12f * (1 - Math.Min(1, Math.Abs(_pose.Strike) + _pose.Lowered))) * swing, 0, 0);
         }
 
+        Vector3 left = weapon == WeaponShape.Bow ? new Vector3(0.1f, -0.25f, 0.76f).Lerp(new Vector3(0.45f, -0.06f, 1.08f), _pose.Aim)
+            : weapon == WeaponShape.Crossbow || isGreat ? right + (along * SecondHandOn(weapon))
+            : hasShield ? new Vector3(0.2f + (0.05f * _pose.Lowered), -0.24f, 0.88f)
+            : isRiding ? new Vector3(0.28f, -0.08f, 0.78f)
+            : new Vector3(0.06f + (0.16f * swing), -0.25f, 0.72f);
         right = right.Lerp(new Vector3(0.22f, 0.2f, 1.42f), _pose.Cast);
         left = left.Lerp(new Vector3(0.22f, -0.2f, 1.42f), _pose.Cast);
         Arm(new Vector3(0, 0.2f, chest + 0.03f), right, 1);
         Arm(new Vector3(0, -0.2f, chest + 0.03f), left, -1);
-        Weapon(weapon, right, along, left);
-        if (hasShield && !(shoots && weapon == WeaponShape.Bow))
+        Weapon(weapon, isGreat, right, along, left);
+        if (look.Great && shoots)
         {
-            Shield(look.Shield, left + new Vector3(0.07f, -0.03f, 0), side);
+            // A great weapon hangs on the back until there is nothing left to throw.
+            Weapon(look.Weapon, isGreat: true, new Vector3(-0.19f, -0.13f, 0.62f), new Vector3(-0.1f, 0.4f, 0.91f).Normalized(), default);
+        }
+
+        if (hasShield && !(shoots && weapon.IsShot()))
+        {
+            Shield(look.Shield, left + (ShieldAt - new Vector3(0.2f, -0.24f, 0.88f)), side);
         }
 
         void Arm(Vector3 shoulder, Vector3 hand, int outward)
@@ -367,173 +383,6 @@ internal sealed class FigureModel(Brush brush)
             {
                 Part(shoulder, () => Add(own, 10, Body(shoulder, 0.078f)));
             }
-        }
-    }
-
-    private static bool IsThrust(WeaponShape weapon) => weapon is WeaponShape.Spear or WeaponShape.Lance;
-
-    /// <summary>How a weapon is held when it is drawn back for a blow, and when the blow lands.</summary>
-    private static ((Vector3 Hand, Vector3 Along) Drawn, (Vector3 Hand, Vector3 Along) Landed) Blow(WeaponShape weapon, bool isRiding) => IsThrust(weapon)
-        ? ((new Vector3(-0.12f, 0.25f, 0.98f), new Vector3(1, -0.05f, 0.05f)), (new Vector3(0.42f, 0.18f, 0.98f), new Vector3(1, -0.08f, -0.05f)))
-        : ((new Vector3(-0.08f, 0.24f, 1.32f), new Vector3(-0.45f, 0, 0.89f)), (new Vector3(0.4f, 0.05f, isRiding ? 0.7f : 0.86f), new Vector3(0.9f, -0.3f, -0.3f)));
-
-    /// <summary>Where the right hand is, and where the weapon in it points.</summary>
-    private (Vector3 Hand, Vector3 Along) Grip(WeaponShape weapon, bool isRiding)
-    {
-        float back = Math.Max(0, -_pose.Strike);
-        float forth = Math.Max(0, _pose.Strike);
-        (Vector3 Hand, Vector3 Along) rest = weapon switch
-        {
-            WeaponShape.Spear or WeaponShape.Staff => (new Vector3(0.16f, 0.25f, 0.85f), new Vector3(0.08f, 0, 1)),
-            WeaponShape.Lance => (new Vector3(0.18f, 0.25f, 0.8f), new Vector3(0.3f, 0.05f, 0.95f)),
-            WeaponShape.Bow => (new Vector3(0.05f, 0.25f, 0.72f), Vector3.Right),
-            WeaponShape.Javelin => (new Vector3(0.1f, 0.25f, 0.9f), new Vector3(0.5f, 0, 0.87f)),
-            _ => (new Vector3(0.18f, 0.24f, 0.78f), new Vector3(0.55f, 0.05f, 0.83f)),
-        };
-        bool thrusts = IsThrust(weapon);
-        ((Vector3 Hand, Vector3 Along) drawn, (Vector3 Hand, Vector3 Along) landed) = Blow(weapon, isRiding);
-        (Vector3 hand, Vector3 along) = rest;
-        hand = hand.Lerp(thrusts ? new Vector3(0.12f, 0.24f, 0.86f) : hand, _pose.Lowered);
-        along = along.Lerp(thrusts ? new Vector3(1, -0.04f, isRiding ? -0.06f : 0.28f) : along, _pose.Lowered);
-        (hand, along) = (hand.Lerp(drawn.Hand, back), along.Lerp(drawn.Along, back));
-        (hand, along) = (hand.Lerp(landed.Hand, forth), along.Lerp(landed.Along, forth));
-        if (weapon == WeaponShape.Bow)
-        {
-            hand = hand.Lerp(new Vector3(0.02f, 0.1f, 1.12f), _pose.Aim);
-        }
-        else if (weapon == WeaponShape.Javelin)
-        {
-            (hand, along) = (hand.Lerp(new Vector3(-0.1f, 0.24f, 1.36f), _pose.Aim), along.Lerp(new Vector3(1, -0.03f, 0.12f), _pose.Aim));
-        }
-
-        return (hand, along.Normalized());
-    }
-
-    private void Weapon(WeaponShape weapon, Vector3 hand, Vector3 along, Vector3 other)
-    {
-        switch (weapon)
-        {
-            case WeaponShape.Sword:
-                Blade(0.62f, 0.03f);
-                break;
-            case WeaponShape.Dagger:
-                Blade(0.34f, 0.024f);
-                break;
-            case WeaponShape.Spear:
-                Pole(-0.7f, 0.9f, Metal, 0.17f, 0.035f);
-                break;
-            case WeaponShape.Lance:
-                Pole(-0.45f, 1.35f, Metal, 0.18f, 0.035f);
-                break;
-            case WeaponShape.Javelin:
-                Pole(-0.4f, 0.6f, Metal, 0.14f, 0.03f);
-                break;
-            case WeaponShape.Staff:
-                Pole(-0.75f, 0.62f, null, 0, 0);
-                Vector3 top = hand + (along * 0.66f);
-                Part(top, () => Add(new Color("8fd0ff").Lightened(0.5f * _pose.Cast), 12, Body(top, 0.075f + (0.05f * _pose.Cast))));
-                break;
-            case WeaponShape.Axe:
-                Pole(-0.2f, 0.52f, null, 0, 0);
-                Vector3 edge = new Vector3(along.Z, 0, -along.X).Normalized();
-                Vector3 neck = hand + (along * 0.43f);
-                Part(neck, () => Add(
-                    Metal, 8, Body(neck, 0.03f), Body(neck + (edge * 0.17f) + (along * 0.12f), 0.018f), Body(neck + (edge * 0.17f) - (along * 0.12f), 0.018f)));
-                break;
-            case WeaponShape.Club:
-                Part(hand + (along * 0.35f), () => Add(Wood, 10, Body(hand - (along * 0.12f), 0.035f), Body(hand + (along * 0.62f), 0.085f)));
-                break;
-            case WeaponShape.Bow:
-                Bow(other, hand);
-                break;
-            default:
-                break;
-        }
-
-        void Blade(float length, float width) => Part(hand + (along * length / 2), () =>
-        {
-            Vector3 across = new Vector3(along.Z, 0, -along.X).Normalized() * 0.075f;
-            Add(Leather, 6, Body(hand - (along * 0.1f), 0.025f), Body(hand, 0.025f));
-            Add(Metal.Lightened(0.35f), 6, Body(hand + (along * 0.06f), width), Body(hand + (along * length), 0.012f));
-            Add(Metal.Darkened(0.3f), 6, Body(hand + (along * 0.05f) - across, 0.018f), Body(hand + (along * 0.05f) + across, 0.018f));
-        });
-
-        void Pole(float from, float to, Color? tip, float tipLength, float tipWidth) => Part(hand + (along * (from + to) / 2), () =>
-        {
-            Add(Wood, 6, Body(hand + (along * from), 0.02f), Body(hand + (along * to), 0.02f));
-            if (tip is { } color)
-            {
-                Add(color, 6, Body(hand + (along * to), tipWidth), Body(hand + (along * (to + tipLength)), 0.006f));
-            }
-        });
-    }
-
-    /// <summary>The bow is in the left hand, and the right one draws the string.</summary>
-    private void Bow(Vector3 grip, Vector3 fingers)
-    {
-        float bend = 0.1f + (0.1f * _pose.Aim);
-        Vector3 up = new(0.1f * (1 - _pose.Aim), 0, 1);
-        Vector3 top = grip + (up * 0.44f) - new Vector3(bend, 0, 0);
-        Vector3 bottom = grip - (up * 0.44f) - new Vector3(bend, 0, 0);
-        Vector3 upper = grip + (up * 0.24f) - new Vector3(bend * 0.25f, 0, 0);
-        Vector3 lower = grip - (up * 0.24f) - new Vector3(bend * 0.25f, 0, 0);
-        Vector3 nock = ((top + bottom) / 2).Lerp(fingers, _pose.Aim);
-        Part(grip + new Vector3(0.05f, 0, 0), () =>
-        {
-            Add(Bowstring, 4, Body(top, 0.006f), Body(nock, 0.006f));
-            Add(Bowstring, 4, Body(nock, 0.006f), Body(bottom, 0.006f));
-            Add(Wood, 6, Body(top, 0.014f), Body(upper, 0.022f));
-            Add(Wood, 6, Body(upper, 0.022f), Body(lower, 0.022f));
-            Add(Wood, 6, Body(lower, 0.022f), Body(bottom, 0.014f));
-            if (_pose.Aim > 0.3f)
-            {
-                Add(Bowstring, 4, Body(nock, 0.01f), Body(grip + new Vector3(0.2f, 0, 0.02f), 0.01f));
-            }
-        });
-    }
-
-    private void Shield(ShieldShape shape, Vector3 centre, Color color)
-    {
-        // It looks ahead and a little to the left.
-        Vector3 across = new(-0.35f, -0.94f, 0);
-        Vector3 up = Vector3.Back;
-        Part(centre + new Vector3(0.1f, -0.05f, 0), () =>
-        {
-            if (shape == ShieldShape.Round)
-            {
-                Plate(0.27f, 0.27f, 0, Metal.Darkened(0.15f));
-                Plate(0.225f, 0.225f, 0.02f, color);
-                Add(Metal, 10, Body(centre + (Ahead() * 0.05f), 0.06f));
-            }
-            else
-            {
-                Tall(0.24f, 0.36f, 0, Metal.Darkened(0.15f));
-                Tall(0.195f, 0.315f, 0.02f, color);
-            }
-        });
-
-        Vector3 Ahead() => new(0.94f, -0.35f, 0);
-
-        void Plate(float width, float height, float before, Color fill)
-        {
-            Ball[] rim = new Ball[12];
-            for (int corner = 0; corner < rim.Length; corner++)
-            {
-                (float sin, float cos) = MathF.SinCos(corner * Mathf.Tau / rim.Length);
-                rim[corner] = Body(centre + (Ahead() * before) + (across * width * cos) + (up * height * sin), 0.012f);
-            }
-
-            Add(fill, 14, rim);
-        }
-
-        // Straight above and pointed below.
-        void Tall(float width, float height, float before, Color fill)
-        {
-            Vector3 middle = centre + (Ahead() * before);
-            Add(
-                fill, 14, Body(middle - (across * width) + (up * height), 0.012f), Body(middle + (across * width) + (up * height), 0.012f),
-                Body(middle - (across * width) - (up * height * 0.25f), 0.012f), Body(middle + (across * width) - (up * height * 0.25f), 0.012f),
-                Body(middle - (up * height * 1.15f), 0.012f));
         }
     }
 
@@ -616,8 +465,8 @@ internal sealed class FigureModel(Brush brush)
     /// <summary>A ball that grows with the girth of the figure.</summary>
     private Ball Body(Vector3 at, float radius) => new(Place(at), radius * _size * MathF.Sqrt(_girth));
 
-    /// <summary>A ball that does not, like a head.</summary>
-    private Ball Still(Vector3 at, float radius) => new(Place(at), radius * _size);
+    /// <summary>A ball that does not, like a head. Those of small people are large for their size.</summary>
+    private Ball Still(Vector3 at, float radius) => new(Place(at), radius * _size * Math.Max(1, 1.8f - (0.8f * _size)));
 
     /// <summary>
     /// From the figure to the field: it leans, falls backwards from its heels, or on its side if it has four legs, turns and

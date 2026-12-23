@@ -13,13 +13,16 @@ internal static class EffectText
     /// <summary>What a squad of this level can do: first what it is good for, then a line for every way to fight. Every number is for one figure.</summary>
     /// <param name="needs">Goods that it needs every turn.</param>
     /// <param name="now">What there is of it now, for the end of the line with its level.</param>
-    /// <param name="changes">What the faction it fights for changes about it in battle, see <see cref="GameContent.ChangesOf"/>. The numbers above that line do not count it.</param>
-    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", IReadOnlyList<SquadChange>? changes = null)
+    /// <param name="owner">
+    /// The faction that it fights for, or null for nobody. What it carries and what its culture and races change has lines of its
+    /// own, and the other numbers do not count that.
+    /// </param>
+    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
         string each = isOne ? string.Empty : " each";
-        SquadChange people = SquadChange.Sum(changes ?? []);
+        SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         (bool IsPresent, string Text)[] lines =
         [
@@ -37,6 +40,7 @@ internal static class EffectText
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0, "Casts spells"),
+            (unit.GripFor(owner) is not null, KitText.Describe(content, unit, owner)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
@@ -70,6 +74,7 @@ internal static class EffectText
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
+            .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
         ];
         return string.Join('\n', lines);
@@ -77,7 +82,7 @@ internal static class EffectText
 
     /// <summary>What a unit can do for a faction, and what has to stand in a town before it comes.</summary>
     public static string Explain(GameContent content, FactionDef faction, UnitDef unit) =>
-        $"{Describe(content, unit, level: 1, default, changes: content.ChangesOf(faction, unit))}\n{Needs(content, unit.Building, unit.District)}";
+        $"{Describe(content, unit, level: 1, default, owner: faction)}\n{Needs(content, unit.Building, unit.District)}";
 
     /// <summary>What a spell does at the first level, and what has to stand in a town before anybody knows it.</summary>
     public static string Explain(GameContent content, SpellDef spell) =>
@@ -312,12 +317,13 @@ internal static class EffectText
         return string.Join(", ", effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
 
-    private static string Describe(SquadChange? change)
+    public static string Describe(SquadChange? change)
     {
         (int Amount, string Text)[] changes =
         [
             (change?.Attack ?? 0, $"{change?.Attack / 100:+0;-0}% damage"),
             (change?.Armour ?? 0, $"{change?.Armour:+0;-0} armour"),
+            (change?.Blows ?? 0, $"{change?.Blows / 100:+0;-0}% damage of blows"),
             (change?.Speed ?? 0, $"{change?.Speed / 100:+0;-0}% speed"),
             (change?.Interval ?? 0, $"{change?.Interval / 100:+0;-0}% time between attacks"),
             (change?.Range ?? 0, $"{change?.Range / 100:+0;-0}% range"),
@@ -326,7 +332,7 @@ internal static class EffectText
     }
 
     /// <summary>The same as the end of a sentence about several troops, like "do 5% more damage and have 4 less armour".</summary>
-    private static string Does(SquadChange change)
+    public static string Does(SquadChange change)
     {
         (int Amount, string Text)[] all =
         [
@@ -335,6 +341,7 @@ internal static class EffectText
             (change.Range, $"shoot {Percent(change.Range)} {(change.Range > 0 ? "farther" : "less far")}"),
             (change.Attack, $"do {Percent(change.Attack)} {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
+            (change.Blows, $"do {Percent(change.Blows)} {(change.Blows > 0 ? "more" : "less")} damage with blows"),
         ];
         return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 

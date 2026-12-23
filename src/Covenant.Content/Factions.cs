@@ -41,7 +41,7 @@ public static class Factions
     /// but each has a faith that nobody else has, as long as there is one. Nobody meets their own people, and nobody's name or
     /// colour can be mistaken for anybody else's.
     /// </summary>
-    /// <param name="known">Factions that keep their name and their colour, if somebody wishes for these people.</param>
+    /// <param name="known">Factions that keep their name and their colour, if somebody wishes for these people. What they carry can be another thing than usual.</param>
     /// <param name="seed">The same seed always brings the same factions.</param>
     public static IReadOnlyList<FactionDef> ForGame(GameContent content, IReadOnlyList<FactionWish> wishes, IReadOnlyList<FactionDef> known, ulong seed)
     {
@@ -55,11 +55,18 @@ public static class Factions
         {
             if (Choose(content, wishes, order, peoples, rng) is { } chosen)
             {
-                return NameAll(content, chosen, known);
+                return [.. NameAll(content, chosen, known).Select((faction, number) => faction with { Grip = wishes[number].Grip ?? GripByLuck(seed, number) })];
             }
         }
 
         throw new ContentException([$"There are not {wishes.Count} different peoples who fit these choices. Nobody can meet their own people."]);
+    }
+
+    /// <summary>It has dice of its own, so that the same seed still brings the same peoples as before there was a choice.</summary>
+    private static Grip GripByLuck(ulong seed, int number)
+    {
+        Grip[] grips = Enum.GetValues<Grip>();
+        return grips[Rng.ForPurpose(seed, "grips", number).Next(grips.Length)];
     }
 
     /// <returns>Null if nobody was left for one of the wishes.</returns>

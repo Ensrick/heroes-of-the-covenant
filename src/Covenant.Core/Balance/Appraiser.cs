@@ -98,10 +98,12 @@ public static class Appraiser
             Rng rng = Rng.ForPurpose(seed, "people", number);
             List<UnitDef> army = Draw(types, 3 * Stake, rng);
             IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.Units[content.Races[people.Races[rng.Next(people.Races.Count)]].VersionOf(type.Id)])];
-            margin += Duels.Play(content.Rules, Duels.Setups(versions, changesOf: unit => content.ChangesOf(people, unit)), Duels.Setups(army), 2, seed + (ulong)number).Margin;
+            margin += Duels.Play(content.Rules, Duels.Setups(versions, changesOf: ChangesOf), Duels.Setups(army), 2, seed + (ulong)number).Margin;
         }
 
         return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
+
+        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people)];
     }
 
     /// <summary>Margin of one unit over another, with two to eight squads on each side, so many that the prices come closest.</summary>
