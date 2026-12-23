@@ -80,9 +80,10 @@ report prints a fingerprint of all of them, and it stayed the same.
 - Forecasts for more than 60 squads [play fewer battles](battles.md#what-captains-expect). They run in the background,
   and nobody waits for them.
 - The game also has to paint everybody. The self-test tells how long it needs to work out one picture in the thick of a
-  fight, without a graphics card. On the Windows computers of GitHub that is 8 ms with 30 squads on each side and 30 ms
-  with 100, so no more than about 120 and 33 pictures in a second. About two thirds of that work are the people
-  themselves, so several threads paint them. How long a graphics card needs for them has not been measured.
+  fight, without a graphics card. On the Windows computers of GitHub, in two runs, that is 7 and 8 ms with 30 squads on
+  each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
+  that work are the people themselves, so several threads paint them. How long a graphics card needs for them has not
+  been measured.
 - Computer players still want no more than twelve squads in their leading army, but squads who are hired where it stands
   now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
   end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
