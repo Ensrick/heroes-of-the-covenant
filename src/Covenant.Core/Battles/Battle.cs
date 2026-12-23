@@ -60,6 +60,7 @@ public sealed partial class Battle
         Deploy(Attacker, attackers);
         Deploy(Defender, defenders);
         _stands = new bool[_figures.Count];
+        _fights = new bool[_figures.Count];
         Outcome = DecideOutcome();
     }
 
@@ -187,6 +188,7 @@ public sealed partial class Battle
         {
             before[figure.Id] = figure.Position;
             _stands[figure.Id] = Stands(figure);
+            _fights[figure.Id] = FightsHandToHand(figure);
             figure.IsBraced = IsReadyForCharge(figure);
         }
 
