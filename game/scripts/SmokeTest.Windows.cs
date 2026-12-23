@@ -194,9 +194,16 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
-    private void CheckNewsInTheList(string text, string detail)
+    private async Task CheckNewsInTheList(string text, string detail)
     {
         Check(main.TurnList.Rows.Any(row => row.Text == text), $"the list has a line \"{text}\", not only \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\", and the top line says \"{main.Message}\"");
+
+        // With a lot of news and the largest text it can be among those that the last line only counts.
+        if (!Find<Button>(main.TurnList).Any(button => button.Text == text))
+        {
+            await Click(Find<Button>(main.TurnList).Single(button => button.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
+        }
+
         Button row = Find<Button>(main.TurnList).Single(button => button.Text == text);
         Label below = Find<Label>(row).Single();
         float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;
