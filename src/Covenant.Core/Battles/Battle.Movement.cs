@@ -113,7 +113,7 @@ public sealed partial class Battle
         }
 
         // Bodies only nudge each other. Terrain alone can stop a figure, so squads never jam.
-        (int pushX, int pushY) = PushFromNeighbours(squad, figure, before);
+        (int pushX, int pushY) = PushFromBodies(squad, figure, before);
         BattlePoint? to = goal is not null && isWalking
             ? March(figure, from, (stepX, stepY), (pushX, pushY))
             : FirstOpen(from, (stepX + pushX, stepY + pushY), (stepX, stepY));
@@ -163,45 +163,5 @@ public sealed partial class Battle
         }
 
         return null;
-    }
-
-    private (int X, int Y) PushFromNeighbours(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
-    {
-        BattlePoint from = before[figure.Id];
-        bool isCharging = IsCharging(figure);
-        long x = 0;
-        long y = 0;
-        for (int id = 0; id < before.Length; id++)
-        {
-            // Enemies in the way of a charge use up its momentum instead.
-            BattleSquad other = _squadOfFigure[id];
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || (isCharging && other.Side != squad.Side))
-            {
-                continue;
-            }
-
-            long wanted = squad.Unit.Radius + other.Unit.Radius;
-            long squared = before[id].SquaredDistanceTo(from);
-            if (squared >= wanted * wanted)
-            {
-                continue;
-            }
-
-            long distance = FixedMath.Sqrt(squared);
-            long strength = (wanted - distance) / 4;
-            if (distance == 0)
-            {
-                y += id < figure.Id ? strength : -strength;
-            }
-            else
-            {
-                x += (from.X - before[id].X) * strength / distance;
-                y += (from.Y - before[id].Y) * strength / distance;
-            }
-        }
-
-        // Weaker than a step even when it pushes along both axes, so it slows a figure but never stops it.
-        int limit = Stride(squad) / 2;
-        return ((int)Math.Clamp(x, -limit, limit), (int)Math.Clamp(y, -limit, limit));
     }
 }

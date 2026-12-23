@@ -106,6 +106,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtEveryWeapon();
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
+        await StandAloneAgainstMany();
         await LeadByHand();
         await WaitForNobody();
         await AttackAndWin();
@@ -607,6 +608,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         // It may take a while until the armies meet again, and then it can be heard.
         await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        await RunUntilEverySquadShows(view);
         await Photograph("battle");
         await CommandEverySquad(view);
         await Press(Key.Space);

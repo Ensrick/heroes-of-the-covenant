@@ -41,6 +41,8 @@ const string Usage = """
                                                  times, and how long that takes.
     covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
                                                  computer, for armies of so many squads.
+    covenant crowds [battles]                    Report how far bodies move those who stand and fight, and how close
+                                                 everybody stands to each other.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
@@ -71,6 +73,7 @@ try
         ["orders", .. string[] rest] => LeadByHand(rest),
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["scale", .. string[] rest] => Scale(rest),
+        ["crowds", .. string[] rest] => Crowds(rest),
         _ => Fail(Usage),
     };
 }
@@ -372,6 +375,12 @@ static int LeadByHand(string[] options)
     GameContent content = ContentLoader.Load(OrAll());
     new OrdersReport(content, [.. StandardTroops(content)])
         .Print(options.Length > 0 ? int.Parse(options[0]) : 200, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [3, 5, 8]);
+    return 0;
+}
+
+static int Crowds(string[] options)
+{
+    new CrowdReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 100);
     return 0;
 }
 

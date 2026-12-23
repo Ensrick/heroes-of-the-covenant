@@ -36,9 +36,10 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 
 ## How figures find their way
 
-A squad chasing another shares one distance field over the arena, and each figure walks downhill on it. Figures push
-each other gently but never block. So if a route exists, every figure finds it, and nobody waits behind a comrade on a
-bridge. `BattleTests` fights through a bridge, a row of posts and a pocket to keep it so.
+A squad chasing another shares one distance field over the arena, and each figure walks downhill on it. Figures slow
+each other but never block: a push is always weaker than a step, and whoever stands and fights is not pushed by those
+who come. So if a route exists, every figure finds it, and nobody waits behind a comrade on a bridge. `BattleTests`
+fights through a bridge, a row of posts and a pocket to keep it so.
 
 ## How captains look ahead
 
