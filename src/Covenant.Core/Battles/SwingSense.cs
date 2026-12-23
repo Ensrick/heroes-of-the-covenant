@@ -30,16 +30,17 @@ internal static class SwingSense
     public static long Weigh(Battle battle, BattleSquad squad, BattleSquad enemy, bool shoots, long after, long score, int minds)
     {
         long more = enemy.Unit.Melee.Sweep is null ? score : score * battle.WhomASwingHits(enemy.Unit) / FixedMath.Whole;
+        score = enemy.Unit.Melee.Sweep is not null && (minds & 128) != 0 ? score * 7 / 10 : score;
         if (shoots)
         {
             return (minds & 16) != 0 ? more : score;
         }
 
-        if ((minds & 8) != 0 && squad.Unit.Melee.Sweep is { } sweep)
+        if ((minds & (8 | 64)) != 0 && squad.Unit.Melee.Sweep is { } sweep)
         {
             int close = battle.Squads.Where(other => other.Side == enemy.Side && other.IsActive && Battle.IsMuchHeavier(squad, other))
                 .Sum(other => other.Figures.Count(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Centre) <= (long)Together * Together));
-            score = score * (FixedMath.Whole + (Math.Clamp(close - 1, 0, sweep.Targets - 1) * sweep.Share)) / FixedMath.Whole;
+            score = score * (FixedMath.Whole + (Math.Clamp(close - 1, 0, sweep.Targets - 1) * sweep.Share / ((minds & 64) != 0 ? 3 : 1))) / FixedMath.Whole;
         }
 
         bool isFodder = enemy.Unit.Melee.Sweep is not null && Battle.IsMuchHeavier(enemy, squad)
