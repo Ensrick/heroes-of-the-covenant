@@ -29,8 +29,8 @@ public partial class Main
         int craft = campaign.CraftAt(place);
 
         // Champions and creatures would only be in the way here.
-        SmithOffer[] offers = [.. campaign.SmithOffersAt(place, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
-        IReadOnlyList<SmithOffer> paid = CampaignView.Affordable(offers, human.Gold);
+        KitOffer[] offers = [.. campaign.SmithOffersAt(place, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
+        IReadOnlyList<KitOffer> paid = CampaignView.Affordable(offers, human.Gold);
         int possible = offers.Count(offer => offer.Refusal is null);
         string text = SmithText.Introduce(content, craft, human.Gold)
             + (offers.Length == 0 ? " Nobody in this army takes any: champions and creatures keep what they have." : string.Empty);
@@ -49,7 +49,7 @@ public partial class Main
         _dialog.AnswerSideBySide();
         _dialog.AnswerByEnter(everybody);
 
-        Choice Offer(SmithOffer offer)
+        Choice Offer(KitOffer offer)
         {
             bool isTooDear = offer.Refusal is null && offer.Price > human.Gold;
             return new Choice(
@@ -62,7 +62,7 @@ public partial class Main
     }
 
     /// <summary>Shields or both hands for whoever has that choice, above the squads. Null if nobody here can change it now.</summary>
-    private HFlowContainer? GripsFor(Site place, SmithOffer[] offers, Grip? chosen)
+    private HFlowContainer? GripsFor(Site place, KitOffer[] offers, Grip? chosen)
     {
         if (!Array.Exists(offers, offer => Enum.GetValues<Grip>().Any(grip => _session.Content.Units[offer.Squad.Unit].Arms!.Hands && _session.View.SmithOfferFor(offer.Squad, place, grip).Refusal is null)))
         {
@@ -83,11 +83,11 @@ public partial class Main
     }
 
     /// <param name="goesOn">Whether the window opens again, for whoever chooses one squad after the other.</param>
-    private void Equip(Site place, IReadOnlyList<SmithOffer> offers, Grip? grip, bool goesOn)
+    private void Equip(Site place, IReadOnlyList<KitOffer> offers, Grip? grip, bool goesOn)
     {
         string? refusal = null;
         List<(Squad Squad, Kit Kit)> equipped = [];
-        foreach (SmithOffer offer in offers)
+        foreach (KitOffer offer in offers)
         {
             CommandResult result = _session.Execute(new ForgeKit(place.Id, offer.Squad.Id, grip));
             refusal ??= result.Refusal;
@@ -156,7 +156,7 @@ public partial class Main
     private string AboutSmiths(Site place)
     {
         PlayerView view = _session.View;
-        IReadOnlyList<SmithOffer> offers = view.SmithOffersAt(place);
+        IReadOnlyList<KitOffer> offers = view.SmithOffersAt(place);
         (int craft, int gold) = (view.CraftAt(place), view.State.Players[_session.HumanPlayer].Gold);
         return CampaignView.Affordable(offers, gold).Count > 0 ? $"Smiths can equip your army, up to +{craft}"
             : offers.Any(offer => offer.Refusal == "refusal.too-tired" && view.StepPriceOf(offer.Squad) <= gold) ? $"Smiths can equip your army next turn, up to +{craft}"

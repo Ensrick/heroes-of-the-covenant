@@ -165,6 +165,7 @@
     "step": { "attack": 500, "armour": 5 },
     "best": 3,
     "stepPrice": 1000,
+    "blessing": { "attack": 200, "resistance": 500, "worth": 225, "price": 500, "odds": 2500 },
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },
       { "tier": 2, "odds": 3333, "least": 1, "most": 2 },
@@ -196,6 +197,7 @@
     },
     "sets": 2,
     "setPrice": 25,
-    "setTurns": 12
+    "setTurns": 12,
+    "blessingPrice": 10
   }
 }

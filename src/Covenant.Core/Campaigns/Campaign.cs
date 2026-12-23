@@ -106,6 +106,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 AssignWorkers order => Assign(order),
                 GiveSet order => Give(order),
                 ForgeKit order => Forge(order),
+                ConsecrateKit order => Consecrate(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -892,7 +893,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             army.HasFled = false;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
-            army.Squads.ForEach(squad => (squad.Movement, squad.Mana) = (Content.Units[squad.Unit].March + gained, FullMana(owner, squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, FullMana(owner, squad)));
         }
     }
 

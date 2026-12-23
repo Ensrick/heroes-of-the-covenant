@@ -85,7 +85,7 @@ public sealed class SmithTests : IDisposable
         Site capital = campaign.SiteAt(army.Position)!;
         Assert.Equal((0, 0), (capital.Owner, campaign.CraftAt(capital)));
         Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, Smiths[0])).IsDone);
-        IReadOnlyList<SmithOffer> offers = campaign.SmithOffersAt(capital);
+        IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));
         int price = offers.Sum(offer => offer.Price);
         Assert.InRange(price, 1, campaign.State.Players[0].Gold);
@@ -257,7 +257,7 @@ public sealed class SmithTests : IDisposable
     public void Gold_is_spent_in_the_order_of_the_army()
     {
         Campaign campaign = Start(1, [Captain, Light, Riders, Archers, Heavy]);
-        IReadOnlyList<SmithOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
+        IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
         Assert.Equal([0, 11, 40, 9, 31], offers.Select(offer => offer.Price));
         Assert.Equal([Light, Archers], For(50));
         Assert.Equal([Light, Riders], For(51));

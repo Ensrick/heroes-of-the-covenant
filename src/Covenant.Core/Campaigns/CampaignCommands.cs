@@ -113,6 +113,13 @@ public sealed record GiveSet(int From, int To) : CampaignCommand;
 /// <param name="Grip">What infantry fights with from now on, a shield or both hands. Null for what it does already. It means nothing to others.</param>
 public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null) : CampaignCommand;
 
+/// <summary>
+/// Pays the temple at a place of one's own to consecrate the weapons and the armour of a squad of the army that stands there, as often as
+/// it can. The squad stays there for the rest of the turn. See <see cref="CampaignView.BlessingAt"/>.
+/// </summary>
+/// <param name="Squad">Its id.</param>
+public sealed record ConsecrateKit(string Site, int Squad) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -235,6 +242,11 @@ public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : Cam
 /// <param name="Squad">Its id.</param>
 /// <param name="Kit">What it carries now.</param>
 public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+
+/// <summary>A temple has consecrated what a squad carries.</summary>
+/// <param name="Squad">Its id.</param>
+/// <param name="Kit">What it carries now.</param>
+public sealed record KitConsecrated(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
 
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;

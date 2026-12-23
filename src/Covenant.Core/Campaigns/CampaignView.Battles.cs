@@ -28,10 +28,10 @@ public partial class CampaignView
 
         // Everyone resists what the faction that they fight for resists, whoever they are.
         IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
-        IReadOnlyDictionary<string, int>? resistance = owner == Player.Nobody ? null : Content.ResistanceOf(State.Players[owner].Faction);
+        FactionDef? faction = owner == Player.Nobody ? null : State.Players[owner].Faction;
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            ChangesFor(squad, benefits, owner), resistance, canFlee(squad)))];
+            ChangesFor(squad, benefits, owner), faction is null ? null : Content.ResistanceOf(faction, squad.Kit), canFlee(squad), Content.MagicOf(faction, squad.Kit)))];
     }
 
     /// <summary>What is different about a squad from the start to the end of a battle.</summary>

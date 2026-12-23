@@ -29,7 +29,7 @@ internal static class SmithText
     /// The card of a squad: who it is, what it gets for how much gold, and for infantry the way in which it will fight. If the
     /// smiths can do nothing for it, the second line says why.
     /// </summary>
-    public static string Describe(GameContent content, SmithOffer offer, FactionDef faction, int craft, Grip? grip)
+    public static string Describe(GameContent content, KitOffer offer, FactionDef faction, int craft, Grip? grip)
     {
         (Squad squad, UnitDef unit) = (offer.Squad, content.Units[offer.Squad.Unit]);
         int now = squad.Kit?.Craft ?? 0;
@@ -47,7 +47,7 @@ internal static class SmithText
     }
 
     /// <summary>The same with everything that it changes, while the mouse rests on it.</summary>
-    public static string Explain(GameContent content, SmithOffer offer, FactionDef faction, int craft, Grip? grip)
+    public static string Explain(GameContent content, KitOffer offer, FactionDef faction, int craft, Grip? grip)
     {
         (Squad squad, UnitDef unit) = (offer.Squad, content.Units[offer.Squad.Unit]);
         string now = $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(content, unit, faction, squad.Kit)}";
@@ -64,7 +64,7 @@ internal static class SmithText
     }
 
     /// <summary>What a squad looks like in the window: with what it carries, but in the way to fight that the player has chosen for the infantry.</summary>
-    public static Kit? KitFor(GameContent content, SmithOffer offer, Grip? grip) =>
+    public static Kit? KitFor(GameContent content, KitOffer offer, Grip? grip) =>
         grip is not null && offer.Refusal is null && content.Units[offer.Squad.Unit].Arms is { Hands: true } ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
 
     /// <summary>What the smiths have made, for the line at the top.</summary>

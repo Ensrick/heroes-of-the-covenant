@@ -11,9 +11,10 @@ public partial class CampaignView
     public int GainFrom(Kit set, Squad squad)
     {
         UnitDef unit = Content.Units[squad.Unit];
-        return set.Craft > (squad.Kit?.Craft ?? 0) && Content.Fit(set, unit) is { } kit ? Math.Max(1, WorthWith(kit) - WorthWith(squad.Kit)) : 0;
+        bool isBetter = set.Craft > (squad.Kit?.Craft ?? 0) || set.Blessing > (squad.Kit?.Blessing ?? 0);
+        return isBetter && Content.PutOn(squad.Kit, set, unit) is { } kit ? Math.Max(1, WorthWith(kit) - WorthWith(squad.Kit)) : 0;
 
-        int WorthWith(Kit? carried) => FixedMath.ApplyBasisPoints(WorthOf(squad), GainFromCraft(unit, carried));
+        int WorthWith(Kit? carried) => FixedMath.ApplyBasisPoints(WorthOf(squad), GainFromKit(unit, carried));
     }
 
     /// <summary>What a player has found and nobody has put on yet. Of others nobody knows it.</summary>
@@ -40,10 +41,11 @@ public partial class CampaignView
         .OrderBy(squad => GainFromNewSet(army.Owner, squad) > 0).ThenBy(squad => ChangesGrip(set, squad, army.Owner)).ThenByDescending(squad => GainFrom(set, squad)).FirstOrDefault();
 
     /// <summary>What better weapons and armour add to the strength of a squad with the wounds that it has.</summary>
-    private int StrengthOfKit(Squad squad) => squad.Kit is null ? 0 : FixedMath.ApplyBasisPoints(WorthLeftOf([squad]), GainFromCraft(Content.Units[squad.Unit], squad.Kit));
+    private int StrengthOfKit(Squad squad) => squad.Kit is null ? 0 : FixedMath.ApplyBasisPoints(WorthLeftOf([squad]), GainFromKit(Content.Units[squad.Unit], squad.Kit));
 
-    /// <summary>What a squad gains in battle because its weapons and armour are better made, as a share of its worth in basis points.</summary>
-    private int GainFromCraft(UnitDef unit, Kit? kit) => Combat.GainFrom(unit, SquadChange.Sum(Content.CraftOf(kit)));
+    /// <summary>What a squad gains in battle because its weapons and armour are better made and consecrated, as a share of its worth in basis points.</summary>
+    private int GainFromKit(UnitDef unit, Kit? kit) =>
+        Combat.GainFrom(unit, SquadChange.Sum(Content.CraftOf(kit))) + ((kit?.Blessing ?? 0) * (Content.Rules.Equipment.Blessing?.Worth ?? 0));
 
     private int GainFromNewSet(int player, Squad squad) => NewSetsOf(player).Where(set => set.Squad == squad.Id).Sum(set => GainFrom(set.Set, squad));
 
@@ -51,6 +53,6 @@ public partial class CampaignView
     {
         UnitDef unit = Content.Units[squad.Unit];
         FactionDef faction = State.Players[owner].Faction;
-        return unit.GripFor(faction, Content.Fit(set, unit)) != unit.GripFor(faction, squad.Kit);
+        return unit.GripFor(faction, Content.PutOn(squad.Kit, set, unit)) != unit.GripFor(faction, squad.Kit);
     }
 }
