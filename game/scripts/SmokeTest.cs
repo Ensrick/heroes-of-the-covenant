@@ -123,6 +123,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LetAVillageGrow(string.Empty);
         await OwnHamlets();
         await HireMercenariesAndTrade();
+        await DealOnTheRoad(string.Empty);
         await HearOfFollowersOnTheirWay();
         await FindANewLord();
         await BeRaided();
@@ -1324,6 +1325,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             player.Gold += 2000;
             (band.Host, band.Site, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
+            band.Squads.Clear();
             band.Squads.AddRange([Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2), hired]);
             (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
         });
@@ -1368,7 +1370,6 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GridPoint near = StepsFrom(campaign, capital.Position).OrderBy(step => campaign.Map.Grid.Delta(capital.Position, step) is { X: >= 0, Y: >= 0 } ? 0 : 1).First();
         Arrange(session, () =>
         {
-            band.Squads.Clear();
             (band.Site, band.Goal, band.Position, band.Until) = (null, capital.Id, near, campaign.State.Turn + 1);
         });
         await SeeTravellersOn(near, "Mercenaries");
@@ -1376,9 +1377,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendSomebodyToTravellers(session, near);
         await EndTurn();
         Check(band.Site == capital.Id && band.Position == capital.Position
-            && main.Message.Contains($"Mercenaries at {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
+            && main.Message.Contains($"Mercenaries at {capital.Name}, until turn {campaign.State.Turn + campaign.StayAt(capital) - 1}.", StringComparison.Ordinal),
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
-        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + rules.Stay - 1}");
+        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + campaign.StayAt(capital) - 1}");
         await Photograph("mercenaries-came");
     }
 
@@ -1401,7 +1402,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.World.Focus(seen);
     }
 
-    /// <summary>The map says who travels on a tile when the mouse rests on them, and so does a click on them.</summary>
+    /// <summary>The map says who travels on a tile when the mouse rests on them, and so does a click on them. An army stands beside them, so their window opens.</summary>
     private async Task SeeTravellersOn(GridPoint tile, string who)
     {
         await LookAt(tile);
@@ -1410,6 +1411,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.World.Hint == who, $"the map says who travels under the mouse, not \"{main.World.Hint}\"");
         await Click(sign);
         Check(main.Message.EndsWith($"{who} are there.", StringComparison.Ordinal), $"a click on travellers says who they are, not \"{main.Message}\"");
+        Check(SaidInDialog("Travellers on the road"), "and shows what they offer, because an army stands beside them");
+        await Press(Key.Escape);
     }
 
     /// <summary>
@@ -2064,6 +2067,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 (traveller.Site, traveller.Goal, traveller.Position, traveller.Until) = (capital.Id, null, capital.Position, campaign.State.Turn + session.Content.Rules.Travellers.Stay);
                 if (traveller.Kind == TravellerKind.Mercenaries)
                 {
+                    traveller.Squads.Clear();
                     traveller.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:outlaw-archer"]).Select(unit => Squad.Fresh(session.Content, campaign.State.TakeId(), unit, level: 1)));
                 }
             }
@@ -2104,6 +2108,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EquipAnArmy("large-");
         await ConsecrateAnArmy("large-");
         await BuyASet("large-");
+        await DealOnTheRoad("large-");
         await WalkIntoBattle("large-world", LetNobodyBeHitEasily);
         await Photograph("large-offer");
         CheckAllOfItShows();

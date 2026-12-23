@@ -42,4 +42,17 @@ public static class FixedMath
             guess = next;
         }
     }
+
+    /// <summary>Largest integer whose cube is not above <paramref name="value"/>. It counts up, so it is for small numbers.</summary>
+    public static int CubeRoot(int value)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value);
+        int root = 0;
+        while ((root + 1L) * (root + 1) * (root + 1) <= value)
+        {
+            root++;
+        }
+
+        return root;
+    }
 }

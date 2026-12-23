@@ -19,6 +19,16 @@ public class NumericsTests
         return root * root <= value && (root + 1) * (root + 1) > value;
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(7, 1)]
+    [InlineData(8, 2)]
+    [InlineData(999, 9)]
+    [InlineData(1000, 10)]
+    [InlineData(int.MaxValue, 1290)]
+    public void Cube_root_is_the_floor(int value, int root) => Assert.Equal(root, FixedMath.CubeRoot(value));
+
     /// <summary>First outputs of the reference implementation's demo, seed 42 and stream 54 (pcg-random.org).</summary>
     [Fact]
     public void Rng_matches_the_published_pcg32_vectors()

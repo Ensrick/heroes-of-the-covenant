@@ -56,7 +56,8 @@
   to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
   army, so the window opens there at once.
 - **Decided.** When an army that the player has sent comes to a place, it shows. Where somebody can be dealt with at a
-  place of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once.
+  place of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once. The same
+  happens when the army has come to them on the road.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
   place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) and
   [temple](equipment.md#consecration) equip the army, or heal the wounded faster. Nothing happens there by itself, so it
@@ -494,9 +495,9 @@ All of this is **provisional**, and the names are working titles.
   each. The others lie in lairs of the third and fourth tier, one in each, as long as there are any left. The seed
   decides which one is where, and nobody can tell from outside.
 - Whoever clears such a lair with a champion takes the artifact. Without one it stays there until a champion comes.
-- A merchant sells theirs for its price. It waits at the place where it was bought until a champion of the buyer comes
-  there, or joins an army there. It goes with the place: whoever takes the place before that with a champion carries it
-  off, like the artifact of a bearer who falls.
+- A merchant sells theirs for its price. On the road, a champion in the army that buys it takes it at once. At a place,
+  it waits where it was bought until a champion of the buyer comes there, or joins an army there. It goes with the
+  place: whoever takes the place before that with a champion carries it off, like the artifact of a bearer who falls.
 - When its bearer falls, a champion of the victor takes it. If they have none it is lost, until the next merchant who
   has nothing to sell takes it along, or it turns up in the next dangerous lair that fills again.
 - One champion can carry all of them. With many more artifacts there should be a limit.
@@ -561,7 +562,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
   needs as if all its armies were away from home, because a whole band can join at once and march. An army with a
-  champion first fetches any artifact that waits at a place of its own.
+  champion first fetches any artifact that waits at a place of its own. With travellers on the road it deals on the same
+  terms when one of its armies happens to stand with them. It buys sets only for its leading army, there as well.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
   there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,

@@ -11,7 +11,8 @@ public sealed partial class Campaign
     /// <summary>
     /// Sends the travellers on their way. Every player is the first host of as many of them as every other. Every merchant sets
     /// out with an artifact, but all of them together with no more than half of those that merchants sell, so that the lairs
-    /// keep the others in a world for many players too. Only a new campaign needs this, before the artifacts are hidden.
+    /// keep the others in a world for many players too. Whatever else they offer they have from the beginning as well. Only a
+    /// new campaign needs this, before the artifacts are hidden.
     /// </summary>
     public void SendTravellers()
     {
@@ -41,15 +42,66 @@ public sealed partial class Campaign
 
         for (int number = 0; number < State.Travellers.Count; number++)
         {
-            SetOutFromAfar(State.Travellers[number], Rng.ForPurpose(State.Seed, $"traveller-{number}", State.Turn));
+            Rng luck = Rng.ForPurpose(State.Seed, $"traveller-{number}", State.Turn);
+            SetOutFromAfar(State.Travellers[number], luck);
+            Stock(State.Travellers[number], luck);
         }
     }
 
     /// <summary>
-    /// The first journey begins on a tile drawn by lot, out of the land that any player knows when the game begins, so that
-    /// nobody sees them first. It lies close enough to the place that they go to for them to arrive there in the turn in which
-    /// all of them arrive for the first time, at the pace of an army. Where every such tile lies in the land of somebody, they
-    /// set out from those that lie farthest from all starts.
+    /// Bands had nobody with them on the road in games that were saved before armies could deal with them there. Whoever goes on
+    /// with such a game must not find an empty band.
+    /// </summary>
+    public void FillBands()
+    {
+        for (int number = 0; number < State.Travellers.Count; number++)
+        {
+            if (State.Travellers[number] is { Kind: TravellerKind.Mercenaries, Site: null, Squads.Count: 0 } band)
+            {
+                Stock(band, Rng.ForPurpose(State.Seed, $"traveller-{number}", State.Turn));
+            }
+        }
+    }
+
+    /// <summary>Everybody whom a band brings, or the weapons and armour that a merchant sells. Nothing of what they had before is left.</summary>
+    private void Stock(Traveller traveller, Rng dice)
+    {
+        traveller.Squads.Clear();
+        traveller.Sets.Clear();
+        if (traveller.Kind == TravellerKind.Mercenaries)
+        {
+            traveller.Squads.AddRange(DrawMercenaries(dice));
+        }
+        else
+        {
+            traveller.Sets.AddRange(DrawWares(traveller));
+        }
+    }
+
+    /// <summary>
+    /// Everybody in a band has been hired, so it is gone. A new one sets out at once from as far away as the first ones, where
+    /// nobody sees it. It goes to the next player, but if somebody else has hired those who were on their way to one, that
+    /// player still gets the visit.
+    /// </summary>
+    /// <param name="last">The squad that was hired last. It gives the new band luck of its own.</param>
+    private void Replace(Traveller band, Squad last)
+    {
+        if (band.Host == State.ActivePlayer)
+        {
+            band.Host = NextHost(band.Host);
+        }
+
+        Rng dice = Rng.ForPurpose(State.Seed, $"band-{last.Id}", State.Turn);
+        (band.Site, band.Goal, band.Until) = (null, null, State.Turn + Content.Rules.Travellers.First - 1);
+        SetOutFromAfar(band, dice);
+        Stock(band, dice);
+    }
+
+    /// <summary>
+    /// The first journey begins on a tile drawn by lot, out of the land that any player knows when the game begins, and out of
+    /// everybody's sight, so that nobody sees them first. It lies close enough to the place that they go to for them to arrive
+    /// there in the turn in which all of them arrive for the first time, at the pace of an army. Where every such tile lies in
+    /// the land of somebody, they set out from those that lie farthest from all starts.
     /// </summary>
     private void SetOutFromAfar(Traveller traveller, Rng dice)
     {
@@ -61,6 +113,8 @@ public sealed partial class Campaign
             .Select(index => Map.Grid.PointAt(index)).Select(tile => (tile, State.Starts.Select(start => Map.Grid.Distance(start, tile)).DefaultIfEmpty().Min()))];
         int farthest = tiles.Max(tile => tile.Distance);
         GridPoint[] afar = [.. tiles.Where(tile => tile.Distance > Content.Rules.Sight.Homeland || tile.Distance == farthest).Select(tile => tile.Tile)];
+        Lookout[] lookouts = [.. State.Players.Select((_, player) => new Lookout(this, player))];
+        afar = Array.FindAll(afar, tile => !Array.Exists(lookouts, lookout => lookout.Sees(tile))) is { Length: > 0 } unseen ? unseen : afar;
         (traveller.Position, traveller.Goal) = (afar[dice.Next(afar.Length)], goal?.Id);
         if (goal is not null)
         {
@@ -86,12 +140,14 @@ public sealed partial class Campaign
             Rng dice = Rng.ForPurpose(State.Seed, $"traveller-{number}", State.Turn);
             if (traveller.Site is not null)
             {
-                // Whoever has not been hired goes along. The next band is drawn anew where it arrives.
                 traveller.Site = null;
-                traveller.Squads.Clear();
-                traveller.Sets.Clear();
                 traveller.Host = NextHost(traveller.Host);
                 traveller.Until = State.Turn + dice.Between(rules.RoamLeast, rules.RoamMost);
+                Stock(traveller, dice);
+                if (traveller.Kind == TravellerKind.Merchant)
+                {
+                    traveller.Artifact ??= TakeFreeArtifact(dice);
+                }
             }
 
             Walk(traveller, dice);
@@ -208,18 +264,20 @@ public sealed partial class Campaign
     /// <summary>Whether travellers would visit a player at a place: a town, village or temple of theirs, while they are in the game.</summary>
     private bool IsSettlementOf(Site site, int player) => site.Owner == player && !State.Players[player].IsDefeated && PlaceOf(site).IsSettled;
 
-    /// <summary>They stay at the place whoever holds it, and only its owner hears of them.</summary>
+    /// <summary>
+    /// They stay at the place whoever holds it, and only its owner hears of them. They bring whatever nobody has bought on the
+    /// road. A merchant with nothing left has found something new.
+    /// </summary>
     private void Arrive(Traveller traveller, Site site, Rng dice)
     {
-        (traveller.Site, traveller.Goal, traveller.Until) = (site.Id, null, State.Turn + Content.Rules.Travellers.Stay);
-        if (traveller.Kind == TravellerKind.Mercenaries)
-        {
-            traveller.Squads.AddRange(DrawMercenaries(dice));
-        }
-        else
+        (traveller.Site, traveller.Goal, traveller.Until) = (site.Id, null, State.Turn + StayAt(site));
+        if (traveller.Kind == TravellerKind.Merchant)
         {
             traveller.Artifact ??= TakeFreeArtifact(dice);
-            traveller.Sets.AddRange(DrawWares(traveller));
+            if (traveller.Sets.Count == 0)
+            {
+                Stock(traveller, dice);
+            }
         }
 
         _events.Add(new TravellerArrived(traveller.Host, site.Id, traveller.Kind, traveller.Until));
@@ -281,10 +339,21 @@ public sealed partial class Campaign
         }
 
         player.Gold -= price;
-        State.Travellers.ForEach(traveller => traveller.Squads.Remove(squad));
+        LeaveBand(squad);
         Army army = Gather(site, squad);
         _events.Add(new MercenaryHired(site.Owner, site.Id, army.Id, army.Position, squad.Id, squad.Unit));
         return null;
+    }
+
+    /// <summary>A squad that has been hired leaves its band.</summary>
+    private void LeaveBand(Squad squad)
+    {
+        Traveller band = State.Travellers.Single(traveller => traveller.Squads.Contains(squad));
+        band.Squads.Remove(squad);
+        if (band.Squads.Count == 0)
+        {
+            Replace(band, squad);
+        }
     }
 
     private string? Buy(BuyArtifact order)
@@ -330,7 +399,13 @@ public sealed partial class Campaign
             return "refusal.no-merchant";
         }
 
-        Player player = State.Players[site.Owner];
+        return Deal(site.Owner, site.Id);
+    }
+
+    /// <param name="site">The place where the merchant stays, or null on the road.</param>
+    private string? Deal(int buyer, string? site)
+    {
+        Player player = State.Players[buyer];
         if (player.TradeDeal > 0)
         {
             return "refusal.has-deal";
@@ -344,7 +419,7 @@ public sealed partial class Campaign
 
         player.Gold -= rules.TradePrice;
         player.TradeDeal = rules.TradeTurns;
-        _events.Add(new TradeImproved(site.Owner, site.Id, rules.TradeTurns));
+        _events.Add(new TradeImproved(buyer, site, rules.TradeTurns));
         return null;
     }
 }

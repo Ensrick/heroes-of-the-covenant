@@ -574,16 +574,17 @@ public sealed class Journey
 
 public enum TravellerKind
 {
-    /// <summary>A band of mercenaries. The owner of the place where they stay can hire them, one squad after the other.</summary>
+    /// <summary>A band of mercenaries, who can be hired one squad after the other.</summary>
     Mercenaries,
 
-    /// <summary>A merchant, who sells better trade, and an artifact if they carry one.</summary>
+    /// <summary>A merchant, who sells better trade, weapons and armour, and an artifact if they carry one.</summary>
     Merchant,
 }
 
 /// <summary>
 /// Mercenaries or a merchant, who walk across the map from the places of one player to those of the next, always in the same
-/// order. Whoever sees their tile sees them, but only the owner of the place where they stay knows more of them.
+/// order. Whoever sees their tile sees them. The owner of the place where they stay knows more of them, and so does whoever has
+/// an army with them on the road, see <see cref="CampaignView.TravellersWith"/>.
 /// </summary>
 public sealed class Traveller
 {
@@ -610,17 +611,26 @@ public sealed class Traveller
     /// <summary>While they stay, the turn in which they leave. On the way, the turn in which they arrive.</summary>
     public required int Until { get; set; }
 
-    /// <summary>The squads of a band of mercenaries who can still be hired. Every stay brings others.</summary>
+    /// <summary>
+    /// The squads of a band of mercenaries who can still be hired. Whenever a band sets out it has others. Without anybody left it
+    /// is gone, and a new one sets out from afar.
+    /// </summary>
     public List<Squad> Squads { get; init; } = [];
 
     /// <summary>The artifact that a merchant sells, or null. Nobody else has it meanwhile.</summary>
     public string? Artifact { get; set; }
 
-    /// <summary>The weapons and armour for whole squads that a merchant sells while staying. Every stay brings others.</summary>
+    /// <summary>The weapons and armour for whole squads that a merchant sells. Whenever they set out they have others.</summary>
     public List<Kit> Sets { get; init; } = [];
 
-    /// <summary>What anyone who sees their tile sees: who they are and where, but not whom they visit, what they offer, or until when.</summary>
-    internal Traveller AsSeen() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Until = 0 };
+    /// <summary>
+    /// What anyone who sees their tile sees: who they are, where, and whether they have settled down at the place there, but not
+    /// whom they visit, what they offer, or until when.
+    /// </summary>
+    internal Traveller AsSeen() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Site = Site, Until = 0 };
+
+    /// <summary>What anyone who stands with them on the road knows besides: what they offer.</summary>
+    internal Traveller AsMet() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Until = 0, Squads = Squads, Artifact = Artifact, Sets = Sets };
 }
 
 /// <param name="Target">Tile being attacked. The attacker has not entered it yet.</param>

@@ -15,10 +15,14 @@ public partial class CampaignView
     /// The sets that merchants at a place sell. They have no use for whoever is not there, so an army of the owner has to stand
     /// at the place, and somebody in it has to be better off with them. That is the same squad as if they had found it.
     /// </summary>
-    public IReadOnlyList<SetOffer> SetOffersAt(Site site)
+    public IReadOnlyList<SetOffer> SetOffersAt(Site site) => SetOffers(MerchantsAt(site), ArmyFor(site));
+
+    /// <summary>The same for merchants on the road with whom an army stands.</summary>
+    public IReadOnlyList<SetOffer> SetOffersFor(Army army) => SetOffers(MerchantsWith(army), army);
+
+    private SetOffer[] SetOffers(IReadOnlyList<Traveller> merchants, Army? army)
     {
-        Army? army = ArmyFor(site);
-        return [.. MerchantsAt(site).SelectMany(merchant => merchant.Sets).Select((set, number) => Offer(set, number, army is null ? null : TakerOf(set, army)))];
+        return [.. merchants.SelectMany(merchant => merchant.Sets).Select((set, number) => Offer(set, number, army is null ? null : TakerOf(set, army)))];
 
         SetOffer Offer(Kit set, int number, Squad? taker) => new(
             number, set, (set.Craft * Content.Rules.Travellers.SetPrice) + (set.Blessing * Content.Rules.Travellers.BlessingPrice), taker, army is null ? "refusal.no-army-here" : taker is null ? "refusal.nobody-better-off" : null);

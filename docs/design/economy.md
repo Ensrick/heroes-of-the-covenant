@@ -37,8 +37,9 @@ These points guide the balancing:
 - Fractions are always rounded against the player.
 - Gold buys food first. If it does not cover what else is missing, it is spent and nobody heals that turn, but nobody runs
   away. Only [hunger](#food-and-hunger) is worse.
-- A [merchant](settlements.md#travellers) sells better trade for a while: all brackets twice as wide, so a whole gold
-  piece per unit up to 20 left over and per unit up to 10 missing. Those numbers are in `travellers.trade`.
+- A [merchant](settlements.md#travellers) sells better trade for a while, at a place or on the road: all brackets twice
+  as wide, so a whole gold piece per unit up to 20 left over and per unit up to 10 missing. Those numbers are in
+  `travellers.trade`.
 
 The numbers are in `trade` of `content/base/rules.json`.
 

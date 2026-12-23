@@ -31,15 +31,19 @@ public sealed class WareTests : IDisposable
     [InlineData(23, 2)]
     [InlineData(24, 3)]
     [InlineData(50, 3)]
-    public void A_merchant_brings_two_sets_that_get_better_with_time(int turn, int craft)
+    public void A_merchant_sets_out_with_two_sets_that_get_better_with_time(int turn, int craft)
     {
-        // The first visit is on this turn, wherever the others go.
-        Campaign campaign = Start([Captain], With(Rules with { First = turn }));
-        Assert.All(campaign.State.Travellers, traveller => Assert.Empty(traveller.Sets));
+        // What they have at the beginning is as good as at any other time before the first steps.
+        Campaign campaign = Start([Captain], Content);
+        Assert.Equal([1, 1], campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant).Sets.Select(set => set.Craft));
+
+        // All of them have come, and leave on this turn.
+        PlayUntil(campaign, turn - 1);
+        campaign.State.Travellers.ForEach(traveller => (traveller.Site, traveller.Goal, traveller.Position, traveller.Until) = (West.Id, null, new GridPoint(West.X, West.Y), turn));
         PlayUntil(campaign, turn);
         foreach (Traveller traveller in campaign.State.Travellers)
         {
-            Assert.NotNull(traveller.Site);
+            Assert.Null(traveller.Site);
             Assert.Equal(traveller.Kind == TravellerKind.Merchant ? [craft, craft] : [], traveller.Sets.Select(set => set.Craft));
 
             // One for each way to fight, so there is always one that a faction does not have to change anything for.
@@ -47,9 +51,11 @@ public sealed class WareTests : IDisposable
             Assert.All(traveller.Sets, set => Assert.True(set.Weapon!.Value.HasFamily()));
         }
 
-        // What nobody has bought goes along, and nobody sees it any more.
-        PlayUntil(campaign, turn + Rules.Stay);
-        Assert.All(campaign.State.Travellers, traveller => Assert.Empty(traveller.Sets));
+        // They bring the same along to the next place.
+        Dictionary<Traveller, Kit[]> brought = campaign.State.Travellers.ToDictionary(traveller => traveller, traveller => traveller.Sets.ToArray());
+        PlayUntil(campaign, campaign.State.Travellers.Max(traveller => traveller.Until));
+        Assert.All(campaign.State.Travellers.Where(traveller => traveller.Site is not null), traveller => Assert.Equal(brought[traveller], traveller.Sets));
+        Assert.Contains(campaign.State.Travellers, traveller => traveller is { Site: not null, Kind: TravellerKind.Merchant });
     }
 
     /// <summary>All weapons come up, and what a merchant sells changes nothing about where anybody goes and what else they bring.</summary>
@@ -204,7 +210,6 @@ public sealed class WareTests : IDisposable
             merchant => merchant.Sets.Add(new Kit(4)),
             merchant => merchant.Sets.Add(new Kit(1, WeaponShape.Bow)),
             merchant => merchant.Sets.AddRange(Enumerable.Repeat(Swords, 11)),
-            merchant => (merchant.Site, merchant.Goal) = (null, West.Id),
         ])
         {
             campaign = Visited([Captain, Heavy], Swords);
@@ -281,6 +286,7 @@ public sealed class WareTests : IDisposable
         Traveller merchant = campaign.State.Travellers.Single();
         Site west = campaign.State.Sites[0];
         (merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (west.Id, null, west.Position, 100);
+        merchant.Sets.Clear();
         merchant.Sets.AddRange(sets);
         return campaign;
     }

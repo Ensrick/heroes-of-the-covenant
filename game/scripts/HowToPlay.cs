@@ -18,7 +18,7 @@ internal static class HowToPlay
         ("Take places", "Right-click a place to see the path of your army, and again to go. One sword beside its name means an easy victory, three a defeat. Where nobody rules, guards grow stronger with time."),
         ("Towns", "Double-click a town of yours to enter it, and Esc leads back to the map. Buildings bring gold, goods, new troops, spells or guards. Smiths and temples make better weapons for an army there. Some buildings call magical creatures, who join you at a Great Temple that you hold."),
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
-        ("Followers", "More places bring more followers to your villages. They work, guard and become recruits."),
+        ("Followers", "More places bring more followers to your villages. They work, guard and become recruits. Mercenaries take none: send an army to them on the map."),
         ("Champions", "You choose a skill for them with every level. Of each, only the best in an army counts."),
         ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click to send them. They fight whoever is in their way. Space stops the time. Everybody on the field learns: the fewer, the faster, but many learn more together."),
     ];

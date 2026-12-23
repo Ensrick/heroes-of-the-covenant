@@ -193,7 +193,7 @@ public partial class WorldView
     {
         PlayerView view = Session.View;
         return IsHeldByOthers(tile) ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
-            : view.ArmyAt(tile) is not null || view.SiteAt(tile) is not null ? Input.CursorShape.PointingHand
+            : view.ArmyAt(tile) is not null || view.SiteAt(tile) is not null || view.TravellersOn(tile).Count > 0 ? Input.CursorShape.PointingHand
             : Selected is not null && !view.Map.TerrainAt(tile).IsPassable ? Input.CursorShape.Forbidden
             : Input.CursorShape.Arrow;
     }

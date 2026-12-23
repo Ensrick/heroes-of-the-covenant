@@ -54,7 +54,8 @@ internal sealed partial class SmokeTest
         await RestAndEndTurn(session);
         Check(session.View.NewSetsOf(session.HumanPlayer).Count == 0 && session.View.FindSquad(set.Squad)!.Kit?.Craft == 1, "they put them on when the turn ends");
 
-        // The best of all, for somebody who has none yet, and a temple has consecrated it.
+        // The best of all, for somebody who has none yet, and a temple has consecrated it. If they fit those best who have the
+        // others already, the player gives them away.
         await FindWhatIsIn(session, lair, keep, [], isBlessed: true, pictures + "set-of-masters");
         Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +12% damage of Order, -15% harm from spells", StringComparison.Ordinal)), $"the window says what consecration does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
 
