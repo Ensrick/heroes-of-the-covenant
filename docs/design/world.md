@@ -65,11 +65,14 @@
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
+- The question before a turn ends names what is still open in it: who can march, and where the player can build and
+  recruit.
 - **Decided.** The selected army and the end of the turn are at the bottom right, with the end of the turn in the corner.
   The place that is selected is at the bottom left.
 - A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions can
   choose a [skill](#heroes), what is left to do in this turn, and what is worth doing next. A click on a line shows what
-  it is about. In a small window it is folded into one button.
+  it is about. In a small window it is folded into one button. Below it
+  stand only an army of a rival, the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -87,19 +90,24 @@
   strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
   nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
-- The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
-  fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
-  it brings per turn, then who got away and with how much. After a defeat it says what is lost and one thing to do now.
-  A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
+- The window before a battle says in its heading who attacks and where, then what the captains expect, and who fights.
+  What the answers mean comes last, and in one line if the player can order a retreat during the fight and where the
+  army would go. The panel at the lower left is about the place of the battle, too.
+- The window after a battle says first what was won: the place that is theirs now with what it brings per turn, then who
+  got away and with how much. After a defeat it says what is lost and one thing to do now. A place that was taken
+  without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
-  of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
-  is darker behind them.
+  of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
+  room. Before and after a battle and before a turn ends, the list, the small map and the panel of the army are away as
+  long as the window is open. All other windows stand in the middle, and the game is darker behind them.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.
 - The first screen has no window. The name of the game and everything that the player can do stand on the left, in front
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
   the newest save. Until then the first map says that it is the place to start. It
   [explains the game](events.md) and begins with one click. The next button leads to the window with every faction.
+- A button at the upper right opens the menu, on the map, in a town and in a battle. Saving, loading, the options, help
+  and the way out are behind it. Esc does the same, except in a town, which it leaves.
 - F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
   how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
@@ -253,6 +261,8 @@ ground costs 50 of them, and a diagonal one 71.
 - A lord gains a quarter more experience. Their troops are those who march with them in the same army.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
+- Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first.
+  After a defeat that has cost the last champion, the window says so too.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
 

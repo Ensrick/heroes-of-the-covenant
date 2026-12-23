@@ -87,8 +87,14 @@ public partial class Dialog : Control
     private bool _isWide;
 
     /// <summary>Which side the question stands on, if it does not stand in the middle, and who wants to know what stays free beside it.</summary>
-    private (bool IsOnTheLeft, Action<Rect2> Placed)? _aside;
+    private (bool IsOnTheLeft, Func<float> Top, Action<Rect2> Placed)? _aside;
     private Rect2 _beside;
+
+    /// <summary>How much at the upper edge of the screen it leaves free, for the line that shows there.</summary>
+    private float _top;
+
+    /// <summary>Brings back what has made room for the open question.</summary>
+    private Action? _putBack;
 
     /// <summary>Whether it is the first screen, which has no window.</summary>
     private bool _isTitle;
@@ -115,6 +121,13 @@ public partial class Dialog : Control
         AddChild(_title);
         AddChild(_panel);
         Resized += Reconsider;
+        VisibilityChanged += () =>
+        {
+            if (!Visible)
+            {
+                PutBack();
+            }
+        };
         Hide();
     }
 
@@ -209,18 +222,20 @@ public partial class Dialog : Control
         MarkWhatEnterDoes();
     }
 
-    /// <summary>For the open question: its answers stand in one row, because what is above them needs the height. The last one stands apart.</summary>
-    public void AnswerSideBySide()
+    /// <summary>For the open question: its answers stand in one row, because what is above them needs the height.</summary>
+    /// <param name="areAlike">Whether all of them are as wide as each other. Otherwise they are as wide as their text, and the last one stands apart.</param>
+    public void AnswerSideBySide(bool areAlike = false)
     {
         HBoxContainer row = new() { Alignment = BoxContainer.AlignmentMode.Center };
         foreach ((Button button, _) in _choices)
         {
-            if (button == _choices[^1].Button)
+            if (button == _choices[^1].Button && !areAlike)
             {
                 row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
             }
 
             button.CustomMinimumSize = Vector2.Zero;
+            button.SizeFlagsHorizontal = areAlike ? SizeFlags.ExpandFill : button.SizeFlagsHorizontal;
             button.Reparent(row, keepGlobalTransform: false);
         }
 
@@ -231,12 +246,27 @@ public partial class Dialog : Control
         FitLater();
     }
 
-    /// <summary>For the open question: it stands at a side of the screen, so that what it is about can be seen beside it.</summary>
-    /// <param name="placed">Gets the part of the screen that stays free, once the size of the window is known and whenever it changes.</param>
-    public void StandAside(bool isOnTheLeft, Action<Rect2> placed)
+    /// <summary>For the open question: something else has made room for it, and comes back when it is answered or another one takes its place.</summary>
+    public void PutBackAfterwards(Action putBack) => _putBack = putBack;
+
+    private void PutBack()
     {
-        _aside = (isOnTheLeft, placed);
+        Action? putBack = _putBack;
+        _putBack = null;
+        putBack?.Invoke();
+    }
+
+    /// <summary>For the open question: it stands at a side of the screen, so that what it is about can be seen beside it.</summary>
+    /// <param name="top">How high the bar at the upper edge of the screen is. The window begins below it if there is enough room.</param>
+    /// <param name="placed">Gets the part of the screen that stays free, once the size of the window is known and whenever it changes.</param>
+    public void StandAside(bool isOnTheLeft, Func<float> top, Action<Rect2> placed)
+    {
+        _aside = (isOnTheLeft, top, placed);
         _beside = default;
+
+        // A heading with the name of a place in it can be longer than the window should be wide.
+        _heading!.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _heading.MinimumSizeChanged += Reconsider;
         FitLater();
     }
 
@@ -272,6 +302,7 @@ public partial class Dialog : Control
     /// </param>
     public void Ask(string title, string text, Action? onEscape, Control body, params (string Text, Action Pressed)[] choices)
     {
+        PutBack();
         foreach (Node child in _content.GetChildren())
         {
             _content.RemoveChild(child);
@@ -388,7 +419,8 @@ public partial class Dialog : Control
         }
 
         GiveAir();
-        if (_isWide && (Needed().X > Size.X || Needed().Y > Size.Y))
+        _top = _aside?.Top() ?? 0;
+        if (_isWide && (Needed().X > Size.X || Needed().Y > Size.Y - _top))
         {
             _isWide = false;
             GiveAir();
@@ -400,10 +432,18 @@ public partial class Dialog : Control
             Widgets.RemovePortraits(body);
         }
 
+        float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;
+        float inside = (body is ScrollContainer ? body.GetChild<Control>(0) : body).GetCombinedMinimumSize().Y;
+
+        // It only covers the bar at the top where nobody has to scroll then, or where too little of it would show otherwise.
+        if (others + inside > Size.Y - _top && (others + inside <= Size.Y || Needed().Y > Size.Y - _top))
+        {
+            _top = 0;
+        }
+
         if (body is ScrollContainer)
         {
-            float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;
-            body.CustomMinimumSize = new Vector2(0, Math.Min(body.GetChild<Control>(0).GetCombinedMinimumSize().Y, Size.Y - others));
+            body.CustomMinimumSize = new Vector2(0, Math.Min(inside, Size.Y - _top - others));
         }
 
         Place();
@@ -467,6 +507,8 @@ public partial class Dialog : Control
         float edge = Math.Max((Size.X / 6) - (width / 2), Math.Min(_isWide ? Aside : Aside / 3, (Size.X - width) / 2));
         _panel.GrowHorizontal = aside.IsOnTheLeft ? GrowDirection.End : GrowDirection.Begin;
         _panel.SetAnchorsAndOffsetsPreset(aside.IsOnTheLeft ? LayoutPreset.CenterLeft : LayoutPreset.CenterRight, LayoutPresetMode.Minsize, (int)edge);
+        _panel.OffsetTop += _top / 2;
+        _panel.OffsetBottom += _top / 2;
         Rect2 beside = new(aside.IsOnTheLeft ? edge + width : 0, 0, Size.X - edge - width, Size.Y);
         if (beside != _beside)
         {

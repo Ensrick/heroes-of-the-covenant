@@ -50,6 +50,9 @@ internal sealed partial class Sign : Control
     /// <summary>All shapes below are drawn in a square of this size.</summary>
     internal const float Side = 18;
 
+    /// <summary>The leather of the boot, and of everything else that shows how far an army can march.</summary>
+    internal static readonly Color OfMarches = new("a8713c");
+
     private static readonly Color Dark = new("14151a");
     private static readonly Color Gold = new("f2c94c");
     private readonly SignShape _shape;
@@ -123,7 +126,7 @@ internal sealed partial class Sign : Control
                 break;
             case SignShape.March:
                 // A boot.
-                Shape(new Color("a8713c"), new(4.4f, 1.6f), new(10.6f, 1.6f), new(10.6f, 8.8f), new(15.4f, 11), new(16.4f, 14.2f), new(4.4f, 14.2f));
+                Shape(OfMarches, new(4.4f, 1.6f), new(10.6f, 1.6f), new(10.6f, 8.8f), new(15.4f, 11), new(16.4f, 14.2f), new(4.4f, 14.2f));
                 DrawRect(new Rect2(4, 14, 12.8f, 2.4f), new Color("4b3220"));
                 DrawRect(new Rect2(4, 1.4f, 7, 2.4f), new Color("d3a468"));
                 break;

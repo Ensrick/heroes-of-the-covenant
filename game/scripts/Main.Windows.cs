@@ -1,0 +1,129 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+// The way to the menu, and what the map shows around an open window.
+public partial class Main
+{
+    /// <summary>How to play is behind it too, so it says more than what the keys do.</summary>
+    private const string HelpButton = "Help and controls (F1)";
+    private Button _menuButton = null!;
+
+    /// <summary>What stands at the left of the button: the turn, what the player has, and the message if there is room for it.</summary>
+    private Container _besideTheMenu = null!;
+
+    /// <summary>The same message, for a line of its own below all that.</summary>
+    private Label _messageBelow = null!;
+    private bool _hasMadeRoom;
+
+    /// <summary>
+    /// The top line with the button of the menu at its right end, in the town and in a battle too. The button stays in that
+    /// corner, also where the message needs a line of its own.
+    /// </summary>
+    private VBoxContainer BesideTheMenu(Container line)
+    {
+        _menuButton = Widgets.LowButton(string.Empty, OpenMenuByMouse);
+        _menuButton.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        _besideTheMenu = line;
+        line.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        line.Resized += PlaceTheMessage;
+        line.SortChildren += () => Callable.From(PlaceTheMessage).CallDeferred();
+        HBoxContainer row = new();
+        row.AddThemeConstantOverride("separation", 16);
+        row.AddChild(line);
+        row.AddChild(_menuButton);
+        _messageBelow = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        VBoxContainer both = new();
+        both.AddThemeConstantOverride("separation", 0);
+        both.AddChild(row);
+        both.AddChild(_messageBelow);
+        return both;
+    }
+
+    /// <summary>
+    /// The message stands beside the rest if all of it fits there. Otherwise it gets a line of its own below, as wide as the
+    /// screen, and none while a window needs the room.
+    /// </summary>
+    private void PlaceTheMessage()
+    {
+        float others = _besideTheMenu.GetChildren().OfType<Control>().Where(part => part != _message && part.Visible)
+            .Sum(part => part.GetCombinedMinimumSize().X + _besideTheMenu.GetThemeConstant("h_separation"));
+        float words = _message.GetThemeFont("font").GetStringSize(_message.Text, fontSize: _message.GetThemeFontSize("font_size")).X;
+        bool isTold = _message.Text.Length > 0 && !_hasMadeRoom;
+        bool fits = others + Mathf.Ceil(words) <= _besideTheMenu.Size.X;
+        _messageBelow.Text = _message.Text;
+        _message.Visible = isTold && fits;
+        _messageBelow.Visible = isTold && !fits;
+    }
+
+    /// <summary>Esc leaves a town, so there the button does not promise that it opens the menu.</summary>
+    private void RefreshMenuButton() => _menuButton.Text = _townScreen.Town is null ? "Menu (Esc)" : "Menu";
+
+    /// <summary>
+    /// Whoever does not know yet what a temple looks like finds the one that a message speaks of. The event does not have to be on
+    /// the tile of a place itself: several of them can be about the same one, each on a tile of its own right beside it.
+    /// </summary>
+    private void PointAt(GridPoint tile)
+    {
+        const int Beside = 2;
+        Torus grid = _session.View.Map.Grid;
+        _world.Pointed = _session.View.State.Sites.Where(site => grid.StepsBetween(site.Position, tile) <= Beside)
+            .OrderBy(site => grid.Distance(site.Position, tile)).FirstOrDefault()?.Position;
+    }
+
+    /// <summary>
+    /// The list, the small map, the panel of the army and the message are away as long as the open window. Nobody can use them
+    /// behind it, and they would cover what it is about, or lie half below it.
+    /// </summary>
+    private void MakeRoomForTheWindow()
+    {
+        Show(areAway: true);
+        _dialog.PutBackAfterwards(() => Show(areAway: false));
+
+        void Show(bool areAway)
+        {
+            _overview.Visible = !areAway;
+            _worldBar.Visible = !areAway;
+            _turnList.IsAway = areAway;
+            _hasMadeRoom = areAway;
+            PlaceTheMessage();
+        }
+    }
+
+    /// <summary>Who attacks whom, and where. In the open the place has no name.</summary>
+    private string TitleOf(int attacker, Site? place)
+    {
+        if (attacker == _session.HumanPlayer)
+        {
+            return place is null ? "Battle!" : $"Battle at {NameIn(place)}";
+        }
+
+        return $"{_session.NameOf(attacker)} {(attacker == Player.Nobody ? "attack" : "attacks")} {(place is null ? "you" : NameIn(place))}!";
+    }
+
+    /// <summary>For the middle of a sentence. A place that only has the name of all places of its kind needs a word before it, as in the journal.</summary>
+    private string NameIn(Site place) => place.Name != _session.View.PlaceOf(place).Name ? place.Name
+        : place.Owner == _session.HumanPlayer ? $"your {place.Name}"
+        : $"the {place.Name}";
+
+    /// <summary>Whoever guards a place for nobody is known by the place.</summary>
+    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {NameIn(place)}" : _session.NameOf(owner);
+
+    /// <summary>A text inside of a window, from the left and as long as it has to be.</summary>
+    private static Label Words(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+
+    /// <summary>A battle that is over cannot wait behind the menu, so there the button goes on to the result, just as Esc does.</summary>
+    private void OpenMenuByMouse()
+    {
+        if (_battleView is { IsEnding: true } over)
+        {
+            over.Leave();
+        }
+        else
+        {
+            OpenMenu();
+        }
+    }
+}

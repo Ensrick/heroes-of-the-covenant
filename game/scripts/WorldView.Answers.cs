@@ -28,6 +28,7 @@ public partial class WorldView
     /// <summary>Where the last picture has its plates.</summary>
     private readonly List<Rect2> _plates = [];
     private TravelPlan? _plan;
+    private GridPoint? _pointed;
 
     /// <summary>How many steps of the plan are done at the end of each turn, this one first.</summary>
     private IReadOnlyList<int> _stages = [];
@@ -51,6 +52,17 @@ public partial class WorldView
 
     public required Func<IEnumerable<Rect2>> Panels { get; init; }
 
+    /// <summary>A place of which a message has just told the player. It has a ring until they have found it: with a click, or with a way that ends there.</summary>
+    public GridPoint? Pointed
+    {
+        get => _pointed;
+        set
+        {
+            _pointed = value;
+            QueueRedraw();
+        }
+    }
+
     /// <summary>The path on show, waiting for a second click.</summary>
     public TravelPlan? Plan
     {
@@ -60,6 +72,7 @@ public partial class WorldView
             _stages = value is null ? [] : Session.View.StagesOf(value, Marching());
             _plan = value;
             _answer = null;
+            _pointed = value?.Path.Destination == _pointed ? null : _pointed;
             IsUnderWay = false;
             QueueRedraw();
         }
@@ -267,12 +280,25 @@ public partial class WorldView
     private Color? GoalColorOf(GridPoint tile) =>
         _plan is not { } plan || plan.Path.Destination != tile ? null : plan.EndsInBattle ? Attack : _stages.Count == 1 ? ThisTurn : LaterTurn;
 
-    /// <summary>A light on the ground below the place that the mouse points at, or where the path on show ends.</summary>
+    /// <summary>
+    /// A light on the ground below the place that the mouse points at or where the path on show ends. The one below a place of which
+    /// a message has told is wider, because somebody has to find it who does not know where to look.
+    /// </summary>
     private void DrawGround(GridPoint tile, Vector2 centre)
     {
-        if ((GoalColorOf(tile) ?? (_hovered == tile ? Colors.White : null)) is { } color && PlaceOn(tile) is { } shape)
+        if (PlaceOn(tile) is not { } shape)
         {
-            DrawRing(centre, Scenery.MeasuresOf(shape).Reach * 1.45f, color);
+            return;
+        }
+
+        float reach = Scenery.MeasuresOf(shape).Reach;
+        if ((GoalColorOf(tile) ?? (_hovered == tile ? Colors.White : null)) is { } color)
+        {
+            DrawRing(centre, reach * 1.45f, color);
+        }
+        else if (_pointed == tile)
+        {
+            DrawRing(centre, reach * 1.75f, Widgets.Gilt, width: 5);
         }
     }
 

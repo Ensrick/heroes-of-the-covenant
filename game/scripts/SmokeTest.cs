@@ -94,6 +94,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchAMarch();
         await ArriveAtPlaces();
         await ZoomAllTheWayOut();
+        await FindTheMenu();
+        await ClickOnTheFirstArmy();
+        await EndATurnWithMuchToDo();
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
@@ -248,7 +251,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Back");
         await Photograph("large-start");
         Rect2 screen = main.GetViewport().GetVisibleRect();
-        Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
+        Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Help and controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
@@ -480,6 +483,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Settings.AsksBeforeEndTurn = true;
         await Press(Key.Space);
         Check(main.Dialog.Visible && state.Turn == 1, "the game asks before a turn ends in which an army can still move");
+        Check(SaidInDialog("Move: your lord's army") && SaidInDialog("Build: Capital") && SaidInDialog("Recruit: Capital"), $"it names everything that is still open, not only the army: \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn");
         CheckIsInSight(army.Position, "the army that can still move");
         Check(ButtonNamed("End the turn (Space)").ThemeTypeVariation == Widgets.UsualButton && ButtonNamed("Back").ThemeTypeVariation.IsEmpty, "a frame marks the answer that Enter gives");
@@ -530,7 +534,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         await Press(Key.Escape);
         int played = main.Sounds.Played;
-        await Choose("Controls (F1)");
+        await Choose("Help and controls (F1)");
         Check(main.Sounds.Played > played, "a button can be heard");
         Check(WordsInDialog().Any(text => text.StartsWith("Show the path of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
         await Photograph("controls");
@@ -578,6 +582,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CampaignState state = session.Truth.State;
         await Photograph("offer");
         CheckTheWindowBefore(state.Pending!);
+        Site attacked = session.View.SiteAt(state.Pending!.Target)!;
+        CheckWhereItIs($"Battle at the {attacked.Name}", attacked);
+        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("You can order a retreat during the fight. Your army then stays where it is now."), "the window before a battle says that the player can order a retreat");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
@@ -630,13 +637,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
         CheckIsInSight(target, "the place of the battle");
+        CheckItCoversNothing();
         await Press(Key.Space);
         Check(main.Dialog.Visible, "Space, which pauses a battle, does not close the message at its end");
-        await Choose("End turn (Space)");
+        await Choose("Menu (Esc)");
         state = main.Session!.Truth.State;
-        Check(main.Dialog.Visible && state.Turn == turn, "an open message blocks the buttons behind it");
+        Check(main.Dialog.Visible && CardsInDialog() == fighters && state.Turn == turn, "an open message blocks the buttons behind it");
         await Press(Key.Enter);
         Check(main.IsPlayersTurn && state.Turn == turn, "Enter closes the message without ending the turn");
+        Check(ButtonNamed("End turn (Space)").IsVisibleInTree() && main.TurnList.Visible && main.Overview.Visible, "and the panels are back that have made room for it");
         Check(state.Pending is null && state.BattleCount > 0, "the battle was written back");
         await SaveAndLoad();
     }
@@ -1347,8 +1356,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendSomebodyToTravellers(session, near);
         await EndTurn();
         Check(band.Site == capital.Id && band.Position == capital.Position
-            && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
+            && main.Message.Contains($"Mercenaries at {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
+        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + rules.Stay - 1}");
+        await Photograph("mercenaries-came");
     }
 
     /// <summary>The view moves on while the mouse rests at an edge of the screen, also where a panel lies, and stops when it leaves.</summary>
@@ -1458,12 +1469,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // So badly wounded that the first blow that lands is the last. Whoever is worth nothing at all would leave before it.
         Arrange(session, () => army.Squads.Single().FigureHealth[0] = 40);
         await SendToArmy(rival.Position);
+        CheckWhereItIs("Battle!", place: null);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
+        Check(SaidInDialog("Recruit a champion in one of your towns, who can then become your lord."), $"the window says how to get a new lord, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("lord-fallen");
         await Choose("Continue");
         Check(!ButtonsNamed("Choose a lord").Any(), "nobody is left who could be the new lord");
         await Photograph("no-army");
+        await LookForAChampion(session);
         await SaveAndLoad();
 
         session = main.Session!;
@@ -1476,7 +1490,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () => session.HumanArmies.Single().Squads.Add(heir));
         await Press(Key.Tab);
         await Photograph("no-lord");
-        await Choose("Choose a lord");
+        Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) is { Text: "Choose a lord", Detail: "You have no lord" }, "the list says first that a champion could lead");
+        await Pick("Choose a lord", nth: 1);
+        Check(ButtonsNamed("Captain, level 3").Any(), "its row asks who");
+        await Press(Key.Escape);
+
+        // The button in the top line does the same, and the line does not grow with it.
+        Check(ButtonsNamed("Choose a lord").First().GetGlobalRect().End.Y < 40 && main.Panels.First().Size.Y < 50, "the button for it fits into the top line");
+        await Pick("Choose a lord");
         await Photograph("choose-lord");
         await Choose("Captain, level 3");
         Check(player.Lord == heir.Id && !ButtonsNamed("Choose a lord").Any(), "a champion can take the place of the fallen lord");
@@ -1495,6 +1516,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("raid");
+        CheckWhereItIs($"Creatures attack your {session.HumanPlaces.Single().Name}!", session.HumanPlaces.Single());
         Check(state.ActivePlayer == Player.Nobody && state.Pending is not null, "roaming creatures attack in a turn of their own");
         await SaveAndLoad();
         await Choose("Automatic");
@@ -2066,6 +2088,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FindASet("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
+        CheckAllOfItShows();
         await Choose("Fight");
         await Photograph("large-battle");
         BattleView view = main.CurrentBattle!;
@@ -2173,6 +2196,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.CurrentBattle is null);
         Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
         await Photograph("large-result");
+        CheckItCoversNothing();
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>

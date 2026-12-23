@@ -200,6 +200,10 @@ and maps carry their own format versions.
   panel. Where there is no room beside the tile, they go where the least of them is covered.
 - Your army and End turn are at the bottom right now, with End turn in the corner, and the place that you have selected is
   at the bottom left.
+- The window before a battle says where it is and who defends the place, and the panels that you cannot use meanwhile
+  make room for it. The question before a turn ends names everything that is still open, not only the armies.
+- The list at the left tells until when mercenaries and merchants stay, and how to get a new lord when yours has
+  fallen. With large text it shows the first thing that is left to do, too.
 
 ### Added
 
@@ -427,3 +431,5 @@ and maps carry their own format versions.
   strongest lairs hold the best. The squad that gains the most puts them on when the turn ends. One click gives them to
   another one, in the window after the battle or from the list at the left. Cards show the +1 to +3, and from +2 on the
   edges of weapons and shields are gilt.
+- A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
+  an explanation speaks.

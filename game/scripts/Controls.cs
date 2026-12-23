@@ -9,7 +9,7 @@ internal static class Controls
     [
         ("Mouse at an edge, arrow keys", "Move the view"),
         ("Wheel", "Zoom, or scroll a list"),
-        ("F1", "Show the controls"),
+        ("F1", "Show this help"),
         ("F11 or Alt+Enter", "Switch between full screen and window"),
     ];
 
