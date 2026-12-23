@@ -38,6 +38,7 @@ internal static class UnitText
         UnitTrait.Spells => "Casts spells",
         UnitTrait.ChargesHard => "Charges hard",
         UnitTrait.Charges => "Charges",
+        UnitTrait.HitsSeveral => "Hits several at once",
         UnitTrait.HoldsTheLine => "Holds the line",
         UnitTrait.Fast => "Fast",
         UnitTrait.Tough => "Tough",
@@ -50,6 +51,7 @@ internal static class UnitText
     {
         UnitTrait.StrongAgainst => $"strong against {EffectText.Name(unit.StrongAgainst[0])}",
         UnitTrait.StopsRiders => "stops riders",
+        UnitTrait.BreaksOut => "breaks out of crowds",
         UnitTrait.HardToSee => "hard to see",
         UnitTrait.Fast => isShooter ? "hard to catch" : "fast",
         UnitTrait.Slow => "but slow",

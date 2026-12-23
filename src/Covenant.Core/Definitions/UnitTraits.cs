@@ -23,6 +23,12 @@ public enum UnitTrait
     ChargesHard,
     Charges,
 
+    /// <summary>One swing hits everybody in front of it.</summary>
+    HitsSeveral,
+
+    /// <summary>It crashes through enemies who are much lighter when they hem it in.</summary>
+    BreaksOut,
+
     /// <summary>It stands behind spears.</summary>
     HoldsTheLine,
 
@@ -111,6 +117,12 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units)
             : hitsHard ? UnitTrait.HitsHard
             : blows >= Much ? UnitTrait.StrongHandToHand
             : UnitTrait.HandToHand;
+        if (unit.Melee.Sweep is not null)
+        {
+            // That is what they are there for. That somebody hits hard goes without saying then.
+            return [UnitTrait.HitsSeveral, unit.Crash is not null ? UnitTrait.BreaksOut : isTough ? UnitTrait.Tough : UnitTrait.HitsHard, .. speed <= Little ? [UnitTrait.Slow] : Array.Empty<UnitTrait>()];
+        }
+
         if (against.Length > 0)
         {
             return [main, .. against];

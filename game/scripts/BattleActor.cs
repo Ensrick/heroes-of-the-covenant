@@ -99,9 +99,11 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         Vector2 step = crowd.StepOf(figure.Id);
         At = crowd.PlaceOf(figure.Id);
         BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 && !battle.IsOver ? battle.Figures[figure.Victim] : null;
+        bool gathersItself = figure is { IsAlive: true, Crash.IsLeaning: true } && !battle.IsOver;
 
-        // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there.
-        bool isClose = victim is not null && IsInReach(victim, battle.SquadOf(victim.Id));
+        // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there. A large creature draws
+        // back for a crash through a crowd as for a blow, so it needs no movement of its own for that.
+        bool isClose = gathersItself || (victim is not null && IsInReach(victim, battle.SquadOf(victim.Id)));
         if (figure.IsAlive && !figure.IsInterrupted)
         {
             _pose.Shoots = figure.ShotsLeft > 0 && !squad.FightsHandToHand && !isClose;
@@ -118,7 +120,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
         // Whoever fights does not walk. If they move, others push them.
         float speed = step.Length() / seconds;
-        Vector2 ahead = victim is not null ? crowd.PlaceOf(victim.Id) - At : speed > SlowestWalk ? step : Vector2.Zero;
+        Vector2 ahead = gathersItself ? new Vector2(figure.Heading.X, figure.Heading.Y) : victim is not null ? crowd.PlaceOf(victim.Id) - At : speed > SlowestWalk ? step : Vector2.Zero;
         if (figure.IsAlive && !figure.IsInterrupted && ahead != Vector2.Zero)
         {
             _pose.Facing = Mathf.RotateToward(_pose.Facing, ahead.Angle(), seconds * 9);
@@ -138,6 +140,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         bool isAiming = _pose.Shoots && victim is not null && _sinceShot > 0.25f && !figure.IsInterrupted;
         Approach(ref _pose.Aim, isAiming ? Math.Clamp(1 - (figure.Cooldown / AimMs), 0, 1) : 0, 6);
         Approach(ref _pose.Lowered, figure.IsAlive && (figure.IsBraced || battle.IsCharging(figure)) ? 1 : 0, 6);
+        Approach(ref _pose.Lean, figure is { IsAlive: true, Crash.Left: > 0 } && !battle.IsOver ? 1 : 0, 4);
         Approach(ref _pose.Cast, figure.IsAlive && squad.Order.Kind == OrderKind.Cast && squad.CastingMs > 0 && !battle.IsOver ? 1 : 0, 5);
         if (figure.IsAlive && battle.Outcome == (squad.Side == Battle.Attacker ? BattleOutcome.AttackerWins : BattleOutcome.DefenderWins))
         {

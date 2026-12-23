@@ -8,7 +8,7 @@ public class TraitTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>These only make sense behind another one.</summary>
-    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst];
+    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst, UnitTrait.BreaksOut];
 
     [Theory]
     [InlineData("base:archer", UnitTrait.ShootsFar, UnitTrait.WeakHandToHand)]
@@ -18,7 +18,8 @@ public class TraitTests
     [InlineData("base:heavy-infantry", UnitTrait.Tough, UnitTrait.StrongAgainst)]
     [InlineData("base:light-cavalry", UnitTrait.Charges, UnitTrait.StrongAgainst)]
     [InlineData("base:heavy-cavalry", UnitTrait.ChargesHard, UnitTrait.HeavyArmour)]
-    [InlineData("base:walking-tree", UnitTrait.Tough, UnitTrait.HitsHard, UnitTrait.Slow)]
+    [InlineData("base:walking-tree", UnitTrait.HitsSeveral, UnitTrait.BreaksOut, UnitTrait.Slow)]
+    [InlineData("base:giant", UnitTrait.HitsSeveral, UnitTrait.BreaksOut)]
     [InlineData("base:warrior", UnitTrait.Spells, UnitTrait.HitsHard)]
     public void A_unit_says_first_what_it_is_there_for(string unit, params UnitTrait[] expected) => Assert.Equal(expected, Content.TraitsOf(Content.Units[unit]));
 
@@ -51,6 +52,10 @@ public class TraitTests
         Assert.Equal([UnitTrait.HandToHand, UnitTrait.Slow], Content.TraitsOf(plain with { Speed = plain.Speed / 2 }));
         Assert.Equal([UnitTrait.Tough], Content.TraitsOf(plain with { Health = plain.Health * 2 }));
         Assert.Equal([UnitTrait.HoldsTheLine, UnitTrait.StrongAgainst], Content.TraitsOf(plain with { Braces = true, StrongAgainst = [UnitRole.Infantry] }));
+
+        UnitDef sweeping = plain with { Melee = plain.Melee with { Sweep = new SweepDef(90, 3, 5000) } };
+        Assert.Equal([UnitTrait.HitsSeveral, UnitTrait.HitsHard], Content.TraitsOf(sweeping));
+        Assert.Equal([UnitTrait.HitsSeveral, UnitTrait.Tough, UnitTrait.Slow], Content.TraitsOf(sweeping with { Health = plain.Health * 2, Speed = plain.Speed / 2 }));
     }
 
     /// <summary>A pack without anybody to compare with still has words for everyone.</summary>
