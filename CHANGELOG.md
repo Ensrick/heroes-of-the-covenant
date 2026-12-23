@@ -193,6 +193,8 @@ and maps carry their own format versions.
   and after a defeat. Until now they drew lots from the first turn on, and much of their gold went into guilds while
   their army was small. Once their own branch stands, they look for creatures more often.
 - On the easy level, places pay a rival 40% of what they pay you, no longer 70%.
+- With large text, the words at the mouse over the map no longer go behind the list of what is left to do or any other
+  panel. Where there is no room beside the tile, they go where the least of them is covered.
 
 ### Added
 
