@@ -51,6 +51,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             SmokeTest test = new(main, pictures);
             await (OS.GetCmdlineUserArgs().Contains(OfTheWindow) ? test.MoveTheWindow() : test.Play());
+
+            // The engine mixes sounds on a thread of its own. If the game closes before that thread has let go of the last ones, the
+            // engine now and then logs an error about it, and the checks fail for no reason.
+            main.Sounds.Unload();
+            await main.ToSignal(main.GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
             GD.Print("SMOKE TEST PASSED");
             main.GetTree().Quit(0);
         }
