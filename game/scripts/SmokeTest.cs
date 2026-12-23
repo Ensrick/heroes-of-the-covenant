@@ -1345,8 +1345,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendSomebodyToTravellers(session, near);
         await EndTurn();
         Check(band.Site == capital.Id && band.Position == capital.Position
-            && main.Message.Contains($"Mercenaries came to {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
+            && main.Message.Contains($"Mercenaries at {capital.Name}, until turn {campaign.State.Turn + rules.Stay - 1}.", StringComparison.Ordinal),
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
+        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + rules.Stay - 1}");
+        await Photograph("mercenaries-came");
     }
 
     /// <summary>The view moves on while the mouse rests at an edge of the screen, also where a panel lies, and stops when it leaves.</summary>

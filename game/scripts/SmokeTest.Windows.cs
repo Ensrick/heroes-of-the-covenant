@@ -74,6 +74,17 @@ internal sealed partial class SmokeTest
         await Photograph("army-chosen");
     }
 
+    /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
+    private void CheckNewsInTheList(string text, string detail)
+    {
+        Button row = Find<Button>(main.TurnList).Single(button => button.Text == text);
+        Label below = Find<Label>(row).Single();
+        float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;
+        Check(below.Text == detail && WidthOf(row, text) <= room && WidthOf(below, detail) <= below.Size.X, $"the list says \"{text}: {detail}\", and nothing is cut off, not \"{row.Text}: {below.Text}\"");
+
+        static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
+    }
+
     private void CheckTheMenuButton(string text)
     {
         Rect2 screen = main.GetViewport().GetVisibleRect();

@@ -11,8 +11,14 @@ public partial class Main
     /// <summary>What the player has heard since the last turn and has not put away yet.</summary>
     private readonly List<News> _told = [];
 
+    /// <param name="Text">What has happened. The list has one line for it, so without a detail it is a whole sentence.</param>
     /// <param name="Place">Where it happened, if that is worth a look.</param>
-    private sealed record News(string Text, GridPoint? Place = null);
+    /// <param name="Detail">What would be cut off in that line, like "until turn 11".</param>
+    private sealed record News(string Text, GridPoint? Place = null, string Detail = "")
+    {
+        /// <summary>All of it, for the line at the top.</summary>
+        public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+    }
 
     /// <summary>For the test.</summary>
     internal TurnList TurnList => _turnList;
@@ -38,7 +44,10 @@ public partial class Main
         {
             _told.Remove(news);
             RefreshTurnList();
-        }));
+        })
+    {
+        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
+    });
 
     /// <summary>What the player can still do in this turn.</summary>
     private IEnumerable<TurnRow> Orders()

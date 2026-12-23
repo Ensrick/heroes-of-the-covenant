@@ -643,7 +643,7 @@ public partial class Main : Node
 
             News[] news =
             [
-                .. _isPaid ? (News[])[] : [new News("Your gold did not cover the upkeep, so nobody healed.")],
+                .. _isPaid ? (News[])[] : [new News("Nobody healed", Detail: "your gold did not cover the upkeep")],
                 .. _arrivals,
                 .. _news,
                 .. FollowerNews.Describe(_session, _heard).Select(sentence => new News(sentence)),
@@ -658,7 +658,7 @@ public partial class Main : Node
                 SaveQuietly(hasJustBegun: true);
             }
 
-            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Text)]));
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Sentence)]));
             RefreshTurnList();
         }
     }
@@ -2128,8 +2128,9 @@ public partial class Main : Node
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
                 Site? visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site);
                 _news.Add(new News(
-                    $"{(arrived.Kind == TravellerKind.Mercenaries ? "Mercenaries" : "A merchant")} came to {visited?.Name ?? "one of your places"}, until turn {arrived.Leaves - 1}.",
-                    visited?.Position));
+                    $"{(arrived.Kind == TravellerKind.Mercenaries ? "Mercenaries" : "A merchant")} at {visited?.Name ?? "one of your places"}",
+                    visited?.Position,
+                    $"until turn {arrived.Leaves - 1}"));
                 break;
             case FollowerEvent heard when heard.Player == _session.HumanPlayer:
                 // Nobody hears of the followers of others, wherever they go.
