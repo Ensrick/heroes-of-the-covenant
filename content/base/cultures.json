@@ -34,7 +34,7 @@
       "base:dwarf"
     ],
     "customs": [
-      { "role": "cavalry", "change": { "armour": 6 } }
+      { "role": "cavalry", "change": { "armour": 4 } }
     ]
   }
 ]
