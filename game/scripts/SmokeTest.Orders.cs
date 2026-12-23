@@ -52,7 +52,7 @@ internal sealed partial class SmokeTest
         await Click(SpotOn(view, target), MouseButton.Right);
         Check(ours.Where(squad => squad.IsActive).All(squad => squad.Order == SquadOrder.AttackSquad(target.Index)), "a right-click on an enemy sends the whole army there");
         await RunUntil(view, () => FindBusy() is not null || !target.IsActive || view.Battle.IsOver);
-        Check(FindBusy() is { } busy && view.Lit.Contains(view.Battle.Squads[busy.Quarry]) && view.Lit.Contains(target), "whoever is struck on the way fights that one first, and both are marked");
+        Check(FindBusy() is { } busy && view.Lit.Contains(view.Battle.Squads[busy.Quarry]) && view.Lit.Contains(target), $"whoever is struck on the way fights that one first, and both are marked, not {string.Join(", ", view.Lit.Select(squad => squad.Unit.Name))} on the way to {target.Unit.Name} in tick {view.Battle.Tick}, {string.Join(", ", ours.Select(squad => $"{squad.Order.Kind} {squad.Order.TargetSquad} against {squad.Quarry}"))}");
         await Photograph("first-the-closest");
         Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");

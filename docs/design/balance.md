@@ -78,24 +78,31 @@ end, in seconds:
 
 Before, the armies stood about 27 tiles apart on a field of one size, whoever they were, and forty squads did not fit on
 it. In a battle of one squad against one, both of them often shoot, and then nobody comes to blows for long or at all.
+With a hundred squads, in 60 battles, it takes 8 or 9 seconds: everybody keeps in step with the slowest, and those may
+stand in the last of six lines.
 
 A shorter way should help those who have to come close and hurt those who shoot. The average margin of armies of one
 kind, about eight squads, against others drawn by lot at the same price, in percent of health:
 
 | Army | before | now, sides | now, corners |
 |---|---|---|---|
-| infantry | -12.4 | -12.6 | -10.8 |
-| archers | 5.1 | 2.3 | 3.9 |
-| archers behind infantry | -2.3 | -6.6 | -3.9 |
-| riders | 19.0 | 18.8 | 18.3 |
-| riders and archers | -7.9 | -1.2 | -2.7 |
-| riders and infantry | -5.8 | -3.1 | -4.9 |
+| infantry | -12.4 | -11.6 | -10.9 |
+| archers | 5.1 | 3.7 | 3.7 |
+| archers behind infantry | -2.3 | -3.4 | -1.0 |
+| riders | 19.0 | 20.2 | 18.7 |
+| riders and archers | -7.9 | -2.0 | -2.6 |
+| riders and infantry | -5.8 | -5.7 | -6.1 |
 
-These are 400 battles for each number, half of them as the attacker, which are wrong by about 2. An army that is better
-by 10% leads by 38, so what the archers lost is less than one hundredth of their price. No conventional unit is worth
-more than 7% more or less than it costs. Before, that was 6%. At 14 tiles archers lead by 0, and at 18 by 4, but then it
-takes five seconds until somebody is hit. Neither the attacker nor one of the two kinds of fields has an advantage that
-these battles could show.
+Half of all battles are fought as the attacker. The first column comes from 400 of them for each number and is wrong by
+about 2, the others from 1,600 and are wrong by about 1. An army that is better by 10% leads by 38, so what the archers
+lost is less than one hundredth of their price. No conventional unit is worth more than 7% more or less than it costs.
+Before, that was 6%. At 14 tiles archers no longer lead at all, and at 18 it takes five seconds until somebody is hit.
+
+Up to twenty squads whoever attacks wins as often as whoever defends. With forty the attacker wins 53% of 1,600 battles
+from side to side and 55% from corner to corner. That is an edge of less than a hundredth of the army, since one of 5%
+already wins nine battles in ten. Corners help those who leave: when an army of half the strength [flees in
+time](#what-a-retreat-saves), its champion lives in 49 of 100 battles, and in 34 of 100 from side to side, because two
+edges are close to a corner.
 
 Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
 worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 33.
