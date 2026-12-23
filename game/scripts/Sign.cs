@@ -27,13 +27,28 @@ internal enum SignShape
 
     /// <summary>Levels that recruits begin with.</summary>
     Training,
+
+    /// <summary>A tower, for towns and temples.</summary>
+    Town,
+
+    /// <summary>For villages and hamlets.</summary>
+    House,
+
+    /// <summary>For lords.</summary>
+    Crown,
+
+    /// <summary>For those who are out of the game.</summary>
+    BrokenFlag,
+
+    /// <summary>For creatures.</summary>
+    Paw,
 }
 
 /// <summary>A small picture of something that the game counts, drawn by the game itself.</summary>
 internal sealed partial class Sign : Control
 {
     /// <summary>All shapes below are drawn in a square of this size.</summary>
-    private const float Side = 18;
+    internal const float Side = 18;
 
     private static readonly Color Dark = new("14151a");
     private static readonly Color Gold = new("f2c94c");
@@ -145,6 +160,35 @@ internal sealed partial class Sign : Control
                 foreach (float top in (float[])[8.4f, 2.4f])
                 {
                     Shape(Gold, new(9, top), new(16, top + 5.4f), new(16, top + 8.6f), new(9, top + 3.4f), new(2, top + 8.6f), new(2, top + 5.4f));
+                }
+
+                break;
+            case SignShape.Town:
+                Shape(
+                    new Color("aeb6c4"), new(3, 1.6f), new(5.6f, 1.6f), new(5.6f, 4), new(7.8f, 4), new(7.8f, 1.6f), new(10.2f, 1.6f), new(10.2f, 4), new(12.4f, 4), new(12.4f, 1.6f), new(15, 1.6f),
+                    new(15, 7.4f), new(13.6f, 8.6f), new(14.4f, 16.4f), new(3.6f, 16.4f), new(4.4f, 8.6f), new(3, 7.4f));
+                DrawColoredPolygon([new(7, 16.4f), new(7, 12.4f), new(9, 10.6f), new(11, 12.4f), new(11, 16.4f)], new Color("4b3220"));
+                break;
+            case SignShape.House:
+                Shape(new Color("d8c6a0"), new(3.6f, 8), new(14.4f, 8), new(14.4f, 16), new(3.6f, 16));
+                Shape(new Color("a8613c"), new(9, 1.8f), new(16.8f, 8.8f), new(1.2f, 8.8f));
+                DrawRect(new Rect2(7.4f, 11.4f, 3.2f, 4.6f), new Color("4b3220"));
+                break;
+            case SignShape.Crown:
+                Shape(Gold, new(1.8f, 5), new(5.6f, 8.6f), new(9, 2.4f), new(12.4f, 8.6f), new(16.2f, 5), new(14.8f, 14.8f), new(3.2f, 14.8f));
+                DrawRect(new Rect2(3.4f, 12.4f, 11.2f, 1.6f), new Color("b8432f"));
+                break;
+            case SignShape.BrokenFlag:
+                // The pole has snapped, and the flag hangs down.
+                DrawPolyline([new Vector2(5, 17), new Vector2(5, 8.6f), new Vector2(11.6f, 3)], Dark, 4, antialiased: true);
+                DrawPolyline([new Vector2(5, 17), new Vector2(5, 8.6f), new Vector2(11.6f, 3)], new Color("a8713c"), 2, antialiased: true);
+                Shape(new Color("d9573f"), new(6.6f, 7.4f), new(12, 2.8f), new(16.4f, 11.4f), new(12.8f, 11), new(11, 14.6f));
+                break;
+            case SignShape.Paw:
+                foreach ((float x, float y, float size) in ((float, float, float)[])[(9, 12.2f, 4.4f), (3.4f, 8, 2.1f), (7, 4.2f, 2.3f), (11.4f, 4.2f, 2.3f), (14.8f, 8, 2.1f)])
+                {
+                    DrawCircle(new Vector2(x, y), size + 1, Dark, antialiased: true);
+                    DrawCircle(new Vector2(x, y), size, new Color("c9a27a"), antialiased: true);
                 }
 
                 break;
