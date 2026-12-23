@@ -534,16 +534,18 @@ one of the player. Captains give this order too, in automatic battles and agains
 - Each squad goes for whoever does the most harm and is the soonest gone, with the way to them. So a hurt squad comes
   before a fresh one, a weak and dangerous one before a tough one, and a close one before a far one. Somebody who has
   others beside them counts less than somebody alone.
-- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster and does not come for them.
-  They can be caught while they fight, stand, or have nowhere to go. Riders who only ride around before an army neither
-  stop its line nor break it. Archers shoot at them, and riders of its own drive them away. Whoever can catch nobody
-  goes for shooters all the same, because those cannot shoot while they ride away, and otherwise waits.
+- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster, unless that one comes
+  straight at them, stands, stands in a fight, or has nowhere to go. Riders who only ride around before an army neither
+  stop its line nor break it, not even when somebody strikes at them as they pass. Archers shoot at them, and riders of
+  its own drive them away. Whoever can catch nobody goes for shooters all the same, because those cannot shoot while
+  they ride away, and otherwise waits.
 - Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who
   will have fallen before they arrive, as long as there is anybody else.
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
   before them.
 - While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.
-- A squad changes its target only for one that is twice as good.
+- A squad changes its target only for one that is twice as good. Who has set out around one side of somebody stays on
+  that side as long as it is free, and nobody walks out of a fight hand to hand to go around somebody else.
 - Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
   shooters, one finishes one squad after the other, and one takes the closest first, and goes to meet an attacker
   instead of waiting. It also says whether the line goes straight at the enemy or 2 tiles to one side, and which enemies
@@ -563,7 +565,8 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
-- Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
-  when there is no room, or when riders as fast as they are come after them.
+- Mounted archers ride away from slower enemies who come for them and are within 4 tiles, turn once nobody follows them
+  and nobody is within 6 tiles, and shoot again. They stop doing that when there is no room, or when riders as fast as
+  they are come after them, and they do not ride away from enemies who fight somebody else or leave the field.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

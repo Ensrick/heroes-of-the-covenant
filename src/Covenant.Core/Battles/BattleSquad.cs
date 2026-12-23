@@ -28,6 +28,7 @@ public enum OrderKind
     Advance,
 }
 
+/// <param name="TargetSquad">Whom an attack or a spell is for, or for whom captains send a squad around others. Otherwise -1.</param>
 /// <param name="Spell">Place in <see cref="BattleSquad.Spells"/>, or -1.</param>
 public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, BattlePoint Destination = default, int Spell = -1)
 {

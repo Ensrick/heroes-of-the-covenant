@@ -37,7 +37,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 20000,
-    "change": { "armour": 33 }
+    "change": { "armour": 29 }
   },
   {
     "id": "base:thorns",
@@ -437,7 +437,7 @@
     "target": "foe",
     "radius": 4500,
     "durationMs": 25000,
-    "change": { "speed": -7000, "armour": -6 }
+    "change": { "speed": -7000, "armour": -10 }
   },
   {
     "id": "base:stand-firm",

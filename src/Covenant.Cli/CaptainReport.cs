@@ -83,7 +83,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     }
 
     /// <summary>A captain who sends every squad at whoever is closest, a little farther at those against whom it is strong.</summary>
-    public static BattleAi Former(int side) => new(side, ClosestTarget);
+    private static BattleAi Former(int side) => new(side, ClosestTarget);
 
     private static BattleAi Present(int side) => new(side);
 
