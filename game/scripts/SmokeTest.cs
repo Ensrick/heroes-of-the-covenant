@@ -80,6 +80,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await CallTheFirstCreatures();
         await ReadWhereTheGoldGoes();
         await WatchAMarch();
+        await ArriveAtPlaces();
         await ZoomAllTheWayOut();
         await WatchTheRival();
         await LeaveAtBadMoments();

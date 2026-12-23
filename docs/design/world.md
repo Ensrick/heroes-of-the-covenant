@@ -54,6 +54,12 @@
 - When an army meets something on its way, like a battle or an event, the window opens only after the army has been seen
   to arrive. A click or a key opens it at once, and does nothing else, unless it saves or loads. In a town nobody sees the
   army, so the window opens there at once.
+- **Decided.** When an army that the player has sent comes to a place, it shows. Where somebody can be dealt with at a place
+  of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once.
+- **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the place
+  belongs to the player now, and what there is to do: build, recruit, or heal the wounded faster. Nothing happens there by
+  itself, so it also says when nothing is left to do. It goes away with the next order. The list at the left tells which
+  armies have come to a place by themselves at the end of the turn.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
