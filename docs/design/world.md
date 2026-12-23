@@ -275,9 +275,9 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 | Skill | What each rank does | What it is good for |
 |---|---|---|
-| Fighting | 20% more damage and 20 more armour for the champion alone, and for each champion who knows it | small armies, and a champion who leads from the front |
+| Fighting | 30% more damage and 20 more armour for the champion alone, and for each champion who knows it | small armies, and a champion who leads from the front |
 | Archery | 30% more damage of every squad that can shoot, also hand to hand | an army of bows |
-| Protection | 20 more armour for every squad that cannot shoot, champions included. It never gets above 100, and does not help against spells | light troops, and long fights |
+| Protection | 15 more armour for every squad that cannot shoot, champions included. It never gets above 100, and does not help against spells | light troops, and long fights |
 | Logistics | the army goes three tiles farther every turn, from the next turn on | a large realm, and slow squads |
 | Scouting | the army sees four tiles farther and finds 15% more gold in places that it takes | the first turns, while there is much to find |
 | Healing | the army heals another 10% of its health every turn | one fight after the other, far from home |

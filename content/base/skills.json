@@ -11,7 +11,7 @@
     "id": "base:fighting",
     "name": "Fighting",
     "bearer": {
-      "attack": 2000,
+      "attack": 3000,
       "armour": 20
     }
   },
@@ -30,7 +30,7 @@
     "name": "Protection",
     "shoots": false,
     "army": {
-      "armour": 20
+      "armour": 15
     }
   },
   {
