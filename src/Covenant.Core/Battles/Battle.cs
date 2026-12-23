@@ -70,6 +70,9 @@ public sealed partial class Battle
 
     public bool IsOver => Outcome != BattleOutcome.Undecided;
 
+    /// <summary>For how long nobody has been hurt. With <see cref="StalemateTicks"/> the battle is over.</summary>
+    public int QuietTicks => Tick - _lastDamageTick;
+
     public IReadOnlyList<BattleSquad> Squads => _squads;
 
     public IReadOnlyList<BattleFigure> Figures => _figures;
@@ -589,7 +592,7 @@ public sealed partial class Battle
         bool defenders = _squads.Exists(squad => squad.Side == Defender && squad.IsActive);
         return (attackers, defenders) switch
         {
-            (true, true) => Tick - _lastDamageTick >= StalemateTicks ? BattleOutcome.Stalemate : BattleOutcome.Undecided,
+            (true, true) => QuietTicks >= StalemateTicks ? BattleOutcome.Stalemate : BattleOutcome.Undecided,
             (true, false) => BattleOutcome.AttackerWins,
             (false, true) => BattleOutcome.DefenderWins,
             _ => BattleOutcome.Stalemate,

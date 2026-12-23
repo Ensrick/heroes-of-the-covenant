@@ -385,3 +385,5 @@ and maps carry their own format versions.
   on the way. Away from the enemy, or with Ctrl held down, they only walk. A sign beside the mouse shows which it will
   be, and the ground shows an advance as an orange row of arrowheads.
 - A report measures how far simple ways to lead a battle by hand get against the computer.
+- When you attack and then only wait, a line over the field warns you before the battle ends undecided, and the window
+  after it says why nobody has won.

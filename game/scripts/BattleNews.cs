@@ -47,6 +47,9 @@ internal static class BattleNews
             .. taken.Select(place => (true, place)),
             (isOurs && isLair && isOurAttack, $"{site?.Name} is empty now."),
             (isOurs && !isLair && !isOurAttack, $"{site?.Name} is still yours."),
+            (result == 0 && (ourLeft == 0 || theirLeft == 0), "Nobody is left on the field."),
+            (result == 0 && ourLeft > 0 && theirLeft > 0, "Nobody was hurt for a minute, so "
+                + (isOurAttack ? "your army withdrew. It can go on in the next turn." : $"{session.NameOf(others)} withdrew.")),
             (LostIn(session, events) is not null, paid.Length == 0 ? $"{site?.Name} is lost." : $"{site?.Name} is lost. It brought you {paid}."),
             (result < 0 && ourLeft == 0, "Nobody of your side came back."),
             (result < 0 && ourLeft > 0, $"Your army got away{With(ourLeft, ourSquads)}."

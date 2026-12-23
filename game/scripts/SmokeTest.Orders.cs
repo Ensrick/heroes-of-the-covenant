@@ -134,6 +134,38 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>Defenders let others come. Whoever attacks and then only waits reads what comes of that, before the end and after it.</summary>
+    private async Task WaitForNobody()
+    {
+        GameSession session = await WalkIntoBattle("waiting-world");
+        CampaignState state = session.Truth.State;
+        List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
+        Arrange(session, () =>
+        {
+            // Nobody shoots, so nobody has a reason to leave their place.
+            session.HumanArmies.Single().Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Ranged is not null);
+            guards.Clear();
+            guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1));
+        });
+        int before = session.HumanArmies.Single().Squads.Count;
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        await Press(Key.H);
+        await Press(Key.Space);
+        await WaitUntil(() => view.Battle.QuietTicks > Battle.StalemateTicks / 3);
+        Check(view.Notice is null && !view.IsPaused, $"nobody is hurried while there is time, not \"{view.Notice}\"");
+        await WaitUntil(() => view.Notice is not null || view.Battle.IsOver);
+        Check(view.Notice == "Nobody fights. Attack, or you withdraw soon.", $"whoever only waits is warned, not \"{view.Notice}\"");
+        Settings.BattleSpeed = 1;
+        await Photograph("nobody-fights");
+        Settings.BattleSpeed = Settings.FastestSpeed;
+        await WaitUntil(() => main.CurrentBattle is null);
+        Check(SaidInDialog("Nobody was hurt for a minute, so your army withdrew. It can go on in the next turn."), $"the window says why nobody has won, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph("no-decision");
+        await Choose("Continue");
+        Check(session.HumanArmies.Single().Squads.Count == before && guards.Count == 1, "and nobody is lost");
+    }
+
     private async Task Hold(Key key, bool isDown)
     {
         main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, CtrlPressed = isDown && key == Key.Ctrl, Pressed = isDown });

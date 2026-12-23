@@ -34,6 +34,9 @@ public partial class BattleView : Node2D
 
     /// <summary>How long a line over the field says that captains have given up the battle.</summary>
     private const float GivenUpSeconds = 4;
+
+    /// <summary>Somebody who only waits reads so long before the end that the battle will end undecided.</summary>
+    private const int WarningTicks = 20 * Battle.TicksPerSecond;
     private const float FadeSeconds = 0.5f;
 
     /// <summary>What a spell has done stands in letters of this size, and rises so far until it is gone.</summary>
@@ -188,11 +191,14 @@ public partial class BattleView : Node2D
     /// <summary>How large everything is drawn. 1 shows a tile as wide as <see cref="Ground.TileWidth"/>.</summary>
     internal float Zoom => _zoom;
 
-    /// <summary>What stands over the field while the battle is paused, and for a moment when captains give it up. Otherwise null.</summary>
+    /// <summary>What stands over the field while the battle is paused, for a moment when captains give it up, and before it ends because nobody fights. Otherwise null.</summary>
     internal string? Notice => Battle.IsOver ? null
-        : !IsPaused ? (_sinceGivenUp < GivenUpSeconds ? _givenUp : null)
         : _hasStoppedByItself ? "The first blow has fallen. Paused."
-        : "Paused. Give orders, then press Space.";
+        : IsPaused ? "Paused. Give orders, then press Space."
+        : _givenUp is not null && _sinceGivenUp < GivenUpSeconds ? _givenUp
+        : Battle.QuietTicks < Battle.StalemateTicks - WarningTicks ? null
+        : Side == Battle.Attacker ? "Nobody fights. Attack, or you withdraw soon."
+        : "Nobody fights. The enemy withdraws soon.";
 
     /// <summary>Whether the battle is over, and the player still looks at the field.</summary>
     internal bool IsEnding => Battle.IsOver && !_hasFinished;

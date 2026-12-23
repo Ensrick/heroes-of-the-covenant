@@ -139,6 +139,9 @@ public sealed class BattleSquad
 
     public int Speed => WithChanges(Unit.Speed, change => change.Speed);
 
+    /// <summary>How fast it is without spells, which end sooner or later.</summary>
+    public int UsualSpeed => FixedMath.ApplyBasisPoints(Unit.Speed, ShareLeft(_lasting.Speed));
+
     /// <summary>Time between two blows of one figure.</summary>
     public int MeleeInterval => WithChanges(Unit.Melee.IntervalMs, change => change.Interval);
 
