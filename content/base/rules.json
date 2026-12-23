@@ -95,8 +95,8 @@
     "ownOdds": 5000,
     "favouredLots": 3,
     "reserve": 3,
-    "rearm": 6,
-    "rearmAfter": 15
+    "rearm": 10,
+    "rearmAfter": 0
   },
   "difficulties": [
     {
