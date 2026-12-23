@@ -135,8 +135,8 @@ the medieval Europeans are from the time when their riders had 6 more armour ins
 | elves | 3.2% | 4.6% | 4.5% | 4.9% |
 | dwarves | 3.2% | 4.7% | 4.8% | 4.9% |
 
-Since the computer keeps its line, three picks of humans, elves and dwarves are worth 3.9%, 3.7% and 3.3% in the 800
-battles of the balance report, and Celtic, Norse and medieval European customs 3.3%, 2.4% and 1.3%. All of that is still
+Since the computer keeps its line, three picks of humans, elves and dwarves are worth 3.9%, 3.5% and 3.0% in the 800
+battles of the balance report, and Celtic, Norse and medieval European customs 2.8%, 2.3% and 1.2%. All of that is still
 within the 2% that CI allows between any two of them. What follows was measured before.
 
 - **Cultures.** Alone Celtic and Norse customs are worth 1.8% each and medieval European ones 1.2%, in 800 battles. With
@@ -765,10 +765,10 @@ how many it is as strong as:
 
 | Level | 1 | 2 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|---|
-| A champion, against light infantry | 2.3 | 2.5 | 3.4 | 5.2 | 8.9 | 12 |
-| A rogue | 1.6 | 1.7 | 2.6 | 3.8 | 7.8 | 12 |
-| A mage | 1.4 | 1.5 | 1.9 | 2.7 | 4.6 | 6.7 |
-| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 1.9 to 2.4 | 3.0 to 3.6 | 4.2 to 4.7 |
+| A champion, against light infantry | 2.4 | 2.6 | 3.5 | 5.2 | 8.1 | 11 |
+| A rogue | 1.7 | 1.9 | 2.7 | 4.2 | 6.8 | 10 |
+| A mage | 1.4 | 1.5 | 2.1 | 2.8 | 4.7 | 6.4 |
+| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 2.0 to 2.3 | 3.2 to 3.5 | 4.3 to 4.8 |
 
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
@@ -779,6 +779,10 @@ that, but the numbers of a single row move by a tenth from run to run.
 [Force and poise](battles.md#force-and-poise) made riders of a high level weaker against many riders of level 1, most
 likely because charges interrupt riders now and levels add little poise. Light and heavy cavalry of level 30 match 4.7
 and 4.6 squads instead of 5.5 and 5.4. Nobody else changed by more than a tenth of a squad.
+
+Since [crowds do not push anybody around](battles.md#bodies-and-weight), champions of level 30 match 11.3 squads instead
+of 12.0, and rogues 9.9 instead of 11.4, most likely because the crowd gets around them. Up to level 10 hardly anything
+has changed.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
 300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for the
